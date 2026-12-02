@@ -597,26 +597,37 @@ extension GlassTester on WidgetTester {
     final gesture = await startGesture(getCenter(scrollable));
     await gesture.moveBy(finger(by.sign * (slop + 0.5)));
     await pump(glassFrame);
-    var stalled = 0;
-    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
+    double left() {
       final position = state.position;
       final target = (start + by).clamp(
         position.minScrollExtent,
         position.maxScrollExtent,
       );
-      final left = target - position.pixels;
-      if (left.abs() < 0.01) break;
-      final before = position.pixels;
-      await gesture.moveBy(finger(left.clamp(-12.0, 12.0)));
+      return target - position.pixels;
+    }
+
+    var stalled = 0;
+    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
+      if (left().abs() < 0.01) break;
+      final before = state.position.pixels;
+      await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
       await pump(glassFrame);
       stalled = state.position.pixels == before ? stalled + 1 : 0;
     }
+    final short = left().abs();
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(Offset.zero);
       await pump(glassFrame);
     }
     await gesture.up();
     await settleMotion();
+    if (short >= 0.5) {
+      throw FlutterError(
+        'The content stopped ${short.toStringAsFixed(1)} short of the scroll '
+        'asked for: does its physics scroll, or does something else take '
+        'the drag?',
+      );
+    }
   }
 
   /// Pulls the content of the scroll view [scrollView] finds down from its

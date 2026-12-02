@@ -274,6 +274,32 @@ void main() {
     });
   }
 
+  testWidgets('scrollGlassContent says so when the content does not scroll', (
+    tester,
+  ) async {
+    _window(tester, const Size(402, 874));
+    await tester.pumpWidget(
+      _app(
+        ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 40,
+          itemBuilder: (context, i) =>
+              SizedBox(height: 44, child: Text('Note $i')),
+        ),
+      ),
+    );
+    await expectLater(
+      () => tester.scrollGlassContent(find.byType(ListView), 200),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          startsWith('The content stopped 200.0 short'),
+        ),
+      ),
+    );
+  });
+
   testWidgets('scrollGlassContent scrolls the content under the bars by a '
       'finger, there and back', (tester) async {
     _window(tester, const Size(402, 874), top: 62);
