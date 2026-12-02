@@ -45,13 +45,10 @@ abstract final class SearchTuning {
   static const double tabKeyboardGap = 8;
 
   /// The spring of a tab bar turning into a search field and back: the minimize
-  /// morph ([TabBarMinimizeTuning.morphSpring]). The edges of the glass in a 60
-  /// Hz simulator video fit 0.276 and 0.8.
+  /// morph ([TabBarMinimizeTuning.morphSpring]), its Reduce Motion form
+  /// included. The edges of the glass in a 60 Hz simulator video fit 0.276
+  /// and 0.8.
   static const tabSpring = TabBarMinimizeTuning.morphSpring;
-
-  /// [tabSpring] under Reduce Motion: the bar's reduced liquid morph,
-  /// critically damped at 0.15 s.
-  static const tabReducedSpring = TabBarMinimizeTuning.reducedMotionMorphSpring;
 
   /// The spring a tab bar's search field rises above the keyboard on when
   /// it takes the focus, and sinks back on when it loses it: critically

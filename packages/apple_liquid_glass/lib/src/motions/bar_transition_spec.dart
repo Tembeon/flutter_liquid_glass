@@ -15,10 +15,18 @@ class GlassBarTransitionSpec {
   /// Creates a spec from explicit values.
   @internal
   const GlassBarTransitionSpec({
-    this.frameSpring = const Spring.response(0.416, dampingRatio: 0.75),
+    this.frameSpring = const Spring.response(
+      0.416,
+      dampingRatio: 0.75,
+      reduced: _reducedSpring,
+    ),
     this.frameDelay = 0.05,
     this.birthStaggerDelay = 0.1,
-    this.contentSpring = const Spring.response(0.416, dampingRatio: 0.75),
+    this.contentSpring = const Spring.response(
+      0.416,
+      dampingRatio: 0.75,
+      reduced: _reducedSpring,
+    ),
     this.contentDelay = 0.05,
     this.appearScale = 0.2,
     this.appearBlur = 10,
@@ -39,7 +47,8 @@ class GlassBarTransitionSpec {
   });
 
   /// The spring a capsule's frame moves on: `transition.springDuration`
-  /// 0.416 s, bounce 0.25.
+  /// 0.416 s, bounce 0.25; under Reduce Motion its [Spring.reduced] form,
+  /// UIKit's liquid morph there, critically damped at 0.15 s.
   @internal
   final Spring frameSpring;
 
@@ -56,7 +65,8 @@ class GlassBarTransitionSpec {
   final double birthStaggerDelay;
 
   /// The spring items appear, leave and travel on (fitted 0.40 / 0.80 on
-  /// the recordings, the transition spring within that spread).
+  /// the recordings, the transition spring within that spread); under
+  /// Reduce Motion its [Spring.reduced] form, as [frameSpring]'s.
   @internal
   final Spring contentSpring;
 
@@ -158,21 +168,24 @@ class GlassBarTransitionSpec {
   /// from or to 1.2 on a spring of response 0.40 and damping 0.77, unblurred
   /// (iOS 27.2 simulator).
   static const zoom = GlassBarTransitionSpec(
-    frameSpring: Spring.response(0.40, dampingRatio: 0.77),
+    frameSpring: Spring.response(
+      0.40,
+      dampingRatio: 0.77,
+      reduced: _reducedSpring,
+    ),
     frameDelay: 0,
     segmentDelay: 0,
     appearBlur: 0,
     inPlace: true,
   );
 
-  /// This spec under Reduce Motion: UIKit's liquid morph there runs on a
-  /// critically damped spring of response 0.15 s, and items appear at full
-  /// size, unblurred, with no swell.
+  /// This spec under Reduce Motion: items appear at full size, unblurred,
+  /// with no swell; its springs move on their own [Spring.reduced] forms.
   GlassBarTransitionSpec get reduced => GlassBarTransitionSpec(
-    frameSpring: _reducedSpring,
+    frameSpring: frameSpring,
     frameDelay: frameDelay,
     birthStaggerDelay: birthStaggerDelay,
-    contentSpring: _reducedSpring,
+    contentSpring: contentSpring,
     contentDelay: contentDelay,
     appearScale: 1,
     appearBlur: 0,

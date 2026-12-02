@@ -279,3 +279,16 @@ transforms:
           uris: ['motions.dart', 'apple_liquid_glass.dart']
           field: 'ios.padding'
           inClass: 'GlassSegmentedMetrics'
+
+  - title: 'Use Projection.fast.rate'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'tickProjection'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['kinesis/motion.dart', 'kinesis.dart', 'apple_liquid_glass.dart']
+          field: 'fast.rate'
+          inClass: 'Projection'

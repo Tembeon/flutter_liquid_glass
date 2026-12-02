@@ -88,6 +88,9 @@ final class MotionRect extends MotionPart {
   final MotionValue<double> _width;
   final MotionValue<double> _height;
 
+  @override
+  Iterable<MotionPart> get subparts => [_center, _width, _height];
+
   /// Where the rect is heading.
   Rect get target => Rect.fromCenter(
     center: _center.target,

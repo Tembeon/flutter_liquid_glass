@@ -437,6 +437,7 @@ MotionNamespace
 MotionNamespaceScope
 MotionNumericText
 MotionPart
+MotionPlatformTraits
 MotionPose
 MotionRect
 MotionResolveHost

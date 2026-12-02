@@ -101,6 +101,30 @@ void main() {
     expect(v.spring, measured);
   });
 
+  test("under Reduce Motion a retarget moves on its spring's reduced form, "
+      'as withSpring does', () {
+    const reduced = Spring.response(0.25);
+    const preferred = Spring.response(0.5, dampingRatio: 0.7, reduced: reduced);
+    MotionTraits.debugPlatformOverride = const MotionTraits(reduceMotion: true);
+    final v = value()..retarget(0, 10, spring: preferred);
+    expect(v.spring, reduced);
+    final twin = MotionValue<double>(0, spring: reduced)..retarget(0, 10);
+    expect(v.valueAt(0.1), twin.valueAt(0.1));
+  });
+
+  test('a retarget that names no spring resolves the one the last change '
+      'named against the traits of its time', () {
+    const reduced = Spring.response(0.25);
+    const preferred = Spring.response(0.5, dampingRatio: 0.7, reduced: reduced);
+    final v = value();
+    MotionTraits.debugPlatformOverride = const MotionTraits(reduceMotion: true);
+    v.retarget(0, 10, spring: preferred);
+    expect(v.spring, reduced);
+    MotionTraits.debugPlatformOverride = null;
+    v.retarget(1, 0);
+    expect(v.spring, preferred);
+  });
+
   test('writing the current target changes nothing', () {
     final v = value();
     withSpring(spring, () => v.target = 10);

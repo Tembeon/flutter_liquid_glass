@@ -31,6 +31,25 @@ void main() {
     expect(m.rect.target, to);
   });
 
+  test("under its motion's Reduce Motion every axis moves on its "
+      "spring's reduced form", () {
+    const reduced = Spring.response(0.15);
+    final m = _Frame(
+      const RectSprings.all(
+        Spring.response(0.35, dampingRatio: 0.8, reduced: reduced),
+      ),
+    )..traits = const MotionTraits(reduceMotion: true);
+    final twin = MotionValue<Rect>(Rect.zero, spring: reduced);
+    const to = Rect.fromLTWH(20, 40, 100, 60);
+    m.rect.retarget(0, to);
+    twin.retarget(0, to);
+    final a = m.rect.valueAt(0.05);
+    final b = twin.valueAt(0.05);
+    expect(a.left, moreOrLessEquals(b.left, epsilon: 1e-9));
+    expect(a.width, moreOrLessEquals(b.width, epsilon: 1e-9));
+    expect(a.height, moreOrLessEquals(b.height, epsilon: 1e-9));
+  });
+
   test('each axis moves on its own spring', () {
     final m = _Frame(const RectSprings(center: _spring, height: _tall));
     final height = MotionValue<double>(0, spring: _tall);

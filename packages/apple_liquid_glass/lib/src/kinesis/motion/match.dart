@@ -73,3 +73,22 @@ final class MatchFlight extends Motion {
     borderRadius: _corners.valueAt(t),
   );
 }
+
+/// The cross-fade of one matched identity from its previous owner to its
+/// new one under Prefer Cross-Fade Transitions: a progress from 0 to 1.
+@internal
+final class MatchFade extends Motion {
+  /// Starts a fade at 0.
+  MatchFade({super.clock});
+
+  late final MotionValue<double> _progress = own(
+    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+  );
+
+  /// Fades in from [t] on [spring].
+  void start(double t, Spring spring) =>
+      _progress.retarget(t, 1, spring: spring);
+
+  /// How far the new owner has faded in at [t], 0 to 1.
+  double progressAt(double t) => _progress.valueAt(t).clamp(0.0, 1.0);
+}

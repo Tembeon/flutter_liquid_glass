@@ -80,11 +80,13 @@ abstract final class TabBarMinimizeTuning {
 
   /// The spring of the liquid morph between the bar and the circle: every
   /// channel of the shapes (size, position, transform) and the morph of their
-  /// content, both ways, without a delay (damping 0.8, response 0.3).
-  static const morphSpring = Spring.response(0.3, dampingRatio: 0.8);
-
-  /// [morphSpring] under Reduce Motion: critically damped, response 0.15.
-  static const reducedMotionMorphSpring = Spring.response(0.15);
+  /// content, both ways, without a delay (damping 0.8, response 0.3); under
+  /// Reduce Motion critically damped, response 0.15.
+  static const morphSpring = Spring.response(
+    0.3,
+    dampingRatio: 0.8,
+    reduced: Spring.response(0.15),
+  );
 
   /// The spring the bottom accessory's horizontal position and width move
   /// on as the bar minimizes (UIKit `collapseIntermediateSpring`: damping
@@ -395,8 +397,7 @@ final class TabBarMinimizeMotion extends Motion {
     if (!value.minimizes) _setMinimized(t, minimized: false);
   }
 
-  // Under Reduce Motion (the motion's traits) the morph runs on its own
-  // spring and a finger lifts nothing.
+  // Under Reduce Motion (the motion's traits) a finger lifts nothing.
   bool get _reduced => traits.reduceMotion;
 
   /// How much the bottom accessory shows, 0 to 1: it materializes, its glass
@@ -426,11 +427,11 @@ final class TabBarMinimizeMotion extends Motion {
   }
 
   /// Whether the bottom accessory takes its new place at once as the bar
-  /// minimizes or expands, as UIKit's does under Prefer Cross-Fade Transitions.
-  /// The bar morphs on the Reduce Motion spring, as the setting counts only
-  /// with Reduce Motion on; whether UIKit replaces that morph there is not
-  /// read.
-  bool crossFades = false;
+  /// minimizes or expands, as UIKit's does under Prefer Cross-Fade Transitions
+  /// ([MotionTraits.prefersCrossFade] of its traits). The bar morphs on the
+  /// Reduce Motion spring, as the setting counts only with Reduce Motion on;
+  /// whether UIKit replaces that morph there is not read.
+  bool get crossFades => traits.prefersCrossFade;
 
   /// Whether the bar is minimized or heading there.
   bool get minimized => _minimized;
@@ -473,13 +474,7 @@ final class TabBarMinimizeMotion extends Motion {
     if (minimized == _minimized) return;
     _minimized = minimized;
     final target = minimized ? 1.0 : 0.0;
-    _morph.retarget(
-      t,
-      target,
-      spring: _reduced
-          ? TabBarMinimizeTuning.reducedMotionMorphSpring
-          : TabBarMinimizeTuning.morphSpring,
-    );
+    _morph.retarget(t, target, spring: TabBarMinimizeTuning.morphSpring);
     if (crossFades) {
       unschedule(_follow);
       _accessoryX.snap(t, target);

@@ -161,7 +161,7 @@ final class GlassSliderMetrics {
 /// to jump stop to stop; a slow one shows it between. After a release the
 /// place springs ([SliderTuning.tickReleaseSpring], from the release
 /// speed) onto the stop nearest to where the release speed projects it
-/// ([tickProjection], when that is at least [tickProjectionThreshold]),
+/// ([Projection.fast], when that is at least [tickProjectionThreshold]),
 /// seen through the same curve, without a glide.
 ///
 /// Without [snapsToTicks] (UIKit's `allowsTickValuesOnly = false`) the ticks
@@ -279,10 +279,6 @@ final class SliderMotion extends Motion {
   /// way from a stop to the midpoint between two stops, the thumb has left the
   /// stop by u to this power of that way.
   static const double tickExponent = 5;
-
-  /// Seconds of release speed a released stepped slider projects ahead to pick
-  /// its stop.
-  static const double tickProjection = 0.099;
 
   /// The shortest projection, in pixels, that picks a stop other than the one
   /// the finger left the thumb at.
@@ -569,8 +565,7 @@ final class SliderMotion extends Motion {
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final projection = Projection(
-      rate: tickProjection,
+    final projection = Projection.fast.copyWith(
       minDistance: width > 0 ? tickProjectionThreshold / width : 0,
     );
     final stop = _stopNear(projection.landing(from, v));

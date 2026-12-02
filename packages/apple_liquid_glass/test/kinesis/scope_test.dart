@@ -26,6 +26,63 @@ final class _Card extends Motion {
 }
 
 void main() {
+  test('Prefer Cross-Fade counts only with Reduce Motion and, unset, follows '
+      'it', () {
+    expect(const MotionTraits().prefersCrossFade, isFalse);
+    expect(const MotionTraits(reduceMotion: true).prefersCrossFade, isTrue);
+    expect(
+      const MotionTraits(
+        reduceMotion: true,
+        prefersCrossFade: false,
+      ).prefersCrossFade,
+      isFalse,
+    );
+    expect(
+      const MotionTraits(prefersCrossFade: true).prefersCrossFade,
+      isFalse,
+    );
+    expect(
+      const MotionTraits(reduceMotion: true),
+      isNot(const MotionTraits(reduceMotion: true, prefersCrossFade: true)),
+    );
+  });
+
+  testWidgets('a reported cross-fade setting reaches traits that leave it '
+      'unset; a nested report of nothing keeps it, traits that set it keep '
+      'their own', (tester) async {
+    late MotionTraits seen;
+    Widget probe() => Builder(
+      builder: (context) {
+        seen = MotionTraitsOverride.of(context);
+        return const SizedBox();
+      },
+    );
+    await tester.pumpWidget(
+      MotionPlatformTraits(
+        prefersCrossFade: false,
+        child: MotionTraitsOverride(
+          traits: const MotionTraits(reduceMotion: true),
+          child: MotionPlatformTraits(child: probe()),
+        ),
+      ),
+    );
+    expect(seen.reduceMotion, isTrue);
+    expect(seen.prefersCrossFade, isFalse);
+    await tester.pumpWidget(
+      MotionPlatformTraits(
+        prefersCrossFade: false,
+        child: MotionTraitsOverride(
+          traits: const MotionTraits(
+            reduceMotion: true,
+            prefersCrossFade: true,
+          ),
+          child: probe(),
+        ),
+      ),
+    );
+    expect(seen.prefersCrossFade, isTrue);
+  });
+
   testWidgets('disabled animations count as Reduce Motion', (tester) async {
     addTearDown(() => MotionTraits.debugPlatformOverride = null);
     MotionTraits.debugPlatformOverride = const MotionTraits();

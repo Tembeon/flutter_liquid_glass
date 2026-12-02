@@ -176,20 +176,16 @@ final class LensMotion extends Motion {
   final void Function(LensEvent event)? onEvent;
 
   // Under Reduce Motion (the motion's traits) the lens never lifts, as UIKit's
-  // lens does not, and travels on the tuning's reducedMotionTravelSpring or not
-  // at all. Its deformation and the control's flex staying off are
-  // approximations, not recorded.
+  // lens does not, and travels on the reduced form of the tuning's travel
+  // spring or not at all. Its deformation and the control's flex staying off
+  // are approximations, not recorded.
   bool get _reduced => traits.reduceMotion;
 
-  bool get _slides => !_reduced || tuning.reducedMotionTravelSpring != null;
-
-  Spring get _travelSpring => _reduced
-      ? tuning.reducedMotionTravelSpring ?? tuning.travelSpring
-      : tuning.travelSpring;
+  bool get _slides => !_reduced || tuning.travelSpring.reduced != null;
 
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
-      _travel.retarget(t, slot.center, spring: _travelSpring);
+      _travel.retarget(t, slot.center, spring: tuning.travelSpring);
       _width.retarget(t, slot.width);
     } else {
       _travel.snap(t, slot.center);
@@ -628,13 +624,7 @@ final class LensMotion extends Motion {
     if (high < _slots.length - 1) {
       target = _heldAtBoundary(target, from: high, toward: high + 1);
     }
-    _travel.retarget(
-      t,
-      target,
-      spring: _reduced
-          ? tuning.reducedMotionTravelSpring ?? tuning.followSpring
-          : tuning.followSpring,
-    );
+    _travel.retarget(t, target, spring: tuning.followSpring);
     final under = slotAt(_travel.valueAt(t)).clamp(low, high);
     if (_slots[under].width != _width.target) {
       _width.retarget(t, _slots[under].width);

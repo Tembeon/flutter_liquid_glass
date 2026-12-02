@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:flutter/widgets.dart';
 
@@ -79,19 +80,77 @@ class MotionTraitsOverride extends InheritedWidget {
   final MotionTraits traits;
 
   /// The preferences at [context]: the nearest override, else the platform
-  /// with `MediaQuery.disableAnimations`.
+  /// with `MediaQuery.disableAnimations`, with the Prefer Cross-Fade setting
+  /// the nearest [MotionPlatformTraits] reports where they leave it unset.
   static MotionTraits of(BuildContext context) {
     final override = context
         .dependOnInheritedWidgetOfExactType<MotionTraitsOverride>();
-    if (override != null) return override.traits;
-    return MotionTraits.platform(
-      disableAnimations: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
-    );
+    final traits =
+        override?.traits ??
+        MotionTraits.platform(
+          disableAnimations:
+              MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+        );
+    final reported = context
+        .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>()
+        ?.prefersCrossFade;
+    if (reported == null || traits.prefersCrossFadeSetting != null) {
+      return traits;
+    }
+    return traits.copyWith(prefersCrossFade: reported);
   }
 
   @override
   bool updateShouldNotify(MotionTraitsOverride oldWidget) =>
       traits != oldWidget.traits;
+}
+
+/// Reports to [MotionTraitsOverride.of] below it a motion preference of the
+/// platform that Flutter does not report: Prefer Cross-Fade Transitions
+/// ([MotionTraits.prefersCrossFade]). A null field keeps the enclosing
+/// report.
+///
+/// A host that reads the platform puts one around its app, as
+/// `GlassPlatformScope` does; one deeper sets the preference for its
+/// subtree, as `GlassTraitsOverride` does. Traits that set it themselves
+/// keep their own.
+class MotionPlatformTraits extends StatelessWidget {
+  /// Reports [prefersCrossFade] to [child].
+  const MotionPlatformTraits({
+    required this.child,
+    this.prefersCrossFade,
+    super.key,
+  });
+
+  /// Prefer Cross-Fade Transitions as the platform reports it, or null where
+  /// it reported nothing.
+  final bool? prefersCrossFade;
+
+  /// The subtree the report applies to.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _PlatformTraitsScope(
+    prefersCrossFade:
+        prefersCrossFade ??
+        context
+            .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>()
+            ?.prefersCrossFade,
+    child: child,
+  );
+}
+
+class _PlatformTraitsScope extends InheritedWidget {
+  const _PlatformTraitsScope({
+    required this.prefersCrossFade,
+    required super.child,
+  });
+
+  final bool? prefersCrossFade;
+
+  @override
+  bool updateShouldNotify(_PlatformTraitsScope oldWidget) =>
+      prefersCrossFade != oldWidget.prefersCrossFade;
 }
 
 /// Gives the widgets under it the clock their motions run on.

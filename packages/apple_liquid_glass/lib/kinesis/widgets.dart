@@ -69,7 +69,11 @@ export '../src/kinesis/widgets/motion_symbol.dart' show MotionSymbol;
 export '../src/kinesis/widgets/motion_text.dart' show MotionText;
 export '../src/kinesis/widgets/resolve.dart' show MotionResolveHost;
 export '../src/kinesis/widgets/scope.dart'
-    show MotionClockScope, MotionScope, MotionTraitsOverride;
+    show
+        MotionClockScope,
+        MotionPlatformTraits,
+        MotionScope,
+        MotionTraitsOverride;
 export '../src/kinesis/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase;
 export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;

@@ -168,7 +168,7 @@ final class _CapsuleParticipant extends MatchParticipant {
   MotionClock get clock => bar.host._clock;
 
   @override
-  bool get reduceMotion => bar.motion.traits.reduceMotion;
+  MotionTraits get traits => bar.motion.traits;
 
   @override
   bool get isLaidOut {

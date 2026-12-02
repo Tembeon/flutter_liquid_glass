@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _pushSpeed = 8.77;
 
 PageSlideMotion _pushed({bool crossFades = false}) {
-  final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60));
-  motion.crossFades = crossFades;
+  final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60))
+    ..traits = MotionTraits(reduceMotion: crossFades);
   motion.open(0);
   motion.start(0);
   return motion;

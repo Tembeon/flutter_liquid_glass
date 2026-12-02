@@ -11,6 +11,44 @@ void main() {
     );
   });
 
+  test("fast is UIKit's fast deceleration, 0.99 / (1 - 0.99) / 1000, kept as "
+      'the literal the quotient in doubles falls short of', () {
+    expect(Projection.fast.rate, 0.099);
+    expect(0.99 / (1000 * (1 - 0.99)), lessThan(0.099));
+    expect(
+      Projection.fast.rate,
+      moreOrLessEquals(0.99 / (1000 * (1 - 0.99)), epsilon: 1e-15),
+    );
+  });
+
+  test('a release slower than minSpeed lands where it is', () {
+    final p = Projection.fast.copyWith(minSpeed: 250);
+    expect(p.landing(100, 249.999), 100);
+    expect(p.landing(100, -249.999), 100);
+    expect(p.landing(100, 250), 100 + 250 * 0.099);
+    expect(p.landing(100, -250), 100 - 250 * 0.099);
+  });
+
+  test('from stepVelocity a release that would settle on the stop nearest '
+      'it goes one stop on, from that stop or past it that way', () {
+    const p = Projection(rate: 0.01);
+    const stops = <double>[0, 100, 200];
+    int pick(double at, double velocity) => (p.choose(
+      at,
+      velocity,
+      stops: stops,
+      stepVelocity: 1000,
+    ) as ProjectionStop).index;
+    expect(pick(100, 999.999), 1, reason: 'under the step speed');
+    expect(pick(100, 1000), 2, reason: 'on a stop, up');
+    expect(pick(100, -1000), 0, reason: 'on a stop, down');
+    expect(pick(105, 1000), 2, reason: 'past the stop, moving on');
+    expect(pick(95, 1000), 1, reason: 'short of the stop, moving to it');
+    expect(pick(200, 5000), 2, reason: 'no stop beyond the last');
+    expect(pick(50, 1000), 1, reason: 'a tie takes the lower stop first');
+    expect(pick(50, -1000), 0, reason: 'from the lower stop of a tie');
+  });
+
   test('a projected travel shorter than minDistance is dropped', () {
     const p = Projection(rate: 0.1, minDistance: 10);
     expect(p.landing(5, 50), 5);

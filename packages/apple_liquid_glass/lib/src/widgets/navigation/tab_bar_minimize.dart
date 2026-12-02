@@ -140,7 +140,6 @@ class _MinimizingBarState extends State<_MinimizingBar> {
         _body.motion.showAccessory(_now, shown: false, animated: false);
       }
     }
-    _body.motion.crossFades = GlassTraits.of(context).prefersCrossFade;
     final chrome = GlassChrome.maybeOf(context);
     final hiding = chrome?.tabBar;
     if (!identical(hiding, _hiding)) {

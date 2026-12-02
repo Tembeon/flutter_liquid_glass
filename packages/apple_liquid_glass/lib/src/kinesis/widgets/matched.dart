@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
@@ -7,6 +8,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -122,6 +124,17 @@ enum MatchRole {
 ///
 /// The flight stays inside the tree the owner paints in: an owner on a
 /// page that slides in flies within that page.
+///
+/// Under Prefer Cross-Fade Transitions ([MotionTraits.prefersCrossFade],
+/// which Reduce Motion brings unless the platform reports it off) the new
+/// owner refuses the match, as SwiftUI's matching does: the old owner leaves
+/// as one that hands the identity to nobody, and the new one appears as a
+/// new identity ([onAppear]), its child fading in at its own place while an
+/// old owner that still shows fades out. The fade runs on the change's
+/// spring, else the [policy]'s; iOS's timing was not read. Where a route
+/// comes or goes with the change, its own transition carries both views
+/// instead, each drawn whole on its page. Under Reduce Motion with the
+/// setting off, the identity flies on its springs' reduced forms, or jumps.
 class Matched extends SingleChildRenderObjectWidget {
   /// Gives [child] the identity [id].
   const Matched({
@@ -193,7 +206,7 @@ class Matched extends SingleChildRenderObjectWidget {
     onTaken: onTaken,
     onStage: _onStage(context),
     route: ModalRoute.of(context),
-    reduceMotion: MotionTraitsOverride.of(context).reduceMotion,
+    traits: MotionTraitsOverride.of(context),
     clock: MotionClockScope.of(context),
   );
 
@@ -215,7 +228,7 @@ class Matched extends SingleChildRenderObjectWidget {
       ..onTaken = onTaken
       ..onStage = _onStage(context)
       ..route = ModalRoute.of(context)
-      ..reduceMotion = MotionTraitsOverride.of(context).reduceMotion;
+      ..traits = MotionTraitsOverride.of(context);
   }
 }
 
@@ -228,7 +241,7 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     required this._role,
     required this.policy,
     required this._borderRadius,
-    required this.reduceMotion,
+    required this.traits,
     required this.clock,
     this.onAppear,
     this._onPresented,
@@ -317,9 +330,10 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   /// The clock the flights step on.
   final MotionClock clock;
 
-  /// Whether flights to this participant cut, as under Reduce Motion with a
-  /// spring that has no reduced form.
-  bool reduceMotion;
+  /// The motion preferences flights to this participant honor: Reduce
+  /// Motion cuts them, and Prefer Cross-Fade Transitions cross-fades
+  /// instead.
+  MotionTraits traits;
 
   (MotionNamespace, Object) _identity;
 
@@ -372,6 +386,8 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   // participant follows: from the box to the identity's geometry.
   Matrix4? _drawn;
   final _drawnLayer = LayerHandle<TransformLayer>();
+  final _fadeLayer = LayerHandle<MotionTransitionLayer>();
+  bool _crossFades = false;
 
   /// The geometry the identity is presented at here, in global
   /// coordinates, or null where the child paints at its own place or
@@ -388,6 +404,10 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
       borderRadius: membership.presented?.borderRadius ?? _borderRadius,
     );
   }
+
+  /// How much of the identity this participant draws, 0 to 1.
+  @visibleForTesting
+  double get debugOpacity => _opacity;
 
   /// Where this participant is laid out, in global coordinates.
   SourceGeometry restGeometry() => SourceGeometry(
@@ -423,6 +443,7 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   @override
   void dispose() {
     _drawnLayer.layer = null;
+    _fadeLayer.layer = null;
     super.dispose();
   }
 
@@ -434,7 +455,12 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
 
   @override
   bool get resolvesEveryFrame =>
-      _role == MatchRole.follower || (_membership?.flies ?? false);
+      _role == MatchRole.follower ||
+      (_membership?.flies ?? false) ||
+      (_membership?.crossFades ?? false);
+
+  @override
+  bool get alwaysNeedsCompositing => _crossFades && child != null;
 
   /// How many times any participant has resolved: a test's check that
   /// participants at rest cost no frame.
@@ -454,6 +480,12 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   }
 
   void _place(MatchMembership membership) {
+    final crossFades = membership.crossFades;
+    if (crossFades || crossFades != _crossFades) markNeedsPaint();
+    if (crossFades != _crossFades) {
+      _crossFades = crossFades;
+      markNeedsCompositingBitsUpdate();
+    }
     final shown = membership.presented;
     final report = _onPresented;
     if (report != null) {
@@ -571,8 +603,10 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
 
   bool get _hidden => _membership?.hidden ?? false;
 
+  double get _opacity => _membership?.opacity ?? 1;
+
   @override
-  bool paintsChild(RenderBox child) => !_hidden;
+  bool paintsChild(RenderBox child) => _opacity > 0;
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
@@ -593,10 +627,25 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   @override
   void paint(PaintingContext context, Offset offset) {
     _capture();
-    if (_membership?.hidden ?? false) {
+    final opacity = _opacity;
+    if (opacity <= 0) {
       _drawnLayer.layer = null;
+      _fadeLayer.layer = null;
       return;
     }
+    if (opacity >= 1 || !needsCompositing) {
+      _fadeLayer.layer = null;
+      _paintDrawn(context, offset);
+      return;
+    }
+    final layer = _fadeLayer.layer ??= MotionTransitionLayer();
+    layer
+      ..offset = offset
+      ..update(transform: null, clip: null, opacity: opacity, blur: 0);
+    context.pushLayer(layer, _paintDrawn, Offset.zero);
+  }
+
+  void _paintDrawn(PaintingContext context, Offset offset) {
     final drawn = _drawn;
     if (drawn == null || child == null) {
       _drawnLayer.layer = null;
@@ -638,8 +687,14 @@ abstract class MatchParticipant {
   /// The clock its flights step on.
   MotionClock get clock;
 
-  /// Whether flights to it cut, as under Reduce Motion.
-  bool get reduceMotion => false;
+  /// The motion preferences flights to it honor: Reduce Motion cuts them,
+  /// and Prefer Cross-Fade Transitions refuses the match.
+  MotionTraits get traits => const MotionTraits();
+
+  /// Whether it draws [MatchMembership.opacity], so the identity can
+  /// cross-fade into it under Prefer Cross-Fade Transitions; one that does
+  /// not shows it at once there.
+  bool get fades => false;
 
   /// Whether it is laid out where it paints.
   bool get isLaidOut;
@@ -651,6 +706,11 @@ abstract class MatchParticipant {
   /// Whether it leaves with a route that is popping, so the identity flies
   /// from it as from one that left.
   bool get leavesWithRoute => false;
+
+  /// Whether it shows in a route that is coming in or going: under Prefer
+  /// Cross-Fade Transitions the route's own transition then carries a
+  /// refused match, and the identity does not fade of its own.
+  bool get changesWithRoute => false;
 
   /// Participants of one group, when not null, hand the identity over in
   /// place and never fly between themselves, as a bar's capsules move by
@@ -666,7 +726,8 @@ abstract class MatchParticipant {
 
   /// Where an identity no participant held flies in from when it takes it,
   /// given where it is laid out and the springs a flight would take; null
-  /// shows it in place.
+  /// shows it in place. Under Prefer Cross-Fade Transitions an identity
+  /// taken from another participant is asked here too, as a new one.
   SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) => null;
 
   /// Hears, as it leaves while it owns the identity, where it was
@@ -675,6 +736,8 @@ abstract class MatchParticipant {
 
   /// Hears, after it left owning the identity, that another participant
   /// took it in the same frame: what [departed] was told flies on there.
+  /// Under the new owner's Prefer Cross-Fade Transitions the match is
+  /// refused and this is not called: what [departed] was told leaves.
   void taken() {}
 
   /// It took or lost the identity, its flight landed, or a presentation
@@ -690,11 +753,22 @@ abstract class MatchParticipant {
   RectSprings? flightSprings() {
     final given = MotionTransaction.layoutSpring;
     if (given != null) {
-      final spring = given.resolve(reduceMotion: reduceMotion);
+      final spring = given.resolve(reduceMotion: traits.reduceMotion);
       return spring.isImmediate ? null : RectSprings.all(spring);
     }
-    if (reduceMotion) return null;
+    if (traits.reduceMotion) return null;
     return policy.springs;
+  }
+
+  /// The spring a cross-fade into it takes under Prefer Cross-Fade
+  /// Transitions, or null for a cut: that of the change, else the
+  /// [policy]'s center, resolved for Reduce Motion. The timing of iOS's
+  /// fallback for a refused match was not read; this follows the change's
+  /// animation as SwiftUI's does.
+  Spring? fadeSpring() {
+    final spring = (MotionTransaction.layoutSpring ?? policy.springs.center)
+        .resolve(reduceMotion: traits.reduceMotion);
+    return spring.isImmediate ? null : spring;
   }
 }
 
@@ -746,6 +820,14 @@ final class MatchMembership {
 
   /// Whether the identity flies to this participant now.
   bool get flies => _entry.fliesTo(_participant);
+
+  /// Whether the identity cross-fades into or out of this participant now.
+  bool get crossFades => _entry.crossFades(_participant);
+
+  /// How much of the identity this participant draws, 0 to 1: 1 for its
+  /// owner and a follower, 0 for one displaced, and in between while a
+  /// cross-fade runs into the owner or out of the participant it left.
+  double get opacity => _entry.opacityOf(_participant);
 }
 
 /// A [Matched]'s render object as a participant.
@@ -767,7 +849,10 @@ final class _MatchedParticipant extends MatchParticipant {
   MotionClock get clock => box.clock;
 
   @override
-  bool get reduceMotion => box.reduceMotion;
+  MotionTraits get traits => box.traits;
+
+  @override
+  bool get fades => box.onPresented == null;
 
   @override
   bool get isLaidOut => box.attached && box.hasSize;
@@ -777,6 +862,9 @@ final class _MatchedParticipant extends MatchParticipant {
 
   @override
   bool get leavesWithRoute => box._routeLeaving;
+
+  @override
+  bool get changesWithRoute => box._route?.animation?.isAnimating ?? false;
 
   @override
   SourceGeometry restGeometry() => box.restGeometry();
@@ -839,7 +927,13 @@ final class _MatchEntry {
   // it on with its velocity.
   MatchFlight? _parked;
 
-  bool get isEmpty => _members.isEmpty && _flight == null;
+  // Under Prefer Cross-Fade Transitions: the fade into the owner, and the
+  // participant the identity was refused from, which still draws it at its
+  // own place, fading out with the fade or carried by its route's transition.
+  MatchFade? _fade;
+  MatchParticipant? _outgoing;
+
+  bool get isEmpty => _members.isEmpty && _flight == null && _fade == null;
 
   // Participants under different clocks read a flight on its own one.
   double _timeFor(MatchParticipant participant) =>
@@ -887,6 +981,21 @@ final class _MatchEntry {
   /// Whether the identity flies to [participant] now.
   bool fliesTo(MatchParticipant participant) =>
       _flight != null && identical(participant, owner);
+
+  /// Whether the identity cross-fades into or out of [participant] now.
+  bool crossFades(MatchParticipant participant) =>
+      _fade != null &&
+      (identical(participant, owner) || identical(participant, _outgoing));
+
+  /// How much of the identity [participant] draws, 0 to 1.
+  double opacityOf(MatchParticipant participant) {
+    if (participant.role == MatchRole.follower) return 1;
+    final fade = _fade;
+    final p = fade?.progressAt(fade.clock.now);
+    if (identical(participant, owner)) return p ?? 1;
+    if (identical(participant, _outgoing)) return 1 - (p ?? 0);
+    return 0;
+  }
 
   /// Where the participant that would own the identity now is laid out, in
   /// global coordinates, or null when none is: read at any time, not only
@@ -941,15 +1050,31 @@ final class _MatchEntry {
       final t = _timeFor(next ?? previous!);
       final from = handedOver ? null : _presentedOf(previous, t) ?? departed;
       departed = null;
+      _endRefusal();
       owner = next;
       for (final changed in [?previous, ?next]) {
         changed.ownerChanged();
       }
-      if (next != null && previous != null && _away.contains(previous)) {
+      // SwiftUI's matching refuses a match under Prefer Cross-Fade
+      // Transitions.
+      final refuses =
+          next != null &&
+          previous != null &&
+          !handedOver &&
+          next.traits.prefersCrossFade;
+      if (next != null &&
+          previous != null &&
+          _away.contains(previous) &&
+          !refuses) {
         previous.taken();
       }
       if (next == null) {
         _land();
+        return;
+      }
+      if (refuses) {
+        _land();
+        _crossFade(previous, next, t);
         return;
       }
       final springs = next.flightSprings();
@@ -958,12 +1083,16 @@ final class _MatchEntry {
         _land();
         return;
       }
-      final flight = _flight ??= _resume() ?? _start(start, next.clock);
-      flight.fly(t, next.restGeometry(), springs);
+      final flight = _flight ??= _resume() ?? _start(start, next);
+      flight
+        ..traits = next.traits
+        ..fly(t, next.restGeometry(), springs);
       return;
     }
-    final flight = _flight ??= _resume();
     departed = null;
+    final fade = _fade;
+    if (fade != null && fade.restsAt(fade.clock.now)) _endRefusal();
+    final flight = _flight ??= _resume();
     if (flight == null || next == null) return;
     final t = _timeFor(next);
     final to = next.restGeometry();
@@ -971,6 +1100,53 @@ final class _MatchEntry {
       flight.fly(t, to, next.flightSprings() ?? next.policy.springs);
     }
     if (flight.restsAt(t)) _land();
+  }
+
+  void _crossFade(
+    MatchParticipant previous,
+    MatchParticipant next,
+    double t,
+  ) {
+    final rest = next.restGeometry();
+    final springs = next.flightSprings();
+    final start = next.appearFrom(rest, springs);
+    if (start != null && springs != null) {
+      _flight = _start(start, next)..fly(t, rest, springs);
+      return;
+    }
+    final stays =
+        !_away.contains(previous) && previous.isLaidOut && previous.fades;
+    // A page that comes or goes carries both views on its own transition.
+    if (next.changesWithRoute ||
+        previous.changesWithRoute ||
+        previous.leavesWithRoute) {
+      _outgoing = stays ? previous : null;
+      return;
+    }
+    final spring = next.fadeSpring();
+    if (!next.fades || spring == null) return;
+    _outgoing = stays && previous.shows ? previous : null;
+    _fade = MatchFade(clock: next.clock)
+      ..traits = next.traits
+      ..retain()
+      ..start(t, spring);
+    _outgoing?.scheduleDecision();
+    next.scheduleDecision();
+  }
+
+  void _endRefusal() {
+    final fade = _fade;
+    final out = _outgoing;
+    if (fade == null && out == null) return;
+    _fade = null;
+    _outgoing = null;
+    fade?.unretain();
+    for (final participant in [?out, ?owner]) {
+      participant
+        ..ownerChanged()
+        ..scheduleDecision();
+    }
+    registry.sweepAfterFrame();
   }
 
   SourceGeometry? _appearing(
@@ -989,8 +1165,10 @@ final class _MatchEntry {
     return participant.restGeometry();
   }
 
-  MatchFlight _start(SourceGeometry from, MotionClock clock) =>
-      MatchFlight(from, clock: clock)..retain();
+  MatchFlight _start(SourceGeometry from, MatchParticipant to) =>
+      MatchFlight(from, clock: to.clock)
+        ..traits = to.traits
+        ..retain();
 
   MatchFlight? _resume() {
     final parked = _parked;
@@ -1017,6 +1195,8 @@ final class _MatchEntry {
         participant.departed(presented, participant.flightSprings());
       }
     }
+    if (identical(participant, owner)) _endRefusal();
+    if (identical(participant, _outgoing)) _outgoing = null;
     _arrivals.remove(participant);
     _away.add(participant);
     final flight = _flight;

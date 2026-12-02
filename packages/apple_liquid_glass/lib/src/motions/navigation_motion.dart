@@ -33,7 +33,7 @@ abstract final class NavigationTuning {
   static const RubberBand band = RubberBand(0, 1, dimension: 0.5);
 
   /// The seconds a push or pop without a finger cross-fades for under Prefer
-  /// Cross-Fade Transitions (`GlassTraits.prefersCrossFade`), on
+  /// Cross-Fade Transitions (`MotionTraits.prefersCrossFade`), on
   /// [crossFadeCurve], instead of sliding; an edge swipe still slides.
   static const double crossFadeDuration = 0.5;
 
@@ -332,8 +332,9 @@ final class PageSlideMotion extends PageMotion with PredictiveBack {
   /// The page's width, which sets how close to its end the slide rests.
   double width = 400;
 
-  /// Whether a push or pop without a finger cross-fades.
-  bool crossFades = false;
+  /// Whether a push or pop without a finger cross-fades: under Prefer
+  /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits).
+  bool get crossFades => traits.prefersCrossFade;
 
   /// Called when a page a finger let go of has come back, or leaves
   /// before it did: the interaction the finger began ends.

@@ -212,6 +212,29 @@ void main() {
     expect(_ghost(tester).opacity, 0);
     await tester.pumpAndSettle();
   });
+
+  testWidgets('under Reduce Motion an island whose id another island takes '
+      'in the same build refuses the match: it shows in its own place at '
+      'once and the old one leaves no ghost', (tester) async {
+    await tester.pumpWidget(_app(const _Swap(), reduceMotion: true));
+    await tester.pump();
+    tester.state<_SwapState>(find.byType(_Swap)).swap();
+    await tester.pump();
+    final frame = tester
+        .widget<GlassSurface>(
+          find.descendant(
+            of: find.byKey(const ValueKey('right')),
+            matching: find.byType(GlassSurface),
+          ),
+        )
+        .frame!
+        .value;
+    expect(frame.rect, isNull);
+    expect(frame.opacity, 1);
+    expect(_ghost(tester).opacity, 0);
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
 }
 
 class _Swap extends StatefulWidget {

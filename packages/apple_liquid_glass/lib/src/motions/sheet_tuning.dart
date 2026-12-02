@@ -37,17 +37,13 @@ abstract final class SheetTuning {
   /// sheet's bottom corners (62 - 8 = 54 unscaled points) were measured.
   static const double fallbackDisplayRadius = 62;
 
-  /// How far momentum carries a released drag, in seconds of the release
-  /// velocity: the sheet settles where its top lands moved on by the
-  /// velocity times this, the nearest detent or, where the sheet may go,
-  /// the screen's bottom edge. UIKit's projection; the simulator's
-  /// projections match it at runtime.
-  static const double projection = 0.099;
-
-  /// The release speed, in points per second, below which a release
-  /// projects nothing: the sheet settles on the detent nearest to where the
-  /// finger let it go.
-  static const double projectionFloor = 250;
+  /// How far momentum carries a released drag: the sheet settles where its
+  /// top lands moved on by UIKit's fast projection of the release velocity
+  /// ([Projection.fast]), the nearest detent or, where the sheet may go,
+  /// the screen's bottom edge; the simulator's projections match it at
+  /// runtime. A release slower than 250 points a second projects nothing:
+  /// the sheet settles on the detent nearest to where the finger let it go.
+  static final Projection release = Projection.fast.copyWith(minSpeed: 250);
 
   /// The release speed, in points per second, from which a release that
   /// would settle where it started goes one detent on in the velocity's
