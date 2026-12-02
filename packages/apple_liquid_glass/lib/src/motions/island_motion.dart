@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -37,7 +38,8 @@ abstract final class GlassIslandMorph {
 }
 
 /// The glass of one island: where its body is drawn while its identity
-/// flies, and its presence while it materializes.
+/// flies, its presence while it materializes, and the press of a touch on
+/// an interactive island.
 final class GlassIslandMotion extends Motion {
   /// Creates the motion of an island of [shape], fully present.
   GlassIslandMotion(this._shape, {super.clock});
@@ -61,8 +63,14 @@ final class GlassIslandMotion extends Motion {
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
   );
 
-  /// The body as it draws now.
-  GlassFrame get frame {
+  /// The press of a touch on the island, drawn on its body ([frame]) once
+  /// a host feeds it touches.
+  late final GlassPress press = own(GlassPress());
+
+  /// The body as it draws now, pressed.
+  GlassFrame get frame => press.pressing(_body);
+
+  GlassFrame get _body {
     final p = _presence.valueAt(now);
     if (p >= 1) return GlassFrame(shape: _shape, rect: _placed);
     final extent = _placed?.size ?? size;

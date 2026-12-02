@@ -288,10 +288,12 @@ final class FlexLaw
     bool glows = ...,
     double activationDelay = ...,
     double touchDelay = ...,
+    Spring? spring,
   })
   final double activationDelay
   static const FlexLaw button
   final bool glows
+  final Spring? spring
   final bool stretches
   final double touchDelay
 extension FlexLean on ({double driftX, double driftY, double scaleX, double scaleY})
@@ -1603,11 +1605,13 @@ class GlassIsland extends StatefulWidget
     LiquidShape shape = ...,
     Glass glass = ...,
     GlassIslandTransition transition = ...,
+    bool interactive = ...,
     Key? key,
   })
   final Widget child
   final Glass glass
   final Object? id
+  final bool interactive
   final MotionNamespace? namespace
   final LiquidShape shape
   final GlassIslandTransition transition
@@ -1638,6 +1642,7 @@ final class GlassIslandMotion extends Motion
   GlassFrame get frame
   void materialize(double t, Spring spring)
   void place(Rect? rect)
+  late final GlassPress press
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size
@@ -2505,6 +2510,10 @@ final class GlassPress extends Motion implements PointerFollower
   GlassTouchGlow? get touchGlow
   ({double driftX, double driftY, double scaleX, double scaleY}) get values
   overrides: cancel, down, hover, move, up
+typedef GlassPressContent = ({MotionSelection<Offset> offset, MotionSelection<double> scaleX, MotionSelection<double> scaleY})
+extension GlassPressing on GlassPress
+  GlassFrame pressing(GlassFrame base)
+  ({MotionSelection<Offset> offset, MotionSelection<double> scaleX, MotionSelection<double> scaleY}) selectContent()
 class GlassProgressView extends StatefulWidget
   const GlassProgressView({
     required double value,
@@ -3452,6 +3461,17 @@ class GlassSubmenu extends GlassMenuEntry
   final String? subtitle
   final String title
 class GlassSurface extends StatefulWidget
+  const GlassSurface.interactive({
+    required Widget child,
+    LiquidShape shape = ...,
+    GlassRole role = ...,
+    Glass glass = ...,
+    GlassLens lens = ...,
+    ValueListenable<Set<WidgetState>>? states,
+    Color? focusColor,
+    Color? hoverColor,
+    Key? key,
+  })
   const GlassSurface.live({
     required MotionSelection<GlassFrame> frame,
     required Widget child,
@@ -3485,6 +3505,7 @@ class GlassSurface extends StatefulWidget
   final ValueListenable<GlassFrame>? frame
   final Glass glass
   final Color? hoverColor
+  final bool interactive
   final GlassLens lens
   final ValueNotifier<GlassLensContent?>? lensContent
   final GlassRole role
@@ -8962,6 +8983,8 @@ class GlassIslandMorph (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSelectorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
