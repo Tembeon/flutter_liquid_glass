@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -382,7 +383,7 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
   // participant follows: from the box to the identity's geometry.
   Matrix4? _drawn;
   final _drawnLayer = LayerHandle<TransformLayer>();
-  final _fadeLayer = LayerHandle<OpacityLayer>();
+  final _fadeLayer = LayerHandle<MotionTransitionLayer>();
   bool _crossFades = false;
 
   /// The geometry the identity is presented at here, in global
@@ -634,12 +635,11 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
       _paintDrawn(context, offset);
       return;
     }
-    _fadeLayer.layer = context.pushOpacity(
-      offset,
-      (opacity * 255).round(),
-      _paintDrawn,
-      oldLayer: _fadeLayer.layer,
-    );
+    final layer = _fadeLayer.layer ??= MotionTransitionLayer();
+    layer
+      ..offset = offset
+      ..update(transform: null, clip: null, opacity: opacity, blur: 0);
+    context.pushLayer(layer, _paintDrawn, Offset.zero);
   }
 
   void _paintDrawn(PaintingContext context, Offset offset) {
