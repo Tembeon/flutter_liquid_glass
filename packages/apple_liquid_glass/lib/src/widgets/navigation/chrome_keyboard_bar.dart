@@ -29,11 +29,11 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 /// bottom padding as it is without a keyboard, which Flutter takes out of
 /// it ([MediaQueryData.viewPadding]). While the keyboard moves as UIKit
 /// announces it, the bar heads where the keyboard comes to rest, on the
-/// spring UIKit lays a bar out on inside the keyboard's animation, as a
-/// [GlassToolbar] does; where nothing announces the keyboard (Android, a
-/// test without a platform) and while a finger drags it down
-/// ([GlassKeyboardDismissRegion]), the bar follows the keyboard's height in
-/// each frame ([GlassKeyboard.heightOf]).
+/// keyboard's own spring as a sheet was measured on it, as a [GlassToolbar]
+/// does; where nothing announces the keyboard (Android, a test without a
+/// platform) and while a finger drags it down ([GlassKeyboardDismissRegion]),
+/// the bar follows the keyboard's height in each frame
+/// ([GlassKeyboard.heightOf]).
 ///
 /// In each frame the content's bottom media query padding and the page's
 /// scroll edge reach the bar's top, so a list scrolls clear of the bar; the

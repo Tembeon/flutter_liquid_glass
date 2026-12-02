@@ -13,9 +13,10 @@ import 'package:flutter/widgets.dart';
 /// While the keyboard moves as UIKit announces it
 /// ([GlassKeyboardPhase.showing] and [GlassKeyboardPhase.hiding]) the ride
 /// heads where the keyboard comes to rest in the box ([GlassKeyboard.of]),
-/// on the keyboard's own spring ([SheetMotion.keyboardSpring]) from where
-/// it stands, as UIKit lays a bar out inside the keyboard's animation aimed
-/// at its end frame; at once for a move that takes no time.
+/// on the keyboard's own spring as a sheet was measured on it
+/// ([SheetMotion.keyboardSpring]) from where it stands, as UIKit lays out
+/// inside the keyboard's animation, aimed at its end frame, what follows
+/// the keyboard; at once for a move that takes no time.
 /// Elsewhere it is the keyboard's height in each frame
 /// ([GlassKeyboard.heightOf]): where nothing reports the keyboard, while a
 /// finger drags it and until it rests after the drag

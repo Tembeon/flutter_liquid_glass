@@ -2026,6 +2026,60 @@ void main() {
     expect(height, 328);
   });
 
+  testWidgets('a keyboard bar in a sheet stands 8 sheet points above the '
+      "keyboard, and the sheet's content keeps clear of it", (tester) async {
+    _phone(tester);
+    final reader = installTrackingReader();
+    late double padding;
+    Widget bar(BuildContext context) => SizedBox.expand(
+      key: _contentKey,
+      child: GlassKeyboardBar(
+        bar: const SizedBox(key: Key('bar'), height: 50),
+        child: Builder(
+          builder: (context) {
+            padding = MediaQuery.paddingOf(context).bottom;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    Rect barRect() => tester.getRect(find.byKey(const Key('bar')));
+    for (final (detents, scale) in [
+      (const [GlassSheetDetent.medium], 386 / 402),
+      (const [GlassSheetDetent.medium, GlassSheetDetent.large], 1.0),
+    ]) {
+      await _present(tester, bar, detents: detents);
+      await _settle(tester);
+      reader.announce(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.showing,
+          restHeight: 328,
+          duration: Duration(milliseconds: 250),
+        ),
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+      await _settle(tester);
+      // The keyboard's top stands at 874 - 328 = 546 on the screen.
+      expect(
+        barRect().bottom,
+        moreOrLessEquals(546 - 8 * scale, epsilon: 0.01),
+        reason: '$detents',
+      );
+      expect(
+        padding,
+        moreOrLessEquals(
+          (_sheet(tester).bottom - barRect().top) / scale,
+          epsilon: 0.01,
+        ),
+        reason: '$detents',
+      );
+      tester.view.resetViewInsets();
+      reader.announce(GlassKeyboard.hidden);
+      Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+      await _settle(tester);
+    }
+  });
+
   testWidgets("a form sheet's content reads where the keyboard comes to "
       'rest as the part of the card it covers once the card centres above '
       'it', (tester) async {

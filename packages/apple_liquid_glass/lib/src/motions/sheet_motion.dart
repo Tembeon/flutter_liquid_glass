@@ -128,7 +128,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// the keyboard's own, critically damped, response 0.2667 s (stiffness
   /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
   /// keyboard's animation. The bars that ride on the keyboard move on it
-  /// too, as UIKit lays them out inside the same animation.
+  /// too; no bar has been measured on it.
   @internal
   static const keyboardSpring = Spring.response(0.2667);
 
