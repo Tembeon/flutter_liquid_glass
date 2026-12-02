@@ -135,7 +135,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 /// [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
-/// styles.
+/// styles, and its metrics the control's size.
 ///
 /// ```dart
 /// GlassSegmentedControl<String>(

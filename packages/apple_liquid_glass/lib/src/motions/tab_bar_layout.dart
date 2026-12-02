@@ -319,6 +319,7 @@ final class GlassTabBarMetrics {
 
   @override
   bool operator ==(Object other) =>
+      identical(other, this) ||
       other is GlassTabBarMetrics && listEquals(other._values, _values);
 
   @override

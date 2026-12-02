@@ -84,8 +84,9 @@ const _knobLens = GlassLens.knob();
 /// The app holds the state: pass it as [value] and set it again in
 /// [onChanged]; a switch whose [value] does not follow returns to it. A
 /// null [onChanged] disables the switch. [style], usually built with
-/// [styleFrom], changes the knob and track colors. A switch often stands
-/// as the `trailing` control of a `GlassListRow`.
+/// [styleFrom], changes the knob and track colors, and its metrics the
+/// switch's size. A switch often stands as the `trailing` control of a
+/// `GlassListRow`.
 ///
 /// ```dart
 /// GlassSwitch(
