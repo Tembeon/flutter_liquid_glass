@@ -464,12 +464,6 @@ abstract interface class GlassSheet {
     return scope.state._scroll;
   }
 
-  /// How present the opaque background of the sheet around [context] is,
-  /// 0 while it floats to 1 docked, or null outside a sheet.
-  @internal
-  static ValueListenable<double>? fillOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_SheetScope>()?.state._fill;
-
   /// What a page in the sheet around [context] does as the sheet becomes a
   /// capsule, or null outside a sheet: how far its navigation bar moves up
   /// and its content down, out of the capsule, and how far down its toolbar
@@ -583,10 +577,9 @@ mixin _RestoresDetent<W extends StatefulWidget>
 }
 
 /// What a sheet's scope gives its content past [GlassSheet]: the
-/// controller of its main scrollable and how present its opaque fill is.
+/// controller of its main scrollable.
 abstract interface class _SheetHost implements GlassSheet {
   ScrollController get _scroll;
-  ValueListenable<double> get _fill;
   ValueListenable<int> get _detent;
 }
 

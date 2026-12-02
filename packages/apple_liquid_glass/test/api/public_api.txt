@@ -1978,6 +1978,23 @@ final class GlassMagnifierDetails
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
   double get reach
+final class GlassMaterialContext
+  final ValueListenable<double> glass
+  final bool isGlass
+  static GlassMaterialContext? maybeOf(BuildContext context)
+  static GlassMaterialContext of(BuildContext context)
+  static const GlassMaterialContext opaque
+  overrides: ==, hashCode
+class GlassMaterialScope extends StatefulWidget
+  const GlassMaterialScope({
+    required ValueListenable<double> glass,
+    required Widget child,
+    Key? key,
+  })
+  const GlassMaterialScope.opaque({required Widget child, Key? key})
+  final Widget child
+  final ValueListenable<double> glass
+  overrides: createState
 extension GlassMediaQueryData on MediaQueryData
   @internal EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint})
   static EdgeInsets overlayPaddingOf(
@@ -2924,7 +2941,6 @@ abstract interface class GlassSheet
   )
   abstract GlassSheetDetent get detent
   abstract List<GlassSheetDetent> get detents
-  @internal static ValueListenable<double>? fillOf(BuildContext context)
   abstract void invalidateDetents()
   static GlassSheet? maybeOf(BuildContext context)
   static GlassSheet of(BuildContext context)
@@ -4533,6 +4549,25 @@ class GlassTraitsOverride extends StatelessWidget
   final bool? reduceHighlighting
   final bool? reduceTransparency
   final bool? showBorders
+  overrides: build
+final class GlassVibrancy
+  const GlassVibrancy({required double light, required double dark})
+  final double dark
+  final double light
+  List<double> matrixOf(Brightness brightness)
+  overrides: ==, hashCode
+class GlassVibrantFill extends StatelessWidget
+  const GlassVibrantFill({
+    required Color color,
+    GlassVibrancy? vibrancy,
+    ValueListenable<double>? strength,
+    Widget? child,
+    Key? key,
+  })
+  final Widget? child
+  final Color color
+  final ValueListenable<double>? strength
+  final GlassVibrancy? vibrancy
   overrides: build
 typedef GlassWheelRowBuilder = Widget Function(BuildContext, int)
 typedef GlassWheelSelectionBuilder = Widget Function(BuildContext, GlassWheelSelectionDetails)
@@ -9152,6 +9187,8 @@ class GlassIsland (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifierDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMaterialScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMerge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9159,6 +9196,8 @@ class GlassScrollEdgeDetails (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassSolidBackdrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassVibrancy (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassVibrantFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrollEdgeBand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 

@@ -145,6 +145,8 @@ GlassListStyle
 GlassLocalizations
 GlassMagnifier
 GlassMagnifierDetails
+GlassMaterialContext
+GlassMaterialScope
 GlassMediaQueryData
 GlassMenuAnchor
 GlassMenuAnchorChildBuilder
@@ -311,6 +313,8 @@ GlassTooltip
 GlassTouchGlow
 GlassTraits
 GlassTraitsOverride
+GlassVibrancy
+GlassVibrantFill
 GlassWheelRowBuilder
 GlassWheelSelectionBuilder
 GlassWheelSelectionDetails

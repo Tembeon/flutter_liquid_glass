@@ -33,6 +33,10 @@ final _bans = <String, (RegExp, Set<String>)>{
     {},
   ),
   'a press is a GlassPress': (RegExp(r'\bFlexInteraction\('), {}),
+  'what content sits on is a GlassMaterialContext': (
+    RegExp(r'\bGlassSheet\.fillOf\b|\b_GlassCard\b|\b_CardPress\b'),
+    {},
+  ),
   // Every const Object() is one object, so two such slots of a motion
   // would replace each other's reactions.
   'a reaction slot is a symbol': (

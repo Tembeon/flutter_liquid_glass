@@ -288,7 +288,6 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
       context,
     );
     final outer = GlassChrome.maybeOf(context);
-    final sheetFill = GlassSheet.fillOf(context);
     // In a sheet that becomes a capsule a floating toolbar takes the
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
@@ -314,9 +313,8 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
       edges: edges,
       active: _active,
       outer: outer,
-      child: _PageFill(
+      child: GlassVibrantFill(
         color: background,
-        fill: sheetFill,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -441,34 +439,4 @@ class PageLift extends InheritedWidget {
   @override
   bool updateShouldNotify(PageLift oldWidget) =>
       lift != oldWidget.lift || searching != oldWidget.searching;
-}
-
-// The page's background, which in a sheet shows as the sheet docks.
-class _PageFill extends StatelessWidget {
-  const _PageFill({
-    required this.color,
-    required this.fill,
-    required this.child,
-  });
-
-  final Color color;
-  final ValueListenable<double>? fill;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => switch (fill) {
-    null => ColoredBox(color: color, child: child),
-    final fill => Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(
-          child: MotionTransition(
-            opacity: fill,
-            child: ColoredBox(color: color),
-          ),
-        ),
-        child,
-      ],
-    ),
-  };
 }

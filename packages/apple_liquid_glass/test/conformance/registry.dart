@@ -1344,6 +1344,10 @@ const Map<String, String> nonInteractive = {
   'GlassMagnifier': 'draws what lies under it, magnified',
   'GlassBackdropFill':
       'draws what lies under it through a colour matrix; it takes no input',
+  'GlassMaterialScope':
+      'tells its subtree whether it sits on glass or an opaque fill',
+  'GlassVibrantFill':
+      'draws the glass under it shifted, or its colour; it takes no input',
   'FlatMagnifier': 'draws what lies under it, magnified',
   'GlassSource': "describes a control's body to the presentation around it",
   'GlassSourceContent':
