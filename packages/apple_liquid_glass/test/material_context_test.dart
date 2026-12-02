@@ -430,9 +430,11 @@ void main() {
       expect(_paint(tester, 'row').pressColor, isNotNull);
     });
 
-    testWidgets('a lifted card is plain while it is held', (tester) async {
+    testWidgets('a lifted card is plain while it is held, and its row '
+        'follows the finger to where it drops', (tester) async {
       _phone(tester);
       final ids = ['One', 'Two'];
+      final moves = <(int, int)>[];
       await _present(
         tester,
         (context) => GlassListEditing(
@@ -440,7 +442,7 @@ void main() {
           child: _sheetList(context, [
             GlassListSection(
               ids: ids,
-              onReorderItem: (from, to) {},
+              onReorderItem: (from, to) => moves.add((from, to)),
               children: [
                 for (final id in ids)
                   GlassListRow(
@@ -459,12 +461,20 @@ void main() {
         matching: find.byType(GlassBackdropFill),
       );
       expect(fills(), findsNWidgets(2));
+      final row = find.widgetWithText(GlassListRow, 'One');
+      final top = tester.getRect(row).top;
       final grip = _inRow('One', find.byType(RawGlassReorderHandle));
       final finger = await tester.startGesture(tester.getCenter(grip));
       await tester.pump();
       expect(fills(), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(_frame);
+      }
+      expect(tester.getRect(row).top, moreOrLessEquals(top + 60, epsilon: 4));
       await finger.up();
       await _settle(tester);
+      expect(moves, [(0, 1)]);
       expect(fills(), findsNWidgets(2));
     });
 

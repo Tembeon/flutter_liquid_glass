@@ -285,22 +285,34 @@ Widget _card(
         GlassColors.secondarySystemGroupedBackground,
         context,
       );
+  final plain = lifted
+      ? fill.withValues(alpha: fill.a * _Metrics.liftedFill)
+      : fill;
   final material = GlassMaterialContext.maybeOf(context);
-  // A card of its own colour, or one held up, is no glass for its rows.
-  // Off glass a lift keeps the card's widget, so the held row stays.
-  var card = material != null && stock && !lifted
-      ? GlassVibrantFill(
-          color: fill,
-          vibrancy: _Metrics.cardVibrancy,
-          child: child,
-        )
-      : ColoredBox(
-          color: lifted
-              ? fill.withValues(alpha: fill.a * _Metrics.liftedFill)
-              : fill,
-          child: material == null
-              ? child
-              : GlassMaterialScope.opaque(child: child),
+  // A card of its own colour, or one held up, is no glass for its rows. A
+  // lift changes only what lies under the row, which keeps its place in
+  // the tree and with it the finger that holds it.
+  final vibrant = stock && !lifted;
+  Widget card = material == null
+      ? ColoredBox(color: plain, child: child)
+      : Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: vibrant
+                  ? GlassVibrantFill(
+                      color: fill,
+                      vibrancy: _Metrics.cardVibrancy,
+                    )
+                  : ColoredBox(color: plain),
+            ),
+            GlassMaterialScope(
+              glass: vibrant
+                  ? material.glass
+                  : GlassMaterialContext.opaque.glass,
+              child: child,
+            ),
+          ],
         );
   if (layout == GlassListLayout.grouped && separators && (top || bottom)) {
     card = CustomPaint(
