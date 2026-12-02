@@ -271,15 +271,21 @@ extension FlexLean on FlexValues {
 
 /// The four channels of a flex ([FlexValues]) that a motion owns, each
 /// chasing its target ([chaseFlexChannel]).
+///
+/// Under Reduce Motion in its owner's traits the flex holds still
+/// ([holdsStill]): every chase heads to rest, so a finger neither lifts,
+/// stretches nor shifts the surface.
 @internal
 final class FlexChannels {
   /// Channels at rest, registered with [own], the owning motion's own. A
   /// drift rests within [rest] points, a scale within [rest] points of a
-  /// surface whose larger side is [extent].
+  /// surface whose larger side is [extent]. `traits` reads the owner's
+  /// traits, or is null for a flex that moves under Reduce Motion.
   FlexChannels(
     P Function<P extends MotionPart>(P part) own, {
     required double Function() rest,
     required double Function() extent,
+    this._traits,
   }) {
     double scaleRest() => rest() / math.max(extent(), 1);
     _scaleX = own(MotionValue<double>(1, restDistance: scaleRest));
@@ -292,6 +298,11 @@ final class FlexChannels {
   late final MotionValue<double> _scaleY;
   late final MotionValue<double> _driftX;
   late final MotionValue<double> _driftY;
+  final MotionTraits Function()? _traits;
+
+  /// Whether the flex holds still: under Reduce Motion in the owner's
+  /// traits.
+  bool get holdsStill => _traits?.call().reduceMotion ?? false;
 
   /// The scale along x at time [t].
   double scaleXAt(double t) => _scaleX.valueAt(t);
@@ -308,16 +319,18 @@ final class FlexChannels {
   );
 
   /// Sends every channel toward [to] at time [t] on [spring], on its
-  /// tracking spring when [tracking].
+  /// tracking spring when [tracking]; toward rest while the flex
+  /// [holdsStill].
   void chase(
     double t,
     FlexValues to,
     Spring spring, {
     bool tracking = false,
   }) {
-    chaseFlexChannel(_scaleX, t, to.scaleX, spring, tracking: tracking);
-    chaseFlexChannel(_scaleY, t, to.scaleY, spring, tracking: tracking);
-    chaseFlexChannel(_driftX, t, to.driftX, spring, tracking: tracking);
-    chaseFlexChannel(_driftY, t, to.driftY, spring, tracking: tracking);
+    final target = holdsStill ? FlexInteraction.rest : to;
+    chaseFlexChannel(_scaleX, t, target.scaleX, spring, tracking: tracking);
+    chaseFlexChannel(_scaleY, t, target.scaleY, spring, tracking: tracking);
+    chaseFlexChannel(_driftX, t, target.driftX, spring, tracking: tracking);
+    chaseFlexChannel(_driftY, t, target.driftY, spring, tracking: tracking);
   }
 }

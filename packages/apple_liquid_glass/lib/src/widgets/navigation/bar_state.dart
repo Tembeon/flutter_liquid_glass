@@ -407,21 +407,20 @@ final class _Bar {
   void pressCancel(double t) => motion.press?.pointerCancel(t);
 
   /// How the pressed capsule moves [item] with it, in the bar's
-  /// coordinates, or null when [item] is not in it.
+  /// coordinates, or null when [item] is not in it: as the capsule's pressed
+  /// body carries what lies on it.
   Matrix4? liftOf(Object item) {
-    final motion = this.motion.press;
-    if (motion == null || motion.isAtRest) return null;
+    final press = motion.press;
+    if (press == null || press.isAtRest) return null;
     final capsule = _capsuleOf(item);
     if (capsule == null || capsule.id != pressed) return null;
-    final center = capsule.rect.center;
-    final transform = Matrix4.translationValues(
-      center.dx + motion.lean.dx,
-      center.dy + motion.lean.dy,
-      0,
+    final rect = capsule.rect;
+    final body = GlassBody.of(
+      press.pressing(GlassFrame(rect: rect)),
+      rect.size,
     );
-    transform.scaleByDouble(motion.scaleX, motion.scaleY, 1, 1);
-    transform.translateByDouble(-center.dx, -center.dy, 0, 1);
-    return transform;
+    return (body.toBox ?? Matrix4.identity())
+      ..translateByDouble(-rect.left, -rect.top, 0, 1);
   }
 
   GlassBarMetrics get metrics =>
@@ -1053,16 +1052,18 @@ final class _Bar {
           continue;
         }
         final frame = frames[i];
-        final lift = frame.id == pressed ? press : null;
+        final placed = GlassFrame(rect: frame.rect);
+        final lifted = frame.id == pressed
+            ? press?.pressing(placed) ?? placed
+            : placed;
         final flown = _flown[frame.id];
-        final rect =
-            flown ?? (lift == null ? frame.rect : frame.rect.shift(lift.lean));
+        final rect = flown ?? lifted.rect!;
         drawnCapsules[frame.id] = rect;
         pool[i].value = GlassFrame(
           rect: rect,
-          scaleX: lift?.scaleX ?? 1,
-          scaleY: lift?.scaleY ?? 1,
-          glow: lift?.touchGlow,
+          scaleX: lifted.scaleX,
+          scaleY: lifted.scaleY,
+          glow: lifted.glow,
           opacity:
               _menuCapsules.contains(frame.id) ||
                   bare.contains(frame.id) ||

@@ -43,7 +43,8 @@ export 'src/motions/date_picker_motion.dart'
         placeDatePicker;
 export 'src/motions/flex_interaction.dart' show FlexLean, FlexValues;
 export 'src/motions/full_screen_motion.dart' show FullScreenMotion;
-export 'src/motions/glass_press.dart' show FlexLaw, GlassPress;
+export 'src/motions/glass_press.dart'
+    show FlexLaw, GlassPress, GlassPressContent, GlassPressing;
 export 'src/motions/hold_repeat.dart' show HoldRepeat;
 export 'src/motions/island_motion.dart'
     show GlassIslandLeaveMotion, GlassIslandMorph, GlassIslandMotion;

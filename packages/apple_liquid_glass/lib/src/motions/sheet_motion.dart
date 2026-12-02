@@ -209,6 +209,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     own,
     rest: () => MotionRest.length,
     extent: () => _unscaledAt(now).longestSide,
+    traits: () => traits,
   );
   final _filter = FlexIntegrator();
   late final _flexLoop = own(_SheetFlexLoop(this));
@@ -549,24 +550,20 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (drag == null) return;
     final size = _unscaledAt(t);
     final spec = FlexSpec.forSize(size);
-    final touch = traits.reduceMotion
-        ? FlexInteraction.rest
-        : FlexInteraction.dynamicTargets(
-            spec: spec,
-            size: size,
-            translation: Offset(0, drag.travel),
-            inBounds: Offset(0, drag.trail),
-            lift: false,
-          );
-    final targets = traits.reduceMotion
-        ? touch
-        : FlexInteraction.withMovement(
-            touch,
-            spec: spec,
-            size: size,
-            acceleration: Offset(0, _filter.af),
-            velocity: Offset(0, _filter.vf),
-          );
+    final touch = FlexInteraction.dynamicTargets(
+      spec: spec,
+      size: size,
+      translation: Offset(0, drag.travel),
+      inBounds: Offset(0, drag.trail),
+      lift: false,
+    );
+    final targets = FlexInteraction.withMovement(
+      touch,
+      spec: spec,
+      size: size,
+      acceleration: Offset(0, _filter.af),
+      velocity: Offset(0, _filter.vf),
+    );
     _flex.chase(t, targets, spec.channelSpring, tracking: true);
   }
 
@@ -907,7 +904,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// it.
   void press(double t) {
     advance(t);
-    if (!scalesOnTouch || traits.reduceMotion || _dockAt(t) >= 1) return;
+    if (!scalesOnTouch || _flex.holdsStill || _dockAt(t) >= 1) return;
     _press.retarget(t, 1, spring: _flexAt(t).trackingSpring);
   }
 
