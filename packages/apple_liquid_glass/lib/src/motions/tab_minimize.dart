@@ -409,9 +409,6 @@ final class TabBarMinimizeMotion extends Motion {
     if (!value.minimizes) _setMinimized(t, minimized: false);
   }
 
-  // Under Reduce Motion (the motion's traits) a finger lifts nothing.
-  bool get _reduced => traits.reduceMotion;
-
   /// How much the bottom accessory shows, 0 to 1: it materializes, its glass
   /// and its content, over 0.3 s, easing in and out, when the app sets one, and
   /// dematerializes so when the app takes it away, as UIKit's
