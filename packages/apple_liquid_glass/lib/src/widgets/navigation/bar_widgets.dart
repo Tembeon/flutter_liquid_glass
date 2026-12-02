@@ -186,8 +186,9 @@ class _RenderPageSemantics extends RenderProxyBox {
 
 /// The bars of [host]: the navigation bar's row under the status bar and
 /// the toolbar's row 28 points above the screen's bottom (8 above a
-/// keyboard), each with its capsules and their buttons; with [only], that
-/// bar alone, filling the box it is given.
+/// keyboard, riding on it as a [GlassToolbar] does), each with its capsules
+/// and their buttons; with [only], that bar alone, filling the box it is
+/// given.
 ///
 /// Each bar builds in a [LayoutBuilder], so a page that declares while it
 /// builds reaches it in the same frame.
@@ -264,23 +265,20 @@ class GlassBarView extends StatelessWidget {
           ),
         if (kind != GlassBarKind.navigation)
           Positioned(
-            bottom: toolbarBottomOf(context),
+            bottom: 0,
             left: bottom.left - toolbar.sideInset,
             right: bottom.right - toolbar.sideInset,
-            height: GlassBarMetrics.toolbar.capsuleHeight,
-            child: _Band(bar: toolbar),
+            child: KeyboardSeat(
+              gap: GlassToolbar.keyboardInset,
+              rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
+              bar: SizedBox(
+                height: GlassBarMetrics.toolbar.capsuleHeight,
+                child: _Band(bar: toolbar),
+              ),
+            ),
           ),
       ],
     );
-  }
-
-  /// How far the toolbar's capsules stand above the screen's bottom: over
-  /// a keyboard where one shows.
-  static double toolbarBottomOf(BuildContext context) {
-    final keyboard = GlassKeyboard.heightOf(context);
-    return keyboard > 0
-        ? keyboard + GlassToolbar.keyboardInset
-        : BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset);
   }
 }
 

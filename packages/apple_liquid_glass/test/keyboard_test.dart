@@ -113,6 +113,42 @@ void main() {
     });
   });
 
+  testWidgets("a box a container describes reads where the keyboard comes "
+      'to rest in its own terms, as it reads where the keyboard stands; '
+      'where nothing reports the keyboard both are where it stands', (
+    tester,
+  ) async {
+    final seen = _Seen();
+    Widget described() => GlassKeyboard.overlap(
+      height: 50,
+      restHeight: 120,
+      child: seen.widget(),
+    );
+    await _pump(tester, described(), inset: 100);
+    expect(seen.height, 50);
+    expect(
+      seen.keyboard,
+      const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 50),
+    );
+
+    installTrackingReader().keyboard = const GlassKeyboard(
+      phase: GlassKeyboardPhase.showing,
+      restHeight: 336,
+      duration: Duration(milliseconds: 250),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, described(), inset: 100);
+    expect(seen.height, 50);
+    expect(
+      seen.keyboard,
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 120,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+  });
+
   testWidgets('a move UIKit announces is the view inset, whatever the probe '
       'reads', (tester) async {
     final reader = installTrackingReader()..keyboard = _open;

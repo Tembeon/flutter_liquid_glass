@@ -106,6 +106,7 @@ export 'src/widgets/navigation/bar_entry.dart'
 export 'src/widgets/navigation/chrome.dart'
     show
         GlassContentScroll,
+        GlassKeyboardBar,
         GlassPageScaffold,
         GlassSafeAreaBar,
         GlassScrollEdgeEffect,

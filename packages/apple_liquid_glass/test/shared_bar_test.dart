@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
+import 'support/keyboard.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -60,6 +61,38 @@ final _navigationBar = find.byWidgetPredicate(
 
 void main() {
   setUp(MotionClock.debugReset);
+
+  testWidgets("a navigator's toolbar heads where the keyboard comes to "
+      'rest as the platform announces it, ahead of the view inset', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final reader = installTrackingReader();
+    await tester.pumpWidget(
+      _app(
+        GlobalKey<NavigatorState>(),
+        GlassPageScaffold(
+          toolbar: GlassToolbar(items: [_icon('edit')]),
+          child: const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      ),
+    );
+    await _settle(tester);
+    double item() => tester.getCenter(find.byKey(const Key('edit'))).dy;
+    expect(item(), 874 - 28 - 24);
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 40 * 3);
+    await tester.pump();
+    expect(item(), 874 - 28 - 24, reason: 'not yet moved');
+    await _settle(tester);
+    expect(item(), 874 - 336 - 8 - 24);
+  });
 
   testWidgets('a navigator that starts with two glass pages shows the top '
       "page's bar with a back button to the one below", (tester) async {

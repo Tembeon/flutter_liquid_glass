@@ -1975,6 +1975,108 @@ void main() {
     expect(keyboard, 0);
   });
 
+  testWidgets("a sheet's content reads where the keyboard comes to rest in "
+      "the sheet's own points, as it reads where the keyboard stands: "
+      'announced before the view insets move, at the detent the keyboard '
+      'raises the sheet to', (tester) async {
+    _phone(tester);
+    final reader = installTrackingReader();
+    late GlassKeyboard keyboard;
+    late double height;
+    Widget reading(BuildContext context) => Builder(
+      builder: (context) {
+        keyboard = GlassKeyboard.of(context);
+        height = GlassKeyboard.heightOf(context);
+        return _content(context);
+      },
+    );
+    const showing = GlassKeyboard(
+      phase: GlassKeyboardPhase.showing,
+      restHeight: 328,
+      duration: Duration(milliseconds: 250),
+    );
+    // A medium sheet floats 8 above the bottom at 386 / 402 of its size.
+    const floating = 320 * 402 / 386;
+    await _present(tester, reading, detents: const [GlassSheetDetent.medium]);
+    await _settle(tester);
+    reader.announce(showing);
+    await tester.pump();
+    expect(keyboard.phase, GlassKeyboardPhase.showing);
+    expect(keyboard.restHeight, moreOrLessEquals(floating, epsilon: 1e-6));
+    expect(height, 0);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+    await _settle(tester);
+    expect(height, moreOrLessEquals(floating, epsilon: 1e-6));
+    expect(keyboard.restHeight, height);
+    tester.view.resetViewInsets();
+    reader.announce(GlassKeyboard.hidden);
+    Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+    await _settle(tester);
+
+    // [medium, large] goes to large, docked, where the keyboard covers all
+    // 328 points of it.
+    await _present(tester, reading);
+    await _settle(tester);
+    reader.announce(showing);
+    await tester.pump();
+    expect(keyboard.restHeight, 328);
+    expect(height, 0);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+    await _settle(tester);
+    expect(height, 328);
+  });
+
+  testWidgets("a form sheet's content reads where the keyboard comes to "
+      'rest as the part of the card it covers once the card centres above '
+      'it', (tester) async {
+    tester.view.physicalSize = const Size(834, 1210) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
+    tester.view.display.size = const Size(834, 1210) * 2;
+    tester.view.display.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+    final reader = installTrackingReader();
+    late GlassKeyboard keyboard;
+    late double height;
+    await tester.pumpWidget(
+      _app(
+        onPresent: (context) => unawaited(
+          showGlassSheet<void>(
+            context,
+            builder: (context) => Builder(
+              builder: (context) {
+                keyboard = GlassKeyboard.of(context);
+                height = GlassKeyboard.heightOf(context);
+                return _content(context);
+              },
+            ),
+            sizing: GlassSheetSizing.form,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('present'));
+    await _settle(tester);
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 600,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pump();
+    // The 660 point card centres in the 610 points above the keyboard as
+    // far as the 32 point margin lets it: its bottom at 32 + 660, 82 below
+    // the keyboard's top.
+    expect(keyboard.restHeight, moreOrLessEquals(82, epsilon: 1e-6));
+    expect(height, 0);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600 * 2);
+    await _settle(tester);
+    expect(height, moreOrLessEquals(82, epsilon: 1e-6));
+    expect(keyboard.restHeight, height);
+  });
+
   testWidgets('a finger dragging the keyboard down lowers the sheet frame '
       "by frame, while the platform's insets stay at the open height", (
     tester,

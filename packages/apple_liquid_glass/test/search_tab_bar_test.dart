@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/keyboard.dart';
+
 const _frame = Duration(milliseconds: 16);
 
 class _Shell extends StatelessWidget {
@@ -340,6 +342,32 @@ void main() {
       const Rect.fromLTRB(88, 874 - 28 - 48, 374, 874 - 28),
     );
     expect(search.isOpen, isTrue);
+  });
+
+  testWidgets('the field rises to 8 points above where the keyboard comes '
+      'to rest as the platform announces it, ahead of the view inset', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final reader = installTrackingReader();
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(_app(search));
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(_frame);
+    }
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pumpWidget(_app(search, keyboard: 40));
+    await _settle(tester);
+    expect(_field(tester).bottom, 874 - 336 - 8);
   });
 
   testWidgets('with an early keyboard the field rises with the morph, one '

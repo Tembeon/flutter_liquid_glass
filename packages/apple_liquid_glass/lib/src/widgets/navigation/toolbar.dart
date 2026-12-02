@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -43,7 +44,8 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
 /// sides and the bottom of the screen, or 8 points above a keyboard, as on iOS
-/// 27 and the capsule frames of an iPhone 16 Pro. Put it in a
+/// 27 and the capsule frames of an iPhone 16 Pro; as the keyboard moves they
+/// ride on it as a [GlassKeyboardBar] does. Put it in a
 /// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
 /// toolbar, as UIKit's navigation controller does: when a page's items change,
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
@@ -62,10 +64,12 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 /// return from where they were, without following the keyboard down, and the
 /// items come back from the focused layout. Tapping elsewhere leaves the search
 /// active, as in UIKit (search passport, simulator and iPhone 16 Pro
-/// recordings). UIKit aims the field at the keyboard's final top; Flutter
-/// reports the keyboard as it rises, so the field follows it there. Without a
-/// keyboard the search starts 0.3 s after the focus, a guard of this package:
-/// UIKit has no such wait.
+/// recordings). As UIKit does, the field aims at the keyboard's final top
+/// where the platform announces it ([GlassKeyboard.of], on iOS); elsewhere
+/// it follows the keyboard's height in each frame ([GlassKeyboard.heightOf]),
+/// as it does while a finger drags the keyboard. Without a keyboard the search
+/// starts 0.3 s after the focus, a guard of this package: UIKit has no such
+/// wait.
 class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   /// Creates a toolbar of [items].
   const GlassToolbar({
@@ -162,14 +166,10 @@ class _GlassToolbarState extends State<GlassToolbar> {
     if (standalone == null) {
       return SizedBox(height: widget.preferredSize.height);
     }
-    final keyboard = GlassKeyboard.heightOf(context);
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: keyboard > 0
-            ? keyboard + GlassToolbar.keyboardInset
-            : BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
-      ),
-      child: SizedBox(
+    return KeyboardSeat(
+      gap: GlassToolbar.keyboardInset,
+      rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
+      bar: SizedBox(
         height: GlassToolbar.height,
         child: GlassBarView(
           host: standalone,

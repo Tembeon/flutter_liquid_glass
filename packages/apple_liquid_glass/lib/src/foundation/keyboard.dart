@@ -56,17 +56,30 @@ final class GlassKeyboard {
     this.duration = Duration.zero,
   });
 
-  /// The keyboard as the platform reports it above [context], or as the
-  /// [MediaQuery]'s bottom view inset tells it where none reports it.
+  /// The keyboard as the platform reports it above [context], its
+  /// [restHeight] in the terms of the box [context] lays out in, as
+  /// [heightOf] gives its height; or as [heightOf] tells it where nothing
+  /// reports it.
   factory GlassKeyboard.of(BuildContext context) {
     final reported = context
         .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>()
         ?.keyboard;
-    if (reported != null) return reported;
-    final inset = heightOf(context);
-    return inset > 0
-        ? GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: inset)
-        : hidden;
+    if (reported == null) {
+      final inset = heightOf(context);
+      return inset > 0
+          ? GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: inset)
+          : hidden;
+    }
+    final overlap = context
+        .dependOnInheritedWidgetOfExactType<_KeyboardOverlap>();
+    if (overlap == null || overlap.restHeight == reported.restHeight) {
+      return reported;
+    }
+    return GlassKeyboard(
+      phase: reported.phase,
+      restHeight: overlap.restHeight,
+      duration: reported.duration,
+    );
   }
 
   /// How far the keyboard reaches over the bottom of the box [context] lays
@@ -93,13 +106,32 @@ final class GlassKeyboard {
       0;
 
   /// Tells the box of [child] that the keyboard covers [height] of its
-  /// bottom ([heightOf]), as a container does whose box does not end at the
-  /// view's bottom, or that keeps its content clear of the keyboard (zero),
-  /// and so changes the view insets below it: a sheet, a page that ends its
-  /// content at the keyboard.
+  /// bottom in this frame ([heightOf]) and [restHeight] where it rests or
+  /// heads to ([GlassKeyboard.of]), as a container does whose box does not
+  /// end at the view's bottom, or that keeps its content clear of the
+  /// keyboard (zero for both), and so changes the view insets below it: a
+  /// sheet, a page that ends its content at the keyboard.
   @internal
-  static Widget overlap({required double height, required Widget child}) =>
-      _KeyboardOverlap(height: height, child: child);
+  static Widget overlap({
+    required double height,
+    required double restHeight,
+    required Widget child,
+  }) => _KeyboardOverlap(height: height, restHeight: restHeight, child: child);
+
+  /// Whether what rides on the keyboard at [context] follows its height in
+  /// each frame ([heightOf]) rather than where it heads
+  /// ([GlassKeyboard.of]): nothing reports the keyboard there, or a finger
+  /// drags it, or a finger's drag moved it and it has not come to rest
+  /// since. The platform announces none of these moves.
+  @internal
+  static bool followedOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
+    final keyboard = scope?.keyboard;
+    return keyboard == null ||
+        scope!.dragged ||
+        keyboard.phase == GlassKeyboardPhase.interactive;
+  }
 
   /// No keyboard.
   static const hidden = GlassKeyboard();
@@ -108,8 +140,8 @@ final class GlassKeyboard {
   final GlassKeyboardPhase phase;
 
   /// The height the keyboard rests at, or heads to while it moves, over the
-  /// bottom of the screen: zero while it hides, and the open height while a
-  /// finger drags it.
+  /// bottom of the screen, or of the box [GlassKeyboard.of] reads it in:
+  /// zero while it hides, and the open height while a finger drags it.
   final double restHeight;
 
   /// How long the keyboard's present move takes; zero when the platform
@@ -287,11 +319,17 @@ class GlassKeyboardScope extends StatelessWidget {
     required this.keyboard,
     required this.tracking,
     required this.child,
+    this.dragged = false,
     super.key,
   });
 
   /// The keyboard as the platform reports it, or null where it reports none.
   final GlassKeyboard? keyboard;
+
+  /// Whether a finger's drag moved the keyboard away from where the view
+  /// insets stand, until it rests there again: its height in each frame is
+  /// then the platform's, which no notification announces.
+  final bool dragged;
 
   /// The keyboard's height in each frame, or null where the platform does
   /// not track it.
@@ -303,30 +341,44 @@ class GlassKeyboardScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tracking = this.tracking;
-    final inner = _GlassKeyboardInherited(keyboard: keyboard, child: child);
+    final inner = _GlassKeyboardInherited(
+      keyboard: keyboard,
+      dragged: dragged,
+      child: child,
+    );
     if (tracking == null) return inner;
     return _GlassKeyboardTrackingInherited(tracking: tracking, child: inner);
   }
 }
 
 class _KeyboardOverlap extends InheritedWidget {
-  const _KeyboardOverlap({required this.height, required super.child});
+  const _KeyboardOverlap({
+    required this.height,
+    required this.restHeight,
+    required super.child,
+  });
 
   final double height;
+  final double restHeight;
 
   @override
   bool updateShouldNotify(_KeyboardOverlap oldWidget) =>
-      height != oldWidget.height;
+      height != oldWidget.height || restHeight != oldWidget.restHeight;
 }
 
 class _GlassKeyboardInherited extends InheritedWidget {
-  const _GlassKeyboardInherited({required this.keyboard, required super.child});
+  const _GlassKeyboardInherited({
+    required this.keyboard,
+    required this.dragged,
+    required super.child,
+  });
 
   final GlassKeyboard? keyboard;
+  final bool dragged;
 
   @override
   bool updateShouldNotify(_GlassKeyboardInherited oldWidget) =>
-      keyboard != oldWidget.keyboard;
+      keyboard != oldWidget.keyboard || dragged != oldWidget.dragged;
 }
 
 class _GlassKeyboardTrackingInherited extends InheritedWidget {

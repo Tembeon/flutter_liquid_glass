@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
+import 'package:meta/meta.dart';
 
 /// The motion of an iOS 27 sheet: its height between detents, its
 /// translation while presenting and dismissing, how far it docks to the
@@ -122,6 +123,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// cycles the detents as a tap on the grabber does; a tap 25 points
   /// below the top edge cycled them, 40 is not measured.
   static const double grabberHitHeight = 40;
+
+  /// The spring a shown sheet follows the keyboard on as it rises or falls:
+  /// the keyboard's own, critically damped, response 0.2667 s (stiffness
+  /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
+  /// keyboard's animation. The bars that ride on the keyboard move on it
+  /// too, as UIKit lays them out inside the same animation.
+  @internal
+  static const keyboardSpring = Spring.response(0.2667);
 
   @override
   bool get needsFullFrameRate => true;
@@ -279,8 +288,38 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// UIKit's keyboard layout guide reads in a transformed view.
   double keyboardOver(double keyboard) {
     if (_heights.isEmpty) return keyboard;
-    final dock = _docksAt(_index) ? 1.0 : 0.0;
-    final inset = _capsules[_index] ? capsuleInset : _inset;
+    return _keyboardOverAt(_index, keyboard, capsule: _capsules[_index]);
+  }
+
+  /// [keyboardOver] for a keyboard that comes to rest [rest] high: at the
+  /// largest detent where that keyboard raises the sheet there and the
+  /// keyboard in this frame does not yet, as when UIKit announces the
+  /// keyboard before the view insets move.
+  double keyboardOverAtRest(double rest) {
+    final layout = _layout;
+    if (layout == null ||
+        rest <= 0 ||
+        layout.fullScreen ||
+        layout.keyboardOverSheet > 0) {
+      return keyboardOver(rest);
+    }
+    final resting = layout.copyWith(keyboard: rest);
+    if (resting.keyboardOverSheet <= 0) return keyboardOver(rest);
+    final last = _heights.length - 1;
+    return _keyboardOverAt(
+      last,
+      rest,
+      capsule: resting.resolve().capsules[last],
+    );
+  }
+
+  double _keyboardOverAt(
+    int index,
+    double keyboard, {
+    required bool capsule,
+  }) {
+    final dock = _docksAt(index) ? 1.0 : 0.0;
+    final inset = capsule ? capsuleInset : _inset;
     final gap = inset * (1 - dock) + _lift;
     return math.max(0, (keyboard - gap) / _scaleFor(dock, inset));
   }
@@ -745,7 +784,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _transition(
         t,
         _index,
-        spring: followsKeyboard ? SheetTuning.keyboardSpring : null,
+        spring: followsKeyboard ? keyboardSpring : null,
       );
     }
   }
