@@ -10,17 +10,26 @@ import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:meta/meta.dart';
 
 /// How a [GlassPress] takes a touch: whether it stretches after a dragging
-/// finger and glows, how late it takes the touch up, and the springs of a
-/// surface measured apart from the size classes.
+/// finger and glows, and how late it takes the touch up.
 @immutable
 final class FlexLaw {
-  /// Creates a law.
+  /// Creates a law that rides the springs of the surface's size.
   const FlexLaw({
     this.stretches = true,
     this.glows = false,
     this.activationDelay = 0,
     this.touchDelay = 0,
-    this.spring,
+  }) : spring = null;
+
+  /// Creates the law of a surface whose springs were fitted on the surface
+  /// itself rather than taken from its size: [spring].
+  @internal
+  const FlexLaw.fitted({
+    required Spring this.spring,
+    this.stretches = true,
+    this.glows = false,
+    this.activationDelay = 0,
+    this.touchDelay = 0,
   });
 
   /// A glass button's: it stretches, glows and takes every touch
@@ -45,6 +54,7 @@ final class FlexLaw {
   /// The spring the flex returns to rest on, carrying its lift on its
   /// tracking spring while a finger is down, or null for the spring of the
   /// surface's size ([FlexSpec.channelSpring]).
+  @internal
   final Spring? spring;
 }
 

@@ -95,7 +95,7 @@ void main() {
     );
     final press = GlassPress(
       size: _size,
-      law: const FlexLaw(stretches: false, spring: spring),
+      law: const FlexLaw.fitted(stretches: false, spring: spring),
     );
     final lift = MotionValue<double>(1);
     press.pointerDown(0, _center);

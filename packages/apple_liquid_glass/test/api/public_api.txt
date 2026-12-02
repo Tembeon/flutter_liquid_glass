@@ -283,17 +283,23 @@ class FlatMagnifier extends StatelessWidget
   final GlassMagnifierDetails details
   overrides: build
 final class FlexLaw
+  @internal const FlexLaw.fitted({
+    required Spring spring,
+    bool stretches = ...,
+    bool glows = ...,
+    double activationDelay = ...,
+    double touchDelay = ...,
+  })
   const FlexLaw({
     bool stretches = ...,
     bool glows = ...,
     double activationDelay = ...,
     double touchDelay = ...,
-    Spring? spring,
   })
   final double activationDelay
   static const FlexLaw button
   final bool glows
-  final Spring? spring
+  @internal final Spring? spring
   final bool stretches
   final double touchDelay
 extension FlexLean on ({double driftX, double driftY, double scaleX, double scaleY})
