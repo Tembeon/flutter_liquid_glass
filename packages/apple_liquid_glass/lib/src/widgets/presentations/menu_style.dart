@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,6 +19,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
     this.disabledColor,
     this.separatorColor,
     this.paletteSelectionColor,
+    this.metrics,
   });
 
   /// [style] over the theme's style over the measured defaults at
@@ -56,6 +58,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
       paletteSelectionColor: resolved(
         look.paletteSelectionColor ?? MenuLook.paletteSelectionColor,
       ),
+      metrics: look.metrics ?? MenuMetrics.standard,
     );
   }
 
@@ -86,6 +89,13 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
 
   /// The platter under the selected palette cell.
   final Color? paletteSelectionColor;
+
+  /// The layout of the menu's inside: its width, its rows, its header, its
+  /// separators and its cells; [MenuMetrics.standard], the measured iOS 27
+  /// menu, by default. The menu grows it with the text size as it grows the
+  /// standard one ([MenuMetrics.scaled]). UIKit gives an app no say over
+  /// these, so a menu laid out by other metrics no longer matches iOS's.
+  final MenuMetrics? metrics;
 }
 
 /// The measured look of a glass menu's rows (iPhone 16 Pro, iOS 27).

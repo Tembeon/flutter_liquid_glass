@@ -18,6 +18,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       separatorColor: self.separatorColor ?? other.separatorColor,
       paletteSelectionColor:
           self.paletteSelectionColor ?? other.paletteSelectionColor,
+      metrics: self.metrics ?? other.metrics,
     );
   }
 
@@ -30,6 +31,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
+    MenuMetrics? metrics,
   }) {
     final self = _self;
     return GlassMenuStyle(
@@ -41,6 +43,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       separatorColor: separatorColor ?? self.separatorColor,
       paletteSelectionColor:
           paletteSelectionColor ?? self.paletteSelectionColor,
+      metrics: metrics ?? self.metrics,
     );
   }
 
@@ -84,6 +87,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         other.paletteSelectionColor,
         t,
       ),
+      metrics: t < 0.5 ? self.metrics : other.metrics,
     );
   }
 
@@ -99,7 +103,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         other.secondaryColor == self.secondaryColor &&
         other.disabledColor == self.disabledColor &&
         other.separatorColor == self.separatorColor &&
-        other.paletteSelectionColor == self.paletteSelectionColor;
+        other.paletteSelectionColor == self.paletteSelectionColor &&
+        other.metrics == self.metrics;
   }
 
   @override
@@ -113,6 +118,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       self.disabledColor,
       self.separatorColor,
       self.paletteSelectionColor,
+      self.metrics,
     );
   }
 
@@ -166,6 +172,13 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       DiagnosticsProperty<Color>(
         'paletteSelectionColor',
         self.paletteSelectionColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<MenuMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

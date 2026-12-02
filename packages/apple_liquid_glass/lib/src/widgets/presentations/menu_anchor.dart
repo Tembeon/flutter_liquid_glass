@@ -298,7 +298,7 @@ abstract class _MenuHost<W extends StatefulWidget> extends State<W> {
     final textScale = GlassTextScale.of(context);
     _content.titleStyle = _style.textStyle!;
     _content.textScale = textScale;
-    _content.metrics = MenuMetrics.standard.scaled(
+    _content.metrics = _style.metrics!.scaled(
       titleSize: textScale.scaler.scale(_style.textStyle!.fontSize!),
       availableWidth: overlayBox.size.width - padding.horizontal,
     );
