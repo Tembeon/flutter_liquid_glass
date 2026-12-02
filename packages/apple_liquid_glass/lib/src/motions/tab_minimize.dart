@@ -408,7 +408,7 @@ final class TabBarMinimizeMotion extends Motion {
   }
 
   // Under Reduce Motion (the motion's traits) the morph runs on its own
-  // spring.
+  // spring and a finger lifts nothing.
   bool get _reduced => traits.reduceMotion;
 
   /// How much the bottom accessory shows, 0 to 1: it materializes, its glass
