@@ -5074,6 +5074,7 @@ final class MatchMembership
 abstract class MatchParticipant
   MatchParticipant()
   SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs)
+  bool get changesWithRoute
   abstract MotionClock get clock
   void departed(SourceGeometry presented, RectSprings? springs)
   Spring? fadeSpring()
