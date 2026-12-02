@@ -1935,19 +1935,20 @@ void main() {
   });
 
   testWidgets('the keyboard raises a medium sheet by its height without '
-      'rebuilding content that ignores it, pads the content above it and '
-      'tells it how much of the sheet the keyboard covers', (
-    tester,
-  ) async {
+      'rebuilding content that ignores it, and gives the content the part '
+      'of the sheet it covers as its bottom view inset, its padding without '
+      'the keyboard', (tester) async {
     _phone(tester);
     var builds = 0;
     late EdgeInsets padding;
+    late EdgeInsets viewInsets;
     late double keyboard;
     await _present(tester, (context) {
       builds++;
       return Builder(
         builder: (context) {
           padding = MediaQuery.paddingOf(context);
+          viewInsets = MediaQuery.viewInsetsOf(context);
           keyboard = GlassKeyboard.heightOf(context);
           return _content(context);
         },
@@ -1955,24 +1956,60 @@ void main() {
     }, detents: const [GlassSheetDetent.medium]);
     final settled = builds;
     expect(_sheet(tester).top, closeTo(415.0, 0.5));
+    expect(padding.bottom, 34);
     tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
     await _settle(tester);
     // UIKit: value 435.68 + 328, still floating: top 100.1.
     expect(_sheet(tester).top, closeTo(100.1, 0.5));
     expect(builds, settled);
-    expect(padding.bottom, 328);
-    expect(padding.top, 0);
-    expect(
-      MediaQuery.viewInsetsOf(tester.element(find.byKey(_contentKey))),
-      EdgeInsets.zero,
-    );
     // Over the floating sheet, 8 above the screen's bottom and drawn at
-    // 386 / 402 of its size, the keyboard covers 320 drawn points.
-    expect(keyboard, moreOrLessEquals(320 * 402 / 386, epsilon: 1e-6));
+    // 386 / 402 of its size, the keyboard covers 320 drawn points, and the
+    // home indicator's band under it with them.
+    const covered = 320 * 402 / 386;
+    expect(viewInsets.bottom, moreOrLessEquals(covered, epsilon: 1e-6));
+    expect(viewInsets.copyWith(bottom: 0), EdgeInsets.zero);
+    expect(keyboard, viewInsets.bottom);
+    expect(padding.bottom, 0);
+    expect(padding.top, 0);
     tester.view.resetViewInsets();
     await _settle(tester);
     expect(_sheet(tester).top, closeTo(415.0, 0.5));
     expect(keyboard, 0);
+    expect(padding.bottom, 34);
+  });
+
+  testWidgets('content in a sheet that resizes by the view insets, as a '
+      "Scaffold's body does, counts the keyboard once: its list ends at the "
+      "keyboard's top", (tester) async {
+    _phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await _present(
+      tester,
+      (context) => SizedBox.expand(
+        key: _contentKey,
+        child: Builder(
+          builder: (context) => Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: ListView(
+              controller: controller,
+              children: [
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 50, child: Text('Row $i')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+    await _settle(tester);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    // At large, docked: the keyboard's top stands at 874 - 328.
+    expect(tester.getBottomLeft(find.text('Row 39')).dy, 874 - 328);
   });
 
   testWidgets("a sheet's content reads where the keyboard comes to rest in "
@@ -2143,11 +2180,13 @@ void main() {
       )
       ..frames.first = keyboardReading(328);
     late EdgeInsets padding;
+    late double viewInsets;
     await _present(
       tester,
       (context) => Builder(
         builder: (context) {
           padding = MediaQuery.paddingOf(context);
+          viewInsets = MediaQuery.viewInsetsOf(context).bottom;
           return _content(context);
         },
       ),
@@ -2156,14 +2195,18 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
     await _settle(tester);
     expect(_sheet(tester).top, closeTo(100.1, 0.5));
-    expect(padding.bottom, 328);
+    // The part of the floating sheet the keyboard covers, 8 above the
+    // screen's bottom at 386 / 402 of its size.
+    double covered(double keyboard) => (keyboard - 8) * 402 / 386;
+    expect(viewInsets, moreOrLessEquals(covered(328), epsilon: 1e-6));
+    expect(padding.bottom, 0);
 
     reader.move([
       keyboardReading(200, velocity: -600, moving: true, interactive: true),
       keyboardReading(200, interactive: true),
     ]);
     await _settle(tester);
-    expect(padding.bottom, 200);
+    expect(viewInsets, moreOrLessEquals(covered(200), epsilon: 1e-6));
     expect(_sheet(tester).top, greaterThan(100.1 + 100));
 
     reader.move([
@@ -2172,6 +2215,7 @@ void main() {
     ], keyboard: GlassKeyboard.hidden);
     await _settle(tester);
     expect(_sheet(tester).top, closeTo(415.0, 0.5));
+    expect(viewInsets, 0);
     expect(padding.bottom, 34);
     tester.view.resetViewInsets();
     await _settle(tester);

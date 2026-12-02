@@ -719,20 +719,21 @@ class _SheetViewState extends State<_SheetView>
       look.dragHandleColor ?? _Colors.grabber,
       context,
     );
+    final keyboard = widget.motion.keyboardOver(_keyboard);
     final inner = _sheetMedia(
       context,
       media,
       size: detached == null ? null : Size(detached.width, media.size.height),
       padding: detached != null
-          ? EdgeInsets.only(bottom: math.max(0, _keyboard - _padding.bottom))
+          ? EdgeInsets.zero
           : media.padding.copyWith(
               top: 0,
-              bottom: math.max(media.padding.bottom, _keyboard),
+              bottom: math.max(0, media.viewPadding.bottom - keyboard),
             ),
       viewPadding: detached != null
           ? EdgeInsets.zero
           : media.viewPadding.copyWith(top: 0),
-      keyboard: widget.motion.keyboardOver(_keyboard),
+      keyboard: keyboard,
       restKeyboard: widget.motion.keyboardOverAtRest(_restKeyboard),
       child: content,
     );

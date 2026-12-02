@@ -215,7 +215,7 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
       context,
       media,
       size: rect.size,
-      padding: EdgeInsets.only(bottom: covered),
+      padding: EdgeInsets.zero,
       keyboard: covered,
       restKeyboard: coveredBy(
         rest,
@@ -272,13 +272,13 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
 
 /// The media a sheet's content lays out in: the sheet's [size] where it
 /// stands apart from the window's width (null keeps the window's), the safe
-/// area [padding] and [viewPadding] the sheet leaves its content, none of
-/// the window's insets, and a compact width where [compactWidth] says so,
-/// as a form sheet's content has. The [keyboard] covering the sheet's
-/// bottom stays in the padding for content that reads the media, and is
-/// told as itself ([GlassKeyboard.heightOf]) to the bars that ride on it,
-/// with the part [restKeyboard] the keyboard covers where it comes to rest
-/// ([GlassKeyboard.of]).
+/// area [padding] and [viewPadding] the sheet leaves its content, and a
+/// compact width where [compactWidth] says so, as a form sheet's content
+/// has. Of the window's insets the content sees the part [keyboard] of the
+/// keyboard that covers the sheet's bottom, in the sheet's own points, as
+/// its bottom view inset ([GlassKeyboard.heightOf]), so content that
+/// resizes by the view insets ends above it, and the keyboard the platform
+/// reports coming to rest [restKeyboard] over it ([GlassKeyboard.of]).
 /// A sheet is no part of the window's first row or of the Duo's column:
 /// its bars lie flat, as UIKit's do.
 Widget _sheetMedia(
@@ -296,10 +296,10 @@ Widget _sheetMedia(
     size: size ?? media.size,
     padding: padding,
     viewPadding: viewPadding,
-    viewInsets: EdgeInsets.zero,
+    viewInsets: EdgeInsets.only(bottom: keyboard),
   ),
-  child: GlassKeyboard.overlap(
-    height: keyboard,
+  child: GlassKeyboard.restingIn(
+    context,
     restHeight: restKeyboard,
     child: NavigationBarWindow(
       size: BarRoom.presentedSizeOf(context),

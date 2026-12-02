@@ -133,11 +133,14 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
 ///
 /// The sheet rises over the keyboard by [GlassKeyboard.heightOf], frame by
 /// frame, so it also follows a finger that drags the keyboard down from a
-/// [GlassKeyboardDismissRegion] inside it. Its content reads the keyboard
-/// in the sheet's own points, where it stands ([GlassKeyboard.heightOf])
-/// and where it comes to rest ([GlassKeyboard.of]), as UIKit's keyboard
-/// layout guide reads in a sheet, so a toolbar or a `GlassKeyboardBar` in
-/// it rides on the keyboard.
+/// [GlassKeyboardDismissRegion] inside it. Its content sees the part of the
+/// keyboard over the sheet, in the sheet's own points, as its bottom view
+/// inset ([GlassKeyboard.heightOf]), as UIKit's keyboard layout guide reads
+/// in a sheet, and its bottom padding without it, as Flutter gives padding
+/// at the view: content that resizes by the view insets (a page scaffold, a
+/// `GlassKeyboardBar`) ends above the keyboard, and a bare scroll view does
+/// not, as at the view. Where the keyboard comes to rest reads in the same
+/// points ([GlassKeyboard.of]).
 ///
 /// The band at the sheet's top, where a tap cycles the detents, is also
 /// the sheet's detent control for the keyboard and screen readers: a

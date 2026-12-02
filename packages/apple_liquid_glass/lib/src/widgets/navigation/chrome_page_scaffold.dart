@@ -335,10 +335,8 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
                         ? media.viewInsets.copyWith(bottom: 0)
                         : media.viewInsets,
                   ),
-                  child: GlassKeyboard.overlap(
-                    height: widget.resizeToAvoidBottomInset
-                        ? 0
-                        : GlassKeyboard.heightOf(context),
+                  child: GlassKeyboard.restingIn(
+                    context,
                     restHeight: widget.resizeToAvoidBottomInset
                         ? 0
                         : GlassKeyboard.of(context).restHeight,

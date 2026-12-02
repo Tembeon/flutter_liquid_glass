@@ -113,16 +113,23 @@ void main() {
     });
   });
 
-  testWidgets("a box a container describes reads where the keyboard comes "
-      'to rest in its own terms, as it reads where the keyboard stands; '
-      'where nothing reports the keyboard both are where it stands', (
+  testWidgets('a box a container rewrites the view insets for reads where '
+      'the keyboard comes to rest in its own terms, as it reads where it '
+      'stands; where nothing reports the keyboard, both are the inset', (
     tester,
   ) async {
     final seen = _Seen();
-    Widget described() => GlassKeyboard.overlap(
-      height: 50,
-      restHeight: 120,
-      child: seen.widget(),
+    Widget described() => Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(viewInsets: const EdgeInsets.only(bottom: 50)),
+        child: GlassKeyboard.restingIn(
+          context,
+          restHeight: 120,
+          child: seen.widget(),
+        ),
+      ),
     );
     await _pump(tester, described(), inset: 100);
     expect(seen.height, 50);

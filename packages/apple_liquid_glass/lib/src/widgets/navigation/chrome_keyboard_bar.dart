@@ -81,8 +81,8 @@ class GlassKeyboardBar extends StatelessWidget {
           data: media
               .removePadding(removeTop: true, removeBottom: true)
               .copyWith(viewInsets: clear),
-          child: GlassKeyboard.overlap(
-            height: 0,
+          child: GlassKeyboard.restingIn(
+            context,
             restHeight: 0,
             child: bar,
           ),
@@ -93,8 +93,8 @@ class GlassKeyboardBar extends StatelessWidget {
         edge: AxisDirection.down,
         height: room - padding,
         media: media.copyWith(viewInsets: clear),
-        child: GlassKeyboard.overlap(
-          height: 0,
+        child: GlassKeyboard.restingIn(
+          context,
           restHeight: 0,
           child: Semantics(
             container: true,

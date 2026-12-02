@@ -1658,13 +1658,13 @@ final class GlassKeyboard
   static const GlassKeyboard hidden
   GlassKeyboard inPhase(GlassKeyboardPhase phase)
   bool get isVisible
-  @internal static Widget overlap({
-    required double height,
+  final GlassKeyboardPhase phase
+  final double restHeight
+  @internal static Widget restingIn(
+    BuildContext context, {
     required double restHeight,
     required Widget child,
   })
-  final GlassKeyboardPhase phase
-  final double restHeight
   overrides: ==, hashCode, toString
 class GlassKeyboardBar extends StatelessWidget
   const GlassKeyboardBar({
