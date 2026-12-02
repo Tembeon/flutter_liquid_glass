@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -50,11 +52,51 @@ GlassFrame _islandFrame(WidgetTester tester) => tester
     .frame!
     .value;
 
+/// The scales a [RawGlassButton]'s body draws at over a held touch, from
+/// the frame of the touch, and how often the button pressed after the
+/// release, inside [wrap].
+Future<(List<double>, int)> _buttonPress(
+  WidgetTester tester,
+  Widget Function(Widget button) wrap,
+) async {
+  ValueListenable<GlassFrame>? body;
+  var presses = 0;
+  await tester.pumpWidget(
+    _app(
+      const FlatGlassRenderer(),
+      wrap(
+        RawGlassButton(
+          onPressed: () => presses++,
+          builder: (context, details) {
+            body = details.body;
+            return GlassSurface.live(frame: details.body, child: details.label);
+          },
+          child: const SizedBox(width: 120, height: 44),
+        ),
+      ),
+    ),
+  );
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byType(RawGlassButton)),
+  );
+  final scales = <double>[];
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(_frame);
+    scales.add(body!.value.scaleX);
+  }
+  await gesture.up();
+  await tester.pump(_frame);
+  final pressed = presses;
+  await tester.pumpAndSettle(_frame);
+  return (scales, pressed);
+}
+
 void main() {
   late List<ValueListenable<GlassFrame>> seen;
   late GlassRenderer renderer;
 
   setUp(() {
+    MotionClock.debugReset();
     seen = [];
     renderer = _Recording(seen);
   });
@@ -161,6 +203,38 @@ void main() {
       expect(drawn(), const GlassFrame());
     });
 
+    testWidgets('a glass button in it presses and lifts as it does alone', (
+      tester,
+    ) async {
+      final (alone, pressedAlone) = await _buttonPress(tester, (b) => b);
+      expect(alone.last, greaterThan(1));
+      expect(pressedAlone, 1);
+      final (inside, pressedInside) = await _buttonPress(
+        tester,
+        (b) => GlassSurface.interactive(child: b),
+      );
+      expect(inside, alone);
+      expect(pressedInside, 1);
+    });
+
+    testWidgets('leaves its content to accessibility and adds no action', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          renderer,
+          const GlassSurface.interactive(child: Text('Now playing')),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('Now playing'))
+          .getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isFalse);
+      expect(data.hasAction(SemanticsAction.longPress), isFalse);
+      semantics.dispose();
+    });
+
     testWidgets('under Reduce Motion it glows and never lifts', (
       tester,
     ) async {
@@ -252,5 +326,18 @@ void main() {
         },
       );
     }
+
+    testWidgets('a glass button on an interactive island presses and lifts '
+        'as it does alone', (tester) async {
+      final (alone, _) = await _buttonPress(tester, (b) => b);
+      final (inside, presses) = await _buttonPress(
+        tester,
+        (b) => GlassContainer(
+          child: GlassIsland(interactive: true, child: b),
+        ),
+      );
+      expect(inside, alone);
+      expect(presses, 1);
+    });
   });
 }

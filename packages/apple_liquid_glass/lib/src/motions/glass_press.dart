@@ -323,9 +323,10 @@ final class GlassPress extends Motion implements PointerFollower {
         tracking: tracking,
       );
 
-  /// What the channels head to now: the dynamic targets of the finger
-  /// while the flex is active ([FlexInteraction.dynamicTargets]), rest
-  /// otherwise.
+  /// What the finger asks of the channels now: its dynamic targets while
+  /// the flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
+  /// Under Reduce Motion the channels hold still whatever it asks
+  /// ([FlexChannels.holdsStill]).
   @internal
   FlexValues get targets {
     final down = _down;
