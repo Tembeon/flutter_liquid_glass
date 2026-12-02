@@ -79,6 +79,8 @@ GlassBody
 GlassButton
 GlassButtonBuilder
 GlassButtonDetails
+GlassButtonFill
+GlassButtonLabel
 GlassButtonStyle
 GlassClearButtonMode
 GlassClip
@@ -96,6 +98,7 @@ GlassDateBounds
 GlassDatePicker
 GlassDatePickerArrow
 GlassDatePickerArrowBuilder
+GlassDatePickerArrowChevron
 GlassDatePickerDay
 GlassDatePickerDayBuilder
 GlassDatePickerMode
@@ -104,6 +107,7 @@ GlassDatePickerMonthYearBuilder
 GlassDatePickerStyle
 GlassDatePickerTitle
 GlassDatePickerTitleBuilder
+GlassDatePickerTitleLabel
 GlassDefaultTextStyle
 GlassDirection
 GlassDynamicColor
@@ -140,6 +144,7 @@ GlassListRow
 GlassListRowAnimation
 GlassListRowBuilder
 GlassListRowDetails
+GlassListRowMark
 GlassListSection
 GlassListStyle
 GlassLocalizations
@@ -169,6 +174,7 @@ GlassPageControl
 GlassPageControlBackground
 GlassPageControlBuilder
 GlassPageControlDetails
+GlassPageControlIndicators
 GlassPageControlPose
 GlassPageControlStyle
 GlassPageControlTimer
@@ -245,6 +251,7 @@ GlassStepper
 GlassStepperBuilder
 GlassStepperDetails
 GlassStepperHalf
+GlassStepperMetrics
 GlassStepperPlatter
 GlassStepperSign
 GlassStepperStyle
@@ -267,6 +274,7 @@ GlassTab
 GlassTabAccessoryPlacement
 GlassTabBar
 GlassTabBarAction
+GlassTabBarMetrics
 GlassTabBarMinimizeBehavior
 GlassTabBarStyle
 GlassTabController
@@ -289,6 +297,7 @@ GlassTabStack
 GlassTextField
 GlassTextFieldBorderStyle
 GlassTextFieldBuilder
+GlassTextFieldClearButton
 GlassTextFieldDetails
 GlassTextFieldRow
 GlassTextFieldStyle
@@ -582,7 +591,6 @@ SymbolEffectRepeat
 TabBarHidingMotion
 TabBarHost
 TabBarLayout
-TabBarMetrics
 TabBarMinimizeMotion
 TabBarSelectorLayout
 TabCircleMotion

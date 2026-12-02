@@ -694,15 +694,32 @@ class GlassBarMetrics
   final double buttonHeight
   final double capsuleHeight
   final double capsulePadding
+  GlassBarMetrics copyWith({
+    double? capsuleHeight,
+    double? buttonHeight,
+    double? capsulePadding,
+    double? buttonGap,
+    double? labelPadding,
+    double? iconPadding,
+    double? iconSize,
+    double? groupGap,
+    double? backChevronInset,
+    double? backChevronWidth,
+    double? backChevronGap,
+    double? backTrailingPadding,
+    bool? loneIconHugsGlyph,
+  })
   final double groupGap
   final double iconPadding
   final double iconSize
   final double labelPadding
+  static GlassBarMetrics? lerp(GlassBarMetrics? a, GlassBarMetrics? b, double t)
   final bool loneIconHugsGlyph
   double get minButtonWidth
   static const GlassBarMetrics navigation
   static const GlassBarMetrics tallNavigation
   static const GlassBarMetrics toolbar
+  overrides: ==, hashCode
 final class GlassBarMotion extends Motion
   GlassBarMotion({GlassBarTransitionSpec spec = ..., MotionClock? clock})
   GlassBarCapsuleFrame? capsuleFrame(Object id)
@@ -945,6 +962,40 @@ final class GlassButtonDetails
   final Widget label
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>>? statesListenable
+class GlassButtonFill extends StatelessWidget
+  const GlassButtonFill({
+    required Color color,
+    double opacity = ...,
+    LiquidShape? shape,
+    Widget? child,
+    Key? key,
+  })
+  final Widget? child
+  final Color color
+  final double opacity
+  final LiquidShape? shape
+  overrides: build
+class GlassButtonLabel extends StatelessWidget
+  const GlassButtonLabel({
+    required Color foregroundColor,
+    required Widget child,
+    Color? iconColor,
+    TextStyle textStyle = ...,
+    double iconSize = ...,
+    EdgeInsetsGeometry padding = ...,
+    Size minimumSize = ...,
+    bool loading = ...,
+    Key? key,
+  })
+  final Widget child
+  final Color foregroundColor
+  final Color? iconColor
+  final double iconSize
+  final bool loading
+  final Size minimumSize
+  final EdgeInsetsGeometry padding
+  final TextStyle textStyle
+  overrides: build
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   const GlassButtonStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -1240,6 +1291,15 @@ final class GlassDatePickerArrow
   final bool pointsRight
   final ValueListenable<Set<WidgetState>> states
 typedef GlassDatePickerArrowBuilder = Widget Function(BuildContext, GlassDatePickerArrow)
+class GlassDatePickerArrowChevron extends StatelessWidget
+  const GlassDatePickerArrowChevron({
+    required GlassDatePickerArrow details,
+    required Color color,
+    Key? key,
+  })
+  final Color color
+  final GlassDatePickerArrow details
+  overrides: build
 final class GlassDatePickerDay
   const GlassDatePickerDay({
     required DateTime date,
@@ -1344,6 +1404,19 @@ final class GlassDatePickerTitle
   final ValueListenable<Set<WidgetState>> states
   final String text
 typedef GlassDatePickerTitleBuilder = Widget Function(BuildContext, GlassDatePickerTitle)
+class GlassDatePickerTitleLabel extends StatelessWidget
+  const GlassDatePickerTitleLabel({
+    required GlassDatePickerTitle details,
+    required Color color,
+    required Color accentColor,
+    required TextStyle style,
+    Key? key,
+  })
+  final Color accentColor
+  final Color color
+  final GlassDatePickerTitle details
+  final TextStyle style
+  overrides: build
 class GlassDefaultTextStyle extends StatelessWidget
   const GlassDefaultTextStyle({
     required GlassTextRole role,
@@ -1809,6 +1882,12 @@ final class GlassListRowDetails
   final ValueListenable<double> highlight
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
+class GlassListRowMark extends StatelessWidget
+  const GlassListRowMark.checkmark({required Color color, Key? key})
+  const GlassListRowMark.chevron({required Color color, Key? key})
+  const GlassListRowMark.info({required Color color, Key? key})
+  final Color color
+  overrides: build
 class GlassListSection extends StatelessWidget
   const GlassListSection({
     required List<Widget> children,
@@ -2194,6 +2273,7 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
   final bool largeTitleInBar
   final List<GlassBarEntry> leading
   final bool leadingSupplementsBackButton
+  static GlassBarMetrics metricsOf(BuildContext context)
   static MotionNamespace? namespaceOf(BuildContext context)
   final String? previousPageTitle
   @internal double get scrolledUnderAfter
@@ -2214,6 +2294,7 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
   })
   final Color? backgroundColor
   GlassNavigationBarStyle copyWith({
@@ -2222,11 +2303,13 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
   })
   final Color? foregroundColor
   final GlassBarItemStyle? itemStyle
   final TextStyle? largeTitleTextStyle
   static GlassNavigationBarStyle? maybeOf(BuildContext context)
+  final GlassBarMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 final class GlassOutline
@@ -2258,6 +2341,9 @@ class GlassPageControl extends StatelessWidget
   final bool autofocus
   final GlassPageControlBackground backgroundStyle
   final int count
+  static const GlassDynamicColor defaultPageIndicatorColor
+  static const GlassDynamicColor defaultPlatterColor
+  static const GlassDynamicColor defaultPlatterIndicatorColor
   final AxisDirection? direction
   final FocusNode? focusNode
   final bool hidesForSinglePage
@@ -2293,6 +2379,21 @@ final class GlassPageControlDetails
   final double? progress
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>>? statesListenable
+class GlassPageControlIndicators extends StatelessWidget
+  const GlassPageControlIndicators({
+    required GlassPageControlDetails details,
+    required Color pageIndicatorColor,
+    required Color platterColor,
+    required Color platterIndicatorColor,
+    Color currentPageIndicatorColor = ...,
+    Key? key,
+  })
+  final Color currentPageIndicatorColor
+  final GlassPageControlDetails details
+  final Color pageIndicatorColor
+  final Color platterColor
+  final Color platterIndicatorColor
+  overrides: build
 final class GlassPageControlPose
   const GlassPageControlPose({
     required List<Rect> indicators,
@@ -2822,6 +2923,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     Color? foregroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    GlassSegmentedMetrics? metrics,
   })
   overrides: build
 final class GlassSegmentedMetrics
@@ -2831,10 +2933,20 @@ final class GlassSegmentedMetrics
     required double padding,
   })
   double claim(double item)
+  GlassSegmentedMetrics copyWith({
+    double? height,
+    double? inset,
+    double? padding,
+  })
   final double height
   final double inset
   static const GlassSegmentedMetrics ios
   double get lensHeight
+  static GlassSegmentedMetrics? lerp(
+    GlassSegmentedMetrics? a,
+    GlassSegmentedMetrics? b,
+    double t,
+  )
   final double padding
   overrides: ==, hashCode
 class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
@@ -2845,6 +2957,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassSegmentedMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
@@ -2856,12 +2969,14 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassSegmentedMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
   static GlassSegmentedStyle? maybeOf(BuildContext context)
+  final GlassSegmentedMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -3034,6 +3149,7 @@ class GlassSlider extends StatefulWidget
     Color? activeTrackColor,
     Color? inactiveTrackColor,
     Color? tickColor,
+    GlassSliderMetrics? metrics,
   })
   final int ticks
   final double value
@@ -3068,8 +3184,22 @@ final class GlassSliderMetrics
     required double tickSize,
     required double tickOffset,
   })
+  GlassSliderMetrics copyWith({
+    double? height,
+    double? trackHeight,
+    double? thumblessTrackHeight,
+    Size? thumbSize,
+    Size? liftedThumbSize,
+    double? tickSize,
+    double? tickOffset,
+  })
   final double height
   static const GlassSliderMetrics ios
+  static GlassSliderMetrics? lerp(
+    GlassSliderMetrics? a,
+    GlassSliderMetrics? b,
+    double t,
+  )
   final Size liftedThumbSize
   double get scale
   final Size thumbSize
@@ -3088,6 +3218,7 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
     WidgetStateProperty<Color?>? tickColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSliderMetrics? metrics,
     Widget Function(BuildContext, GlassSliderDetails)? builder,
   })
   final WidgetStateProperty<Color?>? activeTrackColor
@@ -3099,12 +3230,14 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
     WidgetStateProperty<Color?>? tickColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSliderMetrics? metrics,
     Widget Function(BuildContext, GlassSliderDetails)? builder,
   })
   final Color? focusColor
   final Color? hoverColor
   final WidgetStateProperty<Color?>? inactiveTrackColor
   static GlassSliderStyle? maybeOf(BuildContext context)
+  final GlassSliderMetrics? metrics
   final WidgetStateProperty<Color?>? thumbColor
   final WidgetStateProperty<Color?>? tickColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -3335,6 +3468,7 @@ class GlassStepper extends StatelessWidget
     Color? backgroundColor,
     Color? foregroundColor,
     Color? dividerColor,
+    GlassStepperMetrics? metrics,
   })
   final double value
   final bool wraps
@@ -3346,10 +3480,12 @@ final class GlassStepperDetails
     required bool canDecrement,
     required bool canIncrement,
     required Set<WidgetState> states,
+    GlassStepperMetrics metrics = ...,
     ValueListenable<Set<WidgetState>>? statesListenable,
   })
   final bool canDecrement
   final bool canIncrement
+  final GlassStepperMetrics metrics
   final GlassStepperHalf? pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>>? statesListenable
@@ -3357,6 +3493,33 @@ enum GlassStepperHalf
   decrement,
   increment,
   Rect rectIn(Rect box, TextDirection direction)
+final class GlassStepperMetrics
+  const GlassStepperMetrics({
+    required Size size,
+    required double dividerHeight,
+    required double signLength,
+    required double signThickness,
+    required double iconSize,
+  })
+  GlassStepperMetrics copyWith({
+    Size? size,
+    double? dividerHeight,
+    double? signLength,
+    double? signThickness,
+    double? iconSize,
+  })
+  final double dividerHeight
+  final double iconSize
+  static const GlassStepperMetrics ios
+  static GlassStepperMetrics? lerp(
+    GlassStepperMetrics? a,
+    GlassStepperMetrics? b,
+    double t,
+  )
+  final double signLength
+  final double signThickness
+  final Size size
+  overrides: ==, hashCode
 class GlassStepperPlatter extends StatelessWidget
   const GlassStepperPlatter({
     required GlassStepperDetails details,
@@ -3395,6 +3558,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
     Color? dividerColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassStepperMetrics? metrics,
     Widget Function(BuildContext, GlassStepperDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
@@ -3405,6 +3569,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
     Color? dividerColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassStepperMetrics? metrics,
     Widget Function(BuildContext, GlassStepperDetails)? builder,
   })
   final Color? dividerColor
@@ -3412,6 +3577,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
   static GlassStepperStyle? maybeOf(BuildContext context)
+  final GlassStepperMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 abstract class GlassStyle<T extends Object> with Diagnosticable
   const GlassStyle()
@@ -3580,6 +3746,7 @@ class GlassSwitch extends StatelessWidget
     Color? thumbColor,
     Color? activeTrackColor,
     Color? inactiveTrackColor,
+    GlassSwitchMetrics? metrics,
   })
   final bool value
   overrides: build
@@ -3613,9 +3780,20 @@ final class GlassSwitchMetrics
     required Size knobSize,
     required Size liftedKnobSize,
   })
+  GlassSwitchMetrics copyWith({
+    Size? trackSize,
+    double? inset,
+    Size? knobSize,
+    Size? liftedKnobSize,
+  })
   final double inset
   static const GlassSwitchMetrics ios
   final Size knobSize
+  static GlassSwitchMetrics? lerp(
+    GlassSwitchMetrics? a,
+    GlassSwitchMetrics? b,
+    double t,
+  )
   final Size liftedKnobSize
   double get scale
   final Size trackSize
@@ -3628,6 +3806,7 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
     WidgetStateProperty<Color?>? inactiveTrackColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSwitchMetrics? metrics,
     Widget Function(BuildContext, GlassSwitchDetails)? builder,
   })
   final WidgetStateProperty<Color?>? activeTrackColor
@@ -3638,12 +3817,14 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
     WidgetStateProperty<Color?>? inactiveTrackColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSwitchMetrics? metrics,
     Widget Function(BuildContext, GlassSwitchDetails)? builder,
   })
   final Color? focusColor
   final Color? hoverColor
   final WidgetStateProperty<Color?>? inactiveTrackColor
   static GlassSwitchStyle? maybeOf(BuildContext context)
+  final GlassSwitchMetrics? metrics
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassSwitchTrack extends StatefulWidget
@@ -3716,8 +3897,14 @@ class GlassTabBar extends StatelessWidget
   final Widget? bottomAccessory
   final List<GlassTabDestination> destinations
   final FocusNode? focusNode
-  static double groupHeight(TabBarMetrics metrics, {required bool accessory})
-  static TabBarMetrics metricsOf(BuildContext context)
+  static double groupHeight(
+    GlassTabBarMetrics metrics, {
+    required bool accessory,
+  })
+  static GlassTabBarMetrics metricsOf(
+    BuildContext context, {
+    GlassTabBarStyle? style,
+  })
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final void Function(int)? onDestinationSelected
   final GlassSearchController? searchController
@@ -3733,6 +3920,7 @@ class GlassTabBar extends StatelessWidget
     Color? selectedForegroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    GlassTabBarMetrics? metrics,
   })
   static const GlassDynamicColor thumb
   static const GlassDynamicColor unselected
@@ -3748,6 +3936,80 @@ final class GlassTabBarAction
   final Widget icon
   final void Function()? onPressed
   final String semanticLabel
+final class GlassTabBarMetrics
+  const GlassTabBarMetrics({
+    required double height,
+    required double bottomInset,
+    required double sideInset,
+    required bool titlesBeside,
+    required double glyphSize,
+    required double glyphCenter,
+    required double slotInset,
+    required double crowdedSlotInset,
+    required double gap,
+    required double fillAdjustment,
+    required bool sizesToContent,
+    required double? hostedMaximum,
+    required double unboundWidth,
+    required double circleSize,
+    required double minimizedSize,
+    required double minimizedInset,
+    required double inlineAccessoryHeight,
+    required double searchFieldHeight,
+    required double? searchFieldShare,
+  })
+  double? barMaximum(TabBarHost host)
+  final double bottomInset
+  double get buttonHeight
+  final double circleSize
+  static const GlassTabBarMetrics compact
+  GlassTabBarMetrics copyWith({
+    double? height,
+    double? bottomInset,
+    double? sideInset,
+    bool? titlesBeside,
+    double? glyphSize,
+    double? glyphCenter,
+    double? slotInset,
+    double? crowdedSlotInset,
+    double? gap,
+    double? fillAdjustment,
+    bool? sizesToContent,
+    double? hostedMaximum,
+    double? unboundWidth,
+    double? circleSize,
+    double? minimizedSize,
+    double? minimizedInset,
+    double? inlineAccessoryHeight,
+    double? searchFieldHeight,
+    double? searchFieldShare,
+  })
+  final double crowdedSlotInset
+  final double fillAdjustment
+  final double gap
+  final double glyphCenter
+  final double glyphSize
+  final double height
+  final double? hostedMaximum
+  final double inlineAccessoryHeight
+  static GlassTabBarMetrics? lerp(
+    GlassTabBarMetrics? a,
+    GlassTabBarMetrics? b,
+    double t,
+  )
+  final double minimizedInset
+  final double minimizedSize
+  static GlassTabBarMetrics of(GlassEnvironment environment, double width)
+  final double searchFieldHeight
+  final double? searchFieldShare
+  final double sideInset
+  final bool sizesToContent
+  final double slotInset
+  final bool titlesBeside
+  final double unboundWidth
+  static const GlassTabBarMetrics wide
+  static const double wideFrom
+  overrides: ==, hashCode
 enum GlassTabBarMinimizeBehavior
   automatic,
   never,
@@ -3762,6 +4024,7 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassTabBarMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
@@ -3773,12 +4036,14 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassTabBarMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
   static GlassTabBarStyle? maybeOf(BuildContext context)
+  final GlassTabBarMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -4195,6 +4460,17 @@ enum GlassTextFieldBorderStyle
   static const double radius
   final double textInset
 typedef GlassTextFieldBuilder = Widget Function(BuildContext, GlassTextFieldDetails)
+class GlassTextFieldClearButton extends StatefulWidget
+  const GlassTextFieldClearButton({
+    required void Function() onPressed,
+    double fontSize = ...,
+    Key? key,
+  })
+  final double fontSize
+  static const double gap
+  static const double inset
+  final void Function() onPressed
+  overrides: createState
 final class GlassTextFieldDetails
   final void Function()? clear
   final TextEditingController controller
@@ -4444,13 +4720,21 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
   static const double height
   final List<GlassBarEntry> items
   static const double keyboardInset
+  static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
   overrides: createState, preferredSize
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
-  const GlassToolbarStyle({GlassBarItemStyle? itemStyle})
-  GlassToolbarStyle copyWith({GlassBarItemStyle? itemStyle})
+  const GlassToolbarStyle({
+    GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
+  })
+  GlassToolbarStyle copyWith({
+    GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
+  })
   final GlassBarItemStyle? itemStyle
   static GlassToolbarStyle? maybeOf(BuildContext context)
+  final GlassBarMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassTooltip extends StatefulWidget
   const GlassTooltip({
@@ -6882,7 +7166,7 @@ class RawGlassSelector extends StatefulWidget
     GlassSelectorCollapse? collapse,
     bool selectionFollowsFocus = ...,
     @internal TabBarHost host = ...,
-    @internal TabBarMetrics tabBarMetrics = ...,
+    @internal GlassTabBarMetrics tabBarMetrics = ...,
     Key? key,
   })
   final bool autofocus
@@ -6905,7 +7189,7 @@ class RawGlassSelector extends StatefulWidget
   final bool selectionFollowsFocus
   final String? semanticLabel
   final WidgetStatesController? statesController
-  @internal final TabBarMetrics tabBarMetrics
+  @internal final GlassTabBarMetrics tabBarMetrics
   overrides: createState
 class RawGlassSlider extends StatefulWidget
   const RawGlassSlider({
@@ -6964,7 +7248,7 @@ class RawGlassStepper extends StatefulWidget
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
-    Size size = ...,
+    GlassStepperMetrics metrics = ...,
     Key? key,
   })
   const RawGlassStepper({
@@ -6985,7 +7269,7 @@ class RawGlassStepper extends StatefulWidget
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
-    Size size = ...,
+    GlassStepperMetrics metrics = ...,
     Key? key,
   })
   final bool autofocus
@@ -6994,8 +7278,8 @@ class RawGlassStepper extends StatefulWidget
   final String? decrementLabel
   final FocusNode? focusNode
   final String? incrementLabel
-  static const Size iosSize
   final double max
+  final GlassStepperMetrics metrics
   final double min
   final void Function(double)? onChangeEnd
   final void Function(double)? onChangeStart
@@ -7004,7 +7288,6 @@ class RawGlassStepper extends StatefulWidget
   final void Function()? onIncrement
   final String Function(double)? semanticFormatterCallback
   final String? semanticLabel
-  final Size size
   final WidgetStatesController? statesController
   final double step
   final double value
@@ -7395,7 +7678,7 @@ class SearchTabGeometry
   final Rect focusedField
   static ({double left, double width}) groupIn(
     double width,
-    TabBarMetrics metrics,
+    GlassTabBarMetrics metrics,
   )
   final Rect inlineAccessory
   final Rect minimizedSearch
@@ -8011,7 +8294,7 @@ final class TabBarLayout
     List<double> naturals, {
     required double available,
     TabBarHost host = ...,
-    TabBarMetrics metrics = ...,
+    GlassTabBarMetrics metrics = ...,
   })
   static const double accessoryGap
   static const double accessoryHeight
@@ -8022,30 +8305,6 @@ final class TabBarLayout
   static const double minimumItem
   static const double titleMargin
   final double width
-enum TabBarMetrics
-  compact,
-  wide,
-  double? barMaximum(TabBarHost host)
-  final double bottomInset
-  double get buttonHeight
-  final double circleSize
-  final double crowdedSlotInset
-  final double fillAdjustment
-  final double gap
-  final double glyphCenter
-  final double glyphSize
-  final double height
-  final double? hostedMaximum
-  final double inlineAccessoryHeight
-  final double minimizedInset
-  final double minimizedSize
-  static TabBarMetrics of(GlassEnvironment environment, double width)
-  final double sideInset
-  final bool sizesToContent
-  final double slotInset
-  final bool titlesBeside
-  final double unboundWidth
-  static const double wideFrom
 final class TabBarMinimizeMotion extends Motion
   TabBarMinimizeMotion({
     GlassTabBarMinimizeBehavior behavior = ...,
@@ -8078,10 +8337,10 @@ final class TabBarSelectorLayout extends SelectorLayout
   const TabBarSelectorLayout({
     required bool spans,
     required TabBarHost host,
-    required TabBarMetrics metrics,
+    required GlassTabBarMetrics metrics,
   })
   final TabBarHost host
-  final TabBarMetrics metrics
+  final GlassTabBarMetrics metrics
   final bool spans
   overrides: geometry, height, natural
 final class TabCircleMotion extends Motion
@@ -8375,7 +8634,7 @@ SearchTabGeometry searchTabLayout({
   required double barWidth,
   double keyboard = ...,
   bool rtl = ...,
-  TabBarMetrics metrics = ...,
+  GlassTabBarMetrics metrics = ...,
   double? bottomInset,
 })
 Future<GlassAlertAction?> showGlassActionSheet(
@@ -8967,6 +9226,7 @@ enum GlassSelectorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class HoldRepeat (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LargeTitleSnap (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9051,7 +9311,6 @@ class SwitchShown (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarHidingMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum TabBarHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum TabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarMinimizeMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabCircleMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9107,6 +9366,7 @@ class GlassSourceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassStepperBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassStepperHalf (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassStepperMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwipeActionBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwitchBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9181,6 +9441,8 @@ class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarProminentButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassButtonFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassButtonLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassClearButtonMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCloseIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9191,8 +9453,10 @@ class GlassContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassControlSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCountDownPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerArrowChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassDatePickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFloatingTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9201,6 +9465,7 @@ class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowMark (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9221,6 +9486,7 @@ class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPageControlIndicators (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageIndexDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9297,6 +9563,7 @@ class GlassTabSidebarStyle (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassTabStack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextFieldBorderStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTextFieldClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextView (see package:apple_liquid_glass/apple_liquid_glass.dart)
