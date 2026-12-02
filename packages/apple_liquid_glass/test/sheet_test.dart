@@ -1978,6 +1978,29 @@ void main() {
     expect(padding.bottom, 34);
   });
 
+  testWidgets("with no keyboard a sheet's content keeps the bottom padding "
+      'it is presented over, whatever the view padding says', (tester) async {
+    late double padding;
+    for (final (given, view) in [(34.0, 0.0), (76.0, 34.0), (34.0, 34.0)]) {
+      _phone(tester);
+      tester.view.padding = FakeViewPadding(top: 62 * 3, bottom: given * 3);
+      tester.view.viewPadding = FakeViewPadding(top: 62 * 3, bottom: view * 3);
+      await _present(
+        tester,
+        (context) => Builder(
+          builder: (context) {
+            padding = MediaQuery.paddingOf(context).bottom;
+            return _content(context);
+          },
+        ),
+      );
+      await _settle(tester);
+      expect(padding, given, reason: '$given over $view');
+      Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+      await _settle(tester);
+    }
+  });
+
   testWidgets('content in a sheet that resizes by the view insets, as a '
       "Scaffold's body does, counts the keyboard once: its list ends at the "
       "keyboard's top", (tester) async {

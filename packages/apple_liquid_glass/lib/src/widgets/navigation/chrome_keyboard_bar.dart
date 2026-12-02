@@ -70,10 +70,7 @@ class GlassKeyboardBar extends StatelessWidget {
     final padding = media.padding.bottom;
     return KeyboardSeat(
       gap: gap,
-      rest: math.max(
-        padding,
-        math.min(media.viewPadding.bottom, padding + media.viewInsets.bottom),
-      ),
+      rest: media.bottomPaddingWithoutKeyboard,
       bar: Semantics(
         container: true,
         sortKey: const OrdinalSortKey(2),

@@ -1992,6 +1992,7 @@ final class GlassMagnifierDetails
   final MotionSelection<Matrix4> lens
   double get reach
 extension GlassMediaQueryData on MediaQueryData
+  @internal double get bottomPaddingWithoutKeyboard
   @internal EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint})
   static EdgeInsets overlayPaddingOf(
     BuildContext context, {

@@ -728,7 +728,10 @@ class _SheetViewState extends State<_SheetView>
           ? EdgeInsets.zero
           : media.padding.copyWith(
               top: 0,
-              bottom: math.max(0, media.viewPadding.bottom - keyboard),
+              bottom: math.max(
+                0,
+                media.bottomPaddingWithoutKeyboard - keyboard,
+              ),
             ),
       viewPadding: detached != null
           ? EdgeInsets.zero
