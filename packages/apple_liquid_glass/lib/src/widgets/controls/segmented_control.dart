@@ -108,12 +108,12 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 
   /// The control's geometry: its height, the lens's inset and a segment's
   /// padding; null leaves it to the theme, then iOS's
-  /// ([GlassSegmentedMetrics.ios]). The lens's lift and stretch follow its
-  /// size, and a [builder] lays out by it too. The labels keep
-  /// [textStyle]'s size.
+  /// ([GlassSegmentedMetrics.ios]). The lens rests by it and lifts over its
+  /// segment by iOS's points, and a [builder] lays out by it too. The labels
+  /// keep [textStyle]'s size.
   ///
-  /// Fidelity. Only iOS's metrics are measured; others carry the measured
-  /// motion scaled to their box.
+  /// Fidelity. Only iOS's metrics are measured; others move by the same
+  /// laws ([GlassSegmentedMetrics]).
   final GlassSegmentedMetrics? metrics;
 
   /// Builds the control's look in place of the default one; the control

@@ -31,10 +31,10 @@ enum GlassSelectorMotion {
 /// track and the resting lens, and the padding a segment sized by its
 /// content gives its item; iOS's by default.
 ///
-/// A design system of another size gives a raw selector its own. The
-/// lens's lift and stretch are ratios of its size and follow it; the
-/// finger's distances (the 70 points a release may stray) and the springs
-/// do not scale.
+/// A design system of another size gives a raw selector its own. The lens
+/// rests by it and lifts over its segment by iOS's points, 24 wider and 16
+/// taller; its rubber band, the finger's distances (the 70 points a release
+/// may stray) and the springs keep iOS's values.
 @immutable
 final class GlassSegmentedMetrics {
   /// Describes a segmented control's geometry.
