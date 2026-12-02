@@ -295,4 +295,60 @@ void main() {
     expect(checked, greaterThan(10000));
     expect(worst, lessThan(0.05));
   }, skip: _expectFallback);
+
+  test('glass that reads its depth to the middle holds it past the reach: '
+      'within half an interior texel of the exact depth, with half its '
+      'shorter side', () async {
+    final renderer = await createGeometryRenderer();
+    const width = 960;
+    const height = 1140;
+    const w = 900.0;
+    const h = 1080.0;
+    const r = 120.0;
+    const cx = width / 2;
+    const cy = height / 2;
+    final tiling = Tiling.shapes(
+      ShapeSet.rows(
+        shapes: ShapeSet.row(
+          type: RawShapeType.roundedRectangle,
+          width: w,
+          height: h,
+          radius: r,
+          center: const ui.Offset(cx, cy),
+        ),
+        boxes: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2],
+      ),
+      width: width,
+      height: height,
+      reach: const GlassReach(
+        inward: 64,
+        outward: 2,
+        coarseTexel: 4,
+        interiorTexel: Tiling.size,
+      ),
+    );
+    expect(tiling.deeps, isEmpty);
+    final atlas = await AtlasTexels.read(renderer.renderAtlas(tiling).image);
+    var checked = 0;
+    var worst = 0.0;
+    for (var y = 0; y < height; y += 3) {
+      for (var x = 0; x < width; x += 3) {
+        final qx = (x + 0.5 - cx).abs() - w / 2 + r;
+        final qy = (y + 0.5 - cy).abs() - h / 2 + r;
+        final inward =
+            r -
+            math.min(math.max(qx, qy), 0) -
+            math.sqrt(
+              math.pow(math.max(qx, 0), 2) + math.pow(math.max(qy, 0), 2),
+            );
+        if (inward < 66) continue;
+        final (depth, _, _, half) = atlas.pixel(x, y);
+        worst = math.max(worst, (depth - inward).abs());
+        expect(half, closeTo(w / 2, 0.5), reason: '$x, $y');
+        checked++;
+      }
+    }
+    expect(checked, greaterThan(50000));
+    expect(worst, lessThanOrEqualTo(Tiling.size / 2));
+  }, skip: _expectFallback);
 }

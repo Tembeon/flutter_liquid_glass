@@ -271,18 +271,21 @@ double readDepth(
 
 /// All a change of settings, rim or recipes asks of the geometry of glass
 /// drawn with them at a [devicePixelRatio]: how deep into the glass the
-/// final shader reads it ([inward]), how far its contour or dark specular
+/// final shader reads it ([inward]), whether it reads how deep every pixel
+/// lies past that ([interior]), how far its contour or dark specular
 /// reaches out ([contourOutset]) and whether its shapes lean ([leans]).
 @internal
 @immutable
 final class GeometryNeed {
   /// The need of glass drawn with [settings], [rim] and recipes whose
-  /// [edges] reach as far as [recipeEdges] gives, at [devicePixelRatio].
+  /// [edges] reach as far as [recipeEdges] gives, at [devicePixelRatio],
+  /// reading the depth of its [interior] where it blurs by depth.
   factory GeometryNeed.of(
     GlassOptics settings, {
     required double devicePixelRatio,
     DirectRim rim = DirectRim.none,
     ({double inward, double outward}) edges = (inward: 0, outward: 0),
+    bool interior = false,
   }) {
     final dpr = devicePixelRatio;
     final exactInward = readDepth(
@@ -302,6 +305,7 @@ final class GeometryNeed {
       exactInward: exactInward,
       contourOutset: outset <= 0 ? 0 : max(0.5 / dpr, outset + 1 / dpr),
       leans: settings.refractionFitsShape,
+      interior: interior,
     );
   }
 
@@ -311,6 +315,7 @@ final class GeometryNeed {
     required this.exactInward,
     required this.contourOutset,
     required this.leans,
+    required this.interior,
   });
 
   /// The device pixel ratio the geometry is encoded at.
@@ -329,6 +334,12 @@ final class GeometryNeed {
   /// ([GlassOptics.refractionFitsShape]).
   final bool leans;
 
+  /// Whether the final shader reads how deep each pixel lies however far
+  /// past [inward]: a blur of a copy ramped by depth to the middle of each
+  /// shape (`BlurRecipe.variesWithDepth`) does. The geometry holds it
+  /// coarsely there ([GlassReach.interiorTexel]).
+  final bool interior;
+
   /// The room a buffer keeps around its shapes, in logical pixels.
   double get room => max(0.5 / devicePixelRatio, contourOutset);
 
@@ -339,6 +350,7 @@ final class GeometryNeed {
     exactInward: exactInward,
     outward: room * devicePixelRatio + 1,
     coarseTexel: devicePixelRatio >= 2 ? 4 : 2,
+    interiorTexel: interior ? Tiling.size : 0,
   );
 
   /// Whether geometry encoded for this need serves [other].
@@ -346,7 +358,8 @@ final class GeometryNeed {
       devicePixelRatio == other.devicePixelRatio &&
       contourOutset == other.contourOutset &&
       leans == other.leans &&
-      inward >= other.inward;
+      inward >= other.inward &&
+      (interior || !other.interior);
 
   @override
   bool operator ==(Object other) =>
@@ -354,11 +367,12 @@ final class GeometryNeed {
       other.devicePixelRatio == devicePixelRatio &&
       other.inward == inward &&
       other.contourOutset == contourOutset &&
-      other.leans == leans;
+      other.leans == leans &&
+      other.interior == interior;
 
   @override
   int get hashCode =>
-      Object.hash(devicePixelRatio, inward, contourOutset, leans);
+      Object.hash(devicePixelRatio, inward, contourOutset, leans, interior);
 }
 
 /// Where the final shader takes the glass's geometry from: the distance to

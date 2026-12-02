@@ -13,8 +13,6 @@ import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/tracked_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
@@ -97,66 +95,6 @@ final class GlassPlanSite extends TrackedPlanSite {
   bool get _blursCopies =>
       glassPolicy.shaderBlurs && glass.settings.lens.dispersion == 0;
 
-  // What the glass blurs a copy it reads by and mixes into it, in iOS's
-  // units of blur: its recipe's (BlurRecipe, BlurFillRecipe), worn at the
-  // size of its smallest shape as its fitted blur is. A blur the settings give
-  // blurs all over as Impeller's blur asked for it does and mixes nothing
-  // in.
-  ({BlurRecipe blur, BlurFillRecipe fill}) get _blurRecipes {
-    final settings = glass.settings;
-    final look = _blurLook;
-    final system = settings.drawnSystem;
-    final key = (settings, look, system);
-    final held = _heldBlurRecipes;
-    if (held != null && held.key == key) return held.recipes;
-    final recipes = switch (settings.blur) {
-      final sigma? => (
-        blur: BlurRecipe(
-          radius:
-              max(sigma, 0) * ImpellerBlur.deliveredFraction / ios27BlurUnit,
-          stops: _flatBlur,
-        ),
-        fill: BlurFillRecipe.none,
-      ),
-      null => () {
-        final recipe = recipeOf(look, system);
-        return (blur: recipe.blur, fill: recipe.blurFill);
-      }(),
-    };
-    _heldBlurRecipes = (key: key, recipes: recipes);
-    return recipes;
-  }
-
-  ({Object key, ({BlurRecipe blur, BlurFillRecipe fill}) recipes})?
-  _heldBlurRecipes;
-
-  static const _flatBlur = [
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-  ];
-
-  // The look whose recipe the glass blurs by: its own at rest (a lifted
-  // lens blurs as its resting glass), at the size of its smallest shape; for
-  // the direct model, which has none, regular glass of its scheme.
-  RecipeLook get _blurLook {
-    final model = glass.blurModel;
-    final (:variant, :brightness) = model.blurredAs;
-    final recipe = switch (model) {
-      WornRecipe(:final look) => look,
-      WornDirect() => null,
-    };
-    return (
-      variant: variant,
-      brightness: brightness,
-      shortSide: glass.shapeShortSide,
-      greyTint: recipe?.greyTint ?? false,
-      highContrast: recipe?.highContrast ?? false,
-      lift: GlassLift.resting,
-    );
-  }
-
   // What the glass blurs a copy by at [scale] times its logical pixels, on
   // a screen of [dpr]: the levels its read lays out, or null for none, and
   // what its shader blurs by from them.
@@ -166,10 +104,10 @@ final class GlassPlanSite extends TrackedPlanSite {
   // blurs nothing inside: a level pass for each control would buy a 1 pt
   // band.
   ({CopyLevels? levels, GlassBlur blur}) _copyBlurAt(double dpr, double scale) {
-    final key = (_blurRecipes, dpr, scale);
+    final key = (glass.blurRecipes, dpr, scale);
     final held = _heldCopyBlur;
     if (held != null && held.key == key) return held.blur;
-    final (:blur, :fill) = _blurRecipes;
+    final (:blur, :fill) = glass.blurRecipes;
     double sigma(double strength) =>
         blur.radius * strength * ios27BlurUnit * scale;
     final stops = blur.stops;
@@ -215,7 +153,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       devicePixelRatio: dpr,
       maxShare: glassPolicy.maxCopyShare,
       fittedBlur: glass.settings.blur == null,
-      captureShare: _blurRecipes.blur.captureShare,
+      captureShare: glass.blurRecipes.blur.captureShare,
     );
   }
 

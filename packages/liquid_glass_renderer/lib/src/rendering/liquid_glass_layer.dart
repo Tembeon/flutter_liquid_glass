@@ -9,6 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
+import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
@@ -341,13 +344,25 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     devicePixelRatio: devicePixelRatio,
     rim: _rim,
     edges: _recipeEdges,
+    interior: _blursByDepth,
   );
+
+  // Whether the shader blurs a copy by how deep each pixel lies: a copy
+  // carries the levels it blurs from, and dispersion reads the copy where
+  // Impeller blurs it instead.
+  bool get _blursByDepth =>
+      plannerReadsCopies &&
+      settings.lens.dispersion == 0 &&
+      blurRecipes.blur.variesWithDepth;
 
   ({double inward, double outward}) get _recipeEdges => recipeEdges(
     drawnRecipes(_appearances.all, defaultWornByNone),
     settings.drawnSystem,
   );
   GeometryNeed? _encodedNeed;
+
+  ({Object key, ({BlurRecipe blur, BlurFillRecipe fill}) recipes})?
+  _heldBlurRecipes;
 
   @override
   void onDevicePixelRatioChanged() {
@@ -1095,6 +1110,62 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
 
   /// The shorter side of the glass's smallest shape.
   double get shapeShortSide => frameShapes.wornShortSide;
+
+  /// What the glass blurs a copy it reads by and mixes into it, in iOS's
+  /// units of blur: its recipe's ([BlurRecipe], [BlurFillRecipe]), worn at
+  /// the size of its smallest shape as its fitted blur is. A blur the
+  /// settings give blurs all over, as Impeller's blur asked for it does, and
+  /// mixes nothing in.
+  ({BlurRecipe blur, BlurFillRecipe fill}) get blurRecipes {
+    final look = _blurLook;
+    final system = settings.drawnSystem;
+    final key = (settings, look, system);
+    final held = _heldBlurRecipes;
+    if (held != null && held.key == key) return held.recipes;
+    final recipes = switch (settings.blur) {
+      final sigma? => (
+        blur: BlurRecipe(
+          radius:
+              max(sigma, 0) * ImpellerBlur.deliveredFraction / ios27BlurUnit,
+          stops: _flatBlur,
+        ),
+        fill: BlurFillRecipe.none,
+      ),
+      null => () {
+        final recipe = recipeOf(look, system);
+        return (blur: recipe.blur, fill: recipe.blurFill);
+      }(),
+    };
+    _heldBlurRecipes = (key: key, recipes: recipes);
+    return recipes;
+  }
+
+  static const _flatBlur = [
+    (depth: 0.0, strength: 1.0),
+    (depth: 0.0, strength: 1.0),
+    (depth: 0.0, strength: 1.0),
+    (depth: 0.0, strength: 1.0),
+  ];
+
+  // The look whose recipe the glass blurs by: its own at rest (a lifted
+  // lens blurs as its resting glass), at the size of its smallest shape; for
+  // the direct model, which has none, regular glass of its scheme.
+  RecipeLook get _blurLook {
+    final model = _blurModel;
+    final (:variant, :brightness) = model.blurredAs;
+    final recipe = switch (model) {
+      WornRecipe(:final look) => look,
+      WornDirect() => null,
+    };
+    return (
+      variant: variant,
+      brightness: brightness,
+      shortSide: shapeShortSide,
+      greyTint: recipe?.greyTint ?? false,
+      highContrast: recipe?.highContrast ?? false,
+      lift: GlassLift.resting,
+    );
+  }
 
   /// Whether a finger lights the glass.
   bool get glows => !identical(_glowNow, noGlowUniforms);

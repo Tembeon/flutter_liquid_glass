@@ -357,6 +357,61 @@ void main() {
     }
   });
 
+  test('with an interior texel no tile inside the shapes is constant: each '
+      'lies in one run, the deep ones at that texel, however far the reach '
+      'is cut', () {
+    final random = Random(11);
+    for (var scene = 0; scene < 8; scene++) {
+      final shapes = _randomScene(
+        random,
+        count: scene.isEven
+            ? 1 + random.nextInt(geometryMaxShapesPerDraw)
+            : geometryMaxShapesPerDraw + 8,
+        width: width.toDouble(),
+        height: height.toDouble(),
+      );
+      for (final inward in [24.0, 2.0]) {
+        final tiling = Tiling.shapes(
+          _encode(shapes),
+          width: width,
+          height: height,
+          reach: GlassReach(
+            inward: inward,
+            outward: 2,
+            coarseTexel: 4,
+            interiorTexel: Tiling.size,
+          ),
+        );
+        final reason = 'scene $scene, inward $inward';
+        expect(tiling.deeps, isEmpty, reason: reason);
+        final runOf = <(int, int), TileRun>{};
+        for (final run in tiling.runs) {
+          for (var dy = 0; dy < run.tall; dy++) {
+            for (var dx = 0; dx < run.length; dx++) {
+              final tile = (run.column + dx, run.row + dy);
+              expect(runOf[tile], isNull, reason: '$reason, tile $tile');
+              runOf[tile] = run;
+            }
+          }
+        }
+        for (var row = 0; row < tiling.rows; row++) {
+          for (var column = 0; column < tiling.columns; column++) {
+            final kind = tiling.kindAt(column, row);
+            final run = runOf[(column, row)];
+            if (kind == TileKind.outside) {
+              expect(run, isNull, reason: '$reason, $column, $row');
+            } else {
+              expect(run, isNotNull, reason: '$reason, $column, $row');
+              if (kind == TileKind.deep) {
+                expect(run!.texel, Tiling.size, reason: reason);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('a ring run lists every shape that changes a texel a read blends', () {
     final random = Random(23);
     var listed = 0;
@@ -957,5 +1012,17 @@ void main() {
     const coarse = GlassReach(inward: 20, outward: 4, coarseTexel: 4);
     expect(wide.covers(coarse), isTrue);
     expect(coarse.covers(const GlassReach(inward: 20, outward: 4)), isFalse);
+  });
+
+  test('depth held past the reach serves glass that reads none, and glass '
+      'that reads it needs it', () {
+    const interior = GlassReach(
+      inward: 20,
+      outward: 4,
+      interiorTexel: Tiling.size,
+    );
+    const constant = GlassReach(inward: 20, outward: 4);
+    expect(interior.covers(constant), isTrue);
+    expect(constant.covers(interior), isFalse);
   });
 }

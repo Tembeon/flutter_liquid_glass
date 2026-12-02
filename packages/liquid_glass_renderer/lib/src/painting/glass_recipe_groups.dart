@@ -34,6 +34,11 @@ final class BlurRecipe {
   /// The ramp of the blur's strength, four stops from the deepest.
   final List<BlurStop> stops;
 
+  /// Whether the blur grows or fades between the shape's middle, where the
+  /// deepest stop lies, and the stop past it: then it reads how deep every
+  /// pixel of the glass lies, however far from the edge.
+  bool get variesWithDepth => stops[0].strength != stops[1].strength;
+
   /// How far past the glass, in logical pixels, the blur reads what lies
   /// under it: iOS's capture margin, past which iOS's blur reads the
   /// capture's edge. Null where the blur reads as far as it reaches, as a
