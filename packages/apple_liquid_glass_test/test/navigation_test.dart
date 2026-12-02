@@ -1,0 +1,330 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget home) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, page) => GlassTestScope(child: page!),
+  home: home,
+);
+
+void _window(WidgetTester tester, Size size, {double top = 0}) {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  tester.view.padding = FakeViewPadding(top: top * 2);
+  addTearDown(tester.view.reset);
+}
+
+Widget _page(String name) => GlassPageScaffold(
+  navigationBar: GlassNavigationBar(title: Text(name)),
+  child: ListView(children: [Text('$name page')]),
+);
+
+List<GlassTab> _tabs({bool list = false}) => [
+  GlassTab(
+    icon: const SizedBox.square(dimension: 24),
+    label: const Text('Inbox'),
+    builder: (context) => _page('Inbox'),
+    detailPlaceholder: list ? (context) => const Text('Nothing open') : null,
+  ),
+  GlassTab(
+    id: 'drafts',
+    icon: const SizedBox.square(dimension: 24),
+    label: const Text('Drafts'),
+    builder: (context) => _page('Drafts'),
+  ),
+  GlassTab(
+    icon: const SizedBox.square(dimension: 24),
+    label: const Text('Sent'),
+    builder: (context) => _page('Sent'),
+  ),
+];
+
+// The tab sidebar over the content, hidden into its button, and a list
+// tab's column beside its pages, whatever the window.
+final _sidebarOver = GlassTabLayoutPolicy.custom(
+  (environment, size) => const GlassTabLayout.sidebar(),
+);
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('find.glassTab finds a tab bar tab by its title or id, not '
+      'its title elsewhere, and selectGlassTab taps it', (tester) async {
+    var tab = 0;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Column(
+            children: [
+              const Text('Inbox'),
+              const Spacer(),
+              GlassTabBar(
+                selectedIndex: tab,
+                onDestinationSelected: (index) => set(() => tab = index),
+                destinations: const [
+                  GlassTabDestination(
+                    icon: SizedBox.square(dimension: 24),
+                    label: Text('Inbox'),
+                  ),
+                  GlassTabDestination(
+                    id: 'drafts',
+                    icon: SizedBox.square(dimension: 24),
+                    label: Text('Drafts'),
+                  ),
+                  GlassTabDestination(
+                    icon: SizedBox.square(dimension: 24),
+                    label: Text('Sent'),
+                    semanticLabel: 'Sent mail',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Inbox'), findsNWidgets(2));
+    expect(find.glassTab('Inbox'), findsOneWidget);
+    expect(find.glassTab('drafts'), findsOneWidget);
+    expect(find.glassTab('Drafts'), findsOneWidget);
+    expect(find.glassTab('Sent mail'), findsOneWidget);
+    expect(find.glassTab('Outbox'), findsNothing);
+    await tester.selectGlassTab('drafts');
+    expect(tab, 1);
+    expect(find.glassTab('drafts'), findsOneWidget, reason: 'one copy');
+    await tester.selectGlassTab('Sent mail');
+    expect(tab, 2);
+    await tester.selectGlassTab('Inbox');
+    expect(tab, 0);
+  });
+
+  testWidgets('find.glassTab finds a prominent tab in its circle', (
+    tester,
+  ) async {
+    _window(tester, const Size(402, 874));
+    var tab = 0;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              selectedIndex: tab,
+              onDestinationSelected: (index) => set(() => tab = index),
+              destinations: const [
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Home'),
+                ),
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Library'),
+                ),
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Search'),
+                  prominent: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.glassTab('Search'), findsOneWidget);
+    await tester.selectGlassTab('Search');
+    expect(tab, 2);
+    await tester.selectGlassTab('Library');
+    expect(tab, 1);
+  });
+
+  testWidgets('selectGlassTab picks a tab of a tab scaffold from its bar on '
+      'a phone', (tester) async {
+    _window(tester, const Size(402, 874), top: 62);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(GlassTabScaffold(controller: controller, tabs: _tabs())),
+    );
+    await tester.settleMotion();
+    await tester.selectGlassTab('Sent');
+    expect(controller.index, 2);
+    expect(find.text('Sent page'), findsOneWidget);
+  });
+
+  testWidgets('selectGlassTab picks a row of the tab sidebar beside the '
+      'content', (tester) async {
+    _window(tester, const Size(1210, 834), top: 32);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(GlassTabScaffold(controller: controller, tabs: _tabs())),
+    );
+    await tester.settleMotion();
+    expect(find.byType(GlassTabSidebar), findsOneWidget);
+    await tester.selectGlassTab('drafts');
+    expect(controller.index, 1);
+    expect(find.text('Drafts page'), findsOneWidget);
+  });
+
+  testWidgets('selectGlassTab shows a sidebar hidden into its button and '
+      'picks the row', (tester) async {
+    _window(tester, const Size(1032, 1376), top: 32);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTabScaffold(
+          controller: controller,
+          layout: _sidebarOver,
+          tabs: _tabs(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassTab('Sent'), findsNothing);
+    await tester.selectGlassTab('Sent');
+    expect(controller.index, 2);
+  });
+
+  testWidgets('toggleGlassSidebar hides and shows the list column of a '
+      'split view', (tester) async {
+    _window(tester, const Size(1210, 834));
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassSplitView(
+          controller: controller,
+          primary: _page('List'),
+          secondary: _page('Detail'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double listRight() => tester.getRect(find.text('List page')).right;
+    expect(listRight(), greaterThan(0));
+    await tester.toggleGlassSidebar();
+    expect(controller.showsPrimary, isFalse);
+    expect(listRight(), lessThanOrEqualTo(0));
+    await tester.toggleGlassSidebar();
+    expect(controller.showsPrimary, isTrue);
+    expect(listRight(), greaterThan(0));
+  });
+
+  testWidgets('toggleGlassSidebar tells the tab sidebar from the list '
+      "column of a tab's split view by the shell", (tester) async {
+    _window(tester, const Size(1032, 1376), top: 32);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTabScaffold(
+          controller: controller,
+          layout: _sidebarOver,
+          tabs: _tabs(list: true),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      tester.toggleGlassSidebar(),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          startsWith('Several shells'),
+        ),
+      ),
+    );
+    await tester.toggleGlassSidebar(find.byType(GlassSplitView));
+    expect(controller.splitOf(0).showsPrimary, isFalse);
+    await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
+    expect(controller.sidebarShown, isTrue);
+  });
+
+  for (final physics in [
+    const ClampingScrollPhysics(),
+    const BouncingScrollPhysics(),
+  ]) {
+    testWidgets('scrollGlassContent stops at the end of the content, '
+        '${physics.runtimeType}', (tester) async {
+      _window(tester, const Size(402, 874));
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          ListView.builder(
+            controller: scroll,
+            physics: physics,
+            itemCount: 40,
+            itemBuilder: (context, i) =>
+                SizedBox(height: 44, child: Text('Note $i')),
+          ),
+        ),
+      );
+      await tester.scrollGlassContent(find.byType(ListView), 100000);
+      expect(scroll.offset, moreOrLessEquals(40 * 44 - 874, epsilon: 0.5));
+      await tester.scrollGlassContent(find.byType(ListView), -100000);
+      expect(scroll.offset, moreOrLessEquals(0, epsilon: 0.5));
+    });
+  }
+
+  testWidgets('scrollGlassContent says so when the content does not scroll', (
+    tester,
+  ) async {
+    _window(tester, const Size(402, 874));
+    await tester.pumpWidget(
+      _app(
+        ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 40,
+          itemBuilder: (context, i) =>
+              SizedBox(height: 44, child: Text('Note $i')),
+        ),
+      ),
+    );
+    await expectLater(
+      () => tester.scrollGlassContent(find.byType(ListView), 200),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          startsWith('The content stopped 200.0 short'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('scrollGlassContent scrolls the content under the bars by a '
+      'finger, there and back', (tester) async {
+    _window(tester, const Size(402, 874), top: 62);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
+          child: GlassContentScroll(
+            child: ListView.builder(
+              controller: scroll,
+              itemCount: 100,
+              itemBuilder: (context, i) =>
+                  SizedBox(height: 44, child: Text('Note $i')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.scrollGlassContent(find.byType(GlassContentScroll), 300);
+    expect(scroll.offset, moreOrLessEquals(300, epsilon: 0.5));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.scrollGlassContent(find.byType(ListView), -120);
+    expect(scroll.offset, moreOrLessEquals(180, epsilon: 0.5));
+  });
+}
