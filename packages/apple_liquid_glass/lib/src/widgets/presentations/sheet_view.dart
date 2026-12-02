@@ -229,6 +229,7 @@ class _SheetViewState extends State<_SheetView>
       sizing: _spec.sizing,
       placement: _spec.placement,
       detented: true,
+      formSize: _spec.lookOf(context).formSize,
     );
     _fullScreen = placement.mode == SheetMode.fullScreen;
     final detached = _detached = placement.mode == SheetMode.floating

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,6 +94,59 @@ void main() {
     await _frames(tester, 60);
     expect(find.text('cover'), findsNothing);
     expect(result, 'done');
+    expect(dismissed, 1);
+  });
+
+  testWidgets('with isDismissible false Escape leaves the page up; a '
+      'PopScope that vetoes Back calls onDismissAttempt, and onDismissed runs '
+      'once the page has gone', (tester) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    var attempts = 0;
+    var dismissed = 0;
+    late BuildContext page;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Navigator(
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (context, _, _) {
+                page = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassFullScreen<void>(
+        page,
+        isDismissible: false,
+        onDismissAttempt: () => attempts++,
+        onDismissed: () => dismissed++,
+        builder: (context) =>
+            const PopScope(canPop: false, child: Center(child: Text('cover'))),
+      ),
+    );
+    await _frames(tester, 60);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _frames(tester, 60);
+    expect(find.text('cover'), findsOneWidget);
+    expect(attempts, 0);
+    unawaited(Navigator.maybePop(tester.element(find.text('cover'))));
+    await _frames(tester, 60);
+    expect(find.text('cover'), findsOneWidget);
+    expect(attempts, 1);
+    expect(dismissed, 0);
+    Navigator.pop(tester.element(find.text('cover')));
+    await tester.pump();
+    expect(dismissed, 0);
+    await _frames(tester, 60);
+    expect(find.text('cover'), findsNothing);
     expect(dismissed, 1);
   });
 

@@ -459,17 +459,15 @@ class _PopoverPageState extends State<PopoverPage> {
     anchor: anchor,
     adaptsToSheet: _adapts,
     modal: !_live,
-    margin: _live
-        ? const EdgeInsets.symmetric(horizontal: 24)
-        : EdgeInsets.zero,
-    style: _tinted
-        ? GlassPopoverStyle(
-            backgroundColor: GlassDynamicColor.resolve(
+    style: GlassPopoverStyle(
+      backgroundColor: _tinted
+          ? GlassDynamicColor.resolve(
               GlassColors.systemGreen,
               context,
-            ).withValues(alpha: 0.3),
-          )
-        : null,
+            ).withValues(alpha: 0.3)
+          : null,
+      margin: _live ? const EdgeInsets.symmetric(horizontal: 24) : null,
+    ),
     permittedArrowDirections: switch (_sides) {
       _Sides.any => PopoverArrowDirection.any,
       _Sides.aboveOrBelow => const {

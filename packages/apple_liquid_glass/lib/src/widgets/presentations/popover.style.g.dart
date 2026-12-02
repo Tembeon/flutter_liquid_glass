@@ -12,15 +12,21 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return GlassPopoverStyle(
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      margin: self.margin ?? other.margin,
     );
   }
 
   /// A copy of this style with the given fields replaced.
-  GlassPopoverStyle copyWith({TextStyle? textStyle, Color? backgroundColor}) {
+  GlassPopoverStyle copyWith({
+    TextStyle? textStyle,
+    Color? backgroundColor,
+    EdgeInsets? margin,
+  }) {
     final self = _self;
     return GlassPopoverStyle(
       textStyle: textStyle ?? self.textStyle,
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      margin: margin ?? self.margin,
     );
   }
 
@@ -39,6 +45,11 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
         other.backgroundColor,
         t,
       ),
+      margin: GlassStyle.lerpNullable(EdgeInsets.lerp)(
+        self.margin,
+        other.margin,
+        t,
+      ),
     );
   }
 
@@ -49,13 +60,14 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return other is GlassPopoverStyle &&
         other.type == type &&
         other.textStyle == self.textStyle &&
-        other.backgroundColor == self.backgroundColor;
+        other.backgroundColor == self.backgroundColor &&
+        other.margin == self.margin;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.textStyle, self.backgroundColor);
+    return Object.hash(self.textStyle, self.backgroundColor, self.margin);
   }
 
   @override
@@ -73,6 +85,13 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       DiagnosticsProperty<Color>(
         'backgroundColor',
         self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<EdgeInsets>(
+        'margin',
+        self.margin,
         defaultValue: null,
       ),
     );

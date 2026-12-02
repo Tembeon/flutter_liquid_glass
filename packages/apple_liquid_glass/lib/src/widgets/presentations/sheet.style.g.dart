@@ -14,6 +14,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       dragHandleColor: self.dragHandleColor ?? other.dragHandleColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       cornerRadius: self.cornerRadius ?? other.cornerRadius,
+      formSize: self.formSize ?? other.formSize,
     );
   }
 
@@ -23,6 +24,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
+    Size? formSize,
   }) {
     final self = _self;
     return GlassSheetStyle(
@@ -30,6 +32,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       dragHandleColor: dragHandleColor ?? self.dragHandleColor,
       textStyle: textStyle ?? self.textStyle,
       cornerRadius: cornerRadius ?? self.cornerRadius,
+      formSize: formSize ?? self.formSize,
     );
   }
 
@@ -58,6 +61,11 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.cornerRadius,
         t,
       ),
+      formSize: GlassStyle.lerpNullable(Size.lerp)(
+        self.formSize,
+        other.formSize,
+        t,
+      ),
     );
   }
 
@@ -70,7 +78,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.backgroundColor == self.backgroundColor &&
         other.dragHandleColor == self.dragHandleColor &&
         other.textStyle == self.textStyle &&
-        other.cornerRadius == self.cornerRadius;
+        other.cornerRadius == self.cornerRadius &&
+        other.formSize == self.formSize;
   }
 
   @override
@@ -81,6 +90,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       self.dragHandleColor,
       self.textStyle,
       self.cornerRadius,
+      self.formSize,
     );
   }
 
@@ -111,6 +121,9 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     );
     properties.add(
       DoubleProperty('cornerRadius', self.cornerRadius, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<Size>('formSize', self.formSize, defaultValue: null),
     );
   }
 }

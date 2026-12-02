@@ -265,7 +265,10 @@ class GlassAlertTextField {
 /// without one they do nothing, and neither does a tap outside. Screen
 /// readers hear an alert dialog named by the title, or the message
 /// without one, or [GlassLocalizations.alertLabel]. `routeSettings` names
-/// the alert's route, as `showDialog`'s does.
+/// the alert's route, as `showDialog`'s does. `onDismissed` runs once the
+/// alert has gone, after the chosen action's `onPressed`, as the completion
+/// of UIKit's dismissal does, also when the app closed it with
+/// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
 /// closest to [anchorPoint], in global coordinates, or on the part at the
@@ -288,25 +291,74 @@ Future<GlassAlertAction?> showGlassAlert(
   List<GlassAlertAction> actions = const [],
   GlassAlertStyle? style,
   Offset? anchorPoint,
+  VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
 }) => showPresentation(
   context,
-  PresentationRoute(
-    settings: routeSettings,
-    presentation: _alert(
-      title: title,
-      message: message,
-      textFields: textFields,
-      actions: actions,
-      style: style,
-      actionSheet: false,
-      strings: GlassLocalizations.of(context),
-      dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
-      anchorPoint: anchorPoint,
-    ),
+  glassAlertRoute(
+    context,
+    title: title,
+    message: message,
+    textFields: textFields,
+    actions: actions,
+    style: style,
+    anchorPoint: anchorPoint,
+    onDismissed: onDismissed,
+    routeSettings: routeSettings,
   ),
   level: level,
+);
+
+/// The route [showGlassAlert] pushes, for a navigator that restores it:
+/// build it in the static builder `Navigator.restorablePush` takes, and the
+/// alert comes back after the app is restarted.
+///
+/// ```dart
+/// @pragma('vm:entry-point')
+/// static Route<GlassAlertAction> _confirm(
+///   BuildContext context,
+///   Object? arguments,
+/// ) => glassAlertRoute(
+///   context,
+///   title: const Text('Delete the note?'),
+///   actions: const [
+///     GlassAlertAction.cancel(child: Text('Cancel')),
+///     GlassAlertAction.destructive(child: Text('Delete')),
+///   ],
+/// );
+///
+/// Navigator.restorablePush(context, _confirm);
+/// ```
+///
+/// Its parameters are [showGlassAlert]'s, and the alert is presented from
+/// the navigator it is pushed on; the actions' handlers and the text fields'
+/// controllers given in the static builder come back with it, not what was
+/// typed into a field before the restart.
+PresentationRoute<GlassAlertAction> glassAlertRoute(
+  BuildContext context, {
+  Widget? title,
+  Widget? message,
+  List<GlassAlertTextField> textFields = const [],
+  List<GlassAlertAction> actions = const [],
+  GlassAlertStyle? style,
+  Offset? anchorPoint,
+  VoidCallback? onDismissed,
+  RouteSettings? routeSettings,
+}) => PresentationRoute(
+  settings: routeSettings,
+  presentation: _alert(
+    title: title,
+    message: message,
+    textFields: textFields,
+    actions: actions,
+    style: style,
+    actionSheet: false,
+    strings: GlassLocalizations.of(context),
+    dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
+    anchorPoint: anchorPoint,
+    onDismissed: onDismissed,
+  ),
 );
 
 /// Shows an iOS 27 action sheet and completes with the action chosen, or
@@ -330,6 +382,9 @@ Future<GlassAlertAction?> showGlassAlert(
 /// splits, it stands on the part of its source, or without one, of
 /// [anchorPoint] as [showGlassAlert] places an alert. `routeSettings` names
 /// its route, as `showDialog`'s does.
+/// `onDismissed` runs once it has gone, after the chosen action's
+/// `onPressed`, as [showGlassAlert]'s does. [glassActionSheetRoute] is the
+/// route it pushes.
 Future<GlassAlertAction?> showGlassActionSheet(
   BuildContext context, {
   Widget? title,
@@ -341,32 +396,71 @@ Future<GlassAlertAction?> showGlassActionSheet(
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
+  VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
 }) => showPresentation(
   context,
-  PresentationRoute(
-    settings: routeSettings,
-    presentation: _alert(
-      title: title,
-      message: message,
-      actions: actions,
-      style: style,
-      actionSheet: true,
-      strings: GlassLocalizations.of(context),
-      dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
-      anchorRect: anchor == null && anchorRect == null
-          ? null
-          : popoverSource(
-              anchor: anchor,
-              anchorRect: anchorRect,
-              caller: 'showGlassActionSheet',
-            ),
-      anchorPoint: anchorPoint,
-      permitted: permittedArrowDirections,
-    ),
+  glassActionSheetRoute(
+    context,
+    title: title,
+    message: message,
+    actions: actions,
+    anchor: anchor,
+    anchorRect: anchorRect,
+    style: style,
+    anchorPoint: anchorPoint,
+    permittedArrowDirections: permittedArrowDirections,
+    onDismissed: onDismissed,
+    routeSettings: routeSettings,
   ),
   level: level,
+);
+
+/// The route [showGlassActionSheet] pushes, for a navigator that restores
+/// it: build it in the static builder `Navigator.restorablePush` takes, as
+/// [glassAlertRoute] is built, and the action sheet comes back after the app
+/// is restarted.
+///
+/// Its parameters are [showGlassActionSheet]'s, and the action sheet is
+/// presented from the navigator it is pushed on. The static builder has only
+/// the navigator's context, so a restored action sheet with a source points
+/// at an [anchorRect] passed in its arguments rather than at an [anchor], as
+/// [glassPopoverRoute] shows.
+PresentationRoute<GlassAlertAction> glassActionSheetRoute(
+  BuildContext context, {
+  Widget? title,
+  Widget? message,
+  List<GlassAlertAction> actions = const [],
+  BuildContext? anchor,
+  Rect? anchorRect,
+  GlassAlertStyle? style,
+  Offset? anchorPoint,
+  Set<PopoverArrowDirection> permittedArrowDirections =
+      PopoverArrowDirection.any,
+  VoidCallback? onDismissed,
+  RouteSettings? routeSettings,
+}) => PresentationRoute(
+  settings: routeSettings,
+  presentation: _alert(
+    title: title,
+    message: message,
+    actions: actions,
+    style: style,
+    actionSheet: true,
+    strings: GlassLocalizations.of(context),
+    dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
+    anchorRect: anchor == null && anchorRect == null
+        ? null
+        : popoverSource(
+            anchor: anchor,
+            anchorRect: anchorRect,
+            caller: 'showGlassActionSheet',
+          ),
+    anchorPoint: anchorPoint,
+    permitted: permittedArrowDirections,
+    onDismissed: onDismissed,
+  ),
 );
 
 Presentation<GlassAlertAction, PresentedProgress> _alert({
@@ -381,6 +475,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   Rect? anchorRect,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+  VoidCallback? onDismissed,
 }) {
   final cancel = _cancelOf(actions);
   // An alert without an enabled cancel action waits for one of its
@@ -413,7 +508,10 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         ? (motion) => dimming * (motion as AlertMotion).dimming
         : null,
     dismissResult: cancel,
-    onDismissed: (action) => action?.onPressed?.call(),
+    onDismissed: (action) {
+      action?.onPressed?.call();
+      onDismissed?.call();
+    },
     semanticsLabel:
         glassLabelTextOf(title) ??
         glassLabelTextOf(message) ??

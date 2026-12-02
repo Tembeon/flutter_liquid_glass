@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -145,6 +146,66 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets("a menu lays out its inside by its style's metrics, grown "
+      'with the text as the standard ones are', (tester) async {
+    _phone(tester);
+    for (final (metrics, scale, width, pitch) in [
+      (null, 1.0, 250.0, 42.0),
+      (const MenuMetrics(width: 300, rowHeight: 50), 1.0, 300.0, 50.0),
+      (
+        const MenuMetrics(width: 300, rowHeight: 50),
+        40 / 17,
+        402 - 32.0,
+        50 * 96.67 / 42,
+      ),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      final controller = GlassMenuController();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) => GlassScope(
+            renderer: const FlatGlassRenderer(),
+            data: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
+            child: child!,
+          ),
+          home: Align(
+            alignment: const Alignment(0, -0.6),
+            child: GlassMenuAnchor(
+              controller: controller,
+              menuChildren: _entries(<String>[]),
+              builder: (context, controller, child) =>
+                  const SizedBox(width: 40, height: 40),
+            ),
+          ),
+        ),
+      );
+      controller.open();
+      await _settle(tester);
+      final motion = (tester.state(
+        find.byElementPredicate(
+          (element) =>
+              element is StatefulElement && element.state is MenuLayerScope,
+        ),
+      ) as MenuLayerScope).motion;
+      expect(
+        motion.menuRect.width,
+        moreOrLessEquals(width),
+        reason: '$metrics',
+      );
+      expect(
+        tester.getTopLeft(find.text('Share')).dy -
+            tester.getTopLeft(find.text('Copy')).dy,
+        moreOrLessEquals(pitch, epsilon: 0.01),
+        reason: '$metrics at $scale',
+      );
+    }
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
   });
 
   testWidgets('what the menu grows out of leaves the screen while the menu '

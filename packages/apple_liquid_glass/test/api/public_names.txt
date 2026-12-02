@@ -607,13 +607,17 @@ ZoomPageMotion
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports
 followsMotion
+glassActionSheetRoute
+glassAlertRoute
 glassBarTitleMinWidth
 glassBarTitleShows
 glassButtonReach
 glassCornerRadii
+glassFullScreenRoute
 glassLabelTextOf
 glassMinimumTarget
 glassMinimumTargetExtent
+glassPopoverRoute
 glassSheetRoute
 glassTargetReach
 layoutGlassBar

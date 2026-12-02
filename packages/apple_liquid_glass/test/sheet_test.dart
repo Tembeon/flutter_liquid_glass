@@ -607,6 +607,45 @@ void main() {
     expect(_sheet(tester).left, moreOrLessEquals(8, epsilon: 0.05));
   });
 
+  testWidgets("a form sheet on an iPad takes its style's form size, as "
+      "UIKit's takes preferredContentSize, and one with detents its width", (
+    tester,
+  ) async {
+    _tablet(tester, const Size(834, 1210));
+    for (final detents in const [
+      [GlassSheetDetent.large],
+      [GlassSheetDetent.height(300), GlassSheetDetent.medium],
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassSheet<void>(
+              context,
+              sizing: GlassSheetSizing.form,
+              placement: GlassSheetPlacement.center,
+              style: const GlassSheetStyle(formSize: Size(500, 400)),
+              detents: detents,
+              builder: _content,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('present'));
+      await _settle(tester);
+      expect(
+        _sheet(tester),
+        rectMoreOrLessEquals(
+          detents.length == 1
+              ? const Rect.fromLTWH(167, 405, 500, 400)
+              : const Rect.fromLTWH(167, 890, 500, 300),
+          epsilon: 0.1,
+        ),
+        reason: '$detents',
+      );
+    }
+  });
+
   testWidgets('a form sheet leaves on a release at 1000 pt/s down or after '
       '450 points down, each on its own', (tester) async {
     _tablet(tester, const Size(834, 1210));

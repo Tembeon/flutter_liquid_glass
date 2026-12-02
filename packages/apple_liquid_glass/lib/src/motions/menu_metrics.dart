@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+
 /// The measured layout of the inside of an iOS 27 menu.
 ///
 /// Measured on `UIButton` menus on the iPhone 16 Pro (iOS 27.0.1, light and
 /// dark, 2026-10-03): the list, its cells, its header, its separators and its
 /// submenu titles. Lengths are points from the menu's leading edge or top.
+@immutable
 class MenuMetrics {
   /// Creates metrics from explicit values.
   const MenuMetrics({
@@ -261,6 +264,56 @@ class MenuMetrics {
       maxHeight: maxHeight,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuMetrics && listEquals(other._values, _values);
+
+  @override
+  int get hashCode => Object.hashAll(_values);
+
+  List<num> get _values => [
+    width,
+    topInset,
+    bottomInset,
+    rowHeight,
+    subtitleRowHeight,
+    extraLineHeight,
+    extraSubtitleLineHeight,
+    imageCenter,
+    titleStart,
+    selectionCheckCenter,
+    selectionImageCenter,
+    selectionTitleStart,
+    selectionOnlyTitleStart,
+    plainTitleStart,
+    titleEnd,
+    chevronCenter,
+    headerHeight,
+    headerLabelTop,
+    headerStart,
+    selectionHeaderStart,
+    rowsAfterHeader,
+    cellsAfterHeader,
+    sectionInset,
+    separatorHeight,
+    separatorInset,
+    paletteCellWidth,
+    paletteMaxCellWidth,
+    paletteCellHeight,
+    paletteImageSize,
+    palettePlatter,
+    palettePlatterRadius,
+    cellInset,
+    smallCellHeight,
+    smallPerRow,
+    mediumCellHeight,
+    mediumPerRow,
+    mediumLabelTop,
+    cardHeaderHeight,
+    widgetInset,
+    maxHeight,
+  ];
 
   // A title's size at the default text size and at the third accessibility
   // one, how many times taller a plain row is there, and how far the menu

@@ -163,12 +163,15 @@ export 'src/widgets/presentations/alert.dart'
         GlassAlertAction,
         GlassAlertStyle,
         GlassAlertTextField,
+        glassActionSheetRoute,
+        glassAlertRoute,
         showGlassActionSheet,
         showGlassAlert;
 export 'src/widgets/presentations/date_picker.dart'
     show GlassCompactDatePicker, GlassDatePickerMode;
 export 'src/widgets/presentations/edit_menu.dart' show GlassEditMenu;
-export 'src/widgets/presentations/full_screen.dart' show showGlassFullScreen;
+export 'src/widgets/presentations/full_screen.dart'
+    show glassFullScreenRoute, showGlassFullScreen;
 export 'src/widgets/presentations/menu_anchor.dart'
     show
         GlassContextMenu,
@@ -196,7 +199,7 @@ export 'src/widgets/presentations/pop_up_button.dart'
         GlassPopUpButtonDetails,
         GlassPopUpItem;
 export 'src/widgets/presentations/popover.dart'
-    show GlassPopoverStyle, showGlassPopover;
+    show GlassPopoverStyle, glassPopoverRoute, showGlassPopover;
 export 'src/widgets/presentations/sheet.dart'
     show
         GlassSheet,

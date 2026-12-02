@@ -28,6 +28,47 @@ Route<Object?> _sheet(BuildContext context, Object? arguments) =>
       ),
     );
 
+const _source = Rect.fromLTWH(462, 300, 100, 44);
+
+const _sourceArguments = [462.0, 300.0, 100.0, 44.0];
+
+Rect _sourceOf(Object? arguments) {
+  final [left, top, width, height] = (arguments! as List<Object?>)
+      .cast<double>();
+  return Rect.fromLTWH(left, top, width, height);
+}
+
+@pragma('vm:entry-point')
+Route<Object?> _alert(BuildContext context, Object? arguments) =>
+    glassAlertRoute(
+      context,
+      title: const Text('Delete the note?'),
+      actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+    );
+
+@pragma('vm:entry-point')
+Route<Object?> _actionSheet(BuildContext context, Object? arguments) =>
+    glassActionSheetRoute(
+      context,
+      anchorRect: _sourceOf(arguments),
+      actions: const [GlassAlertAction(child: Text('Copy the note'))],
+    );
+
+@pragma('vm:entry-point')
+Route<Object?> _popover(BuildContext context, Object? arguments) =>
+    glassPopoverRoute<void>(
+      context,
+      anchorRect: _sourceOf(arguments),
+      builder: (context) =>
+          const SizedBox(width: 200, height: 100, child: Text('Note info')),
+    );
+
+@pragma('vm:entry-point')
+Route<Object?> _fullScreen(BuildContext context, Object? arguments) =>
+    glassFullScreenRoute<void>(
+      builder: (context) => const Center(child: Text('Note cover')),
+    );
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
     await tester.pump(const Duration(milliseconds: 16));
@@ -134,6 +175,52 @@ void main() {
       GlassSheet.of(tester.element(find.byKey(_sheetText))).detent,
       GlassSheetDetent.large,
     );
+  });
+
+  testWidgets('every presentation pushed restorably comes back after a '
+      'restart, a popover at its source', (tester) async {
+    tester.view.physicalSize = const Size(1024 * 2, 1366 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    for (final (builder, arguments, text) in [
+      (_alert, null, 'Delete the note?'),
+      (_actionSheet, _sourceArguments, 'Copy the note'),
+      (_popover, _sourceArguments, 'Note info'),
+      (_fullScreen, null, 'Note cover'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => Center(
+              child: GestureDetector(
+                onTap: () => Navigator.restorablePush(
+                  context,
+                  builder,
+                  arguments: arguments,
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await _settle(tester);
+      expect(find.text(text), findsOneWidget);
+      final shown = tester.getRect(find.text(text));
+      await tester.restartAndRestore();
+      await _settle(tester);
+      expect(find.text(text), findsOneWidget, reason: text);
+      expect(tester.getRect(find.text(text)), shown, reason: text);
+      if (arguments != null) {
+        expect(
+          (shown.center - _source.center).distance,
+          lessThan(300),
+          reason: text,
+        );
+      }
+    }
   });
 
   testWidgets('a calendar restores the month a chevron turned it to', (
