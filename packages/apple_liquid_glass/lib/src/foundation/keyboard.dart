@@ -1,0 +1,417 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+/// What the software keyboard is doing.
+enum GlassKeyboardPhase {
+  /// Off the screen.
+  hidden,
+
+  /// On its way in.
+  showing,
+
+  /// At rest on the screen.
+  shown,
+
+  /// On its way out.
+  hiding,
+
+  /// Following a finger that drags it down, until the finger lets go; see
+  /// [GlassKeyboardDismissRegion].
+  interactive,
+}
+
+/// The software keyboard as the platform reports it: what it is doing, the
+/// height it rests at or heads to over the bottom of the screen, and how
+/// long its move takes.
+///
+/// UIKit: `keyboardWillShowNotification` and its kin, with
+/// `frameEndUserInfoKey` and `animationDurationUserInfoKey`, and
+/// `UIKeyboardLayoutGuide` for [heightOf]. Flutter:
+/// `MediaQueryData.viewInsets`, which follows the keyboard frame by frame.
+///
+/// ```dart
+/// final keyboard = GlassKeyboard.of(context);
+/// if (keyboard.phase == GlassKeyboardPhase.showing) {
+///   // Lay out for keyboard.restHeight, over keyboard.duration.
+/// }
+/// ```
+///
+/// On iOS the outermost `GlassPlatformScope` reads UIKit's keyboard
+/// notifications, so the height a keyboard heads to is known as it starts
+/// to move, before the view insets follow it. Elsewhere, and in tests, it is
+/// derived from the [MediaQuery]'s bottom view inset: [restHeight] is the
+/// inset now, and the keyboard is [GlassKeyboardPhase.shown] while the inset
+/// is above zero.
+@immutable
+final class GlassKeyboard {
+  /// Describes a keyboard.
+  const GlassKeyboard({
+    this.phase = GlassKeyboardPhase.hidden,
+    this.restHeight = 0,
+    this.duration = Duration.zero,
+  });
+
+  /// The keyboard as the platform reports it above [context], or as the
+  /// [MediaQuery]'s bottom view inset tells it where none reports it.
+  factory GlassKeyboard.of(BuildContext context) {
+    final reported = context
+        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>()
+        ?.keyboard;
+    if (reported != null) return reported;
+    final inset = heightOf(context);
+    return inset > 0
+        ? GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: inset)
+        : hidden;
+  }
+
+  /// How far the keyboard reaches over the bottom of the box [context] lays
+  /// out in, in this frame, and rebuilds [context] as it moves; zero where
+  /// a widget above already keeps clear of it. As UIKit's
+  /// `keyboardLayoutGuide`, it is the keyboard in the box's own terms: in a
+  /// sheet, the part of the keyboard over the sheet, though the sheet keeps
+  /// it out of its content's view insets and in their bottom padding.
+  ///
+  /// At the view it is the [MediaQuery]'s bottom view inset, which
+  /// Flutter's engine eases along the keyboard's own curve. A finger that
+  /// drags the keyboard down ([GlassKeyboardDismissRegion]) moves no inset
+  /// of the engine's: they stay at the open height until the finger lets
+  /// go. So on iOS the outermost `GlassPlatformScope` puts the keyboard's
+  /// height in each frame, read off a probe that rides on the keyboard's
+  /// top, into the bottom view inset below it from the drag until the
+  /// keyboard rests where the engine's inset stands again, and the bottom
+  /// padding with it, so every widget that reads the insets follows the
+  /// finger. Where Flutter's text input view is not found the inset stays
+  /// the engine's.
+  static double heightOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_KeyboardOverlap>()?.height ??
+      MediaQuery.maybeViewInsetsOf(context)?.bottom ??
+      0;
+
+  /// Tells the box of [child] that the keyboard covers [height] of its
+  /// bottom ([heightOf]), as a container does whose box does not end at the
+  /// view's bottom, or that keeps its content clear of the keyboard (zero),
+  /// and so changes the view insets below it: a sheet, a page that ends its
+  /// content at the keyboard.
+  @internal
+  static Widget overlap({required double height, required Widget child}) =>
+      _KeyboardOverlap(height: height, child: child);
+
+  /// No keyboard.
+  static const hidden = GlassKeyboard();
+
+  /// What the keyboard is doing.
+  final GlassKeyboardPhase phase;
+
+  /// The height the keyboard rests at, or heads to while it moves, over the
+  /// bottom of the screen: zero while it hides, and the open height while a
+  /// finger drags it.
+  final double restHeight;
+
+  /// How long the keyboard's present move takes; zero when the platform
+  /// gives no time.
+  final Duration duration;
+
+  /// Whether any of the keyboard is on the screen or on its way there.
+  bool get isVisible => phase != GlassKeyboardPhase.hidden;
+
+  /// This keyboard in [phase].
+  GlassKeyboard inPhase(GlassKeyboardPhase phase) => GlassKeyboard(
+    phase: phase,
+    restHeight: restHeight,
+    duration: duration,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassKeyboard &&
+      other.phase == phase &&
+      other.restHeight == restHeight &&
+      other.duration == duration;
+
+  @override
+  int get hashCode => Object.hash(phase, restHeight, duration);
+
+  @override
+  String toString() =>
+      'GlassKeyboard(${phase.name}, rests at $restHeight, over $duration)';
+}
+
+/// How a scroll view lets the software keyboard go as a finger drags it.
+///
+/// UIKit: `UIScrollView.KeyboardDismissMode`. Flutter:
+/// `ScrollViewKeyboardDismissBehavior`, which has no [interactive].
+enum GlassKeyboardDismissBehavior {
+  /// A drag leaves the keyboard.
+  manual,
+
+  /// The keyboard hides as a drag starts to scroll.
+  onDrag,
+
+  /// The keyboard follows a finger that drags down into it, and hides once
+  /// the finger lets go low enough or fast enough; see
+  /// [GlassKeyboardDismissRegion].
+  interactive,
+}
+
+/// The keyboard's frame as the platform reads it in the latest display
+/// frame: its height over the bottom of the view, how fast that height
+/// changes in points a second, the display's frame period in seconds,
+/// whether the height changes, and whether a finger drags the keyboard.
+@internal
+typedef GlassKeyboardReading = ({
+  double height,
+  double velocity,
+  double period,
+  bool moving,
+  bool interactive,
+});
+
+/// Where a finger drags the keyboard, its height in each frame, which the
+/// engine's view insets do not follow, published on the motion clock for
+/// the `GlassPlatformScope` to put into the view insets below it; and where
+/// touches on a [GlassKeyboardDismissRegion] landed, told to the platform
+/// through [arm].
+///
+/// Flutter's engine eases the view insets along the keyboard's own curve,
+/// timed to the frame it draws, so they stand where the keyboard does
+/// through every move UIKit announces (measured against the keyboard on the
+/// iOS 27.2 simulator within a few points, a little ahead of the probe). A
+/// drag announces nothing: the insets stay at the open height until the
+/// finger lets go, then ease from there. So [height] is null, and the
+/// insets tell the height, until a drag moves the keyboard; from then on it
+/// is the probe's, until the keyboard rests where the insets stand again.
+@internal
+final class GlassKeyboardTracking {
+  /// Tracks the keyboard on [clock].
+  GlassKeyboardTracking({
+    required this.clock,
+    required this.read,
+    required this.rest,
+    required this.inset,
+    required this.arm,
+  }) : height = MotionSignal<double?>(null, clock: clock);
+
+  /// The clock the height publishes on.
+  final MotionClock clock;
+
+  /// Reads the keyboard's latest frame.
+  final GlassKeyboardReading Function() read;
+
+  /// The keyboard as its notifications last told it.
+  final GlassKeyboard? Function() rest;
+
+  /// The view's bottom inset now, in logical pixels.
+  final double Function() inset;
+
+  /// Tells the platform where the touches that may drag the keyboard down
+  /// landed, in the view's logical pixels.
+  final void Function(List<Offset> points) arm;
+
+  /// The keyboard's height in this frame where it differs from the view
+  /// insets', or null.
+  final MotionSignal<double?> height;
+
+  final _armed = <int, Offset>{};
+  VoidCallback? _cancel;
+
+  /// Looks at the keyboard in the coming frame, and in each frame after
+  /// while a drag moves it: the keyboard or the view insets moved.
+  void moved() {
+    if (_cancel != null) return;
+    _cancel = clock.schedule(clock.frameTime, _step);
+  }
+
+  void _step(double _) {
+    _cancel = null;
+    final reading = read();
+    final now = clock.frameTime;
+    final double? next;
+    if (reading.interactive) {
+      next = heightAhead(reading, rest());
+    } else if (height.value == null ||
+        !reading.moving && (inset() - reading.height).abs() <= 0.5) {
+      next = null;
+    } else {
+      next = heightAhead(reading, rest());
+    }
+    if (next != height.value) height.write(now, next);
+    if (reading.moving && next != null) {
+      _cancel = clock.schedule(now + 1e-6, _step);
+    }
+  }
+
+  /// The height [reading] puts on the screen a frame later, kept between
+  /// where the keyboard stands and where [keyboard] says it heads; a finger
+  /// may drag it anywhere below its open height.
+  @visibleForTesting
+  static double heightAhead(
+    GlassKeyboardReading reading,
+    GlassKeyboard? keyboard,
+  ) {
+    final now = reading.height;
+    if (!reading.moving) return now;
+    final ahead = now + reading.velocity * reading.period;
+    final rest = keyboard?.restHeight ?? now;
+    if (reading.interactive) return ahead.clamp(0, math.max(now, rest));
+    return ahead.clamp(math.min(now, rest), math.max(now, rest));
+  }
+
+  void _arm(int pointer, Offset position) {
+    _armed[pointer] = position;
+    arm(_armed.values.toList(growable: false));
+  }
+
+  void _disarm(int pointer) {
+    if (_armed.remove(pointer) == null) return;
+    arm(_armed.values.toList(growable: false));
+  }
+
+  /// Stops stepping.
+  void dispose() {
+    _cancel?.call();
+    _cancel = null;
+  }
+}
+
+/// Gives the subtree the keyboard the platform reports and, where the
+/// platform tracks it, its height in each frame.
+@internal
+class GlassKeyboardScope extends StatelessWidget {
+  /// Gives [child] [keyboard] and [tracking].
+  const GlassKeyboardScope({
+    required this.keyboard,
+    required this.tracking,
+    required this.child,
+    super.key,
+  });
+
+  /// The keyboard as the platform reports it, or null where it reports none.
+  final GlassKeyboard? keyboard;
+
+  /// The keyboard's height in each frame, or null where the platform does
+  /// not track it.
+  final GlassKeyboardTracking? tracking;
+
+  /// The subtree.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tracking = this.tracking;
+    final inner = _GlassKeyboardInherited(keyboard: keyboard, child: child);
+    if (tracking == null) return inner;
+    return _GlassKeyboardTrackingInherited(tracking: tracking, child: inner);
+  }
+}
+
+class _KeyboardOverlap extends InheritedWidget {
+  const _KeyboardOverlap({required this.height, required super.child});
+
+  final double height;
+
+  @override
+  bool updateShouldNotify(_KeyboardOverlap oldWidget) =>
+      height != oldWidget.height;
+}
+
+class _GlassKeyboardInherited extends InheritedWidget {
+  const _GlassKeyboardInherited({required this.keyboard, required super.child});
+
+  final GlassKeyboard? keyboard;
+
+  @override
+  bool updateShouldNotify(_GlassKeyboardInherited oldWidget) =>
+      keyboard != oldWidget.keyboard;
+}
+
+class _GlassKeyboardTrackingInherited extends InheritedWidget {
+  const _GlassKeyboardTrackingInherited({
+    required this.tracking,
+    required super.child,
+  });
+
+  final GlassKeyboardTracking tracking;
+
+  @override
+  bool updateShouldNotify(_GlassKeyboardTrackingInherited oldWidget) =>
+      !identical(tracking, oldWidget.tracking);
+}
+
+/// Lets a finger that starts a drag on [child] pull the software keyboard
+/// down, as UIKit's interactive keyboard dismissal does under a scroll view:
+/// the keyboard follows the finger once it reaches the keyboard's top, and
+/// hides when the finger lets go low enough or fast enough, or rises back.
+///
+/// UIKit: `UIScrollView.KeyboardDismissMode.interactive`. `GlassContentScroll`
+/// puts one around its scroll view for
+/// [GlassKeyboardDismissBehavior.interactive].
+///
+/// On iOS under a `GlassPlatformScope` a pan of UIKit's lies on the Flutter
+/// view beside Flutter's own touches and begins only for a touch that landed
+/// here; the widgets under the finger keep receiving it as before, so a
+/// scroll view keeps scrolling. [GlassKeyboard.heightOf] follows the
+/// keyboard as it moves. Elsewhere it does nothing.
+class GlassKeyboardDismissRegion extends SingleChildRenderObjectWidget {
+  /// Lets a drag that starts on [child] pull the keyboard down.
+  const GlassKeyboardDismissRegion({super.child, super.key});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderKeyboardDismissRegion(_trackingOf(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderKeyboardDismissRegion).tracking = _trackingOf(
+        context,
+      );
+
+  static GlassKeyboardTracking? _trackingOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<_GlassKeyboardTrackingInherited>()
+      ?.tracking;
+}
+
+class _RenderKeyboardDismissRegion extends RenderProxyBoxWithHitTestBehavior {
+  _RenderKeyboardDismissRegion(this._tracking)
+    : super(behavior: HitTestBehavior.translucent);
+
+  GlassKeyboardTracking? _tracking;
+  final _down = <int>{};
+
+  GlassKeyboardTracking? get tracking => _tracking;
+  set tracking(GlassKeyboardTracking? value) {
+    if (identical(value, _tracking)) return;
+    _releaseAll();
+    _tracking = value;
+  }
+
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    final tracking = _tracking;
+    if (tracking == null) return;
+    switch (event) {
+      case PointerDownEvent(kind: PointerDeviceKind.touch):
+        _down.add(event.pointer);
+        tracking._arm(event.pointer, event.position);
+      case PointerUpEvent() || PointerCancelEvent():
+        if (_down.remove(event.pointer)) tracking._disarm(event.pointer);
+      default:
+    }
+  }
+
+  void _releaseAll() {
+    final tracking = _tracking;
+    if (tracking != null) _down.forEach(tracking._disarm);
+    _down.clear();
+  }
+
+  @override
+  void detach() {
+    _releaseAll();
+    super.detach();
+  }
+}

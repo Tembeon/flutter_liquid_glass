@@ -1,0 +1,61 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+Widget field(Widget child) {
+  return Container(
+    height: GlassTextField.height,
+    padding: EdgeInsets.symmetric(horizontal: GlassTextField.textInset),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(GlassTextField.radius),
+    ),
+    child: child,
+  );
+}
+
+Widget switchTrack(Widget knob) {
+  return SizedBox.fromSize(
+    size: RawGlassSwitch.size,
+    child: Padding(
+      padding: EdgeInsets.all(SwitchMotion.inset),
+      child: knob,
+    ),
+  );
+}
+
+Size switchKnob({required bool lifted}) =>
+    lifted ? SwitchMotion.liftedKnobSize : SwitchMotion.knobSize;
+
+double switchWidth() => SwitchMotion.trackSize.width;
+
+Widget sliderTrack(double width, int ticks) {
+  return SizedBox(
+    width: width,
+    height: RawGlassSlider.height,
+    child: Stack(
+      children: [
+        for (final x in SliderMotion.tickCentersFor(width, ticks))
+          Positioned(
+            left: x - RawGlassSlider.tickSize / 2,
+            top: SliderMotion.tickOffset,
+            width: SliderMotion.tickSize,
+            height: SliderMotion.tickSize,
+            child: const ColoredBox(color: Color(0xFF8E8E93)),
+          ),
+      ],
+    ),
+  );
+}
+
+double sliderTrackHeight({required bool thumbless}) =>
+    thumbless ? SliderMotion.thumblessTrackHeight : SliderMotion.trackHeight;
+
+Size sliderThumb({required bool lifted}) =>
+    lifted ? SliderMotion.liftedThumbSize : SliderMotion.thumbSize;
+
+double firstTick() => SliderMotion.tickInset;
+
+double segmentWidth(double label) => label + 2 * SelectorGeometry.segmentedPadding;
+
+EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
+
+double segmentedHeight() => SelectorGeometry.segmentedHeight;

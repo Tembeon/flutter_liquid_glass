@@ -1,0 +1,676 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
+import 'package:flutter/painting.dart';
+import 'package:meta/meta.dart';
+
+/// The measured geometry of a bar's glass buttons, read from the view
+/// frames iOS 27 lays out (iPhone 16 Pro, 402 points; the simulator's
+/// iPhone 18 Pro Max at 440; bars passport).
+@immutable
+class GlassBarMetrics {
+  /// Creates metrics from explicit values.
+  const GlassBarMetrics({
+    required this.capsuleHeight,
+    required this.buttonHeight,
+    required this.capsulePadding,
+    required this.buttonGap,
+    required this.labelPadding,
+    required this.iconPadding,
+    required this.iconSize,
+    this.groupGap = 12,
+    this.backChevronInset = 12,
+    this.backChevronWidth = 16.33,
+    this.backChevronGap = 6,
+    this.backTrailingPadding = 17,
+    this.loneIconHugsGlyph = false,
+  });
+
+  /// The height of a capsule; no capsule is narrower.
+  final double capsuleHeight;
+
+  /// The height of a button inside its capsule.
+  final double buttonHeight;
+
+  /// The space between a capsule's edge and its first and last buttons.
+  final double capsulePadding;
+
+  /// The space between two buttons of one capsule.
+  final double buttonGap;
+
+  /// The space between two capsules of one run.
+  final double groupGap;
+
+  /// The space on each side of a button's label.
+  final double labelPadding;
+
+  /// The space on each side of a button's icon.
+  final double iconPadding;
+
+  /// The box icons are laid out in: a lone icon's capsule is round, the
+  /// button [iconSize] plus twice [iconPadding] wide.
+  final double iconSize;
+
+  /// The space between a back button's leading edge and its chevron.
+  final double backChevronInset;
+
+  /// The width of the back chevron.
+  final double backChevronWidth;
+
+  /// The space between the back chevron and its label.
+  final double backChevronGap;
+
+  /// The space after the back button's label.
+  final double backTrailingPadding;
+
+  /// Whether a lone icon's capsule stays round while its glyph fits its
+  /// button, and a wider glyph widens it unpadded: true for navigation
+  /// bars, as iOS 27.2 draws a lone 24.5 point share glyph in a 36 point
+  /// button and the same glyph beside another in a 38.5 point one (iPad Pro
+  /// 11 inch simulator). Toolbars pad a lone icon as any other (no toolbar
+  /// read).
+  final bool loneIconHugsGlyph;
+
+  /// The narrowest a button gets: as wide as a lone icon's.
+  double get minButtonWidth => iconSize + 2 * iconPadding;
+
+  /// A navigation bar's buttons; a lone icon's capsule is the round 44 of
+  /// the recordings, which sets the 22 point icon box. An iPad's bar has
+  /// the same buttons (iOS 27.2 simulator, iPad Pro 11 inch: a 36 point
+  /// item 4 in from a 44 point capsule, 16 between icons, 12 beside a
+  /// label).
+  static const navigation = GlassBarMetrics(
+    capsuleHeight: 44,
+    buttonHeight: 36,
+    capsulePadding: 4,
+    buttonGap: 16,
+    labelPadding: 12,
+    iconPadding: 7,
+    iconSize: 22,
+    loneIconHugsGlyph: true,
+  );
+
+  /// The buttons of iPhone Duo's taller navigation bar: 48 point capsules
+  /// holding 40 point buttons 4 in, a lone icon's capsule a round 48, a
+  /// label's 12 a side as in [navigation] ("Edit" 62.33 wide on both), as
+  /// iOS 27.2 draws them on the Duo simulator.
+  ///
+  /// Fidelity: the 16 points between icons and their 9 point padding are
+  /// read back from capsule widths (eight icons 445 wide, ten 562), not
+  /// from item frames. iOS widens an icon's button by its glyph, wider than
+  /// the 22 point box here for most symbols, so its eight icons stand about
+  /// 5 points wider and its ten about 10 (NEAR).
+  static const tallNavigation = GlassBarMetrics(
+    capsuleHeight: 48,
+    buttonHeight: 40,
+    capsulePadding: 4,
+    buttonGap: 16,
+    labelPadding: 12,
+    iconPadding: 9,
+    iconSize: 22,
+    loneIconHugsGlyph: true,
+  );
+
+  /// A toolbar's buttons; a lone icon's capsule is round.
+  static const toolbar = GlassBarMetrics(
+    capsuleHeight: SearchBarGeometry.fieldHeight,
+    buttonHeight: 38,
+    capsulePadding: 5,
+    buttonGap: 14,
+    labelPadding: 11,
+    iconPadding: 8,
+    iconSize: 22,
+  );
+}
+
+/// What a bar button shows, which sets how its content is padded.
+enum GlassBarButtonKind {
+  /// An icon, padded by [GlassBarMetrics.iconPadding].
+  icon,
+
+  /// A label, padded by [GlassBarMetrics.labelPadding].
+  label,
+
+  /// The back button: a chevron and an optional label, alone in its
+  /// capsule, which it fills.
+  back,
+
+  /// Content of the app's own, at its laid-out width.
+  custom,
+}
+
+/// One button to lay out.
+@immutable
+class GlassBarButtonSpec {
+  /// A button [id] whose content is [contentWidth] wide.
+  const GlassBarButtonSpec(this.id, this.contentWidth, this.kind);
+
+  /// The button's identity across layouts.
+  final Object id;
+
+  /// The width of its content: the icon, the label, or for a back button
+  /// its label alone (0 for none).
+  final double contentWidth;
+
+  /// What the button shows.
+  final GlassBarButtonKind kind;
+}
+
+/// One capsule to lay out: adjacent buttons sharing one piece of glass.
+@immutable
+class GlassBarCapsuleSpec {
+  /// A capsule of [buttons].
+  const GlassBarCapsuleSpec(this.buttons);
+
+  /// The buttons, in reading order.
+  final List<GlassBarButtonSpec> buttons;
+}
+
+/// The identity of a button whose id another button of the same bar took
+/// before it: the [index]-th repeat of [id] in reading order (from 1), as
+/// UIKit's unique semantic id pairs a semantic id with an index.
+@immutable
+class GlassBarItemId {
+  /// Identifies the [index]-th repeat of [id].
+  const GlassBarItemId(this.id, this.index);
+
+  /// The id the button carries.
+  final Object id;
+
+  /// How many buttons of the bar carry [id] before this one.
+  final int index;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarItemId && other.id == id && other.index == index;
+
+  @override
+  int get hashCode => Object.hash(id, index);
+
+  @override
+  String toString() => 'GlassBarItemId($id, $index)';
+}
+
+/// The part of a bar a capsule belongs to: the run before the title, the
+/// runs a toolbar's flexible spaces leave between the ends, or the run
+/// after it.
+///
+/// It is the [GlassBarCapsuleLayout.segment] of a leading or trailing
+/// capsule; a capsule of the center runs carries the pair of [center] and
+/// the run's index, so a change pairs capsules only within one run.
+enum GlassBarSegment {
+  /// The run that starts at the leading side.
+  leading,
+
+  /// The runs between the leading and trailing ones.
+  center,
+
+  /// The run that ends at the trailing side.
+  trailing,
+}
+
+/// Lays out a bar [width] wide with its capsules' top at [top]:
+/// [leading] from [leadingInset], [trailing] ending [trailingInset] from
+/// the far side, and each of [center], the runs a toolbar's flexible
+/// spaces leave between them, centered in an equal share of the room
+/// between; capsules of a run [GlassBarMetrics.groupGap] apart. Capsules
+/// are anonymous, keyed by their place from their run's edge, so a change
+/// pairs them by the nearest center within their segment, as UIKit's bars
+/// pair their groups. [rtl] mirrors the bar.
+List<GlassBarCapsuleLayout> layoutGlassBar({
+  required List<GlassBarCapsuleSpec> leading,
+  required List<GlassBarCapsuleSpec> trailing,
+  required double width,
+  required double top,
+  required double leadingInset,
+  required double trailingInset,
+  required GlassBarMetrics metrics,
+  List<List<GlassBarCapsuleSpec>> center = const [],
+  bool rtl = false,
+}) {
+  final out = <GlassBarCapsuleLayout>[];
+  var x = leadingInset;
+  for (var i = 0; i < leading.length; i++) {
+    final c = _capsule(leading[i], x, top, metrics, GlassBarSegment.leading, i);
+    out.add(c);
+    x = c.rect.right + metrics.groupGap;
+  }
+  final leadingEnd = leading.isEmpty ? leadingInset : x - metrics.groupGap;
+  var right = width - trailingInset;
+  for (var i = 0; i < trailing.length; i++) {
+    final c = _capsule(
+      trailing[trailing.length - 1 - i],
+      0,
+      top,
+      metrics,
+      GlassBarSegment.trailing,
+      i,
+    );
+    final shifted = _shift(c, right - c.rect.width);
+    out.add(shifted);
+    right = shifted.rect.left - metrics.groupGap;
+  }
+  final trailingStart = trailing.isEmpty
+      ? width - trailingInset
+      : right + metrics.groupGap;
+  if (center.isNotEmpty) {
+    final share = (trailingStart - leadingEnd) / center.length;
+    for (var r = 0; r < center.length; r++) {
+      final segment = (GlassBarSegment.center, r);
+      final run = [
+        for (var i = 0; i < center[r].length; i++)
+          _capsule(center[r][i], 0, top, metrics, segment, i),
+      ];
+      if (run.isEmpty) continue;
+      final runWidth =
+          run.fold<double>(0, (a, c) => a + c.rect.width) +
+          metrics.groupGap * (run.length - 1);
+      var cx = leadingEnd + share * r + (share - runWidth) / 2;
+      for (final c in run) {
+        out.add(_shift(c, cx));
+        cx += c.rect.width + metrics.groupGap;
+      }
+    }
+  }
+  if (!rtl) return out;
+  return [
+    for (final c in out)
+      GlassBarCapsuleLayout(
+        c.id,
+        _mirror(c.rect, width),
+        [
+          for (final i in c.items)
+            GlassBarItemLayout(i.id, _mirror(i.rect, width)),
+        ],
+        segment: c.segment,
+        anonymous: c.anonymous,
+      ),
+  ];
+}
+
+/// The space between two parts of a navigation bar that have width: its
+/// leading items, its title and its trailing items.
+const double _partSpacing = 12;
+
+/// What a navigation bar's resolution leaves unfilled or overfilled
+/// without counting it.
+const double _slack = 1e-4;
+
+/// The narrowest a navigation bar's title truncates to before it goes
+/// whole, at every text size (iOS 27.2 simulator).
+const double glassBarTitleMinWidth = 75;
+
+/// Whether a navigation bar's title [natural] points wide shows in [room]
+/// points, truncated where it does not fit, as iOS 27 decides (iOS 27.2
+/// simulator): a title wider than [glassBarTitleMinWidth] truncates down
+/// to it and then goes whole; a narrower one truncates down to nothing.
+bool glassBarTitleShows(double natural, double room) =>
+    natural > glassBarTitleMinWidth
+    ? room >= glassBarTitleMinWidth - _slack
+    : room > 0;
+
+/// Which buttons of a navigation bar keep their place in a bar [width]
+/// wide, and which go into the overflow menu of [more], as iOS 27's bar
+/// decides (iOS 27.2 simulator).
+///
+/// The bar's parts stand 12 points apart between [leadingInset] and
+/// [trailingInset]: [fixed], the leading capsules that always stay (the
+/// back button, a container's), the page's [leading] capsules, the title,
+/// [title] points wide (0 for none), and the [trailing] capsules. Where
+/// they do not fit, one part after another narrows by as much as the bar
+/// still lacks, or whole where that saves no more or the part goes only
+/// whole, and room a part frees is not handed to another: the title
+/// truncates, to [glassBarTitleMinWidth] for a wider one, then goes; the
+/// trailing side overflows, down to [more] alone; then the leading
+/// capsules go into the menu, all of them at once. A title with a menu
+/// ([titleMenu]) keeps its width until the trailing side is down to [more]
+/// alone, and then gives it up before the leading capsules go; in a
+/// [regularWidth] bar a wider one truncates to [glassBarTitleMinWidth]
+/// first.
+///
+/// When a side overflows, or a title with a menu has no room left, [more]
+/// takes its place at the trailing end first and the bar is resolved again
+/// with it. A trailing side of one button never overflows on its own. Then
+/// the trailing buttons come back
+/// one by one, by [trailingPriorities] (higher first, one per button in
+/// reading order) and then from the leading side, until one would make the
+/// side wider than its room: it and every one after it go into the menu.
+/// The kept buttons keep their order and capsules; [more] joins the last
+/// capsule when that holds only icons and none of [apart], the buttons
+/// that stand in a capsule of their own (a prominent one, one with no
+/// shared glass), else stands alone in a round capsule.
+///
+/// Returns the leading and trailing sides as they show, the buttons in
+/// the menu, the leading ones first, each side in the order its buttons
+/// come back (by [leadingPriorities], then from the leading side): the
+/// menu's order, none when all fit; the width the title resolves to, at or
+/// below 0 where it has none; and whether [more] shows.
+({
+  List<GlassBarCapsuleSpec> leading,
+  List<GlassBarCapsuleSpec> trailing,
+  List<Object> overflowed,
+  double title,
+  bool more,
+})
+overflowGlassNavigationBar({
+  required List<GlassBarCapsuleSpec> fixed,
+  required List<GlassBarCapsuleSpec> leading,
+  required List<GlassBarCapsuleSpec> trailing,
+  required List<int> leadingPriorities,
+  required List<int> trailingPriorities,
+  required GlassBarButtonSpec more,
+  required double width,
+  required double leadingInset,
+  required double trailingInset,
+  required GlassBarMetrics metrics,
+  double title = 0,
+  bool titleMenu = false,
+  bool regularWidth = false,
+  Set<Object> apart = const {},
+}) {
+  final leadingButtons = [for (final c in leading) ...c.buttons];
+  final trailingButtons = [for (final c in trailing) ...c.buttons];
+  assert(
+    leadingPriorities.length == leadingButtons.length &&
+        trailingPriorities.length == trailingButtons.length,
+    'one priority per button',
+  );
+  final available = width - leadingInset - trailingInset;
+  final leadingWidth = _runWidth(leading, metrics);
+  final trailingWidth = _runWidth(trailing, metrics);
+
+  // The widths the leading side, the title and the trailing side resolve
+  // to, the trailing side [full] points wide at rest and [least] at its
+  // narrowest.
+  ({double leading, double title, double trailing}) resolve(
+    double full,
+    double least,
+  ) {
+    const fixedPart = 0;
+    const leadingPart = 1;
+    const titlePart = 2;
+    const trailingPart = 3;
+    final parts = <int, _Part>{
+      if (fixed.isNotEmpty)
+        fixedPart: (width: _runWidth(fixed, metrics), gives: []),
+      if (leading.isNotEmpty)
+        leadingPart: (
+          width: leadingWidth,
+          gives: [(priority: titleMenu ? 26 : 10, width: 0.0, whole: true)],
+        ),
+      if (title > 0)
+        titlePart: (
+          width: title,
+          gives: [
+            if (title > glassBarTitleMinWidth)
+              (
+                priority: titleMenu && !regularWidth ? 20 : 6,
+                width: glassBarTitleMinWidth,
+                whole: false,
+              ),
+            (
+              priority: titleMenu ? 25 : 7,
+              width: 0.0,
+              whole: title > glassBarTitleMinWidth,
+            ),
+          ],
+        ),
+      if (full > 0)
+        trailingPart: (
+          width: full,
+          gives: [(priority: titleMenu ? 8 : 9, width: least, whole: false)],
+        ),
+    };
+    final widths = _resolveWidths(parts, available);
+    return (
+      leading: widths[leadingPart] ?? 0,
+      title: widths[titlePart] ?? 0,
+      trailing: widths[trailingPart] ?? 0,
+    );
+  }
+
+  final first = resolve(
+    trailingWidth,
+    trailingButtons.length < 2 ? trailingWidth : 0,
+  );
+  if (first.leading >= leadingWidth - _slack &&
+      first.trailing >= trailingWidth - _slack &&
+      (!titleMenu || title <= 0 || first.title > 0)) {
+    return (
+      leading: [...fixed, ...leading],
+      trailing: trailing,
+      overflowed: const <Object>[],
+      title: first.title,
+      more: false,
+    );
+  }
+  final every = {for (var i = 0; i < trailingButtons.length; i++) i};
+  final target = resolve(
+    _runWidth(_keeping(trailing, every, more, apart), metrics),
+    _runWidth(_keeping(trailing, const {}, more, apart), metrics),
+  );
+  final trailingOrder = _admission(trailingPriorities);
+  var kept = <int>{};
+  var shown = _keeping(trailing, kept, more, apart);
+  for (final i in trailingOrder) {
+    final next = {...kept, i};
+    final run = _keeping(trailing, next, more, apart);
+    if (_runWidth(run, metrics) > target.trailing + _slack) break;
+    kept = next;
+    shown = run;
+  }
+  final keepsLeading = target.leading >= leadingWidth - _slack;
+  return (
+    leading: [...fixed, if (keepsLeading) ...leading],
+    trailing: shown,
+    overflowed: [
+      if (!keepsLeading)
+        for (final i in _admission(leadingPriorities)) leadingButtons[i].id,
+      for (final i in trailingOrder)
+        if (!kept.contains(i)) trailingButtons[i].id,
+    ],
+    title: target.title,
+    more: true,
+  );
+}
+
+// The order buttons of [priorities] come back in: higher first, then from
+// the leading side.
+List<int> _admission(List<int> priorities) =>
+    List<int>.generate(priorities.length, (i) => i)..sort((a, b) {
+      final byPriority = priorities[b].compareTo(priorities[a]);
+      return byPriority != 0 ? byPriority : a.compareTo(b);
+    });
+
+// A part of a navigation bar: its width at rest and the narrower widths it
+// gives, each by priority, lower first; a whole one goes only whole.
+typedef _Part = ({
+  double width,
+  List<({int priority, double width, bool whole})> gives,
+});
+
+// The width of each of [parts], keyed by their order across the bar, in
+// [available] points, as iOS 27's bar resolves them (iOS 27.2 simulator):
+// each part starts at rest, with 12 points after it unless it is the last
+// or narrows to nothing; while the parts lack room, the narrower widths
+// apply by priority, ties to the part that comes first: one that saves no
+// more than the bar still lacks, or goes only whole, applies whole, else
+// its part narrows by what the bar lacks, below nothing if need be.
+Map<int, double> _resolveWidths(Map<int, _Part> parts, double available) {
+  final keys = parts.keys.toList()..sort();
+  final last = keys.isEmpty ? null : keys.last;
+  double gap(int key, double width) =>
+      width > 0 && key != last ? _partSpacing : 0;
+  final resolved = {for (final key in keys) key: parts[key]!.width};
+  final standing = {...resolved};
+  var lacks = -available;
+  for (final key in keys) {
+    lacks += resolved[key]! + gap(key, standing[key]!);
+  }
+  final order =
+      [
+        for (final key in keys)
+          for (final give in parts[key]!.gives) (key, give),
+      ]..sort((a, b) {
+        final byPriority = a.$2.priority.compareTo(b.$2.priority);
+        return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+      });
+  for (final (key, give) in order) {
+    if (lacks <= _slack) break;
+    final now = resolved[key]!;
+    if (give.width >= now) continue;
+    final before = gap(key, standing[key]!);
+    final saving = now - give.width - gap(key, give.width) + before;
+    standing[key] = give.width;
+    if (lacks >= saving || give.whole) {
+      resolved[key] = give.width;
+      lacks -= saving;
+    } else {
+      final narrowed = now - lacks;
+      lacks -= before + now - narrowed - gap(key, narrowed);
+      resolved[key] = narrowed;
+    }
+  }
+  return resolved;
+}
+
+// [run] with only the buttons at [kept], in reading order, empty capsules
+// left out, and [more] at its end.
+List<GlassBarCapsuleSpec> _keeping(
+  List<GlassBarCapsuleSpec> run,
+  Set<int> kept,
+  GlassBarButtonSpec more,
+  Set<Object> apart,
+) {
+  final out = <GlassBarCapsuleSpec>[];
+  var i = 0;
+  for (final capsule in run) {
+    final buttons = [
+      for (final button in capsule.buttons)
+        if (kept.contains(i++)) button,
+    ];
+    if (buttons.isNotEmpty) out.add(GlassBarCapsuleSpec(buttons));
+  }
+  final last = out.isEmpty ? null : out.last;
+  if (last != null &&
+      last.buttons.every(
+        (b) => b.kind == GlassBarButtonKind.icon && !apart.contains(b.id),
+      )) {
+    out[out.length - 1] = GlassBarCapsuleSpec([...last.buttons, more]);
+  } else {
+    // Alone it is a round capsule, as any lone icon.
+    out.add(
+      GlassBarCapsuleSpec([
+        GlassBarButtonSpec(more.id, 0, GlassBarButtonKind.icon),
+      ]),
+    );
+  }
+  return out;
+}
+
+double _runWidth(List<GlassBarCapsuleSpec> run, GlassBarMetrics metrics) {
+  if (run.isEmpty) return 0;
+  var total = metrics.groupGap * (run.length - 1);
+  for (final capsule in run) {
+    total += _capsule(
+      capsule,
+      0,
+      0,
+      metrics,
+      GlassBarSegment.trailing,
+      0,
+    ).rect.width;
+  }
+  return total;
+}
+
+/// The width of a button of [spec] in a bar of [metrics].
+@internal
+double glassBarButtonWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
+    switch (spec.kind) {
+      GlassBarButtonKind.back =>
+        metrics.backChevronInset +
+            metrics.backChevronWidth +
+            (spec.contentWidth <= 0
+                ? metrics.backChevronInset
+                : metrics.backChevronGap +
+                      spec.contentWidth +
+                      metrics.backTrailingPadding),
+      GlassBarButtonKind.icon => math.max(
+        metrics.minButtonWidth,
+        spec.contentWidth + 2 * metrics.iconPadding,
+      ),
+      GlassBarButtonKind.label => math.max(
+        metrics.minButtonWidth,
+        spec.contentWidth + 2 * metrics.labelPadding,
+      ),
+      GlassBarButtonKind.custom => spec.contentWidth,
+    };
+
+/// The capsule of [spec] from [start], keyed by its [index] in its
+/// [segment]'s run.
+GlassBarCapsuleLayout _capsule(
+  GlassBarCapsuleSpec spec,
+  double start,
+  double top,
+  GlassBarMetrics metrics,
+  Object segment,
+  int index,
+) {
+  final buttons = spec.buttons;
+  // A glyph wider than the button widens it unpadded (NEAR: no wider glyph
+  // is read).
+  final lone =
+      metrics.loneIconHugsGlyph &&
+      buttons.length == 1 &&
+      buttons.first.kind == GlassBarButtonKind.icon;
+  final widths = lone
+      ? [math.max(metrics.minButtonWidth, buttons.first.contentWidth)]
+      : [for (final b in buttons) glassBarButtonWidth(b, metrics)];
+  // A back button fills its capsule: the chevron sits on the glass's edge.
+  final fills =
+      buttons.length == 1 && buttons.first.kind == GlassBarButtonKind.back;
+  final inner =
+      widths.fold<double>(0, (a, w) => a + w) +
+      metrics.buttonGap * math.max(0, widths.length - 1);
+  final total = math.max(
+    metrics.capsuleHeight,
+    fills ? inner : inner + 2 * metrics.capsulePadding,
+  );
+  final rect = Rect.fromLTWH(start, top, total, metrics.capsuleHeight);
+  final itemHeight = fills ? metrics.capsuleHeight : metrics.buttonHeight;
+  final itemTop = top + (metrics.capsuleHeight - itemHeight) / 2;
+  var x = start + (total - inner) / 2;
+  final items = <GlassBarItemLayout>[];
+  for (var i = 0; i < widths.length; i++) {
+    items.add(
+      GlassBarItemLayout(
+        buttons[i].id,
+        Rect.fromLTWH(x, itemTop, widths[i], itemHeight),
+      ),
+    );
+    x += widths[i] + metrics.buttonGap;
+  }
+  return GlassBarCapsuleLayout(
+    (segment, index),
+    rect,
+    items,
+    segment: segment,
+    anonymous: true,
+  );
+}
+
+GlassBarCapsuleLayout _shift(GlassBarCapsuleLayout c, double left) {
+  final d = Offset(left - c.rect.left, 0);
+  return GlassBarCapsuleLayout(
+    c.id,
+    c.rect.shift(d),
+    [for (final i in c.items) GlassBarItemLayout(i.id, i.rect.shift(d))],
+    segment: c.segment,
+    anonymous: c.anonymous,
+  );
+}
+
+Rect _mirror(Rect r, double width) =>
+    Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom);

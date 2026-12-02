@@ -1,0 +1,510 @@
+@Tags(['macos_pixels'])
+library;
+
+// What each conformance entry's glass costs a frame on the liquid renderer,
+// at rest and in its main action (a press, or its overlay shown): the worst
+// frame's passes, reads, filters built, pictures recorded and layers
+// replayed. test/cost.txt holds them; any change, up or down, fails until it
+// is written again with UPDATE_COST=1, so every change in what glass costs is
+// a visible diff in its commit. The counts are the composer's plan with glass
+// reading copies, as a device plans it, read on the host; the frame time is
+// the device's.
+import 'dart:io';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart'
+    show debugLiquidGlassReadsCopies;
+
+import 'conformance/harness.dart';
+import 'conformance/registry.dart';
+
+const _snapshot = 'test/cost.txt';
+final _update = Platform.environment['UPDATE_COST'] == '1';
+
+final _measured = <String, String>{};
+
+void main() {
+  // The plan a device makes: glass reads copies of what lies under it, as on
+  // a Mac, where flutter_tester would read backdrop filters.
+  setUp(() {
+    MotionClock.debugReset();
+    debugLiquidGlassReadsCopies = true;
+  });
+
+  for (final entry in registry.where((entry) => entry.fails.isEmpty)) {
+    testWidgets('${entry.id} costs what test/cost.txt says', (tester) async {
+      final worst = _Worst()..listen();
+      try {
+        final probe = await pumpEntry(
+          tester,
+          entry,
+          renderer: const LiquidGlassRenderer(),
+        );
+        _measured['${entry.id} rest'] = worst.take();
+        if (entry.presents) {
+          await present(tester, entry, probe);
+        } else {
+          final press = await tester.startGesture(
+            tester.getCenter(entry.part ?? subject),
+          );
+          await settle(tester, 20);
+          _measured['${entry.id} pressed'] = worst.take();
+          await press.up();
+          await settle(tester);
+          return;
+        }
+        _measured['${entry.id} shown'] = worst.take();
+      } finally {
+        worst.stop();
+        await tester.pumpWidget(const SizedBox());
+        await settle(tester, 30);
+      }
+    });
+  }
+
+  // Whole screens the architecture units change: a tab page with its bar
+  // over a long list, at rest and scrolled under the bar, a sheet at medium
+  // over it, and the menu of a bar button.
+  testWidgets('the scenes cost what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
+      await settle(tester);
+      _measured['scene.page rest'] = worst.take();
+      scroll.jumpTo(600);
+      await settle(tester, 30);
+      _measured['scene.page scrolled'] = worst.take();
+      showGlassSheet<void>(
+        navigator.currentContext!,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const SizedBox.expand(),
+      ).ignore();
+      await settle(tester);
+      _measured['scene.sheet medium'] = worst.take();
+      navigator.currentState!.pop();
+      await settle(tester);
+      worst.take();
+      await tester.tap(find.bySemanticsLabel('More actions'));
+      await settle(tester);
+      _measured['scene.bar menu shown'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  testWidgets('a page of box sections costs what test/cost.txt says', (
+    tester,
+  ) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(GlobalKey<NavigatorState>(), _tabPage(scroll, box: true)),
+      );
+      await settle(tester);
+      _measured['scene.page box rest'] = worst.take();
+      scroll.jumpTo(600);
+      await settle(tester, 30);
+      _measured['scene.page box scrolled'] = worst.take();
+      await tester.pumpWidget(
+        _sceneApp(
+          GlobalKey<NavigatorState>(),
+          _tabPage(scroll, box: true, ids: true),
+        ),
+      );
+      await settle(tester);
+      scroll.jumpTo(0);
+      await settle(tester, 30);
+      worst.take();
+      scroll.jumpTo(600);
+      await settle(tester, 30);
+      _measured['scene.page box ids scrolled'] = worst.take();
+      await tester.pumpWidget(
+        _sceneApp(
+          GlobalKey<NavigatorState>(),
+          _tabPage(scroll, safeAreaBar: true),
+        ),
+      );
+      await settle(tester);
+      scroll.jumpTo(0);
+      await settle(tester, 30);
+      worst.take();
+      scroll.jumpTo(600);
+      await settle(tester, 30);
+      _measured['scene.page safe area bar scrolled'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  testWidgets('glass islands at rest cost what surfaces in a group cost', (
+    tester,
+  ) async {
+    final worst = _Worst()..listen();
+    try {
+      usePhone(tester);
+      for (final islands in [false, true]) {
+        await tester.pumpWidget(_islandScene(islands: islands));
+        await settle(tester);
+        _measured[islands ? 'scene.islands rest' : 'scene.group rest'] = worst
+            .take();
+        await tester.pumpWidget(const SizedBox());
+        await settle(tester, 30);
+        worst.take();
+      }
+    } finally {
+      worst.stop();
+    }
+  });
+
+  testWidgets('glass islands cost what test/cost.txt says as they grow, '
+      'leave and materialize', (tester) async {
+    final worst = _Worst()..listen();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(const _Islands());
+      await settle(tester);
+      worst.take();
+      final islands = tester.state<_IslandsState>(find.byType(_Islands));
+      islands.show([0, 1, 2, 3]);
+      await settle(tester);
+      _measured['scene.islands growing'] = worst.take();
+      islands.show([0, 1, 2]);
+      await settle(tester);
+      _measured['scene.islands leaving'] = worst.take();
+      islands.show([0, 1, 2, 9]);
+      await settle(tester);
+      _measured['scene.islands materializing'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  testWidgets("a page's island costs what test/cost.txt says as it flies "
+      "into the bar's capsule and back", (tester) async {
+    final worst = _Worst()..listen();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, page) => GlassScope(
+            renderer: const LiquidGlassRenderer(),
+            child: ColoredBox(color: const Color(0xFF3366CC), child: page),
+          ),
+          home: const _BarIsland(),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      final page = tester.state<_BarIslandState>(find.byType(_BarIsland));
+      page.move(inBar: true);
+      await settle(tester);
+      _measured['scene.bar island into capsule'] = worst.take();
+      page.move(inBar: false);
+      await settle(tester);
+      _measured['scene.bar capsule into island'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  tearDownAll(() {
+    final lines = [
+      for (final MapEntry(key: key, value: cost) in _measured.entries)
+        '$key $cost',
+    ]..sort();
+    final file = File(_snapshot);
+    final text = '${_header.join('\n')}\n${lines.join('\n')}\n';
+    if (_update || !file.existsSync()) {
+      file.writeAsStringSync(text);
+      return;
+    }
+    final kept = {
+      for (final line in file.readAsLinesSync())
+        if (line.isNotEmpty && !line.startsWith('#')) line,
+    };
+    final now = lines.toSet();
+    final gone = kept.difference(now).toList()..sort();
+    final came = now.difference(kept).toList()..sort();
+    if (gone.isEmpty && came.isEmpty) return;
+    fail(
+      'The cost of glass changed; if that is meant, run with UPDATE_COST=1 '
+      'and commit test/cost.txt.\n'
+      'was:\n  ${gone.join('\n  ')}\nnow:\n  ${came.join('\n  ')}',
+    );
+  });
+}
+
+const _header = [
+  '# What each conformance entry costs a frame on the liquid renderer, the',
+  '# worst frame of each phase: passes reads filters pictures layers.',
+  '# Rewrite with UPDATE_COST=1 when a change in cost is meant.',
+];
+
+/// The worst frame since the last [take]: passes, reads, filters built,
+/// pictures recorded, layers replayed, each its own worst.
+final class _Worst {
+  var _passes = 0;
+  var _reads = 0;
+  var _filters = 0;
+  var _pictures = 0;
+  var _layers = 0;
+
+  void _hear(LiquidGlassFrameReport report) {
+    if (!report.planned) return;
+    if (report.passes > _passes) _passes = report.passes;
+    if (report.reads.length > _reads) _reads = report.reads.length;
+    if (report.filtersBuilt > _filters) _filters = report.filtersBuilt;
+    if (report.picturesRecorded > _pictures) {
+      _pictures = report.picturesRecorded;
+    }
+    if (report.layersReplayed > _layers) _layers = report.layersReplayed;
+  }
+
+  void listen() => LiquidGlassFrameReports.addListener(_hear);
+
+  void stop() => LiquidGlassFrameReports.removeListener(_hear);
+
+  String take() {
+    final cost = '$_passes $_reads $_filters $_pictures $_layers';
+    _passes = _reads = _filters = _pictures = _layers = 0;
+    return cost;
+  }
+}
+
+Widget _sceneApp(GlobalKey<NavigatorState> navigator, Widget home) =>
+    WidgetsApp(
+      navigatorKey: navigator,
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) => GlassScope(
+        renderer: const LiquidGlassRenderer(),
+        child: child!,
+      ),
+      home: home,
+    );
+
+Widget _tabPage(
+  ScrollController scroll, {
+  bool box = false,
+  bool ids = false,
+  bool safeAreaBar = false,
+}) => GlassTabScaffold(
+  tabs: [
+    for (final name in ['Home', 'Search', 'Library'])
+      GlassTab(
+        icon: const SizedBox.square(dimension: 24),
+        label: Text(name),
+        builder: (context) => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text(name),
+            trailing: [
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'Add',
+                onPressed: () {},
+              ),
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'More actions',
+                menuChildren: [
+                  GlassMenuItem(title: 'Rename', onPressed: () {}),
+                  GlassMenuItem(title: 'Share', onPressed: () {}),
+                ],
+              ),
+            ],
+          ),
+          child: _withBar(
+            safeAreaBar,
+            GlassContentScroll(
+              child: box
+                  ? ListView(
+                      controller: name == 'Home' ? scroll : null,
+                      children: [
+                        for (var s = 0; s < 3; s++)
+                          GlassListSection(
+                            header: Text('Section $s'),
+                            ids: ids
+                                ? [for (var i = 0; i < 10; i++) '$s.$i']
+                                : null,
+                            children: [
+                              for (var i = 0; i < 10; i++)
+                                GlassListRow(
+                                  title: Text('Row $i'),
+                                  onPressed: () {},
+                                ),
+                            ],
+                          ),
+                      ],
+                    )
+                  : CustomScrollView(
+                      controller: name == 'Home' ? scroll : null,
+                      slivers: [
+                        GlassSliverListSection(
+                          header: const Text('Section'),
+                          itemCount: 30,
+                          itemBuilder: (context, i) => GlassListRow(
+                            title: Text('Row $i'),
+                            onPressed: () {},
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+  ],
+);
+
+Widget _withBar(bool bar, Widget content) => bar
+    ? GlassSafeAreaBar(
+        edge: AxisDirection.up,
+        bar: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 10),
+          child: Text('Filters'),
+        ),
+        child: content,
+      )
+    : content;
+
+Widget _islandScene({required bool islands}) {
+  Widget body(int i) => SizedBox(width: 44.0 + i * 20, height: 44);
+  final row = Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < 3; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        if (islands)
+          GlassIsland(id: i, child: body(i))
+        else
+          GlassSurface(child: body(i)),
+      ],
+    ],
+  );
+  return WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => GlassScope(
+      renderer: const LiquidGlassRenderer(),
+      child: ColoredBox(
+        color: const Color(0xFF3366CC),
+        child: Center(
+          child: islands
+              ? GlassContainer(spacing: 12, child: row)
+              : GlassGroup(merge: const GlassMerge.spacing(12), child: row),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Islands extends StatefulWidget {
+  const _Islands();
+
+  @override
+  State<_Islands> createState() => _IslandsState();
+}
+
+class _IslandsState extends State<_Islands> {
+  var _ids = [0, 1, 2];
+
+  void show(List<int> ids) => setState(() => _ids = ids);
+
+  @override
+  Widget build(BuildContext context) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => GlassScope(
+      renderer: const LiquidGlassRenderer(),
+      child: ColoredBox(
+        color: const Color(0xFF3366CC),
+        child: Center(
+          child: GlassContainer(
+            spacing: 12,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final id in _ids) ...[
+                  // An island far from the others has no neighbour to grow
+                  // out of, and materializes.
+                  SizedBox(width: id == 9 ? 120 : 8),
+                  GlassIsland(
+                    key: ValueKey(id),
+                    id: id,
+                    child: const SizedBox(width: 56, height: 44),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _BarIsland extends StatefulWidget {
+  const _BarIsland();
+
+  @override
+  State<_BarIsland> createState() => _BarIslandState();
+}
+
+class _BarIslandState extends State<_BarIsland> {
+  bool _inBar = false;
+
+  void move({required bool inBar}) => setState(() => _inBar = inBar);
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      title: const Text('Notes'),
+      trailing: [
+        if (_inBar)
+          GlassBarItem(
+            key: const ValueKey(#compose),
+            icon: const SizedBox.square(dimension: 20),
+            semanticLabel: 'Compose',
+            onPressed: () {},
+          ),
+      ],
+    ),
+    child: Stack(
+      children: [
+        if (!_inBar)
+          Positioned(
+            left: 40,
+            top: 300,
+            width: 120,
+            height: 60,
+            child: Builder(
+              builder: (context) => GlassIsland(
+                id: #compose,
+                namespace: GlassNavigationBar.namespaceOf(context),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}

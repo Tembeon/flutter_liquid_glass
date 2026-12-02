@@ -1,0 +1,434 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/keyboard.dart';
+
+final class _Seen {
+  double height = -1;
+  GlassKeyboard keyboard = GlassKeyboard.hidden;
+  int builds = 0;
+
+  Widget widget() => Builder(
+    builder: (context) {
+      builds++;
+      height = GlassKeyboard.heightOf(context);
+      keyboard = GlassKeyboard.of(context);
+      return const SizedBox.expand();
+    },
+  );
+}
+
+// The engine's inset, in points: the view's metrics change, as Flutter's
+// engine reports a frame of its keyboard curve.
+void _engineInset(WidgetTester tester, double inset) {
+  tester.view
+    ..devicePixelRatio = 1
+    ..viewInsets = FakeViewPadding(bottom: inset);
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _pump(WidgetTester tester, Widget child, {double inset = 336}) {
+  _engineInset(tester, inset);
+  return tester.pumpWidget(
+    MediaQuery.fromView(
+      view: tester.view,
+      child: GlassPlatformScope(child: child),
+    ),
+  );
+}
+
+const _open = GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336);
+
+void main() {
+  group('the height a frame ahead', () {
+    test('is where the keyboard stands once it rests', () {
+      expect(
+        GlassKeyboardTracking.heightAhead(keyboardReading(336), null),
+        336,
+      );
+    });
+
+    test('runs ahead at its speed, never past where it heads', () {
+      const showing = GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+      );
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(100, velocity: 1200, moving: true),
+          showing,
+        ),
+        closeTo(120, 1e-9),
+      );
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(330, velocity: 1200, moving: true),
+          showing,
+        ),
+        336,
+      );
+      const hiding = GlassKeyboard(phase: GlassKeyboardPhase.hiding);
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(10, velocity: -1200, moving: true),
+          hiding,
+        ),
+        0,
+      );
+    });
+
+    test('follows a finger anywhere below the open height', () {
+      const open = GlassKeyboard(
+        phase: GlassKeyboardPhase.shown,
+        restHeight: 336,
+      );
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(200, velocity: -600, moving: true, interactive: true),
+          open,
+        ),
+        closeTo(190, 1e-9),
+      );
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(330, velocity: 600, moving: true, interactive: true),
+          open,
+        ),
+        336,
+      );
+    });
+
+    test('stays where it stands when nothing says where it heads', () {
+      expect(
+        GlassKeyboardTracking.heightAhead(
+          keyboardReading(100, velocity: 1200, moving: true),
+          null,
+        ),
+        100,
+      );
+    });
+  });
+
+  testWidgets('a move UIKit announces is the view inset, whatever the probe '
+      'reads', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    await _pump(tester, seen.widget(), inset: 0);
+    reader.move([
+      keyboardReading(40, velocity: 2400, moving: true),
+      keyboardReading(120, velocity: 4800, moving: true),
+    ]);
+    _engineInset(tester, 160);
+    await tester.pump();
+    expect(seen.height, 160);
+    _engineInset(tester, 250);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 250);
+    expect(seen.keyboard.phase, GlassKeyboardPhase.shown);
+  });
+
+  testWidgets('a drag is the probe frame by frame, a frame ahead, while the '
+      'view inset stays at the open height', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    reader.frames
+      ..clear()
+      ..add(keyboardReading(336));
+    await _pump(tester, seen.widget());
+    expect(seen.height, 336);
+
+    reader.move([
+      keyboardReading(300, velocity: -1200, moving: true, interactive: true),
+      keyboardReading(260, velocity: -2400, moving: true, interactive: true),
+      keyboardReading(260, interactive: true),
+    ]);
+    await tester.pump();
+    expect(seen.keyboard.phase, GlassKeyboardPhase.interactive);
+    expect(seen.height, closeTo(280, 1e-9));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, closeTo(220, 1e-9));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 260);
+    final reads = reader.reads.length;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(
+      reader.reads.length,
+      reads,
+      reason: 'a finger held still is not read',
+    );
+    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets("a drag moves the view insets below the scope, and Flutter's "
+      'bottom padding with them', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    late MediaQueryData media;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) {
+          media = MediaQuery.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(media.viewInsets.bottom, 336);
+    expect(media.padding.bottom, 0);
+    reader.move([
+      keyboardReading(20, velocity: -600, moving: true, interactive: true),
+      keyboardReading(20, interactive: true),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(media.viewInsets.bottom, 20);
+    expect(media.padding.bottom, 14);
+    expect(media.viewPadding.bottom, 34);
+  });
+
+  testWidgets('let go, the keyboard hides at once and the height does not '
+      'jump back up while the view inset eases down', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    await _pump(tester, seen.widget());
+    reader.move([
+      keyboardReading(26, velocity: -300, moving: true, interactive: true),
+      keyboardReading(26, interactive: true),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 26);
+
+    reader.move([
+      keyboardReading(0, velocity: -1560, moving: true),
+      keyboardReading(0),
+    ], keyboard: GlassKeyboard.hidden);
+    await tester.pump();
+    expect(seen.height, 0);
+    for (final inset in [250.0, 94.0, 12.0]) {
+      _engineInset(tester, inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(seen.height, 0, reason: 'the inset at $inset');
+    }
+    _engineInset(tester, 0);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 0);
+    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+    reader.keyboard = _open;
+    _engineInset(tester, 200);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 200, reason: 'the next show is the inset again');
+  });
+
+  testWidgets('a keyboard that comes back up to the open height hands the '
+      'height back to the view inset', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    await _pump(tester, seen.widget());
+    reader.move([
+      keyboardReading(200, velocity: -600, moving: true, interactive: true),
+      keyboardReading(200, interactive: true),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 200);
+
+    reader.move([
+      keyboardReading(300, velocity: 3000, moving: true),
+      keyboardReading(336, velocity: 600, moving: true),
+      keyboardReading(336),
+    ]);
+    await tester.pump();
+    expect(seen.height, 336, reason: 'never past the open height');
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 336);
+    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+    reader.frames
+      ..clear()
+      ..add(keyboardReading(336, velocity: -9000, moving: true));
+    _engineInset(tester, 180);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 180, reason: 'a hide UIKit announces is the inset');
+  });
+
+  testWidgets('the height rebuilds only what reads it', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    var outer = 0;
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) {
+          outer++;
+          return seen.widget();
+        },
+      ),
+    );
+    final builds = seen.builds;
+    reader.move([
+      keyboardReading(300, velocity: -600, moving: true, interactive: true),
+      keyboardReading(280, interactive: true),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 280);
+    expect(seen.builds, greaterThan(builds));
+    expect(outer, 1, reason: 'the scope does not rebuild for the height');
+  });
+
+  testWidgets('where a widget above keeps clear of the keyboard the height '
+      'is zero', (tester) async {
+    final reader = installTrackingReader()..keyboard = _open;
+    final seen = _Seen();
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: seen.widget(),
+        ),
+      ),
+    );
+    reader.move([
+      keyboardReading(200, velocity: -600, moving: true, interactive: true),
+      keyboardReading(200, interactive: true),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(seen.height, 0);
+  });
+
+  testWidgets('without tracking the height is the bottom view inset', (
+    tester,
+  ) async {
+    installTrackingReader(tracks: false);
+    final seen = _Seen();
+    await _pump(tester, seen.widget(), inset: 291);
+    expect(seen.height, 291);
+    await _pump(tester, seen.widget(), inset: 0);
+    expect(seen.height, 0);
+  });
+
+  testWidgets('outside a scope the height is the bottom view inset', (
+    tester,
+  ) async {
+    final seen = _Seen();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(viewInsets: EdgeInsets.only(bottom: 120)),
+        child: seen.widget(),
+      ),
+    );
+    expect(seen.height, 120);
+  });
+
+  group('a dismiss region', () {
+    Widget region({Widget? over}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned(
+            left: 0,
+            top: 0,
+            width: 200,
+            height: 400,
+            child: GlassKeyboardDismissRegion(child: SizedBox.expand()),
+          ),
+          ?over,
+        ],
+      ),
+    );
+
+    testWidgets('tells the platform where a touch on it landed, until it '
+        'lifts', (tester) async {
+      final reader = installTrackingReader();
+      await _pump(tester, region());
+      final gesture = await tester.startGesture(const Offset(50, 60));
+      expect(reader.armed.last, [const Offset(50, 60)]);
+      await gesture.moveBy(const Offset(0, 100));
+      expect(reader.armed, hasLength(1), reason: 'only a landing arms it');
+      await gesture.up();
+      expect(reader.armed.last, isEmpty);
+    });
+
+    testWidgets('leaves a mouse, a touch elsewhere and a touch on what lies '
+        'over it', (tester) async {
+      final reader = installTrackingReader();
+      await _pump(
+        tester,
+        region(
+          over: const Positioned(
+            left: 0,
+            top: 300,
+            width: 200,
+            height: 100,
+            child: ColoredBox(color: Color(0xFF000000)),
+          ),
+        ),
+      );
+      final mouse = await tester.startGesture(
+        const Offset(50, 60),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      final outside = await tester.startGesture(const Offset(300, 60));
+      await outside.up();
+      final covered = await tester.startGesture(const Offset(50, 350));
+      await covered.up();
+      expect(reader.armed, isEmpty);
+    });
+  });
+
+  group('a content scroll', () {
+    Widget page(GlassKeyboardDismissBehavior behavior, FocusNode focus) =>
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) =>
+              GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          home: GlassContentScroll(
+            keyboardDismissBehavior: behavior,
+            child: ListView(
+              children: [
+                GlassTextField(focusNode: focus, placeholder: 'Type'),
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 44, child: Text('Row $i')),
+              ],
+            ),
+          ),
+        );
+
+    for (final behavior in GlassKeyboardDismissBehavior.values) {
+      testWidgets('lets the keyboard go ${behavior.name}', (tester) async {
+        final reader = installTrackingReader();
+        _engineInset(tester, 0);
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        await tester.pumpWidget(page(behavior, focus));
+        focus.requestFocus();
+        await tester.pump();
+        await tester.drag(find.text('Row 10'), const Offset(0, -200));
+        await tester.pumpAndSettle();
+        expect(
+          focus.hasFocus,
+          behavior != GlassKeyboardDismissBehavior.onDrag,
+          reason: 'a drag that scrolls hides it only onDrag',
+        );
+        expect(
+          reader.armed.isNotEmpty,
+          behavior == GlassKeyboardDismissBehavior.interactive,
+          reason: "only interactive arms the platform's pan",
+        );
+      });
+    }
+  });
+}

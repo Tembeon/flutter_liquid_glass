@@ -1,0 +1,61 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+Widget field(Widget child) {
+  return Container(
+    height: GlassTextFieldBorderStyle.roundedRect.height,
+    padding: EdgeInsets.symmetric(horizontal: GlassTextFieldBorderStyle.roundedRect.textInset),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(GlassTextFieldBorderStyle.radius),
+    ),
+    child: child,
+  );
+}
+
+Widget switchTrack(Widget knob) {
+  return SizedBox.fromSize(
+    size: GlassSwitchMetrics.ios.trackSize,
+    child: Padding(
+      padding: EdgeInsets.all(GlassSwitchMetrics.ios.inset),
+      child: knob,
+    ),
+  );
+}
+
+Size switchKnob({required bool lifted}) =>
+    lifted ? GlassSwitchMetrics.ios.liftedKnobSize : GlassSwitchMetrics.ios.knobSize;
+
+double switchWidth() => GlassSwitchMetrics.ios.trackSize.width;
+
+Widget sliderTrack(double width, int ticks) {
+  return SizedBox(
+    width: width,
+    height: GlassSliderMetrics.ios.height,
+    child: Stack(
+      children: [
+        for (final x in GlassSliderMetrics.ios.tickCenters(width, ticks))
+          Positioned(
+            left: x - GlassSliderMetrics.ios.tickSize / 2,
+            top: GlassSliderMetrics.ios.tickOffset,
+            width: GlassSliderMetrics.ios.tickSize,
+            height: GlassSliderMetrics.ios.tickSize,
+            child: const ColoredBox(color: Color(0xFF8E8E93)),
+          ),
+      ],
+    ),
+  );
+}
+
+double sliderTrackHeight({required bool thumbless}) =>
+    thumbless ? GlassSliderMetrics.ios.thumblessTrackHeight : GlassSliderMetrics.ios.trackHeight;
+
+Size sliderThumb({required bool lifted}) =>
+    lifted ? GlassSliderMetrics.ios.liftedThumbSize : GlassSliderMetrics.ios.thumbSize;
+
+double firstTick() => GlassSliderMetrics.ios.tickInset;
+
+double segmentWidth(double label) => label + 2 * GlassSegmentedMetrics.ios.padding;
+
+EdgeInsets segmentedInsets() => EdgeInsets.all(GlassSegmentedMetrics.ios.inset);
+
+double segmentedHeight() => GlassSegmentedMetrics.ios.height;

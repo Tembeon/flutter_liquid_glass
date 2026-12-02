@@ -1,0 +1,162 @@
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
+
+/// The look of a glass menu's rows; a null field leaves it to the theme's
+/// style, then the default, which follows the brightness (iPhone 16 Pro,
+/// iOS 27).
+@immutable
+class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
+  /// Creates a style.
+  const GlassMenuStyle({
+    this.textStyle,
+    this.destructiveColor,
+    this.highlightColor,
+    this.secondaryColor,
+    this.disabledColor,
+    this.separatorColor,
+    this.paletteSelectionColor,
+  });
+
+  /// [style] over the theme's style over the measured defaults at
+  /// [context] ([MenuLook]), with every field set and every color resolved.
+  ///
+  /// The destructive, secondary and disabled colors are the system's
+  /// ([GlassColors.systemRed], [GlassColors.secondaryLabel],
+  /// [GlassColors.tertiaryLabel]), so they follow Increase Contrast as iOS
+  /// 27's menu does. A [GlassColorScheme] replaces the title color with its
+  /// label and the disabled color with its tertiary label. The menu shows
+  /// in an overlay, outside the text style of the screen its button sits
+  /// on, so [textStyle] is the whole style of its titles: it replaces the
+  /// overlay's ambient text style instead of merging into it.
+  @internal
+  factory GlassMenuStyle.resolve(BuildContext context, GlassMenuStyle? style) {
+    Color resolved(Color color) =>
+        Color(GlassDynamicColor.resolve(color, context).toARGB32());
+    final look = (style ?? const GlassMenuStyle()).merge(maybeOf(context));
+    final text = TextStyle(
+      fontSize: MenuLook.titleSize,
+      color: GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
+    ).merge(look.textStyle);
+    return GlassMenuStyle(
+      textStyle: text.copyWith(color: resolved(text.color!)),
+      destructiveColor: resolved(
+        look.destructiveColor ?? GlassColors.systemRed,
+      ),
+      highlightColor: resolved(look.highlightColor ?? MenuLook.highlightColor),
+      secondaryColor: resolved(
+        look.secondaryColor ?? GlassColors.secondaryLabel,
+      ),
+      disabledColor: resolved(
+        look.disabledColor ?? GlassTheme.tertiaryLabelColorOf(context),
+      ),
+      separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
+      paletteSelectionColor: resolved(
+        look.paletteSelectionColor ?? MenuLook.paletteSelectionColor,
+      ),
+    );
+  }
+
+  /// The theme's [GlassMenuStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassMenuStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassMenuStyle>(context);
+
+  /// The row titles, whose color also draws row glyphs, over the default
+  /// 17 points in label at 96 percent. The menu measures its titles in it
+  /// to lay out the rows.
+  final TextStyle? textStyle;
+
+  /// The titles and glyphs of destructive rows; systemRed by default.
+  final Color? destructiveColor;
+
+  /// The pill under the highlighted row.
+  final Color? highlightColor;
+
+  /// Subtitles and section headers; secondaryLabel by default.
+  final Color? secondaryColor;
+
+  /// Disabled rows and the loading row; tertiaryLabel by default.
+  final Color? disabledColor;
+
+  /// The hairline between groups of rows.
+  final Color? separatorColor;
+
+  /// The platter under the selected palette cell.
+  final Color? paletteSelectionColor;
+}
+
+/// The measured look of a glass menu's rows (iPhone 16 Pro, iOS 27).
+@internal
+abstract final class MenuLook {
+  /// The style of a row's subtitle and of a section header: 13 points.
+  static const subtitleStyle = TextStyle(fontSize: 13);
+
+  /// The color of row titles: the label at 96 percent.
+  static const titleColor = GlassDynamicColor.withBrightness(
+    color: Color(0xF5000000),
+    darkColor: Color(0xF5FFFFFF),
+  );
+
+  /// The size of row titles, in points.
+  static const double titleSize = 17;
+
+  /// The fill of the pill under the highlighted row.
+  static const highlightColor = GlassDynamicColor.withBrightness(
+    color: Color(0x1F000000),
+    darkColor: Color(0x29FFFFFF),
+  );
+
+  /// The hairline between groups of rows (rendered 229 on the 249 light
+  /// platter, 50 on the 32 dark one).
+  static const separatorColor = GlassDynamicColor.withBrightness(
+    color: Color(0x14000000),
+    darkColor: Color(0x14FFFFFF),
+  );
+
+  /// The platter under the selected palette cell (sampled: 233 on 249
+  /// light, 53 on 32 dark).
+  static const paletteSelectionColor = GlassDynamicColor.withBrightness(
+    color: Color(0x10000000),
+    darkColor: Color(0x18FFFFFF),
+  );
+
+  /// The row glyph size from the iOS 27 menu view tree, in points.
+  static const double rowIconSize = 20;
+
+  /// The gap below a row title, from the 60-point subtitle row view tree.
+  static const double subtitleGap = 2.67;
+
+  /// The checkmark bounds from the iOS 27 menu view tree.
+  static const Size checkSize = Size(13.33, 12.33);
+
+  /// The mixed-state dash bounds from the iOS 27 menu view tree.
+  static const Size mixedSize = Size(12.67, 3.67);
+
+  /// The submenu chevron bounds from the iOS 27 menu view tree.
+  static const Size chevronSize = Size(9.33, 12.67);
+
+  /// The selection glyph slot; a layout default, not measured.
+  static const double markSlot = 16;
+
+  /// The row image slot; a layout default, not measured.
+  static const double imageSlot = 30;
+
+  /// The width of the 17 point title a small cell shows in place of its
+  /// hidden glyph (menu-api passport, iOS 27.2 simulator).
+  static const double smallTitleWidth = 38;
+
+  /// The horizontal inset of the highlight pill from the menu's sides.
+  static const double highlightInset = 10;
+
+  /// The cell highlight radius; a rendering default, not measured.
+  static const double cellHighlightRadius = 12;
+
+  /// The menu scroll indicator width; a rendering default, not measured.
+  static const double scrollThickness = 3;
+
+  /// The menu scroll indicator edge inset; a rendering default, not measured.
+  static const double scrollInset = 4;
+}
