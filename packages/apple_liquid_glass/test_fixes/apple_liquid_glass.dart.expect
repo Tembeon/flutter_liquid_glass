@@ -59,3 +59,6 @@ double segmentWidth(double label) => label + 2 * GlassSegmentedMetrics.ios.paddi
 EdgeInsets segmentedInsets() => EdgeInsets.all(GlassSegmentedMetrics.ios.inset);
 
 double segmentedHeight() => GlassSegmentedMetrics.ios.height;
+
+double tabBarHeight({required bool wide}) =>
+    wide ? GlassTabBarMetrics.wide.height : GlassTabBarMetrics.compact.height;

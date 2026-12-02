@@ -19,6 +19,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
           other.largeTitleTextStyle?.merge(self.largeTitleTextStyle) ??
           self.largeTitleTextStyle,
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
+      metrics: self.metrics ?? other.metrics,
     );
   }
 
@@ -29,6 +30,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
   }) {
     final self = _self;
     return GlassNavigationBarStyle(
@@ -37,6 +39,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       largeTitleTextStyle: largeTitleTextStyle ?? self.largeTitleTextStyle,
       itemStyle: itemStyle ?? self.itemStyle,
+      metrics: metrics ?? self.metrics,
     );
   }
 
@@ -66,6 +69,11 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         t,
       ),
       itemStyle: GlassBarItemStyle.lerp(self.itemStyle, other.itemStyle, t),
+      metrics: GlassStyle.lerpNullable(GlassBarMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
     );
   }
 
@@ -79,7 +87,8 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.foregroundColor == self.foregroundColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.largeTitleTextStyle == self.largeTitleTextStyle &&
-        other.itemStyle == self.itemStyle;
+        other.itemStyle == self.itemStyle &&
+        other.metrics == self.metrics;
   }
 
   @override
@@ -91,6 +100,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       self.titleTextStyle,
       self.largeTitleTextStyle,
       self.itemStyle,
+      self.metrics,
     );
   }
 
@@ -130,6 +140,13 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       DiagnosticsProperty<GlassBarItemStyle>(
         'itemStyle',
         self.itemStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassBarMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

@@ -11,13 +11,20 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (other == null) return self;
     return GlassToolbarStyle(
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
+      metrics: self.metrics ?? other.metrics,
     );
   }
 
   /// A copy of this style with the given fields replaced.
-  GlassToolbarStyle copyWith({GlassBarItemStyle? itemStyle}) {
+  GlassToolbarStyle copyWith({
+    GlassBarItemStyle? itemStyle,
+    GlassBarMetrics? metrics,
+  }) {
     final self = _self;
-    return GlassToolbarStyle(itemStyle: itemStyle ?? self.itemStyle);
+    return GlassToolbarStyle(
+      itemStyle: itemStyle ?? self.itemStyle,
+      metrics: metrics ?? self.metrics,
+    );
   }
 
   @override
@@ -26,6 +33,11 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (identical(self, other)) return self;
     return GlassToolbarStyle(
       itemStyle: GlassBarItemStyle.lerp(self.itemStyle, other.itemStyle, t),
+      metrics: GlassStyle.lerpNullable(GlassBarMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
     );
   }
 
@@ -35,13 +47,14 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     return other is GlassToolbarStyle &&
         other.type == type &&
-        other.itemStyle == self.itemStyle;
+        other.itemStyle == self.itemStyle &&
+        other.metrics == self.metrics;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return self.itemStyle.hashCode;
+    return Object.hash(self.itemStyle, self.metrics);
   }
 
   @override
@@ -52,6 +65,13 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
       DiagnosticsProperty<GlassBarItemStyle>(
         'itemStyle',
         self.itemStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassBarMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

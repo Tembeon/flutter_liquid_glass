@@ -15,7 +15,7 @@ class _BarItems extends MultiChildRenderObjectWidget {
     bar,
     rtl: context.isRightToLeft,
     navigationInset: BarRoom.navigationInsetOf(context),
-    navigationMetrics: BarRoom.navigationSizeOf(context).metrics,
+    metrics: bar.metricsAt(context),
     zones: zones,
     look: GlassHighlightLook.of(context),
     following: followsMotion(context),
@@ -26,7 +26,7 @@ class _BarItems extends MultiChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
     renderObject.navigationInset = BarRoom.navigationInsetOf(context);
-    renderObject.navigationMetrics = BarRoom.navigationSizeOf(context).metrics;
+    renderObject.metrics = bar.metricsAt(context);
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
     renderObject.following = followsMotion(context);
@@ -54,7 +54,7 @@ class _RenderBarItems extends RenderBox
     this.bar, {
     required this._rtl,
     required this._navigationInset,
-    required this._navigationMetrics,
+    required this._metrics,
     required this._zones,
     required this._look,
     required bool following,
@@ -80,11 +80,11 @@ class _RenderBarItems extends RenderBox
     markNeedsLayout();
   }
 
-  GlassBarMetrics _navigationMetrics;
-  GlassBarMetrics get navigationMetrics => _navigationMetrics;
-  set navigationMetrics(GlassBarMetrics value) {
-    if (identical(value, _navigationMetrics)) return;
-    _navigationMetrics = value;
+  GlassBarMetrics _metrics;
+  GlassBarMetrics get metrics => _metrics;
+  set metrics(GlassBarMetrics value) {
+    if (value == _metrics) return;
+    _metrics = value;
     markNeedsLayout();
   }
 
@@ -184,7 +184,7 @@ class _RenderBarItems extends RenderBox
       size.width,
       rtl: _rtl,
       navigationInset: _navigationInset,
-      navigationMetrics: _navigationMetrics,
+      metrics: _metrics,
     );
     // The resolve phase gives the pages their title rooms and lets the keyed
     // capsules take part in their identities in the frame they are laid out.

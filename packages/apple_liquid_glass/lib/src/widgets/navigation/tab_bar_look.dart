@@ -10,7 +10,7 @@ class _TabContent extends StatelessWidget {
   });
 
   final GlassTabDestination destination;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final GlassTabBarStyle look;
   final Set<WidgetState> states;
   final MotionSelection<double>? morph;

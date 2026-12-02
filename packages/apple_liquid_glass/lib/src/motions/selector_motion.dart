@@ -21,7 +21,7 @@ enum GlassSelectorMotion {
   segmented,
 
   /// `UITabBar`: a bar 62 points tall with a lens 54 points tall, or 44
-  /// and 36 where it lays out wide ([TabBarMetrics]). The bar swells and
+  /// and 36 where it lays out wide ([GlassTabBarMetrics]). The bar swells and
   /// drifts under the finger and a glow follows it, and inside the lens
   /// every item shows its selected look.
   tabBar,
@@ -213,7 +213,7 @@ final class TabBarSelectorLayout extends SelectorLayout {
   final TabBarHost host;
 
   /// The bar's measured metrics.
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
 
   @override
   double get height => metrics.height;

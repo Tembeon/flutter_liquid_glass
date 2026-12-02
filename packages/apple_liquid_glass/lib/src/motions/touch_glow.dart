@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart' show FlexSpec;
 import 'package:apple_liquid_glass/src/motions/glass_press.dart'
     show GlassPress;
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart'
-    show TabBarMetrics;
+    show GlassTabBarMetrics;
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -62,7 +62,7 @@ final class TouchGlowMotion extends Motion {
   /// the measured 274 x 62 pt bar until its own size sets [flex], a
   /// [tabBarDiameter] spot and [tabBarRiseLag] (tab bar passport).
   factory TouchGlowMotion.tabBar() => TouchGlowMotion(
-    flex: FlexSpec.forSize(Size(274, TabBarMetrics.compact.height)),
+    flex: FlexSpec.forSize(Size(274, GlassTabBarMetrics.compact.height)),
     diameter: tabBarDiameter,
     riseLag: tabBarRiseLag,
   );

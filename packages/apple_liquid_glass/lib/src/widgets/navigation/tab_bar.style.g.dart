@@ -22,6 +22,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
+      metrics: self.metrics ?? other.metrics,
       builder: self.builder ?? other.builder,
     );
   }
@@ -34,6 +35,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassTabBarMetrics? metrics,
     GlassSelectorBuilder? builder,
   }) {
     final self = _self;
@@ -44,6 +46,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       textStyle: textStyle ?? self.textStyle,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
+      metrics: metrics ?? self.metrics,
       builder: builder ?? self.builder,
     );
   }
@@ -79,6 +82,11 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
+      metrics: GlassStyle.lerpNullable(GlassTabBarMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -95,6 +103,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
         other.textStyle == self.textStyle &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
+        other.metrics == self.metrics &&
         other.builder == self.builder;
   }
 
@@ -108,6 +117,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       self.textStyle,
       self.focusColor,
       self.hoverColor,
+      self.metrics,
       self.builder,
     );
   }
@@ -155,6 +165,13 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       DiagnosticsProperty<Color>(
         'hoverColor',
         self.hoverColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassTabBarMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

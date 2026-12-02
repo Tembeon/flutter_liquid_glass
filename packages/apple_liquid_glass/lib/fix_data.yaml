@@ -292,3 +292,12 @@ transforms:
           uris: ['motions.dart', 'apple_liquid_glass.dart']
           field: 'ios.padding'
           inClass: 'GlassSegmentedMetrics'
+
+  - title: 'Rename to GlassTabBarMetrics'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      enum: 'TabBarMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassTabBarMetrics'

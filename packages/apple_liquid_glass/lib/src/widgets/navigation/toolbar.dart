@@ -21,7 +21,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
     with _$GlassToolbarStyle {
   /// Creates a style.
-  const GlassToolbarStyle({this.itemStyle});
+  const GlassToolbarStyle({this.itemStyle, this.metrics});
 
   /// The theme's [GlassToolbarStyle] at [context], or null without one: the
   /// look between a widget's own style and its defaults.
@@ -30,6 +30,18 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 
   /// The look of the toolbar's items and of its search's close button.
   final GlassBarItemStyle? itemStyle;
+
+  /// The geometry of the toolbar's capsules and buttons; null for iOS's,
+  /// [GlassBarMetrics.toolbar] ([GlassToolbar.metricsOf]). A toolbar
+  /// shared by a navigator's pages reads it from the theme.
+  ///
+  /// The capsules keep the toolbar's height, [GlassToolbar.height], which
+  /// the page lays its content out by: their
+  /// [GlassBarMetrics.capsuleHeight] must be that height. The rest, the
+  /// buttons' height, padding and gaps and the icons' size, is free.
+  ///
+  /// Fidelity. Only iOS's metrics are measured.
+  final GlassBarMetrics? metrics;
 }
 
 /// An iOS 27 toolbar: glass capsules floating over the bottom of the
@@ -98,6 +110,20 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   /// container a bar's capsules share (bars passport: 12, constant through
   /// item changes).
   static const double fusion = 12;
+
+  /// The geometry of the capsules and buttons of a toolbar at [context]:
+  /// the theme's [GlassToolbarStyle.metrics], else iOS's
+  /// [GlassBarMetrics.toolbar].
+  static GlassBarMetrics metricsOf(BuildContext context) {
+    final metrics =
+        GlassToolbarStyle.maybeOf(context)?.metrics ?? GlassBarMetrics.toolbar;
+    assert(
+      metrics.capsuleHeight == height,
+      "A toolbar's capsules are the toolbar's height, $height, not "
+      '${metrics.capsuleHeight}.',
+    );
+    return metrics;
+  }
 
   @override
   Size get preferredSize => const Size.fromHeight(height + bottomInset);

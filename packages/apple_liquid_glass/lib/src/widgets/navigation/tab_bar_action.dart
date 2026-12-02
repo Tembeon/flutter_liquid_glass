@@ -45,7 +45,7 @@ class _CircleTabBar extends StatefulWidget {
   });
 
   final Widget? circle;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final Widget bar;
 
   @override
@@ -139,7 +139,7 @@ class _ActionTabLayout extends MultiChildLayoutDelegate {
   });
 
   final bool rtl;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
 
   /// Whether the bar makes room for the circle.
   final bool hosts;
@@ -194,7 +194,7 @@ class _ActionCircle extends StatelessWidget {
   const _ActionCircle({required this.action, required this.metrics});
 
   final GlassTabBarAction action;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
 
   @override
   Widget build(BuildContext context) => RawGlassButton(
@@ -239,7 +239,7 @@ class _ProminentCircle extends StatelessWidget {
 
   final GlassTabDestination destination;
   final bool selected;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final VoidCallback? onPressed;
 
   @override

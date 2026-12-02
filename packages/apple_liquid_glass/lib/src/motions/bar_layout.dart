@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
@@ -74,6 +75,99 @@ class GlassBarMetrics {
 
   /// The narrowest a button gets: as wide as a lone icon's.
   double get minButtonWidth => iconSize + 2 * iconPadding;
+
+  /// These metrics with the given fields replaced.
+  GlassBarMetrics copyWith({
+    double? capsuleHeight,
+    double? buttonHeight,
+    double? capsulePadding,
+    double? buttonGap,
+    double? labelPadding,
+    double? iconPadding,
+    double? iconSize,
+    double? groupGap,
+    double? backChevronInset,
+    double? backChevronWidth,
+    double? backChevronGap,
+    double? backTrailingPadding,
+    bool? loneIconHugsGlyph,
+  }) => GlassBarMetrics(
+    capsuleHeight: capsuleHeight ?? this.capsuleHeight,
+    buttonHeight: buttonHeight ?? this.buttonHeight,
+    capsulePadding: capsulePadding ?? this.capsulePadding,
+    buttonGap: buttonGap ?? this.buttonGap,
+    labelPadding: labelPadding ?? this.labelPadding,
+    iconPadding: iconPadding ?? this.iconPadding,
+    iconSize: iconSize ?? this.iconSize,
+    groupGap: groupGap ?? this.groupGap,
+    backChevronInset: backChevronInset ?? this.backChevronInset,
+    backChevronWidth: backChevronWidth ?? this.backChevronWidth,
+    backChevronGap: backChevronGap ?? this.backChevronGap,
+    backTrailingPadding: backTrailingPadding ?? this.backTrailingPadding,
+    loneIconHugsGlyph: loneIconHugsGlyph ?? this.loneIconHugsGlyph,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end, and whether a lone
+  /// icon hugs its glyph, jump to the other at the middle.
+  static GlassBarMetrics? lerp(
+    GlassBarMetrics? a,
+    GlassBarMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    double at(double Function(GlassBarMetrics m) value) =>
+        lerpDouble(value(a), value(b), t)!;
+    return GlassBarMetrics(
+      capsuleHeight: at((m) => m.capsuleHeight),
+      buttonHeight: at((m) => m.buttonHeight),
+      capsulePadding: at((m) => m.capsulePadding),
+      buttonGap: at((m) => m.buttonGap),
+      labelPadding: at((m) => m.labelPadding),
+      iconPadding: at((m) => m.iconPadding),
+      iconSize: at((m) => m.iconSize),
+      groupGap: at((m) => m.groupGap),
+      backChevronInset: at((m) => m.backChevronInset),
+      backChevronWidth: at((m) => m.backChevronWidth),
+      backChevronGap: at((m) => m.backChevronGap),
+      backTrailingPadding: at((m) => m.backTrailingPadding),
+      loneIconHugsGlyph: t < 0.5 ? a.loneIconHugsGlyph : b.loneIconHugsGlyph,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarMetrics &&
+      other.capsuleHeight == capsuleHeight &&
+      other.buttonHeight == buttonHeight &&
+      other.capsulePadding == capsulePadding &&
+      other.buttonGap == buttonGap &&
+      other.labelPadding == labelPadding &&
+      other.iconPadding == iconPadding &&
+      other.iconSize == iconSize &&
+      other.groupGap == groupGap &&
+      other.backChevronInset == backChevronInset &&
+      other.backChevronWidth == backChevronWidth &&
+      other.backChevronGap == backChevronGap &&
+      other.backTrailingPadding == backTrailingPadding &&
+      other.loneIconHugsGlyph == loneIconHugsGlyph;
+
+  @override
+  int get hashCode => Object.hash(
+    capsuleHeight,
+    buttonHeight,
+    capsulePadding,
+    buttonGap,
+    labelPadding,
+    iconPadding,
+    iconSize,
+    groupGap,
+    backChevronInset,
+    backChevronWidth,
+    backChevronGap,
+    backTrailingPadding,
+    loneIconHugsGlyph,
+  );
 
   /// A navigation bar's buttons; a lone icon's capsule is the round 44 of
   /// the recordings, which sets the 22 point icon box. An iPad's bar has

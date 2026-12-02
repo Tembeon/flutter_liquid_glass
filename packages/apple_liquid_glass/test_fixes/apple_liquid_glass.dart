@@ -59,3 +59,6 @@ double segmentWidth(double label) => label + 2 * SelectorGeometry.segmentedPaddi
 EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
 
 double segmentedHeight() => SelectorGeometry.segmentedHeight;
+
+double tabBarHeight({required bool wide}) =>
+    wide ? TabBarMetrics.wide.height : TabBarMetrics.compact.height;

@@ -31,6 +31,7 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     this.titleTextStyle,
     this.largeTitleTextStyle,
     this.itemStyle,
+    this.metrics,
   });
 
   /// The theme's [GlassNavigationBarStyle] at [context], or null without
@@ -55,6 +56,18 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   /// The look of the bar's items; read from the theme's style only (see
   /// [GlassBarItemStyle]).
   final GlassBarItemStyle? itemStyle;
+
+  /// The geometry of the bar's capsules and buttons; null for the window's,
+  /// [GlassBarMetrics.navigation] or iPhone Duo's
+  /// [GlassBarMetrics.tallNavigation] ([GlassNavigationBar.metricsOf]).
+  /// Read from the theme's style only, as the pages of a navigator share
+  /// one bar.
+  ///
+  /// The row keeps the window's height ([GlassNavigationBar.heightOf]) and
+  /// its sides: capsules stand at its top and the title centers on them.
+  ///
+  /// Fidelity. Only the window's metrics are measured.
+  final GlassBarMetrics? metrics;
 }
 
 /// An iOS 27 navigation bar: a title and glass capsules of buttons at the
@@ -310,6 +323,14 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// capsules (bars and fold passports).
   static double heightOf(BuildContext context) =>
       BarRoom.navigationSizeOf(context).height;
+
+  /// The geometry of the capsules and buttons of a navigation bar at
+  /// [context]: the theme's [GlassNavigationBarStyle.metrics], else the
+  /// window's, [GlassBarMetrics.navigation] and on iPhone Duo
+  /// [GlassBarMetrics.tallNavigation].
+  static GlassBarMetrics metricsOf(BuildContext context) =>
+      GlassNavigationBarStyle.maybeOf(context)?.metrics ??
+      BarRoom.navigationSizeOf(context).metrics;
 
   /// The space between the sides of the box of [context] and a bar's outer
   /// items: 16 on a 402 point iPhone, 20 in a box wider than that without a
@@ -800,7 +821,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
     final margin = BarRoom.navigationMarginOf(context);
     final below = BarRoom.sidesOf(context, inset: margin);
     final size = BarRoom.navigationSizeOf(context);
-    final capsuleCenter = size.metrics.capsuleHeight / 2;
+    final capsuleCenter =
+        GlassNavigationBar.metricsOf(context).capsuleHeight / 2;
     final row = SizedBox(
       height: _rowHeight,
       child: Stack(

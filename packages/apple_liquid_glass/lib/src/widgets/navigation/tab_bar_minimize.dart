@@ -23,7 +23,7 @@ final class _MinimizeFrames implements GlassSelectorCollapse {
   bool rtl = false;
 
   /// The record the bar lays out by.
-  TabBarMetrics metrics = TabBarMetrics.compact;
+  GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
   /// Whether the bar hosts an accessory, which bounds a wide group.
   bool hosted = false;
@@ -56,7 +56,7 @@ final class _MinimizeFrames implements GlassSelectorCollapse {
 /// nothing minimizes to the box's leading end however wide its tabs, as iOS's
 /// collapsed item follows the bar's widest layout; only the hosted group is
 /// measured.
-Rect _groupIn(Size size, TabBarMetrics metrics, {required bool hosted}) {
+Rect _groupIn(Size size, GlassTabBarMetrics metrics, {required bool hosted}) {
   final limit = hosted ? metrics.hostedMaximum : null;
   final width = limit == null ? size.width : math.min(size.width, limit);
   return Rect.fromLTWH((size.width - width) / 2, 0, width, size.height);
@@ -65,7 +65,7 @@ Rect _groupIn(Size size, TabBarMetrics metrics, {required bool hosted}) {
 /// The minimized bar's circle in [group]: 48 points, 7 inside its leading
 /// and bottom edges, so 28 from a phone's side and bottom as the measured
 /// search tab circle; a wide bar's 44, flush (tab bar minimize passport).
-Rect _circleIn(Rect group, TabBarMetrics metrics, {required bool rtl}) {
+Rect _circleIn(Rect group, GlassTabBarMetrics metrics, {required bool rtl}) {
   final inset = metrics.minimizedInset;
   final diameter = metrics.minimizedSize;
   return Rect.fromLTWH(
@@ -91,7 +91,7 @@ class _MinimizingBar extends StatefulWidget {
   final GlassTabBarMinimizeBehavior behavior;
   final Widget? accessory;
   final GlassSearchController? search;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final GlassTabBarStyle look;
   final _BarBuilder bar;
 
@@ -338,7 +338,7 @@ class _MinimizingBarState extends State<_MinimizingBar> {
 /// group's trailing end less the circle's inset.
 _AccessoryPlaces _accessoryPlaces(
   Size size,
-  TabBarMetrics metrics, {
+  GlassTabBarMetrics metrics, {
   required bool rtl,
 }) {
   final group = _groupIn(size, metrics, hosted: true);

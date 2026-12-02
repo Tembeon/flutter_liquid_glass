@@ -659,7 +659,7 @@ void main() {
         size: const Size(874, 402),
         barWidth: 588,
         keyboard: 200,
-        metrics: TabBarMetrics.wide,
+        metrics: GlassTabBarMetrics.wide,
       );
       expect(g.bar, const Rect.fromLTWH(117, 338, 588, 44));
       expect(g.search, const Rect.fromLTWH(713, 338, 44, 44));
@@ -690,7 +690,7 @@ void main() {
       final wide = searchTabLayout(
         size: const Size(874, 402),
         barWidth: 588,
-        metrics: TabBarMetrics.wide,
+        metrics: GlassTabBarMetrics.wide,
       );
       expect(wide.minimizedSearch, const Rect.fromLTWH(713, 338, 44, 44));
       expect(wide.accessory, const Rect.fromLTWH(117, 282, 640, 48));

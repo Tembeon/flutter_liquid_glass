@@ -83,7 +83,7 @@ class RawGlassSelector extends StatefulWidget {
     this.collapse,
     this.selectionFollowsFocus = true,
     @internal this.host = TabBarHost.none,
-    @internal this.tabBarMetrics = TabBarMetrics.compact,
+    @internal this.tabBarMetrics = GlassTabBarMetrics.compact,
     super.key,
   }) : assert(
          itemKeys == null || itemKeys.length == itemCount,
@@ -185,7 +185,7 @@ class RawGlassSelector extends StatefulWidget {
 
   /// The record a tab bar lays itself out by.
   @internal
-  final TabBarMetrics tabBarMetrics;
+  final GlassTabBarMetrics tabBarMetrics;
 
   // The app's selection among the items; what the selector shows is its
   // motion's.

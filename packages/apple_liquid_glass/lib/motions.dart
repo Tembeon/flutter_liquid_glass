@@ -139,7 +139,7 @@ export 'src/motions/switch_motion.dart'
         SwitchShown;
 export 'src/motions/tab_bar_hiding_motion.dart' show TabBarHidingMotion;
 export 'src/motions/tab_bar_layout.dart'
-    show TabBarHost, TabBarLayout, TabBarMetrics;
+    show GlassTabBarMetrics, TabBarHost, TabBarLayout;
 export 'src/motions/tab_circle_motion.dart' show TabCircleMotion;
 export 'src/motions/tab_minimize.dart'
     show GlassTabBarMinimizeBehavior, ScrollAway, TabBarMinimizeMotion;

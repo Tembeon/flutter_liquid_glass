@@ -87,10 +87,10 @@ class _GlassFloatingTabBarState extends State<GlassFloatingTabBar> {
 
   @override
   Widget build(BuildContext context) {
-    final metrics = GlassTabBar.metricsOf(context);
+    final bar = widget.tabBar;
+    final metrics = GlassTabBar.metricsOf(context, style: bar.style);
     final inset = BarRoom.bottomOf(context, inset: metrics.bottomInset);
     final media = MediaQuery.of(context);
-    final bar = widget.tabBar;
     final group = GlassTabBar.groupHeight(
       metrics,
       accessory: bar.bottomAccessory != null,

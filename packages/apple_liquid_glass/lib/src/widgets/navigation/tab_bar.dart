@@ -120,6 +120,7 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     this.textStyle,
     this.focusColor,
     this.hoverColor,
+    this.metrics,
     this.builder,
   });
 
@@ -154,6 +155,16 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   /// glass body at half a press's strength, and a transparent color shows
   /// none.
   final Color? hoverColor;
+
+  /// The bar's geometry: its height, insets, tab slots, circles and search
+  /// field; null for the window's, [GlassTabBarMetrics.compact] or
+  /// [GlassTabBarMetrics.wide] ([GlassTabBar.metricsOf]). A scaffold that
+  /// floats the bar lays its pages out by it, and a [builder] lays out by
+  /// it too.
+  ///
+  /// Fidelity. Only the window's metrics are measured; others keep the
+  /// measured motion scaled to their sizes.
+  final GlassTabBarMetrics? metrics;
 
   /// Builds the bar's look in place of the default one; the bar then
   /// ignores [thumbColor], and [backgroundColor] still tints the minimized
@@ -406,7 +417,10 @@ class GlassTabBar extends StatelessWidget {
 
   /// The height of the bar group laid out by [metrics]: the bar and, with
   /// [accessory], the accessory above it.
-  static double groupHeight(TabBarMetrics metrics, {required bool accessory}) =>
+  static double groupHeight(
+    GlassTabBarMetrics metrics, {
+    required bool accessory,
+  }) =>
       metrics.height +
       (accessory
           ? TabBarLayout.accessoryGap + TabBarLayout.accessoryHeight
@@ -451,16 +465,24 @@ class GlassTabBar extends StatelessWidget {
     fontWeight: FontWeight.w600,
   );
 
-  /// The record a tab bar at [context] lays itself out by: wide where the
-  /// window is regular across, or compact up and down and at least
-  /// [TabBarMetrics.wideFrom] wide, compact elsewhere.
-  static TabBarMetrics metricsOf(BuildContext context) => TabBarMetrics.of(
-    GlassEnvironment.of(context),
-    MediaQuery.sizeOf(context).width,
-  );
+  /// The record a tab bar at [context] lays itself out by: [style]'s
+  /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
+  /// window's: wide where the window is regular across, or compact up and
+  /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact
+  /// elsewhere.
+  static GlassTabBarMetrics metricsOf(
+    BuildContext context, {
+    GlassTabBarStyle? style,
+  }) =>
+      style?.metrics ??
+      GlassTabBarStyle.maybeOf(context)?.metrics ??
+      GlassTabBarMetrics.of(
+        GlassEnvironment.of(context),
+        MediaQuery.sizeOf(context).width,
+      );
 
-  /// A style from plain colors and text styles; a null value leaves the
-  /// field to the theme, then the default.
+  /// A style from plain colors, text styles and metrics; a null value
+  /// leaves the field to the theme, then the default.
   static GlassTabBarStyle styleFrom({
     Color? backgroundColor,
     Color? thumbColor,
@@ -468,6 +490,7 @@ class GlassTabBar extends StatelessWidget {
     Color? selectedForegroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    GlassTabBarMetrics? metrics,
   }) => GlassTabBarStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
@@ -483,33 +506,36 @@ class GlassTabBar extends StatelessWidget {
             WidgetState.selected: selectedTextStyle,
             WidgetState.any: textStyle,
           }),
+    metrics: metrics,
   );
 
-  GlassTabBarStyle _defaults(BuildContext context, TabBarMetrics metrics) =>
-      GlassTabBarStyle(
-        thumbColor: const WidgetStatePropertyAll(thumb),
-        foregroundColor: WidgetStateMapper<Color?>({
-          WidgetState.selected: GlassTheme.tintOf(
-            context,
-            GlassTheme.primaryColorOf(context) ?? selected,
-          ),
-          WidgetState.any: unselected,
-        }),
-        textStyle: metrics.titlesBeside
-            ? const WidgetStateMapper<TextStyle?>({
-                WidgetState.selected: _wideSelectedTitle,
-                WidgetState.any: _wideTitle,
-              })
-            : const WidgetStateMapper<TextStyle?>({
-                WidgetState.selected: _selectedTitle,
-                WidgetState.any: _title,
-              }),
-      );
+  GlassTabBarStyle _defaults(
+    BuildContext context,
+    GlassTabBarMetrics metrics,
+  ) => GlassTabBarStyle(
+    thumbColor: const WidgetStatePropertyAll(thumb),
+    foregroundColor: WidgetStateMapper<Color?>({
+      WidgetState.selected: GlassTheme.tintOf(
+        context,
+        GlassTheme.primaryColorOf(context) ?? selected,
+      ),
+      WidgetState.any: unselected,
+    }),
+    textStyle: metrics.titlesBeside
+        ? const WidgetStateMapper<TextStyle?>({
+            WidgetState.selected: _wideSelectedTitle,
+            WidgetState.any: _wideTitle,
+          })
+        : const WidgetStateMapper<TextStyle?>({
+            WidgetState.selected: _selectedTitle,
+            WidgetState.any: _title,
+          }),
+  );
 
   @override
   Widget build(BuildContext context) {
     final themed = GlassTabBarStyle.maybeOf(context);
-    final metrics = metricsOf(context);
+    final metrics = metricsOf(context, style: style);
     final look = (style ?? const GlassTabBarStyle())
         .merge(themed)
         .merge(_defaults(context, metrics));

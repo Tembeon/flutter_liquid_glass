@@ -22,7 +22,7 @@ class _SearchTabBar extends StatefulWidget {
   });
 
   final GlassSearchController controller;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final _MinimizeFrames minimize;
   final Widget? accessory;
   final GlassTabBarStyle look;
@@ -64,7 +64,7 @@ final class _SearchCollapse implements GlassSelectorCollapse {
   bool rtl = false;
 
   /// The record the bar lays out by.
-  TabBarMetrics metrics = TabBarMetrics.compact;
+  GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
   @override
   Rect circleIn(Size size) => _circleIn(Offset.zero & size, metrics, rtl: rtl);
@@ -360,7 +360,7 @@ class _SearchTabLayout extends MultiChildLayoutDelegate {
   final ValueChanged<double> onGroup;
   final ValueListenable<double> keyboard;
   final bool rtl;
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
   final double bottomInset;
 
   @override

@@ -121,9 +121,9 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  TabBarMetrics _tabBarMetrics;
-  TabBarMetrics get tabBarMetrics => _tabBarMetrics;
-  set tabBarMetrics(TabBarMetrics value) {
+  GlassTabBarMetrics _tabBarMetrics;
+  GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
+  set tabBarMetrics(GlassTabBarMetrics value) {
     if (value == _tabBarMetrics) return;
     _tabBarMetrics = value;
     markNeedsLayout();
