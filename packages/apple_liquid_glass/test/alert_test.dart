@@ -62,6 +62,43 @@ void main() {
     expect(drawn('OK'), closeTo(40, 0.01));
   });
 
+  testWidgets("onDismissed runs once the alert has gone, after the chosen "
+      "action's onPressed, and after a Navigator.pop too", (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    final log = <String>[];
+    Future<void> show() async {
+      unawaited(
+        showGlassAlert(
+          _context(navigator),
+          title: const Text('Title'),
+          onDismissed: () => log.add('dismissed'),
+          actions: [
+            GlassAlertAction(
+              child: const Text('OK'),
+              onPressed: () => log.add('OK'),
+            ),
+          ],
+        ),
+      );
+      await _settle(tester);
+    }
+
+    await show();
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    expect(log, isEmpty);
+    await _settle(tester);
+    expect(log, ['OK', 'dismissed']);
+    await show();
+    navigator.currentState!.pop();
+    await tester.pump();
+    expect(log, ['OK', 'dismissed']);
+    await _settle(tester);
+    expect(log, ['OK', 'dismissed', 'dismissed']);
+  });
+
   testWidgets('a message that changes while the alert shows changes in '
       'place, as a widget that listens', (tester) async {
     await _phone(tester);

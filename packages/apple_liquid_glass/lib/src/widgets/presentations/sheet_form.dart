@@ -48,13 +48,14 @@ enum GlassSheetPlacement {
 /// Where a sheet shown at [context] stands, asking for [sizing], over a
 /// keyboard [keyboard] tall; a sheet [detented] below the large detent
 /// asking for the form sizing stands at [placement] in a tablet's regular
-/// window.
+/// window, as wide as [formSize] or UIKit's form sheet.
 SheetPlacement _placementAt(
   BuildContext context, {
   GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
   bool detented = false,
   double keyboard = 0,
+  Size? formSize,
 }) {
   final media = MediaQuery.of(context);
   final environment = GlassEnvironment.of(context);
@@ -66,7 +67,7 @@ SheetPlacement _placementAt(
     final window = media.size;
     final padding = media.padding;
     final width = math.min(
-      SheetPlacement.formSize(_screenOf(context)).width,
+      (formSize ?? SheetPlacement.formSize(_screenOf(context))).width,
       window.width - padding.horizontal,
     );
     const margin = SheetLayout.detachedWindowMargin;
@@ -194,7 +195,8 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
     final rect = SheetPlacement.formFrame(
       media.size,
       media.padding,
-      SheetPlacement.formSize(_screenOf(context)),
+      _spec.lookOf(context).formSize ??
+          SheetPlacement.formSize(_screenOf(context)),
       keyboard: keyboard,
     );
     final travel = media.size.height - rect.top;

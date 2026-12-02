@@ -90,9 +90,8 @@ void main() {
     expect(find.text('pop'), findsNothing);
   });
 
-  testWidgets('a margin keeps the popover further in from the sides', (
-    tester,
-  ) async {
+  testWidgets("a style's margin keeps the popover further in from the "
+      'sides', (tester) async {
     _screen(tester, const Size(1024, 768));
     await tester.pumpWidget(
       _app(
@@ -101,7 +100,7 @@ void main() {
           showGlassPopover<void>(
             context,
             anchor: context,
-            margin: const EdgeInsets.only(left: 40),
+            style: const GlassPopoverStyle(margin: EdgeInsets.only(left: 40)),
             builder: (context) => const SizedBox(
               key: Key('card'),
               width: 300,
@@ -120,6 +119,49 @@ void main() {
   });
 
   group('an action sheet from a source', () {
+    testWidgets('with modal false leaves the page live: a tap outside '
+        'reaches the page and the action sheet stays; onDismissed runs after '
+        "the chosen action's onPressed, once it has gone", (tester) async {
+      _screen(tester, const Size(402, 874));
+      final log = <String>[];
+      await tester.pumpWidget(
+        _app(
+          at: Alignment.topCenter,
+          onPresent: (context) {
+            log.add('page');
+            if (log.length > 1) return;
+            unawaited(
+              showGlassActionSheet(
+                context,
+                title: const Text('Share'),
+                anchor: context,
+                modal: false,
+                onDismissed: () => log.add('dismissed'),
+                actions: [
+                  GlassAlertAction(
+                    child: const Text('Copy'),
+                    onPressed: () => log.add('Copy'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.tap(find.byKey(_source), warnIfMissed: false);
+      await _settle(tester);
+      expect(log, ['page', 'page']);
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.tap(find.text('Copy'));
+      await tester.pump();
+      expect(log, ['page', 'page']);
+      await _settle(tester);
+      expect(log, ['page', 'page', 'Copy', 'dismissed']);
+    });
+
     testWidgets('is a popover 240 wide above its source without the cancel '
         'action, which a tap outside chooses', (tester) async {
       _screen(tester, const Size(402, 874));
@@ -362,6 +404,131 @@ void main() {
       await _settle(tester);
       expect(GlassSheet.maybeOf(tester.element(find.text('Hi'))), isNull);
       expect(tester.getSize(find.text('Hi')).width, 200);
+    });
+
+    testWidgets('presents a sheet where the window is compact across and '
+        'a popover where it is regular, whatever the size of the screen', (
+      tester,
+    ) async {
+      Future<bool> adapts({
+        required Size screen,
+        GlassSizeClass? across,
+      }) async {
+        _screen(tester, screen);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          GlassEnvironmentOverride(
+            horizontalSizeClass: across,
+            child: _app(
+              at: Alignment.topCenter,
+              onPresent: (context) => unawaited(
+                showGlassPopover<void>(
+                  context,
+                  anchor: context,
+                  builder: (context) => const SizedBox(
+                    width: 200,
+                    height: 100,
+                    child: Text('Hi'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(_source));
+        await _settle(tester);
+        return GlassSheet.maybeOf(tester.element(find.text('Hi'))) != null;
+      }
+
+      // A narrow window on a tablet, as an iPad's in Split View.
+      expect(
+        await adapts(
+          screen: const Size(1024, 1366),
+          across: GlassSizeClass.compact,
+        ),
+        isTrue,
+      );
+      // A phone regular across in landscape, as the Pro Max is.
+      expect(await adapts(screen: const Size(956, 440)), isFalse);
+      expect(await adapts(screen: const Size(402, 874)), isTrue);
+    });
+
+    testWidgets('with isDismissible false a tap outside leaves it up and '
+        'calls onDismissAttempt, Escape leaves it up; Back closes it and '
+        'onDismissed runs once it has gone', (tester) async {
+      _screen(tester, const Size(1024, 1366));
+      var attempts = 0;
+      var dismissed = 0;
+      Object? result = 'pending';
+      await tester.pumpWidget(
+        _app(
+          at: Alignment.topCenter,
+          onPresent: (context) => unawaited(
+            showGlassPopover<String>(
+              context,
+              anchor: context,
+              isDismissible: false,
+              onDismissAttempt: () => attempts++,
+              onDismissed: () => dismissed++,
+              builder: (context) =>
+                  const SizedBox(width: 300, height: 200, child: Text('Kept')),
+            ).then((value) => result = value),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      await tester.tapAt(const Offset(40, 1200));
+      await _settle(tester);
+      expect(find.text('Kept'), findsOneWidget);
+      expect(attempts, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settle(tester);
+      expect(find.text('Kept'), findsOneWidget);
+      expect(attempts, 1);
+      expect(dismissed, 0);
+
+      unawaited(Navigator.maybePop(tester.element(find.text('Kept'))));
+      await tester.pump();
+      expect(result, isNull);
+      expect(dismissed, 0);
+      await _settle(tester);
+      expect(find.text('Kept'), findsNothing);
+      expect(dismissed, 1);
+      expect(attempts, 1);
+    });
+
+    testWidgets('adapted to a sheet it takes the same dismissal options', (
+      tester,
+    ) async {
+      _screen(tester, const Size(402, 874));
+      var attempts = 0;
+      var dismissed = 0;
+      await tester.pumpWidget(
+        _app(
+          at: Alignment.topCenter,
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context,
+              anchor: context,
+              isDismissible: false,
+              onDismissAttempt: () => attempts++,
+              onDismissed: () => dismissed++,
+              builder: (context) => const Text('Kept'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      expect(GlassSheet.maybeOf(tester.element(find.text('Kept'))), isNotNull);
+      await tester.tapAt(const Offset(200, 20));
+      await _settle(tester);
+      expect(find.text('Kept'), findsOneWidget);
+      expect(attempts, 1);
+      Navigator.of(tester.element(find.text('Kept'))).pop();
+      await _settle(tester);
+      expect(dismissed, 1);
     });
 
     testWidgets('on the liquid renderer the glass is shaded from the '

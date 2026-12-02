@@ -31,6 +31,7 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     this.dragHandleColor,
     this.textStyle,
     this.cornerRadius,
+    this.formSize,
   });
 
   /// The theme's [GlassSheetStyle] at [context], or null without one: the
@@ -58,6 +59,17 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   /// of the window's edges on a tablet takes it at all four, 32 by
   /// default.
   final double? cornerRadius;
+
+  /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's
+  /// window regular in width and height, as UIKit's form sheet takes the
+  /// `preferredContentSize` of what it presents; null for the measured
+  /// card, which follows the screen: 540 x 620 on a screen up to 1024 points
+  /// long, 580 x 660 on the 11 and 13 inch iPads and 620 x 700 past 1590.
+  /// The card stays inside the window's safe area, centered, as UIKit's
+  /// does. A form sheet with detents below the large one takes its width
+  /// alone and stands from the safe area's top to its bottom. A form sheet
+  /// of a size of its own follows UIKit's documentation, not a measurement.
+  final Size? formSize;
 }
 
 /// Shows an iOS 27 sheet over the page and completes with the result it
@@ -120,11 +132,14 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
 /// keeps it its size and shape under a finger, as some apps' sheets are,
 /// Maps' among them. Back and `Navigator.pop` close it; a drag
 /// down, a tap on the dimming, Escape and a screen reader's dismiss close
-/// it when `isDismissible` and no `PopScope` in it vetoes, and otherwise
-/// call `onDismissAttempt`. Android's predictive back drags the sheet
-/// down with the gesture and dismisses it on commit. `onDetentChanged`
-/// hears the detents the user picks; a [GlassSheetController] passed as
-/// `controller` reads and sets the detent from outside the sheet.
+/// it when `isDismissible`. With `isDismissible` false a drag down and a
+/// tap on the dimming leave it up and call `onDismissAttempt`, and Escape
+/// and a screen reader's dismiss are not offered; a `PopScope` in it that
+/// vetoes calls `onDismissAttempt` too. Android's predictive back drags
+/// the sheet down with the gesture and dismisses it on commit.
+/// `onDetentChanged` hears the detents the user picks; a
+/// [GlassSheetController] passed as `controller` reads and sets the detent
+/// from outside the sheet.
 /// `onDismissed` runs once the sheet has gone, however it closed, as
 /// SwiftUI's `sheet(onDismiss:)` and the completion of UIKit's dismissal
 /// do; the returned future completes earlier, when the sheet starts to

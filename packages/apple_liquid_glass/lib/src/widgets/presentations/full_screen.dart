@@ -16,9 +16,12 @@ import 'package:flutter/widgets.dart';
 /// its own; `Navigator.pop(context, result)` inside it closes the page with
 /// a result. The page slides up over the one below on UIKit's critically
 /// damped spring of response 0.344 and back down on the same spring when
-/// it closes. No touch closes it: Back, Escape, a screen reader's dismiss
-/// and `Navigator.pop` do, and Android's predictive back slides it down
-/// with the gesture. Once
+/// it closes. No touch closes it: Back and `Navigator.pop` do, and so do
+/// Escape and a screen reader's dismiss unless `isDismissible` is false,
+/// as UIKit's `isModalInPresentation` keeps a presentation up. A `PopScope`
+/// in it that vetoes Back or Escape calls `onDismissAttempt`, as
+/// `presentationControllerDidAttemptToDismiss` reports a refused
+/// dismissal. Android's predictive back slides it down with the gesture. Once
 /// it covers the screen the page below stops building and painting, as
 /// UIKit takes the presenter's view out of the window, and comes back as
 /// the page leaves. `onDismissed` runs once the page has gone, as SwiftUI's
@@ -26,7 +29,7 @@ import 'package:flutter/widgets.dart';
 /// [semanticLabel], its route named by `routeSettings` as `showDialog`'s
 /// is. The [context] needs a [Navigator] above it; with
 /// `level` at its default the page covers the whole app, bars and tabs
-/// included.
+/// included. [glassFullScreenRoute] is the route it pushes.
 ///
 /// ```dart
 /// Future<void> showPlayer(BuildContext context) =>
@@ -46,30 +49,69 @@ Future<T?> showGlassFullScreen<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String? semanticLabel,
+  bool isDismissible = true,
+  VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
 }) => showPresentation(
   context,
-  _FullScreenRoute<T>(
-    settings: routeSettings,
+  glassFullScreenRoute<T>(
     builder: builder,
     semanticLabel: semanticLabel,
+    isDismissible: isDismissible,
+    onDismissAttempt: onDismissAttempt,
     onDismissed: onDismissed,
+    routeSettings: routeSettings,
   ),
   level: level,
+);
+
+/// The route [showGlassFullScreen] pushes, for a navigator that restores it:
+/// build it in the static builder `Navigator.restorablePush` takes, and the
+/// page comes back after the app is restarted.
+///
+/// ```dart
+/// @pragma('vm:entry-point')
+/// static Route<void> _player(BuildContext context, Object? arguments) =>
+///     glassFullScreenRoute<void>(builder: (context) => const Player());
+///
+/// Navigator.restorablePush(context, _player);
+/// ```
+///
+/// Its parameters are [showGlassFullScreen]'s; callbacks given in the static
+/// builder come back with it. It is a [PageRoute] to `RouteAware` observers
+/// and to its neighbours, as [PresentationPageRoute] is.
+PresentationPageRoute<T> glassFullScreenRoute<T>({
+  required WidgetBuilder builder,
+  String? semanticLabel,
+  bool isDismissible = true,
+  VoidCallback? onDismissAttempt,
+  VoidCallback? onDismissed,
+  RouteSettings? routeSettings,
+}) => _FullScreenRoute<T>(
+  settings: routeSettings,
+  builder: builder,
+  semanticLabel: semanticLabel,
+  isDismissible: isDismissible,
+  onDismissAttempt: onDismissAttempt,
+  onDismissed: onDismissed,
 );
 
 class _FullScreenRoute<T> extends PresentationPageRoute<T> {
   _FullScreenRoute({
     required this.builder,
+    required this.isDismissible,
     super.settings,
     this.semanticLabel,
+    this.onDismissAttempt,
     this.onDismissed,
   });
 
   final WidgetBuilder builder;
   final String? semanticLabel;
+  final bool isDismissible;
+  final VoidCallback? onDismissAttempt;
   final VoidCallback? onDismissed;
 
   @override
@@ -80,14 +122,17 @@ class _FullScreenRoute<T> extends PresentationPageRoute<T> {
     ),
     builder: (context, motion) =>
         _FullScreenPage(motion: motion, builder: builder),
-    dismiss: const DismissPolicy({
-      DismissTrigger.back,
-      DismissTrigger.escape,
-      DismissTrigger.accessibility,
-    }),
+    dismiss: isDismissible
+        ? const DismissPolicy({
+            DismissTrigger.back,
+            DismissTrigger.escape,
+            DismissTrigger.accessibility,
+          })
+        : const DismissPolicy({DismissTrigger.back}),
     modal: (motion) => true,
     semanticsLabel: semanticLabel,
     semanticsRole: SemanticsRole.dialog,
+    onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt!(),
     onDismissed: onDismissed == null ? null : (_) => onDismissed!(),
   );
 }
