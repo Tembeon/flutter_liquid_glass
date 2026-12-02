@@ -27,7 +27,9 @@ they draw, and a wait for their motion:
   `openGlassContextMenu` (press and hold), `pickGlassAlertAction` (alerts and action sheets),
   `dismissGlassPresentation` (what a tap outside dismisses: a popover, an action sheet, a menu,
   a compact date picker, a sheet over dimming), `dismissGlassToast` and `stepGlassSheetTo`.
-- Each acts as a finger and the keyboard do, then waits for the motion.
+- Each acts as a finger and the keyboard do, then waits for the motion; only
+  `dismissGlassPresentation` acts as a screen reader does, through the dismissal the dimming
+  offers, which a tap outside makes too.
 - `find.glassBarItem(key)` finds a navigation bar or toolbar item by its `GlassBarItem.key`,
   `find.glassTab(tab)` a tab by its id or title, in a tab bar or a tab sidebar, and
   `find.glassListRow(row)` a list row by its value or title. `find.semantics.glassMenuItem(title)`

@@ -102,6 +102,46 @@ void main() {
     expect(tab, 0);
   });
 
+  testWidgets('find.glassTab finds a prominent tab in its circle', (
+    tester,
+  ) async {
+    _window(tester, const Size(402, 874));
+    var tab = 0;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              selectedIndex: tab,
+              onDestinationSelected: (index) => set(() => tab = index),
+              destinations: const [
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Home'),
+                ),
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Library'),
+                ),
+                GlassTabDestination(
+                  icon: SizedBox.square(dimension: 24),
+                  label: Text('Search'),
+                  prominent: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.glassTab('Search'), findsOneWidget);
+    await tester.selectGlassTab('Search');
+    expect(tab, 2);
+    await tester.selectGlassTab('Library');
+    expect(tab, 1);
+  });
+
   testWidgets('selectGlassTab picks a tab of a tab scaffold from its bar on '
       'a phone', (tester) async {
     _window(tester, const Size(402, 874), top: 62);
@@ -206,6 +246,33 @@ void main() {
     await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
     expect(controller.sidebarShown, isTrue);
   });
+
+  for (final physics in [
+    const ClampingScrollPhysics(),
+    const BouncingScrollPhysics(),
+  ]) {
+    testWidgets('scrollGlassContent stops at the end of the content, '
+        '${physics.runtimeType}', (tester) async {
+      _window(tester, const Size(402, 874));
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          ListView.builder(
+            controller: scroll,
+            physics: physics,
+            itemCount: 40,
+            itemBuilder: (context, i) =>
+                SizedBox(height: 44, child: Text('Note $i')),
+          ),
+        ),
+      );
+      await tester.scrollGlassContent(find.byType(ListView), 100000);
+      expect(scroll.offset, moreOrLessEquals(40 * 44 - 874, epsilon: 0.5));
+      await tester.scrollGlassContent(find.byType(ListView), -100000);
+      expect(scroll.offset, moreOrLessEquals(0, epsilon: 0.5));
+    });
+  }
 
   testWidgets('scrollGlassContent scrolls the content under the bars by a '
       'finger, there and back', (tester) async {

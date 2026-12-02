@@ -138,6 +138,128 @@ void main() {
     expect(find.text('Details'), findsNothing);
   });
 
+  testWidgets('dismissGlassPresentation closes a sheet over dimming', (
+    tester,
+  ) async {
+    _window(tester, _phone);
+    var closed = false;
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        _context,
+        builder: (context) => const Text('Filters'),
+      ).then((_) => closed = true),
+    );
+    await tester.settleMotion();
+    expect(find.text('Filters'), findsOneWidget);
+    await tester.dismissGlassPresentation();
+    expect(closed, isTrue);
+    expect(find.text('Filters'), findsNothing);
+  });
+
+  testWidgets('a compact date picker opens its calendar, pickGlassDate picks '
+      'a day there and dismissGlassPresentation closes it', (tester) async {
+    _window(tester, _phone);
+    var day = DateTime(2026, 10, 14);
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Center(
+            child: GlassCompactDatePicker(
+              value: day,
+              today: DateTime(2026, 10, 14),
+              onChanged: (value) => set(() => day = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassCompactDatePicker));
+    await tester.settleMotion();
+    expect(find.byType(RawGlassDatePicker), findsOneWidget);
+    await tester.pickGlassDate(
+      find.byType(RawGlassDatePicker),
+      DateTime(2026, 11, 3),
+    );
+    expect(day, DateTime(2026, 11, 3));
+    expect(find.byType(RawGlassDatePicker), findsOneWidget);
+    await tester.dismissGlassPresentation();
+    expect(find.byType(RawGlassDatePicker), findsNothing);
+  });
+
+  testWidgets('dismissGlassPresentation closes the menu over a sheet, and '
+      'the sheet stays', (tester) async {
+    _window(tester, _phone);
+    var room = 'Kitchen';
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        _context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, set) => Center(
+            child: GlassPopUpButton<String>(
+              value: room,
+              items: const [
+                GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
+                GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
+              ],
+              onChanged: (value) => set(() => room = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.tap(find.text('Kitchen'));
+    await tester.settleMotion();
+    expect(find.semantics.glassMenuItem('Balcony'), findsOne);
+    await tester.dismissGlassPresentation();
+    expect(find.semantics.glassMenuItem('Balcony'), findsNothing);
+    expect(find.text('Kitchen'), findsOneWidget, reason: 'the sheet stays');
+    await tester.pickGlassMenuItem(find.text('Kitchen'), 'Balcony');
+    expect(room, 'Balcony');
+    await tester.dismissGlassPresentation();
+    expect(find.text('Balcony'), findsNothing);
+  });
+
+  testWidgets('pickGlassAlertAction taps the alert over a sheet, not the '
+      "sheet's button of the same title", (tester) async {
+    _window(tester, _phone);
+    final log = <String>[];
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        _context,
+        builder: (context) => Center(
+          child: GlassButton(
+            onPressed: () {
+              log.add('asked');
+              showGlassAlert(
+                context,
+                title: const Text('Delete the photo?'),
+                actions: [
+                  const GlassAlertAction.cancel(child: Text('Cancel')),
+                  GlassAlertAction.destructive(
+                    child: const Text('Delete'),
+                    onPressed: () => log.add('deleted'),
+                  ),
+                ],
+              );
+            },
+            child: const Text('Delete'),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.tap(find.text('Delete'));
+    await tester.settleMotion();
+    await tester.pickGlassAlertAction('Delete');
+    expect(log, ['asked', 'deleted']);
+    expect(find.text('Delete the photo?'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget, reason: 'the sheet stays');
+  });
+
   testWidgets('dismissGlassToast swipes a toast away, and settleMotion does '
       'not wait out its time', (tester) async {
     _window(tester, _phone);

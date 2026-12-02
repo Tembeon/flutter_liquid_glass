@@ -576,14 +576,15 @@ extension GlassTester on WidgetTester {
   ///
   /// The finger starts at the middle of the scroll view, clear of the bars,
   /// moves past the drag's slop, which scrolls nothing, then follows the
-  /// content until it has moved [by], or as far as it goes, and holds still
+  /// content until it has moved [by], or to the end it reaches first, and
+  /// holds still
   /// before it lifts, so the content does not glide on. The bars see a
   /// finger's scroll, so their edge effects fade as they do under a finger,
   /// where a jump of the content shows them at once.
   Future<void> scrollGlassContent(Finder scrollView, double by) async {
     final scrollable = _inside<Scrollable>(scrollView);
     final state = this.state<ScrollableState>(scrollable);
-    final target = state.position.pixels + by;
+    final start = state.position.pixels;
     Offset finger(double scroll) => switch (state.axisDirection) {
       AxisDirection.down => Offset(0, -scroll),
       AxisDirection.up => Offset(0, scroll),
@@ -597,10 +598,15 @@ extension GlassTester on WidgetTester {
     await gesture.moveBy(finger(by.sign * (slop + 0.5)));
     await pump(glassFrame);
     var stalled = 0;
-    while (stalled < 8) {
-      final left = target - state.position.pixels;
+    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
+      final position = state.position;
+      final target = (start + by).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      final left = target - position.pixels;
       if (left.abs() < 0.01) break;
-      final before = state.position.pixels;
+      final before = position.pixels;
       await gesture.moveBy(finger(left.clamp(-12.0, 12.0)));
       await pump(glassFrame);
       stalled = state.position.pixels == before ? stalled + 1 : 0;
@@ -642,8 +648,6 @@ extension GlassTester on WidgetTester {
 const _quiet = Duration(milliseconds: 400);
 
 extension on WidgetTester {
-  // Pumps frames of [step] until nothing has asked for a frame for [quiet]
-  // and returns how many it pumped, or null past [timeout].
   Future<int?> _settle(Duration step, Duration quiet, Duration timeout) async {
     var elapsed = Duration.zero;
     var still = Duration.zero;
@@ -666,8 +670,7 @@ extension on WidgetTester {
       )
       .first;
 
-  // The strings of the app on screen: the localizations its navigator
-  // reads, or the defaults without one.
+  // An app's localizations stand below its root: its navigator reads them.
   GlassLocalizations _strings() {
     final navigators = find.byType(Navigator, skipOffstage: false).evaluate();
     return GlassLocalizations.of(
@@ -728,8 +731,6 @@ extension on WidgetTester {
   }
 }
 
-// The shell whose sidebar a button of [element] shows or hides: the
-// nearest tab scaffold, tab sidebar or split view above it.
 Element? _shellOf(Element element) {
   Element? shell;
   element.visitAncestorElements((ancestor) {
@@ -751,10 +752,11 @@ bool _isMenuItem(SemanticsNode node) => const {
   SemanticsRole.menuItemRadio,
 }.contains(node.role);
 
-// Whether [destination] is the tab of [tab]: its id, or what it reads.
+String? _readingOf(GlassTabDestination destination) =>
+    destination.semanticLabel ?? glassLabelTextOf(destination.label);
+
 bool _isTabOf(GlassTabDestination destination, Object tab) =>
-    destination.id == tab ||
-    (destination.semanticLabel ?? glassLabelTextOf(destination.label)) == tab;
+    destination.id == tab || _readingOf(destination) == tab;
 
 bool _isTab(Element element, Object tab) {
   final widget = element.widget;
@@ -762,11 +764,18 @@ bool _isTab(Element element, Object tab) {
     return _isTabOf(widget.details.destination, tab);
   }
   final bar = element.findAncestorWidgetOfExactType<GlassTabBar>();
-  return bar != null &&
-      bar.destinations.any(
-        (destination) =>
-            identical(destination.label, widget) && _isTabOf(destination, tab),
-      );
+  if (bar == null) return false;
+  for (final destination in bar.destinations) {
+    if (!_isTabOf(destination, tab)) continue;
+    if (identical(destination.label, widget)) return true;
+    // A prominent tab's circle draws its glyph alone, read as the tab.
+    if (destination.prominent &&
+        element is RenderObjectElement &&
+        element.renderObject.debugSemantics?.label == _readingOf(destination)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Finders for the widgets of `apple_liquid_glass`.
@@ -781,7 +790,8 @@ extension GlassFinders on CommonFinders {
       );
 
   /// Finds the tab of [tab] where it shows: the title a tab bar draws for
-  /// it, or its row in a tab sidebar, a `GlassTabSidebarRow`.
+  /// it, the circle of a prominent tab, or its row in a tab sidebar, a
+  /// `GlassTabSidebarRow`.
   ///
   /// [tab] is a `GlassTabDestination.id` (`GlassTab.id`), or what the tab
   /// reads: its `semanticLabel`, or the text of its label. Unlike
