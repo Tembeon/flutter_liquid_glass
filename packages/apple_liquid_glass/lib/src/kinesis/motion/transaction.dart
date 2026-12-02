@@ -26,9 +26,9 @@ final class MotionTraits {
     return platform.copyWith(reduceMotion: true);
   }
 
-  /// Whether `withSpring` resolves its spring to the Reduce Motion
-  /// alternative (`Spring.reduced`). A retarget that names its spring keeps
-  /// it: a measured control applies its own Reduce Motion rule.
+  /// Whether motion values move on their springs' Reduce Motion
+  /// alternatives (`Spring.reduced`): a change inside `withSpring` and a
+  /// `MotionValue.retarget` alike.
   final bool reduceMotion;
 
   /// A copy with the given fields replaced.

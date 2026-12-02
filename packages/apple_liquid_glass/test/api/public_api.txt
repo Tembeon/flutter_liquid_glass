@@ -5867,6 +5867,7 @@ abstract base class MotionPart
   abstract double? restTime([double? tolerance])
   abstract bool restsAt(double t, [double? tolerance])
   bool settledAt(double t)
+  @protected Iterable<MotionPart> get subparts
 final class MotionPose
   factory MotionPose.lerp(MotionPose a, MotionPose b, double t)
   const MotionPose({
@@ -5914,7 +5915,7 @@ final class MotionRect extends MotionPart
   final RectSprings springs
   Rect get target
   Rect valueAt(double t)
-  overrides: dueAfter, restFrom, restTime, restsAt
+  overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
   abstract void resolve()
   bool get resolvesEveryFrame

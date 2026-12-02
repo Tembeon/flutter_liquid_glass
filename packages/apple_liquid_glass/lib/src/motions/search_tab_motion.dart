@@ -54,13 +54,7 @@ final class SearchTabMotion extends Motion {
     advance(t);
     if (open == _open) return;
     _open = open;
-    // Under Reduce Motion the bar's liquid morph runs on its reduced
-    // spring, the search morph included.
-    _morph.retarget(
-      t,
-      open ? 1 : 0,
-      spring: traits.reduceMotion ? SearchTuning.tabReducedSpring : null,
-    );
+    _morph.retarget(t, open ? 1 : 0, spring: SearchTuning.tabSpring);
     if (open) {
       at(t + SearchTuning.tabActivationDelay, (_) {
         _activated = true;

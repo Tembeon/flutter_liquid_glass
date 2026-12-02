@@ -88,7 +88,7 @@ final class Presence extends Motion {
     _progress.retarget(
       t,
       1,
-      spring: openSpring.resolve(reduceMotion: traits.reduceMotion),
+      spring: openSpring,
       delay: delay,
     );
   }
@@ -99,7 +99,7 @@ final class Presence extends Motion {
     _progress.retarget(
       t,
       0,
-      spring: leaveSpring.resolve(reduceMotion: traits.reduceMotion),
+      spring: leaveSpring,
       delay: delay,
     );
   }

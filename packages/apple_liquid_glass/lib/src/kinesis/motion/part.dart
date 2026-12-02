@@ -19,6 +19,11 @@ abstract base class MotionPart {
   @protected
   void changed() => _owner?.partChanged();
 
+  /// The parts this part is made of, which share its owner and so its
+  /// clock and traits: a rect's center, width and height.
+  @protected
+  Iterable<MotionPart> get subparts => const [];
+
   /// The earliest time from which every component stays within [tolerance]
   /// of where it comes to rest, or null while a change of the part's own
   /// is pending ([dueAfter]). A null [tolerance] is the part's own rest.
@@ -50,7 +55,12 @@ abstract base class MotionPart {
 @internal
 extension MotionPartInternal on MotionPart {
   Motion? get owner => _owner;
-  set owner(Motion? value) => _owner = value;
+  set owner(Motion? value) {
+    _owner = value;
+    for (final part in subparts) {
+      part.owner = value;
+    }
+  }
 
   /// The clock of the owning motion, else [MotionClock.instance]: a part's
   /// clock when it was given none.

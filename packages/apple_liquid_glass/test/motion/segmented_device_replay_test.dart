@@ -106,7 +106,6 @@ LensTuning _pressingAfter(double pressDelay) {
     chromeLag: s.chromeLag,
     chromeReleaseLag: s.chromeReleaseLag,
     chromeLandingLag: s.chromeLandingLag,
-    reducedMotionTravelSpring: s.reducedMotionTravelSpring,
   );
 }
 

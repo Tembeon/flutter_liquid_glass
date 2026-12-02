@@ -74,7 +74,8 @@ final class MotionValue<T> extends MotionPart
     this._givenRest,
     this._givenClock,
     this._spring,
-  ) : _n = converter.dimensions,
+  ) : _named = _spring,
+      _n = converter.dimensions,
       _y0 = Float64List(converter.dimensions),
       _v0 = Float64List(converter.dimensions),
       _target = Float64List(converter.dimensions),
@@ -118,6 +119,7 @@ final class MotionValue<T> extends MotionPart
   _ValuePublisher<T>? _publisher;
 
   Spring _spring;
+  Spring _named;
   bool _tracking = false;
   bool _atRest = true;
   double? _wakeTime;
@@ -136,9 +138,9 @@ final class MotionValue<T> extends MotionPart
 
   List<_CurveSegment>? _curves;
 
-  /// The spring the value moves on, which a [retarget] that names none
-  /// reuses; a delayed change switches to its spring when it starts. A
-  /// tracking change moves the value on its [Spring.trackingSpring].
+  /// The spring the value moves on, resolved for Reduce Motion; a delayed
+  /// change switches to its spring when it starts. A tracking change moves
+  /// the value on its [Spring.trackingSpring].
   Spring get spring => _spring;
 
   Spring get _motion => _tracking ? _spring.trackingSpring : _spring;
@@ -166,7 +168,9 @@ final class MotionValue<T> extends MotionPart
       _follow();
       return;
     }
-    final resolved = transaction.animation.resolve(
+    final animation = transaction.animation;
+    if (animation is Spring) _named = animation;
+    final resolved = animation.resolve(
       reduceMotion: ownerTraits.reduceMotion,
     );
     _dispatchAnimation(
@@ -690,8 +694,11 @@ final class MotionValue<T> extends MotionPart
   }
 
   /// Sends the value toward [target] from its state at time [t], on
-  /// [spring] when one is given and on [MotionValue.spring] otherwise; on
-  /// that spring's tracking spring when [tracking].
+  /// [spring] when one is given and otherwise on the spring the last change
+  /// named (the one given at construction before any); on that spring's
+  /// tracking spring when [tracking]. Under Reduce Motion (the owning
+  /// motion's [MotionTraits.reduceMotion]) the value moves on the spring's
+  /// [Spring.reduced] form, as a change inside `withSpring` does.
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then; the `target` getter reads the new
@@ -702,16 +709,20 @@ final class MotionValue<T> extends MotionPart
     Spring? spring,
     bool tracking = false,
     double delay = 0,
-  }) => _change(
-    t,
-    _components(target),
-    spring ?? _spring,
-    tracking: tracking,
-    delay: delay,
-  );
+  }) {
+    final named = _named = spring ?? _named;
+    _change(
+      t,
+      _components(target),
+      named.resolve(reduceMotion: ownerTraits.reduceMotion),
+      tracking: tracking,
+      delay: delay,
+    );
+  }
 
   /// Sends the value toward [target] from its state at time [t] using
-  /// [animation] (a [Spring] or a [TimingCurve]).
+  /// [animation] (a [Spring] or a [TimingCurve]), or its
+  /// [MotionAnimation.reduced] form under Reduce Motion, as [retarget] does.
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then. When [animation] is an additive
@@ -725,10 +736,11 @@ final class MotionValue<T> extends MotionPart
     double delay = 0,
   }) {
     assert(!tracking || animation is Spring, 'A finger tracks on a Spring.');
+    if (animation is Spring) _named = animation;
     _dispatchAnimation(
       t,
       _components(target),
-      animation,
+      animation.resolve(reduceMotion: ownerTraits.reduceMotion),
       tracking: tracking,
       delay: delay,
     );

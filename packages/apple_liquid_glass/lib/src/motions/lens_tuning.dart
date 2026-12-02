@@ -34,7 +34,6 @@ class LensTuning {
     this.chromeLag = 0.02,
     this.chromeReleaseLag = 0.02,
     this.chromeLandingLag = 0.02,
-    this.reducedMotionTravelSpring,
     this.stopsAtUnselectable = false,
   });
 
@@ -51,6 +50,19 @@ class LensTuning {
   /// The spring that carries the lens between slots after a tap:
   /// 0.401/0.856 fitted to test/fixtures/ios27{,-device}/lens;
   /// lens_test.dart and lens_scrub_test.dart replay it.
+  ///
+  /// Its [Spring.reduced] form carries the lens under Reduce Motion; a lens
+  /// whose travel spring has none does not travel then, its selection
+  /// appearing on the new slot.
+  ///
+  /// UITabBar keeps moving its selection under Reduce Motion on dampingRatio
+  /// 0.9, response 0.2 for taps and scrubs alike (its own springs are 0.85
+  /// over 0.4 for a tap, which this spring fits, and 0.85 over 0.2 while
+  /// scrubbing). UISegmentedControl disables its sliding selection: each
+  /// segment shows its own, so the selection appears on the new segment and a
+  /// press on the selected one neither lifts nor drags it. Whether the
+  /// segment's selection fades in is not recorded yet (it appears at once
+  /// here).
   final Spring travelSpring;
 
   /// The spring that lifts and lands the lens and resizes it between
@@ -105,7 +117,8 @@ class LensTuning {
   /// control resting / lifted and 0.0028 / 0.00003 on the tab bar.
   final Spring presentationSpring;
 
-  /// The spring that makes a dragged lens follow the finger.
+  /// The spring that makes a dragged lens follow the finger, and under
+  /// Reduce Motion its [Spring.reduced] form.
   final Spring followSpring;
 
   /// The rubber band past the first and last slots, in kinesis's
@@ -201,20 +214,6 @@ class LensTuning {
   /// ([chromeReleaseLag]).
   final double chromeLandingLag;
 
-  /// The spring that carries the lens between slots, and after a dragging
-  /// finger, for Reduce Motion; null when the selection does not travel
-  /// then.
-  ///
-  /// UITabBar keeps moving its selection under Reduce Motion on dampingRatio
-  /// 0.9, response 0.2 for taps and scrubs alike (its own springs are 0.85
-  /// over 0.4 for a tap, which [travelSpring] fits, and 0.85 over 0.2 while
-  /// scrubbing). UISegmentedControl disables its sliding selection: each
-  /// segment shows its own, so the selection appears on the new segment and a
-  /// press on the selected one neither lifts nor drags it. Whether the
-  /// segment's selection fades in is not recorded yet (it appears at once
-  /// here).
-  final Spring? reducedMotionTravelSpring;
-
   /// Whether a dragged lens stops at a slot it cannot select, and a release
   /// beyond that slot keeps the selection.
   ///
@@ -250,7 +249,16 @@ class LensTuning {
     hangTimePerPixel: 0.000274,
     hangFromTouch: false,
     presentationSpring: Spring.response(0.5, dampingRatio: 0.73),
-    followSpring: Spring.response(0.271, dampingRatio: 0.803),
+    travelSpring: Spring.response(
+      0.401,
+      dampingRatio: 0.856,
+      reduced: _tabBarReducedSpring,
+    ),
+    followSpring: Spring.response(
+      0.271,
+      dampingRatio: 0.803,
+      reduced: _tabBarReducedSpring,
+    ),
     rubberBand: (dimension: 4.55, coefficient: 0.95),
     pressDelay: 0.05,
     startDelay: 0.045,
@@ -258,6 +266,7 @@ class LensTuning {
     chromeLag: 0.0465,
     chromeReleaseLag: 0.0185,
     chromeLandingLag: 0.035,
-    reducedMotionTravelSpring: Spring.response(0.2, dampingRatio: 0.9),
   );
+
+  static const _tabBarReducedSpring = Spring.response(0.2, dampingRatio: 0.9);
 }
