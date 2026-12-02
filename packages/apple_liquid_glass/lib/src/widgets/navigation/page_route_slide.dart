@@ -79,7 +79,6 @@ class _SlideState extends State<_Slide> {
   @override
   Widget build(BuildContext context) {
     motion.width = MediaQuery.sizeOf(context).width;
-    motion.crossFades = GlassTraits.of(context).prefersCrossFade;
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     _portraitWidth = MediaQuery.sizeOf(context).shortestSide;
     return InputRegion(

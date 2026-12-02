@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,8 +129,8 @@ void main() {
 
     test('under Prefer Cross-Fade the accessory takes its place at once '
         'while the bar still morphs', () {
-      final motion = TabBarMinimizeMotion();
-      motion.crossFades = true;
+      final motion = TabBarMinimizeMotion()
+        ..traits = const MotionTraits(reduceMotion: true);
       motion.advance(0);
       _drag(motion.scrollAway, 100);
       expect(motion.minimized, isTrue);

@@ -248,10 +248,13 @@ class _GlassPlatformScopeState extends State<GlassPlatformScope>
           report: report,
           child: _GlassPlatformSettingsInherited(
             settings: _settings,
-            child: GlassKeyboardScope(
-              keyboard: _keyboard,
-              tracking: _keyboardTracking,
-              child: widget.child,
+            child: MotionPlatformTraits(
+              prefersCrossFade: _settings.prefersCrossFade,
+              child: GlassKeyboardScope(
+                keyboard: _keyboard,
+                tracking: _keyboardTracking,
+                child: widget.child,
+              ),
             ),
           ),
         ),

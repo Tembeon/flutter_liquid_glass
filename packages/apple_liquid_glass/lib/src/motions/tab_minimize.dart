@@ -427,11 +427,11 @@ final class TabBarMinimizeMotion extends Motion {
   }
 
   /// Whether the bottom accessory takes its new place at once as the bar
-  /// minimizes or expands, as UIKit's does under Prefer Cross-Fade Transitions.
-  /// The bar morphs on the Reduce Motion spring, as the setting counts only
-  /// with Reduce Motion on; whether UIKit replaces that morph there is not
-  /// read.
-  bool crossFades = false;
+  /// minimizes or expands, as UIKit's does under Prefer Cross-Fade Transitions
+  /// ([MotionTraits.prefersCrossFade] of its traits). The bar morphs on the
+  /// Reduce Motion spring, as the setting counts only with Reduce Motion on;
+  /// whether UIKit replaces that morph there is not read.
+  bool get crossFades => traits.prefersCrossFade;
 
   /// Whether the bar is minimized or heading there.
   bool get minimized => _minimized;

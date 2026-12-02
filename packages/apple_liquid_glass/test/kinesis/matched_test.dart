@@ -24,13 +24,11 @@ Widget _at(Offset at, Widget child) => Positioned(
   child: child,
 );
 
-Widget _stage(Widget child, {bool reduceMotion = false}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MotionTraitsOverride(
-    traits: MotionTraits(reduceMotion: reduceMotion),
-    child: child,
-  ),
-);
+Widget _stage(Widget child, {MotionTraits traits = const MotionTraits()}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionTraitsOverride(traits: traits, child: child),
+    );
 
 RenderMatched _matched(WidgetTester tester, Key key) =>
     tester.renderObject<RenderMatched>(
@@ -42,10 +40,10 @@ const _b = Key('b');
 const _c = Key('c');
 
 class _Swap extends StatefulWidget {
-  const _Swap({required this.builder, this.reduceMotion = false});
+  const _Swap({required this.builder, this.traits = const MotionTraits()});
 
   final Widget Function(int step) builder;
-  final bool reduceMotion;
+  final MotionTraits traits;
 
   @override
   State<_Swap> createState() => _SwapState();
@@ -58,7 +56,7 @@ class _SwapState extends State<_Swap> {
 
   @override
   Widget build(BuildContext context) =>
-      _stage(widget.builder(step), reduceMotion: widget.reduceMotion);
+      _stage(widget.builder(step), traits: widget.traits);
 }
 
 Future<void> _frames(WidgetTester tester, int count) async {
@@ -284,10 +282,89 @@ void main() {
     expect(_matched(tester, _b).debugPresented, isNull);
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(_Swap(builder: stage, reduceMotion: true));
+    await tester.pumpWidget(
+      _Swap(
+        builder: stage,
+        traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+      ),
+    );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     expect(_matched(tester, _b).debugPresented, isNull);
+    expect(_matched(tester, _b).debugOpacity, 1);
+  });
+
+  testWidgets("under Prefer Cross-Fade the new owner fades in at its own "
+      "place instead of flying, on the change's spring", (tester) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #fade, child: _box(_a, 40)))
+        else
+          _at(const Offset(200, 200), Matched(id: #fade, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: stage,
+        traits: const MotionTraits(reduceMotion: true),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    final fading = _matched(tester, _b);
+    expect(fading.debugPresented, isNull);
+    expect(fading.debugOpacity, 0);
+    await _frames(tester, 6);
+    expect(fading.debugOpacity, inExclusiveRange(0, 1));
+    expect(fading.debugPresented, isNull);
+    await tester.pumpAndSettle();
+    expect(fading.debugOpacity, 1);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    withoutAnimation(() => tester.state<_SwapState>(find.byType(_Swap)).go(0));
+    await tester.pump();
+    expect(
+      _matched(tester, _a).debugOpacity,
+      1,
+      reason: 'withoutAnimation cuts',
+    );
+  });
+
+  testWidgets('under Prefer Cross-Fade an owner that still shows fades out '
+      'as the new one fades in, and takes no touch meanwhile', (tester) async {
+    var taps = 0;
+    Widget stage(int step) => Stack(
+      children: [
+        _at(
+          Offset.zero,
+          Matched(
+            id: #both,
+            child: _box(_a, 40, onTap: () => taps++),
+          ),
+        ),
+        if (step == 1)
+          _at(const Offset(200, 200), Matched(id: #both, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: stage,
+        traits: const MotionTraits(reduceMotion: true),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 6);
+    final old = _matched(tester, _a);
+    final next = _matched(tester, _b);
+    expect(next.debugOpacity, inExclusiveRange(0, 1));
+    expect(old.debugOpacity, moreOrLessEquals(1 - next.debugOpacity));
+    await tester.tapAt(const Offset(20, 20));
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+    expect(old.debugOpacity, 0);
+    expect(next.debugOpacity, 1);
   });
 
   testWidgets('a follower paints at its owner, flight included', (

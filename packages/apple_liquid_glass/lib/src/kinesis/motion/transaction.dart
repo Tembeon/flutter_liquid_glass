@@ -3,18 +3,21 @@ import 'package:flutter/foundation.dart';
 
 /// The motion preferences a motion honors.
 ///
-/// UIKit: `UIAccessibility.isReduceMotionEnabled`. A motion reads the
-/// traits of the `MotionScope` that holds it, which reads
-/// `MotionTraitsOverride` or the platform; a value outside a scope reads
-/// [MotionTraits.platform].
+/// UIKit: `UIAccessibility.isReduceMotionEnabled` and
+/// `prefersCrossFadeTransitions`. A motion reads the traits of the
+/// `MotionScope` that holds it, which reads `MotionTraitsOverride` or the
+/// platform, with what a `MotionPlatformTraits` reports; a value outside a
+/// scope reads [MotionTraits.platform].
 @immutable
 final class MotionTraits {
-  /// Creates motion preferences.
-  const MotionTraits({this.reduceMotion = false});
+  /// Creates motion preferences; [prefersCrossFade] unset follows
+  /// [reduceMotion].
+  const MotionTraits({this.reduceMotion = false, this._prefersCrossFade});
 
   /// The platform's preferences: Reduce Motion, which animations the
   /// platform disables count as, and so do [disableAnimations] (a
-  /// `MediaQuery`'s).
+  /// `MediaQuery`'s). Flutter does not report Prefer Cross-Fade
+  /// Transitions, so it follows Reduce Motion.
   factory MotionTraits.platform({bool disableAnimations = false}) {
     final features = PlatformDispatcher.instance.accessibilityFeatures;
     final platform =
@@ -31,9 +34,22 @@ final class MotionTraits {
   /// `MotionValue.retarget` alike.
   final bool reduceMotion;
 
+  /// Prefer Cross-Fade Transitions: a transition that would move a view
+  /// from one place to another, such as a page's push or a matched
+  /// identity's flight, cross-fades the two instead.
+  ///
+  /// iOS offers it with Reduce Motion and counts it only then, on by
+  /// default: it is false without [reduceMotion], and unset it follows
+  /// [reduceMotion].
+  bool get prefersCrossFade => reduceMotion && (_prefersCrossFade ?? true);
+  final bool? _prefersCrossFade;
+
   /// A copy with the given fields replaced.
-  MotionTraits copyWith({bool? reduceMotion}) =>
-      MotionTraits(reduceMotion: reduceMotion ?? this.reduceMotion);
+  MotionTraits copyWith({bool? reduceMotion, bool? prefersCrossFade}) =>
+      MotionTraits(
+        reduceMotion: reduceMotion ?? this.reduceMotion,
+        prefersCrossFade: prefersCrossFade ?? _prefersCrossFade,
+      );
 
   /// Replaces [MotionTraits.platform] for the whole app in debug builds,
   /// for tests.
@@ -41,13 +57,24 @@ final class MotionTraits {
 
   @override
   bool operator ==(Object other) =>
-      other is MotionTraits && other.reduceMotion == reduceMotion;
+      other is MotionTraits &&
+      other.reduceMotion == reduceMotion &&
+      other._prefersCrossFade == _prefersCrossFade;
 
   @override
-  int get hashCode => reduceMotion.hashCode;
+  int get hashCode => Object.hash(reduceMotion, _prefersCrossFade);
 
   @override
-  String toString() => 'MotionTraits(reduceMotion: $reduceMotion)';
+  String toString() =>
+      'MotionTraits(reduceMotion: $reduceMotion, '
+      'prefersCrossFade: ${_prefersCrossFade ?? 'unset'})';
+}
+
+/// The Prefer Cross-Fade setting [MotionTraits] were made with, or null
+/// where it follows Reduce Motion.
+@internal
+extension MotionTraitsSettings on MotionTraits {
+  bool? get prefersCrossFadeSetting => _prefersCrossFade;
 }
 
 /// What the `withAnimation`, `withSpring` and `withoutAnimation` bodies

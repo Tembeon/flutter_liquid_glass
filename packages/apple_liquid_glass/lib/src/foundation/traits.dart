@@ -23,10 +23,12 @@ enum GlassInterfaceLevel {
 ///
 /// [GlassTraits.of] reads the theme's brightness, then the platform's;
 /// contrast and Bold Text from `MediaQuery`; the pixel ratio from the
-/// view; Reduce Motion from kinesis's `MotionTraitsOverride.of` (the
-/// platform, `MediaQuery` disabled animations, or an override); the
-/// interface level and the settings Flutter does not report from the
-/// nearest `GlassTraitsOverride`, then, for the settings, from what a
+/// view; Reduce Motion and Prefer Cross-Fade from kinesis's
+/// `MotionTraitsOverride.of` (the platform, `MediaQuery` disabled
+/// animations, or an override, with the cross-fade setting a
+/// `GlassPlatformScope` or `GlassTraitsOverride` reports); the interface
+/// level and the other settings Flutter does not report from the nearest
+/// `GlassTraitsOverride`, then, for the settings, from what a
 /// `GlassPlatformScope` reads on iOS and macOS.
 @immutable
 final class GlassTraits {
@@ -56,10 +58,6 @@ final class GlassTraits {
         (GlassPlatformSettings.maybeOf(context) ?? GlassPlatformSettings.none)
             .merge(overrides?.settings);
     final motion = MotionTraitsOverride.of(context);
-    final reduceMotion = motion.reduceMotion;
-    // iOS offers Prefer Cross-Fade Transitions with Reduce Motion, on by
-    // default: unreported, it follows Reduce Motion.
-    final crossFade = settings.prefersCrossFade ?? reduceMotion;
     return GlassTraits(
       brightness:
           GlassTheme.brightnessOf(context) ??
@@ -69,9 +67,9 @@ final class GlassTraits {
       highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
       boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
       onOffSwitchLabels: MediaQuery.maybeOnOffSwitchLabelsOf(context) ?? false,
-      reduceMotion: reduceMotion,
+      reduceMotion: motion.reduceMotion,
       reduceTransparency: settings.reduceTransparency ?? false,
-      prefersCrossFade: reduceMotion && crossFade,
+      prefersCrossFade: motion.prefersCrossFade,
       showBorders: settings.showBorders ?? false,
       reduceHighlighting: settings.reduceHighlighting ?? false,
       glassTintAmount: (settings.glassTintAmount ?? 0).clamp(0.0, 1.0),
@@ -113,7 +111,9 @@ final class GlassTraits {
   final bool reduceTransparency;
 
   /// Prefer Cross-Fade Transitions, which iOS offers with Reduce Motion:
-  /// pages cross-fade instead of sliding. On only with [reduceMotion].
+  /// pages cross-fade instead of sliding. On only with [reduceMotion], and
+  /// following it where nothing reports the setting: kinesis's
+  /// `MotionTraits.prefersCrossFade`, which the motions read.
   final bool prefersCrossFade;
 
   /// Show Borders: glass surfaces draw a hairline around their bodies, an
@@ -235,13 +235,15 @@ class GlassTraitsOverride extends StatelessWidget {
         GlassPlatformSettings(
           reduceTransparency: reduceTransparency,
           showBorders: showBorders,
-          prefersCrossFade: prefersCrossFade,
           reduceHighlighting: reduceHighlighting,
           glassTintAmount: glassTintAmount,
           prefersReducedResourceUsage: prefersReducedResourceUsage,
         ),
       ),
-      child: child,
+      child: MotionPlatformTraits(
+        prefersCrossFade: prefersCrossFade,
+        child: child,
+      ),
     );
   }
 }
