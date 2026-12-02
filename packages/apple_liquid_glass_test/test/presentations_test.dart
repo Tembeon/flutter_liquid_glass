@@ -1,0 +1,291 @@
+import 'dart:async';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _navigator = GlobalKey<NavigatorState>();
+
+BuildContext get _context => _navigator.currentContext!;
+
+Widget _app(Widget home) => WidgetsApp(
+  color: const Color(0xFF000000),
+  navigatorKey: _navigator,
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, page) => GlassTestScope(child: GlassToaster(child: page!)),
+  home: home,
+);
+
+void _window(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+const _phone = Size(402, 874);
+const _iPad = Size(1024, 1366);
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('pickGlassAlertAction taps the alert action, not the page '
+      'text of the same title, and waits for the alert to go', (
+    tester,
+  ) async {
+    _window(tester, _phone);
+    final log = <String>[];
+    GlassAlertAction? result;
+    await tester.pumpWidget(_app(const Center(child: Text('Delete'))));
+    unawaited(
+      showGlassAlert(
+        _context,
+        title: const Text('Delete the note?'),
+        actions: [
+          const GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertAction.destructive(
+            child: const Text('Delete'),
+            onPressed: () => log.add('delete'),
+          ),
+        ],
+      ).then((action) => result = action),
+    );
+    await tester.settleMotion();
+    expect(find.text('Delete'), findsNWidgets(2));
+    await tester.pickGlassAlertAction('Delete');
+    expect(log, ['delete']);
+    expect(result?.isDestructive, isTrue);
+    expect(find.text('Delete the note?'), findsNothing);
+  });
+
+  testWidgets('pickGlassAlertAction and dismissGlassPresentation choose in an '
+      'action sheet', (tester) async {
+    _window(tester, _phone);
+    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+    final results = <GlassAlertAction?>[];
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    Future<void> show() async {
+      unawaited(
+        showGlassActionSheet(
+          _context,
+          title: const Text('Share the photo'),
+          actions: [
+            const GlassAlertAction(child: Text('Mail')),
+            cancel,
+          ],
+        ).then(results.add),
+      );
+      await tester.settleMotion();
+    }
+
+    await show();
+    await tester.pickGlassAlertAction('Mail');
+    await show();
+    await tester.pickGlassAlertAction('Cancel');
+    await show();
+    await tester.dismissGlassPresentation();
+    expect(results.map((action) => action?.isCancel), [false, true, true]);
+    expect(find.text('Share the photo'), findsNothing);
+  });
+
+  testWidgets('dismissGlassPresentation chooses the cancel action of an '
+      'action sheet shown as a popover, which draws none', (tester) async {
+    _window(tester, _iPad);
+    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+    GlassAlertAction? result;
+    final source = GlobalKey();
+    await tester.pumpWidget(
+      _app(Center(child: SizedBox.square(key: source, dimension: 44))),
+    );
+    unawaited(
+      showGlassActionSheet(
+        _context,
+        anchor: source.currentContext,
+        actions: const [
+          GlassAlertAction(child: Text('Mail')),
+          cancel,
+        ],
+      ).then((action) => result = action),
+    );
+    await tester.settleMotion();
+    expect(find.text('Mail'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    await tester.dismissGlassPresentation();
+    expect(result, same(cancel));
+    expect(find.text('Mail'), findsNothing);
+  });
+
+  testWidgets('dismissGlassPresentation closes a popover as a tap outside '
+      'does', (tester) async {
+    _window(tester, _iPad);
+    final source = GlobalKey();
+    var closed = false;
+    await tester.pumpWidget(
+      _app(Center(child: SizedBox.square(key: source, dimension: 44))),
+    );
+    unawaited(
+      showGlassPopover<void>(
+        _context,
+        anchor: source.currentContext,
+        builder: (context) => const Text('Details'),
+      ).then((_) => closed = true),
+    );
+    await tester.settleMotion();
+    expect(find.text('Details'), findsOneWidget);
+    await tester.dismissGlassPresentation();
+    expect(closed, isTrue);
+    expect(find.text('Details'), findsNothing);
+  });
+
+  testWidgets('dismissGlassToast swipes a toast away, and settleMotion does '
+      'not wait out its time', (tester) async {
+    _window(tester, _phone);
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    final toast = showGlassToast(
+      context: _context,
+      builder: (context, entry) => const GlassToast(title: Text('Copied')),
+    );
+    final frames = await tester.settleMotion();
+    expect(glassFrame * frames, lessThan(GlassToaster.duration));
+    expect(toast.isShown, isTrue);
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.dismissGlassToast(find.text('Copied'));
+    expect(toast.isShown, isFalse);
+    expect(find.text('Copied'), findsNothing);
+  });
+
+  testWidgets('pickGlassContextMenuItem holds a context menu open and picks '
+      'an entry, inside a submenu too', (tester) async {
+    _window(tester, _phone);
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassContextMenu(
+            menuChildren: [
+              GlassMenuItem(title: 'Copy', onPressed: () => log.add('copy')),
+              GlassSubmenu(
+                title: 'Share',
+                children: [
+                  GlassMenuItem(
+                    title: 'Mail',
+                    onPressed: () => log.add('mail'),
+                  ),
+                ],
+              ),
+            ],
+            child: const SizedBox(width: 120, height: 80, child: Text('Photo')),
+          ),
+        ),
+      ),
+    );
+    await tester.openGlassContextMenu(find.text('Photo'));
+    expect(find.semantics.glassMenuItem('Copy'), findsOne);
+    expect(find.semantics.glassMenuItem('Share'), findsOne);
+    expect(find.semantics.glassMenuItem('Photo'), findsNothing);
+    await tester.dismissGlassPresentation();
+    expect(find.semantics.glassMenuItem('Copy'), findsNothing);
+    await tester.pickGlassContextMenuItem(find.text('Photo'), 'Copy');
+    expect(log, ['copy']);
+    await tester.pickGlassContextMenuItem(
+      find.text('Photo'),
+      'Mail',
+      submenus: ['Share'],
+    );
+    expect(log, ['copy', 'mail']);
+    expect(find.semantics.glassMenuItem('Mail'), findsNothing);
+  });
+
+  testWidgets('pickGlassContextMenuItem holds a list row under a list '
+      'context menu', (tester) async {
+    _window(tester, _phone);
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassListContextMenu(
+          menuBuilder: (context, values) => [
+            GlassMenuItem(
+              title: 'Water',
+              onPressed: () => log.add('water ${values.join()}'),
+            ),
+          ],
+          child: const Align(
+            alignment: Alignment.topCenter,
+            child: GlassListSection(
+              children: [
+                GlassListRow(title: Text('Fern'), value: 'fern'),
+                GlassListRow(title: Text('Fig'), value: 'fig'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassContextMenuItem(find.glassListRow('fig'), 'Water');
+    expect(log, ['water fig']);
+  });
+
+  testWidgets('pickGlassMenuItem opens a menu anchor and picks an entry of a '
+      'submenu', (tester) async {
+    _window(tester, _phone);
+    var order = 'Date';
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassMenuAnchor(
+            menuChildren: [
+              GlassSubmenu(
+                title: 'Sort By',
+                children: [
+                  for (final key in ['Date', 'Name'])
+                    GlassMenuItem(title: key, onPressed: () => order = key),
+                ],
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              onPressed: controller.open,
+              child: const Text('Sort By'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassMenuItem(
+      find.text('Sort By'),
+      'Name',
+      submenus: ['Sort By'],
+    );
+    expect(order, 'Name');
+    expect(find.semantics.glassMenuItem('Date'), findsNothing);
+  });
+
+  testWidgets(
+    'find.semantics.glassMenuItem finds the entry, not the pop-up button '
+    'showing the same title',
+    (tester) async {
+      _window(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: GlassPopUpButton<String>(
+              value: 'Kitchen',
+              items: const [
+                GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
+                GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
+              ],
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(find.semantics.glassMenuItem('Kitchen'), findsNothing);
+      await tester.tap(find.text('Kitchen'));
+      await tester.settleMotion();
+      expect(find.text('Kitchen'), findsNWidgets(2));
+      expect(find.semantics.glassMenuItem('Kitchen'), findsOne);
+      await tester.dismissGlassPresentation();
+      expect(find.semantics.glassMenuItem('Kitchen'), findsNothing);
+    },
+  );
+}

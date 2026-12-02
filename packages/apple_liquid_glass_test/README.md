@@ -11,22 +11,33 @@ dev_dependencies:
     sdk: flutter
 ```
 
-It gives a `WidgetTester` the actions a user takes on the package's widgets, and a wait for
-their motion:
+It gives a `WidgetTester` the actions a user takes on the package's widgets, finders for what
+they draw, and a wait for their motion:
 
 - `settleMotion()` pumps real frames until nothing has asked for one for 0.4 s, so every
   spring has come to rest by its own rule and a gesture's timers have run out, and fails if a
   motion never rests. `pumpAndSettle` steps by 100 ms, which a spring crosses in large jumps.
-- `toggleGlassSwitch`, `stepGlassStepper`, `setGlassSlider`, `pickGlassWheelRow`,
-  `pickGlassDate`, `pickGlassMenuItem`, `swipeGlassRow`, `pickGlassSwipeAction`,
-  `stepGlassSheetTo`, `tapGlassBarItem` and `typeIntoGlassField` act as a finger and the
-  keyboard do, then wait for the motion.
-- `find.glassBarItem(key)` finds a navigation bar or toolbar item by its `GlassBarItem.key`.
+- Controls: `toggleGlassSwitch`, `stepGlassStepper`, `setGlassSlider`, `selectGlassSegment`,
+  `pickGlassPage` (page control), `pickGlassWheelRow`, `pickGlassDate`, `typeIntoGlassField`,
+  `clearGlassField`, `swipeGlassRow` and `pickGlassSwipeAction`.
+- Bars and pages: `tapGlassBarItem`, `selectGlassTab` (a tab bar, a tab sidebar, or a sidebar
+  hidden behind its button), `toggleGlassSidebar` (a tab scaffold's, a tab sidebar's or a
+  split view's), `scrollGlassContent` (a finger's scroll under the bars) and `pullGlassRefresh`.
+- Presentations: `pickGlassMenuItem` and `pickGlassContextMenuItem` (both through submenus),
+  `openGlassContextMenu` (press and hold), `pickGlassAlertAction` (alerts and action sheets),
+  `dismissGlassPresentation` (what a tap outside dismisses: a popover, an action sheet, a menu,
+  a compact date picker, a sheet over dimming), `dismissGlassToast` and `stepGlassSheetTo`.
+- Each acts as a finger and the keyboard do, then waits for the motion.
+- `find.glassBarItem(key)` finds a navigation bar or toolbar item by its `GlassBarItem.key`,
+  `find.glassTab(tab)` a tab by its id or title, in a tab bar or a tab sidebar, and
+  `find.glassListRow(row)` a list row by its value or title. `find.semantics.glassMenuItem(title)`
+  finds a menu entry as a screen reader hears it, apart from the anchor or a preview showing
+  the same title.
 - `GlassTestScope` is a `GlassScope` on the flat renderer, so goldens draw the same on every
   machine: liquid glass reads the GPU, the flat renderer does not.
 
 ```dart
-testWidgets('the alarm turns on', (tester) async {
+testWidgets('an alarm turns on, then goes', (tester) async {
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFF000000),
@@ -36,7 +47,10 @@ testWidgets('the alarm turns on', (tester) async {
       home: const AlarmPage(),
     ),
   );
+  await tester.selectGlassTab('Alarms');
   await tester.toggleGlassSwitch(find.byType(GlassSwitch));
-  expect(find.text('On'), findsOneWidget);
+  await tester.pickGlassContextMenuItem(find.text('7:00'), 'Delete');
+  await tester.pickGlassAlertAction('Delete Alarm');
+  expect(find.text('7:00'), findsNothing);
 });
 ```

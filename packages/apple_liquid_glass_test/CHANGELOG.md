@@ -1,8 +1,13 @@
 ## 1.0.0-dev.1
 
 - `GlassTester` on `WidgetTester`: `settleMotion`, `toggleGlassSwitch`, `stepGlassStepper`,
-  `setGlassSlider`, `pickGlassWheelRow`, `pickGlassDate`, `pickGlassMenuItem`,
-  `swipeGlassRow`, `pickGlassSwipeAction`, `stepGlassSheetTo`, `tapGlassBarItem`,
-  `typeIntoGlassField`.
-- `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`.
+  `setGlassSlider`, `selectGlassSegment`, `pickGlassPage`, `pickGlassWheelRow`,
+  `pickGlassDate`, `typeIntoGlassField`, `clearGlassField`, `swipeGlassRow`,
+  `pickGlassSwipeAction`, `tapGlassBarItem`, `selectGlassTab`, `toggleGlassSidebar`,
+  `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`, `openGlassContextMenu`,
+  `pickGlassContextMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`,
+  `dismissGlassToast`, `stepGlassSheetTo`.
+- `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
+  `find.glassListRow(row)`.
+- `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `GlassTestScope`: a `GlassScope` on the flat renderer for goldens.
