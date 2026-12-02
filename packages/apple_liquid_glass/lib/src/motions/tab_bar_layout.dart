@@ -41,9 +41,12 @@ enum TabBarHost {
 /// window where a tab sidebar does not stand beside the content, where
 /// UIKit puts a bar of the tabs at the top ([of]).
 ///
-/// Metrics of another size keep the measured motion: the lens, the
-/// minimized circle and the search tab move by ratios of the sizes given
-/// here, and the springs are times.
+/// Metrics of another size move by the same measured laws: the lens rests
+/// on their buttons and lifts over them by iOS's points, the bar flexes as
+/// iOS flexes glass of its size, the minimized circle and the search tab
+/// morph between the rects these metrics give, and the springs are times.
+/// The fixed distances of [TabBarLayout] (the lens's inset, the circle's
+/// gap, the accessory's height and gap, the least tab) stay iOS's.
 @immutable
 final class GlassTabBarMetrics {
   /// Describes a tab bar's geometry.

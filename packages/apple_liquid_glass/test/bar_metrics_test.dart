@@ -60,7 +60,7 @@ void main() {
   setUp(MotionClock.debugReset);
 
   testWidgets("a navigation bar's capsules and buttons follow the theme's "
-      'metrics; without them the window picks iOS 27s', (tester) async {
+      "metrics; without them the window picks iOS 27's", (tester) async {
     await _phone(tester);
     final custom = GlassBarMetrics.navigation.copyWith(
       capsuleHeight: 40,
@@ -152,7 +152,8 @@ void main() {
   });
 
   testWidgets("a floating tab bar lays itself and the page out by its own "
-      "style's metrics, and its lens rests on their buttons", (tester) async {
+      "style's metrics, and its lens rests on their buttons and lifts over "
+      "them as iOS's does", (tester) async {
     await _phone(tester);
     final custom = GlassTabBarMetrics.compact.copyWith(
       height: 70,
@@ -197,11 +198,27 @@ void main() {
       ),
     );
 
+    Future<double> liftedLens() async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Tab 1')),
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(_frame);
+      }
+      final height = details!.lens.value.rect!.height;
+      await gesture.cancel();
+      await _settle(tester);
+      return height;
+    }
+
     await tester.pumpWidget(bar(null));
     await _settle(tester);
     expect(bottom, 21 + 62);
     expect(tester.getRect(find.byType(RawGlassSelector)).bottom, 874 - 21);
+    final iosLift = await liftedLens();
+    expect(iosLift, greaterThan(54));
 
+    selected = 0;
     await tester.pumpWidget(bar(GlassTabBar.styleFrom(metrics: custom)));
     await _settle(tester);
     expect(bottom, 30 + 70);
@@ -209,6 +226,11 @@ void main() {
     expect(rect.height, 70);
     expect(rect.bottom, 874 - 30);
     expect(details!.lens.value.rect!.height, 62);
+    expect(
+      await liftedLens() - 62,
+      moreOrLessEquals(iosLift - 54, epsilon: 1),
+      reason: "the lens lifts by iOS's points over its button, at any size",
+    );
 
     await tester.tap(find.text('Tab 2'));
     await _settle(tester);

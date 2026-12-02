@@ -162,8 +162,8 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   /// floats the bar lays its pages out by it, and a [builder] lays out by
   /// it too.
   ///
-  /// Fidelity. Only the window's metrics are measured; others keep the
-  /// measured motion scaled to their sizes.
+  /// Fidelity. Only the window's metrics are measured; others move by the
+  /// same laws ([GlassTabBarMetrics]).
   final GlassTabBarMetrics? metrics;
 
   /// Builds the bar's look in place of the default one; the bar then

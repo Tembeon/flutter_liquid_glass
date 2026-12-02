@@ -367,8 +367,9 @@ class _StepperLook extends StatelessWidget {
 
 /// The platter of a glass stepper, a part of its look a raw stepper's
 /// builder may keep: a capsule of [color] split by a [dividerColor] line
-/// 24 points tall, the half a finger holds shaded, with the stepper's focus
-/// ring and hover response, and [child], the halves' content, over it.
+/// [GlassStepperMetrics.dividerHeight] tall (24 points on iOS), the half a
+/// finger holds shaded, with the stepper's focus ring and hover response,
+/// and [child], the halves' content, over it.
 ///
 /// It fills the stepper's box. The held half turns black at 8 percent, over
 /// the fill in light mode and in place of it in dark (stepper passport,

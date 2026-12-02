@@ -275,6 +275,64 @@ void main() {
     expect(values, [6, 4]);
   });
 
+  testWidgets('the default looks draw at the size of their metrics', (
+    tester,
+  ) async {
+    Iterable<Rect> surfaces() => [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        if (surface.frame?.value.rect case final rect?) rect,
+    ];
+
+    await tester.pumpWidget(
+      _app(
+        GlassSwitch(
+          value: true,
+          onChanged: (_) {},
+          style: GlassSwitch.styleFrom(metrics: _bigSwitch),
+        ),
+        width: 126,
+      ),
+    );
+    expect(tester.getSize(find.byType(RawGlassSwitch)), const Size(126, 56));
+    expect(surfaces(), contains(const Rect.fromLTWH(48, 4, 74, 48)));
+
+    await tester.pumpWidget(
+      _app(
+        GlassSlider(
+          value: 0.5,
+          onChanged: (_) {},
+          style: GlassSlider.styleFrom(metrics: _bigSlider),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(RawGlassSlider)), const Size(300, 68));
+    expect(surfaces(), contains(const Rect.fromLTWH(113, 10, 74, 48)));
+
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<int>(
+          segments: const [
+            GlassSegment(value: 0, label: Text('A')),
+            GlassSegment(value: 1, label: Text('B')),
+          ],
+          groupValue: 0,
+          onChanged: (_) {},
+          style: GlassSegmentedControl.styleFrom(
+            metrics: const GlassSegmentedMetrics(
+              height: 44,
+              inset: 4,
+              padding: 12,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(RawGlassSelector)), const Size(300, 44));
+    expect(tester.takeException(), isNull);
+  });
+
   test('control styles lerp their metrics and merge them as one value', () {
     const a = GlassSwitchStyle(metrics: GlassSwitchMetrics.ios);
     const b = GlassSwitchStyle(metrics: _bigSwitch);
