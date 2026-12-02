@@ -1300,8 +1300,9 @@ const Map<String, String> nonInteractive = {
       'groups glass islands and draws the glass of one that leaves; the '
       "islands' content takes the input; island_test holds its laws",
   'GlassIsland':
-      'a glass body with an identity; its content takes the input; '
-      'island_test holds how it comes, goes and morphs',
+      'a glass body with an identity; its content takes the input, and an '
+      'interactive one lifts under touches it never takes; island_test '
+      'holds how it comes, goes and morphs, interactive_glass_test its press',
   'GlassHighlightPaint':
       'paints the focus ring and hover on a part of a control',
   'GlassKeyboardDismissRegion':
@@ -1356,7 +1357,9 @@ const Map<String, String> nonInteractive = {
   'GlassSourceScope':
       "hands a presentation's source to the GlassSource in it; the "
       'control keeps its input',
-  'GlassSurface': 'draws glass behind a child',
+  'GlassSurface':
+      'draws glass behind a child; an interactive one lifts under touches '
+      'it never takes, as interactive_glass_test holds',
   'GlassTab':
       'a tab of a GlassTabScaffold, which its GlassTabBar shows as a '
       'GlassTabDestination',

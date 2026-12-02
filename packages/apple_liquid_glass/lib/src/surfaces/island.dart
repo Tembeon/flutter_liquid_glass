@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
@@ -302,6 +303,10 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
 /// that comes or goes alone follows [transition]. The content is clipped
 /// to the glass, so it shows as the glass reaches it.
 ///
+/// An [interactive] island lifts under a touch as
+/// `GlassSurface.interactive` does, in place, through a flight and while it
+/// materializes.
+///
 /// Fidelity. The glass keeps this island's [shape] through a flight, its
 /// corners following the size rather than turning from the other island's.
 class GlassIsland extends StatefulWidget {
@@ -313,6 +318,7 @@ class GlassIsland extends StatefulWidget {
     this.shape = LiquidRoundedSuperellipse.capsule,
     this.glass = const Glass.regular(),
     this.transition = GlassIslandTransition.matched,
+    this.interactive = false,
     super.key,
   });
 
@@ -331,6 +337,12 @@ class GlassIsland extends StatefulWidget {
   /// How the island comes and goes when no island hands it its identity.
   final GlassIslandTransition transition;
 
+  /// Whether a touch lifts the glass: it grows, stretches and leans after a
+  /// finger and glows under it, and the content takes the touch.
+  ///
+  /// SwiftUI: `.glassEffect(.regular.interactive())`.
+  final bool interactive;
+
   /// The content drawn over the glass.
   final Widget child;
 
@@ -344,6 +356,7 @@ class _GlassIslandState extends State<GlassIsland> {
   late final MotionSelection<GlassFrame> _frame = _motion.select(
     (motion) => motion.frame,
   );
+  late final _follow = [FollowInteraction(_motion.press)];
   _GlassContainerState? _container;
   late (MotionNamespace, Object) _identity;
 
@@ -437,17 +450,25 @@ class _GlassIslandState extends State<GlassIsland> {
   void _taken() => _container?._taken(_identity);
 
   @override
-  Widget build(BuildContext context) => Matched(
-    id: _identity.$2,
-    namespace: _identity.$1,
-    onAppear: _appear,
-    onPresented: _presented,
-    onDeparted: _departed,
-    onTaken: _taken,
-    child: GlassSurface.live(
+  Widget build(BuildContext context) {
+    final surface = GlassSurface.live(
       frame: _frame,
       glass: widget.glass,
       child: widget.child,
-    ),
-  );
+    );
+    return Matched(
+      id: _identity.$2,
+      namespace: _identity.$1,
+      onAppear: _appear,
+      onPresented: _presented,
+      onDeparted: _departed,
+      onTaken: _taken,
+      child: widget.interactive
+          ? MotionScope(
+              motion: _motion,
+              child: InputRegion(interactions: _follow, child: surface),
+            )
+          : surface,
+    );
+  }
 }

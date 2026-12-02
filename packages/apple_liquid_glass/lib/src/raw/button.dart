@@ -161,17 +161,8 @@ class _RawGlassButtonState extends State<RawGlassButton>
   late final List<Interaction> _sourceInteractions = [_tap];
   late MotionSelection<GlassFrame> _body = _bodyOf(widget.shape);
 
-  MotionSelection<GlassFrame> _bodyOf(LiquidShape shape) => _press.select(
-    (press) => press.isAtRest
-        ? GlassFrame(shape: shape)
-        : GlassFrame(
-            shape: shape,
-            rect: (Offset.zero & press.size).shift(press.lean),
-            scaleX: press.scaleX,
-            scaleY: press.scaleY,
-            glow: press.touchGlow,
-          ),
-  );
+  MotionSelection<GlassFrame> _bodyOf(LiquidShape shape) =>
+      _press.select((press) => press.pressing(GlassFrame(shape: shape)));
 
   late MotionSelection<GlassFrame> _resting = _restingOf(widget.shape);
 

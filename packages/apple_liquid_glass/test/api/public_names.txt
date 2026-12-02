@@ -187,6 +187,8 @@ GlassPopUpButtonDetails
 GlassPopUpItem
 GlassPopoverStyle
 GlassPress
+GlassPressContent
+GlassPressing
 GlassProgressView
 GlassProgressViewStyle
 GlassProminentButtonStyle

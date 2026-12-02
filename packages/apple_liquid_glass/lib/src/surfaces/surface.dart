@@ -1,5 +1,8 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +19,15 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// enclosing [GlassRendererScope] (flat without one), so an app's own
 /// panels follow its user's choice too; the child keeps its state when the
 /// renderer changes.
+///
+/// ```dart
+/// GlassSurface.interactive(
+///   child: Padding(
+///     padding: const EdgeInsets.all(12),
+///     child: Text('Now playing'),
+///   ),
+/// )
+/// ```
 class GlassSurface extends StatefulWidget {
   /// Creates a still body whose outline is `shape`, a capsule by default.
   const GlassSurface({
@@ -29,7 +41,37 @@ class GlassSurface extends StatefulWidget {
     this.hoverColor,
     super.key,
   }) : frame = null,
-       lensContent = null;
+       lensContent = null,
+       interactive = false;
+
+  /// Creates a body whose outline is `shape`, a capsule by default, that a
+  /// touch lifts as iOS lifts interactive glass: it grows, stretches and
+  /// leans after a finger that drags, glows under it, and settles back when
+  /// the touch ends.
+  ///
+  /// UIKit: `UIGlassEffect.isInteractive`. SwiftUI:
+  /// `.glassEffect(.regular.interactive())`.
+  ///
+  /// The press is a glass button's ([FlexLaw.button]: interactive glass was
+  /// not measured apart from it), sized by the surface's box. The body
+  /// follows every touch on it and takes none: a button in [child] still
+  /// takes its taps, and a scroll that takes the touch lets the body
+  /// settle. Unlike a `RawGlassButton`, which presses only while it is
+  /// enabled, the surface lifts whenever it is touched. Under Reduce Motion
+  /// it glows and holds still.
+  const GlassSurface.interactive({
+    required this.child,
+    LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    this.role = GlassRole.control,
+    this.glass = const Glass.regular(),
+    this.lens = const GlassLens.selection(),
+    this.states,
+    this.focusColor,
+    this.hoverColor,
+    super.key,
+  }) : frame = null,
+       lensContent = null,
+       interactive = true;
 
   /// Creates a body that follows [frame]: moved, scaled, lifted, tinted and
   /// lit frame by frame without a rebuild. Pass a selection of the motion
@@ -48,7 +90,8 @@ class GlassSurface extends StatefulWidget {
     this.hoverColor,
     this.lensContent,
     super.key,
-  }) : _shape = null;
+  }) : _shape = null,
+       interactive = false;
 
   /// Creates a body that follows frames its owner writes in the frame's
   /// resolve phase: a bar writes its capsules' frames after its items are
@@ -65,9 +108,13 @@ class GlassSurface extends StatefulWidget {
        states = null,
        focusColor = null,
        hoverColor = null,
-       lensContent = null;
+       lensContent = null,
+       interactive = false;
 
   final LiquidShape? _shape;
+
+  /// Whether a touch lifts the body ([GlassSurface.interactive]).
+  final bool interactive;
 
   /// The frames of a live surface, or null for a still one.
   final ValueListenable<GlassFrame>? frame;
@@ -115,6 +162,18 @@ class GlassSurface extends StatefulWidget {
 
 class _GlassSurfaceState extends State<GlassSurface> {
   final _child = GlobalKey(debugLabel: 'GlassSurface.child');
+  late final _press = GlassPress(clock: MotionClockScope.of(context));
+  late final _follow = [FollowInteraction(_press)];
+  (LiquidShape, MotionSelection<GlassFrame>)? _pressed;
+
+  MotionSelection<GlassFrame> _pressedAs(LiquidShape shape) {
+    if (_pressed case (final at, final frame) when at == shape) return frame;
+    final frame = _press.select(
+      (press) => press.pressing(GlassFrame(shape: shape)),
+    );
+    _pressed = (shape, frame);
+    return frame;
+  }
 
   Glass _resolved(BuildContext context) {
     final glass = widget.glass;
@@ -128,8 +187,21 @@ class _GlassSurfaceState extends State<GlassSurface> {
 
   @override
   Widget build(BuildContext context) {
+    final shape = widget._shape;
     final frame =
-        widget.frame ?? StillGlassFrame(GlassFrame(shape: widget._shape!));
+        widget.frame ??
+        (widget.interactive
+            ? _pressedAs(shape!)
+            : StillGlassFrame(GlassFrame(shape: shape!)));
+    final drawn = _drawn(context, frame);
+    if (!widget.interactive) return drawn;
+    return MotionScope(
+      motion: _press,
+      child: InputRegion(interactions: _follow, child: drawn),
+    );
+  }
+
+  Widget _drawn(BuildContext context, ValueListenable<GlassFrame> frame) {
     final body = GlassRendererScope.of(context).buildSurface(
       context,
       GlassSurfaceDetails(

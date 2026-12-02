@@ -1,4 +1,8 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:meta/meta.dart';
 
 /// When a tab bar minimizes to its selected tab while the content under it
@@ -132,6 +136,16 @@ abstract final class TabBarMinimizeTuning {
 
   /// The time from the touch to the start of that lift: 0.032 s.
   static const double pressLag = 0.032;
+
+  /// How a finger lifts the minimized bar's circle, fitted on the circle
+  /// itself rather than taken from its size: it never stretches, lifts
+  /// [pressLag] after the touch on [pressSpring] and settles back on
+  /// [morphSpring], with the bar's expansion.
+  static final press = FlexLaw.fitted(
+    stretches: false,
+    activationDelay: pressLag,
+    spring: morphSpring.copyWith(tracking: pressSpring),
+  );
 }
 
 /// The scroll-away interaction of a minimizing tab bar: how far a user's scroll
@@ -371,15 +385,13 @@ final class TabBarMinimizeMotion extends Motion {
     ),
   );
   late final _press = own(
-    MotionValue<double>(
-      0,
-      spring: TabBarMinimizeTuning.pressSpring,
-      restDistance: _rest,
+    GlassPress(
+      size: Size.square(TabBarMetrics.compact.minimizedSize),
+      law: TabBarMinimizeTuning.press,
     ),
   );
 
   static const _follow = #follow;
-  static const _lift = #lift;
 
   /// The behavior; a bar that no longer minimizes expands.
   GlassTabBarMinimizeBehavior get behavior => _behavior;
@@ -516,12 +528,7 @@ final class TabBarMinimizeMotion extends Motion {
     advance(t);
     if (!_minimized) return;
     _pressX = x;
-    if (_reduced) return;
-    at(
-      t + TabBarMinimizeTuning.pressLag,
-      (s) => _press.retarget(s, 1, spring: TabBarMinimizeTuning.pressSpring),
-      slot: _lift,
-    );
+    _press.pointerDown(t, Offset(x, 0));
   }
 
   /// The finger moved to [x] along the bar at time [t]; true on the move
@@ -554,13 +561,14 @@ final class TabBarMinimizeMotion extends Motion {
   }
 
   void _endPress(double t) {
-    unschedule(_lift);
     _pressX = null;
-    _press.retarget(t, 0, spring: TabBarMinimizeTuning.morphSpring);
+    _press.release(t);
   }
 
-  /// How far a finger has lifted the circle, 0 to 1.
-  double get press => _press.valueAt(now);
+  /// How far a finger has lifted the circle, 0 to 1: its press
+  /// ([TabBarMinimizeTuning.press]), which holds still under Reduce Motion
+  /// as every flex does.
+  double get press => (_press.scale - 1) / (_press.liftedScale - 1);
 
   /// The scale of the bar group: 1, or less while a scroll
   /// hints at minimizing.

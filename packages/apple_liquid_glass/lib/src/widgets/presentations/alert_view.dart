@@ -2,9 +2,7 @@ part of 'alert.dart';
 
 class _AlertViewState extends State<_AlertView> {
   late final _press = GlassPress(clock: MotionClockScope.of(context));
-  late final _lean = _press.select((p) => p.lean);
-  late final _pressX = _press.select((p) => p.scaleX);
-  late final _pressY = _press.select((p) => p.scaleY);
+  late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
   // actions, which cancels the lift and the press.
   late final List<Interaction> _platter = [
@@ -315,9 +313,9 @@ class _AlertViewState extends State<_AlertView> {
         child: MotionTransition(
           scale: _scale,
           child: MotionTransition(
-            offset: _lean,
-            scaleX: _pressX,
-            scaleY: _pressY,
+            offset: _lifted.offset,
+            scaleX: _lifted.scaleX,
+            scaleY: _lifted.scaleY,
             child: card,
           ),
         ),
