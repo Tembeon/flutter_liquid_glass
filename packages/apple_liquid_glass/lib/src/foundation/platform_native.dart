@@ -1,0 +1,352 @@
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:apple_liquid_glass/kinesis/input.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:apple_liquid_glass/src/foundation/platform.dart';
+import 'package:apple_liquid_glass/src/foundation/platform.g.dart';
+import 'package:apple_liquid_glass/src/foundation/uikit.g.dart';
+import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
+import 'package:objective_c/objective_c.dart' as objc;
+
+/// The haptics of the platform the app runs on: UIKit's feedback
+/// generators on iOS, the Force Touch trackpad on macOS, Flutter's
+/// `HapticFeedback` elsewhere and in tests.
+MotionHapticPlayer createGlassHapticPlayer() {
+  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    return const FlutterHapticPlayer();
+  }
+  if (Platform.isIOS || Platform.isMacOS) return const _NativeHapticPlayer();
+  return const FlutterHapticPlayer();
+}
+
+/// Plays haptics through the generators of src/ios/glass_haptics.m and
+/// src/macos/glass_haptics.m, which number the kinds as [MotionHaptic]
+/// orders them.
+final class _NativeHapticPlayer implements MotionHapticPlayer {
+  const _NativeHapticPlayer();
+
+  @override
+  void touchBegan() => glass_haptic_touch_began();
+
+  @override
+  void prepare(MotionHaptic haptic) => glass_haptic_prepare(haptic.index);
+
+  @override
+  void play(MotionHaptic haptic, {double intensity = 1}) =>
+      glass_haptic_play(haptic.index, intensity);
+}
+
+/// The reader of the platform the app runs on: UIKit on iOS, AppKit's
+/// settings on macOS.
+GlassPlatformReader createGlassPlatformReader() {
+  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    return const GlassSilentPlatformReader();
+  }
+  if (Platform.isIOS) return _UIKitReader.instance;
+  if (Platform.isMacOS) return _AppKitReader.instance;
+  return const GlassSilentPlatformReader();
+}
+
+/// Reads the settings, and observes them from the first read on.
+abstract base class _NativeReader extends ChangeNotifier
+    implements GlassPlatformReader {
+  bool _observing = false;
+
+  // Flutter runs Dart on the main thread, which UIKit and AppKit require; an
+  // app that turns that off gets the derived values.
+  static bool get _onMainThread => glass_is_main_thread() != 0;
+
+  @override
+  GlassPlatformSettings readSettings() {
+    if (!_onMainThread) return GlassPlatformSettings.none;
+    if (!_observing) {
+      _observing = true;
+      glass_observe_settings(ObjCBlock_ffiVoid.listener(notifyListeners));
+    }
+    final tint = glass_tint_amount();
+    return GlassPlatformSettings(
+      reduceTransparency: _flag(glass_reduce_transparency()),
+      showBorders: _flag(glass_show_borders()),
+      prefersCrossFade: _flag(glass_prefers_cross_fade()),
+      reduceHighlighting: _flag(glass_reduce_highlighting()),
+      glassTintAmount: tint < 0 ? null : tint,
+      prefersReducedResourceUsage: _flag(
+        glass_prefers_reduced_resource_usage(),
+      ),
+    );
+  }
+
+  static bool? _flag(int value) => value < 0 ? null : value != 0;
+}
+
+final class _AppKitReader extends _NativeReader {
+  _AppKitReader._();
+
+  static final instance = _AppKitReader._();
+
+  @override
+  GlassPlatformReport read() => GlassPlatformReport.none;
+
+  @override
+  GlassKeyboard? readKeyboard() => null;
+
+  @override
+  bool trackKeyboard(VoidCallback moved) => false;
+
+  @override
+  GlassKeyboardReading readKeyboardFrame() =>
+      const GlassSilentPlatformReader().readKeyboardFrame();
+
+  @override
+  void setKeyboardDismissPoints(List<Offset> points) {}
+
+  @override
+  void setBarColumnBehavior(GlassBarColumnBehavior behavior) {}
+}
+
+/// One per isolate: UIKit keeps one hinge interaction on the Flutter view,
+/// and one answer to the side column, for the whole app.
+final class _UIKitReader extends _NativeReader {
+  _UIKitReader._();
+
+  static final instance = _UIKitReader._();
+
+  static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
+
+  UIViewController? _controller;
+  bool _hingeWatched = false;
+  GlassKeyboard? _keyboard;
+  bool _keyboardObserved = false;
+  Pointer<GlassKeyboardFrame> _keyboardFrame = nullptr;
+
+  // From the first read on, each keyboard notification UIKit posts; before
+  // the first one nothing, so a keyboard already up at the first read is
+  // told by the view insets. A finger dragging the keyboard posts nothing:
+  // the probe tells it.
+  @override
+  GlassKeyboard? readKeyboard() {
+    final keyboard = _readKeyboardNotified();
+    if (keyboard == null || _keyboardFrame == nullptr) return keyboard;
+    return _keyboardFrame.ref.interactive != 0
+        ? keyboard.inPhase(GlassKeyboardPhase.interactive)
+        : keyboard;
+  }
+
+  GlassKeyboard? _readKeyboardNotified() {
+    if (!_NativeReader._onMainThread) return null;
+    if (!_keyboardObserved) {
+      _keyboardObserved = true;
+      glass_observe_keyboard(
+        ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64.listener((
+          rest,
+          seconds,
+          phase,
+        ) {
+          _keyboard = GlassKeyboard(
+            phase: GlassKeyboardPhase.values[phase],
+            restHeight: rest,
+            duration: Duration(microseconds: (seconds * 1e6).round()),
+          );
+          notifyListeners();
+        }),
+      );
+    }
+    return _keyboard;
+  }
+
+  @override
+  bool trackKeyboard(VoidCallback moved) {
+    final controller = _controllerOnMainThread();
+    if (controller == null) return false;
+    final tracked = objc.autoReleasePool(
+      () => glass_keyboard_track(
+        controller.view.ref.pointer.cast(),
+        ObjCBlock_ffiVoid.listener(moved),
+      ),
+    );
+    if (tracked == 0) return false;
+    _keyboardFrame = glass_keyboard_frame();
+    return true;
+  }
+
+  @override
+  GlassKeyboardReading readKeyboardFrame() {
+    final frame = _keyboardFrame.ref;
+    return (
+      height: frame.height,
+      velocity: frame.velocity,
+      period: frame.period,
+      moving: frame.moving != 0,
+      interactive: frame.interactive != 0,
+    );
+  }
+
+  @override
+  void setKeyboardDismissPoints(List<Offset> points) {
+    final coordinates = calloc<Double>(points.length * 2);
+    try {
+      for (final (i, point) in points.indexed) {
+        coordinates[i * 2] = point.dx;
+        coordinates[i * 2 + 1] = point.dy;
+      }
+      glass_keyboard_dismiss_from(coordinates, points.length);
+    } finally {
+      calloc.free(coordinates);
+    }
+  }
+
+  int _hingeStatus = UIHingeStatus.UIHingeStatusUnknown;
+
+  UIViewController? _controllerOnMainThread() {
+    if (!_NativeReader._onMainThread) return null;
+    return _controller ??= _find();
+  }
+
+  static UIViewController? _find() {
+    final engine = PlatformDispatcher.instance.engineId;
+    var pointer = engine == null ? nullptr : glass_controller_of_engine(engine);
+    if (pointer == nullptr) pointer = glass_controller_of_scenes();
+    if (pointer == nullptr) return null;
+    return UIViewController.fromPointer(
+      pointer.cast(),
+      retain: true,
+      release: true,
+    );
+  }
+
+  @override
+  GlassPlatformReport read() => objc.autoReleasePool(() {
+    final controller = _controllerOnMainThread();
+    if (controller == null) return GlassPlatformReport.none;
+    final view = controller.view;
+    if (_duo && !_hingeWatched) _watchHinge(view);
+    final traits = view.traitCollection;
+    final bounds = _rectOf(view.bounds);
+    final safeArea = view.safeAreaInsets;
+    final pad =
+        traits.userInterfaceIdiom ==
+        UIUserInterfaceIdiom.UIUserInterfaceIdiomPad;
+    return GlassPlatformReport.fromUIKit(
+      formFactor: switch (traits.userInterfaceIdiom) {
+        UIUserInterfaceIdiom.UIUserInterfaceIdiomPhone => GlassFormFactor.phone,
+        UIUserInterfaceIdiom.UIUserInterfaceIdiomPad => GlassFormFactor.tablet,
+        UIUserInterfaceIdiom.UIUserInterfaceIdiomMac => GlassFormFactor.desktop,
+        _ => null,
+      },
+      horizontalSizeClass: _sizeClassOf(traits.horizontalSizeClass),
+      verticalSizeClass: _sizeClassOf(traits.verticalSizeClass),
+      barColumnSide: _duo ? _barColumnSideOf(view, traits) : null,
+      size: bounds.size,
+      safeArea: EdgeInsets.fromLTRB(
+        safeArea.left,
+        safeArea.top,
+        safeArea.right,
+        safeArea.bottom,
+      ),
+      occlusions: _duo
+          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
+          : const [],
+      activeDivisions: _duo
+          ? _activeRegions(view, UIViewReservedRegionKind.divisionRegionKind())
+          : const [],
+      hingeFlat:
+          _hingeStatus == UIHingeStatus.UIHingeStatusClosed ||
+          _hingeStatus == UIHingeStatus.UIHingeStatusFullyOpen,
+      windowRegions: pad
+          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
+          : const [],
+    );
+  });
+
+  static GlassSizeClass? _sizeClassOf(int sizeClass) => switch (sizeClass) {
+    UIUserInterfaceSizeClass.UIUserInterfaceSizeClassCompact =>
+      GlassSizeClass.compact,
+    UIUserInterfaceSizeClass.UIUserInterfaceSizeClassRegular =>
+      GlassSizeClass.regular,
+    _ => null,
+  };
+
+  // The edge is leading or trailing in UIKit's direction, which is the
+  // system language's, not the Directionality an app sets.
+  static GlassBarColumnSide? _barColumnSideOf(
+    UIView view,
+    UITraitCollection traits,
+  ) {
+    final leading = switch (traits.verticalBarEdge) {
+      UIVerticalBarEdge.UIVerticalBarEdgeLeading => true,
+      UIVerticalBarEdge.UIVerticalBarEdgeTrailing => false,
+      _ => null,
+    };
+    if (leading == null) return null;
+    const rightToLeftDirection = UIUserInterfaceLayoutDirection
+        .UIUserInterfaceLayoutDirectionRightToLeft;
+    final rightToLeft =
+        view.effectiveUserInterfaceLayoutDirection == rightToLeftDirection;
+    return leading != rightToLeft
+        ? GlassBarColumnSide.left
+        : GlassBarColumnSide.right;
+  }
+
+  static List<Rect> _activeRegions(UIView view, UIViewReservedRegionKind kind) {
+    final regions = view.reservedRegionsOfKind(
+      kind,
+      options:
+          UIViewReservedRegionQueryOptions.UIViewReservedRegionQueryOptionsNone,
+    );
+    return [
+      for (final object in regions.asDart())
+        if (UIViewReservedRegion.as(object) case final region
+            when region.isActive)
+          _rectOf(region.frame),
+    ];
+  }
+
+  static Rect _rectOf(objc.CGRect rect) => Rect.fromLTWH(
+    rect.origin.x,
+    rect.origin.y,
+    rect.size.width,
+    rect.size.height,
+  );
+
+  // The hinge moves at about 30 updates a second; only its status decides
+  // anything, so only a new status is reported.
+  void _watchHinge(UIView view) {
+    _hingeWatched = true;
+    final handler =
+        ObjCBlock_ffiVoid_UIHingeInteraction_UIHingeInteractionUpdate.listener((
+          _,
+          update,
+        ) {
+          final status =
+              update.hinge?.status ?? UIHingeStatus.UIHingeStatusUnknown;
+          if (status == _hingeStatus) return;
+          _hingeStatus = status;
+          notifyListeners();
+        });
+    final interaction = UIHingeInteraction.alloc().initWithUpdateHandler(
+      handler,
+    );
+    glass_install_hinge(
+      view.ref.pointer.cast(),
+      interaction.ref.pointer.cast(),
+    );
+  }
+
+  @override
+  void setBarColumnBehavior(GlassBarColumnBehavior behavior) {
+    final controller = _controllerOnMainThread();
+    if (controller == null || !_duo) return;
+    glass_set_vertical_bar_behavior(
+      controller.ref.pointer.cast(),
+      switch (behavior) {
+        GlassBarColumnBehavior.automatic => 0,
+        GlassBarColumnBehavior.disabled => 1,
+      },
+    );
+  }
+}

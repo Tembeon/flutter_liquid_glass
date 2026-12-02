@@ -6,9 +6,13 @@ import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
 /// A backdrop filter of [effect] over [clip].
@@ -163,11 +167,26 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
 
   SceneStandIn? _standIn;
 
+  // The clips other than rects that the layers above add, outermost first,
+  // which the backdrop read adds again around itself. Impeller reads a
+  // backdrop in a pass it restarts, into which it adds again the clips it
+  // still holds; once a clip that cut nothing (a scroll view's rect the size
+  // of a rounded sheet) is restored inside a rounded clip, the rounded one
+  // is no longer among them, and the read fills its corners (Flutter 3.50).
+  List<_HeldClip> _heldClips = const [];
+
   void _prepare(ViewPixels view, SiteWalk? walk) {
     final dpr = view.devicePixelRatio;
     if (dpr != _devicePixelRatio) {
       _devicePixelRatio = dpr;
       if (_band != null && _resolve()) markNeedsAddToScene();
+    }
+    final held = _leavesBackdrop
+        ? const <_HeldClip>[]
+        : _shapedClipsAbove(this);
+    if (!listEquals(held, _heldClips)) {
+      _heldClips = held;
+      markNeedsAddToScene();
     }
     if (_effect is! LiquidGlassShaderFilterEffect) {
       _shaderRect = null;
@@ -212,6 +231,14 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       addChildrenToScene(builder);
       return;
     }
+    var pushed = 0;
+    for (final clip in _heldClips) {
+      final moved = !clip.toClip.isIdentity();
+      if (moved) builder.pushTransform(clip.toLayer.storage);
+      clip.shape.push(builder, clip.behavior);
+      if (moved) builder.pushTransform(clip.toClip.storage);
+      pushed += moved ? 3 : 1;
+    }
     builder
       ..pushClipRect(_clip, clipBehavior: Clip.hardEdge)
       ..pushBackdropFilter(_imageFilter, blendMode: _blendMode);
@@ -231,6 +258,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     builder
       ..pop()
       ..pop();
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
   }
 
   @override
@@ -326,3 +356,52 @@ final class _FilterSite implements FrameSite {
   @override
   void endFrame() {}
 }
+
+// A clip of a layer above a backdrop filter layer, added again around the
+// filter's backdrop read: its shape in the clip's coordinates, and the
+// transforms between those and the filter layer's.
+typedef _HeldClip = ({
+  ClipShape shape,
+  Clip behavior,
+  Matrix4 toClip,
+  Matrix4 toLayer,
+});
+
+// The clips other than rects the layers above [layer] add, outermost first,
+// up to a layer that draws its children in a pass of their own: a backdrop
+// read under it restarts only that pass, and the clips above cut the pass as
+// it is drawn into the one around it. A rect is left out: the read's own
+// clip rect is cut to what every clip above leaves.
+List<_HeldClip> _shapedClipsAbove(LiquidGlassBackdropFilterLayer layer) {
+  List<_HeldClip>? held;
+  for (var above = layer.parent; above != null; above = above.parent) {
+    if (_drawsInPassOfItsOwn(above)) break;
+    final (clip, behavior) = clipOfLayer(above);
+    if (behavior == Clip.none) continue;
+    final shape = shapeOfLayerClip(clip);
+    if (shape == null || shape is RectClip) continue;
+    final toClip = layerToAncestorNow(layer, above);
+    final toLayer = Matrix4.tryInvert(toClip);
+    if (toLayer == null) continue;
+    (held ??= []).add((
+      shape: shape,
+      // Added again, the clip needs no pass of its own.
+      behavior: behavior == Clip.antiAliasWithSaveLayer
+          ? Clip.antiAlias
+          : behavior,
+      toClip: toClip,
+      toLayer: toLayer,
+    ));
+  }
+  return held?.reversed.toList() ?? const [];
+}
+
+bool _drawsInPassOfItsOwn(ContainerLayer layer) => switch (layer) {
+  OpacityLayer(:final alpha) => alpha != 255,
+  OpacitySeedLayer(:final seeded) => seeded,
+  ImageFilterLayer() ||
+  ColorFilterLayer() ||
+  ShaderMaskLayer() ||
+  BackdropFilterLayer() => true,
+  _ => false,
+};

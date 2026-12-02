@@ -1,0 +1,98 @@
+/// The motion kernel: springs, values that move on them, the clock they
+/// move by, and motions written as pure classes.
+///
+/// For the author of motion: a control's law, a presentation's or any
+/// other is a `Motion` (a tree of parts such as `MotionLoop`, `MotionRect`,
+/// `Presence` and `LayoutMotion`, which laws such as `Ramp`, `RubberBand`
+/// and `Projection` compute with) that replays a recorded gesture exactly,
+/// without a widget tree. `Spring` takes both UIKit forms and knows when it
+/// comes to rest; `MotionValue` moves on springs; `withSpring` and
+/// `withoutAnimation` say how the changes made inside them move;
+/// `MotionSelection` derives values; the clock says when frames happen.
+///
+/// It promises that motion is a function of its time-stamped inputs: every
+/// command takes the time it happens at and every read answers at the
+/// motion's time. A retarget keeps position and velocity, so an
+/// interruption never jumps. At rest it asks for no frames. Reduce Motion
+/// reaches every motion through one channel, `Motion.traits`; a value no
+/// motion owns and `MotionAnimator` read `MotionTraits.platform`.
+/// `MotionAnimator` mirrors UIKit's property animator, so its commands take
+/// their time as an optional `at:`.
+///
+/// It never imports widgets or rendering, and never decides what is drawn.
+library;
+
+export '../src/kinesis/motion/animation.dart'
+    show MotionAnimation, Spring, TimingCurve;
+export '../src/kinesis/motion/animator.dart'
+    show MotionAnimator, MotionAnimatorPosition, MotionAnimatorState;
+export '../src/kinesis/motion/caret_blink.dart' show CaretBlinkMotion;
+export '../src/kinesis/motion/clock.dart' show MotionClock;
+export '../src/kinesis/motion/converter.dart'
+    show MotionConverter, TextStyleMotionConverter;
+export '../src/kinesis/motion/keyframes.dart'
+    show KeyframeMode, KeyframeStop, KeyframeValue, MotionKeyframes;
+export '../src/kinesis/motion/layout.dart'
+    show
+        LayoutChange,
+        LayoutEntering,
+        LayoutEntry,
+        LayoutItem,
+        LayoutLeaving,
+        LayoutMotion,
+        LayoutPlan,
+        LayoutPlanner,
+        LayoutStaying;
+export '../src/kinesis/motion/listen.dart'
+    show RenderListenable, RenderListening;
+export '../src/kinesis/motion/loop.dart' show MotionLoop;
+export '../src/kinesis/motion/match.dart' show MatchPolicy;
+export '../src/kinesis/motion/motion.dart'
+    show Motion, MotionCancel, MotionSelect;
+export '../src/kinesis/motion/numeric_text.dart' show NumericRollDirection;
+export '../src/kinesis/motion/part.dart' show MotionPart;
+export '../src/kinesis/motion/pose.dart' show MotionPose;
+export '../src/kinesis/motion/presence.dart' show Presence, PresenceStatus;
+export '../src/kinesis/motion/presented.dart'
+    show PredictiveBack, Presented, PresentedProgress;
+export '../src/kinesis/motion/projection.dart'
+    show
+        Projection,
+        ProjectionChoice,
+        ProjectionDirection,
+        ProjectionExit,
+        ProjectionExited,
+        ProjectionStop;
+export '../src/kinesis/motion/ramp.dart' show Ramp;
+export '../src/kinesis/motion/rect.dart' show MotionRect, RectSprings;
+export '../src/kinesis/motion/rest.dart' show MotionRest;
+export '../src/kinesis/motion/rubber_band.dart' show RubberBand;
+export '../src/kinesis/motion/scroll_physics.dart'
+    show PagingPhysics, ScrollDeceleration, ScrollStep, ScrollToTopCurve;
+export '../src/kinesis/motion/selection.dart' show MotionSelection;
+export '../src/kinesis/motion/signal.dart' show MotionSignal;
+export '../src/kinesis/motion/source_geometry.dart'
+    show SourceGeometry, Sourced;
+export '../src/kinesis/motion/symbol_effect.dart'
+    show
+        AppearSymbolEffect,
+        BounceSymbolEffect,
+        BreatheSymbolEffect,
+        DisappearSymbolEffect,
+        PulseSymbolEffect,
+        RotateSymbolEffect,
+        ScaleSymbolEffect,
+        SymbolEffect,
+        SymbolEffectDirection,
+        SymbolEffectMotion,
+        SymbolEffectOptions,
+        SymbolEffectRepeat,
+        WiggleSymbolEffect;
+export '../src/kinesis/motion/transaction.dart'
+    show
+        MotionTraits,
+        MotionTransaction,
+        withAnimation,
+        withSpring,
+        withoutAnimation;
+export '../src/kinesis/motion/value.dart' show MotionValue;

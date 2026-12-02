@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
@@ -308,6 +309,83 @@ void main() {
       await tester.pumpWidget(_scene(glass: true, texture: true));
       expect(_band(tester).serves, isFalse);
       expect(glass().debugDrewOverCopy, isFalse);
+    },
+    skip: skipProperGlassTests,
+  );
+
+  testWidgets(
+    'the band reading its backdrop keeps to the rounded clip above it '
+    'after a clip that cut nothing, and follows that clip as the band moves '
+    'under it',
+    (tester) async {
+      tester.view.physicalSize = const Size(260, 200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(installLiquidGlassComposer);
+      const page = Color(0xFF1E3A8A);
+      const under = Color(0xFF10B981);
+
+      // The band in a repaint boundary of its own inside another, so that
+      // moving the outer one adds the inner one to the scene as it was.
+      Widget rounded({required double top}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: _key,
+          child: ColoredBox(
+            color: page,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(40),
+                child: Stack(
+                  children: [
+                    const Positioned.fill(
+                      child: ClipRect(child: ColoredBox(color: under)),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: top,
+                      height: 60,
+                      child: const RepaintBoundary(child: _Band()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Future<int> apart(Offset point, Color from) async {
+        final pixels = await boundaryPixels(tester, find.byKey(_key));
+        final at = (point.dy.toInt() * 260 + point.dx.toInt()) * 4;
+        final colors = [from.r, from.g, from.b];
+        return [
+          for (var channel = 0; channel < 3; channel++)
+            (pixels[at + channel] - (colors[channel] * 255).round()).abs(),
+        ].reduce((a, b) => a > b ? a : b);
+      }
+
+      for (final composer in [true, false]) {
+        await tester.pumpWidget(const SizedBox());
+        if (!composer) debugUninstallGlassComposer();
+        await tester.pumpWidget(rounded(top: 0));
+        if (composer) expect(_band(tester).serves, isFalse);
+        // Outside the clip's corner, over the band's.
+        expect(
+          await apart(const Offset(23, 23), page),
+          lessThanOrEqualTo(1),
+          reason: 'composer: $composer',
+        );
+        await tester.pumpWidget(rounded(top: 40));
+        // Inside the clip, where the corner it had before it moved lies.
+        expect(
+          await apart(const Offset(23, 63), under),
+          greaterThan(20),
+          reason: 'composer: $composer',
+        );
+      }
     },
     skip: skipProperGlassTests,
   );

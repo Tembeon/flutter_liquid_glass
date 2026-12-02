@@ -373,4 +373,46 @@ void f(Object part) {
       expect(ticker.hasMatch(name), isFalse, reason: name);
     }
   });
+
+  group('a namespace', () {
+    final nested = Directory('test/fixtures/nested');
+    LayerRules rules({Set<String> shared = const {'eng'}}) => LayerRules(
+      package: 'nested',
+      libraries: const {
+        'eng/motion': {},
+        'eng/widgets': {'eng/motion'},
+        'app': {'eng/widgets'},
+      },
+      umbrella: 'nested',
+      otherUmbrellas: const {
+        'eng': {'eng/motion', 'eng/widgets'},
+      },
+      sourceSharedWithin: shared,
+    );
+
+    test('keeps its libraries in folders of its own; an umbrella exports '
+        'what it lists, through another umbrella too', () {
+      expect(checkLayers(nested, rules()).structure, [
+        'lib/src/eng/stray.dart sits directly in lib/src/eng/',
+      ]);
+    });
+
+    test('shares its sources only among its own libraries; importing its '
+        'umbrella imports every library it lists', () {
+      expect(checkLayers(nested, rules()).violations.map((v) => '$v'), [
+        '2:through-library lib/src/app/a.dart 1',
+        '3:not-allowed lib/src/app/a.dart 1',
+        '3:not-allowed lib/src/app/b.dart 1',
+      ]);
+      expect(
+        checkLayers(nested, rules(shared: {})).violations.map((v) => '$v'),
+        [
+          '2:through-library lib/src/app/a.dart 1',
+          '2:through-library lib/src/eng/widgets/w.dart 1',
+          '3:not-allowed lib/src/app/a.dart 1',
+          '3:not-allowed lib/src/app/b.dart 1',
+        ],
+      );
+    });
+  });
 }

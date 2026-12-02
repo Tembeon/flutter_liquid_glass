@@ -1,0 +1,880 @@
+import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
+    show RenderMatched, debugMatchedIdentities;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _frame = Duration(milliseconds: 16);
+
+Widget _box(Key key, double size, {VoidCallback? onTap}) => GestureDetector(
+  key: key,
+  behavior: HitTestBehavior.opaque,
+  onTap: onTap,
+  child: SizedBox.square(
+    dimension: size,
+    child: const ColoredBox(color: Color(0xFF2060FF)),
+  ),
+);
+
+Widget _at(Offset at, Widget child) => Positioned(
+  key: ValueKey(at),
+  left: at.dx,
+  top: at.dy,
+  child: child,
+);
+
+Widget _stage(Widget child, {bool reduceMotion = false}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: MotionTraitsOverride(
+    traits: MotionTraits(reduceMotion: reduceMotion),
+    child: child,
+  ),
+);
+
+RenderMatched _matched(WidgetTester tester, Key key) =>
+    tester.renderObject<RenderMatched>(
+      find.ancestor(of: find.byKey(key), matching: find.byType(Matched)).first,
+    );
+
+const _a = Key('a');
+const _b = Key('b');
+const _c = Key('c');
+
+class _Swap extends StatefulWidget {
+  const _Swap({required this.builder, this.reduceMotion = false});
+
+  final Widget Function(int step) builder;
+  final bool reduceMotion;
+
+  @override
+  State<_Swap> createState() => _SwapState();
+}
+
+class _SwapState extends State<_Swap> {
+  int step = 0;
+
+  void go(int next) => setState(() => step = next);
+
+  @override
+  Widget build(BuildContext context) =>
+      _stage(widget.builder(step), reduceMotion: widget.reduceMotion);
+}
+
+Future<void> _frames(WidgetTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(_frame);
+  }
+}
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  for (final newFirst in [false, true]) {
+    testWidgets('a new owner in the same build flies from where the old one '
+        'was presented to where it is laid out, and is hit at its own place '
+        '(new owner ${newFirst ? 'before' : 'after'} the old one)', (
+      tester,
+    ) async {
+      var taps = 0;
+      Widget old() => _at(
+        const Offset(10, 20),
+        Matched(id: #card, child: _box(_a, 40)),
+      );
+      Widget next() => _at(
+        const Offset(200, 300),
+        Matched(
+          id: #card,
+          child: _box(_b, 80, onTap: () => taps++),
+        ),
+      );
+      await tester.pumpWidget(
+        _Swap(
+          builder: (step) => Stack(
+            children: [
+              if (step == 1 && newFirst) next(),
+              if (step == 0) old(),
+              if (step == 1 && !newFirst) next(),
+            ],
+          ),
+        ),
+      );
+      tester.state<_SwapState>(find.byType(_Swap)).go(1);
+      await tester.pump();
+      final first = _matched(tester, _b).debugPresented!.rect;
+      expect(first, const Rect.fromLTWH(10, 20, 40, 40));
+      await _frames(tester, 6);
+      final mid = _matched(tester, _b).debugPresented!.rect;
+      expect(mid.left, inExclusiveRange(10, 200));
+      expect(mid.width, inExclusiveRange(40, 80));
+      await tester.tapAt(const Offset(240, 340));
+      expect(taps, 1);
+      await tester.pumpAndSettle();
+      expect(_matched(tester, _b).debugPresented, isNull);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  }
+
+  testWidgets('an owner scrolled since its last layout flies from where it '
+      'was scrolled to', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => step == 0
+            ? ListView(
+                controller: controller,
+                children: [
+                  for (var i = 0; i < 30; i++)
+                    if (i == 6)
+                      Matched(id: #row, child: _box(_a, 50))
+                    else
+                      const SizedBox(height: 50),
+                ],
+              )
+            : Stack(
+                children: [
+                  _at(
+                    const Offset(100, 500),
+                    Matched(id: #row, child: _box(_b, 60)),
+                  ),
+                ],
+              ),
+      ),
+    );
+    controller.jumpTo(120);
+    await tester.pump();
+    final scrolled = tester.getRect(find.byKey(_a));
+    expect(scrolled.top, 6 * 50 - 120);
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    expect(
+      _matched(tester, _b).debugPresented!.rect,
+      rectMoreOrLessEquals(scrolled),
+    );
+  });
+
+  testWidgets('a participant moved with a global key keeps the identity '
+      'without a flight', (tester) async {
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            _at(
+              Offset.zero,
+              Column(
+                children: [
+                  if (step == 0)
+                    Matched(key: key, id: #moved, child: _box(_a, 40)),
+                ],
+              ),
+            ),
+            _at(
+              const Offset(300, 300),
+              Column(
+                children: [
+                  if (step == 1)
+                    Matched(key: key, id: #moved, child: _box(_a, 40)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    expect(_matched(tester, _a).debugPresented, isNull);
+    expect(tester.getTopLeft(find.byKey(_a)), const Offset(300, 300));
+  });
+
+  testWidgets('an owner arriving beside the one it displaces takes the '
+      'identity and hides it; when it leaves, the identity flies back from '
+      'where it was', (tester) async {
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            _at(const Offset(10, 10), Matched(id: #x, child: _box(_a, 40))),
+            if (step == 1)
+              _at(
+                const Offset(200, 400),
+                Matched(id: #x, child: _box(_b, 100)),
+              ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    expect(find.byKey(_a), paints..rect());
+    swap.go(1);
+    await tester.pump();
+    expect(
+      _matched(tester, _b).debugPresented!.rect,
+      const Rect.fromLTWH(
+        10,
+        10,
+        40,
+        40,
+      ),
+    );
+    expect(_matched(tester, _a), paintsNothing);
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _b).debugPresented, isNull);
+    swap.go(0);
+    await tester.pump();
+    expect(
+      _matched(tester, _a).debugPresented!.rect,
+      const Rect.fromLTWH(200, 400, 100, 100),
+    );
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _a).debugPresented, isNull);
+    expect(find.byKey(_a), paints..rect());
+  });
+
+  testWidgets('a third owner mid-flight takes the flight from where it is '
+      'drawn, with no jump', (tester) async {
+    Widget at(Offset offset, Key key, double size) =>
+        _at(offset, Matched(id: #hop, child: _box(key, size)));
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0) at(Offset.zero, _a, 40),
+            if (step == 1) at(const Offset(300, 0), _b, 40),
+            if (step == 2) at(const Offset(0, 500), _c, 40),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    swap.go(1);
+    await tester.pump();
+    await _frames(tester, 5);
+    final before = _matched(tester, _b).debugPresented!.rect;
+    swap.go(2);
+    await tester.pump();
+    final after = _matched(tester, _c).debugPresented!.rect;
+    expect(after.left, moreOrLessEquals(before.left, epsilon: 1e-6));
+    expect(after.top, moreOrLessEquals(before.top, epsilon: 1e-6));
+    await tester.pump(_frame);
+    final next = _matched(tester, _c).debugPresented!.rect;
+    expect(
+      next.left,
+      greaterThan(after.left),
+      reason: 'the flight keeps its rightward velocity a frame',
+    );
+  });
+
+  testWidgets('a change inside withoutAnimation, or under Reduce Motion, '
+      'cuts', (tester) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #cut, child: _box(_a, 40)))
+        else
+          _at(const Offset(200, 200), Matched(id: #cut, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withoutAnimation(() => swap.go(1));
+    await tester.pump();
+    expect(_matched(tester, _b).debugPresented, isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_Swap(builder: stage, reduceMotion: true));
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    expect(_matched(tester, _b).debugPresented, isNull);
+  });
+
+  testWidgets('a follower paints at its owner, flight included', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _stage(
+        Stack(
+          children: [
+            _at(
+              const Offset(20, 30),
+              Matched(id: #lead, child: _box(_a, 60)),
+            ),
+            _at(
+              const Offset(300, 600),
+              Matched(
+                id: #lead,
+                role: MatchRole.follower,
+                child: _box(_b, 10),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      _matched(tester, _b).debugPresented!.rect,
+      const Rect.fromLTWH(20, 30, 60, 60),
+    );
+    expect(_matched(tester, _a), paints..rect());
+  });
+
+  testWidgets('a flight moves at paint: no build and no layout', (
+    tester,
+  ) async {
+    var builds = 0;
+    var layouts = 0;
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, Matched(id: #paint, child: _box(_a, 40)))
+            else
+              _at(
+                const Offset(100, 100),
+                Matched(
+                  id: #paint,
+                  child: Builder(
+                    builder: (context) {
+                      builds++;
+                      return _CountLayouts(
+                        onLayout: () => layouts++,
+                        child: _box(_b, 40),
+                      );
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    final (b, l) = (builds, layouts);
+    await _frames(tester, 8);
+    expect(_matched(tester, _b).debugPresented, isNotNull);
+    expect((builds, layouts), (b, l));
+  });
+
+  testWidgets('an owner that moves during the flight is flown to where it '
+      'is now', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, Matched(id: #target, child: _box(_a, 40))),
+            Positioned.fill(
+              top: 200,
+              child: ListView(
+                controller: controller,
+                children: [
+                  for (var i = 0; i < 30; i++)
+                    if (i == 3 && step == 1)
+                      Matched(id: #target, child: _box(_b, 40))
+                    else
+                      const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 3);
+    controller.jumpTo(60);
+    await _frames(tester, 26);
+    expect(
+      _matched(tester, _b).debugPresented?.rect.top ?? 260,
+      moreOrLessEquals(200 + 3 * 40 - 60, epsilon: 15),
+      reason: 'the flight heads for the scrolled place, not the old one',
+    );
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _b).debugPresented, isNull);
+    expect(tester.getTopLeft(find.byKey(_b)).dy, 200 + 3 * 40 - 60);
+  });
+
+  testWidgets('participants at rest resolve in no frame, a hundred of them '
+      'while something else animates', (tester) async {
+    final spin = MotionValue<double>(0);
+    await tester.pumpWidget(
+      _stage(
+        Column(
+          children: [
+            MotionTransition(opacity: spin, child: const SizedBox(height: 1)),
+            for (var i = 0; i < 100; i++)
+              Matched(id: 'row $i', child: const SizedBox(height: 2)),
+          ],
+        ),
+      ),
+    );
+    final before = RenderMatched.debugResolves;
+    spin.retarget(MotionClock.instance.now, 1);
+    await _frames(tester, 10);
+    expect(RenderMatched.debugResolves, before);
+  });
+
+  testWidgets('a participant off stage, as in a hidden child of an '
+      'IndexedStack, never takes the identity from one on stage, and a '
+      'change of stage hands it over in place', (tester) async {
+    Widget stack(int index) => _stage(
+      IndexedStack(
+        index: index,
+        children: [
+          Matched(key: const ValueKey(0), id: #shared, child: _box(_a, 40)),
+          Matched(key: const ValueKey(1), id: #shared, child: _box(_b, 60)),
+        ],
+      ),
+    );
+    await tester.pumpWidget(stack(0));
+    await tester.pump();
+    expect(_matched(tester, _a), paints..rect());
+    expect(_matched(tester, _a).debugPresented, isNull);
+    await tester.pumpWidget(stack(1));
+    await tester.pump();
+    expect(_matched(tester, _b).debugPresented, isNull);
+    expect(_matched(tester, _b), paints..rect());
+  });
+
+  testWidgets('each corner flies from its own radius to its own', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(
+                Offset.zero,
+                Matched(
+                  id: #corners,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(10),
+                  ),
+                  child: _box(_a, 40),
+                ),
+              )
+            else
+              _at(
+                const Offset(300, 300),
+                Matched(
+                  id: #corners,
+                  borderRadius: const BorderRadius.only(
+                    bottomRight: Radius.elliptical(20, 30),
+                  ),
+                  child: _box(_b, 40),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 4);
+    final corners = _matched(tester, _b).debugPresented!.borderRadius;
+    expect(corners.topLeft.x, inExclusiveRange(0, 10));
+    expect(corners.bottomRight.x, inExclusiveRange(0, 20));
+    expect(corners.bottomRight.y, greaterThan(corners.bottomRight.x));
+    expect(corners.topRight, Radius.zero);
+  });
+
+  testWidgets('a displaced participant takes no touch and is not read', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            _at(
+              const Offset(10, 10),
+              Matched(
+                id: #shy,
+                child: Semantics(
+                  label: 'Hidden one',
+                  child: _box(_a, 40, onTap: () => taps++),
+                ),
+              ),
+            ),
+            if (step == 1)
+              _at(
+                const Offset(300, 300),
+                Matched(id: #shy, child: _box(_b, 40)),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.tapAt(const Offset(30, 30));
+    expect(taps, 1);
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(30, 30));
+    expect(taps, 1);
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ],
+      isNot(contains('Hidden one')),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('an owner moved with a global key mid-flight keeps flying, and '
+      'a displaced one moved with a global key stays displaced', (
+    tester,
+  ) async {
+    final moved = GlobalKey();
+    final hidden = GlobalKey();
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            _at(
+              Offset.zero,
+              Column(
+                children: [
+                  if (step < 3)
+                    Matched(key: hidden, id: #stay, child: _box(_c, 20)),
+                ],
+              ),
+            ),
+            _at(
+              const Offset(0, 100),
+              Column(
+                children: [
+                  if (step >= 3)
+                    Matched(key: hidden, id: #stay, child: _box(_c, 20)),
+                ],
+              ),
+            ),
+            if (step >= 1)
+              _at(
+                const Offset(200, 400),
+                Column(
+                  children: [
+                    if (step != 2)
+                      Matched(key: moved, id: #stay, child: _box(_a, 40)),
+                  ],
+                ),
+              ),
+            _at(
+              const Offset(200, 500),
+              Column(
+                children: [
+                  if (step == 2)
+                    Matched(key: moved, id: #stay, child: _box(_a, 40)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    swap.go(1);
+    await tester.pump();
+    await _frames(tester, 3);
+    expect(_matched(tester, _a).debugPresented, isNotNull);
+    swap.go(2);
+    await tester.pump();
+    expect(
+      _matched(tester, _a).debugPresented,
+      isNotNull,
+      reason: 'the flight goes on to where the owner moved',
+    );
+    await tester.pumpAndSettle();
+    swap.go(3);
+    await tester.pump();
+    expect(_matched(tester, _c), paintsNothing);
+    expect(_matched(tester, _a).debugPresented, isNull);
+  });
+
+  testWidgets("a flying participant's child is where the flight draws it: "
+      'its paint transform carries the flight', (tester) async {
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, Matched(id: #glass, child: _box(_a, 40)))
+            else
+              _at(
+                const Offset(300, 300),
+                Matched(id: #glass, child: _box(_b, 40)),
+              ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 4);
+    final drawn = _matched(tester, _b).debugPresented!.rect;
+    expect(tester.getRect(find.byKey(_b)), rectMoreOrLessEquals(drawn));
+  });
+
+  testWidgets('a participant inside one that flies in the same change starts '
+      'where it was seen and lands at its own place', (tester) async {
+    Widget card(String side, Offset inner) => Matched(
+      key: ValueKey('card $side'),
+      id: #card,
+      child: SizedBox.square(
+        dimension: 100,
+        child: Stack(
+          children: [
+            _at(
+              inner,
+              Matched(
+                key: ValueKey('badge $side'),
+                id: #badge,
+                child: _box(side == 'old' ? _a : _b, 20),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, card('old', const Offset(10, 10)))
+            else
+              _at(const Offset(300, 300), card('new', const Offset(60, 60))),
+          ],
+        ),
+      ),
+    );
+    final seen = tester.getRect(find.byKey(_a));
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    expect(tester.getRect(find.byKey(_b)), rectMoreOrLessEquals(seen));
+    await _frames(tester, 6);
+    final mid = tester.getRect(find.byKey(_b));
+    expect(mid.left, inExclusiveRange(seen.left, 360));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(_b)),
+      const Rect.fromLTWH(360, 360, 20, 20),
+    );
+  });
+
+  testWidgets("accessibility reads a flying child where it is drawn and the "
+      'landed one at its own place', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Rect read(String label) {
+      final node = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .firstWhere(
+            (node) => node.label == label,
+          );
+      var rect = node.rect;
+      for (SemanticsNode? n = node; n != null; n = n.parent) {
+        final transform = n.transform;
+        if (transform != null) {
+          rect = MatrixUtils.transformRect(transform, rect);
+        }
+      }
+      final ratio = tester.view.devicePixelRatio;
+      return Rect.fromLTRB(
+        rect.left / ratio,
+        rect.top / ratio,
+        rect.right / ratio,
+        rect.bottom / ratio,
+      );
+    }
+
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(
+                Offset.zero,
+                Matched(
+                  id: #read,
+                  child: Semantics(
+                    container: true,
+                    label: 'Card',
+                    child: _box(_a, 40),
+                  ),
+                ),
+              )
+            else
+              _at(
+                const Offset(300, 300),
+                Matched(
+                  id: #read,
+                  child: Semantics(
+                    container: true,
+                    label: 'Card',
+                    child: _box(_b, 40),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 6);
+    expect(read('Card'), rectMoreOrLessEquals(tester.getRect(find.byKey(_b))));
+    await tester.pumpAndSettle();
+    expect(read('Card'), const Rect.fromLTWH(300, 300, 40, 40));
+    semantics.dispose();
+  });
+
+  testWidgets('an owner that takes another id leaves its old identity, '
+      'which flies to the participant it uncovers', (tester) async {
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            _at(const Offset(10, 10), Matched(id: #old, child: _box(_a, 40))),
+            if (step >= 1)
+              _at(
+                const Offset(300, 300),
+                Matched(
+                  key: const ValueKey('b'),
+                  id: step == 1 ? #old : #fresh,
+                  child: _box(_b, 40),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    swap.go(1);
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _a), paintsNothing);
+    swap.go(2);
+    await tester.pump();
+    expect(
+      _matched(tester, _a).debugPresented!.rect,
+      const Rect.fromLTWH(300, 300, 40, 40),
+    );
+  });
+
+  testWidgets('a pop shows the participant it uncovers at once, flying from '
+      'the leaving page', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _stage(
+        Navigator(
+          key: navigator,
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (context, _, _) => Stack(
+              children: [
+                _at(
+                  const Offset(10, 10),
+                  Matched(id: #page, child: _box(_a, 40)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    navigator.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, _, _) => Stack(
+          children: [
+            _at(
+              const Offset(200, 400),
+              Matched(id: #page, child: _box(_b, 80)),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(_matched(tester, _a), isNot(paintsNothing));
+    expect(_matched(tester, _a).debugPresented, isNotNull);
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _a).debugPresented, isNull);
+  });
+
+  testWidgets('an identity nothing holds is forgotten at the end of its '
+      'frame', (tester) async {
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              for (var i = 0; i < 20; i++)
+                _at(
+                  Offset(0, i * 10),
+                  Matched(id: i, child: _box(Key('$i'), 5)),
+                ),
+          ],
+        ),
+      ),
+    );
+    final owner = tester.renderObject(find.byType(Matched).first).owner!;
+    expect(debugMatchedIdentities(owner), 20);
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await tester.pump();
+    expect(debugMatchedIdentities(owner), 0);
+  });
+
+  testWidgets('two sources of one identity are an error', (tester) async {
+    final errors = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = previous);
+    await tester.pumpWidget(
+      _stage(
+        Stack(
+          children: [
+            Matched(id: #twice, role: MatchRole.source, child: _box(_a, 10)),
+            Matched(id: #twice, role: MatchRole.source, child: _box(_b, 10)),
+          ],
+        ),
+      ),
+    );
+    FlutterError.onError = previous;
+    expect(errors, isNotEmpty);
+    expect(errors.first.exception, isA<AssertionError>());
+  });
+}
+
+class _CountLayouts extends SingleChildRenderObjectWidget {
+  const _CountLayouts({required this.onLayout, super.child});
+
+  final VoidCallback onLayout;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCountLayouts(onLayout);
+}
+
+class _RenderCountLayouts extends RenderProxyBox {
+  _RenderCountLayouts(this.onLayout);
+
+  final VoidCallback onLayout;
+
+  @override
+  void performLayout() {
+    onLayout();
+    super.performLayout();
+  }
+}

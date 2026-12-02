@@ -309,7 +309,7 @@ final class _Lister {
       ...switch (element) {
         InterfaceElement() => [
           if (element.supertype case final type?) type,
-          ...element.mixins,
+          ..._publicMixins(element),
           ...element.interfaces,
           if (element is MixinElement) ...element.superclassConstraints,
           if (element is ExtensionTypeElement) element.representation.type,
@@ -441,7 +441,7 @@ String _mixin(MixinElement element) =>
 
 String _enum(EnumElement element) =>
     'enum ${element.name}${_typeParameters(element.typeParameters)}'
-    '${_clause('with', element.mixins)}'
+    '${_clause('with', _publicMixins(element))}'
     '${_clause('implements', element.interfaces)}';
 
 String _extension(ExtensionElement element) =>
@@ -458,9 +458,17 @@ String _extensionType(ExtensionTypeElement element) =>
 String _supertypes(InterfaceElement element) => [
   if (element.supertype case final type? when !type.isDartCoreObject)
     ' extends ${_type(type)}',
-  _clause('with', element.mixins),
+  _clause('with', _publicMixins(element)),
   _clause('implements', element.interfaces),
 ].join();
+
+/// The mixins of [element] a reader sees. A private mixin is how generated
+/// code adds members to a class (`with _$Name`): the listing shows its
+/// public members as the class's own instead.
+List<InterfaceType> _publicMixins(InterfaceElement element) => [
+  for (final mixin in element.mixins)
+    if (mixin.element.isPublic) mixin,
+];
 
 String _clause(String keyword, List<DartType> types) =>
     types.isEmpty ? '' : ' $keyword ${types.map(_type).join(', ')}';
@@ -556,8 +564,9 @@ String _parameters(List<FormalParameterElement> parameters, String? wrap) {
 
 String _type(DartType type) => type.getDisplayString();
 
-/// The public members [element] declares itself: constructors (an enum's
-/// factories only), fields, getters, setters and methods.
+/// The public members [element] declares itself, or through a private
+/// mixin: constructors (an enum's factories only), fields, getters, setters
+/// and methods.
 List<Element> _memberElements(InstanceElement element) => [
   if (element is InterfaceElement)
     ...element.constructors.where(
@@ -567,6 +576,9 @@ List<Element> _memberElements(InstanceElement element) => [
   ...element.getters.where((getter) => getter.isOriginDeclaration),
   ...element.setters.where((setter) => setter.isOriginDeclaration),
   ...element.methods.where((method) => method.isOriginDeclaration),
+  if (element is InterfaceElement)
+    for (final mixin in element.mixins)
+      if (!mixin.element.isPublic) ..._memberElements(mixin.element),
 ].where((member) => member.isPublic).toList();
 
 /// The lines under a declaration of this package: enum values in declaration
