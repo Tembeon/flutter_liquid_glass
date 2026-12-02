@@ -7593,20 +7593,20 @@ final class RefreshMotion extends Motion
   RefreshMotion({MotionClock? clock})
   void end(double t)
   static const double endDuration
+  static double fullPullFor(double height, {double title = ...})
   double get opacity
-  void pull(double pull)
+  void pull(double pull, {required double full})
   bool get refreshing
   void reset()
-  static const double revealEnd
-  static double revealOf(double pull)
-  static const double revealStart
+  static const double revealFrom
+  static double revealOf(double pull, {required double full})
   double get rotation
   static const int steps
   @internal static const Spring tailSpring
   static const double tailStep
   double tickOpacity(int i)
   void trigger(double t)
-  static const double triggerPull
+  static double triggerPullFor(double height, {double title = ...})
   static const double turn
   static const double windUpTurns
 abstract interface class RenderListenable implements Listenable

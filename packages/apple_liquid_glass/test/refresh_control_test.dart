@@ -9,10 +9,11 @@ Widget _app(
   GlassRefreshCallback onRefresh, {
   Widget? title,
   MotionHapticPlayer? player,
+  double height = 874,
 }) => MediaQuery(
-  data: const MediaQueryData(
-    size: Size(402, 874),
-    padding: EdgeInsets.only(top: 62, bottom: 34),
+  data: MediaQueryData(
+    size: Size(402, height),
+    padding: const EdgeInsets.only(top: 62, bottom: 34),
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
@@ -92,6 +93,30 @@ void main() {
     expect(_top(tester), 62);
   });
 
+  for (final (height, trigger) in [(874.0, 173.1), (669.0, 132.5)]) {
+    testWidgets('a pull of half the scroll view, at most 1.125 x (title + '
+        '100) x its height over 568, starts the refresh: $trigger points '
+        'in a $height point view', (tester) async {
+      tester.view.physicalSize = Size(402, height) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      var refreshes = 0;
+      await tester.pumpWidget(_app(() async => refreshes++, height: height));
+      final gesture = await tester.startGesture(const Offset(201, 300));
+      var pulled = 0.0;
+      for (var step = 0; step < 600 && refreshes == 0; step++) {
+        pulled = _top(tester) - 62;
+        await gesture.moveBy(const Offset(0, 2));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(refreshes, 1);
+      expect(pulled, lessThan(trigger + 0.05));
+      expect(_top(tester) - 62, greaterThanOrEqualTo(trigger - 0.05));
+      await gesture.up();
+      await _settle(tester);
+    });
+  }
+
   testWidgets('a short pull springs back without a refresh', (tester) async {
     await _phone(tester);
     var refreshes = 0;
@@ -168,7 +193,7 @@ void main() {
       .opacity!
       .value;
 
-  testWidgets('once done the control hides as the content comes within 4 '
+  testWidgets('once done the control hides as the content comes within 5 '
       'points of home', (tester) async {
     await _phone(tester);
     final done = Completer<void>();
@@ -183,11 +208,11 @@ void main() {
     await tester.pump();
     var shown = _top(tester) - 62;
     while (titleOpacity(tester) > 0) {
-      expect(shown, greaterThan(4));
+      expect(shown, greaterThan(5));
       await tester.pump(const Duration(milliseconds: 4));
       shown = _top(tester) - 62;
     }
-    expect(shown, lessThanOrEqualTo(4));
+    expect(shown, lessThanOrEqualTo(5));
     expect(shown, greaterThan(0));
   });
 
@@ -206,11 +231,11 @@ void main() {
     await gesture.up();
     var shown = _top(tester) - 62;
     while (titleOpacity(tester) > 0) {
-      expect(shown, greaterThan(4));
+      expect(shown, greaterThan(5));
       await tester.pump(const Duration(milliseconds: 4));
       shown = _top(tester) - 62;
     }
-    expect(shown, lessThanOrEqualTo(4));
+    expect(shown, lessThanOrEqualTo(5));
   });
 
   testWidgets('a pull that starts the refresh plays a light impact once, '

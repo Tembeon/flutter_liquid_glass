@@ -9,7 +9,8 @@ import 'package:meta/meta.dart';
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock:
 /// the control's [opacity] follows the pull alone ([revealOf], an ease in
-/// and out over the pull from 10 to 170 points), and tick i takes `1 + i x
+/// and out from [revealFrom] to the full pull of the scroll view,
+/// [fullPullFor]), and tick i takes `1 + i x
 /// (opacity - 1)` of it. At the trigger the ticks turn the control's
 /// refreshing color and settle, on a critically damped spring of omega 8.86,
 /// to a tail: tick i at `0.08 x i`. The ticks jump 45 degrees clockwise
@@ -21,14 +22,23 @@ final class RefreshMotion extends Motion {
   /// ambient one.
   RefreshMotion({super.clock});
 
-  /// How far the content is pulled when the refresh starts, in points.
-  static const double triggerPull = 174;
+  /// The pull, in points, below which the control counts as not showing:
+  /// the ticks begin to show past it, and an ending control hides once no
+  /// more of it shows.
+  static const double revealFrom = 5;
 
-  /// The pull from which the ticks begin to show.
-  static const double revealStart = 10;
+  /// How far the content is pulled when a refresh starts, in a scroll view
+  /// [height] points tall whose control has a title [title] points tall, or
+  /// none: half the height, at most the full pull ([fullPullFor]). 173.1 in
+  /// the 874 point window without a title.
+  static double triggerPullFor(double height, {double title = 0}) =>
+      math.min((height / 2).roundToDouble(), fullPullFor(height, title: title));
 
-  /// The pull at which they all show.
-  static const double revealEnd = 170;
+  /// The pull at which the control shows whole, in a scroll view [height]
+  /// points tall with a title [title] points tall: (title + 100) x 1.125 x
+  /// the height, at least 372, over 568.
+  static double fullPullFor(double height, {double title = 0}) =>
+      (title + 100) * 1.125 * math.max(height, 372) / 568;
 
   /// How much each tick behind the head adds to the tail.
   static const double tailStep = 0.08;
@@ -53,10 +63,12 @@ final class RefreshMotion extends Motion {
     dampingRatio: 1,
   );
 
-  /// The opacity of the control at a [pull] in points.
-  static double revealOf(double pull) => Curves.easeInOut.transform(
-    ((pull - revealStart) / (revealEnd - revealStart)).clamp(0, 1),
-  );
+  /// The opacity of the control at a [pull] in points, whole at the [full]
+  /// pull: an ease in and out over the pull past [revealFrom].
+  static double revealOf(double pull, {required double full}) =>
+      Curves.easeInOut.transform(
+        ((pull - revealFrom) / (full - revealFrom)).clamp(0, 1),
+      );
 
   late final _opacity = own(MotionValue<double>(0));
   late final _color = own(MotionValue<double>(1));
@@ -81,10 +93,11 @@ final class RefreshMotion extends Motion {
   /// How far the ticks have turned clockwise, in turns.
   double get rotation => _windUp.value + (_ended ? _ending.value : _spin.turns);
 
-  /// Follows a pull of [pull] points while the control does not refresh.
-  void pull(double pull) {
+  /// Follows a pull of [pull] points while the control does not refresh,
+  /// whole at the [full] pull.
+  void pull(double pull, {required double full}) {
     if (_refreshing) return;
-    final reveal = revealOf(pull);
+    final reveal = revealOf(pull, full: full);
     withoutAnimation(() {
       _opacity.target = reveal;
       _color.target = 1;

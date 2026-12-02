@@ -38,7 +38,9 @@ typedef GlassRefreshCallback = Future<void> Function();
 /// reveals of it shows, and the content covers the rest.
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as
-/// the content moves down. A pull of 174 points, the finger still down,
+/// the content moves down. A pull of half the scroll view, at most 173.1
+/// points in the 874 point window ([RefreshMotion.triggerPullFor]), the
+/// finger still down,
 /// starts the refresh with a light impact: [onRefresh] runs, the ticks
 /// settle into a tail and spin, a step of 45 degrees every 0.125 s over a
 /// wind-up of half a turn, and the control keeps its height of the
@@ -106,10 +108,9 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
   bool _holds = false;
   bool _revealed = false;
 
-  // Done, and still to hide once [_hideAt] points or less of it show.
+  // Done, and still to hide once no more than RefreshMotion.revealFrom of
+  // it shows.
   bool _ending = false;
-
-  static const _hideAt = 4.0;
 
   double get _height => widget.title == null
       ? GlassSliverRefreshControl.height
@@ -125,8 +126,12 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
 
   // Called from the sliver's layout: the motion only takes the pull, and
   // the app's refresh runs once the frame is through, outside layout.
-  void _pulled(double pull, {required bool triggered}) {
-    _motion.pull(pull);
+  void _pulled(
+    double pull, {
+    required bool triggered,
+    required double full,
+  }) {
+    _motion.pull(pull, full: full);
     // iOS readies the refresh's generator as a finger's pull reveals it.
     final revealing = pull > 0 && _dragging();
     if (revealing && !_revealed && mounted) {
@@ -151,7 +156,7 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
 
   // Called from the sliver's layout with how much of the control shows.
   void _opened(double open) {
-    if (!_ending || open > _hideAt) return;
+    if (!_ending || open > RefreshMotion.revealFrom) return;
     _ending = false;
     _motion.reset();
   }
@@ -248,6 +253,10 @@ abstract final class _Metrics {
 
   // The title: 12 point, 10 in from each side, its top 59.17 down.
   static const double titleSize = 12;
+
+  // What a titled control holds around its title, 62 above and 5 below:
+  // its height less this is the title's.
+  static const double untitledAround = 67;
   static const double titleInset = 10;
   static const double titleTop = 59.17;
 }
@@ -323,7 +332,12 @@ class _RefreshSliver extends SingleChildRenderObjectWidget {
   final double extent;
   final bool holds;
   final bool Function() dragging;
-  final void Function(double pull, {required bool triggered}) onPull;
+  final void Function(
+    double pull, {
+    required bool triggered,
+    required double full,
+  })
+  onPull;
   final ValueChanged<double> onOpen;
 
   @override
@@ -391,7 +405,8 @@ class _RenderRefreshSliver extends RenderSliver
   }
 
   bool Function() dragging;
-  void Function(double pull, {required bool triggered}) onPull;
+  void Function(double pull, {required bool triggered, required double full})
+  onPull;
   ValueChanged<double> onOpen;
 
   // The control's height the scroll offset was last corrected for, so a
@@ -409,15 +424,24 @@ class _RenderRefreshSliver extends RenderSliver
     final over = constraints.overlap < 0 ? -constraints.overlap : 0.0;
     final pull = _holds ? 0.0 : over;
     if (!_holds && over <= 0) _armed = true;
+    final height = constraints.viewportMainAxisExtent;
+    final title = math.max<double>(0, _extent - _Metrics.untitledAround);
     final triggered =
-        _armed && !_holds && over >= RefreshMotion.triggerPull && dragging();
+        _armed &&
+        !_holds &&
+        over >= RefreshMotion.triggerPullFor(height, title: title) &&
+        dragging();
     if (triggered) {
       _holds = true;
       _armed = false;
     }
     if (pull != _pull || triggered) {
       _pull = pull;
-      onPull(pull, triggered: triggered);
+      onPull(
+        pull,
+        triggered: triggered,
+        full: RefreshMotion.fullPullFor(height, title: title),
+      );
     }
     final held = _holds ? _extent : 0.0;
     if (held != _held) {

@@ -3,6 +3,9 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // The full pull in the 874 point window the passport measured in.
+  final full = RefreshMotion.fullPullFor(874);
+
   test('the reveal follows the pull alone, as the passport tables it', () {
     const table = {
       10: 0.00,
@@ -14,17 +17,38 @@ void main() {
     };
     for (final MapEntry(key: pull, value: opacity) in table.entries) {
       expect(
-        RefreshMotion.revealOf(pull.toDouble()),
+        RefreshMotion.revealOf(pull.toDouble(), full: full),
         moreOrLessEquals(opacity, epsilon: 0.04),
         reason: 'pull $pull',
       );
     }
   });
 
+  test('the refresh starts at half the scroll view, at most (title + 100) '
+      'x 1.125 x its height, at least 372, over 568', () {
+    expect(
+      RefreshMotion.triggerPullFor(874),
+      moreOrLessEquals(173.1, epsilon: 0.05),
+    );
+    expect(
+      RefreshMotion.triggerPullFor(669),
+      moreOrLessEquals(132.5, epsilon: 0.05),
+    );
+    expect(
+      RefreshMotion.triggerPullFor(874, title: 14.33),
+      moreOrLessEquals(197.9, epsilon: 0.05),
+    );
+    expect(
+      RefreshMotion.triggerPullFor(300),
+      moreOrLessEquals(73.7, epsilon: 0.05),
+    );
+    expect(RefreshMotion.triggerPullFor(120), 60);
+  });
+
   test('pulled, tick i takes 1 + i (opacity - 1) of the reveal', () {
     final clock = ManualMotionClock(frameRate: 60);
-    final motion = RefreshMotion(clock: clock)..pull(90);
-    final reveal = RefreshMotion.revealOf(90);
+    final motion = RefreshMotion(clock: clock)..pull(90, full: full);
+    final reveal = RefreshMotion.revealOf(90, full: full);
     expect(motion.opacity, reveal);
     expect(motion.tickOpacity(0), 1);
     expect(motion.tickOpacity(1), moreOrLessEquals(reveal));
@@ -35,7 +59,7 @@ void main() {
       'every 0.125 s over a half turn of wind-up', () {
     final clock = ManualMotionClock(frameRate: 60);
     final motion = RefreshMotion(clock: clock)
-      ..pull(180)
+      ..pull(180, full: full)
       ..trigger(0);
     clock.advanceTo(0.13);
     motion.advance(0.13);
