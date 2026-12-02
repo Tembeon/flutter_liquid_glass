@@ -129,8 +129,6 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
   @override
   final ScrollController _scroll = ScrollController();
   @override
-  final ValueNotifier<double> _fill = ValueNotifier(0);
-  @override
   final ValueNotifier<int> _detent = ValueNotifier<int>(0);
   late final List<Interaction> _interactions = [
     DragInteraction(axis: Axis.vertical, onEnd: _released),
@@ -171,7 +169,6 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
   void dispose() {
     _spec.controller?._detach(this);
     _scroll.dispose();
-    _fill.dispose();
     _detent.dispose();
     super.dispose();
   }
@@ -247,7 +244,10 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
                       borderRadius: const BorderRadius.all(
                         Radius.circular(SheetLayout.detachedRadius),
                       ),
-                      child: content,
+                      child: GlassMaterialScope(
+                        glass: const AlwaysStoppedAnimation<double>(1),
+                        child: content,
+                      ),
                     ),
                   ),
                 ),

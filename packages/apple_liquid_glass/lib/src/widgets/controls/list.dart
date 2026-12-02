@@ -15,7 +15,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -33,10 +32,10 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 /// UIKit: `systemGroupedBackground`. SwiftUI: a `List` with
 /// `.insetGrouped`. Flutter: `CupertinoColors.systemGroupedBackground`.
 ///
-/// In a [GlassSheet] it is clear while the sheet floats, so the sheet's
-/// glass shows between the sections, and fades in with the sheet's opaque
-/// background as the sheet docks, as UIKit's grouped table in a sheet does
-/// (iPhone 16 Pro, iOS 27).
+/// On glass ([GlassMaterialContext]) it is clear, so in a floating sheet
+/// the sheet's glass shows between the sections, and it fades in with the
+/// sheet's opaque background as the sheet docks, as UIKit's grouped table
+/// in a sheet does (iPhone 16 Pro, iOS 27).
 class GlassListBackground extends StatelessWidget {
   /// Creates the background.
   const GlassListBackground({
@@ -52,24 +51,10 @@ class GlassListBackground extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
-    final color = GlassDynamicColor.resolve(this.color, context);
-    final fill = GlassSheet.fillOf(context);
-    if (fill == null) return ColoredBox(color: color, child: child);
-    final page = MotionTransition(
-      opacity: fill,
-      child: ColoredBox(color: color),
-    );
-    final list = child;
-    if (list == null) return page;
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(child: page),
-        list,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => GlassVibrantFill(
+    color: GlassDynamicColor.resolve(color, context),
+    child: child,
+  );
 }
 
 /// Puts the list rows below it into editing, as UIKit's `isEditing` on a
@@ -294,20 +279,28 @@ Widget _card(
 }) {
   final color = StateColors(context, const {});
   final fill = color(look.backgroundColor);
-  final sheet = GlassSheet.fillOf(context);
   final stock =
       fill ==
       GlassDynamicColor.resolve(
         GlassColors.secondarySystemGroupedBackground,
         context,
       );
-  var card = sheet != null && stock && !lifted
-      ? _SheetCardFill(sheet: sheet, color: fill, child: child)
+  final material = GlassMaterialContext.maybeOf(context);
+  // A card of its own colour, or one held up, is no glass for its rows.
+  // Off glass a lift keeps the card's widget, so the held row stays.
+  var card = material != null && stock && !lifted
+      ? GlassVibrantFill(
+          color: fill,
+          vibrancy: _Metrics.cardVibrancy,
+          child: child,
+        )
       : ColoredBox(
           color: lifted
               ? fill.withValues(alpha: fill.a * _Metrics.liftedFill)
               : fill,
-          child: child,
+          child: material == null
+              ? child
+              : GlassMaterialScope.opaque(child: child),
         );
   if (layout == GlassListLayout.grouped && separators && (top || bottom)) {
     card = CustomPaint(
@@ -321,69 +314,6 @@ Widget _card(
   }
   if (layout != GlassListLayout.insetGrouped) return card;
   return ClipRRect(borderRadius: radius, child: card);
-}
-
-// A stock card in a sheet: while the sheet floats it is the glass under it,
-// 0.06 darker in light and lighter in dark, opaque (iOS 27.2 draws the
-// cell's white through a vibrant colour matrix over the sheet's glass);
-// the card's plain fill shows as the sheet's own fill does.
-class _SheetCardFill extends StatelessWidget {
-  const _SheetCardFill({
-    required this.sheet,
-    required this.color,
-    required this.child,
-  });
-
-  final ValueListenable<double> sheet;
-  final Color color;
-  final Widget child;
-
-  static const double _shift = 15.3;
-
-  static List<double> _over(Brightness brightness) {
-    final bias = brightness == Brightness.dark ? _shift : -_shift;
-    return [
-      1, 0, 0, 0, bias, //
-      0, 1, 0, 0, bias, //
-      0, 0, 1, 0, bias, //
-      0, 0, 0, 1, 0, //
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.passthrough,
-    children: [
-      Positioned.fill(
-        child: GlassBackdropFill(
-          matrix: _over(GlassTraits.of(context).brightness),
-          fallback: color,
-        ),
-      ),
-      Positioned.fill(
-        child: MotionTransition(
-          opacity: sheet,
-          child: ColoredBox(color: color),
-        ),
-      ),
-      _GlassCard(fill: sheet, child: child),
-    ],
-  );
-}
-
-// Tells the rows of a stock card in a sheet that the card is the glass
-// under it while the sheet floats ([_SheetCardFill]).
-class _GlassCard extends InheritedWidget {
-  const _GlassCard({required this.fill, required super.child});
-
-  // The sheet's fill: the card is glass below one half, plain from it.
-  final ValueListenable<double> fill;
-
-  static ValueListenable<double>? fillOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_GlassCard>()?.fill;
-
-  @override
-  bool updateShouldNotify(_GlassCard oldWidget) => oldWidget.fill != fill;
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -900,6 +830,17 @@ abstract final class _Metrics {
   /// (252,252,253) over systemGroupedBackground and white over a white row
   /// (list API passport, reorder drag).
   static const double liftedFill = 0.8;
+
+  /// A stock card on glass: the glass under it 0.06 of full white darker
+  /// in light and lighter in dark, opaque (iOS 27.2 draws the cell's white
+  /// through a vibrant colour matrix over a sheet's glass).
+  static const cardVibrancy = GlassVibrancy(light: -15.3, dark: 15.3);
+
+  /// A row's press on a stock card on glass: iOS 27.2 draws the selected
+  /// cell as the glass under it 0.12 darker in light and 0.11 lighter in
+  /// dark, the card 0.06 either way, so over the card the press shifts it
+  /// the rest of the way.
+  static const pressVibrancy = GlassVibrancy(light: -15.3, dark: 12.75);
 
   /// A lifted row's shadow: black at 0.2, a blur of 16, 2 down (UIKit's
   /// lift view, list API passport).

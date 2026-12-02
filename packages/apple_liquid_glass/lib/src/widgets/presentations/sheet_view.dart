@@ -77,8 +77,9 @@ class _SheetViewState extends State<_SheetView>
       body: RSuperellipse.zero,
     ),
   );
-  @override
   final ValueNotifier<double> _fill = ValueNotifier<double>(0);
+  // What the content sits on: the glass share, 1 - [_fill].
+  final ValueNotifier<double> _glassShare = ValueNotifier<double>(1);
   // As the sheet becomes a capsule, a page's toolbar takes it, as Maps'
   // search field is its collapsed card: by the capsule share the page's
   // navigation bar slides up and its content down out of the capsule, and
@@ -288,6 +289,7 @@ class _SheetViewState extends State<_SheetView>
     _scroll.dispose();
     _frame.dispose();
     _fill.dispose();
+    _glassShare.dispose();
     _barShift.dispose();
     _contentShift.dispose();
     _toolbarDrop.dispose();
@@ -435,6 +437,7 @@ class _SheetViewState extends State<_SheetView>
       ),
     );
     _fill.value = motion.fill;
+    _glassShare.value = 1 - motion.fill;
     final capsule = motion.capsule;
     _barShift.value = -motion.capsuleHeight * capsule;
     _contentShift.value = motion.capsuleHeight * capsule;
@@ -808,15 +811,18 @@ class _SheetViewState extends State<_SheetView>
       child: _DetentScope(
         state: this,
         detent: _detent,
-        child: detached == null
-            ? sheet
-            : Padding(
-                padding: EdgeInsets.only(
-                  left: detached.left,
-                  right: media.size.width - detached.right,
+        child: GlassMaterialScope(
+          glass: _glassShare,
+          child: detached == null
+              ? sheet
+              : Padding(
+                  padding: EdgeInsets.only(
+                    left: detached.left,
+                    right: media.size.width - detached.right,
+                  ),
+                  child: sheet,
                 ),
-                child: sheet,
-              ),
+        ),
       ),
     );
   }

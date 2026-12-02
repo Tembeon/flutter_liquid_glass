@@ -752,92 +752,22 @@ class _GlassListRowState extends State<GlassListRow> {
       inside: true,
       child: child,
     );
-    final glassCard = _GlassCard.fillOf(context);
-    if (glassCard == null) return paint(marked, glass: false);
-    return _CardPress(
-      fill: glassCard,
-      builder: (glass) => paint(
-        glass
-            ? Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  Positioned.fill(
-                    child: GlassBackdropFill(
-                      matrix: _CardPress.shift(
-                        GlassTraits.of(context).brightness,
-                      ),
-                      fallback: press,
-                      strength: details.highlight,
-                    ),
-                  ),
-                  marked,
-                ],
-              )
-            : marked,
-        glass: glass,
-      ),
+    // A press on a stock card on glass shifts the card's glass the rest of
+    // the way to a selected cell, reading it only while it shows; a row on
+    // no card keeps the plain press.
+    final vibrant = place != null && GlassMaterialContext.of(context).isGlass;
+    return paint(
+      vibrant
+          ? GlassVibrantFill(
+              color: press,
+              vibrancy: _Metrics.pressVibrancy,
+              strength: details.highlight,
+              child: marked,
+            )
+          : marked,
+      glass: vibrant,
     );
   }
-}
-
-// A row's press on a stock card in a sheet: while the sheet floats, the
-// card it darkens is glass, and iOS 27.2 draws the selected cell as the
-// glass under it 0.12 darker in light and 0.11 lighter in dark, the card
-// 0.06 either way: over the card the press shifts it the rest of the way,
-// at the strength of the highlight, so the row reads its backdrop only
-// while it shows. Once the sheet docks the card is plain and so is the
-// press.
-class _CardPress extends StatefulWidget {
-  const _CardPress({required this.fill, required this.builder});
-
-  final ValueListenable<double> fill;
-  final Widget Function(bool glass) builder;
-
-  static List<double> shift(Brightness brightness) {
-    final bias = brightness == Brightness.dark ? 12.75 : -15.3;
-    return [
-      1, 0, 0, 0, bias, //
-      0, 1, 0, 0, bias, //
-      0, 0, 1, 0, bias, //
-      0, 0, 0, 1, 0, //
-    ];
-  }
-
-  @override
-  State<_CardPress> createState() => _CardPressState();
-}
-
-class _CardPressState extends State<_CardPress> {
-  late bool _glass = widget.fill.value < 0.5;
-
-  void _filled() {
-    final glass = widget.fill.value < 0.5;
-    if (glass != _glass) setState(() => _glass = glass);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    widget.fill.addListener(_filled);
-  }
-
-  @override
-  void didUpdateWidget(_CardPress oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.fill, widget.fill)) return;
-    oldWidget.fill.removeListener(_filled);
-    widget.fill.addListener(_filled);
-    _glass = widget.fill.value < 0.5;
-  }
-
-  @override
-  void dispose() {
-    widget.fill.removeListener(_filled);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(_glass);
 }
 
 class _RowPlace extends InheritedWidget {

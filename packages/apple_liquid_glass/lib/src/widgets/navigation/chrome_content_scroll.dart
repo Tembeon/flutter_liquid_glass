@@ -59,18 +59,6 @@ class GlassContentScroll extends StatefulWidget {
 final _scrollsToTop = Expando<VoidCallback>('onScrollToTop');
 
 class _GlassContentScrollState extends State<GlassContentScroll> {
-  // In a sheet the band fades the content toward the sheet's glass while it
-  // floats and toward the page once it docks, switching where the sheet's
-  // own fill does (iOS 27.2: the pocket replays the blurred glass behind
-  // the content floating, the page's colour docked).
-  ValueListenable<double>? _sheetFill;
-  bool _sheetDocked = true;
-
-  void _sheetFilled() {
-    final docked = _sheetFill!.value >= 0.5;
-    if (docked != _sheetDocked) setState(() => _sheetDocked = docked);
-  }
-
   late final MotionClock _clock;
   late MotionScroll _scroll = MotionScroll(
     predicate: widget.notificationPredicate,
@@ -99,12 +87,6 @@ class _GlassContentScrollState extends State<GlassContentScroll> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final fill = GlassSheet.fillOf(context);
-    if (!identical(fill, _sheetFill)) {
-      _sheetFill?.removeListener(_sheetFilled);
-      _sheetFill = fill?..addListener(_sheetFilled);
-      _sheetDocked = (fill?.value ?? 1) >= 0.5;
-    }
     final chrome = GlassChrome.maybeOf(context);
     if (!_followedBySameBars(chrome, _chrome)) _release();
     _chrome = chrome;
@@ -129,7 +111,6 @@ class _GlassContentScrollState extends State<GlassContentScroll> {
 
   @override
   void dispose() {
-    _sheetFill?.removeListener(_sheetFilled);
     _release();
     _metrics.removeRenderListener(_scrolled);
     _pinned.dispose();
@@ -238,7 +219,10 @@ class _GlassContentScrollState extends State<GlassContentScroll> {
     final page =
         edges?.background ??
         GlassDynamicColor.resolve(GlassColors.systemBackground, context);
-    final background = _sheetFill != null && !_sheetDocked
+    // On glass the band fades the content toward the glass, on an opaque
+    // fill toward the page (iOS 27.2: in a floating sheet the pocket replays
+    // the blurred glass behind the content, docked the page's colour).
+    final background = GlassMaterialContext.of(context).isGlass
         ? page.withValues(alpha: 0)
         : page;
     final padding = MediaQuery.paddingOf(context);
