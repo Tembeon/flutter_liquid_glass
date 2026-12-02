@@ -638,12 +638,9 @@ class _BarItem extends StatelessWidget {
     );
   }
 
-  // The bar's buttons in the window of [context]: the bar learns a
-  // navigation bar's at its first layout, after its items first build.
-  GlassBarMetrics _metricsOf(BuildContext context) =>
-      bar.kind == GlassBarKind.navigation
-      ? BarRoom.navigationSizeOf(context).metrics
-      : bar.metrics;
+  // The bar's buttons in the window of [context]: the bar learns them at
+  // its first layout, after its items first build.
+  GlassBarMetrics _metricsOf(BuildContext context) => bar.metricsAt(context);
 
   Widget _glyphOf(BuildContext context, _Button button) {
     final look = bar.itemStyleOf(context);
@@ -858,7 +855,9 @@ class GlassBackChevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: GlassBarMetrics.navigation.backChevronWidth,
+    width:
+        GlassNavigationBarStyle.maybeOf(context)?.metrics?.backChevronWidth ??
+        GlassBarMetrics.navigation.backChevronWidth,
     height: _BarItem._chevronHeight,
     child: CustomPaint(
       painter: GlassChevronPainter(

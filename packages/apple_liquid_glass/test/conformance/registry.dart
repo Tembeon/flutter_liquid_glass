@@ -1276,12 +1276,34 @@ const Map<String, String> nonInteractive = {
   'GlassSelectorLens':
       "a part of a selector's look, drawn from the raw selector's details; "
       'the selector takes the input',
+  'GlassButtonFill':
+      "a part of a button's look, the fill under its label; the button "
+      'takes the input',
+  'GlassButtonLabel':
+      "a part of a button's look, the layout of its label; the button takes "
+      'the input',
+  'GlassDatePickerArrowChevron':
+      "a part of a date picker's look, drawn from the raw date picker's "
+      'details; the arrow around it takes the input',
+  'GlassDatePickerTitleLabel':
+      "a part of a date picker's look, drawn from the raw date picker's "
+      'details; the title around it takes the input',
+  'GlassListRowMark':
+      "a part of a list row's look, the glyph of its accessory; the row and "
+      'its info button take the input',
+  'GlassPageControlIndicators':
+      "a part of a page control's look, drawn from the raw page control's "
+      'details; the page control takes the input',
   'GlassSliderThumb':
       "a part of a slider's look, drawn from the raw slider's details; the "
       'slider takes the input',
   'GlassSliderTrack':
       "a part of a slider's look, drawn from the raw slider's details; the "
       'slider takes the input',
+  'GlassTextFieldClearButton':
+      "a text field's clear button: a tap clears, and like iOS's it is no "
+      'focus stop and has no keys; the GlassTextField entry checks the field '
+      'around it and default_look_parts_test its tap and label',
   'GlassTextFieldRow':
       'a list row holding a text field; the field takes the input',
   'GlassStepperPlatter':

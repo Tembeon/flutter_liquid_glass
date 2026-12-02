@@ -22,6 +22,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
     this.dividerColor,
     this.focusColor,
     this.hoverColor,
+    this.metrics,
     this.builder,
   });
 
@@ -51,8 +52,16 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   /// the darkening of a held half, and a transparent color shows none.
   final Color? hoverColor;
 
+  /// The stepper's geometry: its box, its divider and its signs; null
+  /// leaves it to the theme, then iOS's ([GlassStepperMetrics.ios]). A
+  /// [builder] lays out by it too.
+  ///
+  /// Fidelity. Only iOS's metrics are measured; others draw iOS's look
+  /// scaled to their box.
+  final GlassStepperMetrics? metrics;
+
   /// Builds the stepper's look in place of the default one; the stepper
-  /// then ignores the other fields. Null leaves it to the theme's builder,
+  /// then ignores the colors. Null leaves it to the theme's builder,
   /// then the default look.
   final GlassStepperBuilder? builder;
 }
@@ -184,7 +193,8 @@ class GlassStepper extends StatelessWidget {
 
   /// What the decrement half shows in place of its minus, usually an
   /// [Icon], as UIKit's `setDecrementImage` sets it; it takes the glyph's
-  /// color, tertiaryLabel at the limit, and 17 point icons.
+  /// color, tertiaryLabel at the limit, and the style's
+  /// [GlassStepperMetrics.iconSize], 17 points on iOS.
   ///
   /// Fidelity. The icon size is not measured.
   final Widget? decrementIcon;
@@ -214,16 +224,18 @@ class GlassStepper extends StatelessWidget {
   /// See [RawGlassStepper.autofocus].
   final bool autofocus;
 
-  /// A style from plain colors; a null color leaves the field to the
-  /// theme, then the default.
+  /// A style from plain colors and metrics; a null value leaves the field
+  /// to the theme, then the default.
   static GlassStepperStyle styleFrom({
     Color? backgroundColor,
     Color? foregroundColor,
     Color? dividerColor,
+    GlassStepperMetrics? metrics,
   }) => GlassStepperStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     foregroundColor: GlassStyle.allOrNull(foregroundColor),
     dividerColor: dividerColor,
+    metrics: metrics,
   );
 
   // The halves' fill (dark mode passport): 0.086 / 0.078, under Increase
@@ -259,6 +271,7 @@ class GlassStepper extends StatelessWidget {
         statesController: statesController,
         focusNode: focusNode,
         autofocus: autofocus,
+        metrics: look.metrics ?? GlassStepperMetrics.ios,
         builder: builder(),
       );
     }
@@ -279,6 +292,7 @@ class GlassStepper extends StatelessWidget {
       statesController: statesController,
       focusNode: focusNode,
       autofocus: autofocus,
+      metrics: look.metrics ?? GlassStepperMetrics.ios,
       builder: builder(),
     );
   }
@@ -296,8 +310,6 @@ class _StepperLook extends StatelessWidget {
   final GlassStepperStyle look;
   final Widget? decrementIcon;
   final Widget? incrementIcon;
-
-  static const double _iconSize = 17;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +338,7 @@ class _StepperLook extends StatelessWidget {
               : IconTheme.merge(
                   data: IconThemeData(
                     color: can ? foreground : limit,
-                    size: _iconSize,
+                    size: details.metrics.iconSize,
                   ),
                   child: icon,
                 ),
@@ -355,8 +367,9 @@ class _StepperLook extends StatelessWidget {
 
 /// The platter of a glass stepper, a part of its look a raw stepper's
 /// builder may keep: a capsule of [color] split by a [dividerColor] line
-/// 24 points tall, the half a finger holds shaded, with the stepper's focus
-/// ring and hover response, and [child], the halves' content, over it.
+/// [GlassStepperMetrics.dividerHeight] tall (24 points on iOS), the half a
+/// finger holds shaded, with the stepper's focus ring and hover response,
+/// and [child], the halves' content, over it.
 ///
 /// It fills the stepper's box. The held half turns black at 8 percent, over
 /// the fill in light mode and in place of it in dark (stepper passport,
@@ -394,8 +407,6 @@ class GlassStepperPlatter extends StatelessWidget {
   /// The held half's shade.
   static const pressedShade = Color(0x14000000);
 
-  static const double _dividerHeight = 24;
-
   @override
   Widget build(BuildContext context) {
     final painted = CustomPaint(
@@ -404,6 +415,7 @@ class GlassStepperPlatter extends StatelessWidget {
         direction: Directionality.of(context),
         fill: color,
         divider: dividerColor,
+        dividerHeight: details.metrics.dividerHeight,
         replacesFill: GlassTraits.of(context).brightness == Brightness.dark,
       ),
       child: child,
@@ -426,6 +438,7 @@ class _PlatterPainter extends CustomPainter {
     required this.direction,
     required this.fill,
     required this.divider,
+    required this.dividerHeight,
     required this.replacesFill,
   });
 
@@ -433,6 +446,7 @@ class _PlatterPainter extends CustomPainter {
   final TextDirection direction;
   final Color fill;
   final Color divider;
+  final double dividerHeight;
   final bool replacesFill;
 
   @override
@@ -465,7 +479,7 @@ class _PlatterPainter extends CustomPainter {
       Rect.fromCenter(
         center: Offset(size.width / 2, size.height / 2),
         width: 1,
-        height: GlassStepperPlatter._dividerHeight,
+        height: dividerHeight,
       ),
       line,
     );
@@ -477,6 +491,7 @@ class _PlatterPainter extends CustomPainter {
       oldDelegate.direction != direction ||
       oldDelegate.fill != fill ||
       oldDelegate.divider != divider ||
+      oldDelegate.dividerHeight != dividerHeight ||
       oldDelegate.replacesFill != replacesFill;
 }
 
@@ -486,8 +501,10 @@ class _PlatterPainter extends CustomPainter {
 /// and a little longer where the half's step would pass a limit; thicker
 /// under Bold Text.
 ///
-/// Its arms are 13.33 points long and 2 thick, 14 at a limit, and under
-/// Bold Text 13.67 and 14.33, 2.67 thick (stepper passport, recheck 27.2).
+/// On iOS its arms are 13.33 points long and 2 thick, 14 at a limit, and
+/// under Bold Text 13.67 and 14.33, 2.67 thick (stepper passport, recheck
+/// 27.2); the details' [GlassStepperMetrics.signLength] and
+/// [GlassStepperMetrics.signThickness] scale them.
 class GlassStepperSign extends StatelessWidget {
   /// Draws the sign of [half] of the stepper [details] describes.
   const GlassStepperSign({
@@ -515,13 +532,18 @@ class GlassStepperSign extends StatelessWidget {
     final can = half == GlassStepperHalf.decrement
         ? details.canDecrement
         : details.canIncrement;
+    final metrics = details.metrics;
+    final lengthScale = metrics.signLength / GlassStepperMetrics.ios.signLength;
     return CustomPaint(
-      size: const Size.square(15),
+      size: Size.square(15 * lengthScale),
       painter: _SignPainter(
         plus: half == GlassStepperHalf.increment,
         atLimit: !can,
         bold: GlassTraits.of(context).boldText,
         color: can ? color : limitColor,
+        lengthScale: lengthScale,
+        thicknessScale:
+            metrics.signThickness / GlassStepperMetrics.ios.signThickness,
       ),
     );
   }
@@ -533,22 +555,28 @@ class _SignPainter extends CustomPainter {
     required this.atLimit,
     required this.bold,
     required this.color,
+    required this.lengthScale,
+    required this.thicknessScale,
   });
 
   final bool plus;
   final bool atLimit;
   final bool bold;
   final Color color;
+  final double lengthScale;
+  final double thicknessScale;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final thickness = bold ? 2.67 : 2.0;
-    final length = switch ((bold, atLimit)) {
-      (false, false) => 13.33,
-      (false, true) => 14.0,
-      (true, false) => 13.67,
-      (true, true) => 14.33,
-    };
+    final thickness = (bold ? 2.67 : 2.0) * thicknessScale;
+    final length =
+        switch ((bold, atLimit)) {
+          (false, false) => 13.33,
+          (false, true) => 14.0,
+          (true, false) => 13.67,
+          (true, true) => 14.33,
+        } *
+        lengthScale;
     final arm = (length - thickness) / 2;
     final center = size.center(Offset.zero);
     final glyph = Paint();
@@ -570,5 +598,7 @@ class _SignPainter extends CustomPainter {
       oldDelegate.plus != plus ||
       oldDelegate.atLimit != atLimit ||
       oldDelegate.bold != bold ||
-      oldDelegate.color != color;
+      oldDelegate.color != color ||
+      oldDelegate.lengthScale != lengthScale ||
+      oldDelegate.thicknessScale != thicknessScale;
 }

@@ -66,6 +66,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
     this.textStyle,
     this.focusColor,
     this.hoverColor,
+    this.metrics,
     this.builder,
   });
 
@@ -105,6 +106,16 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   /// shows none.
   final Color? hoverColor;
 
+  /// The control's geometry: its height, the lens's inset and a segment's
+  /// padding; null leaves it to the theme, then iOS's
+  /// ([GlassSegmentedMetrics.ios]). The lens rests by it and lifts over its
+  /// segment by iOS's points, and a [builder] lays out by it too. The labels
+  /// keep [textStyle]'s size.
+  ///
+  /// Fidelity. Only iOS's metrics are measured; others move by the same
+  /// laws ([GlassSegmentedMetrics]).
+  final GlassSegmentedMetrics? metrics;
+
   /// Builds the control's look in place of the default one; the control
   /// then ignores [backgroundColor] and [thumbColor]. Null leaves it to the
   /// theme's builder, then the default look.
@@ -124,7 +135,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 /// [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
-/// styles.
+/// styles, and its metrics the control's size.
 ///
 /// ```dart
 /// GlassSegmentedControl<String>(
@@ -277,14 +288,15 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     fontWeight: FontWeight.w500,
   );
 
-  /// A style from plain colors and text styles; a null value leaves the
-  /// field to the theme, then the default.
+  /// A style from plain colors, text styles and metrics; a null value
+  /// leaves the field to the theme, then the default.
   static GlassSegmentedStyle styleFrom({
     Color? backgroundColor,
     Color? thumbColor,
     Color? foregroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    GlassSegmentedMetrics? metrics,
   }) => GlassSegmentedStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
@@ -295,6 +307,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
             WidgetState.selected: selectedTextStyle,
             WidgetState.any: textStyle,
           }),
+    metrics: metrics,
   );
 
   GlassSegmentedStyle _defaults(BuildContext context) => GlassSegmentedStyle(
@@ -346,6 +359,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           ? [for (final segment in segments) segment.width]
           : null,
       proportionalWidth: proportionalWidth,
+      segmentedMetrics: look.metrics ?? GlassSegmentedMetrics.ios,
       selectionFollowsFocus: !_acts,
       statesController: statesController,
       focusNode: focusNode,

@@ -628,7 +628,7 @@ class _TextFieldLook extends StatelessWidget {
       child: _withClearButton(text, scale, (clear) {
         final end = clear == null
             ? (suffix == null ? border.textInset : 0.0)
-            : _ClearButton.gap;
+            : GlassTextFieldClearButton.gap;
         return Row(
           children: [
             ?prefix,
@@ -770,7 +770,7 @@ class _TextFieldLook extends StatelessWidget {
     };
     if (!shows || clear == null) return row(null);
     final controller = details.controller;
-    final button = _ClearButton(
+    final button = GlassTextFieldClearButton(
       onPressed: clear,
       fontSize: scale.scaler.scale(
         text.fontSize ?? GlassTextField._text.fontSize!,
@@ -806,18 +806,31 @@ class _Bezel extends CustomPainter {
       oldDelegate.outer != outer || oldDelegate.inner != inner;
 }
 
-/// A text field's clear button: UIKit's `xmark.circle.fill` at the field's
-/// font, a disc with a cross cut out (text field passport, iOS 27.2
+/// The clear button of a glass text field, a part of its look a raw text
+/// field's builder may keep: the `xmark.circle.fill` glyph at the field's
+/// [fontSize], a disc with a cross cut out, which calls [onPressed]
+/// (usually [GlassTextFieldDetails.clear]) and reads as a button labeled
+/// [GlassLocalizations.clearTextLabel] (text field passport, iOS 27.2
 /// simulator: a 19.67 point image at the 17 point font, the disc 17 across
 /// inside it and the cross 7, 5.33 from the field's trailing edge and 9.67
 /// after the text).
 ///
-/// NEAR: from AX3 UIKit draws the glyph at the small symbol scale, where
+/// It stands [inset] from the trailing edge it is put against; put it
+/// [gap] after the text. It takes a finger in at least 44 by 44 points, and
+/// the pointer over it washes it as a glass body's hover does.
+///
+/// Fidelity. From AX3 iOS draws the glyph at the small symbol scale, where
 /// this one keeps growing with the font; the cross's stroke is the search
 /// field's clear glyph's, not measured.
-class _ClearButton extends StatefulWidget {
-  const _ClearButton({required this.onPressed, required this.fontSize});
+class GlassTextFieldClearButton extends StatefulWidget {
+  /// Creates a clear button for text of [fontSize] points.
+  const GlassTextFieldClearButton({
+    required this.onPressed,
+    this.fontSize = 17,
+    super.key,
+  });
 
+  /// Called when the button is tapped.
   final VoidCallback onPressed;
 
   /// The field's font size, drawn: the glyph follows it.
@@ -836,10 +849,11 @@ class _ClearButton extends StatefulWidget {
   static const double _font = 17;
 
   @override
-  State<_ClearButton> createState() => _ClearButtonState();
+  State<GlassTextFieldClearButton> createState() =>
+      _GlassTextFieldClearButtonState();
 }
 
-class _ClearButtonState extends State<_ClearButton> {
+class _GlassTextFieldClearButtonState extends State<GlassTextFieldClearButton> {
   late final List<Interaction> _interactions = [
     PressInteraction(onTap: (t) => widget.onPressed()),
   ];
@@ -853,9 +867,11 @@ class _ClearButtonState extends State<_ClearButton> {
 
   @override
   Widget build(BuildContext context) {
-    final k = widget.fontSize / _ClearButton._font;
+    final k = widget.fontSize / GlassTextFieldClearButton._font;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(end: _ClearButton.inset),
+      padding: const EdgeInsetsDirectional.only(
+        end: GlassTextFieldClearButton.inset,
+      ),
       child: InputRegion(
         interactions: _interactions,
         statesController: _states,
@@ -866,7 +882,7 @@ class _ClearButtonState extends State<_ClearButton> {
         ),
         child: ExcludeSemantics(
           child: SizedBox.square(
-            dimension: _ClearButton._image * k,
+            dimension: GlassTextFieldClearButton._image * k,
             child: GlassHighlightPaint.of(
               context,
               states: _states,
@@ -876,8 +892,8 @@ class _ClearButtonState extends State<_ClearButton> {
                 size: Size.infinite,
                 painter: _ClearGlyph(
                   color: _colorOf(context),
-                  disc: _ClearButton._disc * k,
-                  cross: _ClearButton._cross * k,
+                  disc: GlassTextFieldClearButton._disc * k,
+                  cross: GlassTextFieldClearButton._cross * k,
                 ),
               ),
             ),

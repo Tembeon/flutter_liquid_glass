@@ -21,6 +21,7 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
       dividerColor: self.dividerColor ?? other.dividerColor,
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
+      metrics: self.metrics ?? other.metrics,
       builder: self.builder ?? other.builder,
     );
   }
@@ -32,6 +33,7 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
     Color? dividerColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassStepperMetrics? metrics,
     GlassStepperBuilder? builder,
   }) {
     final self = _self;
@@ -41,6 +43,7 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
       dividerColor: dividerColor ?? self.dividerColor,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
+      metrics: metrics ?? self.metrics,
       builder: builder ?? self.builder,
     );
   }
@@ -69,6 +72,11 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
+      metrics: GlassStyle.lerpNullable(GlassStepperMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -84,6 +92,7 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
         other.dividerColor == self.dividerColor &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
+        other.metrics == self.metrics &&
         other.builder == self.builder;
   }
 
@@ -96,6 +105,7 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
       self.dividerColor,
       self.focusColor,
       self.hoverColor,
+      self.metrics,
       self.builder,
     );
   }
@@ -136,6 +146,13 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
       DiagnosticsProperty<Color>(
         'hoverColor',
         self.hoverColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassStepperMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

@@ -46,6 +46,19 @@ transforms:
           field: 'roundedRect.textInset'
           inClass: 'GlassTextFieldBorderStyle'
 
+  - title: 'Use GlassStepperMetrics.ios.size'
+    date: 2026-12-02
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'iosSize'
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart', 'apple_liquid_glass.dart']
+          field: 'ios.size'
+          inClass: 'GlassStepperMetrics'
+
   - title: 'Use GlassSwitchMetrics.ios.trackSize'
     date: 2026-12-02
     element:
@@ -292,3 +305,12 @@ transforms:
           uris: ['kinesis/motion.dart', 'kinesis.dart', 'apple_liquid_glass.dart']
           field: 'fast.rate'
           inClass: 'Projection'
+
+  - title: 'Rename to GlassTabBarMetrics'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      enum: 'TabBarMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassTabBarMetrics'

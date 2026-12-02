@@ -386,7 +386,7 @@ final class TabBarMinimizeMotion extends Motion {
   );
   late final _press = own(
     GlassPress(
-      size: Size.square(TabBarMetrics.compact.minimizedSize),
+      size: Size.square(GlassTabBarMetrics.compact.minimizedSize),
       law: TabBarMinimizeTuning.press,
     ),
   );

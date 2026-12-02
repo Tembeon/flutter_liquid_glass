@@ -67,6 +67,36 @@ final class GlassSwitchMetrics {
   /// iOS's.
   double get scale => travel / ios.travel;
 
+  /// These metrics with the given fields replaced.
+  GlassSwitchMetrics copyWith({
+    Size? trackSize,
+    double? inset,
+    Size? knobSize,
+    Size? liftedKnobSize,
+  }) => GlassSwitchMetrics(
+    trackSize: trackSize ?? this.trackSize,
+    inset: inset ?? this.inset,
+    knobSize: knobSize ?? this.knobSize,
+    liftedKnobSize: liftedKnobSize ?? this.liftedKnobSize,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSwitchMetrics? lerp(
+    GlassSwitchMetrics? a,
+    GlassSwitchMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return GlassSwitchMetrics(
+      trackSize: Size.lerp(a.trackSize, b.trackSize, t)!,
+      inset: lerpDouble(a.inset, b.inset, t)!,
+      knobSize: Size.lerp(a.knobSize, b.knobSize, t)!,
+      liftedKnobSize: Size.lerp(a.liftedKnobSize, b.liftedKnobSize, t)!,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is GlassSwitchMetrics &&

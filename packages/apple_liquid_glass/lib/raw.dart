@@ -75,6 +75,7 @@ export 'src/raw/stepper.dart'
         GlassStepperBuilder,
         GlassStepperDetails,
         GlassStepperHalf,
+        GlassStepperMetrics,
         RawGlassStepper;
 export 'src/raw/swipe_actions.dart'
     show

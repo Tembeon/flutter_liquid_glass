@@ -117,7 +117,7 @@ void main() {
   });
 
   group('wide', () {
-    const wide = TabBarMetrics.wide;
+    const wide = GlassTabBarMetrics.wide;
 
     test('a bar hosting nothing is as wide as its tabs, 4 points between '
         'their buttons (iPhone in landscape, iOS 27.2 simulator)', () {
@@ -186,17 +186,17 @@ void main() {
     test('the buttons are 36 tall, the bar 44', () {
       expect(wide.height, 44);
       expect(wide.buttonHeight, 36);
-      expect(TabBarMetrics.compact.buttonHeight, 54);
+      expect(GlassTabBarMetrics.compact.buttonHeight, 54);
     });
   });
 
   test('a bar lays out wide where the window is regular across, or short '
       'and the bar at least 568 wide', () {
-    TabBarMetrics of(
+    GlassTabBarMetrics of(
       GlassSizeClass horizontal,
       GlassSizeClass vertical,
       double width,
-    ) => TabBarMetrics.of(
+    ) => GlassTabBarMetrics.of(
       GlassEnvironment(
         horizontalSizeClass: horizontal,
         verticalSizeClass: vertical,
@@ -205,11 +205,11 @@ void main() {
     );
     const compact = GlassSizeClass.compact;
     const regular = GlassSizeClass.regular;
-    expect(of(compact, regular, 402), TabBarMetrics.compact);
-    expect(of(compact, regular, 669), TabBarMetrics.compact);
-    expect(of(compact, compact, 874), TabBarMetrics.wide);
-    expect(of(compact, compact, 567), TabBarMetrics.compact);
-    expect(of(regular, compact, 956), TabBarMetrics.wide);
-    expect(of(regular, regular, 834), TabBarMetrics.wide);
+    expect(of(compact, regular, 402), GlassTabBarMetrics.compact);
+    expect(of(compact, regular, 669), GlassTabBarMetrics.compact);
+    expect(of(compact, compact, 874), GlassTabBarMetrics.wide);
+    expect(of(compact, compact, 567), GlassTabBarMetrics.compact);
+    expect(of(regular, compact, 956), GlassTabBarMetrics.wide);
+    expect(of(regular, regular, 834), GlassTabBarMetrics.wide);
   });
 }

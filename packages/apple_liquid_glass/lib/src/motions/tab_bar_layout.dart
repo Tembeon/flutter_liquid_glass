@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:meta/meta.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
+import 'package:flutter/foundation.dart';
 
 /// What a tab bar hosts beside its tabs, which decides how wide it lays
 /// out and where it stands in a wider box.
@@ -30,61 +32,25 @@ enum TabBarHost {
 
 /// The numbers a floating tab bar lays itself out by: a phone's [compact] bar
 /// or the [wide] one, as iOS 27 lays them out, checked against the iOS 27.2
-/// simulator (tab bar and tab bar minimize passports).
+/// simulator (tab bar and tab bar minimize passports), or a design system's
+/// own.
 ///
 /// UIKit lays the bar out wide where the window is regular across, or
 /// compact up and down with the bar at least [wideFrom] wide: an iPhone in
 /// landscape. This package also gives the wide bar to a tablet or desktop
 /// window where a tab sidebar does not stand beside the content, where
-/// UIKit puts a bar of the tabs at the top.
-enum TabBarMetrics {
-  /// A phone's bar: 62 points tall, the title under the glyph, 21 points
-  /// from the window's sides and bottom.
-  compact(
-    height: 62,
-    bottomInset: 21,
-    sideInset: 21,
-    titlesBeside: false,
-    glyphSize: 24,
-    glyphCenter: 24,
-    slotInset: 24,
-    crowdedSlotInset: 15,
-    gap: 32,
-    fillAdjustment: 12,
-    sizesToContent: false,
-    hostedMaximum: null,
-    unboundWidth: 360,
-    circleSize: 62,
-    minimizedSize: 48,
-    minimizedInset: 7,
-    inlineAccessoryHeight: 48,
-  ),
-
-  /// The wide bar: 44 points tall, the title beside the glyph, the bar as
-  /// wide as its tabs at the middle, 20 points above the window's bottom
-  /// and at least 38 from its sides; hosting a circle or an accessory, the
-  /// group is at most 640 wide and its tabs share the bar.
-  wide(
-    height: 44,
-    bottomInset: 20,
-    sideInset: 38,
-    titlesBeside: true,
-    glyphSize: 20,
-    glyphCenter: 22,
-    slotInset: 10,
-    crowdedSlotInset: 10,
-    gap: 16,
-    fillAdjustment: 0,
-    sizesToContent: true,
-    hostedMaximum: 640,
-    unboundWidth: 640,
-    circleSize: 44,
-    minimizedSize: 44,
-    minimizedInset: 0,
-    inlineAccessoryHeight: 44,
-  );
-
-  const TabBarMetrics({
+/// UIKit puts a bar of the tabs at the top ([of]).
+///
+/// Metrics of another size move by the same measured laws: the lens rests
+/// on their buttons and lifts over them by iOS's points, the bar flexes as
+/// iOS flexes glass of its size, the minimized circle and the search tab
+/// morph between the rects these metrics give, and the springs are times.
+/// The fixed distances of [TabBarLayout] (the lens's inset, the circle's
+/// gap, the accessory's height and gap, the least tab) stay iOS's.
+@immutable
+final class GlassTabBarMetrics {
+  /// Describes a tab bar's geometry.
+  const GlassTabBarMetrics({
     required this.height,
     required this.bottomInset,
     required this.sideInset,
@@ -102,10 +68,66 @@ enum TabBarMetrics {
     required this.minimizedSize,
     required this.minimizedInset,
     required this.inlineAccessoryHeight,
+    required this.searchFieldHeight,
+    required this.searchFieldShare,
   });
 
+  /// A phone's bar: 62 points tall, the title under the glyph, 21 points
+  /// from the window's sides and bottom; a focused search tab's field as
+  /// tall as a toolbar's, 8 points from the window's sides.
+  static const compact = GlassTabBarMetrics(
+    height: 62,
+    bottomInset: 21,
+    sideInset: 21,
+    titlesBeside: false,
+    glyphSize: 24,
+    glyphCenter: 24,
+    slotInset: 24,
+    crowdedSlotInset: 15,
+    gap: 32,
+    fillAdjustment: 12,
+    sizesToContent: false,
+    hostedMaximum: null,
+    unboundWidth: 360,
+    circleSize: 62,
+    minimizedSize: 48,
+    minimizedInset: 7,
+    inlineAccessoryHeight: 48,
+    searchFieldHeight: SearchBarGeometry.fieldHeight,
+    searchFieldShare: null,
+  );
+
+  /// The wide bar: 44 points tall, the title beside the glyph, the bar as
+  /// wide as its tabs at the middle, 20 points above the window's bottom
+  /// and at least 38 from its sides; hosting a circle or an accessory, the
+  /// group is at most 640 wide and its tabs share the bar. A focused search
+  /// tab's field is as tall as the bar, and with its close button takes
+  /// [SearchTabGeometry.wideFocusedShare] of the window's width at the
+  /// middle.
+  static const wide = GlassTabBarMetrics(
+    height: 44,
+    bottomInset: 20,
+    sideInset: 38,
+    titlesBeside: true,
+    glyphSize: 20,
+    glyphCenter: 22,
+    slotInset: 10,
+    crowdedSlotInset: 10,
+    gap: 16,
+    fillAdjustment: 0,
+    sizesToContent: true,
+    hostedMaximum: 640,
+    unboundWidth: 640,
+    circleSize: 44,
+    minimizedSize: 44,
+    minimizedInset: 0,
+    inlineAccessoryHeight: 44,
+    searchFieldHeight: 44,
+    searchFieldShare: SearchTabGeometry.wideFocusedShare,
+  );
+
   /// The metrics of a bar [width] wide in [environment].
-  static TabBarMetrics of(GlassEnvironment environment, double width) =>
+  static GlassTabBarMetrics of(GlassEnvironment environment, double width) =>
       environment.isRegularWidth ||
           (!environment.isRegularHeight && width >= wideFrom)
       ? wide
@@ -170,6 +192,14 @@ enum TabBarMetrics {
   /// The height of the accessory beside the minimized bar.
   final double inlineAccessoryHeight;
 
+  /// The height of a focused search tab's field and of its close button.
+  final double searchFieldHeight;
+
+  /// The share of the window's width a focused search tab's field and its
+  /// close button take together at the middle, or null for the width less
+  /// 8 points at each side.
+  final double? searchFieldShare;
+
   /// The height of a tab's button, and of the resting lens on it.
   double get buttonHeight => height - 2 * TabBarLayout.buttonInset;
 
@@ -181,6 +211,122 @@ enum TabBarMetrics {
     (final group?, TabBarHost.circle || TabBarHost.circleWithAccessory) =>
       group - TabBarLayout.circleGap - circleSize,
   };
+
+  /// These metrics with the given fields replaced; a null [hostedMaximum]
+  /// or [searchFieldShare] keeps this one's.
+  GlassTabBarMetrics copyWith({
+    double? height,
+    double? bottomInset,
+    double? sideInset,
+    bool? titlesBeside,
+    double? glyphSize,
+    double? glyphCenter,
+    double? slotInset,
+    double? crowdedSlotInset,
+    double? gap,
+    double? fillAdjustment,
+    bool? sizesToContent,
+    double? hostedMaximum,
+    double? unboundWidth,
+    double? circleSize,
+    double? minimizedSize,
+    double? minimizedInset,
+    double? inlineAccessoryHeight,
+    double? searchFieldHeight,
+    double? searchFieldShare,
+  }) => GlassTabBarMetrics(
+    height: height ?? this.height,
+    bottomInset: bottomInset ?? this.bottomInset,
+    sideInset: sideInset ?? this.sideInset,
+    titlesBeside: titlesBeside ?? this.titlesBeside,
+    glyphSize: glyphSize ?? this.glyphSize,
+    glyphCenter: glyphCenter ?? this.glyphCenter,
+    slotInset: slotInset ?? this.slotInset,
+    crowdedSlotInset: crowdedSlotInset ?? this.crowdedSlotInset,
+    gap: gap ?? this.gap,
+    fillAdjustment: fillAdjustment ?? this.fillAdjustment,
+    sizesToContent: sizesToContent ?? this.sizesToContent,
+    hostedMaximum: hostedMaximum ?? this.hostedMaximum,
+    unboundWidth: unboundWidth ?? this.unboundWidth,
+    circleSize: circleSize ?? this.circleSize,
+    minimizedSize: minimizedSize ?? this.minimizedSize,
+    minimizedInset: minimizedInset ?? this.minimizedInset,
+    inlineAccessoryHeight: inlineAccessoryHeight ?? this.inlineAccessoryHeight,
+    searchFieldHeight: searchFieldHeight ?? this.searchFieldHeight,
+    searchFieldShare: searchFieldShare ?? this.searchFieldShare,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end, the flags and a
+  /// limit or share one end lacks jump to the other at the middle.
+  static GlassTabBarMetrics? lerp(
+    GlassTabBarMetrics? a,
+    GlassTabBarMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    double at(double Function(GlassTabBarMetrics m) value) =>
+        lerpDouble(value(a), value(b), t)!;
+    T snap<T>(T Function(GlassTabBarMetrics m) value) =>
+        t < 0.5 ? value(a) : value(b);
+    double? either(double? Function(GlassTabBarMetrics m) value) {
+      final (from, to) = (value(a), value(b));
+      if (from == null || to == null) return t < 0.5 ? from : to;
+      return lerpDouble(from, to, t);
+    }
+
+    return GlassTabBarMetrics(
+      height: at((m) => m.height),
+      bottomInset: at((m) => m.bottomInset),
+      sideInset: at((m) => m.sideInset),
+      titlesBeside: snap((m) => m.titlesBeside),
+      glyphSize: at((m) => m.glyphSize),
+      glyphCenter: at((m) => m.glyphCenter),
+      slotInset: at((m) => m.slotInset),
+      crowdedSlotInset: at((m) => m.crowdedSlotInset),
+      gap: at((m) => m.gap),
+      fillAdjustment: at((m) => m.fillAdjustment),
+      sizesToContent: snap((m) => m.sizesToContent),
+      hostedMaximum: either((m) => m.hostedMaximum),
+      unboundWidth: at((m) => m.unboundWidth),
+      circleSize: at((m) => m.circleSize),
+      minimizedSize: at((m) => m.minimizedSize),
+      minimizedInset: at((m) => m.minimizedInset),
+      inlineAccessoryHeight: at((m) => m.inlineAccessoryHeight),
+      searchFieldHeight: at((m) => m.searchFieldHeight),
+      searchFieldShare: either((m) => m.searchFieldShare),
+    );
+  }
+
+  List<Object?> get _values => [
+    height,
+    bottomInset,
+    sideInset,
+    titlesBeside,
+    glyphSize,
+    glyphCenter,
+    slotInset,
+    crowdedSlotInset,
+    gap,
+    fillAdjustment,
+    sizesToContent,
+    hostedMaximum,
+    unboundWidth,
+    circleSize,
+    minimizedSize,
+    minimizedInset,
+    inlineAccessoryHeight,
+    searchFieldHeight,
+    searchFieldShare,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is GlassTabBarMetrics && listEquals(other._values, _values);
+
+  @override
+  int get hashCode => Object.hashAll(_values);
 }
 
 /// How a floating tab bar sizes itself and its tabs as on iOS 27, checked
@@ -188,10 +334,10 @@ enum TabBarMetrics {
 /// very long titles, and against the wide bars of the iOS 27.2 simulator in
 /// landscape.
 ///
-/// A [TabBarMetrics.compact] bar of four or more tabs, or one that hosts a
+/// A [GlassTabBarMetrics.compact] bar of four or more tabs, or one that hosts a
 /// bottom accessory or a trailing circle, spans what is available whatever
 /// its titles say, and its tabs adapt inside it. A bar of two or three tabs
-/// is as wide as its widest title asks. A [TabBarMetrics.wide] bar is as
+/// is as wide as its widest title asks. A [GlassTabBarMetrics.wide] bar is as
 /// wide as its tabs' content, each tab as wide as its own, unless it hosts
 /// an accessory or a circle, where its tabs share the bar up to the hosted
 /// limit. Height never depends on the titles.
@@ -209,7 +355,7 @@ final class TabBarLayout {
     List<double> naturals, {
     required double available,
     TabBarHost host = TabBarHost.none,
-    TabBarMetrics metrics = TabBarMetrics.compact,
+    GlassTabBarMetrics metrics = GlassTabBarMetrics.compact,
   }) {
     final count = naturals.length;
     if (count == 0) return const TabBarLayout._(width: 0, buttons: []);
@@ -238,7 +384,7 @@ final class TabBarLayout {
   factory TabBarLayout._shared(
     List<double> naturals,
     double available,
-    TabBarMetrics metrics, {
+    GlassTabBarMetrics metrics, {
     required bool fills,
     bool circle = false,
   }) {
@@ -312,7 +458,7 @@ final class TabBarLayout {
   static TabBarLayout? _sizedToContent(
     List<double> naturals,
     double available,
-    TabBarMetrics metrics,
+    GlassTabBarMetrics metrics,
   ) {
     final inset = metrics.slotInset;
     final slots = [

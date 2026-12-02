@@ -423,12 +423,17 @@ final class _Bar {
       ..translateByDouble(-rect.left, -rect.top, 0, 1);
   }
 
-  GlassBarMetrics get metrics =>
-      _navigation ? navigationMetrics : GlassBarMetrics.toolbar;
+  /// The bar's capsules and buttons, as the bar's view last measured them
+  /// ([metricsAt]).
+  late GlassBarMetrics metrics = _navigation
+      ? GlassBarMetrics.navigation
+      : GlassBarMetrics.toolbar;
 
-  /// A navigation bar's buttons, as the bar's view last measured them
-  /// ([NavigationBarSize.metrics]).
-  GlassBarMetrics navigationMetrics = GlassBarMetrics.navigation;
+  /// The bar's capsules and buttons in the window of [context]: the theme's
+  /// ([GlassNavigationBar.metricsOf], [GlassToolbar.metricsOf]).
+  GlassBarMetrics metricsAt(BuildContext context) => _navigation
+      ? GlassNavigationBar.metricsOf(context)
+      : GlassToolbar.metricsOf(context);
 
   /// The space between a navigation bar's box and its outer capsules, as
   /// the bar's view last measured it ([BarRoom.navigationInsetOf]).
@@ -777,17 +782,17 @@ final class _Bar {
     double width, {
     required bool rtl,
     required double navigationInset,
-    required GlassBarMetrics navigationMetrics,
+    required GlassBarMetrics metrics,
   }) {
     final resized =
         width != this.width ||
         rtl != this.rtl ||
         navigationInset != this.navigationInset ||
-        navigationMetrics != this.navigationMetrics;
+        metrics != this.metrics;
     this.width = width;
     this.rtl = rtl;
     this.navigationInset = navigationInset;
-    this.navigationMetrics = navigationMetrics;
+    this.metrics = metrics;
     this.widths.addAll(widths);
     final pages = host._measured(this).toList();
     final rooms = <(GlassPageBarLink, GlassTitleRoom)>[];
@@ -982,7 +987,6 @@ final class _Bar {
   }
 
   double _backLabelWidth(double built, _Back back) {
-    final metrics = navigationMetrics;
     if (back.shown == null) return 0;
     return math.max(
       0,

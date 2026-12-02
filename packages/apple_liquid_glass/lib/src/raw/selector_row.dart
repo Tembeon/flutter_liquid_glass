@@ -34,7 +34,7 @@ class _SelectorRow extends MultiChildRenderObjectWidget {
   final GlassSegmentedMetrics segmentedMetrics;
   final GlassSelectorCollapse? collapse;
   final TabBarHost host;
-  final TabBarMetrics tabBarMetrics;
+  final GlassTabBarMetrics tabBarMetrics;
 
   /// Whether an item is selected, so the lens shows.
   final bool hasSelection;

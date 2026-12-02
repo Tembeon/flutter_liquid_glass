@@ -104,6 +104,49 @@ final class GlassSliderMetrics {
     ];
   }
 
+  /// These metrics with the given fields replaced.
+  GlassSliderMetrics copyWith({
+    double? height,
+    double? trackHeight,
+    double? thumblessTrackHeight,
+    Size? thumbSize,
+    Size? liftedThumbSize,
+    double? tickSize,
+    double? tickOffset,
+  }) => GlassSliderMetrics(
+    height: height ?? this.height,
+    trackHeight: trackHeight ?? this.trackHeight,
+    thumblessTrackHeight: thumblessTrackHeight ?? this.thumblessTrackHeight,
+    thumbSize: thumbSize ?? this.thumbSize,
+    liftedThumbSize: liftedThumbSize ?? this.liftedThumbSize,
+    tickSize: tickSize ?? this.tickSize,
+    tickOffset: tickOffset ?? this.tickOffset,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSliderMetrics? lerp(
+    GlassSliderMetrics? a,
+    GlassSliderMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return GlassSliderMetrics(
+      height: lerpDouble(a.height, b.height, t)!,
+      trackHeight: lerpDouble(a.trackHeight, b.trackHeight, t)!,
+      thumblessTrackHeight: lerpDouble(
+        a.thumblessTrackHeight,
+        b.thumblessTrackHeight,
+        t,
+      )!,
+      thumbSize: Size.lerp(a.thumbSize, b.thumbSize, t)!,
+      liftedThumbSize: Size.lerp(a.liftedThumbSize, b.liftedThumbSize, t)!,
+      tickSize: lerpDouble(a.tickSize, b.tickSize, t)!,
+      tickOffset: lerpDouble(a.tickOffset, b.tickOffset, t)!,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is GlassSliderMetrics &&

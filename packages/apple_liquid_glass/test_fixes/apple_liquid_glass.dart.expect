@@ -61,3 +61,6 @@ EdgeInsets segmentedInsets() => EdgeInsets.all(GlassSegmentedMetrics.ios.inset);
 double segmentedHeight() => GlassSegmentedMetrics.ios.height;
 
 double sliderProjection() => Projection.fast.rate;
+
+double tabBarHeight({required bool wide}) =>
+    wide ? GlassTabBarMetrics.wide.height : GlassTabBarMetrics.compact.height;

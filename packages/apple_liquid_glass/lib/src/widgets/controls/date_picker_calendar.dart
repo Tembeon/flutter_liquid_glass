@@ -1,14 +1,31 @@
 part of 'date_picker.dart';
 
-class _Title extends StatelessWidget {
-  const _Title({
+/// The month title of a glass date picker, a part of its look a raw date
+/// picker's [RawGlassDatePicker.titleBuilder] may keep: the month and year
+/// in [style] and [color], in [accentColor] while the wheels show, and a
+/// chevron in [accentColor] 7.67 points after it that turns toward pointing
+/// down as the wheels come (6.33 by 11.67 points, a 2.1 point stroke; date
+/// picker passport).
+class GlassDatePickerTitleLabel extends StatelessWidget {
+  /// Draws the title [details] describes.
+  const GlassDatePickerTitleLabel({
     required this.details,
-    required this.look,
+    required this.color,
+    required this.accentColor,
     required this.style,
+    super.key,
   });
 
+  /// The title, as the raw date picker describes it.
   final GlassDatePickerTitle details;
-  final GlassDatePickerStyle look;
+
+  /// The title's color while the day grid shows, resolved.
+  final Color color;
+
+  /// The chevron's color, and the title's while the wheels show, resolved.
+  final Color accentColor;
+
+  /// The title's text style.
   final TextStyle style;
 
   static const double _chevronGap = 7.67;
@@ -27,9 +44,7 @@ class _Title extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: style.copyWith(
-              color: details.showsYearPicker
-                  ? look.accentColor!
-                  : look.labelColor!,
+              color: details.showsYearPicker ? accentColor : color,
             ),
           ),
         ),
@@ -39,7 +54,7 @@ class _Title extends StatelessWidget {
           child: CustomPaint(
             size: _chevron,
             painter: _ChevronPainter(
-              color: look.accentColor!,
+              color: accentColor,
               forward: !rtl,
               stroke: _chevronStroke,
             ),
@@ -50,11 +65,24 @@ class _Title extends StatelessWidget {
   }
 }
 
-class _Arrow extends StatelessWidget {
-  const _Arrow({required this.details, required this.look});
+/// The chevron of a month arrow of a glass date picker, a part of its look
+/// a raw date picker's [RawGlassDatePicker.arrowBuilder] may keep: 10 by
+/// 17.33 points with a 2.6 point stroke, pointing the arrow's way and
+/// shifted as iOS 27 draws it, faint where the month it turns to may not be
+/// shown (date picker passport; the faint opacity is not measured).
+class GlassDatePickerArrowChevron extends StatelessWidget {
+  /// Draws the chevron of the arrow [details] describes.
+  const GlassDatePickerArrowChevron({
+    required this.details,
+    required this.color,
+    super.key,
+  });
 
+  /// The arrow, as the raw date picker describes it.
   final GlassDatePickerArrow details;
-  final GlassDatePickerStyle look;
+
+  /// The chevron's color, resolved.
+  final Color color;
 
   static const Size _chevron = Size(10, 17.33);
   static const double _stroke = 2.6;
@@ -70,7 +98,7 @@ class _Arrow extends StatelessWidget {
         child: CustomPaint(
           size: _chevron,
           painter: _ChevronPainter(
-            color: look.labelColor!,
+            color: color,
             forward: details.pointsRight,
             stroke: _stroke,
           ),

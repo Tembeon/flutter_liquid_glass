@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -26,6 +27,7 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
     this.tickColor,
     this.focusColor,
     this.hoverColor,
+    this.metrics,
     this.builder,
   });
 
@@ -61,6 +63,15 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   /// none.
   final Color? hoverColor;
 
+  /// The slider's geometry: its box, its track, its thumb at rest and lifted
+  /// and its ticks; null leaves it to the theme, then iOS's
+  /// ([GlassSliderMetrics.ios]). The thumb's travel and the rubber band
+  /// follow it, and a [builder] lays out by it too.
+  ///
+  /// Fidelity. Only iOS's metrics are measured; others carry the measured
+  /// motion scaled to their box.
+  final GlassSliderMetrics? metrics;
+
   /// Builds the slider's look in place of the default one; the slider then
   /// ignores the other fields. Null leaves it to the theme's builder, then
   /// the default look.
@@ -77,12 +88,12 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
 /// and [onChangeEnd] bracket a drag. With [ticks] the value snaps to
 /// evenly spaced stops, and [animated] moves the thumb to a new [value]
 /// from outside on a spring instead of jumping. [style], usually built
-/// with [styleFrom], changes its colors. It fills the width it is given,
-/// or takes 200 points without a bounded width. [minimumValueLabel] and
-/// [maximumValueLabel] stand at its ends, at their own size, in the
-/// slider's tint and 11 points from the track, which runs between them;
-/// without [showsThumb] it is a 7 point track with no thumb (UIKit's
-/// value images and thumbless style, iOS 27.2 simulator).
+/// with [styleFrom], changes its colors, and its metrics the slider's size.
+/// It fills the width it is given, or takes 200 points without a bounded
+/// width. [minimumValueLabel] and [maximumValueLabel] stand at its ends, at
+/// their own size, in the slider's tint and 11 points from the track, which
+/// runs between them; without [showsThumb] it is a 7 point track with no
+/// thumb (UIKit's value images and thumbless style, iOS 27.2 simulator).
 ///
 /// ```dart
 /// GlassSlider(
@@ -199,18 +210,20 @@ class GlassSlider extends StatefulWidget {
   /// See [RawGlassSlider.showsThumb].
   final bool showsThumb;
 
-  /// A style from plain colors; a null color leaves the field to the
-  /// theme, then the default.
+  /// A style from plain colors and metrics; a null value leaves the field
+  /// to the theme, then the default.
   static GlassSliderStyle styleFrom({
     Color? thumbColor,
     Color? activeTrackColor,
     Color? inactiveTrackColor,
     Color? tickColor,
+    GlassSliderMetrics? metrics,
   }) => GlassSliderStyle(
     thumbColor: GlassStyle.allOrNull(thumbColor),
     activeTrackColor: GlassStyle.allOrNull(activeTrackColor),
     inactiveTrackColor: GlassStyle.allOrNull(inactiveTrackColor),
     tickColor: GlassStyle.allOrNull(tickColor),
+    metrics: metrics,
   );
 
   /// The track's color past the value by default: black at 0.1, white at
@@ -274,6 +287,7 @@ class _GlassSliderState extends State<GlassSlider> {
       semanticLabel: widget.semanticLabel,
       semanticFormatterCallback: widget.semanticFormatterCallback,
       showsThumb: widget.showsThumb,
+      metrics: look.metrics ?? GlassSliderMetrics.ios,
       builder: _builderFor(look),
     );
     final minimum = widget.minimumValueLabel;

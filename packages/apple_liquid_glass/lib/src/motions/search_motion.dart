@@ -158,7 +158,7 @@ class SearchTabGeometry {
   /// a wide group's 640 points, at the middle.
   static ({double left, double width}) groupIn(
     double width,
-    TabBarMetrics metrics,
+    GlassTabBarMetrics metrics,
   ) {
     final group = math.min(
       math.max<double>(0, width - 2 * metrics.sideInset),
@@ -179,8 +179,8 @@ class SearchTabGeometry {
 ///
 /// At rest the bar, [TabBarLayout.circleGap] and the search circle stand as one
 /// group ([SearchTabGeometry.groupIn]) [bottomInset] above the bottom,
-/// [TabBarMetrics.bottomInset] by default; searching, the bar is the minimized
-/// bar's circle at the group's leading end and the field stands
+/// [GlassTabBarMetrics.bottomInset] by default; searching, the bar is the
+/// minimized bar's circle at the group's leading end and the field stands
 /// [SearchBarGeometry.gap] after it, level with it, to the group's trailing end
 /// less the circle's inset. A compact bar (the iOS 27 simulator's iPhone 18 Pro
 /// Max): bar and circle 21 from the sides and bottom, the tab circle 28 from
@@ -196,7 +196,7 @@ SearchTabGeometry searchTabLayout({
   required double barWidth,
   double keyboard = 0,
   bool rtl = false,
-  TabBarMetrics metrics = TabBarMetrics.compact,
+  GlassTabBarMetrics metrics = GlassTabBarMetrics.compact,
   double? bottomInset,
 }) {
   final w = size.width;
@@ -216,21 +216,15 @@ SearchTabGeometry searchTabLayout({
   final minimizedSearch = Rect.fromLTWH(groupRight - inset - h, tab.top, h, h);
   const accessoryGap = TabBarLayout.accessoryGap;
   const accessoryHeight = TabBarLayout.accessoryHeight;
-  final focusedHeight = switch (metrics) {
-    TabBarMetrics.compact => SearchBarGeometry.fieldHeight,
-    TabBarMetrics.wide => metrics.height,
-  };
+  final focusedHeight = metrics.searchFieldHeight;
   final focusedTop =
       size.height - keyboard - SearchTuning.tabKeyboardGap - focusedHeight;
-  final (focusedLeft, focusedRight) = switch (metrics) {
-    TabBarMetrics.compact => (
+  final (focusedLeft, focusedRight) = switch (metrics.searchFieldShare) {
+    null => (
       SearchTuning.focusedSideInset,
       w - SearchTuning.focusedSideInset,
     ),
-    TabBarMetrics.wide => (
-      w * (1 - SearchTabGeometry.wideFocusedShare) / 2,
-      w * (1 + SearchTabGeometry.wideFocusedShare) / 2,
-    ),
+    final share => (w * (1 - share) / 2, w * (1 + share) / 2),
   };
   final close = Rect.fromLTWH(
     focusedRight - focusedHeight,

@@ -21,7 +21,7 @@ enum GlassSelectorMotion {
   segmented,
 
   /// `UITabBar`: a bar 62 points tall with a lens 54 points tall, or 44
-  /// and 36 where it lays out wide ([TabBarMetrics]). The bar swells and
+  /// and 36 where it lays out wide ([GlassTabBarMetrics]). The bar swells and
   /// drifts under the finger and a glow follows it, and inside the lens
   /// every item shows its selected look.
   tabBar,
@@ -31,10 +31,10 @@ enum GlassSelectorMotion {
 /// track and the resting lens, and the padding a segment sized by its
 /// content gives its item; iOS's by default.
 ///
-/// A design system of another size gives a raw selector its own. The
-/// lens's lift and stretch are ratios of its size and follow it; the
-/// finger's distances (the 70 points a release may stray) and the springs
-/// do not scale.
+/// A design system of another size gives a raw selector its own. The lens
+/// rests by it and lifts over its segment by iOS's points, 24 wider and 16
+/// taller; its rubber band, the finger's distances (the 70 points a release
+/// may stray) and the springs keep iOS's values.
 @immutable
 final class GlassSegmentedMetrics {
   /// Describes a segmented control's geometry.
@@ -66,6 +66,33 @@ final class GlassSegmentedMetrics {
   /// What a segment of an item [item] wide claims: the item and its padding
   /// a side, at least the height.
   double claim(double item) => math.max(height, item + 2 * padding);
+
+  /// These metrics with the given fields replaced.
+  GlassSegmentedMetrics copyWith({
+    double? height,
+    double? inset,
+    double? padding,
+  }) => GlassSegmentedMetrics(
+    height: height ?? this.height,
+    inset: inset ?? this.inset,
+    padding: padding ?? this.padding,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSegmentedMetrics? lerp(
+    GlassSegmentedMetrics? a,
+    GlassSegmentedMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return GlassSegmentedMetrics(
+      height: lerpDouble(a.height, b.height, t)!,
+      inset: lerpDouble(a.inset, b.inset, t)!,
+      padding: lerpDouble(a.padding, b.padding, t)!,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -186,7 +213,7 @@ final class TabBarSelectorLayout extends SelectorLayout {
   final TabBarHost host;
 
   /// The bar's measured metrics.
-  final TabBarMetrics metrics;
+  final GlassTabBarMetrics metrics;
 
   @override
   double get height => metrics.height;

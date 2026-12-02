@@ -61,3 +61,6 @@ EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
 double segmentedHeight() => SelectorGeometry.segmentedHeight;
 
 double sliderProjection() => SliderMotion.tickProjection;
+
+double tabBarHeight({required bool wide}) =>
+    wide ? TabBarMetrics.wide.height : TabBarMetrics.compact.height;

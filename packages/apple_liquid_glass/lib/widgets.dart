@@ -39,6 +39,8 @@ export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
     show
         GlassButton,
+        GlassButtonFill,
+        GlassButtonLabel,
         GlassButtonStyle,
         GlassControlSize,
         GlassPlainButtonStyle,
@@ -47,7 +49,9 @@ export 'src/widgets/controls/date_picker.dart'
     show
         GlassCountDownPicker,
         GlassDatePicker,
+        GlassDatePickerArrowChevron,
         GlassDatePickerStyle,
+        GlassDatePickerTitleLabel,
         GlassMonthYearPicker,
         GlassTimePicker;
 export 'src/widgets/controls/list.dart'
@@ -57,13 +61,14 @@ export 'src/widgets/controls/list.dart'
         GlassListEditing,
         GlassListLayout,
         GlassListRow,
+        GlassListRowMark,
         GlassListSection,
         GlassSliverListSection,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_accessory.dart' show GlassListAccessory;
 export 'src/widgets/controls/list_style.dart' show GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
-    show GlassPageControl, GlassPageControlStyle;
+    show GlassPageControl, GlassPageControlIndicators, GlassPageControlStyle;
 export 'src/widgets/controls/progress_view.dart'
     show GlassProgressView, GlassProgressViewStyle;
 export 'src/widgets/controls/refresh_control.dart'
@@ -88,6 +93,7 @@ export 'src/widgets/controls/text_field.dart'
         GlassClearButtonMode,
         GlassTextField,
         GlassTextFieldBorderStyle,
+        GlassTextFieldClearButton,
         GlassTextFieldStyle;
 export 'src/widgets/controls/text_view.dart' show GlassTextView;
 export 'src/widgets/navigation/bar.dart'

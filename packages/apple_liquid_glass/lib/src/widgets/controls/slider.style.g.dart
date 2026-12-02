@@ -22,6 +22,7 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
       tickColor: GlassStyle.mergeStates(self.tickColor, other.tickColor),
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
+      metrics: self.metrics ?? other.metrics,
       builder: self.builder ?? other.builder,
     );
   }
@@ -34,6 +35,7 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
     WidgetStateProperty<Color?>? tickColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSliderMetrics? metrics,
     GlassSliderBuilder? builder,
   }) {
     final self = _self;
@@ -44,6 +46,7 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
       tickColor: tickColor ?? self.tickColor,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
+      metrics: metrics ?? self.metrics,
       builder: builder ?? self.builder,
     );
   }
@@ -79,6 +82,11 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
+      metrics: GlassStyle.lerpNullable(GlassSliderMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -95,6 +103,7 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
         other.tickColor == self.tickColor &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
+        other.metrics == self.metrics &&
         other.builder == self.builder;
   }
 
@@ -108,6 +117,7 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
       self.tickColor,
       self.focusColor,
       self.hoverColor,
+      self.metrics,
       self.builder,
     );
   }
@@ -155,6 +165,13 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
       DiagnosticsProperty<Color>(
         'hoverColor',
         self.hoverColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassSliderMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );
