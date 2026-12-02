@@ -583,7 +583,7 @@ void main() {
         RawGlassStepper(
           value: 5,
           onChanged: values.add,
-          size: const Size(160, 44),
+          metrics: GlassStepperMetrics.ios.copyWith(size: const Size(160, 44)),
           builder: _Probe().build,
         ),
       ),
@@ -611,7 +611,7 @@ void main() {
     );
     expect(
       tester.getSize(find.byType(RawGlassStepper)),
-      RawGlassStepper.iosSize,
+      GlassStepperMetrics.ios.size,
     );
     await tester.tapAt(
       _half(tester, GlassStepperHalf.increment) + const Offset(0, -21),

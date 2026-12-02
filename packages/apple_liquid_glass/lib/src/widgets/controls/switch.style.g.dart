@@ -21,6 +21,7 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
       ),
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
+      metrics: self.metrics ?? other.metrics,
       builder: self.builder ?? other.builder,
     );
   }
@@ -32,6 +33,7 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
     WidgetStateProperty<Color?>? inactiveTrackColor,
     Color? focusColor,
     Color? hoverColor,
+    GlassSwitchMetrics? metrics,
     GlassSwitchBuilder? builder,
   }) {
     final self = _self;
@@ -41,6 +43,7 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
       inactiveTrackColor: inactiveTrackColor ?? self.inactiveTrackColor,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
+      metrics: metrics ?? self.metrics,
       builder: builder ?? self.builder,
     );
   }
@@ -70,6 +73,11 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
+      metrics: GlassStyle.lerpNullable(GlassSwitchMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -85,6 +93,7 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
         other.inactiveTrackColor == self.inactiveTrackColor &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
+        other.metrics == self.metrics &&
         other.builder == self.builder;
   }
 
@@ -97,6 +106,7 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
       self.inactiveTrackColor,
       self.focusColor,
       self.hoverColor,
+      self.metrics,
       self.builder,
     );
   }
@@ -137,6 +147,13 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
       DiagnosticsProperty<Color>(
         'hoverColor',
         self.hoverColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassSwitchMetrics>(
+        'metrics',
+        self.metrics,
         defaultValue: null,
       ),
     );

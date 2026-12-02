@@ -7,3 +7,5 @@ Widget slider(RawGlassSlider child) {
 }
 
 Size switchSize(RawGlassSwitch control) => GlassSwitchMetrics.ios.trackSize;
+
+Size stepperSize(RawGlassStepper control) => GlassStepperMetrics.ios.size;

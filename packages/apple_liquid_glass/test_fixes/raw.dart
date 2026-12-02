@@ -6,3 +6,5 @@ Widget slider(RawGlassSlider child) {
 }
 
 Size switchSize(RawGlassSwitch control) => RawGlassSwitch.size;
+
+Size stepperSize(RawGlassStepper control) => RawGlassStepper.iosSize;

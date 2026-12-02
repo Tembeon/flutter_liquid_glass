@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -25,6 +26,7 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
     this.inactiveTrackColor,
     this.focusColor,
     this.hoverColor,
+    this.metrics,
     this.builder,
   });
 
@@ -54,6 +56,15 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   /// What a mouse over the switch adds to its track; null for a pressed
   /// glass's wash at half strength, and a transparent color shows none.
   final Color? hoverColor;
+
+  /// The switch's geometry: its track and its knob at rest and lifted; null
+  /// leaves it to the theme, then iOS's ([GlassSwitchMetrics.ios]). The
+  /// knob's travel and the drag's distances follow it, and a [builder]
+  /// lays out by it too.
+  ///
+  /// Fidelity. Only iOS's metrics are measured; others carry the measured
+  /// motion scaled to their box.
+  final GlassSwitchMetrics? metrics;
 
   /// Builds the switch's look in place of the default one; the switch then
   /// ignores the other fields. Null leaves it to the theme's builder, then
@@ -134,16 +145,18 @@ class GlassSwitch extends StatelessWidget {
   /// What accessibility reads for the switch.
   final String? semanticLabel;
 
-  /// A style from plain colors; a null color leaves the field to the
-  /// theme, then the default.
+  /// A style from plain colors and metrics; a null value leaves the field
+  /// to the theme, then the default.
   static GlassSwitchStyle styleFrom({
     Color? thumbColor,
     Color? activeTrackColor,
     Color? inactiveTrackColor,
+    GlassSwitchMetrics? metrics,
   }) => GlassSwitchStyle(
     thumbColor: GlassStyle.allOrNull(thumbColor),
     activeTrackColor: GlassStyle.allOrNull(activeTrackColor),
     inactiveTrackColor: GlassStyle.allOrNull(inactiveTrackColor),
+    metrics: metrics,
   );
 
   @override
@@ -158,6 +171,7 @@ class GlassSwitch extends StatelessWidget {
       focusNode: focusNode,
       autofocus: autofocus,
       semanticLabel: semanticLabel,
+      metrics: look.metrics ?? GlassSwitchMetrics.ios,
       builder:
           look.builder ??
           (context, details) => _defaultBody(context, details, look),

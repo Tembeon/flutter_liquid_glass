@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
@@ -30,6 +32,100 @@ enum GlassStepperHalf {
   }
 }
 
+/// The geometry of a stepper: its box, the line between its halves and its
+/// signs; iOS's by default.
+///
+/// A design system of another size gives a stepper its own: the halves, the
+/// touch and the focus follow [size], and the default look draws its divider
+/// and signs by the rest. The finger's distances (the 44 point target) and
+/// the repeat's clock do not scale.
+@immutable
+final class GlassStepperMetrics {
+  /// Describes a stepper's geometry.
+  const GlassStepperMetrics({
+    required this.size,
+    required this.dividerHeight,
+    required this.signLength,
+    required this.signThickness,
+    required this.iconSize,
+  });
+
+  /// iOS 27's stepper: a 94 x 32 box, a 1 x 24 divider, and signs whose
+  /// arms are 13.33 points long and 2 thick (stepper passport, device and
+  /// iOS 27.2 simulator); icons in place of the signs 17 points (not
+  /// measured).
+  static const ios = GlassStepperMetrics(
+    size: Size(94, 32),
+    dividerHeight: 24,
+    signLength: 13.33,
+    signThickness: 2,
+    iconSize: 17,
+  );
+
+  /// The stepper's box, split into its two halves.
+  final Size size;
+
+  /// The height of the line between the halves.
+  final double dividerHeight;
+
+  /// The length of a sign's arms; iOS draws them a little longer at a limit
+  /// and under Bold Text, and a look of another length scales those too.
+  final double signLength;
+
+  /// The thickness of a sign's arms, thicker under Bold Text by iOS's
+  /// share.
+  final double signThickness;
+
+  /// The size of an icon a half shows in place of its sign.
+  final double iconSize;
+
+  /// These metrics with the given fields replaced.
+  GlassStepperMetrics copyWith({
+    Size? size,
+    double? dividerHeight,
+    double? signLength,
+    double? signThickness,
+    double? iconSize,
+  }) => GlassStepperMetrics(
+    size: size ?? this.size,
+    dividerHeight: dividerHeight ?? this.dividerHeight,
+    signLength: signLength ?? this.signLength,
+    signThickness: signThickness ?? this.signThickness,
+    iconSize: iconSize ?? this.iconSize,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassStepperMetrics? lerp(
+    GlassStepperMetrics? a,
+    GlassStepperMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return GlassStepperMetrics(
+      size: Size.lerp(a.size, b.size, t)!,
+      dividerHeight: lerpDouble(a.dividerHeight, b.dividerHeight, t)!,
+      signLength: lerpDouble(a.signLength, b.signLength, t)!,
+      signThickness: lerpDouble(a.signThickness, b.signThickness, t)!,
+      iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassStepperMetrics &&
+      other.size == size &&
+      other.dividerHeight == dividerHeight &&
+      other.signLength == signLength &&
+      other.signThickness == signThickness &&
+      other.iconSize == iconSize;
+
+  @override
+  int get hashCode =>
+      Object.hash(size, dividerHeight, signLength, signThickness, iconSize);
+}
+
 /// Builds a glass stepper from [details]; it runs again when the held half
 /// or the states change.
 typedef GlassStepperBuilder = Widget Function(
@@ -46,6 +142,7 @@ final class GlassStepperDetails {
     required this.canDecrement,
     required this.canIncrement,
     required this.states,
+    this.metrics = GlassStepperMetrics.ios,
     this.statesListenable,
   });
 
@@ -60,6 +157,9 @@ final class GlassStepperDetails {
 
   /// The states the stepper is in.
   final Set<WidgetState> states;
+
+  /// The stepper's geometry: its box is [GlassStepperMetrics.size].
+  final GlassStepperMetrics metrics;
 
   /// The stepper's states as they change, or null for a look that shows
   /// neither focus nor hover: a builder hands it to the `GlassSurface` of
@@ -145,7 +245,7 @@ class RawGlassStepper extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
-    this.size = iosSize,
+    this.metrics = GlassStepperMetrics.ios,
     super.key,
   }) : onIncrement = null,
        onDecrement = null,
@@ -166,7 +266,7 @@ class RawGlassStepper extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
-    this.size = iosSize,
+    this.metrics = GlassStepperMetrics.ios,
     super.key,
   }) : value = 0,
        onChanged = null,
@@ -248,13 +348,10 @@ class RawGlassStepper extends StatefulWidget {
   /// Whether the stepper takes focus when it first appears.
   final bool autofocus;
 
-  /// The stepper's box, split into its two halves; iOS's 94 x 32 by
-  /// default ([iosSize]). A look of another size gives its own, and the
-  /// halves, the touch and the focus follow it.
-  final Size size;
-
-  /// The size of iOS 27's stepper (stepper passport, device).
-  static const Size iosSize = Size(94, 32);
+  /// The stepper's geometry, iOS's by default: a look of another size gives
+  /// its own, and the halves, the touch and the focus follow its
+  /// [GlassStepperMetrics.size].
+  final GlassStepperMetrics metrics;
 
   @override
   State<RawGlassStepper> createState() => _RawGlassStepperState();
@@ -414,7 +511,7 @@ class _RawGlassStepperState extends State<RawGlassStepper>
       ),
       reach: glassTargetReach,
       child: SizedBox.fromSize(
-        size: widget.size,
+        size: widget.metrics.size,
         child: InputZones<GlassStepperHalf>(
           key: _halves,
           zones: [
@@ -428,7 +525,7 @@ class _RawGlassStepperState extends State<RawGlassStepper>
             ),
           ],
           frameOf: (half) => InputZoneFrame(
-            half.rectIn(Offset.zero & widget.size, direction),
+            half.rectIn(Offset.zero & widget.metrics.size, direction),
           ),
           frames: still,
           child: withStates(
@@ -439,6 +536,7 @@ class _RawGlassStepperState extends State<RawGlassStepper>
                 canDecrement: _canStep(GlassStepperHalf.decrement),
                 canIncrement: _canStep(GlassStepperHalf.increment),
                 states: states,
+                metrics: widget.metrics,
                 statesListenable: widgetStates,
               ),
             ),

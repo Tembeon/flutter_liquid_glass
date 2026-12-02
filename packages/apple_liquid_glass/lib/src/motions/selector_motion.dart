@@ -67,6 +67,33 @@ final class GlassSegmentedMetrics {
   /// a side, at least the height.
   double claim(double item) => math.max(height, item + 2 * padding);
 
+  /// These metrics with the given fields replaced.
+  GlassSegmentedMetrics copyWith({
+    double? height,
+    double? inset,
+    double? padding,
+  }) => GlassSegmentedMetrics(
+    height: height ?? this.height,
+    inset: inset ?? this.inset,
+    padding: padding ?? this.padding,
+  );
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSegmentedMetrics? lerp(
+    GlassSegmentedMetrics? a,
+    GlassSegmentedMetrics? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return GlassSegmentedMetrics(
+      height: lerpDouble(a.height, b.height, t)!,
+      inset: lerpDouble(a.inset, b.inset, t)!,
+      padding: lerpDouble(a.padding, b.padding, t)!,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is GlassSegmentedMetrics &&

@@ -46,6 +46,19 @@ transforms:
           field: 'roundedRect.textInset'
           inClass: 'GlassTextFieldBorderStyle'
 
+  - title: 'Use GlassStepperMetrics.ios.size'
+    date: 2026-12-02
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'iosSize'
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart', 'apple_liquid_glass.dart']
+          field: 'ios.size'
+          inClass: 'GlassStepperMetrics'
+
   - title: 'Use GlassSwitchMetrics.ios.trackSize'
     date: 2026-12-02
     element:
