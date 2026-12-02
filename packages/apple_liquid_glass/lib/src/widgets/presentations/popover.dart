@@ -91,10 +91,16 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// Pro Max). `routeSettings` names the route, the sheet's too, as
 /// `showDialog`'s does. [glassPopoverRoute] is the route it pushes.
 ///
+/// The size class is the one at [context], the presenter's, as UIKit adapts
+/// a popover by its presenter's traits: shown from a split view's column
+/// narrower than [GlassEnvironment.regularWidthFrom], or from a form sheet,
+/// whose content is compact across, the popover adapts too.
+///
 /// Fidelity. A popover adapts on the iPhone in portrait (presentation
 /// passport); that the horizontal size class alone decides, so a phone
 /// regular across and compact in height keeps the popover, is UIKit's
-/// documented adaptation, not measured.
+/// documented adaptation, not measured, and so is the adaptation of a
+/// popover shown from a compact column or a form sheet in a regular window.
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -156,7 +162,8 @@ Future<T?> showGlassPopover<T>(
 /// );
 /// ```
 ///
-/// Its parameters are [showGlassPopover]'s. The static builder has only the
+/// Its parameters are [showGlassPopover]'s, and the popover is presented
+/// from the navigator it is pushed on. The static builder has only the
 /// navigator's context, so a restored popover points at an [anchorRect]
 /// passed in its arguments rather than at an [anchor], and it adapts to a
 /// sheet by the size class at [context]. Pushed by `Navigator.restorablePush`

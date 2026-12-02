@@ -119,47 +119,42 @@ void main() {
   });
 
   group('an action sheet from a source', () {
-    testWidgets('with modal false leaves the page live: a tap outside '
-        'reaches the page and the action sheet stays; onDismissed runs after '
-        "the chosen action's onPressed, once it has gone", (tester) async {
+    testWidgets("onDismissed runs after the chosen action's onPressed, once "
+        'it has gone, and after a tap outside chooses none', (tester) async {
       _screen(tester, const Size(402, 874));
       final log = <String>[];
       await tester.pumpWidget(
         _app(
           at: Alignment.topCenter,
-          onPresent: (context) {
-            log.add('page');
-            if (log.length > 1) return;
-            unawaited(
-              showGlassActionSheet(
-                context,
-                title: const Text('Share'),
-                anchor: context,
-                modal: false,
-                onDismissed: () => log.add('dismissed'),
-                actions: [
-                  GlassAlertAction(
-                    child: const Text('Copy'),
-                    onPressed: () => log.add('Copy'),
-                  ),
-                ],
-              ),
-            );
-          },
+          onPresent: (context) => unawaited(
+            showGlassActionSheet(
+              context,
+              title: const Text('Share'),
+              anchor: context,
+              onDismissed: () => log.add('dismissed'),
+              actions: [
+                GlassAlertAction(
+                  child: const Text('Copy'),
+                  onPressed: () => log.add('Copy'),
+                ),
+              ],
+            ),
+          ),
         ),
       );
       await tester.tap(find.byKey(_source));
       await _settle(tester);
-      expect(find.text('Copy'), findsOneWidget);
-      await tester.tap(find.byKey(_source), warnIfMissed: false);
-      await _settle(tester);
-      expect(log, ['page', 'page']);
-      expect(find.text('Copy'), findsOneWidget);
       await tester.tap(find.text('Copy'));
       await tester.pump();
-      expect(log, ['page', 'page']);
+      expect(log, isEmpty);
       await _settle(tester);
-      expect(log, ['page', 'page', 'Copy', 'dismissed']);
+      expect(log, ['Copy', 'dismissed']);
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      await tester.tapAt(const Offset(200, 800));
+      await _settle(tester);
+      expect(find.text('Copy'), findsNothing);
+      expect(log, ['Copy', 'dismissed', 'dismissed']);
     });
 
     testWidgets('is a popover 240 wide above its source without the cancel '
@@ -496,6 +491,61 @@ void main() {
       expect(find.text('Kept'), findsNothing);
       expect(dismissed, 1);
       expect(attempts, 1);
+    });
+
+    testWidgets('a scroll of what it was shown from closes a popover that '
+        'is not modal, unless it may not be dismissed, which hears no attempt '
+        'for it', (tester) async {
+      _screen(tester, const Size(1024, 1366));
+      for (final dismissible in [true, false]) {
+        var attempts = 0;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: const Color(0xFF000000),
+            builder: (context, _) => GlassScope(
+              renderer: const FlatGlassRenderer(),
+              child: Navigator(
+                onGenerateRoute: (_) => PageRouteBuilder<void>(
+                  pageBuilder: (context, _, _) => ListView(
+                    children: [
+                      Builder(
+                        builder: (context) => GestureDetector(
+                          key: _source,
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => unawaited(
+                            showGlassPopover<void>(
+                              context,
+                              anchor: context,
+                              modal: false,
+                              isDismissible: dismissible,
+                              onDismissAttempt: () => attempts++,
+                              builder: (context) => const SizedBox(
+                                width: 200,
+                                height: 100,
+                                child: Text('Hi'),
+                              ),
+                            ),
+                          ),
+                          child: const SizedBox(height: 48),
+                        ),
+                      ),
+                      for (var i = 0; i < 60; i++) const SizedBox(height: 50),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(_source));
+        await _settle(tester);
+        expect(find.text('Hi'), findsOneWidget);
+        await tester.dragFrom(const Offset(512, 1000), const Offset(0, -200));
+        await _settle(tester);
+        expect(find.text('Hi'), dismissible ? findsNothing : findsOneWidget);
+        expect(attempts, 0);
+      }
     });
 
     testWidgets('adapted to a sheet it takes the same dismissal options', (

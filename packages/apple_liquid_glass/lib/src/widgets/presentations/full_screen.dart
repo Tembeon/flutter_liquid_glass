@@ -80,8 +80,9 @@ Future<T?> showGlassFullScreen<T>(
 /// ```
 ///
 /// Its parameters are [showGlassFullScreen]'s; callbacks given in the static
-/// builder come back with it. It is a [PageRoute] to `RouteAware` observers
-/// and to its neighbours, as [PresentationPageRoute] is.
+/// builder come back with it, and the page is presented from the navigator
+/// it is pushed on. It is a [PageRoute] to `RouteAware` observers and to its
+/// neighbours, as [PresentationPageRoute] is.
 PresentationPageRoute<T> glassFullScreenRoute<T>({
   required WidgetBuilder builder,
   String? semanticLabel,

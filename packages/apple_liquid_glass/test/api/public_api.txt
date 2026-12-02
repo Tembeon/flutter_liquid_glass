@@ -8316,7 +8316,6 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
-  bool modal = ...,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
 })
@@ -8452,7 +8451,6 @@ Future<GlassAlertAction?> showGlassActionSheet(
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
-  bool modal = ...,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,

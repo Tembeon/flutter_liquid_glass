@@ -331,9 +331,10 @@ Future<GlassAlertAction?> showGlassAlert(
 /// Navigator.restorablePush(context, _confirm);
 /// ```
 ///
-/// Its parameters are [showGlassAlert]'s; the actions' handlers and the text
-/// fields' controllers given in the static builder come back with it, not
-/// what was typed into a field before the restart.
+/// Its parameters are [showGlassAlert]'s, and the alert is presented from
+/// the navigator it is pushed on; the actions' handlers and the text fields'
+/// controllers given in the static builder come back with it, not what was
+/// typed into a field before the restart.
 PresentationRoute<GlassAlertAction> glassAlertRoute(
   BuildContext context, {
   Widget? title,
@@ -381,14 +382,9 @@ PresentationRoute<GlassAlertAction> glassAlertRoute(
 /// splits, it stands on the part of its source, or without one, of
 /// [anchorPoint] as [showGlassAlert] places an alert. `routeSettings` names
 /// its route, as `showDialog`'s does.
-///
-/// With a source and `modal` false the page below stays live, as the
-/// `passthroughViews` of UIKit's popover let it be: touches outside reach
-/// the page and leave the action sheet up, which Escape, Back or
-/// `Navigator.pop` then close. Without a source it is modal either way, as
-/// an alert is. `onDismissed` runs once it has gone, after the chosen
-/// action's `onPressed`, as [showGlassAlert]'s does. [glassActionSheetRoute]
-/// is the route it pushes.
+/// `onDismissed` runs once it has gone, after the chosen action's
+/// `onPressed`, as [showGlassAlert]'s does. [glassActionSheetRoute] is the
+/// route it pushes.
 Future<GlassAlertAction?> showGlassActionSheet(
   BuildContext context, {
   Widget? title,
@@ -400,7 +396,6 @@ Future<GlassAlertAction?> showGlassActionSheet(
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
-  bool modal = true,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
@@ -416,7 +411,6 @@ Future<GlassAlertAction?> showGlassActionSheet(
     style: style,
     anchorPoint: anchorPoint,
     permittedArrowDirections: permittedArrowDirections,
-    modal: modal,
     onDismissed: onDismissed,
     routeSettings: routeSettings,
   ),
@@ -428,7 +422,8 @@ Future<GlassAlertAction?> showGlassActionSheet(
 /// [glassAlertRoute] is built, and the action sheet comes back after the app
 /// is restarted.
 ///
-/// Its parameters are [showGlassActionSheet]'s. The static builder has only
+/// Its parameters are [showGlassActionSheet]'s, and the action sheet is
+/// presented from the navigator it is pushed on. The static builder has only
 /// the navigator's context, so a restored action sheet with a source points
 /// at an [anchorRect] passed in its arguments rather than at an [anchor], as
 /// [glassPopoverRoute] shows.
@@ -443,7 +438,6 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
-  bool modal = true,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
 }) => PresentationRoute(
@@ -465,7 +459,6 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
           ),
     anchorPoint: anchorPoint,
     permitted: permittedArrowDirections,
-    modal: modal,
     onDismissed: onDismissed,
   ),
 );
@@ -482,7 +475,6 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   Rect? anchorRect,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
-  bool modal = true,
   VoidCallback? onDismissed,
 }) {
   final cancel = _cancelOf(actions);
@@ -490,7 +482,6 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   // buttons; an action sheet always closes on Escape, Back and a screen
   // reader's dismiss, with its cancel action or none.
   final closable = actionSheet || cancel != null;
-  final passesThrough = anchorRect != null && !modal;
   return Presentation(
     motion: (environment) => anchorRect == null
         ? AlertMotion(clock: environment.clock)
@@ -516,7 +507,6 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
     dim: anchorRect == null
         ? (motion) => dimming * (motion as AlertMotion).dimming
         : null,
-    modal: passesThrough ? (_) => false : null,
     dismissResult: cancel,
     onDismissed: (action) {
       action?.onPressed?.call();
