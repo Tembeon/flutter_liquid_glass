@@ -838,41 +838,15 @@ class GlassButton extends StatelessWidget {
     final color = StateColors(context, states);
     final foreground = dimmed(color(look.foregroundColor));
     final icon = dimmed(color(look.iconColor, color(look.foregroundColor)));
-    final minimumSize = resolve<Size>(look.minimumSize);
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: minimumSize.width,
-        minHeight: minimumSize.height,
-      ),
-      child: Padding(
-        padding: resolve<EdgeInsetsGeometry>(look.padding),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: IconTheme.merge(
-            data: IconThemeData(
-              color: icon,
-              size: resolve<double>(look.iconSize),
-            ),
-            child: DefaultTextStyle.merge(
-              style: GlassTextScale.of(context).resolve(
-                resolve<TextStyle>(
-                  look.textStyle,
-                ).copyWith(color: foreground),
-              ),
-              child: !loading
-                  ? label
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GlassActivityIndicator(color: foreground),
-                        if (label is! Icon) label,
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      ),
+    return GlassButtonLabel(
+      foregroundColor: foreground,
+      iconColor: icon,
+      textStyle: resolve<TextStyle>(look.textStyle),
+      iconSize: resolve<double>(look.iconSize),
+      padding: resolve<EdgeInsetsGeometry>(look.padding),
+      minimumSize: resolve<Size>(look.minimumSize),
+      loading: loading,
+      child: label,
     );
   }
 }
@@ -912,4 +886,123 @@ class _FillPainter extends CustomPainter {
       oldDelegate.color != color ||
       oldDelegate.dim != dim ||
       oldDelegate.shape != shape;
+}
+
+/// The label of a glass button, a part of its look a raw button's builder
+/// may keep: [child] centered in [padding], at least [minimumSize], its text
+/// in [textStyle] at the text size around it and [foregroundColor], its
+/// icons [iconSize] in [iconColor]; while [loading], an activity indicator
+/// before it, in place of an icon.
+///
+/// By default iOS 27's medium glass button: 17 point text and 22 point
+/// icons, 20 points of padding at the sides and 11 above and below, at
+/// least 44 by 44 (typography and glass-button passports; the icon size,
+/// padding and minimum size are not measured).
+class GlassButtonLabel extends StatelessWidget {
+  /// Lays out [child] as a glass button's label.
+  const GlassButtonLabel({
+    required this.foregroundColor,
+    required this.child,
+    this.iconColor,
+    this.textStyle = GlassButton._labelStyle,
+    this.iconSize = GlassButton._iconSize,
+    this.padding = GlassButton._padding,
+    this.minimumSize = glassMinimumTarget,
+    this.loading = false,
+    super.key,
+  });
+
+  /// The label: a [Text], an [Icon] or a row of both.
+  final Widget child;
+
+  /// The text's color, and the icons' without [iconColor], resolved.
+  final Color foregroundColor;
+
+  /// The icons' color, resolved, or null for [foregroundColor].
+  final Color? iconColor;
+
+  /// The text's style before the text size scales it.
+  final TextStyle textStyle;
+
+  /// The icons' size.
+  final double iconSize;
+
+  /// The space around the label.
+  final EdgeInsetsGeometry padding;
+
+  /// The least size of the label with its padding.
+  final Size minimumSize;
+
+  /// Whether an activity indicator stands before the text, in place of an
+  /// icon.
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      minWidth: minimumSize.width,
+      minHeight: minimumSize.height,
+    ),
+    child: Padding(
+      padding: padding,
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: IconTheme.merge(
+          data: IconThemeData(
+            color: iconColor ?? foregroundColor,
+            size: iconSize,
+          ),
+          child: DefaultTextStyle.merge(
+            style: GlassTextScale.of(
+              context,
+            ).resolve(textStyle.copyWith(color: foregroundColor)),
+            child: !loading
+                ? child
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GlassActivityIndicator(color: foregroundColor),
+                      if (child is! Icon) child,
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The fill of a gray, tinted or filled glass button, a part of its look a
+/// raw button's builder may keep: [color] at [opacity] in [shape], else in
+/// iOS 27's rounded rectangle whose corner follows the button's height, 14
+/// points under 31 points tall, 17 under 42 and 25 above, at most half the
+/// height (button passport); [child] over it.
+class GlassButtonFill extends StatelessWidget {
+  /// Fills the button's box under [child].
+  const GlassButtonFill({
+    required this.color,
+    this.opacity = 1,
+    this.shape,
+    this.child,
+    super.key,
+  });
+
+  /// The fill, resolved.
+  final Color color;
+
+  /// How much of [color]'s alpha shows: a pressed button's dimming.
+  final double opacity;
+
+  /// The fill's shape, or null for iOS's rounded rectangle.
+  final LiquidShape? shape;
+
+  /// What stands over the fill, usually a [GlassButtonLabel].
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _FillPainter(color, opacity, shape),
+    child: child,
+  );
 }

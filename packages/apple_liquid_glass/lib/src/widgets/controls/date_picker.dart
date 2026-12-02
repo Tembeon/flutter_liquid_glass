@@ -176,13 +176,21 @@ class GlassDatePicker extends StatelessWidget {
           titleBuilder: (context, details) => glassDatePickerHighlight(
             highlights,
             states: details.states,
-            child: _Title(details: details, look: look, style: title),
+            child: GlassDatePickerTitleLabel(
+              details: details,
+              color: look.labelColor!,
+              accentColor: look.accentColor!,
+              style: title,
+            ),
           ),
           arrowBuilder: (context, details) => glassDatePickerHighlight(
             highlights,
             states: details.states,
             shape: const LiquidOval(),
-            child: _Arrow(details: details, look: look),
+            child: GlassDatePickerArrowChevron(
+              details: details,
+              color: look.labelColor!,
+            ),
           ),
           weekdayBuilder: (context, label) =>
               Text(label, textAlign: TextAlign.center, style: weekday),

@@ -377,3 +377,42 @@ class _GripPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GripPainter oldDelegate) => color != oldDelegate.color;
 }
+
+enum _MarkKind { chevron, checkmark, info }
+
+/// A mark at the end of a glass list row, a part of its look a raw list
+/// row's builder may keep: the disclosure chevron, the checkmark or the
+/// info button's glyph in [color], in the box the row gives it at the text
+/// size around it (list passport: the chevron and the checkmark grow with
+/// the text, the info glyph keeps its 25.67 points). The chevron points to
+/// the trailing side.
+class GlassListRowMark extends StatelessWidget {
+  /// The disclosure chevron.
+  const GlassListRowMark.chevron({required this.color, super.key})
+    : _kind = _MarkKind.chevron;
+
+  /// The checkmark of a checked row.
+  const GlassListRowMark.checkmark({required this.color, super.key})
+    : _kind = _MarkKind.checkmark;
+
+  /// The glyph of the info button ([RawGlassListRow.infoBuilder]).
+  const GlassListRowMark.info({required this.color, super.key})
+    : _kind = _MarkKind.info;
+
+  /// The mark's color, resolved.
+  final Color color;
+
+  final _MarkKind _kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyphs = _Metrics.marksAt(
+      GlassTextScale.of(context).scaler.scale(17),
+    );
+    return switch (_kind) {
+      _MarkKind.chevron => _Chevron(color: color, size: glyphs.chevron),
+      _MarkKind.checkmark => _Glyph.checkmark(color, size: glyphs.checkmark),
+      _MarkKind.info => _Glyph.info(color),
+    };
+  }
+}

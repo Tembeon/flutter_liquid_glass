@@ -165,22 +165,32 @@ class GlassPageControl extends StatelessWidget {
     platterIndicatorColor: GlassStyle.allOrNull(platterIndicatorColor),
   );
 
-  static const _pageIndicator = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0x73FFFFFF),
-    darkColor: Color(0x73FFFFFF),
-    highContrastColor: Color(0x8CFFFFFF),
-    darkHighContrastColor: Color(0x8CFFFFFF),
-  );
-  static const _platter = GlassDynamicColor.withBrightness(
+  /// The dots but the current one by default; a raw page control's look
+  /// that keeps the stock indicators takes it.
+  static const defaultPageIndicatorColor =
+      GlassDynamicColor.withBrightnessAndContrast(
+        color: Color(0x73FFFFFF),
+        darkColor: Color(0x73FFFFFF),
+        highContrastColor: Color(0x8CFFFFFF),
+        darkHighContrastColor: Color(0x8CFFFFFF),
+      );
+
+  /// The platter by default; a raw page control's look that keeps the stock
+  /// indicators takes it.
+  static const defaultPlatterColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFF5F6F5),
     darkColor: Color(0xFF1F201F),
   );
-  static const _platterIndicator = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0x40000000),
-    darkColor: Color(0x40FFFFFF),
-    highContrastColor: Color(0x73000000),
-    darkHighContrastColor: Color(0x73FFFFFF),
-  );
+
+  /// The dots on the platter by default; a raw page control's look that
+  /// keeps the stock indicators takes it.
+  static const defaultPlatterIndicatorColor =
+      GlassDynamicColor.withBrightnessAndContrast(
+        color: Color(0x40000000),
+        darkColor: Color(0x40FFFFFF),
+        highContrastColor: Color(0x73000000),
+        darkHighContrastColor: Color(0x73FFFFFF),
+      );
 
   /// The size of a control of [count] pages without a progress: 14 points
   /// of padding at either end around dots 9.67 across at the default text
@@ -237,21 +247,21 @@ class GlassPageControl extends StatelessWidget {
     GlassPageControlStyle look,
   ) {
     final color = StateColors(context, details.states);
-    final platter = color(look.platterColor, _platter);
-    final painted = CustomPaint(
-      painter: _PageControlPainter(
-        pose: details.pose,
-        progress: details.progress,
-        pageIndicator: color(look.pageIndicatorColor, _pageIndicator),
-        currentPageIndicator: color(
-          look.currentPageIndicatorColor,
-          const Color(0xFFFFFFFF),
-        ),
-        platterColor: platter,
-        platterIndicator: color(
-          look.platterIndicatorColor,
-          _platterIndicator,
-        ),
+    final platter = color(look.platterColor, defaultPlatterColor);
+    final painted = GlassPageControlIndicators(
+      details: details,
+      pageIndicatorColor: color(
+        look.pageIndicatorColor,
+        defaultPageIndicatorColor,
+      ),
+      currentPageIndicatorColor: color(
+        look.currentPageIndicatorColor,
+        const Color(0xFFFFFFFF),
+      ),
+      platterColor: platter,
+      platterIndicatorColor: color(
+        look.platterIndicatorColor,
+        defaultPlatterIndicatorColor,
       ),
     );
     final states = details.statesListenable;
@@ -264,6 +274,52 @@ class GlassPageControl extends StatelessWidget {
       child: painted,
     );
   }
+}
+
+/// The indicators of a glass page control, a part of its look a raw page
+/// control's builder may keep: the dots where the control's motion puts
+/// them, the current page's in [currentPageIndicatorColor] or filling with
+/// its progress, and the platter behind them as it shows, its dots turning
+/// to [platterIndicatorColor].
+///
+/// It fills the control's box.
+class GlassPageControlIndicators extends StatelessWidget {
+  /// Draws the indicators of the page control [details] describes.
+  const GlassPageControlIndicators({
+    required this.details,
+    required this.pageIndicatorColor,
+    required this.platterColor,
+    required this.platterIndicatorColor,
+    this.currentPageIndicatorColor = const Color(0xFFFFFFFF),
+    super.key,
+  });
+
+  /// The page control, as its raw core describes it.
+  final GlassPageControlDetails details;
+
+  /// The dots but the current one, resolved.
+  final Color pageIndicatorColor;
+
+  /// The current page's dot and a progress's fill, resolved.
+  final Color currentPageIndicatorColor;
+
+  /// The platter, resolved.
+  final Color platterColor;
+
+  /// The dots on the platter, resolved.
+  final Color platterIndicatorColor;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _PageControlPainter(
+      pose: details.pose,
+      progress: details.progress,
+      pageIndicator: pageIndicatorColor,
+      currentPageIndicator: currentPageIndicatorColor,
+      platterColor: platterColor,
+      platterIndicator: platterIndicatorColor,
+    ),
+  );
 }
 
 class _PageControlPainter extends CustomPainter {
