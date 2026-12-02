@@ -5062,10 +5062,12 @@ final class MatchMembership
     PipelineOwner owner,
     MatchParticipant participant,
   )
+  bool get crossFades
   void decide()
   bool get flies
   bool get hidden
   void leave()
+  double get opacity
   SourceGeometry? get presented
   final bool rejoined
   void stir()
@@ -5074,6 +5076,8 @@ abstract class MatchParticipant
   SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs)
   abstract MotionClock get clock
   void departed(SourceGeometry presented, RectSprings? springs)
+  Spring? fadeSpring()
+  bool get fades
   RectSprings? flightSprings()
   Object? get handOverGroup
   abstract (MotionNamespace, Object) get identity
@@ -5082,12 +5086,12 @@ abstract class MatchParticipant
   bool get leavesWithRoute
   abstract void ownerChanged()
   MatchPolicy get policy
-  bool get reduceMotion
   abstract SourceGeometry restGeometry()
   MatchRole get role
   abstract void scheduleDecision()
   bool get shows
   void taken()
+  MotionTraits get traits
 final class MatchPolicy
   const MatchPolicy({RectSprings springs = ...})
   final RectSprings springs
@@ -5868,6 +5872,15 @@ abstract base class MotionPart
   abstract bool restsAt(double t, [double? tolerance])
   bool settledAt(double t)
   @protected Iterable<MotionPart> get subparts
+class MotionPlatformTraits extends StatelessWidget
+  const MotionPlatformTraits({
+    required Widget child,
+    bool? prefersCrossFade,
+    Key? key,
+  })
+  final Widget child
+  final bool? prefersCrossFade
+  overrides: build
 final class MotionPose
   factory MotionPose.lerp(MotionPose a, MotionPose b, double t)
   const MotionPose({
@@ -6019,10 +6032,11 @@ class MotionText extends LeafRenderObjectWidget
   final TextScaler? textScaler
   overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionTraits
-  const MotionTraits({bool reduceMotion = ...})
+  const MotionTraits({bool reduceMotion = ..., bool? prefersCrossFade})
   factory MotionTraits.platform({bool disableAnimations = ...})
-  MotionTraits copyWith({bool? reduceMotion})
+  MotionTraits copyWith({bool? reduceMotion, bool? prefersCrossFade})
   static MotionTraits? debugPlatformOverride
+  bool get prefersCrossFade
   final bool reduceMotion
   overrides: ==, hashCode, toString
 class MotionTraitsOverride extends InheritedWidget
@@ -6252,7 +6266,7 @@ abstract base class PageMotion extends Motion with Presented
   overrides: needsFullFrameRate
 final class PageSlideMotion extends PageMotion with PredictiveBack
   PageSlideMotion({MotionClock? clock})
-  bool crossFades
+  bool get crossFades
   void drag(double t, double travel)
   double hold(double t)
   void Function()? onReturned
@@ -6619,15 +6633,23 @@ final class ProgressMotion
   void run(double t, double from, double to, double seconds)
   void set(double progress, {required bool animated})
 final class Projection
-  const Projection({required double rate, double minDistance = ...})
+  const Projection({
+    required double rate,
+    double minDistance = ...,
+    double minSpeed = ...,
+  })
   ProjectionChoice choose(
     double position,
     double velocity, {
     List<double> stops = ...,
     List<ProjectionExit> exits = ...,
+    double? stepVelocity,
   })
+  Projection copyWith({double? rate, double? minDistance, double? minSpeed})
+  static const Projection fast
   double landing(double position, double velocity)
   final double minDistance
+  final double minSpeed
   static const Projection normal
   final double rate
   overrides: ==, hashCode, toString
@@ -7760,7 +7782,6 @@ final class SliderMotion extends Motion
   bool thumbless
   List<double> get tickCenters
   static const double tickExponent
-  static const double tickProjection
   static const double tickProjectionThreshold
   static const double tickZone
   int get ticks
@@ -8058,7 +8079,7 @@ final class TabBarMinimizeMotion extends Motion
   double get accessoryY
   GlassTabBarMinimizeBehavior get behavior
   static const double contentBlur
-  bool crossFades
+  bool get crossFades
   double extent
   double get hint
   static const double lensGoneAt
@@ -8199,6 +8220,7 @@ abstract final class ToastMotion
   ToastMotion()
   static const double dismissTravel
   static const double dismissVelocity
+  static bool dismisses(double travel, double velocity)
   static const RubberBand drag
   static const LayoutPlanner planner
   static void settle(MotionValue<double> drag)
@@ -8624,6 +8646,7 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespaceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNumericText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPart (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPlatformTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionRect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin MotionResolveHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8896,6 +8919,7 @@ class MotionMeasure (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespaceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNumericText (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPlatformTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin MotionResolveHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
