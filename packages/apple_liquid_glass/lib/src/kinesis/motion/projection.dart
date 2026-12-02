@@ -20,11 +20,12 @@ enum ProjectionDirection {
 /// sheet's dismiss, a page's pop).
 ///
 /// ```dart
-/// final choice = Projection.normal.choose(
+/// final choice = Projection.fast.choose(
 ///   offset,
 ///   velocity,
 ///   stops: detents,
 ///   exits: [ProjectionExit(threshold: hidden / 2, flickVelocity: 1000)],
+///   stepVelocity: 1000,
 /// );
 /// ```
 ///
@@ -33,9 +34,14 @@ enum ProjectionDirection {
 /// `FrictionSimulation`'s `finalX`.
 @immutable
 final class Projection {
-  /// Creates a projection [rate] seconds ahead; a projected travel shorter
-  /// than [minDistance] is dropped, so a slow release lands where it is.
-  const Projection({required this.rate, this.minDistance = 0});
+  /// Creates a projection [rate] seconds ahead; a release slower than
+  /// [minSpeed], or whose projected travel is shorter than [minDistance],
+  /// lands where it is.
+  const Projection({
+    required this.rate,
+    this.minDistance = 0,
+    this.minSpeed = 0,
+  });
 
   /// Where a flick slowing at `UIScrollView.DecelerationRate.normal`
   /// comes to rest: about 0.499 s of its velocity ahead.
@@ -43,14 +49,34 @@ final class Projection {
     rate: normalDecelerationRate / (1000 * (1 - normalDecelerationRate)),
   );
 
+  /// Where a flick slowing at `UIScrollView.DecelerationRate.fast` comes to
+  /// rest: 0.099 s of its velocity ahead, `0.99 / (1 - 0.99) / 1000`, kept
+  /// as a literal since that quotient in doubles falls short of it.
+  ///
+  /// UIKit projects a sheet's release to its detent this far, a zoomed
+  /// page's dismissal and a stepped slider's stop.
+  static const Projection fast = Projection(rate: 0.099);
+
   /// How many seconds of the release velocity the landing adds.
   final double rate;
 
   /// The shortest projected travel that counts.
   final double minDistance;
 
+  /// The slowest release, in units a second, that projects at all.
+  final double minSpeed;
+
+  /// A copy with the given fields replaced.
+  Projection copyWith({double? rate, double? minDistance, double? minSpeed}) =>
+      Projection(
+        rate: rate ?? this.rate,
+        minDistance: minDistance ?? this.minDistance,
+        minSpeed: minSpeed ?? this.minSpeed,
+      );
+
   /// Where a release at [position] moving at [velocity] lands.
   double landing(double position, double velocity) {
+    if (velocity.abs() < minSpeed) return position;
     final ahead = velocity * rate;
     return ahead.abs() < minDistance ? position : position + ahead;
   }
@@ -58,35 +84,58 @@ final class Projection {
   /// What a release at [position] moving at [velocity] picks: the first of
   /// [exits] it passes, in order, or else the stop nearest its [landing]
   /// (the lower index on a tie).
+  ///
+  /// From [stepVelocity] on, a release whose landing picks the stop nearest
+  /// [position] goes one stop on in the velocity's direction, where there is
+  /// one, when it is at that stop or past it that way: a flick never settles
+  /// where it started. The step takes [stops] in ascending order.
   ProjectionChoice choose(
     double position,
     double velocity, {
     List<double> stops = const [],
     List<ProjectionExit> exits = const [],
+    double? stepVelocity,
   }) {
     final lands = landing(position, velocity);
     for (final exit in exits) {
       if (exit.passes(lands, velocity)) return ProjectionExited(exit);
     }
     assert(stops.isNotEmpty, 'a release that exits nowhere needs a stop');
-    var best = 0;
-    for (var i = 1; i < stops.length; i++) {
-      if ((stops[i] - lands).abs() < (stops[best] - lands).abs()) best = i;
+    var best = _nearest(stops, lands);
+    if (stepVelocity != null && velocity.abs() >= stepVelocity) {
+      final from = _nearest(stops, position);
+      final up = velocity > 0;
+      final away = up ? position >= stops[from] : position <= stops[from];
+      final next = from + (up ? 1 : -1);
+      if (best == from && away && next >= 0 && next < stops.length) {
+        best = next;
+      }
     }
     return ProjectionStop(best, stops[best]);
+  }
+
+  static int _nearest(List<double> stops, double to) {
+    var best = 0;
+    for (var i = 1; i < stops.length; i++) {
+      if ((stops[i] - to).abs() < (stops[best] - to).abs()) best = i;
+    }
+    return best;
   }
 
   @override
   bool operator ==(Object other) =>
       other is Projection &&
       other.rate == rate &&
-      other.minDistance == minDistance;
+      other.minDistance == minDistance &&
+      other.minSpeed == minSpeed;
 
   @override
-  int get hashCode => Object.hash(rate, minDistance);
+  int get hashCode => Object.hash(rate, minDistance, minSpeed);
 
   @override
-  String toString() => 'Projection(rate: $rate, minDistance: $minDistance)';
+  String toString() =>
+      'Projection(rate: $rate, minDistance: $minDistance, '
+      'minSpeed: $minSpeed)';
 }
 
 /// A way out of a release: a landing past [threshold] in [direction], or a

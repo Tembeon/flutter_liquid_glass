@@ -32,6 +32,24 @@ abstract final class ToastMotion {
   /// How fast up a release dismisses a toast however far it traveled, in
   /// points a second.
   static const double dismissVelocity = 300;
+
+  /// Whether a release [travel] points from its place, moving at [velocity]
+  /// points a second (both negative up), dismisses the toast: it travelled
+  /// past [dismissTravel] or flicks up faster than [dismissVelocity]. Its
+  /// momentum carries it nowhere.
+  static bool dismisses(double travel, double velocity) =>
+      const Projection(rate: 0).choose(
+        travel,
+        velocity,
+        stops: const [0],
+        exits: const [
+          ProjectionExit(
+            threshold: -dismissTravel,
+            direction: ProjectionDirection.backward,
+            flickVelocity: dismissVelocity,
+          ),
+        ],
+      ) is ProjectionExited;
 }
 
 const Spring _settle = Spring.smooth;

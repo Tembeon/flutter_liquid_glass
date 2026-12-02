@@ -318,8 +318,7 @@ class _ToastViewState extends State<_ToastView> {
       _drag.target = ToastMotion.drag.apply(details.translation.dy);
 
   void _released(DragInteractionDetails details) {
-    if (details.translation.dy < -ToastMotion.dismissTravel ||
-        details.velocity.dy < -ToastMotion.dismissVelocity) {
+    if (ToastMotion.dismisses(details.translation.dy, details.velocity.dy)) {
       widget.entry.dismiss();
       return;
     }

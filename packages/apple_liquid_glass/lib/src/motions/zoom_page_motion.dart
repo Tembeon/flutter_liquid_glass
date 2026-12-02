@@ -130,16 +130,12 @@ abstract final class ZoomPageTuning {
   );
 
   /// The projected translation past which a released page zooms back into its
-  /// source: the translation along the drag's axis, its slop taken out, plus
-  /// [dismissProjection] times the release speed along it, over 150 points
-  /// (eight injected drags on the iOS 27.2 simulator ended as it says, and the
-  /// device drags do when their holds kept the drag's speed, as synthesized
-  /// holds do).
+  /// source: the translation along the drag's axis, its slop taken out,
+  /// projected on the release speed along it ([Projection.fast]), over 150
+  /// points (eight injected drags on the iOS 27.2 simulator ended as it says,
+  /// and the device drags do when their holds kept the drag's speed, as
+  /// synthesized holds do).
   static const double dismissThreshold = 150;
-
-  /// The seconds of release speed added to the translation: a 0.99
-  /// deceleration's projection, 0.99 / (1 - 0.99) / 1000.
-  static const double dismissProjection = 0.099;
 
   /// The projected translation past which a pan from the leading edge dismisses
   /// the page: 200 points, measured from where the pan began.
@@ -709,11 +705,18 @@ final class ZoomPageMotion extends PageMotion with Sourced {
             (_finger - from).dy > ZoomPageTuning.pinchDismissDrop,
       null =>
         _began &&
-            _along(_translation) +
-                    ZoomPageTuning.dismissProjection * _along(_panVelocity) >
-                (_edgeFrom == null
-                    ? ZoomPageTuning.dismissThreshold
-                    : ZoomPageTuning.edgeDismissThreshold),
+            Projection.fast.choose(
+              _along(_translation),
+              _along(_panVelocity),
+              stops: const [0],
+              exits: [
+                ProjectionExit(
+                  threshold: _edgeFrom == null
+                      ? ZoomPageTuning.dismissThreshold
+                      : ZoomPageTuning.edgeDismissThreshold,
+                ),
+              ],
+            ) is ProjectionExited,
     };
     if (dismisses) return true;
     stay(t);

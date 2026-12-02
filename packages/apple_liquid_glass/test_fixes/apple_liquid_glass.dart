@@ -59,3 +59,5 @@ double segmentWidth(double label) => label + 2 * SelectorGeometry.segmentedPaddi
 EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
 
 double segmentedHeight() => SelectorGeometry.segmentedHeight;
+
+double sliderProjection() => SliderMotion.tickProjection;

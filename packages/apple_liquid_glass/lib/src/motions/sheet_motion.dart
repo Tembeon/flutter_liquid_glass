@@ -1021,8 +1021,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The finger let go, moving at [velocity] pixels per second (positive
   /// down), the pan's speed at the lift (`PointerUpInput.velocity`).
   ///
-  /// The sheet settles where its top lands moved on by the velocity for
-  /// [SheetTuning.projection] (from [SheetTuning.projectionFloor]): on the
+  /// The sheet settles where its top lands ([SheetTuning.release]): on the
   /// nearest detent, or off the screen where that is nearer and the sheet
   /// may go. From [SheetTuning.flingVelocity] a release that would settle
   /// where it started goes one detent on in the velocity's direction, and
@@ -1045,26 +1044,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     // The tops a release settles at, ascending: the screen's bottom edge
     // where the sheet may leave, then the detents'.
     final stops = [if (leaves) 0.0, ..._heights];
-    int nearest(double to) {
-      var best = 0;
-      for (var i = 1; i < stops.length; i++) {
-        if ((stops[i] - to).abs() < (stops[best] - to).abs()) best = i;
-      }
-      return best;
-    }
-
-    final projected = velocity.abs() < SheetTuning.projectionFloor
-        ? top
-        : top - velocity * SheetTuning.projection;
-    var target = nearest(projected);
+    final ProjectionStop(index: target) = SheetTuning.release.choose(
+      top,
+      -velocity,
+      stops: stops,
+      stepVelocity: SheetTuning.flingVelocity,
+    ) as ProjectionStop;
     final fling = velocity.abs() >= SheetTuning.flingVelocity;
-    final from = nearest(top);
-    if (fling && target == from) {
-      final down = velocity > 0;
-      final away = down ? top <= stops[from] : top >= stops[from];
-      final next = from + (down ? -1 : 1);
-      if (away && next >= 0 && next < stops.length) target = next;
-    }
     final spring = fling ? SheetTuning.flingSpring : SheetTuning.spring;
     final leaving = leaves && target == 0;
     // Into a detent ahead of the release the settle starts at rest; turning
