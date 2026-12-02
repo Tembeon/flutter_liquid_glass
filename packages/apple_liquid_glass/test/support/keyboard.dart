@@ -51,6 +51,12 @@ final class TrackingKeyboardReader extends ChangeNotifier
     _moved();
   }
 
+  /// The platform's notifications announce [keyboard]; no finger drags it.
+  void announce(GlassKeyboard keyboard) {
+    this.keyboard = keyboard;
+    _moved();
+  }
+
   @override
   GlassPlatformReport read() => GlassPlatformReport.none;
 

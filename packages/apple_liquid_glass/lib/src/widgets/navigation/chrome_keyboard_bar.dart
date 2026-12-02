@@ -1,0 +1,105 @@
+part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+
+/// A bar of the app's own that rides on the software keyboard at the bottom
+/// of its content, such as a message composer or a toolbar of its own: the
+/// content keeps clear of the bar and of the keyboard under it.
+///
+/// UIKit: a view constrained to the `keyboardLayoutGuide`. SwiftUI:
+/// `safeAreaInset(edge: .bottom)`, which keyboard avoidance lifts.
+/// Flutter: a `Scaffold`'s `bottomNavigationBar` above a keyboard, which
+/// follows the view insets.
+///
+/// ```dart
+/// GlassPageScaffold(
+///   navigationBar: const GlassNavigationBar(title: Text('Messages')),
+///   resizeToAvoidBottomInset: false,
+///   child: GlassKeyboardBar(
+///     bar: const MessageComposer(),
+///     child: GlassContentScroll(
+///       keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
+///       child: ListView(children: const [Text('Hello')]),
+///     ),
+///   ),
+/// )
+/// ```
+///
+/// The bar takes the content's width, lays out as tall as it is, and stands
+/// [gap] above the keyboard in its box, or on the bottom safe area where
+/// that stands higher, as it does with no keyboard: the media query's
+/// bottom padding as it is without a keyboard, which Flutter takes out of
+/// it ([MediaQueryData.viewPadding]). While the keyboard moves as UIKit
+/// announces it, the bar heads where the keyboard comes to rest, on the
+/// keyboard's own spring as a sheet was measured on it, as a [GlassToolbar]
+/// does; where nothing announces the keyboard (Android, a test without a
+/// platform) and while a finger drags it down ([GlassKeyboardDismissRegion]),
+/// the bar follows the keyboard's height in each frame
+/// ([GlassKeyboard.heightOf]).
+///
+/// In each frame the content's bottom media query padding and the page's
+/// scroll edge reach the bar's top, so a list scrolls clear of the bar; the
+/// keyboard leaves the content's view insets, and what rides on the
+/// keyboard inside the content sees none ([GlassKeyboard.heightOf] is
+/// zero). The bar reads after the content.
+///
+/// In a [GlassPageScaffold], set `resizeToAvoidBottomInset` to false: a page
+/// that ends its content at the keyboard follows the keyboard's height in
+/// each frame, and the bar then stands [gap] above the page's end.
+class GlassKeyboardBar extends StatelessWidget {
+  /// Puts [bar] on the keyboard over [child].
+  const GlassKeyboardBar({
+    required this.bar,
+    required this.child,
+    this.gap = GlassToolbar.keyboardInset,
+    super.key,
+  });
+
+  /// The bar.
+  final Widget bar;
+
+  /// The content, usually a [GlassContentScroll].
+  final Widget child;
+
+  /// The space between the keyboard and the bar; 8 points by default, as
+  /// iOS 27 floats its toolbar over a keyboard.
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final clear = media.viewInsets.copyWith(bottom: 0);
+    final padding = media.padding.bottom;
+    return KeyboardSeat(
+      gap: gap,
+      rest: media.bottomPaddingWithoutKeyboard,
+      bar: Semantics(
+        container: true,
+        sortKey: const OrdinalSortKey(2),
+        child: MediaQuery(
+          data: media
+              .removePadding(removeTop: true, removeBottom: true)
+              .copyWith(viewInsets: clear),
+          child: GlassKeyboard.restingIn(
+            context,
+            restHeight: 0,
+            child: bar,
+          ),
+        ),
+      ),
+      content: (context, room) => _clearOfBar(
+        context,
+        edge: AxisDirection.down,
+        height: room - padding,
+        media: media.copyWith(viewInsets: clear),
+        child: GlassKeyboard.restingIn(
+          context,
+          restHeight: 0,
+          child: Semantics(
+            container: true,
+            sortKey: const OrdinalSortKey(1),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}

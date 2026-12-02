@@ -189,11 +189,13 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final keyboard = GlassKeyboard.heightOf(context);
+    final size =
+        _spec.lookOf(context).formSize ??
+        SheetPlacement.formSize(_screenOf(context));
     final rect = SheetPlacement.formFrame(
       media.size,
       media.padding,
-      _spec.lookOf(context).formSize ??
-          SheetPlacement.formSize(_screenOf(context)),
+      size,
       keyboard: keyboard,
     );
     final travel = media.size.height - rect.top;
@@ -205,16 +207,25 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
       fontSize: 17,
       color: GlassTheme.labelColorOf(context),
     ).merge(_spec.lookOf(context).textStyle);
-    final covered = math.max<double>(
-      0,
-      rect.bottom - (media.size.height - keyboard),
-    );
+    double coveredBy(double keyboard, Rect rect) =>
+        math.max(0, rect.bottom - (media.size.height - keyboard));
+    final covered = coveredBy(keyboard, rect);
+    final rest = GlassKeyboard.of(context).restHeight;
     final content = _sheetMedia(
       context,
       media,
       size: rect.size,
-      padding: EdgeInsets.only(bottom: covered),
+      padding: EdgeInsets.zero,
       keyboard: covered,
+      restKeyboard: coveredBy(
+        rest,
+        SheetPlacement.formFrame(
+          media.size,
+          media.padding,
+          size,
+          keyboard: rest,
+        ),
+      ),
       compactWidth: true,
       child: DefaultTextStyle(
         style: GlassTextScale.of(context).resolve(
@@ -264,11 +275,13 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
 
 /// The media a sheet's content lays out in: the sheet's [size] where it
 /// stands apart from the window's width (null keeps the window's), the safe
-/// area [padding] and [viewPadding] the sheet leaves its content, none of
-/// the window's insets, and a compact width where [compactWidth] says so,
-/// as a form sheet's content has. The [keyboard] covering the sheet's
-/// bottom stays in the padding for content that reads the media, and is
-/// told as itself ([GlassKeyboard.heightOf]) to the bars that ride on it.
+/// area [padding] and [viewPadding] the sheet leaves its content, and a
+/// compact width where [compactWidth] says so, as a form sheet's content
+/// has. Of the window's insets the content sees the part [keyboard] of the
+/// keyboard that covers the sheet's bottom, in the sheet's own points, as
+/// its bottom view inset ([GlassKeyboard.heightOf]), so content that
+/// resizes by the view insets ends above it, and the keyboard the platform
+/// reports coming to rest [restKeyboard] over it ([GlassKeyboard.of]).
 /// A sheet is no part of the window's first row or of the Duo's column:
 /// its bars lie flat, as UIKit's do.
 Widget _sheetMedia(
@@ -276,6 +289,7 @@ Widget _sheetMedia(
   MediaQueryData media, {
   required EdgeInsets padding,
   required double keyboard,
+  required double restKeyboard,
   required Widget child,
   Size? size,
   EdgeInsets viewPadding = EdgeInsets.zero,
@@ -285,10 +299,11 @@ Widget _sheetMedia(
     size: size ?? media.size,
     padding: padding,
     viewPadding: viewPadding,
-    viewInsets: EdgeInsets.zero,
+    viewInsets: EdgeInsets.only(bottom: keyboard),
   ),
-  child: GlassKeyboard.overlap(
-    height: keyboard,
+  child: GlassKeyboard.restingIn(
+    context,
+    restHeight: restKeyboard,
     child: NavigationBarWindow(
       size: BarRoom.presentedSizeOf(context),
       rowTop: NavigationBarWindow.sheetRowTop,

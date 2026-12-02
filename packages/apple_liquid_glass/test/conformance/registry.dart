@@ -1330,6 +1330,9 @@ const Map<String, String> nonInteractive = {
   'GlassKeyboardDismissRegion':
       'tells the platform where touches on its child land, which go on to '
       'the child; keyboard_test holds it',
+  'GlassKeyboardBar':
+      "lays out an app's bar on the keyboard over the content; the bar and "
+      'the content take the input; keyboard_bar_test holds its place',
   'GlassListBackground': 'paints the grouped background behind sections',
   'GlassListContextMenu':
       'gives list rows their context menus; the rows and GlassContextMenu '

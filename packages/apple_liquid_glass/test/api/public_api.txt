@@ -1737,17 +1737,30 @@ final class GlassKeyboard
   })
   factory GlassKeyboard.of(BuildContext context)
   final Duration duration
+  @internal static bool followedOf(BuildContext context)
   static double heightOf(BuildContext context)
   static const GlassKeyboard hidden
   GlassKeyboard inPhase(GlassKeyboardPhase phase)
   bool get isVisible
-  @internal static Widget overlap({
-    required double height,
-    required Widget child,
-  })
   final GlassKeyboardPhase phase
   final double restHeight
+  @internal static Widget restingIn(
+    BuildContext context, {
+    required double restHeight,
+    required Widget child,
+  })
   overrides: ==, hashCode, toString
+class GlassKeyboardBar extends StatelessWidget
+  const GlassKeyboardBar({
+    required Widget bar,
+    required Widget child,
+    double gap = ...,
+    Key? key,
+  })
+  final Widget bar
+  final Widget child
+  final double gap
+  overrides: build
 enum GlassKeyboardDismissBehavior
   manual,
   onDrag,
@@ -2086,6 +2099,7 @@ class GlassMaterialScope extends StatefulWidget
   final ValueListenable<double> glass
   overrides: createState
 extension GlassMediaQueryData on MediaQueryData
+  @internal double get bottomPaddingWithoutKeyboard
   @internal EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint})
   static EdgeInsets overlayPaddingOf(
     BuildContext context, {
@@ -8039,6 +8053,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   bool get isDragging
   bool get isLaidOut
   double keyboardOver(double keyboard)
+  double keyboardOverAtRest(double rest)
+  @internal static const Spring keyboardSpring
   SheetLayout? get lastLayout
   void layout(double t, SheetLayout layout, {bool resolve = ...})
   static const double minimumBottomRadius
@@ -9622,6 +9638,7 @@ class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFloatingTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,8 +12,9 @@ import 'package:flutter/widgets.dart';
 /// lays the host's parts out from that motion.
 @internal
 abstract mixin class SearchLaw {
-  /// Whether the field rises with the keyboard: the host then hears the
-  /// keyboard's inset, and holds it from the search's end until [returned].
+  /// Whether the field rises with the keyboard: the host then rides on the
+  /// keyboard ([KeyboardRide]), and holds the ride from the search's end
+  /// until [returned].
   bool get followsKeyboard => true;
 
   /// Whether the field's losing the focus ends the search, as in a tab
@@ -20,8 +22,10 @@ abstract mixin class SearchLaw {
   /// elsewhere leaves the search active, as in UIKit.
   bool get blurEnds => false;
 
-  /// Whether the motion has come back to rest after an end, telling its
-  /// listeners when that changes; null when nothing waits for it.
+  /// Whether the motion stands where the field rests unfocused, telling
+  /// its listeners when that changes; null when nothing waits for it.
+  /// Meanwhile the keyboard the field rises above jumps to where it comes
+  /// to rest, as the field's own motion carries the field there.
   ValueListenable<bool>? get returned => null;
 
   /// The field took the focus at [t], with the keyboard [keyboard] high
@@ -53,9 +57,10 @@ final class SearchParts {
   /// end. The bar moves and fades it.
   final Widget close;
 
-  /// How high the keyboard stands, as the field's layout follows it: held
-  /// from the search's end until the motion has returned, so nothing
-  /// follows the keyboard down.
+  /// How high the keyboard stands for the field's layout: where it comes
+  /// to rest while it moves as the platform announces it, reached on the
+  /// field's own motion ([KeyboardRide]); held from the search's end until
+  /// the motion has returned, so nothing follows the keyboard down.
   final ValueListenable<double> keyboard;
 
   /// Whether [keyboard] is held for a return.
@@ -67,7 +72,7 @@ final class SearchParts {
 ///
 /// It hears the field's focus and starts the search on it, ends the search
 /// from its close button and from Escape (the field clears its text and
-/// lets the focus go), and follows the keyboard's inset without building:
+/// lets the focus go), and rides on the keyboard without building:
 /// [builder] runs when the search starts or ends, never on a frame of the
 /// motion or of the keyboard. What differs between the bars is [law] and
 /// the layout [builder] makes of the [SearchParts]: where the field sits
@@ -115,7 +120,7 @@ class SearchHost extends StatefulWidget {
 class _SearchHostState extends State<SearchHost> {
   late final MotionClock _clock;
   final _ends = _SearchEndSignal();
-  final _keyboard = ValueNotifier<double>(0);
+  late final _keyboard = KeyboardRide(clock: _clock);
   final _held = ValueNotifier<bool>(false);
   late final _endAction = _EndSearch(this);
   ValueListenable<bool>? _returned;
@@ -153,13 +158,15 @@ class _SearchHostState extends State<SearchHost> {
   void _release() {
     if (_active || !_held.value || !(_returned?.value ?? true)) return;
     _held.value = false;
-    _keyboard.value = _inset;
+    _keyboard.held = false;
   }
 
-  void _insetChanged(double inset) {
-    _inset = inset;
-    if (!_held.value) _keyboard.value = inset;
-    if (inset > 0) widget.law.keyboardRose(_clock.now);
+  void _keyboardChanged(BuildContext context) {
+    _inset = GlassKeyboard.heightOf(context);
+    _keyboard.read(context, jump: _returned?.value ?? true);
+    if (_inset > 0 || _keyboard.target > 0) {
+      widget.law.keyboardRose(_clock.now);
+    }
   }
 
   void _focusChanged(bool focused) {
@@ -167,7 +174,7 @@ class _SearchHostState extends State<SearchHost> {
       setState(() => _active = true);
       _endAction.changed();
       _held.value = false;
-      _keyboard.value = _inset;
+      _keyboard.held = false;
       widget.law.begin(_clock.now, keyboard: _inset);
     } else if (!focused && _active && widget.law.blurEnds) {
       _finish();
@@ -177,7 +184,10 @@ class _SearchHostState extends State<SearchHost> {
   void _finish() {
     setState(() => _active = false);
     _endAction.changed();
-    if (widget.law.followsKeyboard) _held.value = true;
+    if (widget.law.followsKeyboard) {
+      _held.value = true;
+      _keyboard.held = true;
+    }
     widget.law.end(_clock.now);
     _release();
   }
@@ -227,7 +237,7 @@ class _SearchHostState extends State<SearchHost> {
       child: widget.builder(context, parts),
     );
     if (!widget.law.followsKeyboard) return laidOut;
-    return _KeyboardInset(onChanged: _insetChanged, child: laidOut);
+    return _KeyboardReader(onChanged: _keyboardChanged, child: laidOut);
   }
 }
 
@@ -246,22 +256,23 @@ final class _EndSearch extends Action<DismissIntent> {
   void invoke(DismissIntent intent) => _host._end();
 }
 
-/// Hears the keyboard's inset for its host without building the host.
-class _KeyboardInset extends StatefulWidget {
-  const _KeyboardInset({required this.onChanged, required this.child});
+/// Hears the keyboard for its host without building the host: [onChanged]
+/// reads it at this widget's context whenever it changes.
+class _KeyboardReader extends StatefulWidget {
+  const _KeyboardReader({required this.onChanged, required this.child});
 
-  final ValueChanged<double> onChanged;
+  final ValueChanged<BuildContext> onChanged;
   final Widget child;
 
   @override
-  State<_KeyboardInset> createState() => _KeyboardInsetState();
+  State<_KeyboardReader> createState() => _KeyboardReaderState();
 }
 
-class _KeyboardInsetState extends State<_KeyboardInset> {
+class _KeyboardReaderState extends State<_KeyboardReader> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    widget.onChanged(GlassKeyboard.heightOf(context));
+    widget.onChanged(context);
   }
 
   @override

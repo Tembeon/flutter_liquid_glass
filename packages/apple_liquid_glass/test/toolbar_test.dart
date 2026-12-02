@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/keyboard.dart';
+
 Widget _app(
   Widget child, {
   double keyboard = 0,
@@ -119,6 +121,38 @@ void main() {
     await tester.pump();
     final first = tester.getRect(find.byKey(const Key('first')));
     expect(first.center.dy, 874 - 336 - 8 - 24);
+  });
+
+  testWidgets('as the platform announces the keyboard, the items head '
+      "where it comes to rest on the keyboard's own spring, ahead of the "
+      'view inset; at rest they stand on the inset', (tester) async {
+    await _phone(tester);
+    final reader = installTrackingReader();
+    await tester.pumpWidget(_app(_page()));
+    await tester.pump();
+    double item() => tester.getRect(find.byKey(const Key('first'))).center.dy;
+    expect(item(), 874 - 28 - 24);
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pumpWidget(_app(_page(), keyboard: 40));
+    expect(item(), 874 - 28 - 24, reason: 'not yet moved');
+    await tester.pump(const Duration(milliseconds: 48));
+    expect(item(), lessThan(874 - 40 - 8 - 24 - 50));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(item(), 874 - 336 - 8 - 24);
+
+    reader.announce(
+      const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
+    );
+    await tester.pumpWidget(_app(_page(), keyboard: 300));
+    expect(item(), 874 - 300 - 8 - 24);
   });
 
   testWidgets('with a keyboard the content ends at its top and scrolls clear '
@@ -433,6 +467,70 @@ void main() {
       expect(focus.hasFocus, isFalse);
       expect(controller.text, isEmpty);
       expect(field(tester).left, rest);
+    });
+
+    testWidgets('focused as the platform announces the keyboard, it rises '
+        'on its own spring straight to 10 points above where the keyboard '
+        'comes to rest, ahead of the view inset, and returns straight from '
+        'there as the keyboard leaves', (tester) async {
+      await _phone(tester);
+      final reader = installTrackingReader();
+      final controller = TextEditingController(text: 'glass');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(search(controller, focus: focus));
+      final rest = field(tester);
+      const focused = Rect.fromLTRB(
+        8,
+        874 - 336 - 10 - 48,
+        402 - 8 - 48 - 12,
+        874 - 336 - 10,
+      );
+      // One progress moves the whole frame: the field has come as far up
+      // as across in every frame.
+      void straight() {
+        final now = field(tester);
+        expect(
+          (rest.bottom - now.bottom) / (rest.bottom - focused.bottom),
+          moreOrLessEquals(
+            (rest.left - now.left) / (rest.left - focused.left),
+            epsilon: 1e-6,
+          ),
+        );
+      }
+
+      focus.requestFocus();
+      await tester.pump();
+      reader.announce(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.showing,
+          restHeight: 336,
+          duration: Duration(milliseconds: 250),
+        ),
+      );
+      await tester.pumpWidget(search(controller, focus: focus, keyboard: 40));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        straight();
+      }
+      await settle(tester);
+      expect(field(tester), focused);
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      reader.announce(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.hiding,
+          duration: Duration(milliseconds: 250),
+        ),
+      );
+      await tester.pumpWidget(search(controller, focus: focus));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        straight();
+      }
+      await settle(tester);
+      expect(field(tester), rest);
     });
 
     testWidgets('focused, it has the navigation bar rise out of the way with '

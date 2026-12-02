@@ -253,6 +253,7 @@ class _GlassPlatformScopeState extends State<GlassPlatformScope>
               child: GlassKeyboardScope(
                 keyboard: _keyboard,
                 tracking: _keyboardTracking,
+                dragged: _keyboardTracking?.height.value != null,
                 child: widget.child,
               ),
             ),

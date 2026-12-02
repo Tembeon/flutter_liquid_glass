@@ -130,6 +130,7 @@ GlassIslandMorph
 GlassIslandMotion
 GlassIslandTransition
 GlassKeyboard
+GlassKeyboardBar
 GlassKeyboardDismissBehavior
 GlassKeyboardDismissRegion
 GlassKeyboardPhase

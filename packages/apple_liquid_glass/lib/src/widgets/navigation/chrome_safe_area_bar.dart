@@ -136,9 +136,13 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
             container: true,
             sortKey: const OrdinalSortKey(1),
             child: LayoutBuilder(
-              builder: (context, constraints) => _inset(
+              builder: (context, constraints) => _clearOfBar(
                 context,
-                (constraints as _SafeAreaBarConstraints).bar,
+                edge: widget.edge,
+                height:
+                    (constraints as BarRoomConstraints).room -
+                    (top ? padding.top : padding.bottom),
+                child: widget.child,
               ),
             ),
           ),
@@ -162,55 +166,42 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
       ],
     );
   }
+}
 
-  // Pinned headers and the scroll view's edge effect read the chrome's
-  // edges, not the padding, so the bar's height goes into both.
-  Widget _inset(BuildContext context, double height) {
-    final top = widget.edge == AxisDirection.up;
-    final media = MediaQuery.of(context);
-    final chrome = GlassChrome.maybeOf(context);
-    final content = MediaQuery(
-      data: media.copyWith(
-        padding: top
-            ? media.padding.copyWith(top: media.padding.top + height)
-            : media.padding.copyWith(bottom: media.padding.bottom + height),
-      ),
-      child: widget.child,
-    );
-    if (chrome == null) return content;
-    return GlassChrome(
-      edges: chrome.edges.adding(widget.edge, height),
-      active: chrome.active,
-      outer: chrome.outer,
-      tabBar: chrome.tabBar,
-      child: content,
-    );
-  }
+/// [child] keeping clear of a bar [height] tall at [edge] of a page's
+/// content, past the page's bars: its media query padding at that edge
+/// grows by it, from [media] (the media query at [context] when null), and
+/// so do the page's chrome edges, which pinned headers and the scroll
+/// view's edge effect read.
+Widget _clearOfBar(
+  BuildContext context, {
+  required AxisDirection edge,
+  required double height,
+  required Widget child,
+  MediaQueryData? media,
+}) {
+  final top = edge == AxisDirection.up;
+  final data = media ?? MediaQuery.of(context);
+  final content = MediaQuery(
+    data: data.copyWith(
+      padding: top
+          ? data.padding.copyWith(top: data.padding.top + height)
+          : data.padding.copyWith(bottom: data.padding.bottom + height),
+    ),
+    child: child,
+  );
+  final chrome = GlassChrome.maybeOf(context);
+  if (chrome == null) return content;
+  return GlassChrome(
+    edges: chrome.edges.adding(edge, height),
+    active: chrome.active,
+    outer: chrome.outer,
+    tabBar: chrome.tabBar,
+    child: content,
+  );
 }
 
 enum _SafeAreaBarSlot { content, bar }
-
-// The content's constraints, which carry the bar's height measured in the
-// same layout, as a Scaffold's body learns its bars' heights: the content
-// builds in layout with its padding grown by it.
-final class _SafeAreaBarConstraints extends BoxConstraints {
-  _SafeAreaBarConstraints.tight(Size size, {required this.bar})
-    : super(
-        minWidth: size.width,
-        maxWidth: size.width,
-        minHeight: size.height,
-        maxHeight: size.height,
-      );
-
-  final double bar;
-
-  @override
-  bool operator ==(Object other) =>
-      super == other && other is _SafeAreaBarConstraints && other.bar == bar;
-
-  @override
-  int get hashCode => Object.hash(super.hashCode, bar);
-}
 
 class _SafeAreaBarLayout extends MultiChildLayoutDelegate {
   _SafeAreaBarLayout({required this.top, required this.line});
@@ -231,7 +222,7 @@ class _SafeAreaBarLayout extends MultiChildLayoutDelegate {
     );
     layoutChild(
       _SafeAreaBarSlot.content,
-      _SafeAreaBarConstraints.tight(size, bar: bar.height),
+      BarRoomConstraints.tight(size, room: line + bar.height),
     );
     positionChild(_SafeAreaBarSlot.content, Offset.zero);
     positionChild(

@@ -121,7 +121,10 @@ class GlassPageScaffold extends StatefulWidget {
   /// The page reads the keyboard's height in each frame from
   /// [GlassKeyboard.heightOf], so it follows a finger that drags the
   /// keyboard down (`GlassContentScroll.keyboardDismissBehavior`), and takes
-  /// the keyboard out of the bottom view inset below it.
+  /// the keyboard out of the bottom view inset below it. Set it to false for
+  /// content that keeps clear of the keyboard itself, such as a
+  /// [GlassKeyboardBar], which then heads where the keyboard comes to rest
+  /// as the platform announces it.
   final bool resizeToAvoidBottomInset;
 
   /// Whether the floating tab bar over the page fades away while the page
@@ -264,23 +267,24 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
     };
     final bottomBar = _kind(toolbar);
     final floating = bottomBar == ChromeBar.floating;
-    final bottom = toolbar == null
-        ? media.padding.bottom
-        : floating
-        ? BarRoom.clearOf(
-            context,
-            inset: GlassToolbar.bottomInset,
-            height: GlassToolbar.height,
-          )
-        : media.padding.bottom + toolbar.preferredSize.height;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
-    final below = keyboard <= 0
-        ? bottom
-        : floating
-        ? GlassToolbar.keyboardInset + GlassToolbar.height
-        : math.max<double>(0, bottom - keyboard);
+    final toolbarTop =
+        KeyboardSeat.barBottom(
+          keyboard: keyboard,
+          gap: GlassToolbar.keyboardInset,
+          rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
+        ) +
+        GlassToolbar.height;
+    final below = switch (toolbar) {
+      null => math.max<double>(0, media.padding.bottom - keyboard),
+      _ when floating => math.max(media.padding.bottom, toolbarTop) - keyboard,
+      _ => math.max<double>(
+        0,
+        media.padding.bottom + toolbar.preferredSize.height - keyboard,
+      ),
+    };
     final background = GlassDynamicColor.resolve(
       widget.backgroundColor ??
           GlassPageBackground.maybeOf(context) ??
@@ -329,10 +333,11 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
                         ? media.viewInsets.copyWith(bottom: 0)
                         : media.viewInsets,
                   ),
-                  child: GlassKeyboard.overlap(
-                    height: widget.resizeToAvoidBottomInset
+                  child: GlassKeyboard.restingIn(
+                    context,
+                    restHeight: widget.resizeToAvoidBottomInset
                         ? 0
-                        : GlassKeyboard.heightOf(context),
+                        : GlassKeyboard.of(context).restHeight,
                     child: Semantics(
                       container: true,
                       sortKey: const OrdinalSortKey(1),

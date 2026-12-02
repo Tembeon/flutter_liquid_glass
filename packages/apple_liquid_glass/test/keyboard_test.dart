@@ -113,6 +113,49 @@ void main() {
     });
   });
 
+  testWidgets('a box a container rewrites the view insets for reads where '
+      'the keyboard comes to rest in its own terms, as it reads where it '
+      'stands; where nothing reports the keyboard, both are the inset', (
+    tester,
+  ) async {
+    final seen = _Seen();
+    Widget described() => Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(viewInsets: const EdgeInsets.only(bottom: 50)),
+        child: GlassKeyboard.restingIn(
+          context,
+          restHeight: 120,
+          child: seen.widget(),
+        ),
+      ),
+    );
+    await _pump(tester, described(), inset: 100);
+    expect(seen.height, 50);
+    expect(
+      seen.keyboard,
+      const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 50),
+    );
+
+    installTrackingReader().keyboard = const GlassKeyboard(
+      phase: GlassKeyboardPhase.showing,
+      restHeight: 336,
+      duration: Duration(milliseconds: 250),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, described(), inset: 100);
+    expect(seen.height, 50);
+    expect(
+      seen.keyboard,
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 120,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+  });
+
   testWidgets('a move UIKit announces is the view inset, whatever the probe '
       'reads', (tester) async {
     final reader = installTrackingReader()..keyboard = _open;

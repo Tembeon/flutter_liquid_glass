@@ -12,12 +12,6 @@ abstract final class SheetTuning {
   /// The simulator's frames fit it to 0.06 points.
   static const spring = Spring.response(_response);
 
-  /// The spring a shown sheet follows the keyboard on as it rises or falls:
-  /// the keyboard's own, critically damped, response 0.2667 s (stiffness
-  /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
-  /// keyboard's animation.
-  static const keyboardSpring = Spring.response(0.2667);
-
   static const double _response = 0.3441;
 
   /// The medium detent as a fraction of the maximum (435.68 of 778 on a 402 x

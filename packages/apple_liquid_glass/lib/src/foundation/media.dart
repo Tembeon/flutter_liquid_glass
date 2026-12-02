@@ -17,6 +17,17 @@ extension GlassMediaQueryData on MediaQueryData {
     );
   }
 
+  /// The bottom padding as it stands with no keyboard: Flutter takes the
+  /// part of the padding a keyboard covers out of it, and this gives that
+  /// part back, never past the view padding. What a container that rewrites
+  /// the view insets for its content, or a bar that rides on the keyboard,
+  /// keeps under the keyboard.
+  @internal
+  double get bottomPaddingWithoutKeyboard => math.max(
+    padding.bottom,
+    math.min(viewPadding.bottom, padding.bottom + viewInsets.bottom),
+  );
+
   /// The insets a menu, popover or other floating layer keeps clear in the
   /// box whose `MediaQuery` [context] reads, the overlay it is laid out in:
   /// the safe area above the keyboard ([paddingAboveKeyboardOf]). A layer
