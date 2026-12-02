@@ -265,8 +265,8 @@ void main() {
     );
   });
 
-  testWidgets('a change inside withoutAnimation, or under Reduce Motion, '
-      'cuts', (tester) async {
+  testWidgets('a change inside withoutAnimation, or under Reduce Motion '
+      'without Prefer Cross-Fade, cuts', (tester) async {
     Widget stage(int step) => Stack(
       children: [
         if (step == 0)

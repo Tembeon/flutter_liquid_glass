@@ -3,7 +3,10 @@
 // test/fixtures/reduced_motion_laws.json. The fixture pins what the laws
 // draw, so a change in how they reach their reduced springs keeps it; it is
 // written again with UPDATE_REDUCED_LAWS=1 when a change in motion is meant.
+// Its samples hold to 1e-9 anywhere; the hash of every frame's bits holds on
+// the platform that wrote it, whose math library it depends on.
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,6 +16,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _update = Platform.environment['UPDATE_REDUCED_LAWS'] == '1';
+final _host = Abi.current().toString();
 const _path = 'test/fixtures/reduced_motion_laws.json';
 const _frame = 1 / 120;
 
@@ -324,16 +328,21 @@ void main() {
   if (_update) {
     test('writes $_path', () {
       final out = {
-        for (final MapEntry(key: law, value: run) in _laws.entries)
-          for (final t in traits) _key(law, t): _record(run(t)),
+        'host': _host,
+        'laws': {
+          for (final MapEntry(key: law, value: run) in _laws.entries)
+            for (final t in traits) _key(law, t): _record(run(t)),
+        },
       };
       File(_path).writeAsStringSync('${jsonEncode(out)}\n');
     });
     return;
   }
 
-  final recorded =
+  final fixture =
       jsonDecode(File(_path).readAsStringSync()) as Map<String, Object?>;
+  final recorded = fixture['laws']! as Map<String, Object?>;
+  final sameHost = fixture['host'] == _host;
 
   for (final MapEntry(key: law, value: run) in _laws.entries) {
     for (final t in traits) {
@@ -347,14 +356,17 @@ void main() {
         for (var k = 0; k < spots.length; k++) {
           expect(
             actual[k * _spotEvery],
-            orderedEquals([
-              for (final v in spots[k]! as List<Object?>)
-                (v! as num).toDouble(),
-            ]),
+            pairwiseCompare<num, double>(
+              [for (final v in spots[k]! as List<Object?>) v! as num],
+              (expected, actual) => (actual - expected).abs() <= 1e-9,
+              'within 1e-9 of',
+            ),
             reason: '$key, frame ${k * _spotEvery}',
           );
         }
-        expect(_hash(actual), expected['hash'], reason: '$key, every frame');
+        if (sameHost) {
+          expect(_hash(actual), expected['hash'], reason: '$key, every frame');
+        }
       });
     }
   }
