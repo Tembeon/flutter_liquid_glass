@@ -2111,6 +2111,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
+    MenuMetrics? metrics,
   })
   @internal factory GlassMenuStyle.resolve(
     BuildContext context,
@@ -2124,11 +2125,13 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
+    MenuMetrics? metrics,
   })
   final Color? destructiveColor
   final Color? disabledColor
   final Color? highlightColor
   static GlassMenuStyle? maybeOf(BuildContext context)
+  final MenuMetrics? metrics
   final Color? paletteSelectionColor
   final Color? secondaryColor
   final Color? separatorColor
@@ -2473,9 +2476,18 @@ class GlassPopUpItem<T>
   final String title
   final T value
 class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
-  const GlassPopoverStyle({TextStyle? textStyle, Color? backgroundColor})
+  const GlassPopoverStyle({
+    TextStyle? textStyle,
+    Color? backgroundColor,
+    EdgeInsets? margin,
+  })
   final Color? backgroundColor
-  GlassPopoverStyle copyWith({TextStyle? textStyle, Color? backgroundColor})
+  GlassPopoverStyle copyWith({
+    TextStyle? textStyle,
+    Color? backgroundColor,
+    EdgeInsets? margin,
+  })
+  final EdgeInsets? margin
   static GlassPopoverStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -2967,6 +2979,7 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
+    Size? formSize,
   })
   final Color? backgroundColor
   GlassSheetStyle copyWith({
@@ -2974,9 +2987,11 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
+    Size? formSize,
   })
   final double? cornerRadius
   final Color? dragHandleColor
+  final Size? formSize
   static GlassSheetStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -5348,6 +5363,7 @@ class MenuMetrics
   final double topInset
   final double widgetInset
   final double width
+  overrides: ==, hashCode
 final class MenuMotion extends Motion with Presented
   MenuMotion.context({
     required MenuSource source,
@@ -8290,13 +8306,61 @@ final class ZoomPageMotion extends PageMotion with Sourced
   overrides: awaitsStart, didAdvance, hidesSource, holds, isShown, leave, open, presence, progress, recede, showInPlace, sourceMoved, start
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
 bool followsMotion(BuildContext context)
+PresentationRoute<GlassAlertAction> glassActionSheetRoute(
+  BuildContext context, {
+  Widget? title,
+  Widget? message,
+  List<GlassAlertAction> actions = ...,
+  BuildContext? anchor,
+  Rect? anchorRect,
+  GlassAlertStyle? style,
+  Offset? anchorPoint,
+  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  bool modal = ...,
+  void Function()? onDismissed,
+  RouteSettings? routeSettings,
+})
+PresentationRoute<GlassAlertAction> glassAlertRoute(
+  BuildContext context, {
+  Widget? title,
+  Widget? message,
+  List<GlassAlertTextField> textFields = ...,
+  List<GlassAlertAction> actions = ...,
+  GlassAlertStyle? style,
+  Offset? anchorPoint,
+  void Function()? onDismissed,
+  RouteSettings? routeSettings,
+})
 const double glassBarTitleMinWidth
 bool glassBarTitleShows(double natural, double room)
 const PressReach glassButtonReach
 ({double bottom, double top}) glassCornerRadii(LiquidShape shape, Size size)
+PresentationPageRoute<T> glassFullScreenRoute<T>({
+  required Widget Function(BuildContext) builder,
+  String? semanticLabel,
+  bool isDismissible = ...,
+  void Function()? onDismissAttempt,
+  void Function()? onDismissed,
+  RouteSettings? routeSettings,
+})
 String? glassLabelTextOf(Widget? label)
 const Size glassMinimumTarget
 const double glassMinimumTargetExtent
+PresentationRoute<T> glassPopoverRoute<T>(
+  BuildContext context, {
+  required Widget Function(BuildContext) builder,
+  BuildContext? anchor,
+  Rect? anchorRect,
+  bool adaptsToSheet = ...,
+  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  GlassPopoverStyle? style,
+  String? semanticLabel,
+  bool modal = ...,
+  bool isDismissible = ...,
+  void Function()? onDismissAttempt,
+  void Function()? onDismissed,
+  RouteSettings? routeSettings,
+})
 PresentationRoute<T> glassSheetRoute<T>(
   BuildContext context, {
   required Widget Function(BuildContext) builder,
@@ -8388,6 +8452,8 @@ Future<GlassAlertAction?> showGlassActionSheet(
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  bool modal = ...,
+  void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
 })
@@ -8399,6 +8465,7 @@ Future<GlassAlertAction?> showGlassAlert(
   List<GlassAlertAction> actions = ...,
   GlassAlertStyle? style,
   Offset? anchorPoint,
+  void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
 })
@@ -8406,6 +8473,8 @@ Future<T?> showGlassFullScreen<T>(
   BuildContext context, {
   required Widget Function(BuildContext) builder,
   String? semanticLabel,
+  bool isDismissible = ...,
+  void Function()? onDismissAttempt,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
@@ -8420,7 +8489,9 @@ Future<T?> showGlassPopover<T>(
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = ...,
-  EdgeInsets margin = ...,
+  bool isDismissible = ...,
+  void Function()? onDismissAttempt,
+  void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
 })
@@ -9312,6 +9383,10 @@ class GlassTooltip (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function glassFullScreenRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function glassPopoverRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassActionSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
