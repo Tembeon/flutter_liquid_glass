@@ -1,0 +1,443 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
+
+/// What a sheet's host tells its law (`SheetMotion.layout`): the room the
+/// sheet has and the detents it rests at.
+@immutable
+final class SheetLayout {
+  /// Creates a layout.
+  const SheetLayout({
+    required this.size,
+    required this.detents,
+    required this.selected,
+    this.padding = EdgeInsets.zero,
+    this.keyboard = 0,
+    this.fittedHeight,
+    this.largestUndimmed,
+    this.fullScreen = false,
+    this.edgeAttached = true,
+    this.topOffset = phoneTopOffset,
+  });
+
+  /// The container the sheet is laid out in, in pixels.
+  final Size size;
+
+  /// The safe area of the container; only its top and bottom count.
+  final EdgeInsets padding;
+
+  /// The height of the keyboard over the container's bottom, 0 without
+  /// one.
+  final double keyboard;
+
+  /// The height of the keyboard over the sheet's bottom edge: [keyboard],
+  /// less the bottom safe area a sheet that is not [edgeAttached] stands
+  /// above.
+  double get keyboardOverSheet =>
+      edgeAttached ? keyboard : math.max<double>(0, keyboard - padding.bottom);
+
+  /// The height of the content a [GlassSheetDetent.fitted] detent follows,
+  /// null until the content has laid out.
+  final double? fittedHeight;
+
+  /// The sheet's detents, in the app's order.
+  final List<GlassSheetDetent> detents;
+
+  /// The detent the app's sheet rests at: the sheet's first layout rests
+  /// there, and the sheet returns there when a keyboard hides.
+  final GlassSheetDetent selected;
+
+  /// The largest detent that leaves the page undimmed, or null when every
+  /// detent dims.
+  final GlassSheetDetent? largestUndimmed;
+
+  /// Whether the sheet covers the whole container at every detent, as
+  /// UIKit's does where the window is compact in height (a phone in
+  /// landscape): docked, its corners the display's, no grabber.
+  final bool fullScreen;
+
+  /// Whether the sheet hangs from the container's bottom edge across it, as
+  /// every sheet on a phone does (UIKit's edge-attached sheet); false for
+  /// a sheet that stands clear of the window's edges ([detachedFrame]),
+  /// whose container is the sheet's width from the window's top to its
+  /// bottom. Such a sheet stands on the container's bottom safe area,
+  /// rests at its detents with no bottom safe area under it, never docks
+  /// and keeps glass and [detachedRadius] at every corner.
+  final bool edgeAttached;
+
+  /// UIKit's top offset, in points: how far below a docked sheet's top a
+  /// sheet stacked on it docks, so a band of the lower one shows above it,
+  /// and how far short of the large detent a drag finishes docking the
+  /// sheet ([topOffsetFor]).
+  final double topOffset;
+
+  /// [topOffset] on a phone with a home indicator, compact in width.
+  static const double phoneTopOffset = 10;
+
+  /// UIKit's top offset for a window: [phoneTopOffset] on a phone with a
+  /// home indicator ([homeIndicator]), compact in width; 8 where the window
+  /// is compact in height; 20 elsewhere, on a tablet or a phone with a Home
+  /// button.
+  static double topOffsetFor({
+    required bool phone,
+    required bool homeIndicator,
+    required bool compactWidth,
+    required bool compactHeight,
+  }) {
+    if (compactHeight) return 8;
+    return phone && homeIndicator && compactWidth ? phoneTopOffset : 20;
+  }
+
+  /// The width of a detached sheet's content at the default text size, in
+  /// points: the sheet is this and a margin each side wide (936 with 20,
+  /// as every portrait iPad window measured and the 11 inch landscape ones
+  /// draw it; 928 with 16, as the 13 inch landscape ones draw it).
+  static const double detachedContentWidth = 896;
+
+  /// The least room, in points, a detached sheet leaves to each side of
+  /// the window past its side safe areas: a window narrower than the sheet
+  /// and twice this hangs the sheet from its bottom edge across it.
+  static const double detachedWindowMargin = 25;
+
+  /// The radius of every corner of a detached sheet.
+  static const double detachedRadius = 32;
+
+  /// How much lower, in points, a detached sheet's top stands in a window
+  /// wider than tall: 76 below the window's top under a 32 point safe area
+  /// on every landscape iPad window measured, the safe area's top in
+  /// portrait.
+  static const double detachedLandscapeDrop = 44;
+
+  /// The frame, in a window of [size] with the safe area [padding], of a
+  /// page sheet that stands clear of the window's edges, as iOS 27.2 draws
+  /// it in a tablet's window regular in width and height; null where the
+  /// sheet hangs from the window's bottom edge across it instead.
+  ///
+  /// The sheet is [detachedContentWidth] and a margin each side wide: 16
+  /// in a window wider than tall and at least 1024 points tall (measured)
+  /// or with a safe area at both sides (unmeasured), 20 otherwise. It
+  /// stands clear where that width fits the window less its side safe
+  /// areas and [detachedWindowMargin] each side, centered in that room; so
+  /// the iPad Pro 11's 834 point window in portrait hangs its sheet across
+  /// (iOS 27.2 simulator: 820 and 834 attach, 1024 and wider float). Its
+  /// top is the safe area's, [detachedLandscapeDrop] lower in a window
+  /// wider than tall, and its bottom the safe area's, flush with the
+  /// window's bottom where it has none (unmeasured) (iOS 27.2 simulator:
+  /// 1210 x 834 [137, 76, 936, 738], 1024 x 1366 [44, 32, 936, 1314],
+  /// 1366 x 1024 [219, 76, 928, 928]).
+  static Rect? detachedFrame(Size size, EdgeInsets padding) {
+    final landscape = size.width > size.height;
+    final margin =
+        (landscape && size.height >= 1024) ||
+            (padding.left > 0 && padding.right > 0)
+        ? 16.0
+        : 20.0;
+    final width = detachedContentWidth + 2 * margin;
+    final room = size.width - padding.horizontal - 2 * detachedWindowMargin;
+    if (room < width) return null;
+    final left = padding.left + detachedWindowMargin + (room - width) / 2;
+    final top = padding.top + (landscape ? detachedLandscapeDrop : 0);
+    return Rect.fromLTRB(
+      left,
+      top,
+      left + width,
+      math.max(top, size.height - padding.bottom),
+    );
+  }
+
+  /// The share of the page's dim a stacked sheet lays over the sheet it
+  /// stacks on, in step with its own dim.
+  static const double stackCover = 0.6;
+
+  /// The side margin a docked sheet [width] wide recedes by on each side
+  /// behind a sheet stacked on it that is all the way in: 16 points up to
+  /// 402 wide, 20 on a wider phone.
+  static double recedeMargin(double width) => width > 402 ? 20 : 16;
+
+  /// How a docked sheet [width] wide whose top is at [top], [fullTop] at
+  /// rest, recedes behind a sheet stacked on it that has come [depth] of
+  /// its way in, 0 to 1: a uniform scale about its horizontal center of
+  /// 1 - 2 m k / width, m its [recedeMargin], k = 2 (1 - 0.5^depth), then a
+  /// shift that keeps its top at [fullTop] once the stacked one is in, a
+  /// [band] of it (the [topOffset]) above the stacked one.
+  static ({double scale, Offset shift}) recede({
+    required double depth,
+    required double width,
+    required double top,
+    required double fullTop,
+    required double band,
+  }) {
+    final d = depth.clamp(0.0, 1.0);
+    final k = 2 * (1 - math.pow(0.5, d));
+    final s = width <= 0 ? 1.0 : 1 - 2 * recedeMargin(width) * k / width;
+    final newTop = s * top + (1 - s) * fullTop - band * k + band * d;
+    return (scale: s, shift: Offset(width / 2 * (1 - s), newTop - s * top));
+  }
+
+  /// The release speed down, in points per second, from which a drag on a
+  /// form sheet dismisses it, however short (iOS 27.2 simulator: releases
+  /// at 967 - 984 pt/s returned, 1032 pt/s and faster dismissed).
+  static const double formDismissVelocity = 1000;
+
+  /// The travel down, in points past the drag's slop, from which a drag on a
+  /// form sheet dismisses it, however slow the release (iOS 27.2 simulator,
+  /// a 580 x 660 card: 429.5 points returned, 477.5 dismissed).
+  static const double formDismissTravel = 450;
+
+  /// Whether a drag on a form sheet, which never follows the finger,
+  /// dismisses it when the finger lifts [travel] points down past the slop
+  /// moving [velocity] points per second down: at [formDismissVelocity] or
+  /// faster, or at [formDismissTravel] or further, each on its own (no sum
+  /// of travel and velocity separates the measured releases).
+  static bool formReleaseDismisses({
+    required double travel,
+    required double velocity,
+  }) => velocity >= formDismissVelocity || travel >= formDismissTravel;
+
+  /// The largest detent value: the container less its top and bottom safe
+  /// areas.
+  double get maximum =>
+      math.max<double>(0, size.height - padding.top - padding.bottom);
+
+  /// The height of a sheet at [maximum], bottom safe area included where
+  /// the sheet is [edgeAttached].
+  double get fullHeight => maximum + (edgeAttached ? padding.bottom : 0);
+
+  /// A copy with the given fields replaced.
+  SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected}) =>
+      SheetLayout(
+        size: size,
+        padding: padding,
+        keyboard: keyboard ?? this.keyboard,
+        fittedHeight: fittedHeight,
+        detents: detents,
+        selected: selected ?? this.selected,
+        largestUndimmed: largestUndimmed,
+        fullScreen: fullScreen,
+        edgeAttached: edgeAttached,
+        topOffset: topOffset,
+      );
+
+  /// The tallest detent, in points, that draws as a capsule: no bottom
+  /// safe area under it, floating 28 points from the sides and the bottom,
+  /// its corners half its height (sheets passport).
+  static const double capsuleHeight = 100;
+
+  /// The detents resolved for this layout: their heights in pixels,
+  /// ascending, each raised by the keyboard up to the maximum (as UIKit's,
+  /// simulator capture), the bottom safe area included but under a
+  /// capsule or a sheet that is not [edgeAttached]; `order` maps each
+  /// height to its detent's position in [detents], and `capsules` says
+  /// which heights are capsules. In [fullScreen] every height is the
+  /// container's and none is a capsule, in the order the detents take
+  /// otherwise, as UIKit resolves every detent to the maximum there. Only
+  /// an edge-attached sheet has capsules and docks.
+  ({
+    List<double> heights,
+    List<bool> capsules,
+    List<int> order,
+    int? docked,
+    int? undimmed,
+  })
+  resolve() {
+    final raw = [
+      for (final d in detents)
+        d.resolve(
+          maximum,
+          fittedHeight: fittedHeight,
+          containerHeight: size.height,
+        ),
+    ];
+    final raise = keyboardOverSheet;
+    final raised = [for (final r in raw) math.min(r + raise, maximum)];
+    // A detent the keyboard raises past the capsule height is a sheet
+    // again, and comes back a capsule when it goes.
+    final capsule = [
+      for (final r in raised) edgeAttached && r <= capsuleHeight,
+    ];
+    final values = [
+      for (var i = 0; i < raw.length; i++)
+        raised[i] + (capsule[i] || !edgeAttached ? 0 : padding.bottom),
+    ];
+    final order = List<int>.generate(detents.length, (i) => i);
+    order.sort((a, b) => values[a].compareTo(values[b]));
+    final docked = edgeAttached
+        ? order.indexWhere((i) => detents[i].isLarge)
+        : -1;
+    final undimmed = largestUndimmed;
+    final undimmedAt = undimmed == null
+        ? -1
+        : order.indexWhere((i) => detents[i] == undimmed);
+    return (
+      heights: fullScreen
+          ? List.filled(order.length, size.height)
+          : [for (final i in order) values[i]],
+      capsules: [for (final i in order) !fullScreen && capsule[i]],
+      order: order,
+      docked: docked < 0 ? null : docked,
+      undimmed: undimmedAt < 0 ? null : undimmedAt,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetLayout &&
+      other.size == size &&
+      other.padding == padding &&
+      other.keyboard == keyboard &&
+      other.fittedHeight == fittedHeight &&
+      listEquals(other.detents, detents) &&
+      other.selected == selected &&
+      other.largestUndimmed == largestUndimmed &&
+      other.fullScreen == fullScreen &&
+      other.edgeAttached == edgeAttached &&
+      other.topOffset == topOffset;
+
+  @override
+  int get hashCode => Object.hash(
+    size,
+    padding,
+    keyboard,
+    fittedHeight,
+    Object.hashAll(detents),
+    selected,
+    largestUndimmed,
+    fullScreen,
+    edgeAttached,
+    topOffset,
+  );
+}
+
+/// How a sheet stands in its window.
+enum SheetMode {
+  /// Hangs from the window's bottom edge across it, as every sheet on a
+  /// phone in portrait does (UIKit's edge-attached sheet).
+  edgeAttached,
+
+  /// Stands clear of the window's edges at [SheetPlacement.frame], every
+  /// corner [SheetLayout.detachedRadius]: a page sheet in a wide tablet
+  /// window, a form sheet in a regular one.
+  floating,
+
+  /// Covers the window at every detent, as UIKit's sheet does where the
+  /// window is compact in height (a phone in landscape).
+  fullScreen,
+}
+
+/// Where a sheet stands in its window, decided in one place from the window
+/// and what the sheet asks for, as UIKit's sheet presentation decides it.
+@immutable
+final class SheetPlacement {
+  const SheetPlacement._(this.mode, {this.frame, this.form = false});
+
+  /// A sheet with detents that floats at [frame], as a form sheet with
+  /// detents does in a tablet's regular window.
+  const SheetPlacement.at(Rect frame)
+    : this._(SheetMode.floating, frame: frame);
+
+  /// The placement of a sheet in a [window] with the safe area [padding]
+  /// and the view's padding [viewPadding], its size classes and whether it
+  /// is on a [phone]; [form] asks for the form sizing, which a phone or a
+  /// window compact in either size class turns into the page sizing.
+  /// [screen] is the screen's longer side and [keyboard] the keyboard's
+  /// height over the window's bottom, in points, which place a form sheet.
+  ///
+  /// A form sheet floats at [formFrame]; else a window compact in height
+  /// shows the sheet full screen; else a tablet window regular in width
+  /// floats it where [SheetLayout.detachedFrame] gives it room; else it
+  /// hangs from the bottom edge.
+  factory SheetPlacement.of({
+    required Size window,
+    required EdgeInsets padding,
+    required EdgeInsets viewPadding,
+    required bool regularWidth,
+    required bool regularHeight,
+    required bool phone,
+    bool form = false,
+    double screen = 0,
+    double keyboard = 0,
+  }) {
+    if (form && !phone && regularWidth && regularHeight) {
+      return SheetPlacement._(
+        SheetMode.floating,
+        frame: formFrame(window, padding, formSize(screen), keyboard: keyboard),
+        form: true,
+      );
+    }
+    if (!regularHeight) return const SheetPlacement._(SheetMode.fullScreen);
+    if (regularWidth && !phone) {
+      final frame = SheetLayout.detachedFrame(window, viewPadding);
+      if (frame != null) {
+        return SheetPlacement._(SheetMode.floating, frame: frame);
+      }
+    }
+    return const SheetPlacement._(SheetMode.edgeAttached);
+  }
+
+  /// How the sheet stands.
+  final SheetMode mode;
+
+  /// Where a [SheetMode.floating] sheet stands in the window; null for the
+  /// other modes.
+  final Rect? frame;
+
+  /// Whether the sheet is a form sheet: a card that never follows a finger
+  /// and leaves on [SheetLayout.formReleaseDismisses].
+  final bool form;
+
+  /// A form sheet's card on a screen whose longer side is [screen] points:
+  /// UIKit's table, which reads 540 x 600 up to 1024, 580 x 640 up to 1590
+  /// and 620 x 680 past it, each 20 points taller, as the 11 and 13 inch
+  /// iPads draw 580 x 660.
+  static Size formSize(double screen) => screen <= 1024
+      ? const Size(540, 620)
+      : screen < 1590
+      ? const Size(580, 660)
+      : const Size(620, 700);
+
+  /// The card of [size] in a [window] with [padding], over a keyboard
+  /// [keyboard] tall: inside the window less its side insets and the larger
+  /// of its top and bottom ones on both, centered, its center raised to
+  /// half the keyboard's top while that is higher, and kept inside.
+  static Rect formFrame(
+    Size window,
+    EdgeInsets padding,
+    Size size, {
+    double keyboard = 0,
+  }) {
+    final margin = math.max(padding.top, padding.bottom);
+    final room = Rect.fromLTRB(
+      padding.left,
+      margin,
+      math.max(padding.left, window.width - padding.right),
+      math.max(margin, window.height - margin),
+    );
+    final width = math.min(room.width, size.width);
+    final height = math.min(room.height, size.height);
+    var center = room.center.dy;
+    if (keyboard > 0) {
+      center = math.min(center, (window.height - keyboard) / 2);
+    }
+    // A card that fills the room's height leaves one place for its center;
+    // rounding may put the bounds a hair apart the wrong way.
+    final low = room.top + height / 2;
+    center = center.clamp(low, math.max(low, room.bottom - height / 2));
+    return Rect.fromCenter(
+      center: Offset(room.center.dx, center),
+      width: width,
+      height: height,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetPlacement &&
+      other.mode == mode &&
+      other.frame == frame &&
+      other.form == form;
+
+  @override
+  int get hashCode => Object.hash(mode, frame, form);
+}

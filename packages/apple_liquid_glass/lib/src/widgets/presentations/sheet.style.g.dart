@@ -1,0 +1,116 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'sheet.dart';
+
+mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
+  GlassSheetStyle get _self => this as GlassSheetStyle;
+
+  @override
+  GlassSheetStyle merge(GlassSheetStyle? other) {
+    final self = _self;
+    if (other == null) return self;
+    return GlassSheetStyle(
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dragHandleColor: self.dragHandleColor ?? other.dragHandleColor,
+      textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
+      cornerRadius: self.cornerRadius ?? other.cornerRadius,
+    );
+  }
+
+  /// A copy of this style with the given fields replaced.
+  GlassSheetStyle copyWith({
+    Color? backgroundColor,
+    Color? dragHandleColor,
+    TextStyle? textStyle,
+    double? cornerRadius,
+  }) {
+    final self = _self;
+    return GlassSheetStyle(
+      backgroundColor: backgroundColor ?? self.backgroundColor,
+      dragHandleColor: dragHandleColor ?? self.dragHandleColor,
+      textStyle: textStyle ?? self.textStyle,
+      cornerRadius: cornerRadius ?? self.cornerRadius,
+    );
+  }
+
+  @override
+  GlassSheetStyle lerp(GlassSheetStyle other, double t) {
+    final self = _self;
+    if (identical(self, other)) return self;
+    return GlassSheetStyle(
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
+        t,
+      ),
+      dragHandleColor: GlassDynamicColor.lerp(
+        self.dragHandleColor,
+        other.dragHandleColor,
+        t,
+      ),
+      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+        self.textStyle,
+        other.textStyle,
+        t,
+      ),
+      cornerRadius: GlassStyle.lerpNullable(lerpDouble)(
+        self.cornerRadius,
+        other.cornerRadius,
+        t,
+      ),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    final self = _self;
+    return other is GlassSheetStyle &&
+        other.type == type &&
+        other.backgroundColor == self.backgroundColor &&
+        other.dragHandleColor == self.dragHandleColor &&
+        other.textStyle == self.textStyle &&
+        other.cornerRadius == self.cornerRadius;
+  }
+
+  @override
+  int get hashCode {
+    final self = _self;
+    return Object.hash(
+      self.backgroundColor,
+      self.dragHandleColor,
+      self.textStyle,
+      self.cornerRadius,
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    final self = _self;
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dragHandleColor',
+        self.dragHandleColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<TextStyle>(
+        'textStyle',
+        self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DoubleProperty('cornerRadius', self.cornerRadius, defaultValue: null),
+    );
+  }
+}

@@ -1,0 +1,334 @@
+import 'dart:ui' as ui;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _size = Size(400, 600);
+const _dpr = 2.0;
+const _clear = Color(0x00000000);
+
+class _CapturingView extends TestFlutterView {
+  _CapturingView(WidgetTester tester)
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      ) {
+    physicalSize = _size * _dpr;
+    devicePixelRatio = _dpr;
+  }
+
+  ui.Image? last;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {
+    last?.dispose();
+    last = scene.toImageSync(
+      (_size.width * _dpr).toInt(),
+      (_size.height * _dpr).toInt(),
+    );
+  }
+}
+
+/// Red grows with x across the view and green with y down it, so a pixel
+/// tells where in the view it was drawn from.
+class _Coded extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final view = Offset.zero & _size;
+    canvas
+      ..drawRect(
+        view,
+        Paint()
+          ..shader = ui.Gradient.linear(Offset.zero, Offset(_size.width, 0), [
+            const Color(0xFF000000),
+            const Color(0xFFFF0000),
+          ]),
+      )
+      ..drawRect(
+        view,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(Offset.zero, Offset(0, _size.height), [
+            const Color(0xFF000000),
+            const Color(0xFF00FF00),
+          ]),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Coded oldDelegate) => false;
+}
+
+Widget _bounded(bool boundary, Widget child) =>
+    boundary ? RepaintBoundary(child: child) : child;
+
+Widget _scene(
+  _CapturingView view,
+  TextEditingController text,
+  Offset inset, {
+  bool boundary = false,
+}) => View(
+  view: view,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaQuery(
+      data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        child: Overlay.wrap(
+          child: Stack(
+            children: [
+              Positioned.fill(child: CustomPaint(painter: _Coded())),
+              Positioned.fill(
+                left: inset.dx,
+                top: inset.dy,
+                child: _bounded(
+                  boundary,
+                  Overlay.wrap(
+                    child: Center(
+                      child: SizedBox(
+                        width: 240,
+                        child: RawGlassTextField(
+                          controller: text,
+                          builder: (context, details) => details.text(
+                            style: const TextStyle(fontSize: 17, color: _clear),
+                            cursorColor: _clear,
+                            selectionColor: _clear,
+                            scale: GlassTextScale.of(context),
+                            loupeBuilder: (context, loupe) => GlassMagnifier(
+                              frame: loupe.frame,
+                              lens: loupe.lens,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// Red grows with x across the view and green with y from 150 to 350, so
+/// the line and the loupe 75 above it draw far apart colours.
+class _Steep extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final view = Offset.zero & _size;
+    canvas
+      ..drawRect(
+        view,
+        Paint()
+          ..shader = ui.Gradient.linear(Offset.zero, Offset(_size.width, 0), [
+            const Color(0xFF000000),
+            const Color(0xFFFF0000),
+          ]),
+      )
+      ..drawRect(
+        view,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(
+            const Offset(0, 150),
+            const Offset(0, 350),
+            [const Color(0xFF000000), const Color(0xFF00FF00)],
+          ),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Steep oldDelegate) => false;
+}
+
+Color _steepAt(Offset p) => Color.fromARGB(
+  255,
+  (p.dx / _size.width * 255).round().clamp(0, 255),
+  ((p.dy - 150) / 200 * 255).round().clamp(0, 255),
+  0,
+);
+
+Widget _app(
+  _CapturingView view,
+  TextEditingController text,
+  GlassRenderer renderer,
+) => View(
+  view: view,
+  child: MediaQuery(
+    data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
+    child: WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) =>
+          GlassScope(renderer: renderer, child: child!),
+      home: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _Steep())),
+          Center(
+            child: SizedBox(
+              width: 240,
+              child: RawGlassTextField(
+                controller: text,
+                builder: (context, details) => details.text(
+                  style: const TextStyle(fontSize: 17, color: _clear),
+                  cursorColor: _clear,
+                  selectionColor: _clear,
+                  scale: GlassTextScale.of(context),
+                  loupeBuilder: glassTextLoupe,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+Future<void> _frame(WidgetTester tester, [Duration? by]) async {
+  await tester.pump(by);
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 30)),
+  );
+}
+
+Rect _caret(WidgetTester tester) {
+  final state = tester.state<EditableTextState>(find.byType(EditableText));
+  final editable = state.renderEditable;
+  final local = editable.getLocalRectForCaret(
+    state.textEditingValue.selection.extent,
+  );
+  return MatrixUtils.transformRect(editable.getTransformTo(null), local);
+}
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  for (final (inset, boundary) in const [
+    (Offset.zero, false),
+    (Offset(30, 40), false),
+    (Offset(30, 40), true),
+  ]) {
+    testWidgets(
+      'the open loupe shows the caret line 1.25 times larger, the caret at '
+      'its centre 75 above the line, in an overlay at $inset'
+      '${boundary ? ' under a repaint boundary of its own' : ''}',
+      (tester) async {
+        final view = _CapturingView(tester);
+        final text = TextEditingController(text: '                        ');
+        addTearDown(text.dispose);
+        await tester.pumpWidget(
+          _scene(view, text, inset, boundary: boundary),
+          wrapWithView: false,
+        );
+        await _frame(tester);
+        final at = tester.getRect(find.byType(EditableText)).center;
+        await tester.tapAt(at);
+        await _frame(tester, const Duration(seconds: 1));
+        final gesture = await tester.startGesture(at);
+        await _frame(tester, const Duration(milliseconds: 600));
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+        final focus = _caret(tester).center;
+        final center = focus - const Offset(0, 75);
+        final data = (await tester.runAsync(view.last!.toByteData))!;
+        final pixels = data.buffer.asUint8List();
+        Offset drawnFrom(Offset q) {
+          final x = (q.dx * _dpr).round();
+          final y = (q.dy * _dpr).round();
+          final i = (y * (_size.width * _dpr).round() + x) * 4;
+          return Offset(
+            pixels[i] / 255 * _size.width,
+            pixels[i + 1] / 255 * _size.height,
+          );
+        }
+
+        // The line under the loupe is out of its body, so it shows there as
+        // drawn; the floating cursor at the caret is left out.
+        for (final d in const [
+          Offset(-40, -20),
+          Offset(40, 20),
+          Offset(30, -25),
+          Offset(-20, 10),
+        ]) {
+          final shown = drawnFrom(center + d);
+          final source = drawnFrom(focus + d / 1.25);
+          expect(shown.dx, closeTo(source.dx, 2), reason: 'x at $d');
+          expect(shown.dy, closeTo(source.dy, 2.5), reason: 'y at $d');
+        }
+        final outside = center + const Offset(0, -60);
+        expect(drawnFrom(outside).dy, closeTo(outside.dy, 4));
+        await gesture.up();
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
+  for (final renderer in const <GlassRenderer>[
+    FlatGlassRenderer(),
+    LiquidGlassRenderer(),
+  ]) {
+    testWidgets(
+      "under the field's lens of clear glass in an app, the loupe shows the "
+      'line, not what lies under it, on the ${renderer.runtimeType}',
+      (tester) async {
+        final view = _CapturingView(tester);
+        final text = TextEditingController(text: '                        ');
+        addTearDown(text.dispose);
+        await tester.pumpWidget(
+          _app(view, text, renderer),
+          wrapWithView: false,
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await _frame(tester);
+        final at = tester.getRect(find.byType(EditableText)).center;
+        await tester.tapAt(at);
+        await _frame(tester, const Duration(seconds: 1));
+        final gesture = await tester.startGesture(at);
+        await _frame(tester, const Duration(milliseconds: 600));
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+        final focus = _caret(tester).center;
+        final center = focus - const Offset(0, 75);
+        final data = (await tester.runAsync(view.last!.toByteData))!;
+        final pixels = data.buffer.asUint8List();
+        Color shownAt(Offset q) {
+          final x = (q.dx * _dpr).round();
+          final y = (q.dy * _dpr).round();
+          final i = (y * (_size.width * _dpr).round() + x) * 4;
+          return Color.fromARGB(255, pixels[i], pixels[i + 1], pixels[i + 2]);
+        }
+
+        double apart(Color a, Color b) =>
+            (Offset(a.r - b.r, a.g - b.g) * 255).distance;
+
+        for (final d in const [Offset(-30, -15), Offset(30, 15)]) {
+          final shown = shownAt(center + d);
+          final line = _steepAt(focus + d / 1.25);
+          final under = _steepAt(center + d);
+          expect(
+            apart(shown, line),
+            lessThan(apart(shown, under)),
+            reason: 'at $d: shown $shown, line $line, under $under',
+          );
+        }
+        await gesture.up();
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+}

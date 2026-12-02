@@ -1,0 +1,272 @@
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
+import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
+import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
+import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
+import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/widgets.dart';
+
+part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
+
+/// The liquid renderer: every surface is liquid glass, and the members of
+/// a group share one glass layer.
+///
+/// A lone body whose [GlassFrame.outline] has a field is shaded from that
+/// field in a layer of its own, which casts its shadow by the field's edge;
+/// an outlined body in a group or without a field draws flat.
+/// The renderer chooses from the frame the surface builds with, not per
+/// frame.
+///
+/// A surface outside a group draws as a group of one, and a track as a
+/// plain fill, as iOS draws one. A lens or knob is an opaque platter at
+/// rest and gets a glass layer of its own over the platter only while it
+/// is lifted.
+///
+/// A layer is iOS 27 clear glass where its group's glass is clear (a group
+/// only when all its members are), and regular glass otherwise. A member
+/// whose glass differs from its group's draws on a layer of its own and does
+/// not fuse with the group, as UIKit splits a container by glass style. The
+/// renderer draws them under the ambient traits ([GlassTraits.brightness],
+/// [GlassTraits.highContrast], [GlassTraits.glassTintAmount],
+/// [GlassTraits.reduceTransparency]), which it hands the glass once
+/// (`LiquidGlassTheme`).
+///
+/// A body whose control is focused from the keyboard draws Flutter's
+/// Cupertino focus ring outside its shape, and a hovered one a pressed
+/// body's wash at half strength over it ([GlassSurfaceDetails.states]),
+/// both plain painting over the glass that costs it no pass.
+///
+/// Until full glass has loaded, and where it does not, the layers draw fake
+/// glass, as [FakeGlassRenderer] does.
+base class LiquidGlassRenderer extends GlassRenderer {
+  /// Creates the liquid renderer.
+  const LiquidGlassRenderer();
+
+  /// Where its layers draw fake glass: full glass wherever it draws.
+  @internal
+  LiquidGlassFallback get fallback => LiquidGlassFallback.whereUnavailable;
+
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
+      buildHighlights(
+        context,
+        details,
+        _themed(context, _body(context, details)),
+      );
+
+  // [child] under the glass the traits at [context] ask for.
+  Widget _themed(BuildContext context, Widget child) {
+    final traits = GlassTraits.of(context);
+    return LiquidGlassTheme(
+      brightness: traits.brightness,
+      highContrast: traits.highContrast,
+      sliderPosition: traits.glassTintAmount,
+      reduceTransparency: traits.reduceTransparency,
+      fallback: traits.prefersReducedResourceUsage
+          ? LiquidGlassFallback.always
+          : fallback,
+      child: child,
+    );
+  }
+
+  Widget _body(BuildContext context, GlassSurfaceDetails details) {
+    if (details.role == GlassRole.track) {
+      return FlatGlassRenderer.flatSurface(context, details);
+    }
+    if (details.role == GlassRole.lens) {
+      return _LiquidLens(details: details);
+    }
+    final grouped = _LiquidGroupScope.maybeOf(context) != null;
+    if (details.frame.value.outline case final outline?
+        when grouped || !outline.hasField) {
+      return FlatGlassRenderer.flatSurface(context, details);
+    }
+    if (grouped) return _LiquidSurface(details: details);
+    return _LiquidGroup(
+      glass: details.glass,
+      body: details.frame,
+      child: _LiquidSurface(details: details),
+    );
+  }
+
+  @override
+  Widget buildScrollEdge(
+    BuildContext context,
+    GlassScrollEdgeDetails details,
+  ) => GlassTraits.of(context).reduceTransparency
+      ? super.buildScrollEdge(context, details)
+      : ScrollEdge(details: details);
+
+  @override
+  Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details) =>
+      LiquidMagnifier(details: details);
+
+  // The renderer's backdrop filter, so where the frame's composer is
+  // installed it filters a copy of what lies under it; under Reduce
+  // Transparency the fallback, as iOS draws cells opaque there.
+  @override
+  Widget buildBackdropFill(
+    BuildContext context,
+    GlassBackdropFillDetails details,
+  ) {
+    if (GlassTraits.of(context).reduceTransparency) {
+      return super.buildBackdropFill(context, details);
+    }
+    final strength = details.strength;
+    if (strength == null) {
+      return LiquidGlassBackdropFilter(
+        effect: LiquidGlassFilterEffect.image(
+          ColorFilter.matrix(details.matrix),
+          reach: 0,
+        ),
+        child: const SizedBox.expand(),
+      );
+    }
+    // A fill at no strength reads nothing: a row's press over glass costs a
+    // backdrop read only while it shows.
+    return MotionDriven(
+      template: () {
+        final share = strength.value;
+        return LiquidGlassBackdropFilter(
+          enabled: share > 0,
+          effect: LiquidGlassFilterEffect.image(
+            ColorFilter.matrix(details.matrixAt(share)),
+            reach: 0,
+          ),
+        );
+      },
+      child: const SizedBox.expand(),
+    );
+  }
+
+  @override
+  Widget buildGroup(BuildContext context, GlassGroupDetails details) => _themed(
+    context,
+    _LiquidGroup(blend: details.merge.spacing, child: details.child),
+  );
+
+  @override
+  bool operator ==(Object other) => other.runtimeType == runtimeType;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+/// The liquid renderer on fake glass: every surface blurred and lit, with
+/// no refraction. Cheaper than real glass, and the glass a platform without
+/// shader filters, such as the web, can draw.
+final class FakeGlassRenderer extends LiquidGlassRenderer {
+  /// Creates the fake glass renderer.
+  const FakeGlassRenderer();
+
+  @override
+  LiquidGlassFallback get fallback => LiquidGlassFallback.always;
+}
+
+// The tint [frame] gives a body whose glass has [own], crossing from it
+// (or from none: an untinted iOS material is one with a transparent tint)
+// by the frame's amount, or null where the frame keeps the glass's look.
+Color? _tintOf(GlassFrame frame, Color? own) {
+  final tint = frame.tint;
+  final amount = frame.drawnTintAmount;
+  if (tint == null || amount == 0) return null;
+  if (amount == 1) return tint;
+  return Color.lerp(own ?? tint.withValues(alpha: 0), tint, amount);
+}
+
+class _LiquidSurface extends StatefulWidget {
+  const _LiquidSurface({required this.details});
+
+  final GlassSurfaceDetails details;
+
+  @override
+  State<_LiquidSurface> createState() => _LiquidSurfaceState();
+}
+
+class _LiquidSurfaceState extends State<_LiquidSurface> {
+  late final _shape = ValueNotifier(_shapeFrame);
+  late Brightness _brightness;
+  bool _glowless = false;
+  _LiquidGroupState? _group;
+
+  ValueListenable<GlassFrame> get _source => widget.details.frame;
+
+  LiquidGlassShapeFrame get _shapeFrame {
+    final frame = _source.value;
+    final glass = widget.details.glass;
+    final lens = widget.details.role == GlassRole.lens;
+    return LiquidGlassShapeFrame(
+      shape: frame.shape,
+      tint: lens ? null : _tintOf(frame, glass.tint) ?? glass.tint,
+      visibility: lens ? frame.lensVisibility : frame.drawnOpacity,
+      rect: frame.bodyRect,
+      scaleX: frame.scaleX,
+      scaleY: frame.scaleY,
+      glow: switch (frame.glow) {
+        _ when _glowless => null,
+        final glow? => LiquidGlassGlow(
+          center: glow.center,
+          sigma: glow.sigma,
+          gain: glow.gainOn(widget.details.glass, _brightness),
+          wash: glow.wash,
+        ),
+        null => null,
+      },
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _source.addListener(_onFrame);
+  }
+
+  @override
+  void didUpdateWidget(_LiquidSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.details.frame != _source) {
+      oldWidget.details.frame.removeListener(_onFrame);
+      _source.addListener(_onFrame);
+    }
+  }
+
+  @override
+  void dispose() {
+    _source.removeListener(_onFrame);
+    _group?.reportGlass(this, null);
+    _shape.dispose();
+    super.dispose();
+  }
+
+  void _onFrame() => _shape.value = _shapeFrame;
+
+  @override
+  Widget build(BuildContext context) {
+    final group = _LiquidGroupScope.maybeOf(context)!;
+    if (!identical(group, _group)) {
+      _group?.reportGlass(this, null);
+      _group = group;
+    }
+    group.reportGlass(this, widget.details.glass);
+    final traits = GlassTraits.of(context);
+    _brightness = traits.brightness;
+    _glowless = traits.reduceHighlighting;
+    _shape.value = _shapeFrame;
+    final glass = LiquidGlass.live(
+      frame: _shape,
+      child: _LiquidGroupScope.outside(child: widget.details.child),
+    );
+    // UIKit splits a container by glass style: glass of another style than
+    // its group's draws on a layer of its own and does not fuse with it.
+    if (group.splits(widget.details.glass)) {
+      return _LiquidGroup(glass: widget.details.glass, child: glass);
+    }
+    return glass;
+  }
+}

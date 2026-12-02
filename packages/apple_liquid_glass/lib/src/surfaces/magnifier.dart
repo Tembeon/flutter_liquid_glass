@@ -1,0 +1,114 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+/// What a renderer needs to draw a magnifier: what lies under the body of
+/// [frame] at the place [lens] maps there, clipped to the body and faded
+/// with its [GlassFrame.drawnOpacity].
+///
+/// UIKit: the content of a text loupe.
+@immutable
+final class GlassMagnifierDetails {
+  /// Describes a magnifier over the body of [frame] that shows what [lens]
+  /// maps there.
+  const GlassMagnifierDetails({required this.frame, required this.lens});
+
+  /// The frames of the body the magnifier fills.
+  final MotionSelection<GlassFrame> frame;
+
+  /// The magnification, in the coordinates of the view: a point of the
+  /// screen goes where it shows in the magnifier.
+  final MotionSelection<Matrix4> lens;
+
+  /// The filter that magnifies and fades what lies under the body now.
+  ImageFilter get filter => ImageFilter.compose(
+    outer: ColorFilter.matrix([
+      ...[1, 0, 0, 0, 0],
+      ...[0, 1, 0, 0, 0],
+      ...[0, 0, 1, 0, 0],
+      ...[0, 0, 0, frame.value.drawnOpacity, 0],
+    ]),
+    inner: ImageFilter.matrix(
+      lens.value.storage,
+      filterQuality: FilterQuality.high,
+    ),
+  );
+
+  /// How far past the body, in logical pixels, [filter] reads what lies
+  /// under it now: the distance from the body to where its pixels come
+  /// from, measured in the body's box, plus the body's longer side for the
+  /// box's own offset in the view, which [lens] counts and the box does not.
+  double get reach {
+    final body = frame.value.bodyRect;
+    if (body == null) return 0;
+    final inverse = Matrix4.tryInvert(lens.value);
+    if (inverse == null) return body.longestSide;
+    final source = MatrixUtils.transformRect(inverse, body);
+    final apart = [
+      body.left - source.left,
+      source.right - body.right,
+      body.top - source.top,
+      source.bottom - body.bottom,
+      0.0,
+    ].reduce((a, b) => a > b ? a : b);
+    return apart + body.longestSide;
+  }
+
+  /// Clips to the body of [frame], following it.
+  CustomClipper<Path> get clipper => _MagnifierClip(frame);
+}
+
+/// What lies under [frame]'s body magnified as [lens] maps it, drawn by the
+/// renderer above (`GlassRenderer.buildMagnifier`).
+class GlassMagnifier extends StatelessWidget {
+  /// A magnifier over the body of [frame].
+  const GlassMagnifier({required this.frame, required this.lens, super.key});
+
+  /// The frames of the body.
+  final MotionSelection<GlassFrame> frame;
+
+  /// The magnification, in the coordinates of the view.
+  final MotionSelection<Matrix4> lens;
+
+  @override
+  Widget build(BuildContext context) => GlassRendererScope.of(
+    context,
+  ).buildMagnifier(context, GlassMagnifierDetails(frame: frame, lens: lens));
+}
+
+/// The flat renderer's magnifier: a backdrop filter of its own, which
+/// places the magnification in the view's coordinates while no layer of an
+/// offset, such as a moved `RepaintBoundary`, lies between the view and it.
+class FlatMagnifier extends StatelessWidget {
+  /// The magnifier [details] describes.
+  const FlatMagnifier({required this.details, super.key});
+
+  /// What to magnify.
+  final GlassMagnifierDetails details;
+
+  @override
+  Widget build(BuildContext context) => ClipPath(
+    clipper: details.clipper,
+    child: MotionDriven(
+      template: () => BackdropFilter(filter: details.filter),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
+class _MagnifierClip extends CustomClipper<Path> {
+  _MagnifierClip(this.frame) : super(reclip: frame);
+
+  final ValueListenable<GlassFrame> frame;
+
+  @override
+  Path getClip(Size size) => frame.value.bodyIn(size).edgeInBox;
+
+  @override
+  bool shouldReclip(_MagnifierClip oldClipper) => oldClipper.frame != frame;
+}

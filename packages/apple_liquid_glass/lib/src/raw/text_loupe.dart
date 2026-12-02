@@ -1,0 +1,50 @@
+part of 'editable.dart';
+
+/// Builds the loupe of a text field from [details]: it runs when the loupe
+/// appears and when the field builds, never on a frame of its motion.
+typedef GlassTextLoupeBuilder = Widget Function(
+  BuildContext context,
+  GlassTextLoupeDetails details,
+);
+
+/// What a [GlassTextLoupeBuilder] builds a text field's loupe from.
+///
+/// The builder is laid out over the whole overlay the loupe stands in, in
+/// whose coordinates [frame]'s frames are, and lays the magnified line and
+/// the loupe's glass over the whole of that box.
+final class GlassTextLoupeDetails {
+  const GlassTextLoupeDetails._({required this.frame, required this.lens});
+
+  /// The frames of the loupe's body as `TextLoupeMotion` moves it: a lifted
+  /// lens, for a body of `GlassRole.lens`, that fades in and out with
+  /// [GlassFrame.opacity].
+  final MotionSelection<GlassFrame> frame;
+
+  /// The magnification of the caret's line into the body, in the view's
+  /// coordinates, for a `GlassMagnifier` laid under the loupe's glass: it
+  /// magnifies what is drawn before it, so the glass goes after it.
+  final MotionSelection<Matrix4> lens;
+}
+
+/// Stands for a text field's loupe where Flutter places its magnifier,
+/// which Flutter takes out at once when the gesture ends: its leaving
+/// closes the loupe, which shrinks back into the caret on its own.
+class _LoupeRelay extends StatefulWidget {
+  const _LoupeRelay(this.onGone);
+
+  final VoidCallback onGone;
+
+  @override
+  State<_LoupeRelay> createState() => _LoupeRelayState();
+}
+
+class _LoupeRelayState extends State<_LoupeRelay> {
+  @override
+  void dispose() {
+    widget.onGone();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}

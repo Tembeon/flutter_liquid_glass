@@ -380,40 +380,8 @@ final class ClipNode extends OpenNode {
   StateChain? _chainParent;
   int _seen = 0;
 
-  (Object?, Clip) _read() => switch (layer) {
-    ClipRectLayer(:final clipRect, :final clipBehavior) => (
-      clipRect,
-      clipBehavior,
-    ),
-    ClipRRectLayer(:final clipRRect, :final clipBehavior) => (
-      clipRRect,
-      clipBehavior,
-    ),
-    ClipRSuperellipseLayer(:final clipRSuperellipse, :final clipBehavior) => (
-      clipRSuperellipse,
-      clipBehavior,
-    ),
-    ClipPathLayer(:final clipPath, :final clipBehavior) => (
-      clipPath,
-      clipBehavior,
-    ),
-    NativeClipLayer(:final enabled, :final shape, :final clipBehavior) => (
-      enabled ? shape : null,
-      clipBehavior,
-    ),
-    _ => (null, Clip.none),
-  };
-
-  ClipShape? _shapeOf(Object? clip) => clip == _clipOfLayer
-      ? _shape
-      : switch (clip) {
-          final Rect rect => RectClip(rect),
-          final RRect rrect => RRectClip(rrect),
-          final RSuperellipse rse => RSuperellipseClip(rse),
-          final Path path => PathClip(path),
-          final ClipShape shape => shape,
-          _ => null,
-        };
+  ClipShape? _shapeOf(Object? clip) =>
+      clip == _clipOfLayer ? _shape : shapeOfLayerClip(clip);
 
   @override
   int passes({required bool flat}) =>
@@ -421,7 +389,7 @@ final class ClipNode extends OpenNode {
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final (clip, behavior) = _read();
+    final (clip, behavior) = clipOfLayer(layer);
     final shape = _shapeOf(clip);
     if (shape == null || behavior == Clip.none) return;
     // A rect that cuts nothing of the read costs a layer for nothing.
@@ -437,7 +405,7 @@ final class ClipNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final (clip, behavior) = _read();
+    final (clip, behavior) = clipOfLayer(layer);
     final shape = _shapeOf(clip);
     _clipOfLayer = clip;
     final same = _behavior == behavior && _shape == shape;

@@ -1,0 +1,281 @@
+# Format: https://github.com/flutter/flutter/blob/master/docs/contributing/Data-driven-Fixes.md
+# Checked against test_fixes/: run `melos run fix-data` after changing it.
+#
+# A newElement name with a dot is written after its class as it stands, so
+# 'ios.height' in GlassSliderMetrics becomes GlassSliderMetrics.ios.height: the
+# iOS metrics a removed constant moved into. Such a read is not a constant
+# expression, so a const that used the old constant drops its const by hand.
+version: 1
+transforms:
+  - title: 'Use GlassTextFieldBorderStyle.radius'
+    date: 2026-12-02
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'radius'
+      inClass: 'GlassTextField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          field: 'radius'
+          inClass: 'GlassTextFieldBorderStyle'
+
+  - title: 'Use GlassTextFieldBorderStyle.roundedRect.height'
+    date: 2026-12-02
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'height'
+      inClass: 'GlassTextField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          field: 'roundedRect.height'
+          inClass: 'GlassTextFieldBorderStyle'
+
+  - title: 'Use GlassTextFieldBorderStyle.roundedRect.textInset'
+    date: 2026-12-02
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'textInset'
+      inClass: 'GlassTextField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          field: 'roundedRect.textInset'
+          inClass: 'GlassTextFieldBorderStyle'
+
+  - title: 'Use GlassSwitchMetrics.ios.trackSize'
+    date: 2026-12-02
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'size'
+      inClass: 'RawGlassSwitch'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.trackSize'
+          inClass: 'GlassSwitchMetrics'
+
+  - title: 'Use GlassSwitchMetrics.ios.trackSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'trackSize'
+      inClass: 'SwitchMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.trackSize'
+          inClass: 'GlassSwitchMetrics'
+
+  - title: 'Use GlassSwitchMetrics.ios.inset'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'inset'
+      inClass: 'SwitchMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.inset'
+          inClass: 'GlassSwitchMetrics'
+
+  - title: 'Use GlassSwitchMetrics.ios.knobSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'knobSize'
+      inClass: 'SwitchMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.knobSize'
+          inClass: 'GlassSwitchMetrics'
+
+  - title: 'Use GlassSwitchMetrics.ios.liftedKnobSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'liftedKnobSize'
+      inClass: 'SwitchMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.liftedKnobSize'
+          inClass: 'GlassSwitchMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.height'
+    date: 2026-12-02
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'height'
+      inClass: 'RawGlassSlider'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.height'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.tickSize'
+    date: 2026-12-02
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'tickSize'
+      inClass: 'RawGlassSlider'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.tickSize'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.thumbSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'thumbSize'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.thumbSize'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.liftedThumbSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'liftedThumbSize'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.liftedThumbSize'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.trackHeight'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'trackHeight'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.trackHeight'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.thumblessTrackHeight'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'thumblessTrackHeight'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.thumblessTrackHeight'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.tickSize'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'tickSize'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.tickSize'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.tickInset'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'tickInset'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.tickInset'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.tickOffset'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'tickOffset'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.tickOffset'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSliderMetrics.ios.tickCenters'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      method: 'tickCentersFor'
+      inClass: 'SliderMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          method: 'ios.tickCenters'
+          inClass: 'GlassSliderMetrics'
+
+  - title: 'Use GlassSegmentedMetrics.ios.height'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'segmentedHeight'
+      inClass: 'SelectorGeometry'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.height'
+          inClass: 'GlassSegmentedMetrics'
+
+  - title: 'Use GlassSegmentedMetrics.ios.inset'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'segmentedInset'
+      inClass: 'SelectorGeometry'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.inset'
+          inClass: 'GlassSegmentedMetrics'
+
+  - title: 'Use GlassSegmentedMetrics.ios.padding'
+    date: 2026-12-02
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'segmentedPadding'
+      inClass: 'SelectorGeometry'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          field: 'ios.padding'
+          inClass: 'GlassSegmentedMetrics'

@@ -8,7 +8,19 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 
 **Packages:**
 - `liquid_glass_renderer`: Core package for rendering liquid glass effects with custom shaders
-- `apple_liquid_glass`: WIP wrapper that currently just re-exports `liquid_glass_renderer`
+- `apple_liquid_glass`: iOS 27-style controls, bars and presentations drawn on the renderer
+  (libraries foundation < motions < surfaces < liquid < raw < widgets on kinesis, held by
+  `test/layer_rules_test.dart`); without a `GlassScope` it draws flat glass, and the adaptive
+  renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
+  UIKit and AppKit through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in `src/`
+  compiled by `hook/build.dart`): the window on iOS, and the accessibility settings Flutter
+  does not report on iOS and macOS. kinesis, the motion and input engine the widgets build on
+  (springs, one clock, input regions, presentations), is its bottom namespace:
+  `package:apple_liquid_glass/kinesis.dart` and `kinesis/{motion,input,widgets,presentation,testing}.dart`,
+  sources in `lib/src/kinesis/`, tests in `test/kinesis/` (their own `flutter_test_config`),
+  its catalog `example/lib/kinesis_main.dart`. The layer rules keep it on Flutter alone
+  (motion < input < widgets < presentation, its own bans), so it can stand alone again
+- `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
 - `liquid_glass_adaptive_brightness`: unpublished, experimental light/dark estimate of the content behind a widget; independent of the renderer
 
 **Platform Support:**
@@ -89,8 +101,8 @@ each sit behind one library file that lists only its public API; `plan` has none
 composer is opt-in: until an app or a widget library calls `installLiquidGlassComposer`
 (`composer.dart`), each glass and backdrop filter layer reads its own backdrop
 (`DirectReads`), as tests run with `--dart-define=WITHOUT_GLASS_COMPOSER=true
---exclude-tags composer` do; the renderer's tests and its example install it, and once
-installed it stays. Rendering reaches the composer only through
+--exclude-tags composer` do; the renderer's tests, its example and `apple_liquid_glass`
+install it, and once installed it stays. Rendering reaches the composer only through
 `GlassPlanning` (the planner and warm-up `GlassFrames.install` takes), `FrameSite`,
 `PlannerAttachment`, `SceneStandIn` and the `Composed*` extensions on its layers (the seam). `test/layer_rules_test.dart` holds the order; `liquid_glass_renderer.dart`
 exports `painting` and `widgets`. The renderer animates
@@ -164,7 +176,14 @@ One frame of glass:
 
 ## Code Generation
 
-The project uses `build_runner` for code generation. Always run `melos run generate` after modifying files that require codegen (annotated classes, JSON serialization, etc.).
+The project uses `build_runner` for code generation. Always run `melos run generate` after modifying files that require codegen.
+
+`apple_liquid_glass`'s styles (each `GlassStyle` and the nested `GlassBarItemStyle`) get their
+`merge`, `copyWith`, `lerp`, `==`, `hashCode` and diagnostics from `tool/glass_style_generator`: a style mixes in `_$` and
+its own name, and its library holds the generated `<library>.style.g.dart` part. Each field merges
+and lerps by its type (the rules are the table in `tool/glass_style_generator/test/emit_test.dart`).
+Regenerate after changing a style's fields (`dart run build_runner build` in the package); CI
+regenerates and fails on a diff.
 
 **Pre-commit hook**: The melos version command automatically runs `melos run generate` before committing.
 
