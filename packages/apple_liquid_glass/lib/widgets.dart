@@ -50,10 +50,10 @@ export 'src/widgets/controls/date_picker.dart'
         GlassCountDownPicker,
         GlassDatePicker,
         GlassDatePickerArrowChevron,
-        GlassDatePickerStyle,
         GlassDatePickerTitleLabel,
         GlassMonthYearPicker,
         GlassTimePicker;
+export 'src/widgets/controls/date_picker_style.dart' show GlassDatePickerStyle;
 export 'src/widgets/controls/list.dart'
     show
         GlassListBackground,
@@ -114,13 +114,13 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarProminentButton,
         GlassBarSpacer;
 export 'src/widgets/navigation/chrome.dart'
-    show
-        GlassContentScroll,
-        GlassKeyboardBar,
-        GlassPageScaffold,
-        GlassSafeAreaBar,
-        GlassScrollEdgeEffect,
-        GlassScrollEdgeEffects;
+    show GlassScrollEdgeEffect, GlassScrollEdgeEffects;
+export 'src/widgets/navigation/chrome_content_scroll.dart'
+    show GlassContentScroll;
+export 'src/widgets/navigation/chrome_keyboard_bar.dart' show GlassKeyboardBar;
+export 'src/widgets/navigation/chrome_page_scaffold.dart'
+    show GlassPageScaffold;
+export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
 export 'src/widgets/navigation/column_divider.dart' show GlassColumnDivider;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
 export 'src/widgets/navigation/navigation_bar.dart'

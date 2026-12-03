@@ -1,4 +1,10 @@
-part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// A bar of the app's own at the top or bottom edge of a page's content,
 /// under the navigation bar or above the toolbar: the content keeps clear
@@ -136,7 +142,7 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
             container: true,
             sortKey: const OrdinalSortKey(1),
             child: LayoutBuilder(
-              builder: (context, constraints) => _clearOfBar(
+              builder: (context, constraints) => clearOfBar(
                 context,
                 edge: widget.edge,
                 height:
@@ -173,7 +179,8 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
 /// grows by it, from [media] (the media query at [context] when null), and
 /// so do the page's chrome edges, which pinned headers and the scroll
 /// view's edge effect read.
-Widget _clearOfBar(
+@internal
+Widget clearOfBar(
   BuildContext context, {
   required AxisDirection edge,
   required double height,

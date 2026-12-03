@@ -1,4 +1,12 @@
-part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// A bar of the app's own that rides on the software keyboard at the bottom
 /// of its content, such as a message composer or a toolbar of its own: the
@@ -85,7 +93,7 @@ class GlassKeyboardBar extends StatelessWidget {
           ),
         ),
       ),
-      content: (context, room) => _clearOfBar(
+      content: (context, room) => clearOfBar(
         context,
         edge: AxisDirection.down,
         height: room - padding,

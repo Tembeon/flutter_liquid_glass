@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
 import 'package:flutter/widgets.dart';
 

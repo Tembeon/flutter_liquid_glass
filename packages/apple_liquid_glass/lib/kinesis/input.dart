@@ -24,8 +24,7 @@ export '../src/kinesis/input/drag_interaction.dart'
 export '../src/kinesis/input/dwell_interaction.dart' show DwellInteraction;
 export '../src/kinesis/input/follow.dart'
     show FollowInteraction, PointerFollower;
-export '../src/kinesis/input/interaction.dart'
-    show InputKind, Interaction, InteractionSession, SessionOutput;
+export '../src/kinesis/input/interaction.dart' show InputKind, Interaction;
 export '../src/kinesis/input/interaction_event.dart'
     show
         ActivationEvent,
@@ -49,6 +48,8 @@ export '../src/kinesis/input/interaction_input.dart'
         PointerScrollInput,
         PointerUpInput,
         TouchInput;
+export '../src/kinesis/input/interaction_session.dart'
+    show InteractionSession, SessionOutput;
 export '../src/kinesis/input/interaction_values.dart'
     show
         ActivationSource,

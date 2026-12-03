@@ -2,13 +2,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
+import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
-
-part 'package:apple_liquid_glass/src/raw/selection_handles.dart';
-part 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 
 /// The editable text of a field, shared by its states: the controller and
 /// focus node the widget gives or the state's own, the text's selection
@@ -168,7 +167,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     );
     if (!_loupePortal.isShowing) _loupePortal.show();
     final session = ++_loupeSession;
-    return _LoupeRelay(() => _closeLoupe(session));
+    return LoupeRelay(() => _closeLoupe(session));
   }
 
   void _moveLoupe() {
@@ -219,7 +218,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       child: ExcludeSemantics(
         child: builder(
           context,
-          GlassTextLoupeDetails._(
+          GlassTextLoupeDetailsInternal.create(
             frame: _loupeFrame,
             lens: _loupeLens,
           ),
@@ -328,7 +327,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
       selectionControls: touch && editable && overlay
-          ? _LollipopControls(handleColor ?? cursorColor)
+          ? LollipopControls(handleColor ?? cursorColor)
           : null,
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {

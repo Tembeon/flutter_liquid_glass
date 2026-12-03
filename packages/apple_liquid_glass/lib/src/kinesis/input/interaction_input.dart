@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/pan_velocity.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/press_reach.dart';

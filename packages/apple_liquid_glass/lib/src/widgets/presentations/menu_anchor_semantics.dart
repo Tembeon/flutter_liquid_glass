@@ -1,19 +1,25 @@
-part of 'menu_anchor.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// Merges the control into one node that is expanded while the menu shows
 /// and opens it on a long press, as large as the anchor's minimum target.
-class _ControlSemantics extends SingleChildRenderObjectWidget {
-  const _ControlSemantics({
+@internal
+class MenuControlSemantics extends SingleChildRenderObjectWidget {
+  const MenuControlSemantics({
     required this.expanded,
     required this.onLongPress,
     required super.child,
+    super.key,
   });
 
   final bool expanded;
   final VoidCallback? onLongPress;
 
   @override
-  _RenderControlSemantics createRenderObject(BuildContext context) =>
+  RenderProxyBox createRenderObject(BuildContext context) =>
       _RenderControlSemantics(
         expanded: expanded,
         onLongPress: onLongPress,
@@ -22,10 +28,11 @@ class _ControlSemantics extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderControlSemantics renderObject,
+    RenderProxyBox renderObject,
   ) {
-    renderObject.expanded = expanded;
-    renderObject.onLongPress = onLongPress;
+    (renderObject as _RenderControlSemantics)
+      ..expanded = expanded
+      ..onLongPress = onLongPress;
   }
 }
 

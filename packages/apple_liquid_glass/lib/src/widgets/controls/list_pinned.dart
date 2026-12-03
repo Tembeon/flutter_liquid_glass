@@ -1,16 +1,26 @@
-part of 'list.dart';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// A plain section's header that pins at the bar's far edge while its
 /// section scrolls under it, as UIKit's plain table pins it (list
 /// passport, iOS 27.2 simulator): it pins once it would pass the line, and
-/// its [_PinnedSection] pushes it out with its last row and fades it.
-class _PinnedHeader extends SingleChildRenderObjectWidget {
-  const _PinnedHeader({required this.scope, required super.child});
+/// its [PinnedListSection] pushes it out with its last row and fades it.
+@internal
+class PinnedListHeader extends SingleChildRenderObjectWidget {
+  const PinnedListHeader({
+    required this.scope,
+    required super.child,
+    super.key,
+  });
 
   final PinnedHeaderScope? scope;
 
   @override
-  _RenderPinnedHeader createRenderObject(BuildContext context) =>
+  RenderSliverSingleBoxAdapter createRenderObject(BuildContext context) =>
       _RenderPinnedHeader(
         top: scope?.top ?? 0,
         collapse: scope?.collapse ?? 0,
@@ -19,8 +29,8 @@ class _PinnedHeader extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderPinnedHeader renderObject,
-  ) => renderObject
+    RenderSliverSingleBoxAdapter renderObject,
+  ) => (renderObject as _RenderPinnedHeader)
     ..top = scope?.top ?? 0
     ..collapse = scope?.collapse ?? 0;
 }
@@ -145,25 +155,27 @@ class _RenderPinnedHeader extends RenderSliverSingleBoxAdapter {
 /// it is pinned and its section has not passed the line by [gap], the
 /// space before the next section's header (list passport: UIKit's band
 /// keeps the header's height until the next header reaches the line).
-class _PinnedSection extends SliverMainAxisGroup {
-  const _PinnedSection({
+@internal
+class PinnedListSection extends SliverMainAxisGroup {
+  const PinnedListSection({
     required this.headers,
     required this.gap,
     required super.slivers,
+    super.key,
   });
 
   final PinnedHeaders? headers;
   final double gap;
 
   @override
-  _RenderPinnedSection createRenderObject(BuildContext context) =>
+  RenderSliverMainAxisGroup createRenderObject(BuildContext context) =>
       _RenderPinnedSection(headers: headers, gap: gap);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderPinnedSection renderObject,
-  ) => renderObject
+    RenderSliverMainAxisGroup renderObject,
+  ) => (renderObject as _RenderPinnedSection)
     ..headers = headers
     ..gap = gap;
 }

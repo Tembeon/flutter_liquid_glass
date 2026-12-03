@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/raw/list_row.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassZoomSource, markPreviewSource;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_cards.dart';
@@ -31,7 +32,6 @@ import 'package:liquid_glass_renderer/painting.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_context.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_inputs.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_layer.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 
 /// Opens and closes the menu of a [GlassMenuAnchor] or a
 /// [GlassContextMenu] from code.
@@ -1047,7 +1047,7 @@ class _GlassMenuAnchorState extends _MenuHost<GlassMenuAnchor> {
         interactions: [_watch, _hold],
         enabled: enabled,
         reach: glassButtonReach,
-        child: _ControlSemantics(
+        child: MenuControlSemantics(
           expanded: _showing,
           onLongPress: enabled ? _openFromCode : null,
           child: MotionDriven(

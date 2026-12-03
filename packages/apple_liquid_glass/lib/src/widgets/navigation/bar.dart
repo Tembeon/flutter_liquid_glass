@@ -23,7 +23,6 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';

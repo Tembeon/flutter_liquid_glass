@@ -1,4 +1,9 @@
-part of 'menu_fusion.dart';
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
+import 'package:flutter/foundation.dart';
 
 /// The union of two rounded boxes on a grid and its Gaussian blur, both
 /// evaluated on demand: the trace and field grid of [menuSilhouetteParts]
@@ -9,8 +14,9 @@ part of 'menu_fusion.dart';
 /// are remembered per node in buffers kept across calls (statics are per
 /// isolate, and each isolate fuses one outline at a time), so each is
 /// computed once.
-class _BlurredUnion {
-  _BlurredUnion(
+@internal
+class BlurredUnion {
+  BlurredUnion(
     OutlineBoxes boxes,
     Rect area,
     double step,
@@ -49,12 +55,12 @@ class _BlurredUnion {
       _menuY[j] = (y - boxes.centerY(0)).abs() - _menuInner.dy;
       _sourceY[j] = (y - boxes.centerY(1)).abs() - _sourceInner.dy;
     }
-    _Scratch.begin(width * height, cols * height);
-    _rawValues = _Scratch.raw;
-    _rawStamps = _Scratch.rawStamp;
-    _acrossValues = _Scratch.across;
-    _acrossStamps = _Scratch.acrossStamp;
-    _generation = _Scratch.generation;
+    BlurScratch.begin(width * height, cols * height);
+    _rawValues = BlurScratch.raw;
+    _rawStamps = BlurScratch.rawStamp;
+    _acrossValues = BlurScratch.across;
+    _acrossStamps = BlurScratch.acrossStamp;
+    _generation = BlurScratch.generation;
     if (_dense) {
       for (var j = 0; j < height; j++) {
         final menuY = _menuY[j];
@@ -117,10 +123,10 @@ class _BlurredUnion {
   double sourceDistance(int i, int j) =>
       boxDistance(_sourceX[i + reach], _sourceY[j + reach], _sourceRadius);
 
-  Float64List _rawValues = _Scratch.raw;
-  Int32List _rawStamps = _Scratch.rawStamp;
-  Float64List _acrossValues = _Scratch.across;
-  Int32List _acrossStamps = _Scratch.acrossStamp;
+  Float64List _rawValues = BlurScratch.raw;
+  Int32List _rawStamps = BlurScratch.rawStamp;
+  Float64List _acrossValues = BlurScratch.across;
+  Int32List _acrossStamps = BlurScratch.acrossStamp;
   int _generation = 0;
 
   /// Remembers [raw], the unblurred union at trace node (i, j), for the
@@ -272,9 +278,10 @@ double _horner(List<double> c, double x) {
   return acc;
 }
 
-/// The buffers [_BlurredUnion] remembers its nodes in, kept across calls
+/// The buffers [BlurredUnion] remembers its nodes in, kept across calls
 /// and invalidated by a generation count instead of being cleared.
-abstract final class _Scratch {
+@internal
+abstract final class BlurScratch {
   static Float64List raw = Float64List(0);
   static Int32List rawStamp = Int32List(0);
   static Float64List across = Float64List(0);

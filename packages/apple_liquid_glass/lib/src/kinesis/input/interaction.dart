@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
 part 'package:apple_liquid_glass/src/kinesis/input/interaction_relations.dart';
-part 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 
 /// A kind of input an [Interaction] takes ([Interaction.takes]).
 enum InputKind {

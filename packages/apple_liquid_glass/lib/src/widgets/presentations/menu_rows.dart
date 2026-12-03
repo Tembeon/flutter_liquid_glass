@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -7,17 +6,14 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_header.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
-
 /// A chain of render-object widgets that follows the frames of a menu's
 /// motion: [template] makes the chain again from each frame, which updates
 /// the render objects and builds nothing.
-@internal
 MotionDriven menuDriven<T>(
   ValueListenable<T> frames,
   SingleChildRenderObjectWidget Function(T frame) template, {
@@ -306,7 +302,7 @@ class _MenuElement extends StatelessWidget {
                 size: state == GlassMenuItemState.on
                     ? MenuLook.checkSize
                     : MenuLook.mixedSize,
-                painter: _MarkPainter(
+                painter: MenuMarkPainter(
                   color: color,
                   mixed: state == GlassMenuItemState.mixed,
                 ),
@@ -361,7 +357,7 @@ class _MenuElement extends StatelessWidget {
                 flipX: content.rtl,
                 child: CustomPaint(
                   size: MenuLook.chevronSize,
-                  painter: _SubmenuChevronPainter(color: color),
+                  painter: SubmenuChevronPainter(color: color),
                 ),
               ),
             ),

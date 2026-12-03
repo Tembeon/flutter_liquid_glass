@@ -1,12 +1,14 @@
-part of 'editable.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// UIKit's selection handles (text field passport, iOS 27.2 simulator): a stem
 /// 2 wide and as tall as the line, rounded by 1, with a dot 16.5 across
 /// centered on it, above the stem at the start and below it at the end,
 /// overlapping it by 3. A caret has none, but its box still takes a drag.
-class _LollipopControls extends TextSelectionControls
+@internal
+class LollipopControls extends TextSelectionControls
     with TextSelectionHandleControls {
-  _LollipopControls(this.color);
+  LollipopControls(this.color);
 
   final Color color;
 
@@ -67,10 +69,10 @@ class _Lollipop extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const dot = _LollipopControls._dot;
-    const stem = _LollipopControls._stem;
+    const dot = LollipopControls._dot;
+    const stem = LollipopControls._stem;
     final paint = Paint()..color = color;
-    final stemTop = dotFirst ? dot - _LollipopControls._overlap : 0.0;
+    final stemTop = dotFirst ? dot - LollipopControls._overlap : 0.0;
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(

@@ -8,9 +8,12 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
@@ -19,7 +22,6 @@ import 'package:flutter/services.dart' show MouseTrackerAnnotation;
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.style.g.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 
 /// The look of a [GlassNavigationBar].
 @immutable
@@ -367,7 +369,7 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// The height a stacked search field adds under the titles: the field
   /// and the space below it.
   static const double searchFieldHeight =
-      _StackedMetrics.fieldHeight + _StackedMetrics.bottomGap;
+      StackedSearchMetrics.fieldHeight + StackedSearchMetrics.bottomGap;
 
   double get _search => searchField == null ? 0 : searchFieldHeight;
 
@@ -981,7 +983,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
                         ),
                       ),
                     if (widget.searchField case final field?)
-                      _StackedSearch(
+                      StackedSearch(
                         field: field,
                         offset: _offset,
                         travel: _rowHeight + widget._large,

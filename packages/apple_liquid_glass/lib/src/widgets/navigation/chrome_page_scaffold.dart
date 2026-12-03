@@ -1,4 +1,21 @@
-part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// The background a [GlassPageScaffold] without a background color of its
 /// own takes, given by the container it stands in, such as the tinted
@@ -200,7 +217,7 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
     final scroll = _active.value;
     if (scroll == null || !_foreground()) return;
     _tabBar?.onScrollToTop?.call();
-    if (_scrollsToTop[scroll] case final custom?) return custom();
+    if (scrollToTopCallbacks[scroll] case final custom?) return custom();
     final position = scroll.position;
     if (position == null || !position.hasPixels) return;
     position

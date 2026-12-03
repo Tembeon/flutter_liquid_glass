@@ -1,4 +1,10 @@
-part of 'interaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:meta/meta.dart';
 
 /// What a session made of an input: whether the region holds or gives up
 /// the touch, and the interactions' events.
@@ -92,12 +98,12 @@ class InteractionSession {
   double? get nextDue {
     double? due;
     for (final at in _held.values) {
-      due = _earliest(due, at);
+      due = earliestDue(due, at);
     }
     for (final interaction in interactions) {
       if (!_held.containsKey(interaction) &&
           !_cancelled.contains(interaction)) {
-        due = _earliest(due, interaction.nextDue);
+        due = earliestDue(due, interaction.nextDue);
       }
     }
     return due;

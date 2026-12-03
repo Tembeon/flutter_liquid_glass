@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:flutter/foundation.dart';
 
 /// How a region takes part in a touch that may also scroll.

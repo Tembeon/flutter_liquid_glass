@@ -1,4 +1,7 @@
-part of 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
 
 /// Whether the tab around [child] is the one its tab scaffold shows: the
 /// bars of a tab left behind withdraw from the page's shared bar, and a

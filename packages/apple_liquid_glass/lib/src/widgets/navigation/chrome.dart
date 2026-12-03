@@ -1,26 +1,10 @@
-import 'dart:math' as math;
-
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
-import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
-import 'package:apple_liquid_glass/src/foundation/media.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-
-part 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
 
 /// How a [GlassContentScroll] separates its content where it passes under
 /// a bar.

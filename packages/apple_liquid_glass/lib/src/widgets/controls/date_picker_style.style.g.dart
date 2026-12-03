@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'date_picker.dart';
+part of 'date_picker_style.dart';
 
 mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   GlassDatePickerStyle get _self => this as GlassDatePickerStyle;

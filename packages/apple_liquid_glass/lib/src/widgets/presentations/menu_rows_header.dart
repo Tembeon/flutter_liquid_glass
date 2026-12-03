@@ -1,4 +1,14 @@
-part of 'menu_rows.dart';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// How bold a card header's title is, how far its chevron has turned and
 /// the opacity of its separator, each from 0 to 1.
@@ -137,7 +147,7 @@ class MenuCardHeader extends StatelessWidget {
                     ),
                     child: CustomPaint(
                       size: MenuLook.chevronSize,
-                      painter: _SubmenuChevronPainter(color: _title),
+                      painter: SubmenuChevronPainter(color: _title),
                     ),
                   ),
                 ),

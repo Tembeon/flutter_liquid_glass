@@ -33,8 +33,6 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerMonthYearBuilder,
         GlassDatePickerTitle,
         GlassDatePickerTitleBuilder;
-export 'src/raw/editable.dart'
-    show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/list.dart' show RawGlassList, RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
@@ -87,6 +85,8 @@ export 'src/raw/switch.dart'
     show GlassSwitchBuilder, GlassSwitchDetails, RawGlassSwitch;
 export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
+export 'src/raw/text_loupe.dart'
+    show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/tooltip_scope.dart' show RawTooltipScope;
 export 'src/raw/wheel.dart'
     show

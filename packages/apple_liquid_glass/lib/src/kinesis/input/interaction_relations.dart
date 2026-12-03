@@ -10,7 +10,9 @@ InteractionUpdate _then(InteractionUpdate a, InteractionUpdate b) {
   );
 }
 
-double? _earliest(double? a, double? b) =>
+/// The earlier of two due times, either of which may be none.
+@internal
+double? earliestDue(double? a, double? b) =>
     a == null ? b : (b == null ? a : math.min(a, b));
 
 final class _Exclusive extends Interaction {
@@ -160,7 +162,7 @@ final class _Sequenced extends Interaction {
 
   @override
   double? get nextDue =>
-      _handedOn ? _earliest(a.nextDue, b.nextDue) : a.nextDue;
+      _handedOn ? earliestDue(a.nextDue, b.nextDue) : a.nextDue;
 
   // The first interaction runs its reactions one due at a time, so the
   // hand-off carries the time of the reaction that recognized, not of an

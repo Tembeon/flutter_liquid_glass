@@ -2,12 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/motions/menu_fusion_blur.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion_worker.dart';
 import 'package:apple_liquid_glass/src/motions/menu_outline_math.dart';
 import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
 import 'package:flutter/foundation.dart';
-
-part 'package:apple_liquid_glass/src/motions/menu_fusion_blur.dart';
 
 /// The silhouette of a menu morph: its two shapes fused the way UIKit's
 /// morph container fuses them.
@@ -272,13 +271,13 @@ OutlineParts menuSilhouetteParts(
     kernel[k] /= sum;
   }
   final boxes = OutlineBoxes([menu, source]);
-  final f = _BlurredUnion(boxes, area, step, cols, rows, kernel);
+  final f = BlurredUnion(boxes, area, step, cols, rows, kernel);
   final shift = 1.26 * radius;
   final band = shift + 1.5 * step;
   final fieldCols = (cols - 1) ~/ stride + 1;
   final fieldRows = (rows - 1) ~/ stride + 1;
-  final trace = _Scratch.trace(cols * rows);
-  final clearance = _Scratch.field(2, fieldCols * fieldRows);
+  final trace = BlurScratch.trace(cols * rows);
+  final clearance = BlurScratch.field(2, fieldCols * fieldRows);
   final optics = withField
       ? _MenuOptics(
           boxes,
@@ -405,10 +404,10 @@ class _MenuOptics {
       _halfMenu = boxes.halfMinor(0),
       _halfSource = boxes.halfMinor(1),
       _blend = math.max(radius, step),
-      distance = _Scratch.field(0, fieldCols * fieldRows),
-      halfMinor = _Scratch.field(1, fieldCols * fieldRows),
-      turn = _Scratch.field(3, 2 * fieldCols * fieldRows),
-      _cornerColumns = _Scratch.columns(fieldCols),
+      distance = BlurScratch.field(0, fieldCols * fieldRows),
+      halfMinor = BlurScratch.field(1, fieldCols * fieldRows),
+      turn = BlurScratch.field(3, 2 * fieldCols * fieldRows),
+      _cornerColumns = BlurScratch.columns(fieldCols),
       _menuOptics = _OpticalCorners(boxes, 0, fieldCols, fieldRows),
       _sourceOptics = _OpticalCorners(boxes, 1, fieldCols, fieldRows) {
     _menuTurns = _boxes.turns(0);
@@ -510,8 +509,8 @@ class _OpticalCorners {
       _halfY = boxes.halfY(i),
       _exact = boxes.radius(i),
       _optical = boxes.opticalRadius(i),
-      _columns = _Scratch.optics(i * 2, cols * 3),
-      _rows = _Scratch.optics(i * 2 + 1, rows * 3);
+      _columns = BlurScratch.optics(i * 2, cols * 3),
+      _rows = BlurScratch.optics(i * 2 + 1, rows * 3);
 
   final double _centerX;
   final double _centerY;

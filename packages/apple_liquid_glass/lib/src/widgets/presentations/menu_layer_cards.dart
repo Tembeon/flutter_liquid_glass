@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highligh
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_header.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';

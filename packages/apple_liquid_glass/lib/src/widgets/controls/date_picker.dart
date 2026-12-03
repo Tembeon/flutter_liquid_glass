@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -12,11 +13,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-part 'package:apple_liquid_glass/src/widgets/controls/date_picker.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_calendar.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_count_down.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_month_year.dart';
-part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_time_wheels.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_wheels.dart';
 

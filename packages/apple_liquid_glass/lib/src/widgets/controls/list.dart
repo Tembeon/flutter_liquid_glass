@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_accessory.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/list_pinned.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
@@ -23,7 +24,6 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/controls/list_field_row.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_marks.dart';
-part 'package:apple_liquid_glass/src/widgets/controls/list_pinned.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_render.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 
@@ -610,7 +610,7 @@ Widget _section(
   final slivers = [
     if (pins) ...[
       SliverToBoxAdapter(child: SizedBox(height: layout.headerGap)),
-      _PinnedHeader(
+      PinnedListHeader(
         scope: scope,
         child: _SectionLabel.header(
           look: look,
@@ -651,7 +651,7 @@ Widget _section(
   final section = SliverPadding(
     padding: _sectionMargin(context, layout, look),
     sliver: pins
-        ? _PinnedSection(
+        ? PinnedListSection(
             headers: scope?.headers,
             gap: layout.headerGap,
             slivers: slivers,

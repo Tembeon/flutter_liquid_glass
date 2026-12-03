@@ -1,8 +1,11 @@
-part of 'menu_rows.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
 
 /// The checkmark or the dash of a row's selection mark.
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter({required this.color, required this.mixed});
+@internal
+class MenuMarkPainter extends CustomPainter {
+  const MenuMarkPainter({required this.color, required this.mixed});
 
   final Color color;
   final bool mixed;
@@ -33,14 +36,15 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) =>
+  bool shouldRepaint(MenuMarkPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.mixed != mixed;
 }
 
 /// A chevron pointing at the trailing edge; callers flip it for
 /// right-to-left.
-class _SubmenuChevronPainter extends CustomPainter {
-  const _SubmenuChevronPainter({required this.color});
+@internal
+class SubmenuChevronPainter extends CustomPainter {
+  const SubmenuChevronPainter({required this.color});
 
   final Color color;
 
@@ -62,6 +66,6 @@ class _SubmenuChevronPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SubmenuChevronPainter oldDelegate) =>
+  bool shouldRepaint(SubmenuChevronPainter oldDelegate) =>
       oldDelegate.color != color;
 }

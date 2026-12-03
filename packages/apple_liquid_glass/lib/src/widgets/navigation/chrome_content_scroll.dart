@@ -1,4 +1,13 @@
-part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Marks the scroll view the bars of its page follow, and draws its edge
 /// effects where its content passes under them.
@@ -13,7 +22,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 /// scrollable works without a controller. [notificationPredicate] selects the
 /// scroll view among nested ones (depth 0 by default). Each page of a
 /// `PageView` has its own; the bars follow the latest one shown. Inside a
-/// [GlassPageScaffold] the content scrolls under the bars, and each edge effect
+/// `GlassPageScaffold` the content scrolls under the bars, and each edge effect
 /// fades in, on a 0.35 s spring, once content lies under its bar (navigation
 /// bar passport); it fades only while the content moves on its own or under a
 /// finger, and a jump of the content shows or hides it at once, as UIKit does.
@@ -55,8 +64,9 @@ class GlassContentScroll extends StatefulWidget {
   State<GlassContentScroll> createState() => _GlassContentScrollState();
 }
 
-// The start a claimed scroll view brings for the status bar's tap.
-final _scrollsToTop = Expando<VoidCallback>('onScrollToTop');
+/// The start a claimed scroll view brings for the status bar's tap.
+@internal
+final scrollToTopCallbacks = Expando<VoidCallback>('onScrollToTop');
 
 class _GlassContentScrollState extends State<GlassContentScroll> {
   late final MotionClock _clock;
@@ -205,7 +215,7 @@ class _GlassContentScrollState extends State<GlassContentScroll> {
 
   @override
   Widget build(BuildContext context) {
-    _scrollsToTop[_scroll] = widget.onScrollToTop;
+    scrollToTopCallbacks[_scroll] = widget.onScrollToTop;
     final renderer = GlassRendererScope.of(context);
     final edges = _chrome?.edges;
     final top = _band(

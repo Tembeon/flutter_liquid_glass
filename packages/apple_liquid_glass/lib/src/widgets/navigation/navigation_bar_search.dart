@@ -1,15 +1,27 @@
-part of 'navigation_bar.dart';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// A search field stacked under the navigation bar's titles: folded away
 /// by the content's scroll, presented under the status bar while focused,
 /// ended by its close button.
-class _StackedSearch extends StatefulWidget {
-  const _StackedSearch({
+@internal
+class StackedSearch extends StatefulWidget {
+  const StackedSearch({
     required this.field,
     required this.offset,
     required this.travel,
     required this.lift,
     required this.fade,
+    super.key,
   });
 
   final Widget field;
@@ -27,10 +39,10 @@ class _StackedSearch extends StatefulWidget {
   final MotionValue<double> fade;
 
   @override
-  State<_StackedSearch> createState() => _StackedSearchState();
+  State<StackedSearch> createState() => _StackedSearchState();
 }
 
-class _StackedSearchState extends State<_StackedSearch> with SearchLaw {
+class _StackedSearchState extends State<StackedSearch> with SearchLaw {
   late final MotionClock _clock;
   late final _motion = StackedSearchMotion(
     barFade: widget.fade,
@@ -73,7 +85,7 @@ class _StackedSearchState extends State<_StackedSearch> with SearchLaw {
     child: SearchHost(
       law: this,
       field: widget.field,
-      fieldHeight: _StackedMetrics.fieldHeight,
+      fieldHeight: StackedSearchMetrics.fieldHeight,
       fieldGlass: _glass,
       builder: (context, parts) => _StackedLayout(
         side: BarRoom.navigationMarginOf(context),
@@ -90,7 +102,9 @@ class _StackedSearchState extends State<_StackedSearch> with SearchLaw {
   );
 }
 
-abstract final class _StackedMetrics {
+/// The measured layout of a navigation bar's stacked search field.
+@internal
+abstract final class StackedSearchMetrics {
   /// The height of a stacked field (iOS 27 simulator: 44 points at rest
   /// and presented).
   static const double fieldHeight = 44;
@@ -231,15 +245,17 @@ class _RenderStackedLayout extends RenderBox
   // How far the field has folded, 0 to its height; a presented field does
   // not fold.
   double get _fold =>
-      _offset.value.clamp(0.0, _StackedMetrics.fieldHeight) * (1 - _shown);
+      _offset.value.clamp(0.0, StackedSearchMetrics.fieldHeight) * (1 - _shown);
 
   double get _pull => math.max(0, -_offset.value);
 
   Rect get _field {
     final side = _side;
-    const h = _StackedMetrics.fieldHeight;
+    const h = StackedSearchMetrics.fieldHeight;
     final width =
-        size.width - 2 * side - (h + _StackedMetrics.closeGap) * shown.value;
+        size.width -
+        2 * side -
+        (h + StackedSearchMetrics.closeGap) * shown.value;
     final left = _rtl ? size.width - side - width : side;
     return Rect.fromLTWH(left, 0, math.max(0, width), h);
   }
@@ -249,7 +265,7 @@ class _RenderStackedLayout extends RenderBox
   // 402 point phone, alpha the share of the rise).
   Rect get _close {
     final side = _side;
-    const h = _StackedMetrics.fieldHeight;
+    const h = StackedSearchMetrics.fieldHeight;
     final left = _rtl ? side : size.width - side - h;
     return Rect.fromLTWH(left, 0, h, h);
   }
@@ -280,7 +296,7 @@ class _RenderStackedLayout extends RenderBox
         return true;
       }
     }
-    if (_fold / _StackedMetrics.fieldHeight >= 0.5) return false;
+    if (_fold / StackedSearchMetrics.fieldHeight >= 0.5) return false;
     final at = _field.topLeft + down;
     return result.addWithPaintOffset(
       offset: at,
@@ -301,7 +317,7 @@ class _RenderStackedLayout extends RenderBox
     final close = childAfter(field)!;
     final rest = _field.shift(offset + Offset(0, _pull));
     final fold = _fold;
-    final r = fold / _StackedMetrics.fieldHeight;
+    final r = fold / StackedSearchMetrics.fieldHeight;
     final body = Rect.fromLTWH(
       rest.left,
       rest.top,
@@ -315,14 +331,15 @@ class _RenderStackedLayout extends RenderBox
     final fillShown =
         (1 - glass.value.clamp(0.0, 1.0)) *
         (1 -
-            ((r - _StackedMetrics.fillFadeStart) / _StackedMetrics.fillFade)
+            ((r - StackedSearchMetrics.fillFadeStart) /
+                    StackedSearchMetrics.fillFade)
                 .clamp(0.0, 1.0));
     if (fillShown > 0 && body.height > 0) {
       final paint = Paint();
       paint.color = _fill.withValues(alpha: _fill.a * fillShown);
       context.canvas.drawRRect(capsule, paint);
     }
-    final text = 1 - (r / _StackedMetrics.textGone).clamp(0.0, 1.0);
+    final text = 1 - (r / StackedSearchMetrics.textGone).clamp(0.0, 1.0);
     if (text <= 0) {
       _layers.layer = null;
       _clip.layer = null;

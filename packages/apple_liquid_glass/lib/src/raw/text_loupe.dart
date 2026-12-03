@@ -1,4 +1,7 @@
-part of 'editable.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Builds the loupe of a text field from [details]: it runs when the loupe
 /// appears and when the field builds, never on a frame of its motion.
@@ -26,19 +29,31 @@ final class GlassTextLoupeDetails {
   final MotionSelection<Matrix4> lens;
 }
 
+/// Package-internal members of [GlassTextLoupeDetails].
+@internal
+extension GlassTextLoupeDetailsInternal on GlassTextLoupeDetails {
+  /// Describes a loupe whose body moves by [frame] and magnifies its line
+  /// by [lens].
+  static GlassTextLoupeDetails create({
+    required MotionSelection<GlassFrame> frame,
+    required MotionSelection<Matrix4> lens,
+  }) => GlassTextLoupeDetails._(frame: frame, lens: lens);
+}
+
 /// Stands for a text field's loupe where Flutter places its magnifier,
 /// which Flutter takes out at once when the gesture ends: its leaving
 /// closes the loupe, which shrinks back into the caret on its own.
-class _LoupeRelay extends StatefulWidget {
-  const _LoupeRelay(this.onGone);
+@internal
+class LoupeRelay extends StatefulWidget {
+  const LoupeRelay(this.onGone, {super.key});
 
   final VoidCallback onGone;
 
   @override
-  State<_LoupeRelay> createState() => _LoupeRelayState();
+  State<LoupeRelay> createState() => _LoupeRelayState();
 }
 
-class _LoupeRelayState extends State<_LoupeRelay> {
+class _LoupeRelayState extends State<LoupeRelay> {
   @override
   void dispose() {
     widget.onGone();
