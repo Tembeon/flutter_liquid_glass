@@ -9,24 +9,31 @@ import 'package:meta/meta.dart';
 /// The springs of an iOS 27 slider.
 @internal
 abstract final class SliderTuning {
-  /// The spring the stretched track returns on (simulator fit, slider
-  /// passport).
+  /// The spring the stretched track returns on.
+  ///
+  /// Fitted to the simulator (slider passport, "Spec").
   static const releaseSpring = Spring.response(0.63, dampingRatio: 0.85);
 
   /// The critically damped spring, response 0.4 s, a released stepped slider
   /// moves onto its stop on, starting from the release speed.
+  ///
+  /// From UIKit's code (slider passport, "Spec").
   static const tickReleaseSpring = Spring.response(0.4);
 
   /// The spring an animated [SliderMotion.setValue] moves the thumb and fill
-  /// on: iOS's programmatic-update spring, response 0.4, damping 0.8: on the
-  /// iOS 27.0 simulator the glass slider's fill replays it within 0.16 pt on a
-  /// 300 pt track for jumps of 0.01 to 0.8. The duration does not depend on the
-  /// distance, whatever UISlider.h's "fixed velocity" says.
+  /// on: iOS's programmatic-update spring, response 0.4, damping 0.8. The
+  /// duration does not depend on the distance, whatever UISlider.h's "fixed
+  /// velocity" says.
+  ///
+  /// From UIKit's code, confirmed on the iOS 27 simulator (slider passport,
+  /// "Spec").
   static const programmaticSpring = Spring.response(0.4, dampingRatio: 0.8);
 
   /// The spring a thumbless slider's track grows on under a finger and
-  /// shrinks back on (iOS 27.2 simulator, slider passport): response 0.39,
-  /// damping 0.82.
+  /// shrinks back on: response 0.39, damping 0.82.
+  ///
+  /// Fitted to the iOS 27.2 simulator (slider passport, "Thumbless and default
+  /// drag mapping, overdrag stretch").
   static const thumblessPressSpring = Spring.response(
     0.39,
     dampingRatio: 0.82,
@@ -39,10 +46,15 @@ abstract final class SliderTuning {
 /// A design system of another size gives a raw slider its own: the thumb
 /// travels the track less its own width, the ticks sit under the thumb's
 /// stops, and the rubber band past an end scales with the thumb's height,
-/// so the measured motion keeps its feel in the other box. The finger's
-/// distances (the pan's slop, the reach around the thumb, the projection
-/// that picks a stop) belong to the finger and do not scale, nor do the
-/// springs and the glide, which are times.
+/// so the motion keeps its feel in the other box. The finger's distances
+/// (the pan's slop, the reach around the thumb, the projection that picks a
+/// stop) belong to the finger and do not scale, nor do the springs and the
+/// glide, which are times.
+///
+/// See also:
+///
+///  * [SliderMotion], which moves the thumb over it.
+///  * `GlassSlider`, the widget drawn at it.
 @immutable
 final class GlassSliderMetrics {
   /// Describes a slider's geometry.
@@ -57,11 +69,13 @@ final class GlassSliderMetrics {
     required this.tickOffset,
   });
 
-  /// iOS 27's `UISlider`: a 34 point box (not measured), a 6 point track (7
-  /// without a thumb, radius 3.5, 16.8 while pressed; iOS 27.2 simulator), a 37
-  /// x 24 thumb lifted to 57.35 x 37.2 (device and simulator thumb rows; the
-  /// lift replay holds the size within 0.25 pt) and 3 point ticks 8.5 below the
-  /// track's center (slider passport; the device ticks replay exactly).
+  /// iOS 27's `UISlider`: a 34 point box, a 6 point track (7 without a thumb,
+  /// radius 3.5, 16.8 while pressed), a 37 x 24 thumb lifted to 57.35 x 37.2
+  /// and 3 point ticks 8.5 below the track's center.
+  ///
+  /// Measured on an iPhone 16 Pro and the simulator (slider passport, "Spec"
+  /// and "Thumbless and default drag mapping, overdrag stretch"). The box's
+  /// height: Source not recorded.
   static const ios = GlassSliderMetrics(
     height: 34,
     trackHeight: 6,
@@ -103,8 +117,9 @@ final class GlassSliderMetrics {
   double get scale => thumbSize.height / ios.thumbSize.height;
 
   /// The distance of the first tick center from the track's start: half a
-  /// point, scaled, before the thumb's center at the first stop (slider
-  /// passport), 18 on iOS.
+  /// point, scaled, before the thumb's center at the first stop, 18 on iOS.
+  ///
+  /// Measured (slider passport, "Spec").
   double get tickInset => thumbSize.width / 2 - 0.5 * scale;
 
   /// The tick centers along the unstretched track of a slider [width] wide
@@ -234,7 +249,7 @@ final class GlassSliderMetrics {
 ///
 /// Without [snapsToTicks] (UIKit's `allowsTickValuesOnly = false`) the ticks
 /// only catch: the value tracks the finger freely and takes a stop only within
-/// [tickZone] of the track from it, as UIKit's does (slider passport).
+/// [tickZone] of the track from it, as UIKit's does.
 /// [enabledMin] and [enabledMax] bound where a drag or its glide can take the
 /// value, UIKit's `enabledRange`, which draws nothing at rest.
 ///
@@ -244,6 +259,16 @@ final class GlassSliderMetrics {
 /// slider's place rests once its remaining swing, seen through the detent
 /// curve, moves the thumb less than [MotionRest.length]. Each event goes
 /// to [onEvent] as the command or the glide that raises it runs.
+///
+/// From UIKit's code, checked on a device: the pan, the stops and their
+/// release. Fitted to the device: the glide and the track's stretch
+/// (slider passport, "Spec").
+///
+/// See also:
+///
+///  * [SliderEvent], what it tells its host.
+///  * [GlassSliderMetrics], the geometry it moves over.
+///  * `GlassSlider`, the widget that runs it.
 final class SliderMotion extends Motion {
   /// Creates a slider of track [width] resting at [value], stepped by
   /// [clock] ([MotionClock.instance] when null) on screen; its thumb lens
@@ -305,51 +330,66 @@ final class SliderMotion extends Motion {
   final void Function(SliderEvent event)? onEvent;
 
   /// How far the finger moves before a drag begins; the value counts only the
-  /// travel past it. UIKit's pan hysteresis; every device recording whose drag
-  /// began at once counts from exactly this distance.
+  /// travel past it.
+  ///
+  /// From UIKit's code, confirmed on a device (slider passport, "Spec").
   static const double panSlop = 10;
 
-  /// How far outside the resting thumb a press still grabs it; not
-  /// measured.
+  /// How far outside the resting thumb a press still grabs it; not measured.
+  ///
+  /// Source not recorded.
   static const double thumbSlop = 8;
 
-  /// Seconds the value keeps the release speed after the release, fitted
-  /// to the device glides (slider passport).
+  /// Seconds the value keeps the release speed after the release.
+  ///
+  /// Fitted to the device glides (slider passport, "Spec").
   static const double glideCoast = 0.04;
 
   /// The time constant, in seconds, of the release speed's exponential
-  /// decay after [glideCoast], fitted to the device glides (slider
-  /// passport).
+  /// decay after [glideCoast].
+  ///
+  /// Fitted to the device glides (slider passport, "Spec").
   static const double glideDecay = 0.083;
 
   /// The rubber band of the near track end as (limit, stiffness), the limit
-  /// scaled by [GlassSliderMetrics.scale]: a simulator fit, within 0.35 pt
-  /// on the device (slider passport).
+  /// scaled by [GlassSliderMetrics.scale].
+  ///
+  /// Fitted to the simulator (slider passport, "Spec").
   static const (double, double) overdrag = (13, 0.74);
 
-  /// How far the far track end moves, as a fraction of the near end
-  /// (simulator fit, slider passport).
+  /// How far the far track end moves, as a fraction of the near end.
+  ///
+  /// Fitted to the simulator (slider passport, "Spec").
   static const double farEdgeRatio = 0.357;
 
-  /// How much thinner the track gets per pixel of stretch (simulator fit,
-  /// slider passport).
+  /// How much thinner the track gets per pixel of stretch.
+  ///
+  /// Fitted to the simulator (slider passport, "Spec").
   static const double squish = 0.2936;
 
-  /// Seconds between the release and the return of the stretched track;
-  /// not measured.
+  /// Seconds between the release and the return of the stretched track; not
+  /// measured.
+  ///
+  /// Source not recorded.
   static const double releaseDelay = 0.07;
 
   /// The span of value at either end over which the fill runs from the
-  /// thumb center to the track end (film, 2026-10-03, slider passport).
+  /// thumb center to the track end.
+  ///
+  /// Fitted to film (slider passport, "Spec").
   static const double fillRamp = 0.0198;
 
   /// The exponent of the stepped slider's detent curve: at a fraction u of the
   /// way from a stop to the midpoint between two stops, the thumb has left the
   /// stop by u to this power of that way.
+  ///
+  /// From UIKit's code, confirmed on a device (slider passport, "Spec").
   static const double tickExponent = 5;
 
   /// The shortest projection, in pixels, that picks a stop other than the one
   /// the finger left the thumb at.
+  ///
+  /// From UIKit's code, confirmed on a device (slider passport, "Spec").
   static const double tickProjectionThreshold = 10;
 
   /// The number of tick marks the value snaps to; below two the slider is
@@ -357,8 +397,7 @@ final class SliderMotion extends Motion {
   ///
   /// A value set between stops, or held when the stops change, shows at
   /// the nearest stop, a tie at the lower one, and raises no
-  /// event: UIKit snaps at rest without writing back (slider passport,
-  /// 0.3 with 5 ticks shows 0.25, 0.5 with 2 shows 0).
+  /// event: UIKit snaps at rest without writing back.
   int get ticks => _ticks;
   int _ticks;
 
@@ -386,7 +425,9 @@ final class SliderMotion extends Motion {
   bool snapsToTicks;
 
   /// The share of the track about each stop within which a slider that
-  /// does not snap takes the stop (UIKit's 0.05).
+  /// does not snap takes the stop.
+  ///
+  /// From UIKit's code (slider passport, "Spec").
   static const double tickZone = 0.05;
 
   /// The least and the most a drag or its glide can take the value to, 0
@@ -514,7 +555,10 @@ final class SliderMotion extends Motion {
   /// Whether the slider draws no thumb: its track is the metrics' thumbless
   /// height, a touch anywhere on it grabs it and drags the value from where
   /// it stands, and the track grows to the pressed thumbless height under
-  /// the finger (iOS 27.2 simulator, slider passport).
+  /// the finger.
+  ///
+  /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
+  /// default drag mapping, overdrag stretch").
   bool thumbless = false;
 
   late final MotionValue<double> _pressed = own(

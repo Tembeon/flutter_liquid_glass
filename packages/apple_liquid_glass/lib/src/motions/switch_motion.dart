@@ -7,16 +7,19 @@ import 'package:meta/meta.dart';
 /// The springs of an iOS 27 switch.
 @internal
 abstract final class SwitchTuning {
-  /// The spring that carries the knob, near critically damped, fitted to
-  /// the recorded taps.
+  /// The spring that carries the knob, near critically damped.
+  ///
+  /// Fitted to recorded taps (switch passport, "Spec").
   static const knobSpring = Spring.response(0.3, dampingRatio: 0.99);
 
-  /// The spring of the track color turning on, critically damped, fitted
-  /// to the simulator track color (switch_color_replay_test.dart).
+  /// The spring of the track color turning on, critically damped.
+  ///
+  /// Fitted to the simulator's track color (switch passport, "Spec").
   static const onColorSpring = Spring.response(0.68);
 
-  /// The spring of the track color turning off, critically damped, fitted
-  /// to the simulator track color.
+  /// The spring of the track color turning off, critically damped.
+  ///
+  /// Fitted to the simulator's track color (switch passport, "Spec").
   static const offColorSpring = Spring.response(0.4);
 }
 
@@ -25,8 +28,13 @@ abstract final class SwitchTuning {
 ///
 /// A design system of another size gives a raw switch its own: the knob
 /// travels its track's width, and the drag's dead zone, flip distance and
-/// rubber band scale with that travel, so the measured motion keeps its
-/// feel in the other box. The springs are times and do not scale.
+/// rubber band scale with that travel, so the motion keeps its feel in the
+/// other box. The springs are times and do not scale.
+///
+/// See also:
+///
+///  * `GlassSwitch`, the widget drawn at it.
+///  * [SwitchMotion], which moves the knob over it.
 @immutable
 final class GlassSwitchMetrics {
   /// Describes a switch's geometry.
@@ -37,9 +45,10 @@ final class GlassSwitchMetrics {
     required this.liftedKnobSize,
   });
 
-  /// iOS 27's `UISwitch`: a 63 x 28 track and a 37 x 24 knob 2 points in
-  /// (its view tree), lifted to 58 x 38.33 (the held lens's bounds in the
-  /// device captures, `switch-off-hold800`).
+  /// iOS 27's `UISwitch`: a 63 x 28 track and a 37 x 24 knob 2 points in,
+  /// lifted to 58 x 38.33.
+  ///
+  /// Measured on an iPhone 16 Pro (switch passport, "Spec").
   static const ios = GlassSwitchMetrics(
     trackSize: Size(63, 28),
     inset: 2,
@@ -133,6 +142,15 @@ final class GlassSwitchMetrics {
 ///
 /// Every part rests within [MotionRest]: invisible, NEAR. Each event goes
 /// to [onEvent] as the command that raises it runs.
+///
+/// From UIKit's code, with the springs fitted to device recordings: the
+/// drag and release (switch passport, "Spec").
+///
+/// See also:
+///
+///  * [SwitchEvent], what it tells its host.
+///  * [GlassSwitchMetrics], the geometry it moves over.
+///  * `GlassSwitch`, the widget that runs it.
 final class SwitchMotion extends Motion {
   /// Creates a switch resting at [value], stepped by [clock]
   /// ([MotionClock.instance] when null) on screen; its knob lens filters
@@ -192,31 +210,34 @@ final class SwitchMotion extends Motion {
   double get travel => metrics.travel;
 
   /// The drag distance before the knob starts to follow, for a drag that
-  /// starts moving within [deadZoneWindow] of the touch; fitted to the
-  /// device drags (`switch-tb-*`, `switch-off-drag-left50`).
+  /// starts moving within [deadZoneWindow] of the touch.
+  ///
+  /// Fitted to device drags (switch passport, "Spec").
   static const double deadZone = 5;
 
   /// Seconds after the touch within which a starting drag crosses
   /// [deadZone] first; a finger held still that long drags the knob
   /// directly.
+  ///
+  /// Fitted to device drags (switch passport, "Spec").
   static const double deadZoneWindow = 0.1;
 
-  /// Seconds between a drag's flip and the start of the track color's change
-  /// (device recapture).
+  /// Seconds between a drag's flip and the start of the track color's change.
+  ///
+  /// Measured on a device (switch passport, "Spec").
   static const double colorDelay = 0.09;
 
   /// How far, in pixels, a dragging finger travels toward the other state
-  /// since the touch or the last flip before the shown state flips.
+  /// since the touch or the last flip before the shown state flips: UISwitch
+  /// measures its pan's translation from the touch, flips past this toward the
+  /// state not shown and measures again from there.
   ///
-  /// UISwitch measures its pan's translation from the touch, flips when it
-  /// passes 25 pt toward the state not shown and measures again from there. The
-  /// device drags there and back (`switch-tb-*`: 20 / 8 / 30 / 40 / 40 pt out,
-  /// back to -5 / 0 / 12 / -10 / 5) end on / on / on / off / on, as this
-  /// predicts.
+  /// From UIKit's code, confirmed by device drags (switch passport, "Spec").
   static const double flipDistance = 25;
 
-  /// The rubber band past each end as (limit, stiffness), fitted to the
-  /// device drags.
+  /// The rubber band past each end as (limit, stiffness).
+  ///
+  /// Fitted to device drags (switch passport, "Spec").
   static const (double, double) overdrag = (12, 0.54);
 
   bool _value;
