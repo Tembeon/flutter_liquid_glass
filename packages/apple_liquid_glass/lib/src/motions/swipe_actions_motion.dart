@@ -18,48 +18,54 @@ enum SwipeRelease {
 /// shows its trailing actions; positive toward its leading edge), where it
 /// goes when the finger lets go, and where its action buttons stand.
 ///
-/// UIKit 27.2's swipe actions, frame by frame on the simulator (swipe
-/// actions passport):
+/// UIKit 27.2's swipe actions:
 /// - The row moves once the finger has gone [slop] points, then 1:1.
 /// - With a full swipe on a side the row follows the finger past that
 ///   side's actions with no resistance, and the swipe commits only where
 ///   the row has moved its commit distance ([commitDistance]), whatever
-///   the speed: 284.33 of 370 for a destructive trailing action, where the
-///   row also moves [commitStep] further and keeps that step for the rest
-///   of the touch, and 195.96 of 370 for the leading action measured, past
-///   which the row follows the finger at [leadingCommitResistance] of its
+///   the speed. A destructive trailing action then moves [commitStep]
+///   further and keeps that step for the rest of the touch; past a leading
+///   commit the row follows the finger at [leadingCommitResistance] of its
 ///   travel. The commit is decided as the finger moves, never at the
-///   release and never by speed: a release at 3000 points a second whose
-///   last move left the row short of it only opens the row.
-/// - A release past the commit performs the first action. Otherwise, as
-///   UIKit's swipe handler decides it, a finger faster than
-///   [releaseSpeed] at the release (the pan's velocity, which keeps the
-///   speed of its last moves while the finger holds still) opens the row
-///   when it moves the row open and closes it when it moves it back; a
-///   slower one opens it when it stands more than half its strip open,
-///   its stretch past the strip left out, and closes it short of that. A
-///   full swipe brought back under its commit goes by the same rule: the
-///   simulator's cancelled swipes all closed, each released after moving
-///   back.
-/// - The row settles on a critically damped spring of response 0.49
-///   (omega 12.75 to 13, damping 1.02), carrying the release's velocity.
+///   release and never by speed.
+/// - A release past the commit performs the first action. Otherwise a
+///   finger faster than [releaseSpeed] at the release (the pan's velocity,
+///   which keeps the speed of its last moves while the finger holds still)
+///   opens the row when it moves the row open and closes it when it moves
+///   it back; a slower one opens it when it stands more than half its strip
+///   open, its stretch past the strip left out, and closes it short of
+///   that. A full swipe brought back under its commit goes by the same
+///   rule.
+/// - The row settles on a critically damped spring of response 0.49,
+///   carrying the release's velocity.
 /// - The buttons ([buttonWidth]): while a finger pulls, a button stays 0
 ///   wide until the strip has opened 32 points past the buttons before it,
-///   then grows to be whole as its slot opens (1.5 times faster than the
-///   pull for a 63 point button); after a release they stand whole and
-///   scale in from where they were on the row's spring at damping 0.71
-///   ([appear]), and scale out on it when the row closes.
-/// - Past the strip of a side without a full swipe the content resists as
-///   UIKit's swipe handler has it, the strip plus the excess to the power
-///   0.7: 11.1, 19.6, 26.0 and 30.6 points past it for 31.3, 70.3, 105.3
-///   and 133.3 points of finger, where the simulator measured 11.7, 20,
-///   26.3 and 31.
-/// - A full swipe commits as UIKit's handler sets it
-///   ([commitDistance]), by whether the side's first action destroys.
+///   then grows to be whole as its slot opens; after a release they stand
+///   whole and scale in from where they were on the row's spring at damping
+///   0.71 ([appear]), and scale out on it when the row closes.
+/// - Past the strip of a side without a full swipe the content resists,
+///   standing past the strip by the excess to the power 0.7.
+/// - A full swipe commits as [commitDistance] says, by whether the side's
+///   first action destroys.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// From UIKit's code: the commit distances, the release rule and the
+/// resistance past the strip (swipe-actions passport, "The swipe handler's
+/// rules" and "Release velocity and the far-edge commit"). Fitted to the
+/// iOS 27.2 simulator: the settle and button springs and the buttons'
+/// growth (the same passport, "Springs and the presentation layer" and "The
+/// drag").
 ///
 /// NEAR: UIKit's strip trails the row by a few points under the finger and
 /// at a commit, and the buttons' fade runs on the critical spring; here
-/// the strip is where the row is and the fade follows the scale.
+/// the strip is where the row is and the fade follows the scale. Not
+/// ported: the fast destructive commit near the far edge.
+///
+/// See also:
+///
+///  * [SwipeRelease], where a release sends the row.
+///  * `GlassSwipeActions`, the widget that runs it.
 final class SwipeActionsMotion extends Motion {
   /// Creates the motion of a row at rest.
   SwipeActionsMotion({super.clock});
@@ -68,7 +74,7 @@ final class SwipeActionsMotion extends Motion {
   static const _appearSpring = Spring.response(0.49, dampingRatio: 0.71);
 
   /// How far the finger goes before the row moves: the content offset is
-  /// the travel less 25 points.
+  /// the travel less this.
   static const double slop = 25;
 
   /// How far short of the row's width a destructive first trailing action
@@ -79,9 +85,11 @@ final class SwipeActionsMotion extends Motion {
   /// commits, past the row's insets ([commitDistance]).
   static const double destructiveLeadingReserve = 29;
 
-  /// The row's insets a destructive commit also keeps clear of: 21.67,
-  /// fitted to the 284.33 point commit measured on a 370 point row (the
-  /// insets themselves are not read).
+  /// The row's insets a destructive commit also keeps clear of.
+  ///
+  /// Fitted to the iOS 27.2 simulator's commit on a 370 point row; the
+  /// insets themselves are not read (swipe-actions passport, "The swipe
+  /// handler's rules").
   static const double _commitInsets = 21.67;
 
   /// The share of the row's width a first action that does not destroy
@@ -104,13 +112,21 @@ final class SwipeActionsMotion extends Motion {
   static const double releaseSpeed = 50;
 
   /// How much further the row moves at a trailing commit.
+  ///
+  /// Measured on the iOS 27.2 simulator (swipe-actions passport, "The drag").
   static const double commitStep = 50.33;
 
   /// How much of the finger's travel the row follows past a leading
-  /// commit: 0.45 points a frame against the finger's 2.3.
+  /// commit.
+  ///
+  /// Fitted to the iOS 27.2 simulator (swipe-actions passport, "The swipe
+  /// handler's rules"). NEAR: UIKit's code resists by a power law there, which
+  /// this fit stands in for.
   static const double leadingCommitResistance = 0.45 / 2.3;
 
   /// The strip's margin at each end and the gap between two buttons.
+  ///
+  /// Measured (swipe-actions passport, "Geometry").
   static const double gap = 10;
 
   /// How far past the buttons before it the strip opens before a button
