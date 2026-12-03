@@ -79,8 +79,9 @@ final class ContextHold extends Motion {
   }
 
   /// The hold ended at time [t]: it opened the menu, or the finger lifted
-  /// early, moved off or was cancelled. The view drops back at once.
-  /// Answers the growth it had then.
+  /// early, moved off or was cancelled.
+  ///
+  /// The view drops back at once. Answers the growth it had then.
   double release(double t) {
     advance(t);
     final grown = growthAt(t);

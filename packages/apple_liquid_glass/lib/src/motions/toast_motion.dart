@@ -40,9 +40,10 @@ abstract final class ToastMotion {
   static const double dismissVelocity = 300;
 
   /// Whether a release [travel] points from its place, moving at [velocity]
-  /// points a second (both negative up), dismisses the toast: it travelled
-  /// past [dismissTravel] or flicks up faster than [dismissVelocity]. Its
-  /// momentum carries it nowhere.
+  /// points a second (both negative up), dismisses the toast: it travelled past
+  /// [dismissTravel] or flicks up faster than [dismissVelocity].
+  ///
+  /// Its momentum carries it nowhere.
   static bool dismisses(double travel, double velocity) =>
       const Projection(rate: 0).choose(
         travel,

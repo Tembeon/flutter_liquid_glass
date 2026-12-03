@@ -2,12 +2,13 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
-/// UIKit's progress view as its progress changes: an animated change moves
-/// at one bar a second, [fraction] travelling linearly for as many seconds as
-/// the progress changes, and at least [fadeDuration] when the fill appears
-/// or leaves, its [opacity] ramping on the same clock. Each change is
-/// additive, as Core Animation's are: the new value at once with an offset
-/// from the old one running to 0, so changes that overlap sum.
+/// UIKit's progress view as its progress changes: an animated change moves at
+/// one bar a second, [fraction] travelling linearly for as many seconds as the
+/// progress changes, and at least [fadeDuration] when the fill appears or
+/// leaves, its [opacity] ramping on the same clock.
+///
+/// Each change is additive, as Core Animation's are: the new value at once with
+/// an offset from the old one running to 0, so changes that overlap sum.
 ///
 /// From UIKit's code, confirmed on an iPhone frame for frame (progress-view
 /// passport, "Spec").

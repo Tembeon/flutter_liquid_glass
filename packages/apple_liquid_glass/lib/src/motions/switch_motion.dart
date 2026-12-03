@@ -399,8 +399,9 @@ final class SwitchChanged extends SwitchEvent {
 }
 
 /// A touch changed the state the switch shows to [on]: a drag committing or
-/// uncommitting, or a release that toggles. This is the moment UIKit plays the
-/// switch's haptic.
+/// uncommitting, or a release that toggles.
+///
+/// This is the moment UIKit plays the switch's haptic.
 final class SwitchShown extends SwitchEvent {
   /// Creates the event.
   const SwitchShown({required this.on});

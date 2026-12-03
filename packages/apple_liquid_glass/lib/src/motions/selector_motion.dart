@@ -22,16 +22,19 @@ import 'package:flutter/foundation.dart';
 ///  * [SelectorLayout], how each control lays out its items.
 ///  * [SelectorMotion], the motion of the selector that takes one.
 enum GlassSelectorMotion {
-  /// `UISegmentedControl`: a track 32 points tall with a lens inset 2
-  /// points in it. A touch dims the label of a segment that is not
-  /// selected, a drag lifts the lens into glass and carries it, and a
-  /// release outside 70 points of the control selects nothing.
+  /// `UISegmentedControl`: a track 32 points tall with a lens inset 2 points in
+  /// it.
+  ///
+  /// A touch dims the label of a segment that is not selected, a drag lifts the
+  /// lens into glass and carries it, and a release outside 70 points of the
+  /// control selects nothing.
   segmented,
 
-  /// `UITabBar`: a bar 62 points tall with a lens 54 points tall, or 44
-  /// and 36 where it lays out wide ([GlassTabBarMetrics]). The bar swells and
-  /// drifts under the finger and a glow follows it, and inside the lens
-  /// every item shows its selected look.
+  /// `UITabBar`: a bar 62 points tall with a lens 54 points tall, or 44 and 36
+  /// where it lays out wide ([GlassTabBarMetrics]).
+  ///
+  /// The bar swells and drifts under the finger and a glow follows it, and
+  /// inside the lens every item shows its selected look.
   tabBar,
 }
 

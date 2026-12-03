@@ -227,10 +227,11 @@ DatePickerPlacement placeDatePicker({
   );
 }
 
-/// The press highlight of a compact date picker's label: the text dims
-/// under a finger over [DatePickerTuning.highlightDuration] on
-/// [DatePickerTuning.highlightCurve] and comes back on release. Under
-/// Reduce Motion (the motion's [Motion.traits]) the text does not dim
+/// The press highlight of a compact date picker's label: the text dims under a
+/// finger over [DatePickerTuning.highlightDuration] on
+/// [DatePickerTuning.highlightCurve] and comes back on release.
+///
+/// Under Reduce Motion (the motion's [Motion.traits]) the text does not dim
 /// (approximation, not recorded on the device).
 ///
 /// Times are seconds on the motion's timeline.
@@ -300,10 +301,11 @@ final class DatePickerMotion extends Motion with Presented {
   /// Measured (date-picker passport, "Spec - overlay").
   static const Size timeSize = Size(232, 204);
 
-  /// The swing of the overlay's progress, and of a switch between the
-  /// pickers, at which they rest. NEAR: the calendar's edge lands by up to
-  /// 0.27 pt, looser than [MotionRest.length]; resting at 0.1 pt costs about
-  /// 20 more frames.
+  /// The swing of the overlay's progress, and of a switch between the pickers,
+  /// at which they rest.
+  ///
+  /// NEAR: the calendar's edge lands by up to 0.27 pt, looser than
+  /// [MotionRest.length]; resting at 0.1 pt costs about 20 more frames.
   static const double overlayRest = 1e-3;
 
   /// The swing at which a closing overlay counts as gone, and an opening
@@ -458,14 +460,15 @@ final class DatePickerMotion extends Motion with Presented {
     }
   }
 
-  /// Switches the overlay to the other picker at time [t], the lift of the
-  /// tap on its label: [DatePickerTuning.switchDelay] later the platter
-  /// moves to the new picker's placement on [DatePickerTuning.switchSpring]
-  /// while the two contents cross-fade ([swap]); under Reduce Motion both
-  /// take [DatePickerTuning.reducedMotionDuration] on UIView's default
-  /// curve instead (whether UIKit's platter moves or jumps then is not
-  /// known). Switching [back] to the picker a running switch leaves turns
-  /// that switch around from where it stands, velocity included.
+  /// Switches the overlay to the other picker at time [t], the lift of the tap
+  /// on its label: [DatePickerTuning.switchDelay] later the platter moves to
+  /// the new picker's placement on [DatePickerTuning.switchSpring] while the
+  /// two contents cross-fade ([swap]); under Reduce Motion both take
+  /// [DatePickerTuning.reducedMotionDuration] on UIView's default curve instead
+  /// (whether UIKit's platter moves or jumps then is not known).
+  ///
+  /// Switching [back] to the picker a running switch leaves turns that switch
+  /// around from where it stands, velocity included.
   void switchPicker(double t, {required bool back}) {
     advance(t);
     final q = _swap.valueAt(t);
@@ -542,10 +545,11 @@ final class DatePickerCalendarMotion extends Motion {
   /// with false: the calendar turns the month it shows.
   bool Function(int direction)? onTurn;
 
-  /// Turns the calendar one month forward ([direction] 1) or back (-1) at
-  /// time [t], after [onTurn] takes the turn. A running turn completes
-  /// before another can start: one asked for meanwhile waits for it, and
-  /// turns asked for together add up and run one by one.
+  /// Turns the calendar one month forward ([direction] 1) or back (-1) at time
+  /// [t], after [onTurn] takes the turn.
+  ///
+  /// A running turn completes before another can start: one asked for meanwhile
+  /// waits for it, and turns asked for together add up and run one by one.
   void turnPage(double t, int direction) {
     advance(t);
     _queued += direction;

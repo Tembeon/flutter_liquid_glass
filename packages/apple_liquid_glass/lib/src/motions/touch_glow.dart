@@ -11,6 +11,8 @@ import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
 /// The springs of the touch glow of a pressed glass surface.
+///
+/// Fitted to an iPhone 16 Pro (tab-bar passport, "Spec - touch glow").
 @internal
 abstract final class TouchGlowTuning {
   /// The spring the glows rise on.
@@ -24,10 +26,11 @@ abstract final class TouchGlowTuning {
 }
 
 /// The touch glow of a pressed glass surface as a function of time: the glows
-/// of the glass press iOS gives, on iOS 27's tab bar and open menu, which
-/// share the law and differ in [diameter], [riseLag] and their peaks. A glass
-/// button glows by the same law ([GlassPress]), with [buttonDiameter] and its
-/// touch delay as [riseLag].
+/// of the glass press iOS gives, on iOS 27's tab bar and open menu, which share
+/// the law and differ in [diameter], [riseLag] and their peaks.
+///
+/// A glass button glows by the same law ([GlassPress]), with [buttonDiameter]
+/// and its touch delay as [riseLag].
 ///
 /// A touch raises both glows on a critically damped
 /// [TouchGlowTuning.riseSpring] after [riseLag]; they hold while the
@@ -93,9 +96,10 @@ final class TouchGlowMotion extends Motion {
   /// Fitted to an iPhone 16 Pro (tab-bar passport, "Spec - touch glow").
   static const double tabBarRiseLag = 0.042;
 
-  /// The least time, in seconds, the glow rises before a release lets it
-  /// fall: a lift sooner than that starts the fall this long after the
-  /// rise began. Zero lets the fall follow the lift after [releaseLag].
+  /// The least time, in seconds, the glow rises before a release lets it fall:
+  /// a lift sooner than that starts the fall this long after the rise began.
+  ///
+  /// Zero lets the fall follow the lift after [releaseLag].
   final double minimumLit;
 
   double _riseAt = 0;

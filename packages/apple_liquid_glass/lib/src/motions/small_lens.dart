@@ -162,6 +162,7 @@ final class SmallLens extends Motion {
   bool get isLifted => _progress.target == 1;
 
   /// Lifts the lens at time [t], carrying its current value and velocity.
+  ///
   /// The measured initial velocity applies only to a spring at rest.
   void lift(double t) {
     unschedule(_landing);
@@ -235,9 +236,10 @@ final class SmallLens extends Motion {
   /// The squash across the track at time [t].
   double scaleY(double t) => math.max(1e-6, _deformation.scaleY.valueAt(t));
 
-  /// How far the lens shows shifted along the track at time [t]: its
-  /// trailing edge lags while it speeds up. The drift times the scale, as
-  /// UIKit scales the drifted lens.
+  /// How far the lens shows shifted along the track at time [t]: its trailing
+  /// edge lags while it speeds up.
+  ///
+  /// The drift times the scale, as UIKit scales the drifted lens.
   double shift(double t) => _deformation.shiftAt(t);
 
   // Whether the deformation is still at [t], with nothing left to follow:

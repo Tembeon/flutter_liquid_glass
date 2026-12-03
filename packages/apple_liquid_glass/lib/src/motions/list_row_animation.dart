@@ -44,10 +44,11 @@ enum GlassListRowAnimation {
 }
 
 /// Plans a list change as UIKit's table animates it: every row moves on one
-/// critically damped spring of response 0.3 (stiffness 438.65, damping
-/// 41.89), whatever spring the change came with, and a row that leaves or
-/// arrives wears [animation]'s pose. A change outside a transaction jumps,
-/// as a `reloadData` does.
+/// critically damped spring of response 0.3 (stiffness 438.65, damping 41.89),
+/// whatever spring the change came with, and a row that leaves or arrives wears
+/// [animation]'s pose.
+///
+/// A change outside a transaction jumps, as a `reloadData` does.
 ///
 /// With [levelOf] and the [GlassListRowAnimation.automatic] animation, rows
 /// that an outline row's expansion brings in, or its collapse takes away,
@@ -81,9 +82,10 @@ final class ListRowPlanner extends LayoutPlanner {
   /// How rows leave and arrive.
   final GlassListRowAnimation animation;
 
-  /// The outline level of the row of an id, null for a row that takes no
-  /// part in an outline; null itself where the rows make no outline. A row
-  /// that heads an outline section without being a level of it (a header
+  /// The outline level of the row of an id, null for a row that takes no part
+  /// in an outline; null itself where the rows make no outline.
+  ///
+  /// A row that heads an outline section without being a level of it (a header
   /// row) is level -1.
   final int? Function(Object id)? levelOf;
 

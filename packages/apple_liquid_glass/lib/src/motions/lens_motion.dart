@@ -376,10 +376,10 @@ final class LensMotion extends Motion {
     if (_tuning.chromeFlexes) _chrome.size = value;
   }
 
-  /// The flex of the whole control now: its scales about its center and
-  /// its drift along and across the track, [chromeAtRest] exactly while
-  /// it rests. The control shows the drift times the scale
-  /// ([FlexLean.lean]).
+  /// The flex of the whole control now: its scales about its center and its
+  /// drift along and across the track, [chromeAtRest] exactly while it rests.
+  ///
+  /// The control shows the drift times the scale ([FlexLean.lean]).
   FlexValues get chrome => _chrome.values;
 
   /// Whether the finger currently drags the lens.
@@ -387,7 +387,9 @@ final class LensMotion extends Motion {
 
   /// The index of the slot under [x]: where slots overlap, as a tab bar's
   /// buttons do, the selected one if it is among them, else the first, as on
-  /// iOS 27. Off every slot, the nearest.
+  /// iOS 27.
+  ///
+  /// Off every slot, the nearest.
   int slotAt(double x) {
     bool under(LensSlot slot) => (slot.center - x).abs() <= slot.width / 2;
     if (_selected >= 0 &&
@@ -533,8 +535,10 @@ final class LensMotion extends Motion {
   }
 
   /// Selects the clamped [index] without a touch: the lens travels without
-  /// lifting. With [notify] false, reconciles the parent's selection and
-  /// cancels pending touch reactions without raising [LensSelected].
+  /// lifting.
+  ///
+  /// With [notify] false, reconciles the parent's selection and cancels pending
+  /// touch reactions without raising [LensSelected].
   void select(double t, int index, {bool notify = true}) {
     advance(t);
     if (_slots.isEmpty) return;
@@ -554,9 +558,11 @@ final class LensMotion extends Motion {
     _restWidth = slot.width;
   }
 
-  /// Puts the lens at rest on the clamped [index] at once, without
-  /// travel, lift or [LensSelected]: where a control that showed no selection
-  /// shows one appear. Cancels a touch and pending reactions.
+  /// Puts the lens at rest on the clamped [index] at once, without travel, lift
+  /// or [LensSelected]: where a control that showed no selection shows one
+  /// appear.
+  ///
+  /// Cancels a touch and pending reactions.
   void place(double t, int index) {
     advance(t);
     if (_slots.isEmpty) return;

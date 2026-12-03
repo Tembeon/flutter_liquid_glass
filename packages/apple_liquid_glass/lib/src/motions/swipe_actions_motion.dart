@@ -273,10 +273,12 @@ final class SwipeActionsMotion extends Motion {
   /// Whether the leading side's swipe is committed.
   bool get leadingCommitted => _leadingCommitted;
 
-  /// Whether a full swipe stretches the first action of the side the row
-  /// is moved toward: past the commit, or since a release that performs
-  /// it, while the row stands past that side's strip. UIKit then stands a
-  /// destructive first action's content at its edge toward the row.
+  /// Whether a full swipe stretches the first action of the side the row is
+  /// moved toward: past the commit, or since a release that performs it, while
+  /// the row stands past that side's strip.
+  ///
+  /// UIKit then stands a destructive first action's content at its edge toward
+  /// the row.
   bool get fullSwipeStretches {
     final value = offset.valueAt(now);
     return (isCommitted || _performing) &&
@@ -319,11 +321,12 @@ final class SwipeActionsMotion extends Motion {
     offset.snap(t, value);
   }
 
-  /// The finger lets go at time [t] with [velocity], and the row goes where
-  /// the swipe left it: past a commit it performs when [canPerform];
-  /// otherwise faster than [releaseSpeed] it follows the direction of
-  /// [velocity], slower it opens past half its strip. The answer says which
-  /// side the row stood on.
+  /// The finger lets go at time [t] with [velocity], and the row goes where the
+  /// swipe left it: past a commit it performs when [canPerform]; otherwise
+  /// faster than [releaseSpeed] it follows the direction of [velocity], slower
+  /// it opens past half its strip.
+  ///
+  /// The answer says which side the row stood on.
   ({SwipeRelease release, bool leading}) release(
     double t,
     double velocity, {

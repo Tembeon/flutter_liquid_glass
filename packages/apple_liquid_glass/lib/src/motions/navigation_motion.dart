@@ -117,8 +117,9 @@ class NavigationPopMotion {
       phone ? portraitWidth * edgeShareFor(portraitWidth) : edgeDefault;
 
   /// How far a finger on the edge moves before the pop begins, in points:
-  /// UIKit's edge hysteresis. Neither a time limit nor a travel that falls
-  /// with time holds it.
+  /// UIKit's edge hysteresis.
+  ///
+  /// Neither a time limit nor a travel that falls with time holds it.
   ///
   /// From UIKit's code, confirmed on an iPhone 16 Pro (navigation-pages
   /// passport, "Edge swipe recognition: the angle window and its decay, from
@@ -163,9 +164,10 @@ class NavigationPopMotion {
 
   /// The most a finger away from the edge may move across the page, in points,
   /// before the pop begins, for a move [along] the page: min(25, 0.8 |tx| +
-  /// 10), which a straight drag passes up to about 40 degrees. On a vertical
-  /// list the list's own drag takes steeper ones first, near 29 to 30 degrees
-  /// on the device.
+  /// 10), which a straight drag passes up to about 40 degrees.
+  ///
+  /// On a vertical list the list's own drag takes steeper ones first, near 29
+  /// to 30 degrees on the device.
   ///
   /// From UIKit's code (navigation-pages passport, "Which recognizer drives the
   /// interactive pop").
@@ -207,6 +209,7 @@ class NavigationPopMotion {
   double get averageAcceleration => _averageAcceleration;
 
   /// Records a pointer position, including movement before recognition.
+  ///
   /// A lift does not add a position: UIKit preserves the last move speed.
   void addPosition(double t, double x) {
     final previous = _positionTime;
@@ -241,6 +244,7 @@ class NavigationPopMotion {
   }
 
   /// Samples movement or a lift at [t], with the actual page [progress].
+  ///
   /// Set [ending] for a lift so a never-updated drag cannot complete.
   void update(double t, double progress, {bool ending = false}) {
     if (_sampleCount == 0) return;
@@ -327,21 +331,23 @@ abstract base class PageMotion extends Motion with Presented {
   /// Whether the page is shown or opening, not leaving.
   bool get isShown;
 
-  /// Whether the push waits for [start]. A leave asked meanwhile, as a pop
-  /// in the same frame as the push, waits too, as iOS queues it: the push
-  /// runs in full, then the leave from rest, from the time the push ends,
-  /// when [onDeferredLeave] hears it. A page motion that starts at once
-  /// never waits.
+  /// Whether the push waits for [start].
+  ///
+  /// A leave asked meanwhile, as a pop in the same frame as the push, waits
+  /// too, as iOS queues it: the push runs in full, then the leave from rest,
+  /// from the time the push ends, when [onDeferredLeave] hears it. A page
+  /// motion that starts at once never waits.
   bool get awaitsStart => false;
 
   void Function(double t)? _onDeferredLeave;
 
-  /// The time a navigation transition counts from, shared by the page's
-  /// slide and the bar: the push or pop [call], unless the first frame
-  /// after it came more than a display period later, in which case the
-  /// motion starts one period before that frame, so a slow first frame
-  /// delays the motion and skips none of it. Without a frame period yet,
-  /// the call.
+  /// The time a navigation transition counts from, shared by the page's slide
+  /// and the bar: the push or pop [call], unless the first frame after it came
+  /// more than a display period later, in which case the motion starts one
+  /// period before that frame, so a slow first frame delays the motion and
+  /// skips none of it.
+  ///
+  /// Without a frame period yet, the call.
   ///
   /// Measured on an iPhone 16 Pro (navigation-pages passport, "Spec - a
   /// push whose first frame is slow").

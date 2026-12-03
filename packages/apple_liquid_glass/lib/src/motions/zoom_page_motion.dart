@@ -221,13 +221,14 @@ final class ZoomPageMotion extends PageMotion with Sourced {
        _size = page.size;
 
   /// Whether the page grows out of a context menu's preview, as iOS commits a
-  /// tapped preview into the page it opens: the
-  /// container's size and corners move on a spring of 0.5 s and damping 0.7
-  /// that starts at 15 times its distance a second, its center and the page's
-  /// fade on a critically damped 0.35 s spring; the preview fades out over the
-  /// first 0.14 s, and the screen behind gives way to the page's background
-  /// from 0.105 s to 0.245 s. Both the preview and the page fill the container,
-  /// centered. Once the page is in, it leaves as a zooming page does.
+  /// tapped preview into the page it opens: the container's size and corners
+  /// move on a spring of 0.5 s and damping 0.7 that starts at 15 times its
+  /// distance a second, its center and the page's fade on a critically damped
+  /// 0.35 s spring; the preview fades out over the first 0.14 s, and the screen
+  /// behind gives way to the page's background from 0.105 s to 0.245 s.
+  ///
+  /// Both the preview and the page fill the container, centered. Once the page
+  /// is in, it leaves as a zooming page does.
   ///
   /// From UIKit's code (context-menu passport, "Preview commit animation,
   /// from UIKit's code").
@@ -494,9 +495,10 @@ final class ZoomPageMotion extends PageMotion with Sourced {
   @override
   void didAdvance(double t) => _queueLeave();
 
-  /// Zooms back into the source from time [t]. After a drag the container
-  /// starts from where the page is shown, at rest, without the finger's
-  /// speed, and rides [ZoomPageTuning.dismissSpring] and
+  /// Zooms back into the source from time [t].
+  ///
+  /// After a drag the container starts from where the page is shown, at rest,
+  /// without the finger's speed, and rides [ZoomPageTuning.dismissSpring] and
   /// [ZoomPageTuning.dismissHeightSpring]; otherwise
   /// [ZoomPageTuning.closeSpring].
   @override
@@ -593,10 +595,12 @@ final class ZoomPageMotion extends PageMotion with Sourced {
     _pinch = 1;
   }
 
-  /// The pinching fingers stand [scale] times as far apart as when they
-  /// began, about [focal], at time [t]. The first move begins the pinch and
-  /// leaves the page where it is; each later one sends the page toward
-  /// [pinchFrame] on [ZoomPageTuning.dragSpring].
+  /// The pinching fingers stand [scale] times as far apart as when they began,
+  /// about [focal], at time [t].
+  ///
+  /// The first move begins the pinch and leaves the page where it is; each
+  /// later one sends the page toward [pinchFrame] on
+  /// [ZoomPageTuning.dragSpring].
   void pinchUpdate(double t, double scale, Offset focal) {
     advance(t);
     final from = _dragFrom;
@@ -702,13 +706,14 @@ final class ZoomPageMotion extends PageMotion with Sourced {
     }
   }
 
-  /// The fingers left the page at time [t]; returns whether the page
-  /// zooms back into its source (the shell then pops the page and [leave]
-  /// runs) or returns to full screen. A drag dismisses as
-  /// [ZoomPageTuning.dismissThreshold] says, a pan from the edge as
-  /// [ZoomPageTuning.edgeDismissThreshold], and a pinch as
-  /// [ZoomPageTuning.pinchDismissScale] and
-  /// [ZoomPageTuning.pinchDismissDrop] say.
+  /// The fingers left the page at time [t]; returns whether the page zooms back
+  /// into its source (the shell then pops the page and [leave] runs) or returns
+  /// to full screen.
+  ///
+  /// A drag dismisses as [ZoomPageTuning.dismissThreshold] says, a pan from the
+  /// edge as [ZoomPageTuning.edgeDismissThreshold], and a pinch as
+  /// [ZoomPageTuning.pinchDismissScale] and [ZoomPageTuning.pinchDismissDrop]
+  /// say.
   bool dragEnd(double t) {
     advance(t);
     final from = _dragFrom;

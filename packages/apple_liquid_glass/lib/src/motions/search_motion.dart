@@ -209,8 +209,9 @@ class SearchTabGeometry {
   static const double wideFocusedShare = 0.68;
 }
 
-/// Lays out a tab bar [barWidth] wide with a search tab in a screen of
-/// [size], above a keyboard [keyboard] tall, as iOS 27 does, by [metrics].
+/// Lays out a tab bar [barWidth] wide with a search tab in a screen of [size],
+/// above a keyboard [keyboard] tall, as iOS 27 does, by [metrics].
+///
 /// [rtl] mirrors it.
 ///
 /// At rest the bar, [TabBarLayout.circleGap] and the search circle stand as one
@@ -549,13 +550,14 @@ class SearchBarGeometry {
   static const double gap = 12;
 }
 
-/// Lays out a bottom search bar [width] wide whose capsules' bottom edge
-/// is at [bottom]: at rest ([focused] false) the [leading] and [trailing]
-/// item widths around a flexible field, [SearchBarGeometry.restInset]
-/// from the sides; focused, the field and the close button,
-/// [SearchTuning.focusedSideInset] from the sides. Items absent from
-/// a configuration still get the slot they would take there, so they can
-/// arrive from it. [rtl] mirrors everything.
+/// Lays out a bottom search bar [width] wide whose capsules' bottom edge is at
+/// [bottom]: at rest ([focused] false) the [leading] and [trailing] item widths
+/// around a flexible field, [SearchBarGeometry.restInset] from the sides;
+/// focused, the field and the close button, [SearchTuning.focusedSideInset]
+/// from the sides.
+///
+/// Items absent from a configuration still get the slot they would take there,
+/// so they can arrive from it. [rtl] mirrors everything.
 ///
 /// See also:
 ///

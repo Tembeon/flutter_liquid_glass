@@ -1,9 +1,11 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
-/// UIKit's activity indicator turning: [images] images a [turn] of 0.8 s,
-/// each a step of half a spoke for the brightest one, so it stands on a
-/// spoke and between two in turn. A restart turns on from the image a stop
-/// left, as on iOS; a stopped indicator keeps its image.
+/// UIKit's activity indicator turning: [images] images a [turn] of 0.8 s, each
+/// a step of half a spoke for the brightest one, so it stands on a spoke and
+/// between two in turn.
+///
+/// A restart turns on from the image a stop left, as on iOS; a stopped
+/// indicator keeps its image.
 ///
 /// From UIKit's code, confirmed on a device (activity-indicator passport,
 /// "Spoke cycle from UIKit's code").
@@ -58,11 +60,12 @@ final class ActivityMotion extends Motion {
   /// Stops on the image shown.
   void stop() => _loop.turning = false;
 
-  /// How bright [spoke] draws at [image], of the indicator's color: [head]
-  /// for the brightest, falling evenly over the four spokes behind it to
-  /// [tail] of that, and [tail] of it past them. Between two spokes the
-  /// image lights each by how far behind the head it stands (this
-  /// package's reading of UIKit's images, which it does not hold).
+  /// How bright [spoke] draws at [image], of the indicator's color: [head] for
+  /// the brightest, falling evenly over the four spokes behind it to [tail] of
+  /// that, and [tail] of it past them.
+  ///
+  /// Between two spokes the image lights each by how far behind the head it
+  /// stands (this package's reading of UIKit's images, which it does not hold).
   static double brightness(int spoke, int image) {
     final behind = (image / 2 - spoke) % spokes;
     final fall = behind >= 4 ? 1.0 : behind / 4;

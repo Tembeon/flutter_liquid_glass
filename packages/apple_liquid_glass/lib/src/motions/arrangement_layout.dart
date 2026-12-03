@@ -176,13 +176,15 @@ final class GlassSplitProperties {
 sealed class GlassArrangementLayout {
   const GlassArrangementLayout();
 
-  /// The children side by side, or stacked, as UIKit's split arrangement
-  /// places them by its [axes] and the window's horizontal size class:
-  /// along the horizontal axis a regular width stands them side by side,
-  /// the primary leading, and a compact one shows only the child of the
-  /// higher layout priority, the primary on a tie; along the vertical axis
-  /// alone a compact width stacks them, the primary on top, and a regular
-  /// one shows only the primary. Both axes split as the horizontal one.
+  /// The children side by side, or stacked, as UIKit's split arrangement places
+  /// them by its [axes] and the window's horizontal size class: along the
+  /// horizontal axis a regular width stands them side by side, the primary
+  /// leading, and a compact one shows only the child of the higher layout
+  /// priority, the primary on a tie; along the vertical axis alone a compact
+  /// width stacks them, the primary on top, and a regular one shows only the
+  /// primary.
+  ///
+  /// Both axes split as the horizontal one.
   const factory GlassArrangementLayout.split({
     Set<Axis> axes,
     GlassSplitProperties primary,
@@ -247,10 +249,11 @@ typedef GlassArrangementFrames = ({
 
 /// The frames of [layout]'s children in an arrangement of [size], under a
 /// regular horizontal size class when [regularWidth], mirrored when [rtl];
-/// [intrinsic] answers a child's own length along an axis. An automatic
-/// split takes equal halves; a fraction is of the arrangement, an absolute
-/// length is in points, and the minimum wins over the preferred length,
-/// the maximum clamping it.
+/// [intrinsic] answers a child's own length along an axis.
+///
+/// An automatic split takes equal halves; a fraction is of the arrangement, an
+/// absolute length is in points, and the minimum wins over the preferred
+/// length, the maximum clamping it.
 ///
 /// Measured on the iOS 27.2 simulator (arrangement passport, "Split,
 /// horizontal axis, regular width").

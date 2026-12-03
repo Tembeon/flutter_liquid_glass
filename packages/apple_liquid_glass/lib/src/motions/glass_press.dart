@@ -133,8 +133,9 @@ final class GlassPress extends Motion implements PointerFollower {
        _spec = FlexSpec.forSize(size);
 
   /// Creates the press of a search field of [size]: it lifts like a glass
-  /// button of its size [searchDelay] after the contact. No drag on it was
-  /// measured, so it does not stretch.
+  /// button of its size [searchDelay] after the contact.
+  ///
+  /// No drag on it was measured, so it does not stretch.
   GlassPress.search({Size size = Size.zero, MotionClock? clock})
     : this(
         size: size,
@@ -148,10 +149,11 @@ final class GlassPress extends Motion implements PointerFollower {
   /// Fitted to a device (search passport, "Spec - field").
   static const double searchDelay = 0.05;
 
-  /// Seconds between a touch's own time stamp and a glass button's flex
-  /// taking it up: the touch-down, every move and the release. UIKit delivers
-  /// the touch 10 to 25 ms after its stamp and begins the flex on the frame
-  /// after.
+  /// Seconds between a touch's own time stamp and a glass button's flex taking
+  /// it up: the touch-down, every move and the release.
+  ///
+  /// UIKit delivers the touch 10 to 25 ms after its stamp and begins the flex
+  /// on the frame after.
   ///
   /// Fitted to an iPhone 16 Pro's touches on a glass button (glass-button
   /// passport, "Spec"). NEAR: the first touch after a button appears starts

@@ -42,14 +42,16 @@ abstract final class ListReorder {
   );
 
   /// Where a held row stands among [count] rows once its center reaches
-  /// [center]: a neighbor gives way when the center passes the edge between
-  /// the two as they will stand after the swap, the far side of the
-  /// neighbor's room. [heightOf] gives the height of the row at an index in
-  /// the order the drag started from (the held row's own at [at]), or null
-  /// for one not laid out, which stops the walk; it is asked only for the
-  /// rows next to the held one, outward. [slotTop] is where the held row's
-  /// place starts; the answer gives the new index and place. Upward swaps
-  /// mirror the downward ones UIKit was captured making.
+  /// [center]: a neighbor gives way when the center passes the edge between the
+  /// two as they will stand after the swap, the far side of the neighbor's
+  /// room.
+  ///
+  /// [heightOf] gives the height of the row at an index in the order the drag
+  /// started from (the held row's own at [at]), or null for one not laid out,
+  /// which stops the walk; it is asked only for the rows next to the held one,
+  /// outward. [slotTop] is where the held row's place starts; the answer gives
+  /// the new index and place. Upward swaps mirror the downward ones UIKit was
+  /// captured making.
   static ({int at, double slotTop}) place(
     int count,
     double? Function(int index) heightOf, {

@@ -388,8 +388,9 @@ class MenuCard {
   /// [platterOpacity] within 0 and 1.
   double get shownPlatterOpacity => platterOpacity.clamp(0.0, 1.0);
 
-  /// The target of the card below that opened this one, null for the
-  /// root list. Its header stands in for that row while the card shows.
+  /// The target of the card below that opened this one, null for the root list.
+  ///
+  /// Its header stands in for that row while the card shows.
   final int? source;
 }
 
@@ -422,8 +423,9 @@ class MenuSource {
   /// The shape that morphs.
   final Rect shape;
 
-  /// What a finger presses: the button, or a capsule's tapped item. The
-  /// menu's [MenuTuning.reach] applies to it.
+  /// What a finger presses: the button, or a capsule's tapped item.
+  ///
+  /// The menu's [MenuTuning.reach] applies to it.
   final Rect body;
 
   /// Where the menu grows from and closes into.

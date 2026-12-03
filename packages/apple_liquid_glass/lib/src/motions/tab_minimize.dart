@@ -17,9 +17,11 @@ import 'package:meta/meta.dart';
 ///  * [ScrollAway], the interaction the scrolling behaviors run.
 ///  * [TabBarMinimizeMotion], the motion of the bar that takes one.
 enum GlassTabBarMinimizeBehavior {
-  /// The platform's default for the context. UIKit minimizes a bar only when
-  /// its layout allows it, it stands pinned to an edge and the behavior is
-  /// [onScrollDown] or [onScrollUp], so this never minimizes, as [never].
+  /// The platform's default for the context.
+  ///
+  /// UIKit minimizes a bar only when its layout allows it, it stands pinned to
+  /// an edge and the behavior is [onScrollDown] or [onScrollUp], so this never
+  /// minimizes, as [never].
   ///
   /// Measured on the iOS 27.2 iPhone simulator (tab-bar-minimize passport,
   /// "Spec - automatic and scroll to top").
@@ -28,10 +30,11 @@ enum GlassTabBarMinimizeBehavior {
   /// The bar never minimizes.
   never,
 
-  /// The bar minimizes when the content scrolls down. It expands at the
-  /// content's top end, on a tap and when the content is pushed past its
-  /// far end; a scroll back up in the middle of the content leaves it
-  /// minimized, as iOS 27 does.
+  /// The bar minimizes when the content scrolls down.
+  ///
+  /// It expands at the content's top end, on a tap and when the content is
+  /// pushed past its far end; a scroll back up in the middle of the content
+  /// leaves it minimized, as iOS 27 does.
   onScrollDown,
 
   /// The bar minimizes when the content scrolls up, mirroring
@@ -370,10 +373,12 @@ final class TabBarMinimizeMotion extends Motion {
   static const double lensGoneAt = 0.1;
 
   /// The blur, in points, the bar's content reaches as the bar turns into its
-  /// circle. UIKit morphs a snapshot of the bar's tabs, titles and unselected
-  /// glyphs with the glass: its top left edge on the shape's, scaled from 1 to
-  /// the circle's height over the bar's (clipped by the shape), its opacity 1 -
-  /// p and its blur radius this times p at the morph's progress p, and back the
+  /// circle.
+  ///
+  /// UIKit morphs a snapshot of the bar's tabs, titles and unselected glyphs
+  /// with the glass: its top left edge on the shape's, scaled from 1 to the
+  /// circle's height over the bar's (clipped by the shape), its opacity 1 - p
+  /// and its blur radius this times p at the morph's progress p, and back the
   /// same way; the selected glyph travels on its own.
   ///
   /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar-minimize
@@ -474,9 +479,11 @@ final class TabBarMinimizeMotion extends Motion {
 
   /// Whether the bottom accessory takes its new place at once as the bar
   /// minimizes or expands, as UIKit's does under Prefer Cross-Fade Transitions
-  /// ([MotionTraits.prefersCrossFade] of its traits). The bar morphs on the
-  /// Reduce Motion spring, as the setting counts only with Reduce Motion on;
-  /// whether UIKit replaces that morph there is not read.
+  /// ([MotionTraits.prefersCrossFade] of its traits).
+  ///
+  /// The bar morphs on the Reduce Motion spring, as the setting counts only
+  /// with Reduce Motion on; whether UIKit replaces that morph there is not
+  /// read.
   bool get crossFades => traits.prefersCrossFade;
 
   /// Whether the bar is minimized or heading there.
@@ -556,8 +563,10 @@ final class TabBarMinimizeMotion extends Motion {
   /// Whether a finger that went down on the minimized bar is still on it.
   bool get pressed => _pressX != null;
 
-  /// A finger went down at [x] along the minimized bar at time [t]; the
-  /// circle lifts under it. Nothing happens on a bar that is not minimized.
+  /// A finger went down at [x] along the minimized bar at time [t]; the circle
+  /// lifts under it.
+  ///
+  /// Nothing happens on a bar that is not minimized.
   void pressDown(double t, double x) {
     advance(t);
     if (!_minimized) return;

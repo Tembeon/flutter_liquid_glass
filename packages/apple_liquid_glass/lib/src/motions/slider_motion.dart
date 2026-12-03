@@ -942,7 +942,9 @@ final class SliderChangeEnded extends SliderEvent {
 
 /// A dragging finger took the value onto either end, or, with [detent], onto
 /// another inner stop of a stepped slider: the moments UIKit's slider plays its
-/// end and detent haptics. A fling gliding into an end raises none.
+/// end and detent haptics.
+///
+/// A fling gliding into an end raises none.
 final class SliderFelt extends SliderEvent {
   /// Creates the event.
   const SliderFelt({required this.detent});

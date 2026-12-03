@@ -74,9 +74,10 @@ class GlassBarMetrics {
   /// The space after the back button's label.
   final double backTrailingPadding;
 
-  /// Whether a lone icon's capsule stays round while its glyph fits its
-  /// button, and a wider glyph widens it unpadded: true for navigation
-  /// bars. Toolbars pad a lone icon as any other (no toolbar read).
+  /// Whether a lone icon's capsule stays round while its glyph fits its button,
+  /// and a wider glyph widens it unpadded: true for navigation bars.
+  ///
+  /// Toolbars pad a lone icon as any other (no toolbar read).
   ///
   /// Measured on the iOS 27.2 iPad Pro 11 inch simulator.
   final bool loneIconHugsGlyph;
@@ -178,7 +179,9 @@ class GlassBarMetrics {
   );
 
   /// A navigation bar's buttons: a lone icon's capsule is a round 44, which
-  /// sets the 22 point icon box. An iPad's bar has the same buttons.
+  /// sets the 22 point icon box.
+  ///
+  /// An iPad's bar has the same buttons.
   ///
   /// Measured on an iPhone 16 Pro and the iOS 27.2 iPad Pro 11 inch
   /// simulator (bars passport, "Spec - metrics").
@@ -335,14 +338,15 @@ enum GlassBarSegment {
   trailing,
 }
 
-/// Lays out a bar [width] wide with its capsules' top at [top]:
-/// [leading] from [leadingInset], [trailing] ending [trailingInset] from
-/// the far side, and each of [center], the runs a toolbar's flexible
-/// spaces leave between them, centered in an equal share of the room
-/// between; capsules of a run [GlassBarMetrics.groupGap] apart. Capsules
-/// are anonymous, keyed by their place from their run's edge, so a change
-/// pairs them by the nearest center within their segment, as UIKit's bars
-/// pair their groups. [rtl] mirrors the bar.
+/// Lays out a bar [width] wide with its capsules' top at [top]: [leading] from
+/// [leadingInset], [trailing] ending [trailingInset] from the far side, and
+/// each of [center], the runs a toolbar's flexible spaces leave between them,
+/// centered in an equal share of the room between; capsules of a run
+/// [GlassBarMetrics.groupGap] apart.
+///
+/// Capsules are anonymous, keyed by their place from their run's edge, so a
+/// change pairs them by the nearest center within their segment, as UIKit's
+/// bars pair their groups. [rtl] mirrors the bar.
 ///
 /// See also:
 ///

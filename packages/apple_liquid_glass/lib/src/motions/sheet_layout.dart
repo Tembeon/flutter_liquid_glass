@@ -65,12 +65,13 @@ final class SheetLayout {
   final bool fullScreen;
 
   /// Whether the sheet hangs from the container's bottom edge across it, as
-  /// every sheet on a phone does (UIKit's edge-attached sheet); false for
-  /// a sheet that stands clear of the window's edges ([detachedFrame]),
-  /// whose container is the sheet's width from the window's top to its
-  /// bottom. Such a sheet stands on the container's bottom safe area,
-  /// rests at its detents with no bottom safe area under it, never docks
-  /// and keeps glass and [detachedRadius] at every corner.
+  /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
+  /// sheet that stands clear of the window's edges ([detachedFrame]), whose
+  /// container is the sheet's width from the window's top to its bottom.
+  ///
+  /// Such a sheet stands on the container's bottom safe area, rests at its
+  /// detents with no bottom safe area under it, never docks and keeps glass and
+  /// [detachedRadius] at every corner.
   final bool edgeAttached;
 
   /// UIKit's top offset, in points: how far below a docked sheet's top a
@@ -189,13 +190,14 @@ final class SheetLayout {
   /// sheet, dimming, Reduce Motion"). The 20: Source not recorded.
   static double recedeMargin(double width) => width > 402 ? 20 : 16;
 
-  /// How a docked sheet [width] wide whose top is at [top], [fullTop] at
-  /// rest, recedes behind a sheet stacked on it that has come [depth] of
-  /// its way in, 0 to 1: a uniform scale about its horizontal center of
-  /// 1 - 2 m depth / width, m its [recedeMargin], and a shift that keeps its
-  /// top at [fullTop], so the stacked one shows a [topOffset] band of it.
-  /// The scale rides the stacked sheet's progress exactly, and the top
-  /// stays where it was.
+  /// How a docked sheet [width] wide whose top is at [top], [fullTop] at rest,
+  /// recedes behind a sheet stacked on it that has come [depth] of its way in,
+  /// 0 to 1: a uniform scale about its horizontal center of 1 - 2 m depth /
+  /// width, m its [recedeMargin], and a shift that keeps its top at [fullTop],
+  /// so the stacked one shows a [topOffset] band of it.
+  ///
+  /// The scale rides the stacked sheet's progress exactly, and the top stays
+  /// where it was.
   ///
   /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
   /// Motion").
@@ -265,15 +267,15 @@ final class SheetLayout {
   /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
   static const double capsuleHeight = 100;
 
-  /// The detents resolved for this layout: their heights in pixels,
-  /// ascending, each raised by the keyboard up to the maximum as UIKit's
-  /// sheet raises it, the bottom safe area included but under a
-  /// capsule or a sheet that is not [edgeAttached]; `order` maps each
-  /// height to its detent's position in [detents], and `capsules` says
-  /// which heights are capsules. In [fullScreen] every height is the
-  /// container's and none is a capsule, in the order the detents take
-  /// otherwise, as UIKit resolves every detent to the maximum there. Only
-  /// an edge-attached sheet has capsules and docks.
+  /// The detents resolved for this layout: their heights in pixels, ascending,
+  /// each raised by the keyboard up to the maximum as UIKit's sheet raises it,
+  /// the bottom safe area included but under a capsule or a sheet that is not
+  /// [edgeAttached]; `order` maps each height to its detent's position in
+  /// [detents], and `capsules` says which heights are capsules.
+  ///
+  /// In [fullScreen] every height is the container's and none is a capsule, in
+  /// the order the detents take otherwise, as UIKit resolves every detent to
+  /// the maximum there. Only an edge-attached sheet has capsules and docks.
   ({
     List<double> heights,
     List<bool> capsules,
@@ -382,12 +384,13 @@ final class SheetPlacement {
   const SheetPlacement.at(Rect frame)
     : this._(SheetMode.floating, frame: frame);
 
-  /// The placement of a sheet in a [window] with the safe area [padding]
-  /// and the view's padding [viewPadding], its size classes and whether it
-  /// is on a [phone]; [form] asks for the form sizing, which a phone or a
-  /// window compact in either size class turns into the page sizing.
-  /// [screen] is the screen's longer side and [keyboard] the keyboard's
-  /// height over the window's bottom, in points, which place a form sheet.
+  /// The placement of a sheet in a [window] with the safe area [padding] and
+  /// the view's padding [viewPadding], its size classes and whether it is on a
+  /// [phone]; [form] asks for the form sizing, which a phone or a window
+  /// compact in either size class turns into the page sizing.
+  ///
+  /// [screen] is the screen's longer side and [keyboard] the keyboard's height
+  /// over the window's bottom, in points, which place a form sheet.
   ///
   /// A form sheet floats at [formFrame]; else a window compact in height
   /// shows the sheet full screen; else a tablet window regular in width

@@ -110,13 +110,14 @@ final class GlassTabBarMetrics {
     searchFieldShare: null,
   );
 
-  /// The wide bar: 44 points tall, the title beside the glyph, the bar as
-  /// wide as its tabs at the middle, 20 points above the window's bottom
-  /// and at least 38 from its sides; hosting a circle or an accessory, the
-  /// group is at most 640 wide and its tabs share the bar. A focused search
-  /// tab's field is as tall as the bar, and with its close button takes
-  /// [SearchTabGeometry.wideFocusedShare] of the window's width at the
-  /// middle.
+  /// The wide bar: 44 points tall, the title beside the glyph, the bar as wide
+  /// as its tabs at the middle, 20 points above the window's bottom and at
+  /// least 38 from its sides; hosting a circle or an accessory, the group is at
+  /// most 640 wide and its tabs share the bar.
+  ///
+  /// A focused search tab's field is as tall as the bar, and with its close
+  /// button takes [SearchTabGeometry.wideFocusedShare] of the window's width at
+  /// the middle.
   static const wide = GlassTabBarMetrics(
     height: 44,
     bottomInset: 20,

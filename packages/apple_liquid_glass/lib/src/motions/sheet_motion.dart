@@ -154,9 +154,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The width of the container in pixels.
   double width;
 
-  /// The corner radius of the display, or null where the platform reports
-  /// none: the radius the bottom corners turn to as the sheet docks, less
-  /// [inset] while it floats. The host updates it with every layout.
+  /// The corner radius of the display, or null where the platform reports none:
+  /// the radius the bottom corners turn to as the sheet docks, less [inset]
+  /// while it floats.
+  ///
+  /// The host updates it with every layout.
   double? displayRadius;
 
   /// The index of the detent that docks the sheet edge to edge, or null
@@ -169,15 +171,17 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   int? get undimmedIndex => _undimmedIndex;
   int? _undimmedIndex;
 
-  /// Whether a drag down may dismiss the sheet; otherwise the pull below
-  /// the smallest detent rubber-bands. The host updates it before each
-  /// drag (a PopScope may turn dismissal off).
+  /// Whether a drag down may dismiss the sheet; otherwise the pull below the
+  /// smallest detent rubber-bands.
+  ///
+  /// The host updates it before each drag (a PopScope may turn dismissal off).
   bool dismissible;
 
-  /// Whether a floating sheet swells under a touch and stretches along a
-  /// drag, as UIKit's sheets do (the glass press of any surface: [stretch]);
-  /// false keeps it its size and shape under a finger. Under Reduce Motion
-  /// it does neither, as UIKit's flex holds still.
+  /// Whether a floating sheet swells under a touch and stretches along a drag,
+  /// as UIKit's sheets do (the glass press of any surface: [stretch]); false
+  /// keeps it its size and shape under a finger.
+  ///
+  /// Under Reduce Motion it does neither, as UIKit's flex holds still.
   bool scalesOnTouch;
 
   /// The gap around the floating sheet in pixels.
@@ -393,10 +397,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   double? preferredRadius;
 
   /// The least radius of a sheet's bottom corners: what iOS gives the bottom
-  /// corners of an edge-attached sheet, which every iPhone sheet is, the
-  /// inset medium one included (iPad and other floating sheets take 32 on
-  /// all four corners). A display of tighter corners than 28 points reaches
-  /// it.
+  /// corners of an edge-attached sheet, which every iPhone sheet is, the inset
+  /// medium one included (iPad and other floating sheets take 32 on all four
+  /// corners).
+  ///
+  /// A display of tighter corners than 28 points reaches it.
   ///
   /// From UIKit's code (sheets passport, "Corner radii: which corners the
   /// minimums apply to, from UIKit's code").
@@ -607,10 +612,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     );
   }
 
-  /// Replaces the detent [heights], the container [width] and the
-  /// [fullHeight] after a layout change, keeping the selected detent, or
-  /// moving to [index] without reporting it through `onDetentChanged`: the
-  /// detent a keyboard raises the sheet to is not a selection.
+  /// Replaces the detent [heights], the container [width] and the [fullHeight]
+  /// after a layout change, keeping the selected detent, or moving to [index]
+  /// without reporting it through `onDetentChanged`: the detent a keyboard
+  /// raises the sheet to is not a selection.
+  ///
   /// A change that [followsKeyboard] moves on the keyboard's own spring.
   void relayout(
     double t,

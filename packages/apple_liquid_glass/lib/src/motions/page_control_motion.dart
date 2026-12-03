@@ -432,11 +432,12 @@ final class PageControlMotion extends Motion {
     return nearest;
   }
 
-  /// The finger moved to [x]. Once it scrubs, its travel since the scrub began
-  /// moves a position from the current page's dot, and the page follows the dot
-  /// that position nears; the long press that starts the scrub picks nothing by
-  /// itself (a finger resting on another page's dot keeps the page: recorded on
-  /// an iPhone 16 Pro).
+  /// The finger moved to [x].
+  ///
+  /// Once it scrubs, its travel since the scrub began moves a position from the
+  /// current page's dot, and the page follows the dot that position nears; the
+  /// long press that starts the scrub picks nothing by itself (a finger resting
+  /// on another page's dot keeps the page: recorded on an iPhone 16 Pro).
   void pointerMove(double t, double x) {
     advance(t);
     _lastX = x;
@@ -457,11 +458,12 @@ final class PageControlMotion extends Motion {
     }
   }
 
-  /// The finger lifted at [x]. Unless it scrubbed, it taps: a step toward the
-  /// side of the current page's dot it lifted on, or the way the last tap went
-  /// when it lands within [PageControlTuning.spacing] of it within
-  /// [PageControlTuning.tapMemory]; a toggle between two pages; or the
-  /// indicator under a precise pointer.
+  /// The finger lifted at [x].
+  ///
+  /// Unless it scrubbed, it taps: a step toward the side of the current page's
+  /// dot it lifted on, or the way the last tap went when it lands within
+  /// [PageControlTuning.spacing] of it within [PageControlTuning.tapMemory]; a
+  /// toggle between two pages; or the indicator under a precise pointer.
   void pointerUp(double t, double x) {
     advance(t);
     final touched = _touched;

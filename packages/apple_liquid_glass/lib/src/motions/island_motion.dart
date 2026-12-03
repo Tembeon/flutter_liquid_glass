@@ -339,11 +339,13 @@ abstract final class GlassIslandLaw {
     );
   }
 
-  /// The island of [others] nearest [rect] whose edge is within [spacing]
-  /// of its edge, or null for none: of two as near, the earlier in
-  /// [others], as iOS takes the leading one. A spacing of 0 has none, and
-  /// an island of [others] [partnerAreaRatio] times smaller than [rect] or
-  /// less is passed over. The spacing counts the gap itself.
+  /// The island of [others] nearest [rect] whose edge is within [spacing] of
+  /// its edge, or null for none: of two as near, the earlier in [others], as
+  /// iOS takes the leading one.
+  ///
+  /// A spacing of 0 has none, and an island of [others] [partnerAreaRatio]
+  /// times smaller than [rect] or less is passed over. The spacing counts the
+  /// gap itself.
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {

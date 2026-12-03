@@ -119,10 +119,12 @@ final class ColumnFold {
     _anchorWidth = _width;
   }
 
-  /// Where a step of [by] points from the keyboard or a screen reader takes
-  /// a column in the form at [form], [width] wide: within the form while it
-  /// has room, into the narrower form from its minimum, into the wider one
-  /// from its maximum. Returns the form and the width.
+  /// Where a step of [by] points from the keyboard or a screen reader takes a
+  /// column in the form at [form], [width] wide: within the form while it has
+  /// room, into the narrower form from its minimum, into the wider one from its
+  /// maximum.
+  ///
+  /// Returns the form and the width.
   static (int, double) step(
     List<ColumnForm> forms, {
     required int form,

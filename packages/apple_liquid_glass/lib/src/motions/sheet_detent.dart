@@ -51,8 +51,9 @@ class GlassSheetDetent {
   /// [SheetTuning.shortMediumFraction].
   static const medium = GlassSheetDetent._(_DetentKind.medium, 0);
 
-  /// UIKit's large detent: the whole maximum. A sheet at the large detent
-  /// docks to the screen edges and turns opaque.
+  /// UIKit's large detent: the whole maximum.
+  ///
+  /// A sheet at the large detent docks to the screen edges and turns opaque.
   static const large = GlassSheetDetent._(_DetentKind.large, 1);
 
   final _DetentKind _kind;
