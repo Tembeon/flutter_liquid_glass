@@ -20,8 +20,10 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 /// (`installLiquidGlassComposer`), the unit of backdrop reads: shapes on one
 /// layer share everything in [settings], and their tint, geometry,
 /// visibility and glow are their own. Glass of another kind goes on a layer
-/// of its own, as iOS 27 draws glass of another style in a container of its
-/// own. Declared layer-wide, as one read requires:
+/// of its own, as iOS 27 draws each style of glass in a container as a group
+/// of its own; where the kinds lie mixed, one layer nests in the other and
+/// the outer kind's glass draws at the outer layer's `LiquidGlassPlace`.
+/// Declared layer-wide, as one read requires:
 ///
 ///  * the blur and a lens's optics are worn at the smallest shape's size;
 ///  * at most three looks are drawn exactly, a look being a size (which

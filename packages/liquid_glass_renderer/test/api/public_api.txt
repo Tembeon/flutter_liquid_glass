@@ -362,6 +362,10 @@ final class LiquidGlassPathSilhouette extends LiquidGlassSilhouette
   overrides: ==, bounds, hashCode, toString
 final class LiquidGlassPendingSupport extends LiquidGlassSupport
   overrides: ==, hashCode, toString
+final class LiquidGlassPlace
+  static LiquidGlassPlace? maybeOf(BuildContext context)
+  Widget wrap(Widget child)
+  overrides: ==, hashCode
 final class LiquidGlassReadBackdrop extends LiquidGlassBackdrop
   overrides: ==, hashCode, toString
 sealed class LiquidGlassSettings
@@ -621,6 +625,7 @@ class LiquidGlass (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassBackdropFilter (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassBlendGroup (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLayer (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassPlace (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassTheme (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassVisibility (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 function debugOverrideLiquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

@@ -33,6 +33,7 @@ LiquidGlassLayerFrame
 LiquidGlassLens
 LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
+LiquidGlassPlace
 LiquidGlassReadBackdrop
 LiquidGlassReadReport
 LiquidGlassReadSource
