@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 ///
 /// Lengths are points from the menu's leading edge or top.
 ///
-/// Fidelity: measured on `UIButton` menus on an iPhone 16 Pro, light and
-/// dark: the list, its cells, its header, its separators and its submenu
-/// titles (menu-api passport, "Measured"). A value from another source
-/// says so on itself.
+/// Fidelity: the list, its cells, its header, its separators and its
+/// submenu titles are native metrics. A value from another source says so
+/// on itself.
+///
+/// Measured on `UIButton` menus on an iPhone 16 Pro, light and dark
+/// (menu-api passport, "Measured").
 ///
 /// See also:
 ///

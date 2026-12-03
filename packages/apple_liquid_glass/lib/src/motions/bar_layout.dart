@@ -6,9 +6,18 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
-/// The measured geometry of a bar's glass buttons, read from the view
-/// frames iOS 27 lays out (iPhone 16 Pro, 402 points; the simulator's
-/// iPhone 18 Pro Max at 440; bars passport).
+/// The geometry of a bar's glass buttons, in points.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Measured: the view frames iOS 27 lays out on an iPhone 16 Pro (402
+/// points) and on the iPhone 18 Pro Max simulator (440 points) (bars
+/// passport, "Spec - metrics").
+///
+/// See also:
+///
+///  * [GlassBarButtonSpec] and [GlassBarCapsuleSpec], what it sizes.
+///  * [layoutGlassBar], which lays a bar out with it.
 @immutable
 class GlassBarMetrics {
   /// Creates metrics from explicit values.
@@ -67,10 +76,9 @@ class GlassBarMetrics {
 
   /// Whether a lone icon's capsule stays round while its glyph fits its
   /// button, and a wider glyph widens it unpadded: true for navigation
-  /// bars, as iOS 27.2 draws a lone 24.5 point share glyph in a 36 point
-  /// button and the same glyph beside another in a 38.5 point one (iPad Pro
-  /// 11 inch simulator). Toolbars pad a lone icon as any other (no toolbar
-  /// read).
+  /// bars. Toolbars pad a lone icon as any other (no toolbar read).
+  ///
+  /// Measured on the iOS 27.2 iPad Pro 11 inch simulator.
   final bool loneIconHugsGlyph;
 
   /// The narrowest a button gets: as wide as a lone icon's.
@@ -169,11 +177,11 @@ class GlassBarMetrics {
     loneIconHugsGlyph,
   );
 
-  /// A navigation bar's buttons; a lone icon's capsule is the round 44 of
-  /// the recordings, which sets the 22 point icon box. An iPad's bar has
-  /// the same buttons (iOS 27.2 simulator, iPad Pro 11 inch: a 36 point
-  /// item 4 in from a 44 point capsule, 16 between icons, 12 beside a
-  /// label).
+  /// A navigation bar's buttons: a lone icon's capsule is a round 44, which
+  /// sets the 22 point icon box. An iPad's bar has the same buttons.
+  ///
+  /// Measured on an iPhone 16 Pro and the iOS 27.2 iPad Pro 11 inch
+  /// simulator (bars passport, "Spec - metrics").
   static const navigation = GlassBarMetrics(
     capsuleHeight: 44,
     buttonHeight: 36,
@@ -187,14 +195,13 @@ class GlassBarMetrics {
 
   /// The buttons of iPhone Duo's taller navigation bar: 48 point capsules
   /// holding 40 point buttons 4 in, a lone icon's capsule a round 48, a
-  /// label's 12 a side as in [navigation] ("Edit" 62.33 wide on both), as
-  /// iOS 27.2 draws them on the Duo simulator.
+  /// label's 12 a side as in [navigation].
   ///
-  /// Fidelity: the 16 points between icons and their 9 point padding are
-  /// read back from capsule widths (eight icons 445 wide, ten 562), not
-  /// from item frames. iOS widens an icon's button by its glyph, wider than
-  /// the 22 point box here for most symbols, so its eight icons stand about
-  /// 5 points wider and its ten about 10 (NEAR).
+  /// Measured on the iOS 27.2 iPhone Duo simulator. NEAR: the 16 points
+  /// between icons and their 9 point padding are read back from capsule
+  /// widths, not item frames, and iOS widens an icon's button by its glyph,
+  /// wider than the 22 point box here for most symbols, so its eight icons
+  /// stand about 5 points wider and its ten about 10.
   static const tallNavigation = GlassBarMetrics(
     capsuleHeight: 48,
     buttonHeight: 40,
@@ -207,6 +214,8 @@ class GlassBarMetrics {
   );
 
   /// A toolbar's buttons; a lone icon's capsule is round.
+  ///
+  /// Measured on an iPhone 16 Pro (bars passport, "Spec - metrics").
   static const toolbar = GlassBarMetrics(
     capsuleHeight: SearchBarGeometry.fieldHeight,
     buttonHeight: 38,
@@ -218,12 +227,12 @@ class GlassBarMetrics {
   );
 
   /// A toolbar's buttons in a window compact in height, a phone in
-  /// landscape: 44 point capsules, as iOS 27.2 draws them on the iPhone 16
-  /// Pro simulator (toolbar passport, which height when).
+  /// landscape: 44 point capsules.
   ///
-  /// Fidelity: only the capsule's height is measured there; its buttons
-  /// keep [toolbar]'s 5 points around them, 34 tall, and its spacing and
-  /// icons (NEAR).
+  /// Measured on the iOS 27.2 iPhone 16 Pro simulator (toolbar passport,
+  /// "Which height when"). NEAR: only the capsule's height is measured
+  /// there; its buttons keep [toolbar]'s 5 points around them, 34 tall, and
+  /// its spacing and icons.
   static const compactToolbar = GlassBarMetrics(
     capsuleHeight: 44,
     buttonHeight: 34,
@@ -334,6 +343,11 @@ enum GlassBarSegment {
 /// are anonymous, keyed by their place from their run's edge, so a change
 /// pairs them by the nearest center within their segment, as UIKit's bars
 /// pair their groups. [rtl] mirrors the bar.
+///
+/// See also:
+///
+///  * [overflowGlassNavigationBar] and [overflowGlassToolbar], which pick
+///    what stays when a bar is too narrow.
 List<GlassBarCapsuleLayout> layoutGlassBar({
   required List<GlassBarCapsuleSpec> leading,
   required List<GlassBarCapsuleSpec> trailing,
@@ -417,13 +431,17 @@ const double _partSpacing = 12;
 const double _slack = 1e-4;
 
 /// The narrowest a navigation bar's title truncates to before it goes
-/// whole, at every text size (iOS 27.2 simulator).
+/// whole, at every text size.
+///
+/// Measured on the iOS 27.2 simulator.
 const double glassBarTitleMinWidth = 75;
 
 /// Whether a navigation bar's title [natural] points wide shows in [room]
-/// points, truncated where it does not fit, as iOS 27 decides (iOS 27.2
-/// simulator): a title wider than [glassBarTitleMinWidth] truncates down
-/// to it and then goes whole; a narrower one truncates down to nothing.
+/// points, truncated where it does not fit, as iOS 27 decides: a title
+/// wider than [glassBarTitleMinWidth] truncates down to it and then goes
+/// whole; a narrower one truncates down to nothing.
+///
+/// Measured on the iOS 27.2 simulator.
 bool glassBarTitleShows(double natural, double room) =>
     natural > glassBarTitleMinWidth
     ? room >= glassBarTitleMinWidth - _slack
@@ -431,7 +449,7 @@ bool glassBarTitleShows(double natural, double room) =>
 
 /// Which buttons of a navigation bar keep their place in a bar [width]
 /// wide, and which go into the overflow menu of [more], as iOS 27's bar
-/// decides (iOS 27.2 simulator).
+/// decides.
 ///
 /// The bar's parts stand 12 points apart between [leadingInset] and
 /// [trailingInset]: [fixed], the leading capsules that always stay (the
@@ -465,6 +483,14 @@ bool glassBarTitleShows(double natural, double room) =>
 /// come back (by [leadingPriorities], then from the leading side): the
 /// menu's order, none when all fit; the width the title resolves to, at or
 /// below 0 where it has none; and whether [more] shows.
+///
+/// Measured on the iOS 27.2 simulator (bars passport, "Recheck: overflow,
+/// styles, title menu, back modes").
+///
+/// See also:
+///
+///  * [overflowGlassToolbar], the toolbar's.
+///  * [layoutGlassBar], which lays out what stays.
 ({
   List<GlassBarCapsuleSpec> leading,
   List<GlassBarCapsuleSpec> trailing,
@@ -596,10 +622,9 @@ overflowGlassNavigationBar({
 
 /// Which buttons of a toolbar keep their place in a bar [width] wide, and
 /// which go into the overflow menu of [more], by iOS 27's element
-/// priorities (toolbar passport, read from UIKit's code: the toolbar runs
-/// the navigation bar's priorities, its centre elements overflowing first,
-/// then its trailing ones, then its leading ones; its own overflow is not
-/// measured).
+/// priorities: the toolbar runs the navigation bar's priorities, its centre
+/// elements overflowing first, then its trailing ones, then its leading
+/// ones.
 ///
 /// The runs stand between [leadingInset] and [trailingInset], 12 points
 /// apart: [leading], the [center] runs and [trailing], each a run of
@@ -614,6 +639,14 @@ overflowGlassNavigationBar({
 ///
 /// Returns the runs as they show, the buttons in the menu in reading
 /// order, none when all fit, and whether [more] shows.
+///
+/// From UIKit's code (toolbar passport, "Overflow, leading spill and centre
+/// groups"). Not measured: the toolbar's own overflow.
+///
+/// See also:
+///
+///  * [overflowGlassNavigationBar], the navigation bar's.
+///  * [layoutGlassBar], which lays out what stays.
 ({
   List<GlassBarCapsuleSpec> leading,
   List<List<GlassBarCapsuleSpec>> center,

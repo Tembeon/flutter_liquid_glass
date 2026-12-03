@@ -19,6 +19,11 @@ class GlassBarItemLayout {
 
 /// One glass capsule of a bar layout handed to [GlassBarMotion]: a group
 /// of items that share one piece of glass.
+///
+/// See also:
+///
+///  * [GlassBarCapsuleFrame], the capsule as one frame of the motion shows
+///    it.
 @immutable
 class GlassBarCapsuleLayout {
   /// Creates a capsule layout.
@@ -42,9 +47,11 @@ class GlassBarCapsuleLayout {
 
   /// Whether the capsule has no identity of its own, as a group without an
   /// id: it then continues the capsule without one of its segment whose
-  /// center lies nearest (UIKit's bar groups carry no identity across a
-  /// push: `[plus more]` `[1x]` -> `[Show Preferences]` keeps the inner group's
-  /// glass, the nearer one).
+  /// center lies nearest, as UIKit's bar groups carry no identity across a
+  /// push.
+  ///
+  /// Measured on an iPhone 16 Pro (bars passport, "Spec - the birth and
+  /// death law").
   final bool anonymous;
 
   /// The side of the bar the capsule belongs to, such as its leading or
@@ -86,6 +93,11 @@ extension GlassBarCapsuleLayoutInternal on GlassBarCapsuleLayout {
 }
 
 /// A capsule of a bar in one frame.
+///
+/// See also:
+///
+///  * [GlassBarCapsuleLayout], the layout it comes from.
+///  * [GlassBarItemFrame], an item in the same frame.
 @immutable
 class GlassBarCapsuleFrame {
   /// Creates a frame.

@@ -73,8 +73,9 @@ final class _Planner extends LayoutPlanner {
 ///
 /// Times are seconds, positions logical pixels in the bar's own space.
 ///
-/// Fidelity: the springs and the swell are [GlassBarTransitionSpec]'s, and
-/// the birth and death law is measured on an iPhone 16 Pro (bars passport,
+/// Fidelity: the springs and the swell are [GlassBarTransitionSpec]'s.
+///
+/// Measured on an iPhone 16 Pro: the birth and death law (bars passport,
 /// "Spec - the birth and death law").
 ///
 /// See also:

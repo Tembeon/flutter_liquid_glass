@@ -15,13 +15,14 @@ import 'package:flutter/painting.dart';
 /// Lengths are logical pixels, times seconds.
 ///
 /// Fidelity: the morph springs come from UIKit ([MenuMorphSpec]). The
-/// delays, kicks, fades and metrics of the menu are fitted to recordings of
-/// an iPhone 16 Pro of a `UIButton` with a glass configuration whose menu
-/// is its primary action (menu-button passport, "Spec - progress and
-/// shapes", "Spec - look and content" and "Spec - placement and
-/// triggers"); the submenu cards' springs, delays and card laws to its menu
-/// list frames and film (menu-api passport, "Measured"). A value from
-/// another source says so on itself.
+/// subject is a `UIButton` with a glass configuration whose menu is its
+/// primary action. A value from another source says so on itself.
+///
+/// Fitted to recordings of an iPhone 16 Pro: the delays, kicks, fades and
+/// metrics of the menu (menu-button passport, "Spec - progress and shapes",
+/// "Spec - look and content" and "Spec - placement and triggers"), and the
+/// submenu cards' springs, delays and card laws, from its menu list frames
+/// and film (menu-api passport, "Measured").
 class MenuTuning {
   /// Creates a tuning from explicit values.
   const MenuTuning({

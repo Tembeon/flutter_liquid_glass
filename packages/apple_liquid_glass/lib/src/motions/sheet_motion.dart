@@ -69,8 +69,8 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// then it holds no heights, is opening once opened, and a leave ends the
 /// presentation at once.
 ///
-/// The docking, the press swell and drag stretch of a floating sheet and
-/// the release come from UIKit's code (sheets passport, "Spec - laws from
+/// From UIKit's code: the docking, the press swell and drag stretch of a
+/// floating sheet and the release (sheets passport, "Spec - laws from
 /// UIKit's code" and "Spec - release, from UIKit's code checked on every
 /// drag recording").
 ///

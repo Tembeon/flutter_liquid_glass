@@ -11,11 +11,13 @@ import 'package:meta/meta.dart';
 /// Springs are given in SwiftUI's duration and bounce terms, here as
 /// response and damping ratio = 1 - bounce.
 ///
-/// Fidelity: the springs, the appearance scale and blur and the pulse come
-/// from UIKit's settings; the delays that place them in time are fitted to
-/// recordings of `setToolbarItems(_:animated:)` and of pushes on an iPhone
-/// 16 Pro and the simulator (bars passport, "Spec - item transitions"). A
-/// value from another source says so on itself.
+/// Fidelity: a value from another source than the two below says so on
+/// itself.
+///
+/// From UIKit's code: the springs, the appearance scale and blur and the
+/// pulse (bars passport, "Spec - item transitions"). Fitted to recordings
+/// of `setToolbarItems(_:animated:)` and of pushes on an iPhone 16 Pro and
+/// the simulator: the delays that place them in time (the same section).
 ///
 /// See also:
 ///
