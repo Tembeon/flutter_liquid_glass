@@ -8,6 +8,11 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 /// activates and its field takes the focus, 0.16 s after it opens.
 ///
 /// Times are seconds on the motion's timeline.
+///
+/// See also:
+///
+///  * [SearchMotion], the focus of its field.
+///  * `searchTabLayout`, the rects it morphs between.
 final class SearchTabMotion extends Motion {
   /// Creates the motion of a bar that is [open] or not, at rest.
   SearchTabMotion({required bool open, super.clock}) : _open = open {

@@ -8,6 +8,14 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 /// risen.
 ///
 /// Times are seconds on the clock's timeline.
+///
+/// Fitted to an iPhone 16 Pro: its springs (search passport, "Spec -
+/// stacked lift with bar buttons").
+///
+/// See also:
+///
+///  * [SearchMotion], the toolbar's search field.
+///  * `GlassNavigationBar`, the bar the field is stacked under.
 final class StackedSearchMotion {
   /// Creates the motion of a resting field that fades the bar through
   /// [barFade], 1 there to 0 gone.

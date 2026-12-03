@@ -5,10 +5,12 @@ import 'package:flutter/physics.dart';
 /// title.
 ///
 /// UIKit moves the target a release projects to the nearer end, the threshold
-/// half the title: it snaps a release 25 points away back out and one 30 points
-/// away under. The snap is fitted as a critically damped spring of response
-/// 0.33 s (damping 1.0 to 1.2). A stacked search field folds as part of the
-/// same extent; its threshold is an approximation.
+/// half the title. The snap is a critically damped spring of response 0.33 s.
+/// A stacked search field folds as part of the same extent; its threshold is
+/// an approximation (NEAR).
+///
+/// Measured on a device: the threshold (bars passport, "Spec - inline
+/// title, large title, edge effect"). Fitted to its frames: the spring.
 abstract final class LargeTitleSnap {
   static const _spring = Spring.response(0.33);
 

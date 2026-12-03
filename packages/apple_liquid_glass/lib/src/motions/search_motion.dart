@@ -15,23 +15,23 @@ import 'package:meta/meta.dart';
 abstract final class SearchTuning {
   /// The spring of the focus transition: the field widens, the toolbar's other
   /// items leave, the close button arrives. A duration of 0.25 and a bounce of
-  /// 0.1 in SwiftUI's terms, the search variant of the glass container
-  /// (islands passport, timing); the frames fit 0.238 - 0.246 / 0.92 - 0.94
-  /// freely (simulator and iPhone 16 Pro) and this spring within 0.6 percent
-  /// of the travel. Under Reduce Motion critically damped at the same
-  /// response, as every container variant (islands passport, timing, read
-  /// from the code).
+  /// 0.1 in SwiftUI's terms, the search variant of the glass container. Under
+  /// Reduce Motion critically damped at the same response, as every container
+  /// variant.
+  ///
+  /// From UIKit's code (islands passport, "Spec").
   static const transitionSpring = Spring.response(
     0.25,
     dampingRatio: 0.9,
     reduced: Spring.response(0.25),
   );
 
-  /// The time from a focus change to the start of the transition (0.067 s
-  /// from `isActive = false` on an iPhone 16 Pro, 0.077 - 0.086 s on the
-  /// simulator, 0.080 s from the lift of a tap on the close button on the
-  /// device; a focus that brings up the keyboard waits for it instead, see
+  /// The time from a focus change to the start of the transition; a focus
+  /// that brings up the keyboard waits for it instead (see
   /// [SearchMotion.keyboardLag]).
+  ///
+  /// Fitted to an iPhone 16 Pro and the simulator (search passport, "Spec -
+  /// bottom search toolbar").
   static const double transitionDelay = 0.067;
 
   /// The longest a focus waits for the keyboard before its transition
@@ -41,73 +41,97 @@ abstract final class SearchTuning {
   static const double keyboardWaitLimit = 0.3;
 
   /// The space between the screen's sides and the focused bar.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double focusedSideInset = 8;
 
   /// The space between the field and the close button of a tab bar's
   /// focused search.
+  ///
+  /// Measured (search-tab-bar passport, "Spec").
   static const double tabCloseGap = 8;
 
   /// The space between the keyboard and a tab bar's focused search (8,
   /// where the toolbar's search keeps [SearchBarGeometry.keyboardGap]).
+  ///
+  /// Measured (search-tab-bar passport, "Spec").
   static const double tabKeyboardGap = 8;
 
   /// The spring of a tab bar turning into a search field and back: the
   /// liquid morph ([LiquidMorphTuning.morph]), its Reduce Motion form
-  /// included. The edges of the glass in a 60 Hz simulator video fit 0.276
-  /// and 0.8.
+  /// included.
+  ///
+  /// From UIKit's code (liquid-morph-transitions passport, "Spec").
   static const tabSpring = LiquidMorphTuning.morph;
 
   /// The spring a tab bar's search field rises above the keyboard on when
   /// it takes the focus, and sinks back on when it loses it: critically
-  /// damped, response 0.30 (an iPhone 16 Pro: 0.19 and 0.93 pt rms over
-  /// 308 points; [SearchTuning.transitionSpring] leaves 12 pt rms).
+  /// damped, response 0.30.
+  ///
+  /// Fitted to an iPhone 16 Pro (search-tab-bar passport, "Spec").
   static const tabFocusSpring = Spring.response(0.3);
 
   /// The time from the lift of the tap on the search tab to the field
-  /// taking the focus when the tab activates search (an iPhone 16 Pro:
-  /// `willPresentSearchController` 0.085 s and the first responder 0.159
-  /// s after the lift, the keyboard's first frame 0.25 s after it, while
-  /// the tab's morph still runs).
+  /// taking the focus when the tab activates search, while the tab's morph
+  /// still runs.
+  ///
+  /// Fitted to an iPhone 16 Pro (search-tab-bar passport, "Spec").
   static const double tabActivationDelay = 0.16;
 
   /// The time from the keyboard's first frame to the start of a tab bar
-  /// search's rise (an iPhone 16 Pro, 0.07 s).
+  /// search's rise.
+  ///
+  /// Fitted to an iPhone 16 Pro (search-tab-bar passport, "Spec").
   static const double tabKeyboardLag = 0.07;
 
   /// The time from the end of a tab bar search's focus to the start of its
-  /// fall (an iPhone 16 Pro: 0.038 and 0.064 s after the lift of the
-  /// close tap in two captures; the fall itself runs on [tabFocusSpring],
-  /// 0.08 percent rms of 308 points).
+  /// fall, which runs on [tabFocusSpring].
+  ///
+  /// Fitted to an iPhone 16 Pro (search-tab-bar passport, "Spec").
   static const double tabUnfocusDelay = 0.05;
 
   /// The spring of a stacked search field's presentation: one spring for the
   /// page and its field moving up until the field sits under the status bar,
   /// the field narrowing, the close button arriving and the navigation bar
-  /// hiding (damping 0.8, response 0.34; the iPhone 16 Pro's layers fit 0.346 /
-  /// 0.794 on the way up and 0.340 /
-  /// 0.800 on the way back).
+  /// hiding (damping 0.8, response 0.34).
+  ///
+  /// Fitted to an iPhone 16 Pro (search passport, "Spec - stacked lift with
+  /// bar buttons").
   static const stackedSpring = Spring.response(0.34, dampingRatio: 0.8);
 
   /// The spring a navigation bar's large title and items fade out on while
-  /// a stacked field presents, starting with the rise (an iPhone 16 Pro's
-  /// layers). UIKit fades them in time, not by how far the page has risen,
-  /// and their alpha matches to four digits on every frame.
+  /// a stacked field presents, starting with the rise. UIKit fades them in
+  /// time, not by how far the page has risen.
+  ///
+  /// Fitted to an iPhone 16 Pro (search passport, "Spec - stacked lift with
+  /// bar buttons").
   static const stackedFadeOutSpring = Spring.response(0.117);
 
-  /// The spring they fade back in on as the field ends (fitted to the same
-  /// layers, nine cancels).
+  /// The spring they fade back in on as the field ends.
+  ///
+  /// Fitted to an iPhone 16 Pro (search passport, "Spec - stacked lift with
+  /// bar buttons").
   static const stackedFadeInSpring = Spring.response(0.25, dampingRatio: 1.47);
 
-  /// How long the fade back in waits after the page starts to come down
-  /// (the same layers).
+  /// How long the fade back in waits after the page starts to come down.
+  ///
+  /// Fitted to an iPhone 16 Pro (search passport, "Spec - stacked lift with
+  /// bar buttons").
   static const double stackedFadeInDelay = 0.083;
 
-  /// The spring a stacked field's plain fill turns to glass on and back
-  /// (`backgroundMaterialSpring`, damping 1.0, response 0.32).
+  /// The spring a stacked field's plain fill turns to glass on and back:
+  /// damping 1.0, response 0.32.
+  ///
+  /// From UIKit's code.
   static const stackedGlassSpring = Spring.response(0.32);
 }
 
 /// The geometry of a tab bar with a search tab, at rest and searching.
+///
+/// See also:
+///
+///  * [searchTabLayout], which lays it out.
+///  * [SearchBarGeometry], the toolbar's search.
 @immutable
 class SearchTabGeometry {
   /// Creates a geometry.
@@ -155,9 +179,11 @@ class SearchTabGeometry {
   final Rect inlineAccessory;
 
   /// A bottom accessory while searching: 8 above the tab circle, from its
-  /// leading edge to as far inside the group's trailing end (iPhone 18 Pro,
-  /// [28, 742, 346, 48] on 402 x 874; in landscape where it rests; iOS 27.2
-  /// simulator), left for the keyboard to cover.
+  /// leading edge to as far inside the group's trailing end (in landscape
+  /// where it rests), left for the keyboard to cover.
+  ///
+  /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Search
+  /// with `bottomAccessory`, landscape, and iPad").
   final Rect searchingAccessory;
 
   /// The bar group of a tab bar with a search tab in a box [width] wide,
@@ -175,8 +201,11 @@ class SearchTabGeometry {
   }
 
   /// The share of the window's width a wide bar's focused field and close
-  /// button take together, at the middle: 594.32 of 874 points (iOS 27.2
-  /// simulator, one width measured).
+  /// button take together, at the middle.
+  ///
+  /// Measured on the iOS 27.2 simulator, at one width, 594.32 of 874 points
+  /// (search-tab-bar passport, "Search with `bottomAccessory`, landscape, and
+  /// iPad").
   static const double wideFocusedShare = 0.68;
 }
 
@@ -189,15 +218,21 @@ class SearchTabGeometry {
 /// [GlassTabBarMetrics.bottomInset] by default; searching, the bar is the
 /// minimized bar's circle at the group's leading end and the field stands
 /// [SearchBarGeometry.gap] after it, level with it, to the group's trailing end
-/// less the circle's inset. A compact bar (the iOS 27 simulator's iPhone 18 Pro
-/// Max): bar and circle 21 from the sides and bottom, the tab circle 28 from
-/// the side and bottom, the field to 28 from the side; focused, the field 8
-/// from the side, the close button 8 after it, 8 above the keyboard. A wide bar
-/// (the iOS 27.2 simulator's iPhone 18 Pro in landscape): a 44 point circle in
-/// a group at most 640 wide; searching, not measured, the same rule; focused,
-/// the field and the close button 8 after it at the middle,
-/// [SearchTabGeometry.wideFocusedShare] of the width together, 8 above the
-/// keyboard.
+/// less the circle's inset. A compact bar: bar and circle 21 from the sides
+/// and bottom, the tab circle 28 from the side and bottom, the field to 28
+/// from the side; focused, the field 8 from the side, the close button 8
+/// after it, 8 above the keyboard. A wide bar: a 44 point circle in a group
+/// at most 640 wide; focused, the field and the close button 8 after it at
+/// the middle, [SearchTabGeometry.wideFocusedShare] of the width together,
+/// 8 above the keyboard.
+///
+/// Measured on the iOS 27 simulator (search-tab-bar passport, "Spec" and
+/// "Search with `bottomAccessory`, landscape, and iPad"). Not measured:
+/// searching in a wide bar, which follows the compact rule.
+///
+/// See also:
+///
+///  * [searchBarLayout], the toolbar's search.
 SearchTabGeometry searchTabLayout({
   required Size size,
   required double barWidth,
@@ -316,6 +351,12 @@ SearchTabGeometry searchTabLayout({
 /// The field's touch lift is the glass search field's own press
 /// ([GlassPress.search]).
 ///
+/// See also:
+///
+///  * [searchBarLayout], the bar it moves between its two configurations.
+///  * `SearchTabMotion`, the focus of a tab bar's search.
+///  * `StackedSearchMotion`, a field stacked under a navigation bar.
+///
 /// Times are seconds on the motion's timeline.
 final class SearchMotion extends Motion {
   /// Creates the motion of a resting field, stepped by [clock] on screen.
@@ -337,17 +378,22 @@ final class SearchMotion extends Motion {
 
   /// The time from the keyboard's first frame to the start of a focus
   /// transition: UIKit holds the transition of a focus that brings up the
-  /// keyboard until the keyboard starts to rise (an iPhone 16 Pro: 0.015 s
-  /// after its first frame, 0.17 - 0.19 s after the lift of the tap that
-  /// focused, 0.28 s for the first keyboard of a launch).
+  /// keyboard until the keyboard starts to rise.
+  ///
+  /// Fitted to an iPhone 16 Pro (search passport, "Spec - bottom search
+  /// toolbar").
   static const double keyboardLag = 0.015;
 
   /// The scale an item appears from and leaves at, around its center,
-  /// while it fades: the close button arrives from 1.2, the toolbar's
-  /// other items leave toward it.
+  /// while it fades: the close button arrives from this, the toolbar's other
+  /// items leave toward it.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double appearScale = 1.2;
 
   /// The blur of an item at the start of its appearance, in logical pixels.
+  ///
+  /// Source not recorded.
   static const double appearBlur = 10;
 
   /// Whether the field is focused or heading there.
@@ -430,23 +476,34 @@ extension SearchMotionInternal on SearchMotion {
       SearchMotion._(SearchTuning.tabFocusSpring, clock: clock);
 
   /// The spring the navigation bar, its large title and the page rise on,
-  /// out of the way, as the toolbar's search takes the focus: the in-place
-  /// search bar's spring, damping 0.8, response 0.34 (a 27.2 simulator film
-  /// fits 0.30 / 0.82 on its tail). The bar is back at rest in the first
-  /// frame of a cancel.
+  /// out of the way, as the toolbar's search takes the focus: damping 0.8,
+  /// response 0.34. The bar is back at rest in the first frame of a cancel.
+  ///
+  /// Fitted to an iPhone 16 Pro: it is the in-place search bar's spring
+  /// ([SearchTuning.stackedSpring]). NEAR: a 27.2 simulator film of the
+  /// toolbar's search fits 0.30 / 0.82 on its tail.
   static const toolbarBarSpring = Spring.response(0.34, dampingRatio: 0.8);
 
   /// The spring the navigation bar's items and inline title fade back in on
   /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
   /// it.
+  ///
+  /// Source not recorded.
   static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
 
   /// Seconds the items wait after the cancel before they fade back in.
+  ///
+  /// Source not recorded.
   static const double toolbarFadeInDelay = 0.06;
 }
 
 /// The geometry of a bottom search bar in one configuration: the field,
 /// the close button and the toolbar items around the field.
+///
+/// See also:
+///
+///  * [searchBarLayout], which lays it out.
+///  * [SearchMotion], which moves between two of them.
 @immutable
 class SearchBarGeometry {
   /// Creates a geometry.
@@ -469,19 +526,26 @@ class SearchBarGeometry {
   /// The items after the field, in order.
   final List<Rect> trailing;
 
-  /// The height of the field, the close button and the toolbar's items
-  /// (bars passport).
+  /// The height of the field, the close button and the toolbar's items.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double fieldHeight = 48;
 
   /// The space between the screen's sides and the bar at rest, and between the
-  /// screen's bottom and the bar (bars passport).
+  /// screen's bottom and the bar.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double restInset = 28;
 
   /// The space between the keyboard (or the screen's bottom) and the
   /// focused bar.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double keyboardGap = 10;
 
   /// The space between the field and its neighbours.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
   static const double gap = 12;
 }
 
@@ -492,6 +556,11 @@ class SearchBarGeometry {
 /// [SearchTuning.focusedSideInset] from the sides. Items absent from
 /// a configuration still get the slot they would take there, so they can
 /// arrive from it. [rtl] mirrors everything.
+///
+/// See also:
+///
+///  * [SearchBarGeometry], what it returns.
+///  * [searchTabLayout], a tab bar's search.
 SearchBarGeometry searchBarLayout({
   required double width,
   required double bottom,
