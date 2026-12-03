@@ -184,6 +184,19 @@ Color? _tintOf(GlassFrame frame, Color? own) {
   return Color.lerp(own ?? tint.withValues(alpha: 0), tint, amount);
 }
 
+/// Where a member's glass draws in its group.
+enum _Placement {
+  /// Fused with the others on its kind's layer.
+  joined,
+
+  /// On its kind's layer, fused with none of the others
+  /// ([GlassFrame.apart]): one read serves it and them.
+  alone,
+
+  /// On a layer of its own, which its blur covers ([GlassFrame.blur]).
+  blurred,
+}
+
 class _LiquidSurface extends StatefulWidget {
   const _LiquidSurface({required this.details});
 
@@ -251,14 +264,18 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
     super.dispose();
   }
 
-  // Whether the body draws apart from its group, as it last built.
-  bool _apart = false;
+  // Where the body draws in its group, as it last built.
+  _Placement _placement = _Placement.joined;
 
-  static bool _apartIn(GlassFrame frame) => frame.apart || frame.blur > 0;
+  static _Placement _placementIn(GlassFrame frame) => frame.blur > 0
+      ? _Placement.blurred
+      : frame.apart
+      ? _Placement.alone
+      : _Placement.joined;
 
   void _onFrame() {
     _shape.value = _shapeFrame;
-    if (_apartIn(_source.value) != _apart) {
+    if (_placementIn(_source.value) != _placement) {
       _runAfterBuild(this, () => setState(() {}));
     }
   }
@@ -275,10 +292,10 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
     _brightness = traits.brightness;
     _glowless = traits.reduceHighlighting;
     _shape.value = _shapeFrame;
-    _apart = _apartIn(_source.value);
+    _placement = _placementIn(_source.value);
     return group.place(
       widget.details,
-      apart: _apart,
+      placement: _placement,
       LiquidGlass.live(
         key: _glassKey,
         frame: _shape,

@@ -203,6 +203,16 @@ void main() {
       tester.state<_IslandsState>(find.byType(_Islands)).show([1, 0, 2]);
       await settle(tester);
       _measured['scene.islands union moving'] = worst.take();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+      await tester.pumpWidget(const _Islands(reduceMotion: true));
+      await settle(tester);
+      worst.take();
+      // Under Reduce Motion an island materializes by its opacity alone,
+      // with no blur.
+      tester.state<_IslandsState>(find.byType(_Islands)).show([0, 1, 2, 9]);
+      await settle(tester);
+      _measured['scene.islands materializing reduced'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
@@ -596,10 +606,12 @@ Widget _islandScene({required bool islands}) {
 }
 
 class _Islands extends StatefulWidget {
-  const _Islands({this.united = false});
+  const _Islands({this.united = false, this.reduceMotion = false});
 
   // Whether islands 0 and 1 are one union.
   final bool united;
+
+  final bool reduceMotion;
 
   @override
   State<_Islands> createState() => _IslandsState();
@@ -613,28 +625,31 @@ class _IslandsState extends State<_Islands> {
   @override
   Widget build(BuildContext context) => WidgetsApp(
     color: const Color(0xFF000000),
-    builder: (context, _) => GlassScope(
-      renderer: const LiquidGlassRenderer(),
-      child: ColoredBox(
-        color: const Color(0xFF3366CC),
-        child: Center(
-          child: GlassContainer(
-            spacing: 12,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final id in _ids) ...[
-                  // An island far from the others has no neighbour to grow
-                  // out of, and materializes.
-                  SizedBox(width: id == 9 ? 120 : 8),
-                  GlassIsland(
-                    key: ValueKey(id),
-                    id: id,
-                    union: widget.united && id < 2 ? 'pair' : null,
-                    child: const SizedBox(width: 56, height: 44),
-                  ),
+    builder: (context, _) => MotionTraitsOverride(
+      traits: MotionTraits(reduceMotion: widget.reduceMotion),
+      child: GlassScope(
+        renderer: const LiquidGlassRenderer(),
+        child: ColoredBox(
+          color: const Color(0xFF3366CC),
+          child: Center(
+            child: GlassContainer(
+              spacing: 12,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final id in _ids) ...[
+                    // An island far from the others has no neighbour to grow
+                    // out of, and materializes.
+                    SizedBox(width: id == 9 ? 120 : 8),
+                    GlassIsland(
+                      key: ValueKey(id),
+                      id: id,
+                      union: widget.united && id < 2 ? 'pair' : null,
+                      child: const SizedBox(width: 56, height: 44),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

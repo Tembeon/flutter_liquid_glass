@@ -7,7 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
     show debugLiquidGlassReadsCopies;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
-    show LiquidGlassLayer;
+    show LiquidGlass, LiquidGlassLayer;
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
+    show RenderLiquidGlass;
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
+    show RenderLiquidGlassBlendGroup;
 
 const _frame = Duration(milliseconds: 16);
 
@@ -532,6 +536,123 @@ void main() {
     for (var i = 0; i < 40; i++) {
       await tester.pump(_frame);
       expect(layers(), 1);
+    }
+  });
+
+  testWidgets('under Reduce Motion a materializing island fuses with none of '
+      'its neighbours on their layer, reading what they read, until it is '
+      'fully there; one materializing out likewise; on real and fake glass', (
+    tester,
+  ) async {
+    int layers() => find.byType(LiquidGlassLayer).evaluate().length;
+    // The blend groups that gather each shape: a shape gathered by two
+    // would fuse with the shapes of both.
+    Map<RenderLiquidGlass, Set<RenderLiquidGlassBlendGroup>> groups() {
+      final blends = tester.allRenderObjects
+          .whereType<RenderLiquidGlassBlendGroup>()
+          .toSet();
+      return {
+        for (final shape
+            in tester.allRenderObjects.whereType<RenderLiquidGlass>().toSet())
+          shape: {
+            for (final blend in blends)
+              if (blend.gatheredShapes.contains(shape)) blend,
+          },
+      };
+    }
+
+    RenderLiquidGlass shapeOf(String id) {
+      RenderLiquidGlass? found;
+      void visit(RenderObject node) {
+        if (found != null) return;
+        if (node is RenderLiquidGlass) {
+          found = node;
+          return;
+        }
+        node.visitChildren(visit);
+      }
+
+      visit(
+        tester.renderObject(
+          find
+              .descendant(
+                of: find.byKey(ValueKey(id)),
+                matching: find.byType(LiquidGlass),
+              )
+              .first,
+        ),
+      );
+      return found!;
+    }
+
+    // The shapes [shape] fuses with, itself included.
+    Set<RenderLiquidGlass> fusedWith(RenderLiquidGlass shape) {
+      final all = groups();
+      final blend = all[shape]!.single;
+      return {
+        for (final MapEntry(key: other, value: blends) in all.entries)
+          if (blends.contains(blend)) other,
+      };
+    }
+
+    // No shape is gathered by two blend groups, and [apart] is alone in its.
+    void expectApart(RenderLiquidGlass apart, String reason) {
+      for (final blends in groups().values) {
+        expect(blends.length, lessThanOrEqualTo(1), reason: reason);
+      }
+      expect(fusedWith(apart), {apart}, reason: reason);
+    }
+
+    for (final renderer in const [
+      LiquidGlassRenderer(),
+      FakeGlassRenderer(),
+    ]) {
+      final reason = '$renderer';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Bar(
+          ids: const ['ab'],
+          transition: GlassIslandTransition.materialize,
+          reduceMotion: true,
+          renderer: renderer,
+        ),
+      );
+      await tester.pump();
+      expect(layers(), 1, reason: reason);
+      final bar = tester.state<_BarState>(find.byType(_Bar));
+      bar.change(['ab', 'cdef']);
+      await tester.pump();
+      await tester.pump(_frame);
+      var frames = 0;
+      while (_frameOf(tester, 'cdef').opacity < 1) {
+        expect(_frameOf(tester, 'cdef').apart, isTrue, reason: reason);
+        expect(_frameOf(tester, 'cdef').blur, 0, reason: reason);
+        expect(layers(), 1, reason: reason);
+        expectApart(shapeOf('cdef'), reason);
+        expect(fusedWith(shapeOf('ab')), contains(shapeOf('ab')));
+        await tester.pump(_frame);
+        expect(++frames, lessThan(60), reason: reason);
+      }
+      await tester.pumpAndSettle();
+      expect(layers(), 1, reason: reason);
+      expect(fusedWith(shapeOf('ab')), contains(shapeOf('cdef')));
+
+      final kept = shapeOf('ab');
+      bar.change(['ab']);
+      await tester.pump();
+      expect(_ghost(tester).apart, isTrue, reason: reason);
+      await tester.pump(_frame);
+      expect(layers(), 1, reason: reason);
+      final leaving = [
+        for (final MapEntry(key: shape, value: blends) in groups().entries)
+          if (blends.isNotEmpty && !blends.contains(groups()[kept]!.single))
+            shape,
+      ];
+      expect(leaving, hasLength(1), reason: reason);
+      expectApart(leaving.single, reason);
+      await tester.pumpAndSettle();
+      expect(_ghosts(tester), isEmpty, reason: reason);
+      expect(layers(), 1, reason: reason);
     }
   });
 
