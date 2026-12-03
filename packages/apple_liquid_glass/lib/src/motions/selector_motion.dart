@@ -12,7 +12,15 @@ import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:flutter/foundation.dart';
 
-/// The measured UIKit control whose motion and geometry a selector takes.
+/// The UIKit control whose motion and geometry a selector takes.
+///
+/// Measured on a device and the simulator (segmented-control passport,
+/// "Spec"; tab-bar passport, "Spec - geometry and look").
+///
+/// See also:
+///
+///  * [SelectorLayout], how each control lays out its items.
+///  * [SelectorMotion], the motion of the selector that takes one.
 enum GlassSelectorMotion {
   /// `UISegmentedControl`: a track 32 points tall with a lens inset 2
   /// points in it. A touch dims the label of a segment that is not
@@ -35,6 +43,11 @@ enum GlassSelectorMotion {
 /// rests by it and lifts over its segment by iOS's points, 24 wider and 16
 /// taller; its rubber band, the finger's distances (the 70 points a release
 /// may stray) and the springs keep iOS's values.
+///
+/// See also:
+///
+///  * [SegmentedSelectorLayout], the layout that reads it.
+///  * `GlassSegmentedControl`, the widget drawn at it.
 @immutable
 final class GlassSegmentedMetrics {
   /// Describes a segmented control's geometry.
@@ -45,9 +58,12 @@ final class GlassSegmentedMetrics {
   });
 
   /// iOS 27's `UISegmentedControl`: 32 points tall with the lens 2 points
-  /// in, and 9.15 points a side around a segment's label when segments
-  /// size by content (UIKit pads a label by 9; with Flutter's label widths
-  /// the device's content rows fit 9.13 - 9.18).
+  /// in, and 9.15 points a side around a segment's label when segments size
+  /// by content (UIKit pads a label by 9; the rest covers Flutter's label
+  /// widths).
+  ///
+  /// Fitted to a device's content-sized rows (segmented-control passport,
+  /// "Spec").
   static const ios = GlassSegmentedMetrics(height: 32, inset: 2, padding: 9.15);
 
   /// The height of the control.
@@ -261,9 +277,14 @@ final class TabBarSelectorLayout extends SelectorLayout {
   }
 }
 
-/// The measured layout of a selector's row: its size, where each item's slot
-/// lies, where the lens rests at each item and where the track or bar is
-/// drawn, for a [GlassSelectorMotion] in the room it is given.
+/// The layout of a selector's row: its size, where each item's slot lies,
+/// where the lens rests at each item and where the track or bar is drawn,
+/// for a [GlassSelectorMotion] in the room it is given.
+///
+/// See also:
+///
+///  * [SelectorLayout], which computes it.
+///  * [LensSlot], where the lens rests at an item.
 @immutable
 final class SelectorGeometry {
   const SelectorGeometry._({
@@ -351,6 +372,12 @@ final class SelectorGeometry {
 /// The motion of a selector: its lens, made at the first layout, its
 /// items and bounds through changes of the items, the dimming of a pressed
 /// segment and a tab bar's touch glow.
+///
+/// See also:
+///
+///  * [LensMotion], its selection lens.
+///  * [SegmentHighlight], the dimming of a pressed segment.
+///  * [GlassSelectorMotion], which control it moves as.
 final class SelectorMotion extends Motion {
   SelectorMotion._({
     required this.kind,
@@ -360,7 +387,7 @@ final class SelectorMotion extends Motion {
     super.clock,
   }) : _pending = selected;
 
-  /// The measured control this motion follows.
+  /// The control this motion follows.
   final GlassSelectorMotion kind;
 
   /// Whether the item at an index can be selected.
@@ -406,8 +433,10 @@ final class SelectorMotion extends Motion {
 
   /// How much a tab bar's lens shows: it fades out over 0.25 s, easing in
   /// and out, when the selection leaves the bar for its prominent tab, and
-  /// back when it returns, as UIKit fades its lens (a CA animation, iOS
-  /// 27.2 simulator).
+  /// back when it returns, as UIKit fades its lens.
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar
+  /// passport, "Hiding, tabs, prominence and badges, from UIKit").
   double get lensShown => _lensShown.valueAt(now).clamp(0.0, 1.0);
   late final _lensShown = own(MotionValue<double>(1));
   static const _lensFade = TimingCurve(0.25);
@@ -630,9 +659,8 @@ extension SelectorMotionInternal on SelectorMotion {
 /// and the labels; a new segment starts at its predecessor's trailing edge at
 /// its own width and fades in; a removed one fades out while it slides its
 /// center onto the new trailing edge of the segment before it, the first one
-/// half its width less 5 toward the leading side (iOS 27.2 simulator). Any
-/// other change moves on the change's spring; a change outside a transaction
-/// jumps.
+/// half its width less 5 toward the leading side. Any other change moves on
+/// the change's spring; a change outside a transaction jumps.
 final class _SegmentChangePlanner extends LayoutPlanner {
   const _SegmentChangePlanner(this._bounds, {required this.mirrored});
 
@@ -727,8 +755,8 @@ final class _SegmentChangePlanner extends LayoutPlanner {
 /// platter and every tab move on a critically damped 0.3 s spring; a new tab
 /// grows out of where the tab before it stood and fades in on the same
 /// progress; a removed tab fades out on a critically damped 0.2 s spring while
-/// it moves onto the place of the tab after it (fitted to the iOS 27.2
-/// simulator: 2e-6 and 1e-5 rms). A change outside a transaction jumps.
+/// it moves onto the place of the tab after it. A change outside a
+/// transaction jumps.
 final class _TabChangePlanner extends LayoutPlanner {
   const _TabChangePlanner(this._bounds, {required this.mirrored});
 
