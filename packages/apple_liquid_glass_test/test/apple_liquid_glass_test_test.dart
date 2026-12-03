@@ -94,6 +94,31 @@ void main() {
     expect(actions, ['flag']);
   });
 
+  testWidgets('pickGlassSwipeAction opens a row whose actions take most of '
+      'it, as a quick finger does', (tester) async {
+    final actions = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassListSection(
+          children: [
+            GlassSwipeActions(
+              trailing: [
+                for (final title in ['Alpha1', 'Bravo2', 'Charl3'])
+                  GlassSwipeAction(
+                    title: title,
+                    onPressed: () => actions.add(title),
+                  ),
+              ],
+              child: const GlassListRow(title: Text('Fern')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pickGlassSwipeAction(find.text('Fern'), 'Charl3');
+    expect(actions, ['Charl3']);
+  });
+
   testWidgets('typeIntoGlassField types into a text field', (tester) async {
     final controller = TextEditingController();
     addTearDown(controller.dispose);

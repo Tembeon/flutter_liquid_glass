@@ -313,14 +313,19 @@ extension GlassTester on WidgetTester {
   }
 
   /// Swipes the row [row] finds open on its trailing actions, or its
-  /// leading ones, and waits for it to rest open: 20 points short of the
-  /// 0.525 of the row where a full swipe performs the first action.
+  /// leading ones, and waits for it to rest open: a quick swipe, which
+  /// opens a row however wide its actions, 20 points short of the 0.525 of
+  /// the row where a full swipe performs the first action.
   Future<void> swipeGlassRow(Finder row, {bool leading = false}) async {
     final actions = find
         .ancestor(of: row, matching: find.byType(GlassSwipeActions))
         .first;
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
-    await drag(row, Offset(leading ? reach : -reach, 0), touchSlopX: 0);
+    final gesture = await startGesture(getCenter(row));
+    await pump(glassFrame);
+    await gesture.moveBy(Offset(leading ? reach : -reach, 0));
+    await pump(glassFrame);
+    await gesture.up();
     await settleMotion();
   }
 
