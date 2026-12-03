@@ -7,10 +7,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// UIKit: `UIFont.TextStyle`. SwiftUI: `Font.TextStyle`.
 ///
-/// The sizes per text size setting, from extra small through the five
-/// accessibility sizes, and the weights are iOS 27's, measured on the iOS
-/// 27.2 simulator (typography passport); they match Apple's published
-/// Dynamic Type table.
+/// The sizes, weights and line heights per text size setting, from extra
+/// small through the five accessibility sizes, are iOS 27's and match
+/// Apple's published Dynamic Type table.
+///
+/// Measured on the iOS 27.2 simulator (typography passport, "Text styles and
+/// Dynamic Type").
 enum GlassTextRole {
   /// UIKit's extra large title text style, bold.
   extraLargeTitle(
@@ -191,9 +193,8 @@ enum GlassTextRole {
   /// accessibility size.
   final List<double> sizes;
 
-  /// The height of one line at every text size setting, as [sizes] has
-  /// them: what iOS 27 lays a single-line label of this style out to
-  /// (typography passport, iOS 27.2 simulator).
+  /// The height of one line at every text size setting, as [sizes] has them:
+  /// what iOS 27 lays a single-line label of this style out to.
   final List<double> lineHeights;
 
   /// The size at the default setting, large.
@@ -249,6 +250,12 @@ enum GlassTextRole {
 /// enclosing role, and a cap below it ([GlassTextScale.of] with a max, or
 /// `MediaQuery.withClampedTextScaling`) caps the setting the role is read
 /// at.
+///
+/// See also:
+///
+///  * [GlassTextRole], the styles it applies.
+///  * [GlassTextScale], the scale glass text draws at.
+///  * [DefaultTextStyle], Flutter's, which it merges into.
 class GlassDefaultTextStyle extends StatelessWidget {
   /// Applies [role] to the text in [child].
   const GlassDefaultTextStyle({
@@ -322,6 +329,12 @@ final class _RoleTextScaler extends TextScaler {
 /// size at the capped setting, so a role whose curve is steeper than body
 /// text's grows past the cap's factor (a caption 2 under a cap of 1.25 is
 /// about 1.39 times its default size).
+///
+/// See also:
+///
+///  * [GlassTextRole], whose sizes follow the text size setting.
+///  * [GlassDefaultTextStyle], which scales text on a role's curve.
+///  * [TextScaler], the scale it holds.
 @immutable
 final class GlassTextScale {
   const GlassTextScale._(
@@ -416,6 +429,10 @@ final class GlassTextScale {
   /// medium as bold, semibold as heavy, bold as black. The weight axis wins
   /// over the bold weight Flutter's `Text` merges in under Bold Text, so
   /// glass text takes these weights and other text keeps Flutter's bold.
+  ///
+  /// Measured on iOS 27, on an iPhone and the simulator alike; the Bold Text
+  /// weights on the iOS 27.2 simulator (typography passport, "Spec" and "Text
+  /// styles and Dynamic Type").
   TextStyle resolve(TextStyle style) {
     final family = _fontFamily;
     final themed = style.fontFamily == null && family != null
@@ -525,11 +542,12 @@ FontWeight _bolder(FontWeight weight) {
 
 /// SF Pro's tracking at [size], in logical pixels per glyph.
 ///
-/// Measured on iOS 27 as the advance CoreText gives the system font at
-/// [size] minus the advance of the same instance without tracking; it
-/// matches Apple's published SF Pro tracking table (17 pt -0.43, 13 pt
-/// -0.08, 12 pt 0, 28 pt +0.38). Linear between measured sizes, 0 from
-/// 80 pt up, the 6 pt value below 6 pt (typography passport).
+/// Linear between measured sizes, 0 from 80 pt up, the 6 pt value below 6 pt.
+///
+/// Measured on iOS 27 as the advance CoreText gives the system font at [size]
+/// minus the advance of the same instance without tracking; it matches Apple's
+/// published SF Pro tracking table (17 pt -0.43, 13 pt -0.08, 12 pt 0, 28 pt
+/// +0.38) (typography passport, "Spec").
 @internal
 double glassTracking(double size) {
   const table = _tracking;

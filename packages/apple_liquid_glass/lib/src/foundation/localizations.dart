@@ -13,6 +13,11 @@ import 'package:flutter/widgets.dart';
 /// `LocalizationsDelegate<GlassLocalizations>` in its
 /// `localizationsDelegates`, usually a subclass of
 /// [DefaultGlassLocalizations] that overrides what it translates.
+///
+/// See also:
+///
+///  * [DefaultGlassLocalizations], the English strings.
+///  * [Localizations], through which an app loads a translation.
 abstract class GlassLocalizations {
   /// Creates the strings; for a subclass.
   const GlassLocalizations();
@@ -144,10 +149,11 @@ abstract class GlassLocalizations {
   /// The date a compact date picker's label shows, such as "Oct 3, 2026".
   String compactDate(DateTime date);
 
-  /// The numeric date a compact date picker's label falls back to where
-  /// its [compactDate] does not fit, such as "10/3/2026": the region's
-  /// short numeric date with the whole year, as UIKit's label shows it
-  /// (iOS 27.2 simulator: "14/11/2026" in en_GB).
+  /// The numeric date a compact date picker's label falls back to where its
+  /// [compactDate] does not fit, such as "10/3/2026".
+  ///
+  /// It is the region's short numeric date with the whole year, day first in
+  /// en_GB, as UIKit's label shows it (iOS 27.2 simulator).
   String compactNumericDate(DateTime date);
 
   /// The time of day a compact date picker's label shows, in 24 hours or
@@ -218,6 +224,11 @@ abstract class GlassLocalizations {
 }
 
 /// The English [GlassLocalizations], used where an app loaded none.
+///
+/// See also:
+///
+///  * [GlassLocalizations], whose strings it gives in English.
+///  * [DefaultWidgetsLocalizations], Flutter's English strings for widgets.
 class DefaultGlassLocalizations extends GlassLocalizations {
   /// Creates the English strings.
   const DefaultGlassLocalizations();

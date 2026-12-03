@@ -50,6 +50,11 @@ enum GlassBarColumnSide {
 /// Where the system wants the column and the room it reserved for it are two
 /// facts: beside another app in the system's Split View, iOS wants the column
 /// on the left but leaves a Flutter view no room for it.
+///
+/// See also:
+///
+///  * [GlassEnvironment.barColumn], where a layout reads it.
+///  * [GlassBarColumnBehavior], whether the app asks for the column.
 @immutable
 final class GlassBarColumn {
   /// A column on [side] with [reservedWidth] of the window's padding.
@@ -69,6 +74,8 @@ final class GlassBarColumn {
 
   /// The room the system reserved for the column in the window's padding,
   /// 84 points on iPhone Duo; 0 where it wants a column and reserved none.
+  ///
+  /// Measured on the iPhone Duo simulator (fold passport, "Displays").
   final double reservedWidth;
 
   @override
@@ -95,6 +102,14 @@ final class GlassBarColumn {
 /// past the buttons: its first item's glass starts 16 points past them
 /// (62 to 78). The content below never moves, and a centered title stays
 /// on the window's center.
+///
+/// Measured on the iPadOS 27.2 simulator (ipad-window passport, "Bars around
+/// the window controls").
+///
+/// See also:
+///
+///  * [GlassEnvironment.windowControls], where a layout reads them.
+///  * [GlassEnvironmentOverride], with which a desktop app gives its own.
 @immutable
 final class GlassWindowControls {
   /// Buttons reaching [left] points in from the window's left edge, [right]
@@ -113,6 +128,9 @@ final class GlassWindowControls {
   /// How far below the top padding the first row of bars centers its
   /// items: where a desktop app that draws its own title bar centers its
   /// window buttons, and where iPadOS centers an iPad window's.
+  ///
+  /// Measured on the iPadOS 27.2 simulator, where an iPad window's buttons
+  /// stand (ipad-window passport, "The window").
   static const double rowCenter = 22;
 
   /// From the window's left edge to the far side of the last button at that
@@ -187,6 +205,12 @@ extension GlassWindowControlsInternal on GlassWindowControls {
 ///
 /// The phone thresholds are derived from the sizes UIKit documents, not
 /// measured; on iOS a [GlassPlatformScope] reads the real classes.
+///
+/// See also:
+///
+///  * [GlassEnvironmentOverride], which gives it what the app knows.
+///  * [GlassPlatformScope], which reads what the system reports.
+///  * `GlassTraits`, the appearance and accessibility settings.
 @immutable
 final class GlassEnvironment {
   /// Creates an environment; the defaults are a phone in portrait with no
@@ -236,9 +260,13 @@ final class GlassEnvironment {
     );
   }
 
-  /// The width from which a tablet's or a desktop's window is regular
-  /// across, as an iPad window is (measured), and from which a column of a
-  /// split view standing beside another is.
+  /// The width from which a tablet's or a desktop's window is regular across,
+  /// as an iPad window is, and from which a column of a split view standing
+  /// beside another is.
+  ///
+  /// Measured on the iPadOS 27.2 simulator: an iPad window is compact at 667
+  /// and below and regular from 669, with no width read at 668 (ipad-window
+  /// passport, "Thresholds by window width").
   static const double regularWidthFrom = 668;
 
   static const double _tabletFrom = 700;
@@ -320,8 +348,10 @@ final class GlassEnvironment {
   final List<Rect> occlusions;
 
   /// The radius of the window's corners in points, or null where it is not
-  /// known. Glass that stands in from the window's edges rounds its corners
-  /// concentric with them, as a floating tab sidebar does.
+  /// known.
+  ///
+  /// Glass that stands in from the window's edges rounds its corners concentric
+  /// with them, as a floating tab sidebar does.
   final double? windowCornerRadius;
 
   /// Whether the window is regular across.
@@ -361,11 +391,18 @@ final class GlassEnvironment {
       'windowCornerRadius: $windowCornerRadius)';
 }
 
-/// Gives the subtree below it what the app knows of the window: a desktop
-/// app's window buttons and corners, or a pose to try a layout in. It wins
-/// over what a [GlassPlatformScope] reads, wherever the two stand. A null
-/// field keeps the enclosing value, reported, derived or given;
+/// Gives the subtree below it what the app knows of the window: a desktop app's
+/// window buttons and corners, or a pose to try a layout in.
+///
+/// It wins over what a [GlassPlatformScope] reads, wherever the two stand. A
+/// null field keeps the enclosing value, reported, derived or given;
 /// [GlassWindowControls.none] and [GlassBarColumn.none] take one away.
+///
+/// See also:
+///
+///  * [GlassEnvironment], parts of which it replaces.
+///  * [GlassPlatformScope], whose readings it wins over.
+///  * `GlassTraitsOverride`, the same for the accessibility settings.
 class GlassEnvironmentOverride extends StatelessWidget {
   /// Overrides the given parts of the environment for [child].
   const GlassEnvironmentOverride({

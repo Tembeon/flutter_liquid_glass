@@ -8,6 +8,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// What is drawn on the body (its fill, rim, ring, clip and glow) is drawn
 /// in the body's own coordinates under [toBox] ([paintIn]).
+///
+/// See also:
+///
+///  * [GlassFrame.bodyIn], which gives a frame's body in a box.
+///  * [GlassOutline], the edge of a body that no shape describes.
+///  * [LiquidGlassBody], the renderer's body it extends.
 @immutable
 final class GlassBody extends LiquidGlassBody {
   /// The body [frame] draws in a box of [box].
@@ -86,6 +92,11 @@ final class GlassBody extends LiquidGlassBody {
 /// The radii [shape]'s top and bottom corners draw at in a box of [size]:
 /// radii that overflow a side scaled down together, as Flutter scales them
 /// (`scaleRadii`), and an oval's half its short side; none in an empty box.
+///
+/// See also:
+///
+///  * [GlassBody.radius], the corner radius of a body in its own coordinates.
+///  * [GlassBody.drawnRadius], the same radius as seen in the box.
 ({double top, double bottom}) glassCornerRadii(LiquidShape shape, Size size) {
   if (size.isEmpty) return (top: 0, bottom: 0);
   final box = Offset.zero & size;

@@ -16,6 +16,11 @@ import 'package:flutter/widgets.dart';
 /// deriving one from it (`withValues`, `withAlpha`), asserts in debug
 /// builds and uses the light value in release builds. Glass widgets resolve
 /// the colors they are given themselves.
+///
+/// See also:
+///
+///  * [GlassColors], the iOS system colors, most of them of this type.
+///  * [GlassTraits], what a dynamic color resolves against.
 @immutable
 final class GlassDynamicColor implements Color {
   /// Creates a color with all eight values.
@@ -114,11 +119,12 @@ final class GlassDynamicColor implements Color {
   static Color? maybeResolve(Color? color, BuildContext context) =>
       color == null ? null : resolve(color, context);
 
-  /// The color between [a] and [b] at [t]. Dynamic colors interpolate
-  /// value by value and keep both appearances, so the result still
-  /// resolves for every appearance. A null end stands for whatever lies
-  /// under it (a theme's default), so the result jumps to the other end at
-  /// the middle.
+  /// The color between [a] and [b] at [t].
+  ///
+  /// Dynamic colors interpolate value by value and keep both appearances, so
+  /// the result still resolves for every appearance. A null end stands for
+  /// whatever lies under it (a theme's default), so the result jumps to the
+  /// other end at the middle.
   static Color? lerp(Color? a, Color? b, double t) {
     if (a == null || b == null) return t < 0.5 ? a : b;
     if (a is! GlassDynamicColor && b is! GlassDynamicColor) {
@@ -282,14 +288,20 @@ GlassDynamicColor _asDynamic(Color color) => switch (color) {
 ///
 /// UIKit: `UIColor`'s system colors. Flutter: `CupertinoColors`.
 ///
-/// Every value is iOS 27.2's catalogue for its appearance, contrast and
-/// level, read with `resolvedColor(with:)` on the 27.2 simulator (colors
-/// passport); a device shows the same sRGB numbers. The iOS 26 accents
-/// differ from the iOS 13 to 18 ones Flutter's `CupertinoColors` carries:
-/// systemBlue, systemRed, systemGreen and systemOrange among them, and so do
-/// the Increase Contrast label alphas and opaqueSeparator. systemBlue,
-/// systemRed and tertiarySystemFill also match what the states, lists and
-/// menu passports measured on screen.
+/// The iOS 26 accents differ from the iOS 13 to 18 ones Flutter's
+/// `CupertinoColors` carries, systemBlue, systemRed, systemGreen and
+/// systemOrange among them, and so do the Increase Contrast label alphas and
+/// opaqueSeparator.
+///
+/// Measured on the iOS 27.2 simulator, except where a color says otherwise:
+/// every value is UIKit's catalogue for its appearance, contrast and level,
+/// read with `resolvedColor(with:)`, and a device shows the same sRGB numbers
+/// (colors passport).
+///
+/// See also:
+///
+///  * [GlassDynamicColor], a color with a value for every appearance.
+///  * `GlassColorScheme`, an app's overrides of them.
 abstract final class GlassColors {
   /// The primary text.
   static const label = GlassDynamicColor.withBrightness(
@@ -537,16 +549,22 @@ abstract final class GlassColors {
     darkHighContrastColor: Color(0xFF242426),
   );
 
-  /// The caret of a text input with the default system tint, the same in
-  /// light and dark: UIKit's legacy insertion point color, 66, 107, 242,
-  /// which it draws only while the tint is the system blue in its normal
-  /// contrast; any other tint is the caret itself (text field passport,
-  /// caret colours; `GlassTheme.caretColorOf`).
+  /// The caret of a text input with the default system tint, the same in light
+  /// and dark: UIKit's legacy insertion point color, 66, 107, 242.
+  ///
+  /// UIKit draws it only while the tint is the system blue in its normal
+  /// contrast; any other tint is the caret itself (`GlassTheme.caretColorOf`).
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
+  /// passport, "Caret, selection, marked text colours").
   static const caret = Color(0xFF426BF2);
 
   /// The grabbers of a selection with the default system tint, whose caret
   /// is [caret]: UIKit's legacy selection grabber color, 20, 111, 225
   /// ([selectionHandleFor]).
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
+  /// passport, "Caret, selection, marked text colours").
   static const selectionHandle = Color(0xFF146FE1);
 
   /// The grabbers of a selection whose caret is [caretColor]:
@@ -557,12 +575,17 @@ abstract final class GlassColors {
 
   /// The opacity of the black an alert, a sheet or a context menu dims the
   /// screen under it with at full strength: 0.2 in light mode, 0.48 in dark.
+  ///
+  /// Measured on the iOS 27.2 simulator (context-menu passport, "Spec";
+  /// dark-mode passport, "Per control").
   static double dimmingOpacityOf(Brightness brightness) =>
       brightness == Brightness.dark ? 0.48 : 0.2;
 
-  /// The selection of a text input with the default system tint: 0, 84,
-  /// 166, not the [caret]'s color, at 0.2 in light and 0.35 in dark (text
-  /// field passport).
+  /// The selection of a text input with the default system tint: 0, 84, 166,
+  /// not the [caret]'s color, at 0.2 in light and 0.35 in dark.
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
+  /// passport, "Caret, selection, marked text colours").
   static const selection = GlassDynamicColor.withBrightness(
     color: Color(0x330054A6),
     darkColor: Color(0x590054A6),
@@ -590,6 +613,8 @@ abstract final class GlassColors {
 extension GlassColorsInternal on GlassColors {
   /// [tint] as a window under an alert, an action sheet or a popover shows
   /// it: the grey of its luminance, at 0.8 of its alpha.
+  ///
+  /// Measured on the iOS 27.2 simulator (colors passport, "Tint dimming").
   static Color dimmedTint(Color tint) {
     final grey = math
         .pow(tint.withValues(alpha: 1).computeLuminance(), 1 / 2.2)
@@ -606,17 +631,18 @@ extension GlassColorsInternal on GlassColors {
     return (0.2126 * srgb.r + 0.7152 * srgb.g + 0.0722 * srgb.b) * srgb.a;
   }
 
-  /// White, or black where white would not read on [fill]: the color of
-  /// content drawn on a filled shape whose color the app chooses, such as
-  /// a tint.
+  /// White, or black where white would not read on [fill]: the color of content
+  /// drawn on a filled shape whose color the app chooses, such as a tint.
   ///
   /// It is UIKit's prominent glass button's title on its tint: black once the
   /// [lumaOf] of [fill] resolved for [traits] passes 195 / 255, or 120 / 255
   /// under Increase Contrast, white up to there. Every system accent but yellow
   /// takes white, and under Increase Contrast in the dark every one takes
-  /// black. Measured through `UIButton.Configuration`'s public API with UIKit
-  /// 27.2 under Mac Catalyst, with a tint and with a `baseBackgroundColor`
-  /// (glass-button passport).
+  /// black.
+  ///
+  /// Measured through `UIButton.Configuration`'s public API with UIKit 27.2
+  /// under Mac Catalyst, with a tint and with a `baseBackgroundColor`
+  /// (glass-button passport, "Prominent title on a light tint").
   static Color legibleOn(Color fill, GlassTraits traits) {
     final luma = lumaOf(GlassDynamicColor.resolveWith(fill, traits));
     final most = traits.highContrast ? 120 : 195;

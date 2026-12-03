@@ -63,6 +63,12 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// any below it hand it their [barColumnBehavior] and lay its fold into the
 /// [MediaQuery] they find, so an app can put one above its `WidgetsApp` or
 /// below `GlassScope` alike.
+///
+/// See also:
+///
+///  * [GlassEnvironment], which reads its report of the window.
+///  * [GlassTraits], which reads its accessibility settings.
+///  * [GlassKeyboard], the keyboard it reports.
 class GlassPlatformScope extends StatefulWidget {
   /// Reads the platform for [child].
   const GlassPlatformScope({
@@ -71,11 +77,13 @@ class GlassPlatformScope extends StatefulWidget {
     super.key,
   });
 
-  /// Whether the iPhone Duo shows its side column; null leaves it to the
-  /// other scopes. The deepest scope that names one decides, and with none
-  /// the column is [GlassBarColumnBehavior.disabled]: these widgets lay the
-  /// Duo out as an iPhone, with the status bar at the top. Set once a frame
-  /// is drawn, since UIKit changes the safe area at once.
+  /// Whether the iPhone Duo shows its side column; null leaves it to the other
+  /// scopes.
+  ///
+  /// The deepest scope that names one decides, and with none the column is
+  /// [GlassBarColumnBehavior.disabled]: these widgets lay the Duo out as an
+  /// iPhone, with the status bar at the top. Set once a frame is drawn, since
+  /// UIKit changes the safe area at once.
   ///
   /// UIKit asks the root view controller, so once a window shows a column
   /// the scope adds `preferredVerticalBarBehavior` to the Flutter view
@@ -564,9 +572,10 @@ final class GlassPlatformSettings {
       'prefersReducedResourceUsage: $prefersReducedResourceUsage)';
 }
 
-/// Reads the platform for a [GlassPlatformScope]. It notifies when something
-/// changed that no change of the window's metrics reports: the hinge, a
-/// setting.
+/// Reads the platform for a [GlassPlatformScope].
+///
+/// It notifies when something changed that no change of the window's metrics
+/// reports: the hinge, a setting.
 abstract interface class GlassPlatformReader implements Listenable {
   /// What the platform reports about the window now.
   GlassPlatformReport read();

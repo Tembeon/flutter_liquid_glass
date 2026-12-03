@@ -47,6 +47,12 @@ enum GlassKeyboardPhase {
 /// derived from the [MediaQuery]'s bottom view inset: [restHeight] is the
 /// inset now, and the keyboard is [GlassKeyboardPhase.shown] while the inset
 /// is above zero.
+///
+/// See also:
+///
+///  * [GlassKeyboardDismissRegion], which lets a drag pull it down.
+///  * `GlassMediaQueryData.paddingAboveKeyboardOf`, the safe area above it.
+///  * `GlassPlatformScope`, which reads it on iOS.
 @immutable
 final class GlassKeyboard {
   /// Describes a keyboard.
@@ -71,14 +77,15 @@ final class GlassKeyboard {
         : hidden;
   }
 
-  /// How far the keyboard reaches over the bottom of the box [context] lays
-  /// out in, in this frame: the [MediaQuery]'s bottom view inset, which
-  /// rebuilds [context] as it moves. As UIKit's `keyboardLayoutGuide`, it
-  /// is the keyboard in the box's own terms: a container whose box does not
-  /// end at the view's bottom rewrites the view insets for its content, as
-  /// a sheet does with the part of the keyboard over it, and one that keeps
-  /// its content clear of the keyboard takes it out of them, as
-  /// `MediaQuery.removeViewInsets` does.
+  /// How far the keyboard reaches over the bottom of the box [context] lays out
+  /// in, in this frame: the [MediaQuery]'s bottom view inset, which rebuilds
+  /// [context] as it moves.
+  ///
+  /// As UIKit's `keyboardLayoutGuide`, it is the keyboard in the box's own
+  /// terms: a container whose box does not end at the view's bottom rewrites
+  /// the view insets for its content, as a sheet does with the part of the
+  /// keyboard over it, and one that keeps its content clear of the keyboard
+  /// takes it out of them, as `MediaQuery.removeViewInsets` does.
   ///
   /// At the view it is the inset Flutter's engine eases along the
   /// keyboard's own curve. A finger that drags the keyboard down
@@ -162,11 +169,12 @@ extension GlassKeyboardInternal on GlassKeyboard {
     );
   }
 
-  /// Whether what rides on the keyboard at [context] follows its height in
-  /// each frame ([heightOf]) rather than where it heads
-  /// ([GlassKeyboard.of]): nothing reports the keyboard there, or a finger
-  /// drags it, or a finger's drag moved it and it has not come to rest
-  /// since. The platform announces none of these moves.
+  /// Whether what rides on the keyboard at [context] follows its height in each
+  /// frame ([heightOf]) rather than where it heads ([GlassKeyboard.of]):
+  /// nothing reports the keyboard there, or a finger drags it, or a finger's
+  /// drag moved it and it has not come to rest since.
+  ///
+  /// The platform announces none of these moves.
   static bool followedOf(BuildContext context) {
     final scope = context
         .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
@@ -397,6 +405,12 @@ class _GlassKeyboardTrackingInherited extends InheritedWidget {
 /// here; the widgets under the finger keep receiving it as before, so a
 /// scroll view keeps scrolling. [GlassKeyboard.heightOf] follows the
 /// keyboard as it moves. Elsewhere it does nothing.
+///
+/// See also:
+///
+///  * [GlassKeyboardDismissBehavior], how a scroll view asks for it.
+///  * [GlassKeyboard], the keyboard it moves.
+///  * `GlassContentScroll`, which puts one around its scroll view.
 class GlassKeyboardDismissRegion extends SingleChildRenderObjectWidget {
   /// Lets a drag that starts on [child] pull the keyboard down.
   const GlassKeyboardDismissRegion({super.child, super.key});

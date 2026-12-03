@@ -15,6 +15,12 @@ import 'package:meta/meta.dart';
 ///
 /// The field is computed the first time a renderer reads it, so a
 /// renderer that only fills the body never pays for it.
+///
+/// See also:
+///
+///  * [LiquidShape], the shapes a body usually draws.
+///  * `GlassFrame.outline`, which draws a body by an outline.
+///  * [LiquidGlassField], the distance field the liquid renderer shades from.
 final class GlassOutline {
   /// Creates the outline whose edge is [path] and whose field, if any,
   /// [field] computes when first read.

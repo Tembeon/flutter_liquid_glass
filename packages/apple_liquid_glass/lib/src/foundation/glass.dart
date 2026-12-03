@@ -6,6 +6,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// UIKit: `UIGlassEffect`. SwiftUI: `Glass`. A prominent button is glass
 /// with a [tint].
+///
+/// See also:
+///
+///  * `GlassSurface`, a body of this glass.
+///  * [GlassRole], the family a surface belongs to, which gives it its look.
+///  * [GlassLens], what a lens body asks of its glass.
 @immutable
 final class Glass {
   /// The regular glass, the one bars, buttons and menus use, filled with
@@ -14,6 +20,7 @@ final class Glass {
 
   /// The clear glass, for surfaces over rich media: it passes the backdrop
   /// through almost untouched, so its content needs contrast of its own.
+  ///
   /// Filled with [tint] when given.
   const Glass.clear({this.tint}) : isClear = true;
 
@@ -61,11 +68,19 @@ enum GlassRole {
 /// track or bar under it show inside it with the page between them and the
 /// rim, while its middle shows what lies under it in place. A renderer that
 /// draws no such glass ignores it.
+///
+/// See also:
+///
+///  * [GlassRole.lens], the bodies it describes.
+///  * [GlassLensContent], how a lens shows what its control draws over it.
+///  * [GlassFrame.lift], how far a frame lifts the lens.
 @immutable
 final class GlassLens {
   /// The selection lens UIKit lifts out of a held tab bar or segmented control:
   /// it rests clear, and lifted it bends what lies under it, pulls in its
-  /// surroundings and parts colors at its rim. The default of a lens body.
+  /// surroundings and parts colors at its rim.
+  ///
+  /// The default of a lens body.
   const GlassLens.selection({this.restingShadow}) : small = false, pulls = true;
 
   /// A held switch's knob: it rests bending and frosting what lies under it
@@ -112,6 +127,11 @@ final class GlassLens {
 /// (`GlassSurfaceDetails.lensContent`), and the control paints its
 /// selected content through it; without one the control paints the
 /// content as it is.
+///
+/// See also:
+///
+///  * [GlassLens], what a lens asks of its glass.
+///  * `GlassSurfaceDetails.lensContent`, where a renderer reports it.
 abstract interface class GlassLensContent {
   /// Paints what [content] paints as the lens of [frame], drawn in a box
   /// of [size] at [offset], shows it; a resting lens shows it as it is.

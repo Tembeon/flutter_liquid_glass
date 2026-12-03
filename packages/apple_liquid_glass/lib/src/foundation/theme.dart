@@ -11,6 +11,11 @@ import 'package:flutter/widgets.dart';
 /// color, and an app-wide color never replaces a look a control has of its
 /// own (a prominent button's label is not [label] but the color that reads
 /// on its tint, [GlassThemeData.primaryContrastingColor]).
+///
+/// See also:
+///
+///  * [GlassThemeData.colorScheme], where a theme holds it.
+///  * [GlassColors], the native colors it overrides.
 @immutable
 final class GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
@@ -87,6 +92,11 @@ final class GlassColorScheme {
 /// a nested theme's over the enclosing one with [merge] and moves between
 /// two themes with [lerp]. A widget that reads one style through
 /// [GlassTheme.styleOf] rebuilds only when that style changes.
+///
+/// See also:
+///
+///  * [GlassThemeData.styles], where a theme keeps styles.
+///  * [GlassTheme.styleOf], which reads one and rebuilds when it changes.
 @immutable
 abstract class GlassStyle<T extends Object> with Diagnosticable {
   /// Creates a style.
@@ -96,10 +106,10 @@ abstract class GlassStyle<T extends Object> with Diagnosticable {
   /// keeps two looks of one style class apart.
   Object get type => T;
 
-  /// This style over [other]: what this style leaves null comes from
-  /// [other]. A state property takes [other]'s value in the states it
-  /// resolves to null, and a text style or a nested style merges attribute
-  /// by attribute.
+  /// This style over [other]: what this style leaves null comes from [other].
+  ///
+  /// A state property takes [other]'s value in the states it resolves to null,
+  /// and a text style or a nested style merges attribute by attribute.
   T merge(T? other);
 
   /// The style between this one and [other] at [t].
@@ -195,6 +205,12 @@ final class _MergedStates<T> implements WidgetStateProperty<T?> {
 ///
 /// The theme names no component: the look of each one is a [GlassStyle] in
 /// [styles], which the component looks up by type.
+///
+/// See also:
+///
+///  * [GlassTheme], which applies a theme to a subtree.
+///  * `GlassScope`, an app's root, which also animates a theme change.
+///  * [GlassStyle], the look of one component.
 @immutable
 class GlassThemeData {
   /// Creates a theme.
@@ -259,6 +275,10 @@ class GlassThemeData {
   /// passes 195 / 255, or 120 / 255 under Increase Contrast. Content on
   /// any other fill keeps that rule, and a component's own foreground color
   /// wins over both.
+  ///
+  /// Measured through `UIButton.Configuration`'s public API with UIKit 27.2
+  /// under Mac Catalyst (glass-button passport, "Prominent title on a light
+  /// tint").
   final Color? primaryContrastingColor;
 
   /// The font of every label, or null for the system font.
@@ -347,6 +367,12 @@ class GlassThemeData {
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
 /// [GlassTheme] gives a subtree a theme of its own.
+///
+/// See also:
+///
+///  * [GlassThemeData], what it applies.
+///  * `GlassScope`, the root that also sets the renderer.
+///  * [GlassTraits], which reads the theme's brightness.
 class GlassTheme extends StatelessWidget {
   /// Applies [data] to [child].
   const GlassTheme({required this.data, required this.child, super.key});
@@ -398,6 +424,9 @@ class GlassTheme extends StatelessWidget {
   /// system blue, resolved, and grey while an alert, an action sheet or a
   /// popover is up over it ([occlude]): the grey of its luminance, at 0.8
   /// of its alpha, as iOS dims a window's tint.
+  ///
+  /// Measured on the iOS 27.2 simulator: the grey and its alpha (colors
+  /// passport, "Tint dimming").
   static Color tintOf(BuildContext context, [Color? color]) {
     final tint = GlassDynamicColor.resolve(
       color ?? primaryColorOf(context) ?? GlassColors.systemBlue,
@@ -408,14 +437,15 @@ class GlassTheme extends StatelessWidget {
         : tint;
   }
 
-  /// The caret of a text input at [context] that sets none of its own, as
-  /// UIKit draws it in the tint there: [GlassColors.caret] while the tint is
-  /// the default system tint, the system blue in its normal contrast, light
-  /// or dark; any other tint, the theme's accent or the system blue's
-  /// Increase Contrast form, itself. The selection's grabbers and highlight
-  /// follow it ([GlassColors.selectionHandleFor],
-  /// [GlassColors.selectionFor]). The window's grey under an alert does not
-  /// reach it.
+  /// The caret of a text input at [context] that sets none of its own, as UIKit
+  /// draws it in the tint there: [GlassColors.caret] while the tint is the
+  /// default system tint, the system blue in its normal contrast, light or
+  /// dark; any other tint, the theme's accent or the system blue's Increase
+  /// Contrast form, itself.
+  ///
+  /// The selection's grabbers and highlight follow it
+  /// ([GlassColors.selectionHandleFor], [GlassColors.selectionFor]). The
+  /// window's grey under an alert does not reach it.
   static Color caretColorOf(BuildContext context) {
     final tint = GlassDynamicColor.resolve(
       primaryColorOf(context) ?? GlassColors.systemBlue,
@@ -448,11 +478,10 @@ class GlassTheme extends StatelessWidget {
   static Color labelColorOf(BuildContext context) =>
       colorSchemeOf(context)?.label ?? GlassColors.label;
 
-  /// The text and glyphs on a fill at [context], read once for every fill
-  /// it is asked about: [GlassThemeData.primaryContrastingColor] on the
-  /// accent, else white, or black where white would not read: UIKit's
-  /// rule for a prominent glass button's title on its tint, black once the
-  /// fill's luma passes 195 / 255, or 120 / 255 under Increase Contrast.
+  /// The text and glyphs on a fill at [context], read once for every fill it is
+  /// asked about: [GlassThemeData.primaryContrastingColor] on the accent, else
+  /// white, or black where white would not read, by the rule that property
+  /// gives.
   static Color Function(Color fill) contentColorOf(BuildContext context) {
     final traits = GlassTraits.of(context);
     final contrasting = primaryContrastingColorOf(context);

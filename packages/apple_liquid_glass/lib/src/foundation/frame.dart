@@ -12,6 +12,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// Renderers apply [rect], [scaleX] and [scaleY] at paint, so a frame never
 /// lays anything out, and the surface's content moves and scales with the
 /// body.
+///
+/// See also:
+///
+///  * [GlassBody], where a frame draws its body in a box.
+///  * [GlassTouchGlow], the glow a finger raises on it.
+///  * `GlassSurface.live`, the surface that follows frames.
 @immutable
 final class GlassFrame {
   /// Creates a frame of a body of [shape].
@@ -34,9 +40,11 @@ final class GlassFrame {
   /// The outline of the body.
   final LiquidShape shape;
 
-  /// Where the body is drawn in the box the surface was laid out in, or
-  /// null to fill that box. Hit testing keeps that box, as UIKit hit-tests
-  /// a view's model rather than its presentation.
+  /// Where the body is drawn in the box the surface was laid out in, or null to
+  /// fill that box.
+  ///
+  /// Hit testing keeps that box, as UIKit hit-tests a view's model rather than
+  /// its presentation.
   final Rect? rect;
 
   /// The horizontal scale of the body and its content about the center of
@@ -57,9 +65,10 @@ final class GlassFrame {
   /// own glass, as a tinted button's glass grows into its menu.
   final double tintAmount;
 
-  /// How far a lens or knob is lifted, 0 resting and 1 lifted: a resting
-  /// one is an opaque platter, a lifted one clear glass. Other roles ignore
-  /// it.
+  /// How far a lens or knob is lifted, 0 resting and 1 lifted: a resting one is
+  /// an opaque platter, a lifted one clear glass.
+  ///
+  /// Other roles ignore it.
   final double lift;
 
   /// The glow a finger raises on the body, in the body's own coordinates
@@ -71,10 +80,12 @@ final class GlassFrame {
   /// lighting included, with its content.
   final double opacity;
 
-  /// The body's own edge when [shape] does not describe it, or null to
-  /// draw [shape]. With an outline, [shape] still rounds the corners of
-  /// the box the outline spans for what a renderer cannot draw from the
-  /// outline, and [rect], [scaleX] and [scaleY] keep their defaults.
+  /// The body's own edge when [shape] does not describe it, or null to draw
+  /// [shape].
+  ///
+  /// With an outline, [shape] still rounds the corners of the box the outline
+  /// spans for what a renderer cannot draw from the outline, and [rect],
+  /// [scaleX] and [scaleY] keep their defaults.
   final GlassOutline? outline;
 
   /// Below this [lift] a lens or knob draws no glass.

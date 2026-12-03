@@ -21,6 +21,12 @@ import 'package:flutter/painting.dart';
 ///
 /// UIKit: the glow under a finger on interactive glass. SwiftUI:
 /// `.glassEffect(.regular.interactive())`.
+///
+/// See also:
+///
+///  * `GlassFrame.glow`, which carries it to a surface.
+///  * `GlassSurface.interactive`, a surface that a touch lights.
+///  * `GlassHighlights`, whose hover response is a share of its wash.
 @immutable
 class GlassTouchGlow {
   /// Creates a glow description.
@@ -76,13 +82,16 @@ class GlassTouchGlow {
 }
 
 /// How much a touch glow's spot brightens each glass, from the glow's white
-/// levels on iOS 27.
+/// levels.
+///
+/// From UIKit's code (glass-button passport, "API gaps").
 @internal
 abstract final class TouchGlowGain {
   /// The gain of the spot's color matrix over a gray backdrop, less one: 3 in
-  /// the dark appearance, 0.667 in the light one. They are the color-dodge
-  /// gains `1 / (1 - white) - 1` of the glow's white levels on iOS 27, 0.75
-  /// (dark) and 0.4 (light).
+  /// the dark appearance, 0.667 in the light one.
+  ///
+  /// They are the color-dodge gains `1 / (1 - white) - 1` of the glow's white
+  /// levels on iOS 27, 0.75 (dark) and 0.4 (light).
   static double spotGain(Brightness brightness) => switch (brightness) {
     Brightness.dark => 3,
     Brightness.light => 0.667,
@@ -105,10 +114,11 @@ abstract final class TouchGlowGain {
   /// The gain less one of a spot with color-dodge white level [white].
   static double _spotGainOfWhite(double white) => 1 / (1 - white) - 1;
 
-  /// The spot's gain less one for a glass surface: tinted glass by its
-  /// [tint]'s [GlassColorsInternal.lumaOf], clear glass by
-  /// [_clearGlassWhite], regular glass by [spotGain]. Tinted and clear
-  /// values are not checked on a device.
+  /// The spot's gain less one for a glass surface: tinted glass by its [tint]'s
+  /// [GlassColorsInternal.lumaOf], clear glass by [_clearGlassWhite], regular
+  /// glass by [spotGain].
+  ///
+  /// Tinted and clear values are not checked on a device.
   static double spotGainFor(
     Brightness brightness, {
     Color? tint,

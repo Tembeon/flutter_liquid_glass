@@ -17,18 +17,18 @@ extension GlassMediaQueryData on MediaQueryData {
     );
   }
 
-  /// The insets a menu, popover or other floating layer keeps clear in the
-  /// box whose `MediaQuery` [context] reads, the overlay it is laid out in:
-  /// the safe area above the keyboard ([paddingAboveKeyboardOf]). A layer
-  /// shown from a split view's column passes its overlay's context, as the
-  /// column's `MediaQuery` describes the column.
-  /// On a view that a hinge or fold splits
-  /// (`MediaQueryData.displayFeatures`), they also keep the layer on the
-  /// part of the view closest to [anchorPoint], its source's center in
+  /// The insets a menu, popover or other floating layer keeps clear in the box
+  /// whose `MediaQuery` [context] reads, the overlay it is laid out in: the
+  /// safe area above the keyboard ([paddingAboveKeyboardOf]).
+  ///
+  /// A layer shown from a split view's column passes its overlay's context, as
+  /// the column's `MediaQuery` describes the column. On a view that a hinge or
+  /// fold splits (`MediaQueryData.displayFeatures`), they also keep the layer
+  /// on the part of the view closest to [anchorPoint], its source's center in
   /// global coordinates, as `DisplayFeatureSubScreen` keeps a dialog to one
-  /// part; without [anchorPoint], or with one on the band, on the left part,
-  /// or the lower one where the band runs across, as UIKit does on the
-  /// iPhone Duo half open in either reading direction (fold passport).
+  /// part; without [anchorPoint], or with one on the band, on the left part, or
+  /// the lower one where the band runs across, as UIKit does on the iPhone Duo
+  /// half open in either reading direction (fold passport).
   ///
   /// A window's buttons are not in the padding (`GlassWindowControls`), so
   /// a layer may reach the first row beside them.
@@ -43,12 +43,12 @@ extension GlassMediaQueryData on MediaQueryData {
     );
   }
 
-  /// The band that a hinge, or a fold half open, splits the view at
-  /// [context] at from top to bottom with room on both sides, the leftmost
-  /// if there are several, or null: the band UIKit puts a split view's
-  /// border on and a sheet beside on the iPhone Duo half open (fold
-  /// passport). A band across the view, or at its edge, splits nothing
-  /// here.
+  /// The band that a hinge, or a fold half open, splits the view at [context]
+  /// at from top to bottom with room on both sides, the leftmost if there are
+  /// several, or null: the band UIKit puts a split view's border on and a sheet
+  /// beside on the iPhone Duo half open (fold passport).
+  ///
+  /// A band across the view, or at its edge, splits nothing here.
   ///
   /// [context] rebuilds when the view's display features or size change.
   static Rect? verticalBandOf(BuildContext context) => _verticalBandIn(
@@ -81,11 +81,12 @@ extension GlassMediaQueryDataInternal on MediaQueryData {
   /// The band of [GlassMediaQueryData.verticalBandOf] in this data.
   Rect? get verticalBand => _verticalBandIn(displayFeatures, size);
 
-  /// The bottom padding as it stands with no keyboard: Flutter takes the
-  /// part of the padding a keyboard covers out of it, and this gives that
-  /// part back, never past the view padding. What a container that rewrites
-  /// the view insets for its content, or a bar that rides on the keyboard,
-  /// keeps under the keyboard.
+  /// The bottom padding as it stands with no keyboard: Flutter takes the part
+  /// of the padding a keyboard covers out of it, and this gives that part back,
+  /// never past the view padding.
+  ///
+  /// What a container that rewrites the view insets for its content, or a bar
+  /// that rides on the keyboard, keeps under the keyboard.
   double get bottomPaddingWithoutKeyboard => math.max(
     padding.bottom,
     math.min(viewPadding.bottom, padding.bottom + viewInsets.bottom),

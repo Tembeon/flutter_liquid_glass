@@ -30,6 +30,12 @@ enum GlassInterfaceLevel {
 /// level and the other settings Flutter does not report from the nearest
 /// `GlassTraitsOverride`, then, for the settings, from what a
 /// `GlassPlatformScope` reads on iOS and macOS.
+///
+/// See also:
+///
+///  * [GlassTraitsOverride], which sets what Flutter does not report.
+///  * [GlassPlatformScope], which reads those on iOS and macOS.
+///  * `MotionTraits`, kinesis's traits of motion.
 @immutable
 final class GlassTraits {
   /// Creates traits; the defaults are the light appearance with no
@@ -110,10 +116,12 @@ final class GlassTraits {
   /// and a scroll edge covers its bar with the background over a hairline.
   final bool reduceTransparency;
 
-  /// Prefer Cross-Fade Transitions, which iOS offers with Reduce Motion:
-  /// pages cross-fade instead of sliding. On only with [reduceMotion], and
-  /// following it where nothing reports the setting: kinesis's
-  /// `MotionTraits.prefersCrossFade`, which the motions read.
+  /// Prefer Cross-Fade Transitions, which iOS offers with Reduce Motion: pages
+  /// cross-fade instead of sliding.
+  ///
+  /// On only with [reduceMotion], and following it where nothing reports the
+  /// setting: kinesis's `MotionTraits.prefersCrossFade`, which the motions
+  /// read.
   final bool prefersCrossFade;
 
   /// Show Borders: glass surfaces draw a hairline around their bodies, an
@@ -187,6 +195,12 @@ final class GlassTraits {
 /// brightness through `GlassThemeData.brightness`, and Reduce Motion
 /// through kinesis's `MotionTraitsOverride` (`MediaQuery.disableAnimations`
 /// can only turn it on).
+///
+/// See also:
+///
+///  * [GlassTraits], which reads it.
+///  * [MotionTraitsOverride], the same for Reduce Motion.
+///  * `GlassEnvironmentOverride`, the same for the window.
 class GlassTraitsOverride extends StatelessWidget {
   /// Overrides the given traits for [child].
   const GlassTraitsOverride({
