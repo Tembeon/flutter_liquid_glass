@@ -902,9 +902,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// of the release where it turns back or leaves the screen, and starts at
   /// rest where it goes on into a detent ahead.
   ///
-  /// The velocity the settle keeps is fitted to the device's flicks:
-  /// UIKit's hand-off of it was not read to the end (sheets passport,
-  /// "Spec - release, from UIKit's code checked on every drag recording").
+  /// Fitted to the device's flicks: the velocity the settle keeps, as
+  /// UIKit's hand-off of it was not read to the end (sheets passport, "Spec
+  /// - release, from UIKit's code checked on every drag recording").
   void dragEnd(double t, double velocity) {
     advance(t);
     if (_dragFrom == null) return;

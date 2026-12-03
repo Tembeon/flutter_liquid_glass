@@ -46,14 +46,15 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// dismissed layout is a fifth of its size, scaled about the press brought
 /// inside its frame, which moves into the held view's frame.
 ///
-/// Fidelity of a context menu's content: the presentation is UIKit's code,
-/// and the close matches the iOS 27.2 simulator (context-menu passport,
-/// "Dismiss without Reduce Motion, preview tap, accessory"). The press is
-/// taken at the held view's center, where the simulator was pressed. NEAR:
-/// UIKit's code also caps the dismissed layout at 110 points of the menu's
-/// height, which no capture shows (a 188 point menu ends 37.6 tall) and
-/// which is not drawn. The open from the dismissed layout is UIKit's code
-/// alone.
+/// Fidelity of a context menu's content, whose press is taken at the held
+/// view's center, where the simulator was pressed.
+///
+/// From UIKit's code: the presentation, which the iOS 27.2 simulator's
+/// close matches (context-menu passport, "Dismiss without Reduce Motion,
+/// preview tap, accessory"). The open from the dismissed layout is UIKit's
+/// code alone. NEAR: UIKit's code also caps the dismissed layout at 110
+/// points of the menu's height, which no capture shows (a 188 point menu
+/// ends 37.6 tall) and which is not drawn.
 ///
 /// The kicks are a second degree of freedom per shape, driven by the
 /// progress spring: while the menu opens, the menu shape's kick chases
@@ -100,15 +101,17 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// menu closed before its open morph has run in full closes by the same
 /// morph, so it never jumps to the faded frame.
 ///
-/// Fidelity under Reduce Motion (context-menu passport, "Reduce Motion and
-/// large Dynamic Type, button menu"). NEAR: the open of a bar item's menu
-/// fits a slower spring than its close (0.46 - 0.50 s against 0.4 s) with
-/// its first frames unsampled, and the menu fades on the close's; the dim
-/// of a context menu rises without its overshoot on iOS, its spring
-/// unmeasured, and keeps the dim's. Not measured under Reduce Motion and
-/// kept as without it: the context menu's preview, the submenu cards, the
-/// flex and glow under a finger. A hold's menu lands on a bar capsule's
-/// edges as a tap's does, unmeasured.
+/// Fidelity under Reduce Motion.
+///
+/// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
+/// Motion and large Dynamic Type, button menu"). NEAR: the open of a bar
+/// item's menu fits a slower spring than its close (0.46 - 0.50 s against
+/// 0.4 s) with its first frames unsampled, and the menu fades on the
+/// close's; the dim of a context menu rises without its overshoot on iOS,
+/// its spring unmeasured, and keeps the dim's. Not measured under Reduce
+/// Motion and kept as without it: the context menu's preview, the submenu
+/// cards, the flex and glow under a finger. A hold's menu lands on a bar
+/// capsule's edges as a tap's does, unmeasured.
 ///
 /// See also:
 ///

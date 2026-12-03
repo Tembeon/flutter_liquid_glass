@@ -171,7 +171,7 @@ final class GlassTabBarMetrics {
 
   /// The size of a tab's glyph: 24 under the title, 20 beside it.
   ///
-  /// The 20: Measured on the iOS 27.2 simulator (tab-bar passport,
+  /// Measured on the iOS 27.2 simulator: the 20 (tab-bar passport,
   /// "Landscape on the iPhone").
   final double glyphSize;
 

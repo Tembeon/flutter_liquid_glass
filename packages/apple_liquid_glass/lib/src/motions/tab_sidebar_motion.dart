@@ -22,7 +22,7 @@ abstract final class TabSidebarMotion {
   /// morph's reduced form, critically damped at 0.15 s.
   ///
   /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split
-  /// view in each tab"). The Reduce Motion spring: From UIKit's code
+  /// view in each tab"). From UIKit's code: the Reduce Motion spring
   /// (liquid-morph-transitions passport, "Spec").
   static void morph(
     MotionValue<double> across,

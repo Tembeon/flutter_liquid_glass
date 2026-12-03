@@ -129,10 +129,10 @@ class MenuTuning {
   /// The numerical integration step of the measured driven kicks, in
   /// seconds: the kicks step on a fixed grid of it in motion time.
   ///
-  /// NEAR: the kicks were fitted stepping this long between frame samples;
-  /// on the fixed grid the menu kick stays within 0.85 pt of that at its
-  /// 31 pt peak and the button kick within 0.08 pt (menu-button passport,
-  /// "Spec - progress and shapes").
+  /// Fitted to the device's recordings: the kicks, stepping this long
+  /// between frame samples (menu-button passport, "Spec - progress and
+  /// shapes"). NEAR: on the fixed grid the menu kick stays within 0.85 pt
+  /// of that at its 31 pt peak and the button kick within 0.08 pt.
   static const double kickIntegrationStep = 0.001;
 
   /// The driven kick displacement considered at rest, in points.

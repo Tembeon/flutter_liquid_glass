@@ -187,7 +187,7 @@ final class SheetLayout {
   /// 402 wide, 20 on a wider phone.
   ///
   /// Measured: 16 on a 402 point phone (sheets passport, "Spec - sheet on
-  /// sheet, dimming, Reduce Motion"). The 20: Source not recorded.
+  /// sheet, dimming, Reduce Motion"). Source not recorded: the 20.
   static double recedeMargin(double width) => width > 402 ? 20 : 16;
 
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at rest,

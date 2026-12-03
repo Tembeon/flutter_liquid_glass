@@ -74,8 +74,8 @@ final class GlassSliderMetrics {
   /// and 3 point ticks 8.5 below the track's center.
   ///
   /// Measured on an iPhone 16 Pro and the simulator (slider passport, "Spec"
-  /// and "Thumbless and default drag mapping, overdrag stretch"). The box's
-  /// height: Source not recorded.
+  /// and "Thumbless and default drag mapping, overdrag stretch"). Source not
+  /// recorded: the box's height.
   static const ios = GlassSliderMetrics(
     height: 34,
     trackHeight: 6,
