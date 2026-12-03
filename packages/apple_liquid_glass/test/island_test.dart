@@ -90,8 +90,7 @@ Iterable<GlassSurface> _slots(WidgetTester tester) => tester
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is GlassSurface &&
-              widget.child is SizedBox &&
-              (widget.child as SizedBox).width == double.infinity,
+              widget.child.runtimeType.toString() == '_LeavingContentImage',
         ),
       ),
     );
@@ -261,6 +260,34 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets("a leaving island's content leaves with its glass, as it "
+      'last drew, and is let go once the glass rests', (tester) async {
+    await tester.pumpWidget(const _Bar(ids: ['ab', 'cdef'], gap: 100));
+    await tester.pump();
+    await tester.pump();
+    final leaving = _boxOf(tester, 'cdef');
+    final container = tester.getRect(find.byType(GlassContainer));
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
+    await tester.pump();
+    final content = find.descendant(
+      of: find.byType(GlassContainer),
+      matching: find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_LeavingContentImage',
+      ),
+    );
+    final painters = tester.renderObjectList<RenderBox>(content);
+    expect(
+      painters,
+      contains(
+        paints..drawImageRect(destination: leaving.shift(-container.topLeft)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final painter in tester.renderObjectList<RenderBox>(content)) {
+      expect(painter, paintsNothing);
+    }
   });
 
   testWidgets('islands leaving in one frame, or while another leaves, each '

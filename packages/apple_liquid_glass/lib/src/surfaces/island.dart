@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
@@ -5,6 +7,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -43,10 +46,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// )
 /// ```
 ///
-/// Fidelity. A leaving island's content is not drawn: its glass leaves
-/// alone. The blur of iOS's materialize is not drawn, and a materializing
-/// island fuses with its neighbours. An island that leaves in the frame
-/// right after it came cuts.
+/// A leaving island's content leaves with its glass, faded and clipped
+/// with it, as an image of how it last drew: it no longer changes.
+///
+/// Fidelity. The blur of iOS's materialize is not drawn, and a
+/// materializing island fuses with its neighbours. An island that leaves
+/// in the frame right after it came cuts.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
   const GlassContainer({required this.child, this.spacing, super.key});
@@ -76,6 +81,15 @@ final class _LeaveSlot {
   );
   Glass glass;
 
+  // The island's content as it last drew, where it drew it, while it
+  // leaves.
+  final content = ValueNotifier<_LeavingContent?>(null);
+
+  void showContent(_LeavingContent? next) {
+    content.value?.image.dispose();
+    content.value = next;
+  }
+
   // The identity it draws leaving and the time it started, so an identity
   // taken in that frame stops it.
   (MotionNamespace, Object)? identity;
@@ -83,6 +97,15 @@ final class _LeaveSlot {
 
   // Its island has gone: it goes once it rests.
   bool retired = false;
+}
+
+/// A leaving island's content: an image of it as it last drew, and the
+/// rect it drew in, in the container's coordinates.
+final class _LeavingContent {
+  const _LeavingContent(this.image, this.rect);
+
+  final ui.Image image;
+  final Rect rect;
 }
 
 /// An island leaving while it owned its identity, as its container sees it
@@ -96,6 +119,7 @@ final class _Departure {
     required this.transition,
     required this.shape,
     required this.hasId,
+    required this.content,
   });
 
   final _LeaveSlot slot;
@@ -105,6 +129,10 @@ final class _Departure {
   final GlassIslandTransition transition;
   final LiquidShape shape;
   final bool hasId;
+
+  // An image of the content as it last drew, taken only for an island that
+  // draws leaving: the content's layer lives until the frame ends.
+  final ui.Image? Function() content;
 }
 
 class _GlassContainerState extends State<GlassContainer> {
@@ -152,10 +180,29 @@ class _GlassContainerState extends State<GlassContainer> {
     _dropRetired();
   }
 
+  // A slot whose body has come to rest lets its content go, and the slot of
+  // an island that has gone goes.
+  void _settle() {
+    final now = _clock.now;
+    for (final slot in _slots) {
+      slot.motion.hideAtRest(now);
+      if (!slot.motion.isActive) slot.showContent(null);
+    }
+    _dropRetired();
+  }
+
   void _dropRetired() {
     final before = _slots.length;
     _slots.removeWhere((slot) => slot.retired && !slot.motion.isActive);
     if (_slots.length != before) _rebuildSlots();
+  }
+
+  @override
+  void dispose() {
+    for (final slot in _slots) {
+      slot.showContent(null);
+    }
+    super.dispose();
   }
 
   void _rebuildSlots() {
@@ -223,12 +270,15 @@ class _GlassContainerState extends State<GlassContainer> {
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
       if (springs == null) continue;
+      final from = local(departure.presented.rect);
+      final image = departure.content();
       departure.slot
         ..identity = departure.identity
         ..startedAt = now
+        ..showContent(image == null ? null : _LeavingContent(image, from))
         ..motion.leave(
           now,
-          from: local(departure.presented.rect),
+          from: from,
           plan: switch (plan) {
             GlassIslandMatches(:final partnerEnd) => GlassIslandMatches(
               local(partnerEnd),
@@ -271,7 +321,7 @@ class _GlassContainerState extends State<GlassContainer> {
                             key: ObjectKey(slot),
                             frame: slot.frame,
                             glass: slot.glass,
-                            child: const SizedBox.expand(),
+                            child: _LeavingContentImage(slot.content),
                           ),
                       ],
                     ),
@@ -329,12 +379,75 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
 
   @override
   void resolve() {
-    _state._resolve(this);
-    final now = _state._clock.now;
-    for (final slot in _state._slots) {
-      slot.motion.hideAtRest(now);
+    _state
+      .._resolve(this)
+      .._settle();
+  }
+}
+
+/// Paints a leaving island's content where it drew.
+class _LeavingContentImage extends LeafRenderObjectWidget {
+  const _LeavingContentImage(this.content);
+
+  final ValueListenable<_LeavingContent?> content;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderLeavingContent(content);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLeavingContent renderObject,
+  ) {
+    renderObject.content = content;
+  }
+}
+
+class _RenderLeavingContent extends RenderBox {
+  _RenderLeavingContent(this._content);
+
+  ValueListenable<_LeavingContent?> _content;
+  ValueListenable<_LeavingContent?> get content => _content;
+  set content(ValueListenable<_LeavingContent?> value) {
+    if (identical(value, _content)) return;
+    if (attached) {
+      _content.removeListener(markNeedsPaint);
+      value.addListener(markNeedsPaint);
     }
-    _state._dropRetired();
+    _content = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _content.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _content.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final content = _content.value;
+    if (content == null) return;
+    final image = content.image;
+    paintImage(
+      canvas: context.canvas,
+      rect: content.rect.shift(offset),
+      image: image,
+      fit: BoxFit.fill,
+    );
   }
 }
 
@@ -409,6 +522,8 @@ class _GlassIslandState extends State<GlassIsland> {
   _GlassContainerState? _container;
   _LeaveSlot? _slot;
   late (MotionNamespace, Object) _identity;
+  final _content = _ContentHandle();
+  double _pixelRatio = 1;
 
   (MotionNamespace, Object) _identityNow() =>
       (widget.namespace ?? MotionNamespaceScope.of(context), widget.id ?? this);
@@ -527,19 +642,23 @@ class _GlassIslandState extends State<GlassIsland> {
         transition: widget.transition,
         shape: widget.shape,
         hasId: widget.id != null,
+        content: _snapshot,
       ),
     );
   }
+
+  ui.Image? _snapshot() => _content.box?.snapshot(_pixelRatio);
 
   // Heard in the resolve phase, after the island's state may have gone.
   void _taken() => _container?._taken(_identity);
 
   @override
   Widget build(BuildContext context) {
+    _pixelRatio = GlassTraits.of(context).viewPixelRatio;
     final surface = GlassSurface.live(
       frame: _frame,
       glass: widget.glass,
-      child: widget.child,
+      child: _IslandContent(handle: _content, child: widget.child),
     );
     return Matched(
       id: _identity.$2,
@@ -556,5 +675,35 @@ class _GlassIslandState extends State<GlassIsland> {
             )
           : surface,
     );
+  }
+}
+
+/// An island's content, drawn in a layer of its own so the island can keep
+/// an image of it as it leaves.
+class _IslandContent extends SingleChildRenderObjectWidget {
+  const _IslandContent({required this.handle, required super.child});
+
+  final _ContentHandle handle;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      handle.box = _RenderIslandContent();
+}
+
+// Holds the island's content box past the build it left the tree in.
+final class _ContentHandle {
+  _RenderIslandContent? box;
+}
+
+class _RenderIslandContent extends RenderProxyBox {
+  @override
+  bool get isRepaintBoundary => true;
+
+  // The layer of its last paint, which outlives the island until the
+  // frame it left in ends.
+  ui.Image? snapshot(double pixelRatio) {
+    final drawn = layer;
+    if (drawn is! OffsetLayer || !hasSize || size.isEmpty) return null;
+    return drawn.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
   }
 }
