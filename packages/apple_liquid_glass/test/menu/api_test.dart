@@ -245,8 +245,7 @@ void _replay(
   final touches = rows.where((Map<String, Object?> r) => r['k'] == 'touch');
   final lift = touches.firstWhere((Map<String, Object?> r) => r['phase'] == 3);
   final menu = rows.firstWhere(
-    (Map<String, Object?> r) =>
-        r['k'] == 'frame' && r['cls'] == 'menu',
+    (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
   );
   final t0 = _n(lift, 't');
   motion.open(0, sourceScale: 1);
@@ -697,6 +696,31 @@ void main() {
       expect(_element(layout, 'F 2').height, 98);
       expect(_element(layout, 'G 3').height, 136);
       expect(_element(layout, 'H 2').height, 42);
+    });
+
+    test('at the accessibility sizes a title wraps to as many lines as it '
+        'takes; below them to three', () {
+      List<int> limits(double titleSize) {
+        final asked = <int>[];
+        MenuLayout.build(
+          menuSpecs(const [
+            GlassMenuItem(title: 'A 5'),
+          ], loadingLabel: 'Loading...'),
+          metrics: MenuMetrics.standard.scaled(
+            titleSize: titleSize,
+            availableWidth: 402,
+          ),
+          titleLines:
+              (String text, double width, int maxLines, {required subtitle}) {
+                asked.add(maxLines);
+                return 5;
+              },
+        );
+        return asked;
+      }
+
+      expect(limits(23), everyElement(3));
+      expect(limits(28), everyElement(greaterThan(5)));
     });
 
     test('an upward menu reverses groups and rows, a fixed order does not', () {
@@ -1273,8 +1297,7 @@ void main() {
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       final menu = rows.firstWhere(
-        (Map<String, Object?> r) =>
-            r['k'] == 'frame' && r['cls'] == 'menu',
+        (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
       );
       final dy = motion.menuRect.top - (_n(menu, 'y') - _n(menu, 'h') / 2);
       final touch = _Touch(motion);

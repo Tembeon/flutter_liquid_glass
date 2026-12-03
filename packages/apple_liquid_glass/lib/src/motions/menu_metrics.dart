@@ -25,6 +25,7 @@ class MenuMetrics {
     this.selectionTitleStart = 79,
     this.selectionOnlyTitleStart = 43,
     this.plainTitleStart = 28,
+    this.titleLines = 3,
     this.titleEnd = 222,
     this.chevronCenter = 219,
     this.headerHeight = 40.33,
@@ -98,6 +99,11 @@ class MenuMetrics {
 
   /// The start of a row's title in a menu without glyphs.
   final double plainTitleStart;
+
+  /// The most lines a row's title, and separately its subtitle, wraps to
+  /// where its section sets none: three, and as many as it takes at the
+  /// accessibility text sizes (context menu passport, iOS 27.2 simulator).
+  final int titleLines;
 
   /// The end of a row's title, before the trailing chevron.
   final double titleEnd;
@@ -235,6 +241,7 @@ class MenuMetrics {
       selectionTitleStart: selectionTitleStart,
       selectionOnlyTitleStart: selectionOnlyTitleStart,
       plainTitleStart: plainTitleStart,
+      titleLines: titleSize > _largestTitleSize ? unlimitedLines : titleLines,
       titleEnd: grownWidth - (width - titleEnd),
       chevronCenter: grownWidth - (width - chevronCenter),
       headerHeight: headerHeight * growth,
@@ -287,6 +294,7 @@ class MenuMetrics {
     selectionTitleStart,
     selectionOnlyTitleStart,
     plainTitleStart,
+    titleLines,
     titleEnd,
     chevronCenter,
     headerHeight,
@@ -325,4 +333,7 @@ class MenuMetrics {
   static const double _largestTitleSize = 23;
   static const double _largeRowGrowth = 96.67 / 42;
   static const double _largeTextMargin = 16;
+
+  /// [titleLines] with no limit a title reaches.
+  static const int unlimitedLines = 1 << 16;
 }

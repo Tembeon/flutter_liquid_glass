@@ -111,14 +111,14 @@ class MenuLayout {
             flush();
             open = _Group(
               spec.size,
-              spec.maxTitleLines ?? defaultTitleLines,
+              spec.maxTitleLines ?? metrics.titleLines,
               header: spec.title,
               singleSelection: spec.singleSelection,
             );
             add(
               spec.children,
               spec.size,
-              spec.maxTitleLines ?? defaultTitleLines,
+              spec.maxTitleLines ?? metrics.titleLines,
               section: true,
             );
             flush();
@@ -126,7 +126,7 @@ class MenuLayout {
       }
     }
 
-    add(specs, size, defaultTitleLines, section: false);
+    add(specs, size, metrics.titleLines, section: false);
     flush();
     if (reversed) {
       groups.setAll(0, groups.reversed.toList());
@@ -444,10 +444,6 @@ class MenuLayout {
       loading: loading,
     );
   }
-
-  /// The most lines a row's title, and separately its subtitle, wraps to
-  /// where the section sets none (iOS 27.2 simulator: three).
-  static const int defaultTitleLines = 3;
 
   /// The height of the content.
   final double height;

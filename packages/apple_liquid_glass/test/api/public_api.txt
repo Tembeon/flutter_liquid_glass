@@ -5762,7 +5762,6 @@ class MenuLayout
     double? inset,
     bool reversed = ...,
   })
-  static const int defaultTitleLines
   final List<MenuPlaced> elements
   final double height
   final bool loading
@@ -5788,6 +5787,7 @@ class MenuMetrics
     double selectionTitleStart = ...,
     double selectionOnlyTitleStart = ...,
     double plainTitleStart = ...,
+    int titleLines = ...,
     double titleEnd = ...,
     double chevronCenter = ...,
     double headerHeight = ...,
@@ -5856,8 +5856,10 @@ class MenuMetrics
   static const MenuMetrics standard
   final double subtitleRowHeight
   final double titleEnd
+  final int titleLines
   final double titleStart
   final double topInset
+  static const int unlimitedLines
   final double widgetInset
   final double width
   overrides: ==, hashCode
