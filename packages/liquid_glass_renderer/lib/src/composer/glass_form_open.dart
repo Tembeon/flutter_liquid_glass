@@ -70,13 +70,21 @@ abstract class OpenNode extends FormNode {
     form._logGone(bounds);
   }
 
+  /// The paint order from which a change of what it gives its children
+  /// shows: its own, as a container that moves, clips or fades them changes
+  /// how they lie over what is under it, or the first thing inside it where
+  /// the change alters only what it draws inside ([FilterNode]), which
+  /// glass inside it, reading what lies under it, does not see.
+  @protected
+  int get changedFrom => order;
+
   @override
   bool refreshIn(GlassForm form, FormWorld outside) {
     form._enter(this);
     final moved = updateWorld(outside);
     if (moved) {
       changedAt = form.frame;
-      form._log(order, bounds);
+      form._log(changedFrom, bounds);
       form._suppress++;
     }
     var changed = moved;
@@ -99,7 +107,7 @@ abstract class OpenNode extends FormNode {
     if (changed) {
       _recomputeBounds();
       changedAt = form.frame;
-      if (moved) form._log(order, bounds);
+      if (moved) form._log(changedFrom, bounds);
     }
     if (edited) {
       edited = false;

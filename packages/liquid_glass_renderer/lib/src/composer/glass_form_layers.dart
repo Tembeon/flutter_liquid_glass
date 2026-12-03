@@ -193,6 +193,14 @@ final class FilterNode extends OpenNode {
   ui.ImageFilter? _chainFilter;
   ui.ImageFilter? _read;
   Offset _placed = Offset.zero;
+  bool _filterAlone = false;
+
+  // A filter that changed in place, as a blur whose sigma animates, changes
+  // what is drawn inside it and nothing under it: the copy glass inside it
+  // reads is replayed from what lies under that glass. Glass over the
+  // filter's output, after it, sees the change from its first layer on.
+  @override
+  int get changedFrom => _filterAlone ? order + 1 : order;
 
   // What the filter takes beside its layer is not known: the engine tells
   // nothing of a filter.
@@ -215,6 +223,8 @@ final class FilterNode extends OpenNode {
     final layer = this.layer as ImageFilterLayer;
     final filter = layer.imageFilter;
     final offset = layer.offset;
+    _filterAlone =
+        _chain != null && !identical(_read, filter) && offset == _placed;
     if (!identical(_read, filter) || offset != _placed) {
       edited = true;
       _read = filter;

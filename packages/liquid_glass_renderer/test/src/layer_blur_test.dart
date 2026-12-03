@@ -4,6 +4,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart'
+    show LiquidGlassFrameReport, LiquidGlassFrameReports, LiquidGlassReadSource;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/composer/tracked_plan_site.dart';
@@ -196,6 +198,53 @@ void main() {
       }, skip: skipProperGlassTests);
     }
   }
+
+  testWidgets('glass whose blur animates over a still backdrop comes to hold '
+      'an image of what lies under it, and draws as a fresh read of it does', (
+    tester,
+  ) async {
+    debugLiquidGlassReadsCopies = true;
+    tester.view.physicalSize = const Size(260, 280);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    LiquidGlassLayerFrame blurredBy(double blur) => LiquidGlassLayerFrame(
+      settings: const LiquidGlassSettings.ios27Regular(),
+      blur: blur,
+    );
+    final frame = ValueNotifier(blurredBy(10));
+    addTearDown(frame.dispose);
+    await tester.pumpWidget(_scene(frame, fake: false, filterUnder: false));
+    await tester.pump();
+    await tester.pump();
+    final sources = <LiquidGlassReadSource>[];
+    void hear(LiquidGlassFrameReport report) =>
+        sources.add(report.reads.single.source);
+    LiquidGlassFrameReports.addListener(hear);
+    addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
+    var blur = 10.0;
+    for (var i = 0; i < 30; i++) {
+      blur -= 0.25;
+      frame.value = blurredBy(blur);
+      await tester.pump();
+    }
+    LiquidGlassFrameReports.removeListener(hear);
+    // Its own blur changing draws nothing new under the glass: the read
+    // buys its image once it held still long enough, and holds it.
+    expect(sources.last, LiquidGlassReadSource.heldImage, reason: '$sources');
+    final held = await boundaryPixels(tester, find.byKey(_key));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_scene(frame, fake: false, filterUnder: false));
+    await tester.pump();
+    await tester.pump();
+    final fresh = await boundaryPixels(tester, find.byKey(_key));
+    for (final (x, y) in const [(80, 140), (130, 152), (54, 140), (8, 140)]) {
+      expect(
+        _difference(_at(held, x, y), _at(fresh, x, y)),
+        lessThanOrEqualTo(2),
+        reason: 'at ($x, $y)',
+      );
+    }
+  }, skip: skipProperGlassTests);
 }
 
 Iterable<Layer> _ancestors(Layer layer) sync* {
