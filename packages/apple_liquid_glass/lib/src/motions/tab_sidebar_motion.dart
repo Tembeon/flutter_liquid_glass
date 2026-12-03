@@ -21,6 +21,11 @@ abstract final class TabSidebarMotion {
   /// drops that stage. Under Reduce Motion each stage runs on the liquid
   /// morph's reduced form, critically damped at 0.15 s.
   ///
+  /// It retargets the two values at their clock's time and opens no
+  /// transaction, so the layout of the frame it runs in keeps the spring and
+  /// the start the app's change gave it: a `MotionLayout` changed with the
+  /// sidebar does not wait for the second stage.
+  ///
   /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split
   /// view in each tab"). From UIKit's code: the Reduce Motion spring
   /// (liquid-morph-transitions passport, "Spec").
@@ -30,12 +35,14 @@ abstract final class TabSidebarMotion {
     required bool toSidebar,
   }) {
     final to = toSidebar ? 1.0 : 0.0;
+    void aim(MotionValue<double> value, Spring spring, [double delay = 0]) =>
+        value.retarget(value.clock.now, to, spring: spring, delay: delay);
     if (toSidebar) {
-      withSpring(_showAcross, () => across.target = to);
-      withSpring(_showDown, () => down.target = to, delay: _showDelay);
+      aim(across, _showAcross);
+      aim(down, _showDown, _showDelay);
     } else {
-      withSpring(_hideDown, () => down.target = to);
-      withSpring(_hideAcross, () => across.target = to, delay: _hideDelay);
+      aim(down, _hideDown);
+      aim(across, _hideAcross, _hideDelay);
     }
   }
 

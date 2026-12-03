@@ -77,6 +77,7 @@ Future<void> _pump(
   Pose? pose,
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
   Widget? sidebarTopBackground,
+  WidgetBuilder? one,
 }) async {
   if (pose != null) {
     pose.apply(tester);
@@ -116,7 +117,7 @@ Future<void> _pump(
                 GlassTab(
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('One'),
-                  builder: (context) => const _Page('One'),
+                  builder: one ?? (context) => const _Page('One'),
                   detailPlaceholder: list
                       ? (context) => const Text('Nothing open')
                       : null,
@@ -243,6 +244,53 @@ void main() {
     expect(_sidebar, findsNothing);
     expect(_alone, findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets("the sidebar's morph keeps its delayed stage to itself: a "
+      'MotionLayout changed with the sidebar starts at once on the '
+      "app's spring", (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final ids = ValueNotifier(['a', 'b']);
+    addTearDown(ids.dispose);
+    await _pump(
+      tester,
+      controller,
+      _portrait,
+      layout: _overInPortrait,
+      one: (context) => ValueListenableBuilder(
+        valueListenable: ids,
+        builder: (context, ids, _) => Align(
+          alignment: Alignment.topLeft,
+          child: MotionLayout(
+            layoutBuilder: (context, children) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: children,
+            ),
+            children: [
+              for (final id in ids)
+                SizedBox(key: ValueKey(id), width: 100, height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+    double top() => tester.getTopLeft(find.byKey(const ValueKey('b'))).dy;
+    for (final shown in [true, false]) {
+      final from = top();
+      withSpring(Spring.smooth, () {
+        controller.sidebarShown = shown;
+        ids.value = ids.value.reversed.toList();
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+      expect(
+        (top() - from).abs(),
+        greaterThan(4),
+        reason: 'shown: $shown',
+      );
+      await _settle(tester);
+    }
   });
 
   testWidgets('a row of the sidebar selects its tab, and over the content '
