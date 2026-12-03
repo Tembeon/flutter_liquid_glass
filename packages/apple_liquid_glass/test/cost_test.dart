@@ -227,6 +227,140 @@ void main() {
     }
   });
 
+  // The bar transitions: a push from a root page whose bar has no leading
+  // group, where a back button comes in place and a group grows out of the
+  // one that stays, and the pop back to it.
+  testWidgets('a push and the pop back to the root cost what test/cost.txt '
+      'says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          _barPage('Home', trailing: [_barItem('add'), _barItem('edit')]),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      navigator.currentState!
+          .push<void>(
+            GlassPageRoute(
+              builder: (_) => _barPage(
+                'Next',
+                trailing: [
+                  _barItem('share'),
+                  const GlassBarSpacer(),
+                  _barItem('done'),
+                ],
+              ),
+            ),
+          )
+          .ignore();
+      await settle(tester);
+      _measured['scene.bar push'] = worst.take();
+      navigator.currentState!.pop();
+      await settle(tester);
+      _measured['scene.bar pop to root'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  testWidgets('a toolbar whose items are swapped, and one a push hides, cost '
+      'what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final swapped = ValueNotifier(false);
+    addTearDown(swapped.dispose);
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          ValueListenableBuilder(
+            valueListenable: swapped,
+            // A group grows out of the leading one and one too large for the
+            // trailing one comes in place, and the swap back takes both away.
+            builder: (context, swapped, _) => _toolbarPage([
+              _barItem('trash'),
+              if (swapped) ...[const GlassBarSpacer(), _barItem('folder')],
+              const GlassBarSpacer.flexible(),
+              if (swapped) ...[
+                _barItem('reply'),
+                _barItem('share'),
+                _barItem('heart'),
+                const GlassBarSpacer(),
+              ],
+              _barItem('compose'),
+            ]),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      swapped.value = true;
+      await settle(tester);
+      swapped.value = false;
+      await settle(tester);
+      _measured['scene.toolbar swap'] = worst.take();
+      navigator.currentState!
+          .push<void>(
+            GlassPageRoute(builder: (_) => _toolbarPage(null)),
+          )
+          .ignore();
+      await settle(tester);
+      _measured['scene.toolbar hide'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  testWidgets("a toolbar's search costs what test/cost.txt says at rest and "
+      'as it takes the focus over the keyboard', (tester) async {
+    final worst = _Worst()..listen();
+    final text = TextEditingController();
+    final focus = FocusNode();
+    addTearDown(text.dispose);
+    addTearDown(focus.dispose);
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          GlobalKey<NavigatorState>(),
+          _toolbarPage([
+            _barItem('filter'),
+            GlassBarItem.custom(
+              child: GlassSearchField(controller: text, focusNode: focus),
+            ),
+            _barItem('compose'),
+          ]),
+        ),
+      );
+      await settle(tester);
+      _measured['scene.toolbar search rest'] = worst.take();
+      focus.requestFocus();
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+      await settle(tester);
+      _measured['scene.toolbar search focused'] = worst.take();
+      expect(
+        tester.getRect(find.byType(GlassSearchField)).bottom,
+        874 - 336 - 10,
+        reason: 'the search stands over the keyboard',
+      );
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   tearDownAll(() {
     final lines = [
       for (final MapEntry(key: key, value: cost) in _measured.entries)
@@ -375,6 +509,33 @@ Widget _tabPage(
         ),
       ),
   ],
+);
+
+GlassBarItem _barItem(String name) => GlassBarItem(
+  key: ValueKey(name),
+  icon: const SizedBox.square(dimension: 22),
+  semanticLabel: name,
+  onPressed: () {},
+);
+
+Widget _list() => GlassContentScroll(
+  child: ListView(
+    children: [
+      for (var i = 0; i < 30; i++)
+        GlassListRow(title: Text('Row $i'), onPressed: () {}),
+    ],
+  ),
+);
+
+Widget _barPage(String title, {required List<GlassBarEntry> trailing}) =>
+    GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title), trailing: trailing),
+      child: _list(),
+    );
+
+Widget _toolbarPage(List<GlassBarEntry>? items) => GlassPageScaffold(
+  toolbar: items == null ? null : GlassToolbar(items: items),
+  child: _list(),
 );
 
 Widget _withBar(bool bar, Widget content) => bar
