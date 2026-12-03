@@ -242,14 +242,16 @@ class RawGlassSlider extends StatefulWidget {
 
 class _RawGlassSliderState extends State<RawGlassSlider>
     with ControlStates<RawGlassSlider>, ControlledValue<RawGlassSlider> {
-  late final SliderMotion _motion = SliderMotion(
-    width: 0,
-    value: _unit(widget.value),
-    ticks: widget.ticks,
-    snapsToTicks: widget.snapsToTicks,
-    metrics: widget.metrics,
-    onEvent: _deliver,
-    clock: MotionClockScope.of(context),
+  late final SliderMotion _motion = _bound(
+    SliderMotion(
+      width: 0,
+      value: _unit(widget.value),
+      ticks: widget.ticks,
+      snapsToTicks: widget.snapsToTicks,
+      metrics: widget.metrics,
+      onEvent: _deliver,
+      clock: MotionClockScope.of(context),
+    ),
   );
   late final _SliderInput _input = _SliderInput(
     motion: _motion,
@@ -279,9 +281,9 @@ class _RawGlassSliderState extends State<RawGlassSlider>
   @override
   MotionClock get valueClock => _motion.clock;
 
-  void _bound() {
+  SliderMotion _bound(SliderMotion motion) {
     final bounds = widget.enabledBounds;
-    _motion
+    return motion
       ..metrics = widget.metrics
       ..thumbless = !widget.showsThumb
       ..snapsToTicks = widget.snapsToTicks
@@ -314,7 +316,7 @@ class _RawGlassSliderState extends State<RawGlassSlider>
   void didUpdateWidget(RawGlassSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     _motion.ticks = widget.ticks;
-    _bound();
+    _bound(_motion);
     if (oldWidget.min != widget.min || oldWidget.max != widget.max) {
       _reported = null;
     }
@@ -446,7 +448,6 @@ class _RawGlassSliderState extends State<RawGlassSlider>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _bound();
     final rtl = context.isRightToLeft;
     if (rtl != _frames.mirrored) {
       _frames = _SliderFrames(_motion, mirrored: rtl, neutral: _neutral);

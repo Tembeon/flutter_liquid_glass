@@ -411,6 +411,9 @@ class GlassTheme extends StatelessWidget {
   /// Registers the [progress], 0 to 1, of an alert, an action sheet or a
   /// popover over the window of [context], whose tint is grey while it is
   /// past half its way in; returns the call that forgets it.
+  ///
+  /// The window is the one under the nearest `GlassScope`; without one
+  /// nothing greys and the returned call does nothing.
   static VoidCallback occlude(
     BuildContext context,
     ValueListenable<double> progress,
