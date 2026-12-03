@@ -417,11 +417,15 @@ class _BandState extends State<_Band> {
             clipBehavior: Clip.none,
             fit: StackFit.expand,
             children: [
-              _Surfaces(
-                frames: bar.container,
-                merge: const GlassMerge.spacing(GlassToolbar.fusion),
-              ),
-              _Surfaces(frames: bar.apart, merge: const GlassMerge.none()),
+              if (bar.kind == GlassBarKind.toolbar)
+                _ToolbarIslands(bar: bar)
+              else ...[
+                _Surfaces(
+                  frames: bar.container,
+                  merge: const GlassMerge.spacing(GlassToolbar.fusion),
+                ),
+                _Surfaces(frames: bar.apart, merge: const GlassMerge.none()),
+              ],
               if (bar.fade case final fade?)
                 MotionTransition(opacity: fade, child: items)
               else
@@ -538,6 +542,73 @@ class _RenderAside extends RenderProxyBox {
     final layer = _offset.layer ??= OffsetLayer();
     layer.offset = offset + shift;
     context.pushLayer(layer, super.paint, Offset.zero);
+  }
+}
+
+// WIP, bars-on-public-islands U6 spike: the toolbar's glass as an app
+// draws it, one container of the toolbar variant, an island per item at its
+// slice of its capsule and a union per capsule; the items still draw on the
+// bar's own layer above.
+class _ToolbarIslands extends StatelessWidget {
+  const _ToolbarIslands({required this.bar});
+
+  final _Bar bar;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: GlassContainer(
+      spacing: GlassToolbar.fusion,
+      variant: GlassContainerVariant.toolbar,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          for (final capsule in bar.islandLayout)
+            if (!bar.bare.contains(capsule.id))
+              for (final (item, box) in _slices(capsule))
+                Positioned.fromRect(
+                  key: ValueKey((capsule.segment, item)),
+                  rect: box,
+                  child: GlassIsland(
+                    id: (capsule.segment, item),
+                    union: bar.motion.capsuleOf(item)?.id ?? capsule.id,
+                    glass: Glass.regular(
+                      tint: switch (bar.prominent[capsule.id]) {
+                        true => bar.tint,
+                        false => bar.disabledTint,
+                        null => null,
+                      },
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+        ],
+      ),
+    ),
+  );
+
+  // Each item's box: its capsule cut between its items, so the union of
+  // the boxes is the capsule.
+  static List<(Object, Rect)> _slices(GlassBarCapsuleLayout capsule) {
+    final items = [...capsule.items]
+      ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
+    final rect = capsule.rect;
+    return [
+      for (var k = 0; k < items.length; k++)
+        (
+          items[k].id,
+          Rect.fromLTRB(
+            k == 0
+                ? rect.left
+                : (items[k - 1].rect.right + items[k].rect.left) / 2,
+            rect.top,
+            k == items.length - 1
+                ? rect.right
+                : (items[k].rect.right + items[k + 1].rect.left) / 2,
+            rect.bottom,
+          ),
+        ),
+    ];
   }
 }
 

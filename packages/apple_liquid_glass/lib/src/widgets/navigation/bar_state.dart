@@ -629,15 +629,45 @@ final class _Bar {
         animated: change.spec != null,
         transition: change.spec,
       );
+      if (!_navigation) {
+        _islandsHeadTo(
+          target,
+          change.fromEmpty ? null : change.spec,
+          change.time,
+        );
+      }
     }
     if (pending.isEmpty && resized) {
-      motion.setLayout(
-        host._now,
-        host._shown?._layouts[kind] ?? const [],
-        animated: false,
-      );
+      final layout = host._shown?._layouts[kind] ?? const [];
+      motion.setLayout(host._now, layout, animated: false);
+      if (!_navigation) _islandsHeadTo(layout, null, host._now);
     }
     publish();
+  }
+
+  // WIP, bars-on-public-islands U6 spike: the layout the toolbar's islands
+  // stand at, and the change that took them there.
+  List<GlassBarCapsuleLayout> islandLayout = const [];
+
+  void _islandsHeadTo(
+    List<GlassBarCapsuleLayout> layout,
+    GlassBarTransitionSpec? spec,
+    double time,
+  ) {
+    islandLayout = layout;
+    if (spec == null) {
+      withoutAnimation(rebuild);
+      return;
+    }
+    withGlassContainerAnimation(
+      rebuild,
+      change: GlassContainerChange(
+        variant: GlassContainerVariant.toolbar,
+        matches: !spec.inPlace,
+        cutsUnmatchedInserts: spec.appearsAtOnce,
+        delay: math.max(0, time + spec.frameDelay - host._now),
+      ),
+    );
   }
 
   // A page's capsules and what its overflow menu holds, from the bar's
