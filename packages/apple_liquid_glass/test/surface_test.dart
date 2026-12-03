@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart';
 
 import 'glass_shown.dart';
 
@@ -733,63 +735,99 @@ void main() {
       );
     });
 
-    testWidgets('a group is clear glass while all its members are, and a '
-        'member of another glass draws on a layer of its own', (
+    testWidgets('a group draws its clear and its regular members on a layer '
+        'of each kind, each fusing only with its own; one kind is one layer', (
       tester,
     ) async {
-      LiquidGlassSettings layer() => tester
-          .widget<LiquidGlassLayer>(find.byType(LiquidGlassLayer).first)
-          .frame!
-          .value
-          .settings;
-      LiquidGlassSettings scope([int member = 0]) =>
-          LiquidGlassLayer.settingsOf(
-            tester.element(find.byType(SizedBox).at(member)),
-          );
-      Widget group(GlassRenderer renderer, List<Glass> members) => _app(
-        renderer,
-        GlassGroup(
-          merge: const GlassMerge.spacing(12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final glass in members)
-                GlassSurface(
-                  glass: glass,
-                  child: const SizedBox(width: 44, height: 44),
-                ),
-            ],
-          ),
-        ),
-      );
       const clear = LiquidGlassSettings.ios27Clear();
       const regular = LiquidGlassSettings.ios27Regular();
+      LiquidGlassSettings scope(String member) => LiquidGlassLayer.settingsOf(
+        tester.element(find.byKey(ValueKey('$member.content'))),
+      );
+      _KeptState kept(String member) =>
+          tester.state<_KeptState>(find.byKey(ValueKey('$member.content')));
+      Widget group(GlassRenderer renderer, List<(String, Glass)> members) =>
+          _app(
+            renderer,
+            GlassGroup(
+              merge: const GlassMerge.spacing(12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (name, glass) in members)
+                    GlassSurface(
+                      key: ValueKey(name),
+                      glass: glass,
+                      child: _Kept(key: ValueKey('$name.content')),
+                    ),
+                ],
+              ),
+            ),
+          );
+      // The blend group each member's glass draws in, by the member.
+      Map<String, RenderLiquidGlassBlendGroup> groups(List<String> members) {
+        final shapes = tester.allRenderObjects
+            .whereType<RenderLiquidGlass>()
+            .toSet()
+            .toList();
+        final blends = tester.allRenderObjects
+            .whereType<RenderLiquidGlassBlendGroup>()
+            .toSet();
+        return {
+          for (var i = 0; i < members.length; i++)
+            members[i]: blends.singleWhere(
+              (blend) => blend.gatheredShapes.contains(shapes[i]),
+            ),
+        };
+      }
+
       for (final renderer in [
         const LiquidGlassRenderer(),
         const FakeGlassRenderer(),
       ]) {
+        final reason = '$renderer';
         await tester.pumpWidget(
-          group(renderer, const [Glass.clear(), Glass.clear()]),
+          group(renderer, const [('r', Glass.regular())]),
         );
-        expect(layer(), clear, reason: '$renderer');
         await tester.pump();
-        expect(scope(), clear, reason: '$renderer');
+        expect(find.byType(LiquidGlassLayer), findsOneWidget, reason: reason);
+        expect(scope('r'), regular, reason: reason);
+        final r = kept('r');
 
         await tester.pumpWidget(
-          group(renderer, const [Glass.clear(), Glass.regular()]),
+          group(renderer, const [
+            ('r', Glass.regular()),
+            ('c1', Glass.clear()),
+            ('c2', Glass.clear()),
+          ]),
         );
-        expect(layer(), regular, reason: '$renderer');
         await tester.pump();
-        // UIKit splits a container by glass style: the clear member is clear
-        // glass on a layer of its own, beside the regular group.
-        expect(scope(), clear, reason: '$renderer');
-        expect(scope(1), regular, reason: '$renderer');
-        expect(find.byType(LiquidGlassLayer), findsNWidgets(2));
+        // UIKit draws a container's clear and regular glass as two groups:
+        // the two clear capsules fuse with each other, not with the
+        // regular one.
+        expect(find.byType(LiquidGlassLayer), findsNWidgets(2), reason: reason);
+        expect(scope('r'), regular, reason: reason);
+        expect(scope('c1'), clear, reason: reason);
+        expect(scope('c2'), clear, reason: reason);
+        final blends = groups(['r', 'c1', 'c2']);
+        expect(blends['c1'], same(blends['c2']), reason: reason);
+        expect(blends['r'], isNot(same(blends['c1'])), reason: reason);
+        expect(kept('r'), same(r), reason: reason);
+        final c1 = kept('c1');
 
-        await tester.pumpWidget(group(renderer, const [Glass.clear()]));
+        await tester.pumpWidget(group(renderer, const [('c1', Glass.clear())]));
         await tester.pump();
-        expect(layer(), clear, reason: '$renderer');
-        expect(scope(), clear, reason: '$renderer');
+        expect(find.byType(LiquidGlassLayer), findsOneWidget, reason: reason);
+        expect(scope('c1'), clear, reason: reason);
+        expect(kept('c1'), same(c1), reason: reason);
+
+        await tester.pumpWidget(
+          group(renderer, const [('c1', Glass.regular())]),
+        );
+        await tester.pump();
+        expect(find.byType(LiquidGlassLayer), findsOneWidget, reason: reason);
+        expect(scope('c1'), regular, reason: reason);
+        expect(kept('c1'), same(c1), reason: reason);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -1317,4 +1355,17 @@ class _RenderResolving extends RenderBox with MotionResolveHost {
 
   @override
   void resolve() => onResolve();
+}
+
+/// Content whose state shows whether it was kept.
+class _Kept extends StatefulWidget {
+  const _Kept({super.key});
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 44, height: 44);
 }

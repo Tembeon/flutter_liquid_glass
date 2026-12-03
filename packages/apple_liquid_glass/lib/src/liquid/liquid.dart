@@ -30,11 +30,11 @@ part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
 /// rest and gets a glass layer of its own over the platter only while it
 /// is lifted.
 ///
-/// A layer is iOS 27 clear glass where its group's glass is clear (a group
-/// only when all its members are), and regular glass otherwise. A member
-/// whose glass differs from its group's draws on a layer of its own and does
-/// not fuse with the group, as UIKit splits a container by glass style. The
-/// renderer draws them under the ambient traits ([GlassTraits.brightness],
+/// A group draws its regular members on a regular glass layer and its clear
+/// members on a clear one nested in it, each fusing only with its own kind,
+/// as UIKit draws the clear and the regular glass of a container as two
+/// groups; a group of one kind is one layer. The renderer draws them under
+/// the ambient traits ([GlassTraits.brightness],
 /// [GlassTraits.highContrast], [GlassTraits.glassTintAmount],
 /// [GlassTraits.reduceTransparency]), which it hands the glass once
 /// (`LiquidGlassTheme`).
@@ -195,6 +195,9 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
   late Brightness _brightness;
   bool _glowless = false;
   _LiquidGroupState? _group;
+  // Keeps the glass and its content as the surface moves between its
+  // group's layers and one of its own.
+  final _glassKey = GlobalKey(debugLabel: 'GlassSurface.glass');
 
   ValueListenable<GlassFrame> get _source => widget.details.frame;
 
@@ -259,15 +262,13 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
     _brightness = traits.brightness;
     _glowless = traits.reduceHighlighting;
     _shape.value = _shapeFrame;
-    final glass = LiquidGlass.live(
-      frame: _shape,
-      child: _LiquidGroupScope.outside(child: widget.details.child),
+    return group.place(
+      widget.details.glass,
+      LiquidGlass.live(
+        key: _glassKey,
+        frame: _shape,
+        child: _LiquidGroupScope.outside(child: widget.details.child),
+      ),
     );
-    // UIKit splits a container by glass style: glass of another style than
-    // its group's draws on a layer of its own and does not fuse with it.
-    if (group.splits(widget.details.glass)) {
-      return _LiquidGroup(glass: widget.details.glass, child: glass);
-    }
-    return glass;
   }
 }

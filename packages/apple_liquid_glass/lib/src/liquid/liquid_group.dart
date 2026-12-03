@@ -31,11 +31,27 @@ class _LiquidGroupState extends State<_LiquidGroup> {
   final _layer = ValueNotifier(
     const LiquidGlassLayerFrame(settings: LiquidGlassSettings.ios27Regular()),
   );
+  // The clear layer nested in a regular group's while its members are of
+  // both kinds.
+  final _nested = ValueNotifier(
+    const LiquidGlassLayerFrame(settings: LiquidGlassSettings.ios27Clear()),
+  );
   // A member that leaves with its group writes nothing to the layer.
   bool _active = true;
   final _clearMembers = <Object, bool>{};
 
+  // As the group last built them: whether its layer is clear glass, and
+  // whether a clear layer nests in it, with the place of the regular
+  // layer's glass above it.
+  bool _groupClear = false;
+  bool _nests = false;
+  LiquidGlassPlace? _regularPlace;
+
   ValueListenable<GlassFrame>? get _lens => widget.lens?.frame;
+
+  // Whether the group draws members, whose glass decides its layers, rather
+  // than one lone surface or lens.
+  bool get _grouped => widget.glass == null && widget.lens == null;
 
   @override
   void initState() {
@@ -80,28 +96,46 @@ class _LiquidGroupState extends State<_LiquidGroup> {
     field: widget.body?.value.outline?.field,
   );
 
-  // UIKit shades each member with its own glass; one layer has one set of
-  // settings, so a group is clear glass only when all its members are.
-  bool get _clear {
-    final glass = widget.glass;
-    if (glass != null) return glass.isClear;
-    return _clearMembers.isNotEmpty && !_clearMembers.containsValue(false);
+  bool get _clear => widget.glass?.isClear ?? _groupClear;
+
+  // The layers the members ask for: clear glass when all of them are, and
+  // a clear layer nested in the regular one when they are of both kinds.
+  bool get _membersClear =>
+      _clearMembers.isNotEmpty && !_clearMembers.containsValue(false);
+  bool get _membersMixed =>
+      _clearMembers.containsValue(true) && _clearMembers.containsValue(false);
+
+  /// [member], a surface of [glass] in this group, drawn on the layer of
+  /// its kind: UIKit draws the clear and the regular glass of a container
+  /// as two groups, each fusing only with its own kind.
+  ///
+  /// Until the group has built a layer of that kind, the member draws on a
+  /// layer of its own.
+  Widget place(Glass glass, Widget member) {
+    if (!_grouped) return member;
+    if (_nests) {
+      return glass.isClear ? member : _regularPlace!.wrap(member);
+    }
+    if (glass.isClear == _groupClear) return member;
+    return _LiquidGroup(glass: glass, child: member);
   }
 
-  /// Whether a member of [glass] draws on a layer of its own: its style is
-  /// not the group's, whose glass its members decide.
-  bool splits(Glass glass) =>
-      widget.glass == null && widget.lens == null && glass.isClear != _clear;
-
   void reportGlass(Object member, Glass? glass) {
-    final wasClear = _clear;
     if (glass == null) {
       _clearMembers.remove(member);
     } else {
       _clearMembers[member] = glass.isClear;
     }
-    if (!_active || _clear == wasClear) return;
-    _writeFrame();
+    if (!_active || !_grouped) return;
+    final clear = _membersClear;
+    final mixed = _membersMixed;
+    if (clear == _groupClear && mixed == _nests) return;
+    // One layer that turns clear or regular takes it in this frame: its
+    // frame is written without a build.
+    if (!mixed && !_nests) {
+      _groupClear = clear;
+      _writeFrame();
+    }
     _runAfterBuild(this, () => setState(() {}));
   }
 
@@ -122,28 +156,51 @@ class _LiquidGroupState extends State<_LiquidGroup> {
     _lens?.removeListener(_writeFrame);
     widget.body?.removeListener(_writeFrame);
     _layer.dispose();
+    _nested.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_grouped) {
+      _nests = _membersMixed;
+      _groupClear = !_nests && _membersClear;
+    }
     _writeFrame();
     final blend = widget.blend;
-    final child = widget.child;
     final solid = widget.lens == null
         ? GlassSolidBackdrop.colorOf(context)
         : null;
+    final backdrop = solid == null
+        ? const LiquidGlassBackdrop.read()
+        : LiquidGlassBackdrop.solid(solid);
+    Widget blended(Widget child) => blend == null
+        ? child
+        : LiquidGlassBlendGroup(blend: blend, child: child);
+    Widget members() => _LiquidGroupScope(
+      group: this,
+      clear: _groupClear,
+      nests: _nests,
+      regularPlace: _regularPlace,
+      child: widget.child,
+    );
+    if (!_nests) _regularPlace = null;
     return LiquidGlassLayer.live(
       frame: _layer,
-      backdrop: solid == null
-          ? const LiquidGlassBackdrop.read()
-          : LiquidGlassBackdrop.solid(solid),
-      child: _LiquidGroupScope(
-        group: this,
-        clear: _clear,
-        child: blend == null
-            ? child
-            : LiquidGlassBlendGroup(blend: blend, child: child),
+      backdrop: backdrop,
+      child: blended(
+        _nests
+            ? Builder(
+                builder: (context) {
+                  _regularPlace = LiquidGlassPlace.maybeOf(context);
+                  return LiquidGlassLayer.live(
+                    frame: _nested,
+                    backdrop: backdrop,
+                    child: blended(members()),
+                  );
+                },
+              )
+            : members(),
       ),
     );
   }
@@ -153,24 +210,34 @@ class _LiquidGroupScope extends InheritedWidget {
   const _LiquidGroupScope({
     required this.group,
     required this.clear,
+    required this.nests,
+    required this.regularPlace,
     required super.child,
   });
 
   const _LiquidGroupScope.outside({required super.child})
     : group = null,
-      clear = false;
+      clear = false,
+      nests = false,
+      regularPlace = null;
 
   final _LiquidGroupState? group;
 
-  // Whether the group's glass is clear: its members split by it.
+  // The group's layers as it built them, which its members draw on by
+  // their kind.
   final bool clear;
+  final bool nests;
+  final LiquidGlassPlace? regularPlace;
 
   static _LiquidGroupState? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_LiquidGroupScope>()?.group;
 
   @override
   bool updateShouldNotify(_LiquidGroupScope oldWidget) =>
-      group != oldWidget.group || clear != oldWidget.clear;
+      group != oldWidget.group ||
+      clear != oldWidget.clear ||
+      nests != oldWidget.nests ||
+      regularPlace != oldWidget.regularPlace;
 }
 
 class _LiquidLens extends StatefulWidget {

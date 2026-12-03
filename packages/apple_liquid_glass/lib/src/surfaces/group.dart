@@ -34,9 +34,10 @@ final class GlassMerge {
 /// UIKit: `UIGlassContainerEffect`. SwiftUI: `GlassEffectContainer`.
 ///
 /// It declares belonging only; how the members are drawn together is the
-/// renderer's: the liquid renderer draws them on one glass layer, so they
-/// read what lies behind them once, and fuses them as [merge] says. The
-/// subtree keeps its state when the renderer changes.
+/// renderer's: the liquid renderer draws them on one glass layer per kind
+/// of glass, clear and regular, so they read what lies behind them once,
+/// and fuses each kind as [merge] says. The subtree keeps its state when
+/// the renderer changes.
 ///
 /// See also:
 ///
