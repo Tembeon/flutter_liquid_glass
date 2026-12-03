@@ -44,10 +44,15 @@ import 'package:flutter/widgets.dart';
 /// [GlassPageScaffold.hidesTabBar] shows, taking no touches, and the
 /// padding of [child] gives its room back on the same curve.
 ///
-/// Fidelity. The bar's 21 point inset is measured on iOS 27, the wide bar's
-/// 20 on the iOS 27.2 simulator in landscape, which reads 38 at the sides
-/// from UIKit; a landscape capture after a rotation that put the bar 39
-/// above the bottom is taken for a layout that had not settled.
+/// Fidelity. Measured on iOS 27: the bar's 21 point inset, and on the iOS 27.2
+/// simulator in landscape the wide bar's 20 above the bottom (tab bar passport,
+/// "Geometry and look" and "Landscape on the iPhone"). From UIKit's code: the
+/// wide bar's 38 at the sides (tab bar passport, "Geometry and look").
+///
+/// See also:
+///
+///  * `GlassTabScaffold`, which also keeps the tabs' pages.
+///  * [GlassTabBar], the bar it floats.
 class GlassFloatingTabBar extends StatefulWidget {
   /// Floats [tabBar] over [child].
   const GlassFloatingTabBar({
@@ -63,9 +68,10 @@ class GlassFloatingTabBar extends StatefulWidget {
   /// What the bar floats over: the selected tab's page.
   final Widget child;
 
-  /// The color of the pages under the bar, which the scroll edge under it
-  /// fades into; [GlassColors.systemBackground] by default. It is not
-  /// painted.
+  /// The color of the pages under the bar, which the scroll edge under it fades
+  /// into; [GlassColors.systemBackground] by default.
+  ///
+  /// It is not painted.
   final Color? backgroundColor;
 
   @override

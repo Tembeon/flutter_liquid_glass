@@ -4,6 +4,11 @@ part of 'tab_bar.dart';
 /// action, where a search tab's circle stands.
 ///
 /// UIKit has no public counterpart; the nearest is `UISearchTab`'s circle.
+///
+/// See also:
+///
+///  * [GlassTabBar.action], which shows it.
+///  * [GlassSearchController], a search tab's circle in the same place.
 @immutable
 final class GlassTabBarAction {
   /// Creates an action showing [icon] that calls [onPressed].
@@ -16,6 +21,9 @@ final class GlassTabBarAction {
 
   /// The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and
   /// in the label color by default.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
+  /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
   final Widget icon;
 
   /// What accessibility reads for the circle.
@@ -24,9 +32,10 @@ final class GlassTabBarAction {
   /// Called when the circle is pressed; null disables it.
   final VoidCallback? onPressed;
 
-  /// Whether a tab sidebar stands the action's row first, above the tabs,
-  /// as a compose row stands; false stands it after the tabs. A tab bar
-  /// keeps the action in its circle.
+  /// Whether a tab sidebar stands the action's row first, above the tabs, as a
+  /// compose row stands; false stands it after the tabs.
+  ///
+  /// A tab bar keeps the action in its circle.
   final bool atSidebarStart;
 }
 

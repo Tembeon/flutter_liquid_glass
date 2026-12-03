@@ -31,6 +31,11 @@ enum GlassScrollEdgeEffect {
 /// The edge effects of the top and bottom edges of a [GlassContentScroll].
 ///
 /// SwiftUI: `scrollEdgeEffectStyle(_:for:)`.
+///
+/// See also:
+///
+///  * [GlassContentScroll], which takes them.
+///  * [GlassScrollEdgeEffect], the effect of one edge.
 @immutable
 final class GlassScrollEdgeEffects {
   /// Creates the effects of both edges.
@@ -170,9 +175,11 @@ final class GlassTabBarHiding {
     if (changed) TabBarHidingMotion.hide(shown, hidden: _askers.isNotEmpty);
   }
 
-  /// What the bar does when the status bar is tapped to scroll its content
-  /// to the top: a minimized bar expands in the tap's frame, as iOS 27's
-  /// does while the content is still far from its top. Set by the bar.
+  /// What the bar does when the status bar is tapped to scroll its content to
+  /// the top: a minimized bar expands in the tap's frame, as iOS 27's does
+  /// while the content is still far from its top.
+  ///
+  /// Set by the bar.
   VoidCallback? onScrollToTop;
 }
 

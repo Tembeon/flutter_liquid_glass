@@ -23,9 +23,18 @@ import 'package:flutter/widgets.dart';
 /// scroll view among nested ones (depth 0 by default). Each page of a
 /// `PageView` has its own; the bars follow the latest one shown. Inside a
 /// `GlassPageScaffold` the content scrolls under the bars, and each edge effect
-/// fades in, on a 0.35 s spring, once content lies under its bar (navigation
-/// bar passport); it fades only while the content moves on its own or under a
-/// finger, and a jump of the content shows or hides it at once, as UIKit does.
+/// fades in, on a 0.35 s spring, once content lies under its bar; it fades only
+/// while the content moves on its own or under a finger, and a jump of the
+/// content shows or hides it at once, as UIKit does.
+///
+/// Fitted to iPhone 16 Pro frames: the edge effect's spring (bars passport,
+/// "Inline title, large title, edge effect").
+///
+/// See also:
+///
+///  * `GlassPageScaffold`, the page whose bars follow it.
+///  * [GlassScrollEdgeEffects], the effects it draws.
+///  * `GlassSafeAreaBar`, a bar of an app that it draws an edge effect under.
 class GlassContentScroll extends StatefulWidget {
   /// Marks [child] as the page's scroll view.
   const GlassContentScroll({
@@ -55,6 +64,7 @@ class GlassContentScroll extends StatefulWidget {
 
   /// How a drag on the scroll view lets the software keyboard go, as
   /// `UIScrollView.keyboardDismissMode` does; manual by default.
+  ///
   /// [GlassKeyboardDismissBehavior.interactive] wraps the scroll view in a
   /// [GlassKeyboardDismissRegion]: the keyboard follows a finger that drags
   /// down into it, and [GlassKeyboard.heightOf] with it.

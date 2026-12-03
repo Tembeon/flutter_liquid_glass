@@ -44,8 +44,10 @@ class GlassBarInset extends InheritedWidget {
       leading != oldWidget.leading || trailing != oldWidget.trailing;
 }
 
-/// The height of an iPhone's and an iPad's navigation bar row under the
-/// status bar (navigation bar passport).
+/// The height of an iPhone's and an iPad's navigation bar row under the status
+/// bar.
+///
+/// Measured (bars passport, "Metrics").
 @internal
 const double navigationRowHeight = 54;
 
@@ -58,20 +60,20 @@ enum NavigationBarSize {
   /// buttons, [BarRoom.navigationMarginOf] in from its box's sides.
   compact,
 
-  /// A tablet or desktop window's regular across, as an iPad's: the
-  /// buttons of [compact], 10 points in from its box's sides in every
-  /// column (iOS 27.2 simulator, iPad Pro 11 inch: the back button's glass
-  /// at 10, the trailing capsule ending at 824 of 834, a 320 point split
-  /// column's sidebar button at 266, a split's sidebar button 10 past a
-  /// 280 point tab sidebar).
+  /// A tablet or desktop window's regular across, as an iPad's: the buttons of
+  /// [compact], 10 points in from its box's sides in every column, and past a
+  /// tab sidebar beside them.
+  ///
+  /// Measured on the iOS 27.2 simulator, on an iPad Pro 11 inch (bars passport,
+  /// "In an iPad window"; split view passport, "iPad 11 inch, full window").
   tablet,
 
-  /// iPhone Duo's, on either display, with its bar column or without, and
-  /// in its sheets: a 58 point row of [GlassBarMetrics.tallNavigation]
-  /// buttons 20 points in from its box's sides, in every column (bars,
-  /// fold and split view passports: the row [0, 24, w, 58], a 320 point
-  /// split column's sidebar button at 252, the inner display turned to
-  /// portrait's items [20, 24, 48, 48], a sheet's bar [149, 24, 653, 58]).
+  /// iPhone Duo's, on either display, with its bar column or without, and in
+  /// its sheets: a 58 point row of [GlassBarMetrics.tallNavigation] buttons 20
+  /// points in from its box's sides, in every column.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+  /// controllers" and "Split view in a tab").
   tall;
 
   /// The height of the row.
@@ -107,11 +109,13 @@ class NavigationBarWindow extends InheritedWidget {
   /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top.
   final double? rowTop;
 
-  /// How far a sheet's navigation row stands below the sheet's top, past
-  /// the band its grabber sits in: 16 points, so the content starts 70
-  /// points down under a 54 point bar (iOS 27.2 simulator, the floating,
-  /// the compact and the docked sheet alike, in the sheet's unscaled
-  /// points).
+  /// How far a sheet's navigation row stands below the sheet's top, past the
+  /// band its grabber sits in: 16 of the sheet's unscaled points, so the
+  /// content starts 70 points down under a 54 point bar, in a floating, a
+  /// compact and a docked sheet alike.
+  ///
+  /// Measured on the iOS 27.2 simulator (sheets passport, "A sheet with its own
+  /// bar, and the compact detent").
   static const double sheetRowTop = 16;
 
   @override
@@ -129,27 +133,37 @@ typedef BarSides = ({double left, double right});
 /// ([GlassEnvironment.occlusions]), as UIKit's bars make room for each.
 @internal
 abstract final class BarRoom {
-  /// The navigation row's top on a phone without a status bar across its
-  /// top: an iPhone in landscape and the iPhone Duo, whose row shares the
-  /// status row with the status cluster (bars passport, duo report).
+  /// The navigation row's top on a phone without a status bar across its top:
+  /// an iPhone in landscape and the iPhone Duo, whose row shares the status row
+  /// with the status cluster.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Landscape on the
+  /// iPhone"; fold passport, "The vertical bar column").
   static const double statusRowTop = 24;
 
   /// How far a bar's items reach into a side's safe area: UIKit's stand 38
-  /// points in from an iPhone's 62 point inset in landscape (bars passport).
+  /// points in from an iPhone's 62 point inset in landscape.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Landscape on the
+  /// iPhone").
   static const double safeAreaReach = 24;
 
-  /// The gap UIKit leaves between a bar's items and the iPhone Duo's column
-  /// or status cluster: they end at 378 before a column at 382, and at 262
-  /// before a status cluster at 266 (duo report).
+  /// The gap UIKit leaves between a bar's items and the iPhone Duo's column or
+  /// status cluster: they end at 378 before a column at 382, and at 262 before
+  /// a status cluster at 266.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs").
   static const double coverGap = 4;
 
   static const double _tolerance = 0.5;
 
   /// The space between the window buttons and the first item past them,
-  /// whatever the row's own inset: iOS stands the item's glass 16 past them
-  /// in a compact iPad window, whose bar otherwise keeps 20, and in a
-  /// regular one's tab sidebar, whose bar otherwise keeps 10 (iPad window
-  /// passport, tab sidebar passport).
+  /// whatever the row's own inset: iOS stands the item's glass 16 past them in
+  /// a compact iPad window, whose bar otherwise keeps 20, and in a regular
+  /// one's tab sidebar, whose bar otherwise keeps 10.
+  ///
+  /// Measured on the iOS 27.2 simulator (iPad window passport, "Bars around the
+  /// window controls" and "Tab sidebar in a window").
   static const double controlsGap = 16;
 
   /// The widest box whose navigation bar keeps 16 points at its sides.
@@ -184,10 +198,13 @@ abstract final class BarRoom {
   }
 
   /// The navigation bar of a sheet or popover presented over the box of
-  /// [context]: iPhone Duo's taller one, which its sheets keep (fold
-  /// passport), else the compact one, its sides set by the presentation's
-  /// own box. An iPad's sheets and popovers and the Duo's popovers are not
-  /// read (NEAR).
+  /// [context]: iPhone Duo's taller one, which its sheets keep, else the
+  /// compact one, its sides set by the presentation's own box.
+  ///
+  /// An iPad's sheets and popovers and the Duo's popovers are not read (NEAR).
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Presentations and the
+  /// crease").
   static NavigationBarSize presentedSizeOf(BuildContext context) =>
       navigationSizeOf(context) == NavigationBarSize.tall
       ? NavigationBarSize.tall
@@ -203,16 +220,18 @@ abstract final class BarRoom {
         NavigationBarSize.tall => 20,
       };
 
-  /// The space between the sides of the box of [context] and a navigation
-  /// bar's large title and stacked search field, and an iPhone's outer
-  /// items. On a phone, 20 in a box wider than 402 points without a safe
-  /// area at both its sides, as the 440 point iPhone Pro Max gives, and 16
-  /// otherwise: the 402 point iPhone 16 Pro, a sheet as narrow, and an
-  /// iPhone in landscape, whose side safe areas take over (bars passport).
-  /// On iPhone Duo 20, a 320 point column's title included (fold
-  /// passport). Elsewhere 16: an iPad's large title stands about 20 in
+  /// The space between the sides of the box of [context] and a navigation bar's
+  /// large title and stacked search field, and an iPhone's outer items.
+  ///
+  /// On a phone, 20 in a box wider than 402 points without a safe area at both
+  /// its sides, as the 440 point iPhone Pro Max gives, and 16 otherwise: the
+  /// 402 point iPhone 16 Pro, a sheet as narrow, and an iPhone in landscape,
+  /// whose side safe areas take over. On iPhone Duo 20, a 320 point column's
+  /// title included. Elsewhere 16: an iPad's large title stands about 20 in
   /// alone and 16 past a tab sidebar beside it, which no reading settles
   /// (NEAR).
+  ///
+  /// Measured (bars passport, "Metrics"; fold passport, "Split view in a tab").
   static double navigationMarginOf(BuildContext context) {
     if (navigationSizeOf(context) == NavigationBarSize.tall) return 20;
     final padding = MediaQuery.paddingOf(context);
@@ -303,11 +322,12 @@ abstract final class BarRoom {
     bottomOf(context, inset: inset) + height,
   );
 
-  /// How far a bar that floats over the bottom of the box of [context]
-  /// stands above the box's bottom: [inset], in the home indicator's band
-  /// as iOS stands its floating bars, or clear of the band where the system
-  /// takes touches first, as Android's navigation buttons and swipe do. A
-  /// box that ends above the window's bottom, whose bottom view padding is
+  /// How far a bar that floats over the bottom of the box of [context] stands
+  /// above the box's bottom: [inset], in the home indicator's band as iOS
+  /// stands its floating bars, or clear of the band where the system takes
+  /// touches first, as Android's navigation buttons and swipe do.
+  ///
+  /// A box that ends above the window's bottom, whose bottom view padding is
   /// gone, keeps [inset].
   static double bottomOf(BuildContext context, {required double inset}) {
     return math.max(

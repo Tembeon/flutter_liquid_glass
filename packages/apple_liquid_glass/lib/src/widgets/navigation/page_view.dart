@@ -27,20 +27,26 @@ enum GlassPageIndexDisplay {
 /// `TabView` with `.tabViewStyle(.page)`. Flutter: a `PageView`.
 ///
 /// The pages turn on [GlassPageScrollPhysics]. A [GlassPageControl] stands
-/// centered across the bottom edge, 25.67 points tall, as SwiftUI's page
-/// style lays it out (page control API passport: 402 wide at the foot of a
-/// full-screen `TabView`); its current page changes as a turning page
-/// passes halfway, and a tap or a scrub on it turns the pages there.
-/// [indexDisplay] says when it shows, and [backgroundStyle] when its
-/// platter does: SwiftUI's `.always` background display mode is
-/// [GlassPageControlBackground.prominent].
+/// centered across the bottom edge, 25.67 points tall, as SwiftUI's page style
+/// lays it out; its current page changes as a turning page passes halfway, and
+/// a tap or a scrub on it turns the pages there. [indexDisplay] says when it
+/// shows, and [backgroundStyle] when its platter does: SwiftUI's `.always`
+/// background display mode is [GlassPageControlBackground.prominent].
 ///
 /// A drag starts moving the pages once the finger has gone 10 points, as a
 /// UIKit scroll view's does, where Flutter waits 18; the pages' own
 /// recognizers take the same slop.
 ///
-/// Fidelity. The control's place is the passport's; the turn a tap on the
-/// control starts runs 0.35 s on an ease-out curve, not measured.
+/// Fidelity. Measured on the iOS 27.2 simulator: the control's place at the
+/// foot of a full-screen `TabView` (page control API passport, "SwiftUI page
+/// styles"). Not measured: the turn a tap on the control starts, which runs
+/// 0.35 s on an ease-out curve.
+///
+/// See also:
+///
+///  * [GlassPageScrollPhysics], the physics its pages turn on.
+///  * [GlassPageControl], the control over its pages.
+///  * [PageView], Flutter's pages without a control.
 class GlassPageView extends StatefulWidget {
   /// Creates pages of [children].
   const GlassPageView({
@@ -55,15 +61,18 @@ class GlassPageView extends StatefulWidget {
     super.key,
   }) : assert(pageSpacing >= 0, 'a spacing of zero or more');
 
-  /// The points a finger travels before a drag moves the pages (page view
-  /// passport).
+  /// The points a finger travels before a drag moves the pages.
+  ///
+  /// Measured on the iOS 27.2 simulator (page view passport, "Paging motion").
   static const touchSlop = 10.0;
 
   /// The pages.
   final List<Widget> children;
 
-  /// The axis the pages turn along. Vertical pages show no page control,
-  /// as UIKit's vertical page view controller draws none.
+  /// The axis the pages turn along.
+  ///
+  /// Vertical pages show no page control, as UIKit's vertical page view
+  /// controller draws none.
   final Axis scrollDirection;
 
   /// The space between two pages as they turn, each page as large as the

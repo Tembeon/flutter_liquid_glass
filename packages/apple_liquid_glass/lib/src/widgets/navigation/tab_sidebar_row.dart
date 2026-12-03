@@ -8,6 +8,11 @@ typedef GlassTabSidebarRowBuilder = Widget Function(
 
 /// A row of a [GlassTabSidebar] as its [GlassTabSidebar.rowBuilder] draws
 /// it.
+///
+/// See also:
+///
+///  * [GlassTabSidebar.rowBuilder], which gets them.
+///  * [GlassTabSidebarRow], the row drawn from them by default.
 @immutable
 final class GlassTabSidebarRowDetails {
   /// Describes a row.
@@ -37,8 +42,9 @@ final class GlassTabSidebarRowDetails {
   final bool quietSelection;
 
   /// The row's states as they change: pressed, hovered, focused, disabled.
-  /// The sidebar does not build the row again as they change, so what
-  /// follows them listens to them.
+  ///
+  /// The sidebar does not build the row again as they change, so what follows
+  /// them listens to them.
   final ValueListenable<Set<WidgetState>> states;
 
   /// How far the sidebar stands open: 0 on the rail, where the row is a
@@ -68,11 +74,19 @@ final class GlassTabSidebarRowDetails {
 /// [WidgetState.disabled] on a disabled one, and a property that gives null
 /// for a state leaves that state to the next one.
 ///
-/// The defaults are UIKit's (tab sidebar passport): rows 44 tall, their
-/// glyphs 24 in the accent, titles 17 points, medium where selected, the
-/// selected row a pill of the accent, or a gray one while quiet. The
-/// sidebar lays its rows out by the [rowHeight] and [padding] of its own
-/// style: the rail centers its rows as circles [rowHeight] wide.
+/// The defaults are UIKit's: rows 44 tall, their glyphs 24 in the accent,
+/// titles 17 points, medium where selected, the selected row a pill of the
+/// accent, or a gray one while quiet. The sidebar lays its rows out by the
+/// [rowHeight] and [padding] of its own style: the rail centers its rows as
+/// circles [rowHeight] wide.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the defaults (tab sidebar
+/// passport, "A split view in each tab").
+///
+/// See also:
+///
+///  * [GlassTabSidebar], which wears it.
+///  * [GlassTabBarStyle], the style of the tab bar.
 @immutable
 class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
     with _$GlassTabSidebarStyle {
@@ -202,6 +216,12 @@ extension on GlassTabSidebarStyle {
 /// A [GlassTabSidebar.rowBuilder] can stack its own parts over it, or
 /// give one row a look of its own with [style]; the sidebar's rail stays
 /// laid out by the sidebar's row height.
+///
+/// See also:
+///
+///  * [GlassTabSidebar], which lays its rows out.
+///  * [GlassTabSidebarRowDetails], what a row is built from.
+///  * [GlassTabSidebarStyle], the rows' look.
 class GlassTabSidebarRow extends StatelessWidget {
   /// Creates the default row for [details].
   const GlassTabSidebarRow({required this.details, this.style, super.key});

@@ -23,26 +23,24 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// 0.3, leaving its start at 8.77 widths a second; the page below moves aside
 /// by the width less 0.7 of it and dims under black at 10 percent, both with
 /// the page's progress; while they move, both pages are cards with the
-/// display's corners and the top one casts iOS's light shadow (device
-/// recordings). A finger that drags the page toward the trailing side pops it
-/// as UIKit's interactive pop does, from the leading edge (10 percent of the
-/// portrait width, 9 on phones 390 points wide or less) after 15 points, or
-/// from anywhere else after 30 points within UIKit's funnel, so drags and
-/// scrolls of the page's own that claim the touch first
-/// keep it: the page follows the finger, rubber bands past either end, and on
-/// release pops or returns as UIKit predicts from the finger's last speeds, on
-/// a spring of response 0.3 and damping 0.85. With Prefer Cross-Fade
-/// Transitions, which iOS turns on with Reduce Motion, a push or pop without a
-/// finger cross-fades over 0.5 s instead, the page coming in on top; a pop
-/// asked during the cross-fade waits for its end, and no finger takes the
-/// page meanwhile. A pop asked while the page slides in turns it around where
-/// it is, from 8.77 times the share of the width it has left; one asked before
-/// the push's first frame, as in the same frame as the push, waits for the
-/// push to run in full and then pops the page from rest, the bar changing
-/// with each, as iOS queues them. Back, Escape
-/// and a screen reader's dismiss pop it through the page's `PopScope`s; a pop
-/// asked for while a finger holds the page waits for the release, which then
-/// takes the page out.
+/// display's corners and the top one casts iOS's light shadow. A finger that
+/// drags the page toward the trailing side pops it as UIKit's interactive pop
+/// does, from the leading edge (10 percent of the portrait width, 9 on phones
+/// 390 points wide or less) after 15 points, or from anywhere else after 30
+/// points within UIKit's funnel, so drags and scrolls of the page's own that
+/// claim the touch first keep it: the page follows the finger, rubber bands
+/// past either end, and on release pops or returns as UIKit predicts from the
+/// finger's last speeds, on a spring of response 0.3 and damping 0.85. With
+/// Prefer Cross-Fade Transitions, which iOS turns on with Reduce Motion, a push
+/// or pop without a finger cross-fades over 0.5 s instead, the page coming in
+/// on top; a pop asked during the cross-fade waits for its end, and no finger
+/// takes the page meanwhile. A pop asked while the page slides in turns it
+/// around where it is, from 8.77 times the share of the width it has left; one
+/// asked before the push's first frame, as in the same frame as the push, waits
+/// for the push to run in full and then pops the page from rest, the bar
+/// changing with each, as iOS queues them. Back, Escape and a screen reader's
+/// dismiss pop it through the page's `PopScope`s; a pop asked for while a
+/// finger holds the page waits for the release, which then takes the page out.
 /// Android's predictive back slides a sliding page with the gesture, as a
 /// finger's swipe does, pops it on commit and returns it on cancel; a page
 /// whose `PopScope` refuses Back does not take the gesture.
@@ -62,28 +60,42 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// screen, center and width on a critically damped spring of response 0.317 and
 /// height on one of response 0.406, damping 0.925, while the source's look
 /// crossfades into it and the page underneath dims 15 percent under the growing
-/// card's shadow and recedes about its center, by 34.67 points of its width
-/// (to 0.8 of its size at most); popped, it shrinks back into the source on
-/// UIKit's zoom-out spring (iPhone 16 Pro recordings, replayed). Under Reduce
-/// Motion a push or pop without a finger fades the page in and out in place
-/// instead, and the source stays shown. A drag within 22.5 degrees of down,
-/// or toward the trailing side from level to 22.5 degrees down (as on iOS
-/// 27), shrinks the page under the finger after 13.5 points, and a release
-/// pops it into the source when its
-/// travel along the drag, less UIKit's 10 point slop, plus 0.099 s of its
-/// release speed (the pan velocity: the last two moves, weighed 0.2 and 0.8)
-/// passes 150 points, as on iOS; short of that it returns. A drag from the
-/// leading edge takes the page as the interactive pop takes a sliding one, with
-/// no cones, and pops it past 200 points measured from where it began. Two
-/// fingers that pinch in shrink the page about the point between them, rubber
-/// banded under a quarter of its size and over its full size, and pop it when
-/// released under half its size or 200 points lower (iOS's pinch also turns the
-/// page, which this does not). The source hides while the page shows. Without
-/// an attached source the page slides.
+/// card's shadow and recedes about its center, by 34.67 points of its width (to
+/// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
+/// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
+/// the page in and out in place instead, and the source stays shown. A drag
+/// within 22.5 degrees of down, or toward the trailing side from level to 22.5
+/// degrees down (as on iOS 27), shrinks the page under the finger after 13.5
+/// points, and a release pops it into the source when its travel along the
+/// drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the pan
+/// velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as on
+/// iOS; short of that it returns. A drag from the leading edge takes the page
+/// as the interactive pop takes a sliding one, with no cones, and pops it past
+/// 200 points measured from where it began. Two fingers that pinch in shrink
+/// the page about the point between them, rubber banded under a quarter of its
+/// size and over its full size, and pop it when released under half its size or
+/// 200 points lower. The source hides while the page shows. Without an attached
+/// source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
 /// announce as it opens.
+///
+/// Fidelity. Fitted to iPhone 16 Pro frames: the push and pop springs, the
+/// parallax, the card and the dim, and the zoom's springs (navigation pages
+/// passport, "Push/pop and edge swipe", "The card and the dim" and "Push
+/// zoom"). From UIKit's code: the swipe's edge region, slop, angles and release
+/// rule (navigation pages passport, "Push/pop and edge swipe" and "Edge swipe
+/// recognition"), the cross-fade under Prefer Cross-Fade Transitions (liquid
+/// morph transitions passport, "Spec"), and the zoom's drag, pinch and release
+/// rules (navigation pages passport, "Zoom interactive dismiss"). Not ported:
+/// iOS's pinch also turns the page.
+///
+/// See also:
+///
+///  * [GlassZoomSource], the widget the page can zoom out of.
+///  * `showGlassFullScreen`, a page that slides up over the screen.
+///  * `showGlassSheet`, a sheet over the page.
 class GlassPageRoute<T> extends PresentationPageRoute<T> {
   /// Creates a page [builder] builds, zooming out of [source] when given.
   GlassPageRoute({
@@ -108,14 +120,17 @@ class GlassPageRoute<T> extends PresentationPageRoute<T> {
   /// that slides in.
   final MotionSource? source;
 
-  /// Asked as a finger's drag or a pinch would start to shrink a zoomed
-  /// page; false keeps the page where it is, as UIKit's
-  /// `ZoomOptions.interactiveDismissShouldBegin` does. Null lets every
-  /// such gesture begin.
+  /// Asked as a finger's drag or a pinch would start to shrink a zoomed page;
+  /// false keeps the page where it is, as UIKit's
+  /// `ZoomOptions.interactiveDismissShouldBegin` does.
+  ///
+  /// Null lets every such gesture begin.
   final ValueGetter<bool>? zoomDismissShouldBegin;
 
   /// The dim over the page underneath a zoomed page at full strength, as
   /// UIKit's `ZoomOptions.dimmingColor`; null for black at 15 percent.
+  ///
+  /// Measured on an iPhone 16 Pro (navigation pages passport, "Push zoom").
   final Color? zoomDimmingColor;
 
   // Fixed when the page is installed, so the page and the route agree on
@@ -370,6 +385,11 @@ void markPreviewSource(MotionSource source) => _previewSources[source] = true;
 /// has gone, as UIKit hides a zoom transition's source view, and stays
 /// tappable meanwhile; the zoom draws [child] while it crossfades into the
 /// page.
+///
+/// See also:
+///
+///  * [GlassPageRoute], which grows out of it.
+///  * [Hero], which flies a widget from one route to the next.
 class GlassZoomSource extends StatelessWidget {
   /// Marks [child] as the [source] of a page.
   const GlassZoomSource({

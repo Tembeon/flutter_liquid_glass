@@ -6,6 +6,11 @@ import 'package:flutter/widgets.dart';
 
 /// A width a hand drags between [minimum] and [maximum], [preferred] until
 /// it does.
+///
+/// See also:
+///
+///  * [GlassTabLayout.sidebarWidth] and [GlassTabLayout.listWidth], the widths
+///    given as ranges.
 @immutable
 final class GlassWidthRange {
   /// Creates a range from [minimum] to [maximum] that starts at
@@ -66,9 +71,10 @@ enum GlassTabSidebarPanel {
   glass,
 
   /// Part of the window: an opaque fill
-  /// ([GlassTabSidebarStyle.backgroundColor]) and a hairline on the
-  /// content's side, no glass. The button's glass morphs into it and fades
-  /// as it grows.
+  /// ([GlassTabSidebarStyle.backgroundColor]) and a hairline on the content's
+  /// side, no glass.
+  ///
+  /// The button's glass morphs into it and fades as it grows.
   flush,
 
   /// Glass [GlassTabLayout.sidebarMargin] from the window's edges, its
@@ -99,6 +105,12 @@ enum GlassTabListMode {
 /// whether it shows. A layout says what the hand can reach and where it
 /// starts; what it does not offer is drawn as the nearest form it does,
 /// and the controller keeps the choice for a layout that offers it.
+///
+/// See also:
+///
+///  * [GlassTabLayoutPolicy], which resolves it.
+///  * [GlassTabController], which keeps what the user chose.
+///  * [GlassTabScaffold], which lays its tabs out by it.
 @immutable
 final class GlassTabLayout {
   /// A tab bar over the bottom; a list tab shows its list as [list] says,
@@ -146,8 +158,10 @@ final class GlassTabLayout {
        sidebarFolds = folds;
 
   /// The tab sidebar's widths until a layout gives others: 280 points as
-  /// UIKit's (tab sidebar passport), a hand dragging it between the
-  /// package's own 200 and 400.
+  /// UIKit's, a hand dragging it between the package's own 200 and 400.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 280 (tab sidebar passport,
+  /// "Landscape").
   static const defaultSidebarWidth = GlassWidthRange(
     minimum: 200,
     preferred: 280,
@@ -261,6 +275,11 @@ final class GlassTabLayout {
 ///
 /// The policy reads the [GlassEnvironment], never the platform, so a window
 /// of one size lays out alike on every desktop and in a browser.
+///
+/// See also:
+///
+///  * [GlassTabLayout], what it resolves.
+///  * [GlassTabScaffold], which takes it as its layout.
 abstract class GlassTabLayoutPolicy {
   /// Lets a subclass be constant.
   const GlassTabLayoutPolicy();
@@ -300,10 +319,11 @@ abstract class GlassTabLayoutPolicy {
 
   /// A sidebar beside the content from `sidebarFrom` points wide,
   /// [GlassEnvironment.regularWidthFrom] by default, folding into a rail, and
-  /// the tab bar at the bottom narrower. With `hides` the sidebar also hides,
-  /// into its button alone. A list stands beside its pages from
-  /// `listBesideFrom` points wide, by default where the sidebar at its
-  /// preferred width, the list at its minimum and the
+  /// the tab bar at the bottom narrower.
+  ///
+  /// With `hides` the sidebar also hides, into its button alone. A list stands
+  /// beside its pages from `listBesideFrom` points wide, by default where the
+  /// sidebar at its preferred width, the list at its minimum and the
   /// [GlassSplitView.defaultMinimumSecondaryWidth] a split view's detail keeps
   /// fit, and is one stack with its pages narrower.
   ///
@@ -468,6 +488,11 @@ final class _CustomTabLayoutPolicy extends GlassTabLayoutPolicy {
 
 /// What the user chose of a [GlassTabScaffold]'s layout, as
 /// [GlassTabController.layoutState] keeps it across launches.
+///
+/// See also:
+///
+///  * [GlassTabController.layoutState], which reads and sets it.
+///  * [GlassTabListState], the part of one list tab.
 @immutable
 final class GlassTabLayoutState {
   /// Creates a state of the given choices; null leaves a choice to the
@@ -559,6 +584,11 @@ final class GlassTabLayoutState {
 }
 
 /// What the user chose of a list tab's list beside its pages.
+///
+/// See also:
+///
+///  * [GlassTabLayoutState], which holds one for each list tab.
+///  * [GlassTabLayout.list], how the list shows.
 @immutable
 final class GlassTabListState {
   /// Creates a state of the given choices; null leaves a choice to the

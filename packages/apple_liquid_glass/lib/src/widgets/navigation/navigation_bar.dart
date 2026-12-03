@@ -112,23 +112,33 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// removes it. Elsewhere, the bar draws its capsules for its page
 /// alone.
 ///
-/// Fidelity. The row's layout is measured on iOS 27: 46 bars match within 1
-/// point. The inline title's timing is fitted on the device. The capsules'
-/// change on a push and a pop is checked against device recordings. The
-/// overflow and the title's 75 points are iOS 27.2's on the simulator,
-/// with UIKit's own glyph widths (seven 22 point icons fit where seven SF
-/// Symbols of 25.67 do not). NEAR, not confirmed on the iOS 27.2
-/// simulator: the leading side's overflow; a title menu's section in the
-/// overflow menu; a lone trailing item going into the menu once the
-/// ellipsis shows; a title with a menu counting its circle in its width,
-/// heading the menu once its room runs out short of going whole, keeping
-/// its room under a large title at rest, and cut at a room narrower than
-/// its circle. UIKit's center item groups have no counterpart here. The
-/// iPad's and the Duo's rows are the iOS 27.2 simulator's; NEAR, not read
-/// there: an iPad's large title and stacked search field, kept 16 points
-/// in; an iPad's sheets and popovers, kept on the compact bar; the Duo's
-/// inline title line, kept on its capsules' centers, its icons' spacing
-/// by their glyphs, and its search tab's bar shrinking to 54 while active.
+/// Fidelity. Measured on iOS 27: the row's layout, which matches within 1 point
+/// (bars passport, "Metrics"). Fitted to iPhone 16 Pro frames: the inline
+/// title's timing and the capsules' change on a push and a pop (bars passport,
+/// "Inline title, large title, edge effect" and "Per-segment transitions").
+/// Measured on the iOS 27.2 simulator: the overflow, the title's 75 points and
+/// the iPad's and the Duo's rows (bars passport, "Inline title room" and
+/// "Overflow, styles, title menu, back modes"; fold passport, "Tabs of
+/// navigation controllers"). The overflow counts each glyph's own width, as
+/// UIKit does, so seven 22 point icons fit where seven SF Symbols of 25.67
+/// points do not. NEAR, not confirmed on the iOS 27.2 simulator: the leading
+/// side's overflow; a title menu's section in the overflow menu; a lone
+/// trailing item going into the menu once the ellipsis shows; a title with a
+/// menu counting its circle in its width, heading the menu once its room runs
+/// out short of going whole, keeping its room under a large title at rest, and
+/// cut at a room narrower than its circle. NEAR, not read on the iPad or the
+/// Duo: an iPad's large title and stacked search field, kept 16 points in; an
+/// iPad's sheets and popovers, kept on the compact bar; the Duo's inline title
+/// line, kept on its capsules' centers, its icons' spacing by their glyphs, and
+/// its search tab's bar shrinking to 54 while active. Not ported: UIKit's
+/// center item groups.
+///
+/// See also:
+///
+///  * [GlassPageScaffold], the page that holds it.
+///  * `GlassToolbar`, the bar at the bottom.
+///  * [GlassNavigationBarStyle], its look.
+///  * `GlassPageRoute`, whose pages share one bar.
 class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// Creates a navigation bar.
   const GlassNavigationBar({
@@ -157,28 +167,33 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   final Widget? title;
 
   /// The line under the inline title, or null for none (UIKit
-  /// `UINavigationItem.subtitle`): the title turns 15 points semibold over
-  /// the subtitle in 12 points regular secondary label, the two lines
-  /// touching and centered as one block where the title alone stands
-  /// (bars passport, 27.2). It goes with the inline title, so under a
-  /// [largeTitle] it shows once the large title has scrolled away; UIKit's
-  /// `largeSubtitle` under the large title is not built. Where the block
-  /// does not fit centered it stands at the leading side with its lines
-  /// centered on each other, where UIKit aligns them leading (not
-  /// reproduced).
+  /// `UINavigationItem.subtitle`): the title turns 15 points semibold over the
+  /// subtitle in 12 points regular secondary label, the two lines touching and
+  /// centered as one block where the title alone stands.
+  ///
+  /// It goes with the inline title, so under a [largeTitle] it shows once the
+  /// large title has scrolled away; [largeSubtitle] is the line under the large
+  /// title. Not ported: where the block does not fit centered it stands at the
+  /// leading side with its lines centered on each other, where UIKit aligns
+  /// them leading.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
+  /// 27.x API").
   final Widget? subtitle;
 
   /// The menu the inline title opens, or null for none (UIKit
-  /// `titleMenuProvider`, SwiftUI `toolbarTitleMenu`): a 20 point circle
-  /// of secondarySystemFill with a chevron down in the secondary label
-  /// color stands 6 points after the title, the two centered as one block,
-  /// and a tap on either opens a [GlassMenuAnchor] menu of these entries
-  /// (bars passport and a tree dump and screenshot of the iOS 27.2
-  /// simulator: the chevron 8.67 by 5 in a 17.67 point circle). Under a
-  /// [largeTitle] it opens from the inline title once the large title has
-  /// scrolled away; a menu from the large title at rest is not built. Once
-  /// the bar leaves the title no room, the entries head the bar's overflow
-  /// menu.
+  /// `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
+  ///
+  /// A 20 point circle of secondarySystemFill, its ink 17.67 across, with a
+  /// chevron down of 8.67 by 5 in the secondary label color stands 6 points
+  /// after the title, the two centered as one block, and a tap on either opens
+  /// a [GlassMenuAnchor] menu of these entries. Under a [largeTitle] it opens
+  /// from the inline title once the large title has scrolled away. Once the bar
+  /// leaves the title no room, the entries head the bar's overflow menu. Not
+  /// ported: a menu from the large title at rest.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
+  /// selected item, badge, bare item").
   final List<GlassMenuEntry>? titleMenu;
 
   /// The large title under the row, or null for an inline title only.
@@ -186,19 +201,24 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
 
   /// Whether the [largeTitle] stands in the row itself, as UIKit's
   /// `largeTitleDisplayMode = .inline` draws it: 34 points bold from the
-  /// leading side, past the leading items, its top 11.67 below the row's,
-  /// with no large title area under the row and nothing that scrolls away;
-  /// at the accessibility text sizes it grows to 38 points at most (bars
-  /// passport, iOS 27.2 simulator, on a root page). [largeSubtitle] and
-  /// [titleMenu] do not show with it. Where it stands past a back button or
-  /// leading items is this package's choice, not measured.
+  /// leading side, past the leading items, its top 11.67 below the row's, with
+  /// no large title area under the row and nothing that scrolls away; at the
+  /// accessibility text sizes it grows to 38 points at most.
+  ///
+  /// [largeSubtitle] and [titleMenu] do not show with it. Where it stands past
+  /// a back button or leading items is this package's choice, not measured.
+  ///
+  /// Measured on the iOS 27.2 simulator, on a root page (bars passport,
+  /// "Overflow, styles, title menu, back modes").
   final bool largeTitleInBar;
 
   /// The line under the [largeTitle], or null for none (UIKit
-  /// `UINavigationItem.largeSubtitle`): 11 points medium in the secondary
-  /// label color, its top 38.33 below the large title's, which keeps its 34
-  /// points; the bar grows by [largeSubtitleHeight] more (bars passport,
-  /// iOS 27.2 simulator, a bar of 125.33).
+  /// `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label
+  /// color, its top 38.33 below the large title's, which keeps its 34 points;
+  /// the bar grows by [largeSubtitleHeight] more.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
+  /// 27.x API").
   final Widget? largeSubtitle;
 
   /// The capsules at the trailing edge (UIKit `rightBarButtonItems`).
@@ -237,17 +257,24 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// button that slides in 40 points from the side, and its plain fill turns to
   /// glass on a critically damped spring of response 0.32. The large title, the
   /// inline title and the bar's capsules fade in time while this happens, the
-  /// capsules and the inline title where they stand; nothing is cut (an iPhone
-  /// 16 Pro's layers). The close button clears the field and ends the search;
-  /// the page comes back down. A field folded away by a scroll presents from
-  /// where it rests: the rise is not shortened (an approximation).
+  /// capsules and the inline title where they stand; nothing is cut. The close
+  /// button clears the field and ends the search; the page comes back down.
+  /// NEAR: a field folded away by a scroll presents from where it rests, and
+  /// the rise is not shortened.
+  ///
+  /// Measured on the iOS 27.0 simulator: the field at rest and presented
+  /// (search passport, "Stacked field"). Fitted to iPhone 16 Pro frames: the
+  /// springs of the presentation (search passport, "Stacked lift with bar
+  /// buttons"). Source not recorded: the fold of the field under a scroll.
   final Widget? searchField;
 
   /// The look, over the theme's.
   final GlassNavigationBarStyle? style;
 
-  /// The height of an iPhone's and an iPad's row under the status bar
-  /// (navigation bar passport); [heightOf] gives a window's.
+  /// The height of an iPhone's and an iPad's row under the status bar;
+  /// [heightOf] gives a window's.
+  ///
+  /// Measured (bars passport, "Metrics").
   static const double height = navigationRowHeight;
 
   /// The namespace in which the bars of the page [context] lies in give
@@ -273,9 +300,11 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   static MotionNamespace? namespaceOf(BuildContext context) =>
       GlassPageBarLink.maybeOf(context)?.host.namespace;
 
-  /// The height of the row under the status bar in the window of
-  /// [context]: [height], and 58 on iPhone Duo, whose bar has 48 point
-  /// capsules (bars and fold passports).
+  /// The height of the row under the status bar in the window of [context]:
+  /// [height], and 58 on iPhone Duo, whose bar has 48 point capsules.
+  ///
+  /// Measured (bars passport, "Metrics"; fold passport, "Tabs of navigation
+  /// controllers").
   static double heightOf(BuildContext context) =>
       BarRoom.navigationSizeOf(context).height;
 
@@ -289,29 +318,35 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
 
   /// The space between the sides of the box of [context] and a bar's outer
   /// items: 16 on a 402 point iPhone, 20 in a box wider than that without a
-  /// safe area at both its sides, such as the 440 point iPhone Pro Max, and
-  /// on iPhone Duo (bars passport); 10 in an iPad's window regular across,
-  /// in each of its columns (iOS 27.2 simulator, iPad Pro 11 inch).
+  /// safe area at both its sides, such as the 440 point iPhone Pro Max, and on
+  /// iPhone Duo; 10 in an iPad's window regular across, in each of its columns.
+  ///
+  /// Measured (bars passport, "Metrics" and "In an iPad window").
   static double sideInsetOf(BuildContext context) =>
       BarRoom.navigationInsetOf(context);
 
-  /// How far in from the sides of the box of [context] a navigation bar's
-  /// outer items stand on its row: [sideInsetOf] from the box's sides, past
-  /// a side's safe area but 24 points of it, past a tab sidebar over the
-  /// box, past the window buttons whose line runs through the row, and
-  /// clear of what the hardware covers beside it. An app's own control on
-  /// the row stands inside it to line up with the bar's items, after the
-  /// window buttons on the same gap.
+  /// How far in from the sides of the box of [context] a navigation bar's outer
+  /// items stand on its row: [sideInsetOf] from the box's sides, past a side's
+  /// safe area but 24 points of it, past a tab sidebar over the box, past the
+  /// window buttons whose line runs through the row, and clear of what the
+  /// hardware covers beside it.
+  ///
+  /// An app's own control on the row stands inside it to line up with the bar's
+  /// items, after the window buttons on the same gap.
   static EdgeInsets itemPaddingOf(BuildContext context) {
     final sides = BarRoom.navigationRowOf(context).sides;
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
-  /// The height a large title adds under the row (navigation bar
-  /// passport).
+  /// The height a large title adds under the row.
+  ///
+  /// Measured (bars passport, "Static layout and the 27.x API").
   static const double largeTitleHeight = 52;
 
   /// The height a [largeSubtitle] adds under a large title.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
+  /// 27.x API").
   static const double largeSubtitleHeight = 71.33 - largeTitleHeight;
 
   double get _large => largeTitle == null || largeTitleInBar
@@ -320,6 +355,8 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
 
   /// The height a stacked search field adds under the titles: the field
   /// and the space below it.
+  ///
+  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
   static const double searchFieldHeight =
       StackedSearchMetrics.fieldHeight + StackedSearchMetrics.bottomGap;
 

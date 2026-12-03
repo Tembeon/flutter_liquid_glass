@@ -45,6 +45,12 @@ import 'package:flutter/widgets.dart';
 /// takes a custom bar's soft effect, even over a floating toolbar or tab
 /// bar, which has none of its own. iOS 27's effect over a navigation bar
 /// and a bar below it is not measured.
+///
+/// See also:
+///
+///  * [GlassPageScaffold], the page it stands in.
+///  * `GlassKeyboardBar`, a bar that rides on the keyboard.
+///  * [GlassContentScroll], the content under it.
 class GlassSafeAreaBar extends StatefulWidget {
   /// Puts [bar] at [edge] of [child].
   const GlassSafeAreaBar({

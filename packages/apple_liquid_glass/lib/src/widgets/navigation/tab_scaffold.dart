@@ -179,27 +179,34 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// where the layout lets it hide or fold, as its buttons do; a
 /// [GlassSelectTabIntent] selects a tab.
 ///
-/// Fidelity. The bar's 21 point inset is measured on iOS 27, the sidebar on
-/// the 11 inch iPad Pro (iOS 27.2 simulator, tab sidebar passport); a 1210
-/// wide landscape puts it beside the content, and the automatic policy
-/// stands it beside from 1024 points wide in landscape. Where UIKit puts a
-/// bar of the tabs at the top (834 and 1032 point wide portraits), this
-/// scaffold keeps the bottom bar, laid out wide; the bar at the top is left
-/// out on purpose, as it takes the content's first row. Not measured: the
-/// dimming, how the button's and the sidebar's content fade as the glass
-/// morphs, the press of a row, and whether UIKit's tab sidebar resizes: its
-/// edge, its rail and their numbers are this package's own, as are the
-/// flush and floating panels, their margin and the sidebar's button alone;
-/// what UIKit draws where its sidebar's glass meets the window's edges is
-/// not measured. The sidebar has no Edit mode, groups, swipes or menus.
-/// The glass morphs between the button and the sidebar on the springs
-/// UIKit's bar at the top morphs on, fitted to that passport's frames; the
-/// content's safe area takes the sidebar's
-/// width at once, where UIKit moves the content beside it with the
-/// sidebar. The search page's bar stacks its field under the titles where
-/// UIKit puts a search button at the bar's end. An iPhone Duo keeps the
-/// bottom bar here
-/// where UIKit stands its bars along the trailing edge (fold passport).
+/// Fidelity. Measured on iOS 27: the bar's 21 point inset (tab bar passport,
+/// "Geometry and look"). Measured on the iOS 27.2 simulator: the sidebar on the
+/// 11 inch iPad Pro, which a 1210 point wide landscape puts beside the content;
+/// the automatic policy stands it beside from 1024 points wide in landscape
+/// (tab sidebar passport, "Landscape"; iPad window passport, "Tab sidebar in a
+/// window"). Fitted to iOS 27.2 simulator frames: the glass's morph between the
+/// button and the sidebar, on the springs UIKit's bar at the top morphs on (tab
+/// sidebar passport, "A split view in each tab"). NEAR: the content's safe area
+/// takes the sidebar's width at once, where UIKit moves the content beside it
+/// with the sidebar; the search page's bar stacks its field under the titles,
+/// where UIKit puts a search button at the bar's end. Not ported: UIKit's bar
+/// of the tabs at the top, left out as it takes the content's first row; where
+/// UIKit puts one (834 and 1032 point wide portraits) this scaffold keeps the
+/// bottom bar, laid out wide. An iPhone Duo keeps the bottom bar too, where
+/// UIKit stands its bars along the trailing edge (fold passport). The sidebar
+/// has no Edit mode, groups, swipes or menus. Not measured: the dimming, how
+/// the button's and the sidebar's content fade as the glass morphs, the press
+/// of a row, whether UIKit's tab sidebar resizes, and what UIKit draws where
+/// its sidebar's glass meets the window's edges. The sidebar's edge, its rail
+/// and their numbers, the flush and floating panels, their margin and the
+/// sidebar's button alone are this package's own.
+///
+/// See also:
+///
+///  * [GlassTabBar], the bar at the bottom.
+///  * [GlassFloatingTabBar], a floating bar over pages an app keeps.
+///  * [GlassTabSidebar], the sidebar as a block of its own.
+///  * [GlassSplitView], two columns without tabs.
 class GlassTabScaffold extends StatefulWidget {
   /// Creates an app of [tabs].
   const GlassTabScaffold({
@@ -232,10 +239,11 @@ class GlassTabScaffold extends StatefulWidget {
   /// scaffold's own.
   final GlassTabController? controller;
 
-  /// Restores the selected tab of the scaffold's own [controller] under
-  /// this id, as a `CupertinoTabScaffold` restores its own; null restores
-  /// nothing. A scaffold given a controller is restored by its owner, from
-  /// the controller's `index` and `layoutState`.
+  /// Restores the selected tab of the scaffold's own [controller] under this
+  /// id, as a `CupertinoTabScaffold` restores its own; null restores nothing.
+  ///
+  /// A scaffold given a controller is restored by its owner, from the
+  /// controller's `index` and `layoutState`.
   final String? restorationId;
 
   /// The search of the bar's search tab, or null for a bar without one
@@ -243,9 +251,10 @@ class GlassTabScaffold extends StatefulWidget {
   final GlassSearchController? searchController;
 
   /// Builds the page of the search tab, shown while the search is open.
-  /// The bar at the bottom holds the search field; under the bar at the
-  /// top the page's [GlassNavigationBar] stacks one on [searchController]
-  /// when it has none of its own.
+  ///
+  /// The bar at the bottom holds the search field; under the bar at the top the
+  /// page's [GlassNavigationBar] stacks one on [searchController] when it has
+  /// none of its own.
   final WidgetBuilder? searchBuilder;
 
   /// The content of the glass accessory above the bar
@@ -304,8 +313,10 @@ class GlassTabScaffold extends StatefulWidget {
   final GlassTabLayoutPolicy layout;
 
   /// The keys the scaffold binds while the focus is in it: by default
-  /// control-command-S to [GlassToggleSidebarIntent]. A desktop app adds
-  /// [GlassSelectTabIntent.numberShortcuts]; an empty map binds none.
+  /// control-command-S to [GlassToggleSidebarIntent].
+  ///
+  /// A desktop app adds [GlassSelectTabIntent.numberShortcuts]; an empty map
+  /// binds none.
   final Map<ShortcutActivator, Intent> shortcuts;
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its

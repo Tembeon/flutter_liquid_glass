@@ -51,6 +51,12 @@ import 'package:flutter/widgets.dart';
 /// In a [GlassPageScaffold], set `resizeToAvoidBottomInset` to false: a page
 /// that ends its content at the keyboard follows the keyboard's height in
 /// each frame, and the bar then stands [gap] above the page's end.
+///
+/// See also:
+///
+///  * [GlassSafeAreaBar], a bar of an app at an edge of the page.
+///  * [GlassPageScaffold], the page it stands in.
+///  * [GlassKeyboardDismissRegion], where a finger drags the keyboard away.
 class GlassKeyboardBar extends StatelessWidget {
   /// Puts [bar] on the keyboard over [child].
   const GlassKeyboardBar({
@@ -66,9 +72,10 @@ class GlassKeyboardBar extends StatelessWidget {
   /// The content, usually a [GlassContentScroll].
   final Widget child;
 
-  /// The space between the keyboard and the bar; 8 points by default, as
-  /// iOS 27 stands a tab bar's search field over a keyboard (search tab
-  /// bar passport).
+  /// The space between the keyboard and the bar; 8 points by default.
+  ///
+  /// Measured: the space iOS 27 leaves between a tab bar's search field and the
+  /// keyboard (search tab bar passport, "Spec").
   final double gap;
 
   @override

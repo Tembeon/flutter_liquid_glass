@@ -11,6 +11,12 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// regular width the root stands in a column beside the page pushed on it,
 /// and the placeholder fills that place while nothing is pushed; on a
 /// compact width the pages cover the list as any stack does.
+///
+/// See also:
+///
+///  * [GlassTabScaffold], which shows its tabs.
+///  * [GlassTabDestination], a destination of a bar alone.
+///  * [GlassTabController], which holds each tab's stack.
 @immutable
 final class GlassTab {
   /// Creates a tab showing [icon] and [label] whose root page [builder]
@@ -32,6 +38,8 @@ final class GlassTab {
   });
 
   /// The tab's glyph, 24 points by default.
+  ///
+  /// Source not recorded.
   final Widget icon;
 
   /// The tab's title.
@@ -40,16 +48,19 @@ final class GlassTab {
   /// Builds the tab's root page.
   final WidgetBuilder builder;
 
-  /// Builds what the detail column shows while nothing is pushed on the
-  /// root, or null for a tab that is one stack at every width. It stands
-  /// on a page with an empty navigation bar, which holds the split view's
-  /// sidebar button while the root's column is hidden.
+  /// Builds what the detail column shows while nothing is pushed on the root,
+  /// or null for a tab that is one stack at every width.
+  ///
+  /// It stands on a page with an empty navigation bar, which holds the split
+  /// view's sidebar button while the root's column is hidden.
   final WidgetBuilder? detailPlaceholder;
 
-  /// Whether the list column beside the pages has its button, the split
-  /// view's sidebar button, which hides and shows it
-  /// ([GlassSplitView.showsSidebarButton]). Without it the column always
-  /// shows, and a drag of its edge stops at its minimum.
+  /// Whether the list column beside the pages has its button, the split view's
+  /// sidebar button, which hides and shows it
+  /// ([GlassSplitView.showsSidebarButton]).
+  ///
+  /// Without it the column always shows, and a drag of its edge stops at its
+  /// minimum.
   final bool showsListButton;
 
   /// The glyph the tab shows while selected, or null for [icon].
@@ -105,6 +116,11 @@ final class GlassTab {
 /// covering the tab on a compact width, or in the detail column on a
 /// regular one. Each push makes a page of its own, so the same [child]
 /// pushed twice makes two pages, unless they share a [key].
+///
+/// See also:
+///
+///  * [GlassTabStack], which pushes pages from inside the tab.
+///  * [GlassTabController], which holds and sets them.
 final class GlassTabPage {
   /// Creates a page showing [child].
   GlassTabPage({required this.child, this.title, this.key, this.arguments});
@@ -119,9 +135,10 @@ final class GlassTabPage {
 
   /// Which page this is, as Flutter's `Page.key` says: a page that
   /// [GlassTabController.setPages] puts where a page of an equal key stood
-  /// takes over that page's state, so an app that builds its pages again
-  /// from its own state keeps them alive; null for a page that is only
-  /// itself. The keys of one tab's pages differ.
+  /// takes over that page's state, so an app that builds its pages again from
+  /// its own state keeps them alive; null for a page that is only itself.
+  ///
+  /// The keys of one tab's pages differ.
   final LocalKey? key;
 
   /// What the page was opened with, for the app to read back from the
@@ -143,6 +160,12 @@ final class GlassTabPage {
 /// them across launches gives its own and sets [index] and [setPages].
 /// The scaffold writes here too: a tap on the bar selects, a back swipe
 /// pops, so listeners hear what the hand did.
+///
+/// See also:
+///
+///  * [GlassTabScaffold], which it controls.
+///  * [GlassTabStack], a stack as a page on it sees it.
+///  * [GlassTabLayoutState], what it keeps of the layout.
 class GlassTabController extends ChangeNotifier {
   /// Creates a controller with the tab at [initialIndex] selected.
   GlassTabController({int initialIndex = 0})
@@ -167,11 +190,12 @@ class GlassTabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether the tab sidebar shows, as a sidebar or as [sidebarRail] has it,
-  /// or null for what the layout shows by itself: the rail, the sidebar
-  /// where it stands beside the content, its button alone where the
-  /// sidebar would cover the content. A layout whose sidebar cannot hide
-  /// shows it whatever this says.
+  /// Whether the tab sidebar shows, as a sidebar or as [sidebarRail] has it, or
+  /// null for what the layout shows by itself: the rail, the sidebar where it
+  /// stands beside the content, its button alone where the sidebar would cover
+  /// the content.
+  ///
+  /// A layout whose sidebar cannot hide shows it whatever this says.
   ///
   /// The sidebar buttons, a tap on the content the sidebar dims and a drag
   /// of the sidebar's edge write here. Unless the scaffold's
@@ -239,11 +263,12 @@ class GlassTabController extends ChangeNotifier {
   }
 
   /// The split view controller of the tab at [tab] where it shows its list
-  /// column beside its pages ([GlassTab.detailPlaceholder]): the width a
-  /// hand gave the column and whether it shows, kept across a change of
-  /// tab and of width as the tab's pages are. This controller makes it the
-  /// first time it is asked, its listeners hear its changes, and it goes
-  /// with the tab.
+  /// column beside its pages ([GlassTab.detailPlaceholder]): the width a hand
+  /// gave the column and whether it shows, kept across a change of tab and of
+  /// width as the tab's pages are.
+  ///
+  /// This controller makes it the first time it is asked, its listeners hear
+  /// its changes, and it goes with the tab.
   GlassSplitViewController splitOf(int tab) =>
       _splits[tab] ??= GlassSplitViewController()..addListener(_splitChanged);
 
@@ -387,6 +412,11 @@ class GlassTabController extends ChangeNotifier {
 /// regular width, in place of the one open there, and a page pushes the
 /// next one on top. A compact width shows the same stack as pages covering
 /// each other, so the app makes the same call at every width.
+///
+/// See also:
+///
+///  * [GlassTabController], which reaches every stack from outside.
+///  * [GlassTabPage], what it pushes.
 @immutable
 final class GlassTabStack {
   const GlassTabStack._(this._controller, this.tab, this.depth);

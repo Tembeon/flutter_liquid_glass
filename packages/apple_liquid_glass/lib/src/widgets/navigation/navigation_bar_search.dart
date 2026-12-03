@@ -105,22 +105,30 @@ class _StackedSearchState extends State<StackedSearch> with SearchLaw {
 /// The measured layout of a navigation bar's stacked search field.
 @internal
 abstract final class StackedSearchMetrics {
-  /// The height of a stacked field (iOS 27 simulator: 44 points at rest
-  /// and presented).
+  /// The height of a stacked field, at rest and presented.
+  ///
+  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
   static const double fieldHeight = 44;
 
-  /// The space between the field and the content below it (search
-  /// passport).
+  /// The space between the field and the content below it.
+  ///
+  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
   static const double bottomGap = 10;
 
   /// The space between the presented field and its close button.
+  ///
+  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
   static const double closeGap = 10;
 
   /// The share of the field's fold at which its text is gone.
+  ///
+  /// Source not recorded.
   static const double textGone = 0.2;
 
   /// The share of the field's fold at which its fill starts to fade, and the
   /// share over which it does.
+  ///
+  /// Source not recorded.
   static const double fillFadeStart = 0.8;
 
   /// See [fillFadeStart].

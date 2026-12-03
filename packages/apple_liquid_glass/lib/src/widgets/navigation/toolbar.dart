@@ -19,6 +19,12 @@ import 'package:flutter/widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 
 /// The look of toolbars, set on the theme.
+///
+/// See also:
+///
+///  * [GlassToolbar], which wears it.
+///  * [GlassBarItemStyle], the look of the toolbar's items.
+///  * `GlassNavigationBarStyle`, the style of the navigation bar.
 @immutable
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
     with _$GlassToolbarStyle {
@@ -34,9 +40,10 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   final GlassBarItemStyle? itemStyle;
 
   /// The geometry of the toolbar's capsules and buttons; null for iOS's,
-  /// [GlassBarMetrics.toolbar], or [GlassBarMetrics.compactToolbar] in a
-  /// window compact in height ([GlassToolbar.metricsOf]). A toolbar shared
-  /// by a navigator's pages reads it from the theme.
+  /// [GlassBarMetrics.toolbar], or [GlassBarMetrics.compactToolbar] in a window
+  /// compact in height ([GlassToolbar.metricsOf]).
+  ///
+  /// A toolbar shared by a navigator's pages reads it from the theme.
   ///
   /// The toolbar is as tall as their [GlassBarMetrics.capsuleHeight]
   /// ([GlassToolbar.heightOf]), which the page lays its content out by.
@@ -55,16 +62,14 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 /// The [items] stand in capsules 48 points tall, adjacent items sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
-/// sides and the bottom of the screen, as on iOS 27 and the capsule frames of
-/// an iPhone 16 Pro; in a window compact in height, a phone in landscape, the
-/// capsules are 44 tall and 24 points above the bottom, and the largest text
-/// changes neither. A keyboard covers them: they stay at the bottom under it,
-/// as UIKit's navigation controller toolbar does (toolbar passport, which
-/// height when). Put it in a [GlassPageScaffold]'s toolbar. The glass pages
-/// of a navigator share one toolbar, as UIKit's navigation controller does:
-/// when a page's items change, or another page comes, its capsules change as
-/// `setToolbarItems(_:animated:)` changes them (device recordings,
-/// replayed).
+/// sides and the bottom of the screen; in a window compact in height, a phone
+/// in landscape, the capsules are 44 tall and 24 points above the bottom, and
+/// the largest text changes neither. A keyboard covers them: they stay at the
+/// bottom under it, as UIKit's navigation controller toolbar does. Put it in a
+/// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
+/// toolbar, as UIKit's navigation controller does: when a page's items change,
+/// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
+/// changes them.
 ///
 /// A [GlassBarItem.custom] holding a [GlassSearchField] makes it iOS 27's
 /// bottom search bar (`UISearchController` in the toolbar), drawn with its
@@ -78,13 +83,26 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 /// later: the text clears, the keyboard leaves, the field and the close button
 /// return from where they were, without following the keyboard down, and the
 /// items come back from the focused layout. Tapping elsewhere leaves the search
-/// active, as in UIKit (search passport, simulator and iPhone 16 Pro
-/// recordings). As UIKit does, the field aims at the keyboard's final top
-/// where the platform announces it ([GlassKeyboard.of], on iOS); elsewhere
+/// active, as in UIKit. As UIKit does, the field aims at the keyboard's final
+/// top where the platform announces it ([GlassKeyboard.of], on iOS); elsewhere
 /// it follows the keyboard's height in each frame ([GlassKeyboard.heightOf]),
 /// as it does while a finger drags the keyboard. Without a keyboard the search
 /// starts 0.3 s after the focus, a guard of this package: UIKit has no such
 /// wait.
+///
+/// Fidelity. Measured: the capsules' sizes and places (bars passport, "Metrics"
+/// and "Container spacing"; toolbar passport, "Which height when"). Fitted to
+/// iPhone 16 Pro frames: the change of the items (bars passport, "Per-segment
+/// transitions") and the delays of the bottom search (search passport, "Bottom
+/// search toolbar"). From UIKit's code: the bottom search's spring (search
+/// passport, "Bottom search toolbar").
+///
+/// See also:
+///
+///  * [GlassPageScaffold], the page that holds it.
+///  * `GlassNavigationBar`, the bar at the top.
+///  * [GlassToolbarStyle], its look.
+///  * `GlassSafeAreaBar`, a bar of an app's own at an edge.
 class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   /// Creates a toolbar of [items].
   const GlassToolbar({
@@ -102,18 +120,26 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
 
   /// The height of the toolbar's items in a window regular in height
   /// ([heightOf]).
+  ///
+  /// Measured (bars passport, "Metrics").
   static const double height = SearchBarGeometry.fieldHeight;
 
   /// The space between the screen's sides and the outer items.
+  ///
+  /// Measured (bars passport, "Metrics").
   static const double sideInset = SearchBarGeometry.restInset;
 
   /// The space between the screen's bottom and the items, past what the
   /// system takes ([BarRoom.bottomOf]), in a window regular in height
   /// ([bottomInsetOf]).
+  ///
+  /// Measured (bars passport, "Metrics").
   static const double bottomInset = SearchBarGeometry.restInset;
 
   /// The space between the screen's bottom and the items in a window
   /// compact in height ([bottomInsetOf]).
+  ///
+  /// Measured (toolbar passport, "Which height when").
   static const double compactBottomInset = 24;
 
   /// The height of the items of a toolbar at [context]: its capsules'
@@ -131,8 +157,10 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
       : compactBottomInset;
 
   /// How close glass items come before they fuse: the spacing of the glass
-  /// container a bar's capsules share (bars passport: 12, constant through
-  /// item changes).
+  /// container a bar's capsules share, constant through item changes.
+  ///
+  /// Measured on an iPhone 16 Pro and the iOS simulator (bars passport,
+  /// "Container spacing").
   static const double fusion = 12;
 
   /// The geometry of the capsules and buttons of a toolbar at [context]:

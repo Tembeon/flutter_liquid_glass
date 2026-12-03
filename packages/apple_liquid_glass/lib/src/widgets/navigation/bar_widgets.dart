@@ -851,6 +851,11 @@ class _CapsuleLook extends StatelessWidget {
 ///   onPressed: () => Navigator.of(context).maybePop(),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * [GlassNavigationBar], whose back button draws it.
+///  * [GlassBarButton], the item to put it in.
 class GlassBackChevron extends StatelessWidget {
   /// Creates the chevron.
   const GlassBackChevron({super.key});

@@ -25,6 +25,11 @@ import 'package:meta/meta.dart';
 /// width from what it reports, as `GlassSplitView` and the tab scaffold do.
 /// A `ColumnFold` turns the travel into widths that stop at a minimum and
 /// fold the column past it.
+///
+/// See also:
+///
+///  * `GlassSplitView`, which resizes its columns by it.
+///  * `GlassTabScaffold`, which resizes its sidebar by it.
 class GlassColumnDivider extends StatefulWidget {
   /// Creates the divider of a column whose width lies in [range].
   const GlassColumnDivider({

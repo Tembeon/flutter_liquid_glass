@@ -7,9 +7,11 @@ import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// What one bar's search does that the others' do not: how its measured
-/// motion answers the search's events. A [SearchHost] calls it, and the bar
-/// lays the host's parts out from that motion.
+/// What one bar's search does that the others' do not: how its measured motion
+/// answers the search's events.
+///
+/// A [SearchHost] calls it, and the bar lays the host's parts out from that
+/// motion.
 @internal
 abstract mixin class SearchLaw {
   /// Whether the field rises with the keyboard: the host then rides on the
@@ -17,15 +19,17 @@ abstract mixin class SearchLaw {
   /// until [returned].
   bool get followsKeyboard => true;
 
-  /// Whether the field's losing the focus ends the search, as in a tab
-  /// bar. Elsewhere only the close button and Escape end it, and a tap
-  /// elsewhere leaves the search active, as in UIKit.
+  /// Whether the field's losing the focus ends the search, as in a tab bar.
+  ///
+  /// Elsewhere only the close button and Escape end it, and a tap elsewhere
+  /// leaves the search active, as in UIKit.
   bool get blurEnds => false;
 
-  /// Whether the motion stands where the field rests unfocused, telling
-  /// its listeners when that changes; null when nothing waits for it.
-  /// Meanwhile the keyboard the field rises above jumps to where it comes
-  /// to rest, as the field's own motion carries the field there.
+  /// Whether the motion stands where the field rests unfocused, telling its
+  /// listeners when that changes; null when nothing waits for it.
+  ///
+  /// Meanwhile the keyboard the field rises above jumps to where it comes to
+  /// rest, as the field's own motion carries the field there.
   ValueListenable<bool>? get returned => null;
 
   /// The field took the focus at [t], with the keyboard [keyboard] high
@@ -52,9 +56,10 @@ final class SearchParts {
   /// The field, heard for its focus and ended by the host.
   final Widget field;
 
-  /// The close button, which ends the search; it takes touches and the
-  /// focus only while the search is active, from the field's focus to its
-  /// end. The bar moves and fades it.
+  /// The close button, which ends the search; it takes touches and the focus
+  /// only while the search is active, from the field's focus to its end.
+  ///
+  /// The bar moves and fades it.
   final Widget close;
 
   /// How high the keyboard stands for the field's layout: where it comes

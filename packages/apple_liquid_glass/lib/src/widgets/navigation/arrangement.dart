@@ -33,13 +33,17 @@ import 'package:flutter/widgets.dart';
 /// no background, no glass. A new [layout] takes effect at once, as
 /// UIKit's does: it does not animate a switch between split and overlay.
 ///
-/// Fidelity. The frames are the iOS 27.2 simulator's on an iPhone 16 Pro
-/// and the Duo unfolded (arrangement passport). An animated
-/// `updateArrangement` from split to overlay and back moves every child's
-/// frame in the first display frame with no animation attached, so iOS
-/// 27.2 has none to port (arrangement passport, split and overlay
-/// animation). The Duo's cover, where a default split stacked its
-/// children, was not read.
+/// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
+/// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
+/// "Overlay"). UIKit animates no switch between split and overlay there, so
+/// there is none to port (arrangement passport, "Split and overlay animation").
+/// Not read: the Duo's cover, where a default split stacked its children.
+///
+/// See also:
+///
+///  * `GlassSplitView`, two columns with bars of their own.
+///  * [GlassArrangementLayout], the layouts it takes.
+///  * [resolveGlassArrangement], the law that places the two children.
 class GlassArrangement extends StatelessWidget {
   /// Arranges [primary] and [secondary] by [layout].
   const GlassArrangement({

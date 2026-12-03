@@ -2,9 +2,11 @@ import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
-/// SF Symbols' `sidebar.leading`, drawn after the symbol at the icon
-/// theme's size in its color: the button of a split view's sidebar and of
-/// a tab scaffold's. Its strokes are not measured.
+/// SF Symbols' `sidebar.leading`, drawn after the symbol at the icon theme's
+/// size in its color: the button of a split view's sidebar and of a tab
+/// scaffold's.
+///
+/// Its strokes are not measured.
 @internal
 class GlassSidebarGlyph extends StatelessWidget {
   /// Creates the glyph.

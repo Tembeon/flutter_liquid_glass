@@ -53,6 +53,11 @@ class _SelectTab extends Action<GlassSelectTabIntent> {
 ///
 /// The scaffold selects only a tab it has and that is enabled, and closes
 /// its search first.
+///
+/// See also:
+///
+///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
+///  * [GlassTabController], which holds the selected tab.
 class GlassSelectTabIntent extends Intent {
   /// Creates the intent of selecting the tab at [index].
   const GlassSelectTabIntent(this.index);

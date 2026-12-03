@@ -97,10 +97,17 @@ class GlassPageBackground extends InheritedWidget {
 /// soft by default as UIKit's automatic effect is under a bar that is
 /// neither a navigation bar nor a floating one.
 ///
-/// Fidelity. The scroll to the start on a status bar tap is Flutter's, not
-/// measured on iOS 27. Under a custom bar the hard band reaches the bar's
-/// far edge; UIKit's reaches max(h, 62) at the top and h at the bottom for
-/// a bar h tall (bars passport, iOS 27.2 simulator), not checked here.
+/// Fidelity. Fitted to iOS 27.2 simulator frames: the scroll to the top on a
+/// status bar tap (scroll view passport, "Animated scrolls"). Not checked:
+/// under a custom bar the hard band reaches the bar's far edge, where UIKit's
+/// reaches max(h, 62) at the top and h at the bottom for a bar h tall (bars
+/// passport, "Inline title, large title, edge effect").
+///
+/// See also:
+///
+///  * [GlassNavigationBar] and [GlassToolbar], its bars.
+///  * [GlassContentScroll], which marks the page's scroll view.
+///  * `GlassTabScaffold`, which holds a page in each tab.
 class GlassPageScaffold extends StatefulWidget {
   /// Creates a page.
   const GlassPageScaffold({
@@ -129,10 +136,11 @@ class GlassPageScaffold extends StatefulWidget {
   final Widget child;
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
-  /// `CupertinoPageScaffold`, so a focused text field scrolls clear of it;
-  /// true by default. The navigation bar stays, and a toolbar, a
-  /// [GlassToolbar] too, and a tab bar stay at the bottom under the
-  /// keyboard, as UIKit's do.
+  /// `CupertinoPageScaffold`, so a focused text field scrolls clear of it; true
+  /// by default.
+  ///
+  /// The navigation bar stays, and a toolbar, a [GlassToolbar] too, and a tab
+  /// bar stay at the bottom under the keyboard, as UIKit's do.
   ///
   /// The page reads the keyboard's height in each frame from
   /// [GlassKeyboard.heightOf], so it follows a finger that drags the

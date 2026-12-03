@@ -68,6 +68,13 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// stops of their own. UIKit's sidebar under a keyboard is not measured,
 /// nor is its selected row on a light tint, which takes the prominent glass
 /// button's rule for white or black content.
+///
+/// See also:
+///
+///  * [GlassTabScaffold], which holds one beside its tabs.
+///  * [GlassTabBar], the same destinations in a bar.
+///  * [GlassTabSidebarStyle], its look.
+///  * [GlassColumnDivider], the edge a hand drags.
 class GlassTabSidebar extends StatefulWidget {
   /// Creates a sidebar of [destinations].
   const GlassTabSidebar({
@@ -128,11 +135,13 @@ class GlassTabSidebar extends StatefulWidget {
   /// What stands at the bottom, such as the account, or null.
   final Widget? footer;
 
-  /// What fills the band at the top, above the rows, under the window
-  /// buttons and the sidebar's button, such as an app's area that drags
-  /// its window, or null. The band takes every hit its button and this
-  /// leave, as a bar does: a row scrolled under it is not pressed there,
-  /// nor is what lies under the sidebar.
+  /// What fills the band at the top, above the rows, under the window buttons
+  /// and the sidebar's button, such as an app's area that drags its window, or
+  /// null.
+  ///
+  /// The band takes every hit its button and this leave, as a bar does: a row
+  /// scrolled under it is not pressed there, nor is what lies under the
+  /// sidebar.
   final Widget? topBackground;
 
   /// The action of a row of its own, or null.
@@ -157,8 +166,10 @@ class GlassTabSidebar extends StatefulWidget {
   /// floating panel's corners are concentric with the window's
   /// ([GlassEnvironment.windowCornerRadius]) at
   /// [GlassTabLayout.defaultSidebarMargin] from its edges, where they are
-  /// known. [GlassTabSidebarStyle.backgroundColor] fills a
-  /// flush panel, the system background by default, and tints a glass one.
+  /// known.
+  ///
+  /// [GlassTabSidebarStyle.backgroundColor] fills a flush panel, the system
+  /// background by default, and tints a glass one.
   final GlassTabSidebarPanel? panel;
 
   /// A style from plain values; a null value leaves the field to the theme,

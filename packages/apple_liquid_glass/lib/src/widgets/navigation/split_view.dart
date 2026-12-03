@@ -33,6 +33,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 /// sidebar hide or fold. Where neither can, the intent goes on to the
 /// handlers above. Both bind [defaultShortcuts] unless given other
 /// shortcuts, so an app maps other keys to the intent or binds none.
+///
+/// See also:
+///
+///  * [GlassSplitView] and `GlassTabScaffold`, which handle it.
+///  * `GlassSelectTabIntent`, which selects a tab.
 class GlassToggleSidebarIntent extends Intent {
   /// Creates the intent.
   const GlassToggleSidebarIntent();
@@ -68,6 +73,12 @@ enum GlassSplitViewColumn {
 /// stack, and a hand that drags the divider, taps the sidebar button or
 /// goes back in the collapsed stack writes here, so an app that keeps what
 /// the hand chose listens to the controller.
+///
+/// See also:
+///
+///  * [GlassSplitView], which reads it.
+///  * [GlassToggleSidebarIntent], which shows and hides the primary column from
+///    the keys.
 class GlassSplitViewController extends ChangeNotifier {
   /// Creates a controller whose primary column is `primaryWidth` wide, or
   /// the view's preferred width when it is null, and shows when
@@ -230,32 +241,38 @@ class GlassSplitViewController extends ChangeNotifier {
 /// width: regular from [GlassEnvironment.regularWidthFrom], so a view
 /// nested in a column collapses alike on every platform.
 ///
-/// Side by side on a hinge, or a fold half open, that splits the view from
-/// top to bottom with room on both sides of what [leadingInset] covers, the
-/// columns meet on the band's center line, as UIKit's split does on the
-/// iPhone Duo at 99 degrees (fold passport: the primary 475.67 wide, the
-/// crease at 475.5), in the frame the band comes or goes. Each column gets
-/// its half of the band as the safe area of the side where they meet, its
-/// bars standing past it, and no hand moves the border. A band at the
-/// view's edge, past the inset, or across the view, as in the laptop
-/// posture, splits nothing. The display features of `MediaQuery` are taken
-/// in the view's own coordinates, as `DisplayFeatureSubScreen` takes them,
-/// so a view placed elsewhere gets them from a `MediaQuery` of its own;
-/// each column gets those it overlaps in its own coordinates, without the
-/// band it was split at.
+/// Side by side on a hinge, or a fold half open, that splits the view from top
+/// to bottom with room on both sides of what [leadingInset] covers, the columns
+/// meet on the band's center line, as UIKit's split does on the iPhone Duo at
+/// 99 degrees, in the frame the band comes or goes. Each column gets its half
+/// of the band as the safe area of the side where they meet, its bars standing
+/// past it, and no hand moves the border. A band at the view's edge, past the
+/// inset, or across the view, as in the laptop posture, splits nothing. The
+/// display features of `MediaQuery` are taken in the view's own coordinates, as
+/// `DisplayFeatureSubScreen` takes them, so a view placed elsewhere gets them
+/// from a `MediaQuery` of its own; each column gets those it overlaps in its
+/// own coordinates, without the band it was split at.
 ///
-/// Fidelity. The layout at rest follows the split view passport (iPhone
-/// Duo unfolded and the 11 inch iPad, iOS 27.2 simulator): the default
-/// widths, the 448 points the secondary keeps, the sidebar tint, the sidebar
-/// button's ends. UIKit runs the secondary column under the sidebar; here
-/// the columns tile, which shows the same at rest because the sidebar is
-/// opaque. Each column's navigation bars are the window's, whatever the
-/// column's width: on the iPad their items stand 10 points in, on iPhone
-/// Duo the 58 point bar's 48 point capsules 20 in. The sidebar's slide,
-/// the divider and their springs are not measured: UIKit's are not
-/// captured, and the numbers are the package's own. Which size class UIKit
-/// gives a column is not measured; here each column side by side reads its
-/// own width's.
+/// Fidelity. Measured on the iOS 27.2 simulator, on the iPhone Duo unfolded and
+/// the 11 inch iPad: the default widths, the 448 points the secondary keeps,
+/// the sidebar tint and the sidebar button's ends (split view passport,
+/// "Columns", "Look" and "Sidebar toggle button"; iPad window passport, "Split
+/// view in a window"). Measured on the iPhone Duo at 99 degrees: the columns
+/// meeting on the crease (fold passport, "Presentations and the crease"). NEAR:
+/// UIKit runs the secondary column under the sidebar; here the columns tile,
+/// which looks the same at rest because the sidebar is opaque. Each column's
+/// navigation bars are the window's, whatever the column's width: on the iPad
+/// their items stand 10 points in, on iPhone Duo the 58 point bar's 48 point
+/// capsules 20 in. Not measured: the sidebar's slide, the divider and their
+/// springs, which are the package's own, and the size class UIKit gives a
+/// column; here each column side by side reads its own width's.
+///
+/// See also:
+///
+///  * [GlassSplitViewController], which shows and sizes its columns.
+///  * `GlassTabScaffold`, tabs that stand a list beside its pages.
+///  * `GlassArrangement`, two children with no bars or divider.
+///  * [GlassColumnDivider], the divider between the columns.
 class GlassSplitView extends StatefulWidget {
   /// Creates a split view of [primary] beside [secondary].
   const GlassSplitView({
@@ -328,8 +345,9 @@ class GlassSplitView extends StatefulWidget {
   final bool showsSidebarButton;
 
   /// The keys the view binds while the focus is in it: by default
-  /// control-command-S to [GlassToggleSidebarIntent]. An empty map binds
-  /// none, as a view inside another that binds them passes.
+  /// control-command-S to [GlassToggleSidebarIntent].
+  ///
+  /// An empty map binds none, as a view inside another that binds them passes.
   final Map<ShortcutActivator, Intent> shortcuts;
 
   /// Whether the primary column shows side by side until a hand or code
@@ -357,34 +375,45 @@ class GlassSplitView extends StatefulWidget {
   /// How much of the view's leading side something drawn over it covers,
   /// such as a tab sidebar standing beside the content; 0 by default.
   ///
-  /// The primary column runs under it and is that much wider than its
-  /// width rule gives, which applies to the rest of the view, and the
-  /// column at the leading side, the secondary while the primary is
-  /// hidden, gets it as its leading safe area, with its bars starting past
-  /// it and its titles centered on the rest. UIKit's split view in a tab
-  /// beside the tab sidebar reports a primary column 600 points wide: the
-  /// sidebar's 280 and its own 320 (iOS 27.2). A collapsed view ignores it.
+  /// The primary column runs under it and is that much wider than its width
+  /// rule gives, which applies to the rest of the view, and the column at the
+  /// leading side, the secondary while the primary is hidden, gets it as its
+  /// leading safe area, with its bars starting past it and its titles centered
+  /// on the rest. UIKit's split view in a tab beside the tab sidebar reports a
+  /// primary column 600 points wide: the sidebar's 280 and its own 320. A
+  /// collapsed view ignores it.
+  ///
+  /// Measured on the iOS 27.2 simulator (iPad window passport, "Tab sidebar in
+  /// a window").
   final double leadingInset;
 
-  /// The primary column's width by default (split view passport).
+  /// The primary column's width by default.
+  ///
+  /// Measured on the iOS 27.2 simulator (split view passport, "Columns").
   static const double defaultPrimaryWidth = 320;
 
-  /// The widest the primary column gets by default: UIKit's divider stops
-  /// a hand at 400 points, and no width a split was asked for went past it
-  /// (iPad window and split view passports).
+  /// The widest the primary column gets by default, where UIKit's divider stops
+  /// a hand.
+  ///
+  /// Measured on the iOS 27.2 simulator (iPad window passport, "Split view in a
+  /// window"; split view passport, "Columns").
   static const double defaultMaximumPrimaryWidth = 400;
 
-  /// The width the secondary column keeps by default: UIKit clamps the
-  /// primary column to the view's width less 448 points (split view
-  /// passport, the Duo at 867 and the iPad at 834 points).
+  /// The width the secondary column keeps by default: UIKit clamps the primary
+  /// column to the view's width less 448 points.
+  ///
+  /// Measured on the iOS 27.2 simulator, the Duo 867 and the iPad 834 points
+  /// wide (split view passport, "Columns"; iPad window passport, "Thresholds by
+  /// window width").
   static const double defaultMinimumSecondaryWidth = 448;
 
   /// The width of the divider's hit zone, centered on the boundary of the
   /// columns; the package's own.
   static const double dividerWidth = GlassColumnDivider.width;
 
-  /// The tint of the primary column's background (split view passport,
-  /// light and dark).
+  /// The tint of the primary column's background, in light and dark.
+  ///
+  /// Measured on the iOS 27.2 simulator (split view passport, "Look").
   static const sidebarColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFEAEFF2),
     darkColor: Color(0xFF181D20),
@@ -396,11 +425,13 @@ class GlassSplitView extends StatefulWidget {
   static GlassSplitViewColumn? columnOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SplitColumn>()?.column;
 
-  /// Whether the column [context] stands in shows beside the other one:
-  /// side by side with the primary column shown. False in a collapsed
-  /// stack, in the secondary column while the primary is hidden, and
-  /// outside a split view: a page of the secondary column leaves out a way
-  /// back to a list it stands beside, as UIKit's first detail page does.
+  /// Whether the column [context] stands in shows beside the other one: side by
+  /// side with the primary column shown.
+  ///
+  /// False in a collapsed stack, in the secondary column while the primary is
+  /// hidden, and outside a split view: a page of the secondary column leaves
+  /// out a way back to a list it stands beside, as UIKit's first detail page
+  /// does.
   static bool besideOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SplitColumn>()?.beside ??
       false;

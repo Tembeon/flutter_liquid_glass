@@ -28,10 +28,16 @@ import 'package:flutter/widgets.dart';
 /// settles on UIKit's spring but turns at any speed. A page turned from
 /// code moves as UIKit's does with [turnFromCode].
 ///
-/// Fidelity. The page choice, the settle and the edge are measured on the
-/// iOS 27.2 simulator (page view and scroll view passports). The finger's
-/// slop is the scrollable's: a `GlassPageView` waits 10 points, as a UIKit
-/// scroll view does, and a plain `PageView` keeps Flutter's 18.
+/// Fidelity. Fitted to iOS 27.2 simulator frames: the settle and the edge (page
+/// view passport, "Paging motion"; scroll view passport, "Paging"). Measured
+/// there: the page choice. The finger's slop is the scrollable's: a
+/// `GlassPageView` waits 10 points, as a UIKit scroll view does, and a plain
+/// `PageView` keeps Flutter's 18.
+///
+/// See also:
+///
+///  * `GlassPageView`, pages that turn on these physics.
+///  * [PageScrollPhysics], Flutter's paging.
 class GlassPageScrollPhysics extends ScrollPhysics {
   /// Creates UIKit's paging physics.
   const GlassPageScrollPhysics({super.parent});
@@ -40,6 +46,8 @@ class GlassPageScrollPhysics extends ScrollPhysics {
 
   /// How a page turned from code moves: ease in and out over 0.32 s
   /// (`setViewControllers(_:direction:animated: true)`).
+  ///
+  /// Fitted to iOS 27.2 simulator frames (page view passport, "Paging motion").
   static const turnFromCode = (
     duration: Duration(milliseconds: 320),
     curve: Curves.easeInOut,

@@ -33,6 +33,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
 ///
 /// UIKit: `UITabBarItem`, `UITab`. SwiftUI: `Tab`. Flutter:
 /// `NavigationDestination`.
+///
+/// See also:
+///
+///  * [GlassTabBar] and `GlassTabSidebar`, which show destinations.
+///  * `GlassTab`, a destination with its page.
 @immutable
 final class GlassTabDestination {
   /// Creates a tab showing [icon] over [label].
@@ -49,49 +54,67 @@ final class GlassTabDestination {
   });
 
   /// What tells the tab apart across changes of the destinations, or null to
-  /// tell it by its position. A change inside `withSpring` runs as UIKit's
-  /// `setTabs(_:animated:)` does, whatever spring it gives: the tabs, the lens
-  /// and the bar move on a critically damped 0.3 s spring, a new tab grows out
-  /// of where the tab before it stood as it fades in, and a removed one fades
-  /// on a 0.2 s spring onto the place of the tab after it (fitted to the iOS
-  /// 27.2 simulator; [RawGlassSelector.itemKeys]).
+  /// tell it by its position.
+  ///
+  /// A change inside `withSpring` runs as UIKit's `setTabs(_:animated:)` does,
+  /// whatever spring it gives: the tabs, the lens and the bar move on a
+  /// critically damped 0.3 s spring, a new tab grows out of where the tab
+  /// before it stood as it fades in, and a removed one fades on a 0.2 s spring
+  /// onto the place of the tab after it ([RawGlassSelector.itemKeys]).
+  ///
+  /// Fitted to iOS 27.2 simulator frames (tab bar passport, "Hiding, tabs,
+  /// prominence and badges").
   final Object? id;
 
   /// The tab's glyph, 24 points by default, 20 beside the title of a wide
   /// bar.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
+  /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
   final Widget icon;
 
   /// Whether a tab bar draws the tab in a glass circle of its own at the
   /// trailing side instead of among the others, as UIKit's
-  /// `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62
-  /// points across, where a search tab's circle stands (iOS 27.2
-  /// simulator). Selected, it tints its glyph and the bar's lens fades out
-  /// over 0.25 s; unselected, its glyph takes the label color. One tab at
-  /// most; a bar with one has no search tab or action and does not
-  /// minimize. Under a bottom accessory the bar spans the room beside the
-  /// circle whatever its tabs, two tabs of 141 points in 290 on a 402 point
-  /// phone. Its circle comes and goes as [TabCircleMotion] says, the bar's
-  /// tabs moving with it inside an animation (`withSpring`).
+  /// `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points
+  /// across, where a search tab's circle stands.
+  ///
+  /// Selected, it tints its glyph and the bar's lens fades out over 0.25 s;
+  /// unselected, its glyph takes the label color. One tab at most; a bar with
+  /// one has no search tab or action and does not minimize. Under a bottom
+  /// accessory the bar spans the room beside the circle whatever its tabs, two
+  /// tabs of 141 points in 290 on a 402 point phone. Its circle comes and goes
+  /// as [TabCircleMotion] says, the bar's tabs moving with it inside an
+  /// animation (`withSpring`).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab bar passport, "Hiding, tabs,
+  /// prominence and badges").
   final bool prominent;
 
   /// The tab's title.
   final Widget label;
 
-  /// The glyph the tab shows inside the selection lens (UIKit
-  /// `selectedImage`), or null for [icon]. The bar builds each tab several
-  /// times at once, so neither glyph may carry a `GlobalKey` or state that
-  /// has to be unique.
+  /// The glyph the tab shows inside the selection lens (UIKit `selectedImage`),
+  /// or null for [icon].
+  ///
+  /// The bar builds each tab several times at once, so neither glyph may carry
+  /// a `GlobalKey` or state that has to be unique.
   final Widget? selectedIcon;
 
-  /// A mark at the top trailing corner of the glyph, or over the end of a
-  /// wide bar's title, usually a [GlassBadge]; by the glyph its placement is
-  /// by eye, on the title as the iOS 27.2 simulator shows it (tab bar
-  /// passport).
+  /// A mark at the top trailing corner of the glyph, or over the end of a wide
+  /// bar's title, usually a [GlassBadge].
+  ///
+  /// NEAR: by the glyph its placement is by eye.
+  ///
+  /// Measured on the iOS 27.2 simulator: the placement on a wide bar's title
+  /// (tab bar passport, "Landscape on the iPhone").
   final Widget? badge;
 
-  /// Whether the tab can be selected. A disabled tab draws as an enabled
-  /// one, and a finger on it swells the bar without moving the lens (tab
-  /// bar passport).
+  /// Whether the tab can be selected.
+  ///
+  /// A disabled tab draws as an enabled one, and a finger on it swells the bar
+  /// without moving the lens.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Disabled item").
   final bool enabled;
 
   /// What accessibility reads for the tab; null reads the text of its
@@ -111,6 +134,11 @@ final class GlassTabDestination {
 /// in its own style, then in the theme's, then in its defaults, state by
 /// state: a property that gives null for a state leaves that state to the
 /// next one.
+///
+/// See also:
+///
+///  * [GlassTabBar], which wears it.
+///  * `GlassTabSidebarStyle`, the style of the tab sidebar.
 @immutable
 class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     with _$GlassTabBarStyle {
@@ -143,9 +171,12 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   /// [GlassTabBar.unselected]; by default.
   final WidgetStateProperty<Color?>? foregroundColor;
 
-  /// The text style of a tab's title: 10 points, medium, and semibold
-  /// inside the lens, by default; beside the glyph of a wide bar 12 points,
-  /// regular, and semibold inside the lens (tab bar passport).
+  /// The text style of a tab's title: 10 points, medium, and semibold inside
+  /// the lens, by default; beside the glyph of a wide bar 12 points, regular,
+  /// and semibold inside the lens.
+  ///
+  /// Measured (tab bar passport, "Geometry and look" and "Landscape on the
+  /// iPhone").
   final WidgetStateProperty<TextStyle?>? textStyle;
 
   /// The ring inside a tab focused from the keyboard; null derives it from
@@ -160,18 +191,20 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
 
   /// The bar's geometry: its height, insets, tab slots, circles and search
   /// field; null for the window's, [GlassTabBarMetrics.compact] or
-  /// [GlassTabBarMetrics.wide] ([GlassTabBar.metricsOf]). A scaffold that
-  /// floats the bar lays its pages out by it, and a [builder] lays out by
-  /// it too.
+  /// [GlassTabBarMetrics.wide] ([GlassTabBar.metricsOf]).
+  ///
+  /// A scaffold that floats the bar lays its pages out by it, and a [builder]
+  /// lays out by it too.
   ///
   /// Fidelity. Only the window's metrics are measured; others move by the
   /// same laws ([GlassTabBarMetrics]).
   final GlassTabBarMetrics? metrics;
 
-  /// Builds the bar's look in place of the default one; the bar then
-  /// ignores [thumbColor], and [backgroundColor] still tints the minimized
-  /// circle and the bottom accessory. Null leaves it to the theme's
-  /// builder, then the default look.
+  /// Builds the bar's look in place of the default one; the bar then ignores
+  /// [thumbColor], and [backgroundColor] still tints the minimized circle and
+  /// the bottom accessory.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder;
 }
 
@@ -229,32 +262,29 @@ enum GlassTabAccessoryPlacement {
 /// the liquid and fake renderers turn it into glass, and the flat renderer
 /// fades the platter and gives it a rim.
 ///
-/// The bar lays out by the record [metricsOf] gives for its window. On a
-/// phone it is 62 points tall whatever its titles say, each title under its
-/// glyph. A bar of four or more tabs, or one with a [bottomAccessory], a
-/// [searchController] or a three tab bar with an [action], spans the width
-/// it is given and its tabs adapt inside it: to the iPhone's even slots
-/// while the titles fit, then to slots as wide as each title asks. A bar of
-/// two or three tabs is as wide as its widest title asks, up to the width
-/// it is given, as UIKit's is, and stands at the middle of a wider box.
-/// Where the window is regular across or short and the bar has 568 points
-/// or more, as an iPhone in landscape or an iPad, the bar lays out wide:
-/// 44 points tall, each 12 point title beside its glyph, as wide as its
-/// tabs at the middle; with an accessory, a search tab or an action, one
-/// group at most 640 wide whose tabs share the bar. A title stays on one
-/// line at its size; one too wide for its room (in the compact bar its
-/// button less 21.72 points, in the wide bar what its button leaves beside
-/// the glyph) draws its glyphs closer by the least of up to 1.2 points that
-/// fits, and where even 1.2 does not, ends in an ellipsis; the text size
-/// and Bold Text change neither the titles nor the bar, as on the iOS 27.2
-/// simulator by trait and by the setting. Its motion is
-/// [RawGlassSelector]'s with [GlassSelectorMotion.tabBar]: the bar swells
-/// and drifts under the finger, a glow follows it, and a dragged lens
-/// carries a selected copy of the tabs under it. [onDestinationSelected]
-/// runs on every
-/// selection, the selected tab's included: a tap on it, Space, Enter or an
-/// accessibility tap reselects it, where an app scrolls the tab's content
-/// to the top.
+/// The bar lays out by the record [metricsOf] gives for its window. On a phone
+/// it is 62 points tall whatever its titles say, each title under its glyph. A
+/// bar of four or more tabs, or one with a [bottomAccessory], a
+/// [searchController] or a three tab bar with an [action], spans the width it
+/// is given and its tabs adapt inside it: to the iPhone's even slots while the
+/// titles fit, then to slots as wide as each title asks. A bar of two or three
+/// tabs is as wide as its widest title asks, up to the width it is given, as
+/// UIKit's is, and stands at the middle of a wider box. Where the window is
+/// regular across or short and the bar has 568 points or more, as an iPhone in
+/// landscape or an iPad, the bar lays out wide: 44 points tall, each 12 point
+/// title beside its glyph, as wide as its tabs at the middle; with an
+/// accessory, a search tab or an action, one group at most 640 wide whose tabs
+/// share the bar. A title stays on one line at its size; one too wide for its
+/// room (in the compact bar its button less 21.72 points, in the wide bar what
+/// its button leaves beside the glyph) draws its glyphs closer by the least of
+/// up to 1.2 points that fits, and where even 1.2 does not, ends in an
+/// ellipsis; the text size and Bold Text change neither the titles nor the bar.
+/// Its motion is [RawGlassSelector]'s with [GlassSelectorMotion.tabBar]: the
+/// bar swells and drifts under the finger, a glow follows it, and a dragged
+/// lens carries a selected copy of the tabs under it. [onDestinationSelected]
+/// runs on every selection, the selected tab's included: a tap on it, Space,
+/// Enter or an accessibility tap reselects it, where an app scrolls the tab's
+/// content to the top.
 ///
 /// With a [minimizeBehavior] that minimizes, the bar follows the scroll
 /// view of its page's [GlassContentScroll] with UIKit's scroll-away
@@ -284,19 +314,30 @@ enum GlassTabAccessoryPlacement {
 /// body's hover does; the search circle shows both on its glass, as a
 /// glass button does.
 ///
-/// Fidelity. The accessory's places and travel are iOS 27's. NEAR: a title's
-/// tightening adds to the font's own tracking and keeps its pair kerning,
-/// which iOS turns off; only a [Text] with a plain string tightens. The wide
-/// bar is checked
-/// against the iOS 27.2 simulator in landscape; its unhosted tabs' content is
-/// centred where a lost capture put the glyph 3 points nearer the leading edge,
-/// and a wide bar searching without the focus is not measured. In a sheet that
-/// reaches the screen's bottom, as every iPhone sheet does, UIKit places the
-/// bar as it does outside one, 21 points from the sides and bottom (an iOS 27.2
-/// simulator sheet); the smaller minimums it gives a sheet (18 at the sides, 13
-/// below) show only in a sheet that ends above the home indicator, which this
-/// bar does not follow. Not measured: the focus ring and hover response, which
-/// are approximations of the platform.
+/// Fidelity. From UIKit's code: how the bar sizes itself and when it lays out
+/// wide (tab bar passport, "Geometry and look"), and the trigger and morph of
+/// the minimize (tab bar minimize passport, "Trigger" and "Motion"). Fitted to
+/// iPhone 16 Pro frames: the accessory's travel and a finger on the circle (tab
+/// bar minimize passport, "Motion" and "A finger on the circle"). Measured: the
+/// sizes of the bar, the circle and the accessory (tab bar passport, "Geometry
+/// and look" and "Landscape on the iPhone"; tab bar minimize passport,
+/// "Geometry"). NEAR: a title's tightening adds to the font's own tracking and
+/// keeps its pair kerning, which iOS turns off; only a [Text] with a plain
+/// string tightens. NEAR: a wide bar with no accessory, search tab or action
+/// centres the content of each tab, where iOS puts the glyph 3 points nearer
+/// the leading edge. Not measured: a wide bar searching without the focus; the
+/// focus ring and the hover response, which are approximations of the platform.
+/// Not ported: in a sheet that ends above the home indicator UIKit gives the
+/// bar smaller minimums, 18 at the sides and 13 below. In a sheet that reaches
+/// the screen's bottom, as every iPhone sheet does, it places the bar as
+/// outside one.
+///
+/// See also:
+///
+///  * `GlassTabScaffold`, which floats it over the tabs' pages.
+///  * `GlassFloatingTabBar`, which floats it over pages an app keeps.
+///  * `GlassTabSidebar`, the same destinations in a sidebar.
+///  * [RawGlassSelector], whose motion it has.
 class GlassTabBar extends StatelessWidget {
   /// Creates a tab bar showing [selectedIndex] selected.
   const GlassTabBar({
@@ -325,8 +366,9 @@ class GlassTabBar extends StatelessWidget {
   /// The selected tab, clamped to [destinations].
   final int selectedIndex;
 
-  /// Called with the tab the user selects or reselects; null disables the
-  /// bar. A bar whose [selectedIndex] does not follow returns to it.
+  /// Called with the tab the user selects or reselects; null disables the bar.
+  ///
+  /// A bar whose [selectedIndex] does not follow returns to it.
   final ValueChanged<int>? onDestinationSelected;
 
   /// The look, over the theme's and the bar's defaults.
@@ -353,9 +395,12 @@ class GlassTabBar extends StatelessWidget {
   /// `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
   ///
   /// Set or taken away on a bar that minimizes or has a search tab, the
-  /// accessory's glass and content materialize, or dematerialize, over
-  /// 0.3 s, easing in and out, as UIKit's `setBottomAccessory(_:animated:)`
-  /// runs (iOS 27.2 simulator); on any other bar it comes and goes at once.
+  /// accessory's glass and content materialize, or dematerialize, over 0.3 s,
+  /// easing in and out, as UIKit's `setBottomAccessory(_:animated:)` runs; on
+  /// any other bar it comes and goes at once.
+  ///
+  /// From UIKit's code: the animation as it runs on the iOS 27.2 simulator (tab
+  /// bar minimize passport, "Bottom accessory insert and remove").
   final Widget? bottomAccessory;
 
   /// The search of the bar's search tab, or null for a bar without one.
@@ -369,28 +414,31 @@ class GlassTabBar extends StatelessWidget {
   /// group at most 640 wide at the middle. Opening the search (a tap on the
   /// circle) turns the bar into the minimized bar's circle, 48 points across
   /// holding the selected tab's glyph, and the search circle into a search
-  /// field beside it, on UIKit's liquid morph (damping 0.8, response 0.3; the
-  /// simulator film fits 0.276 and 0.8); the field takes the focus 0.16 s after
-  /// the tap and, once the keyboard starts to rise, rises above it with a close
-  /// button on a critically damped spring of response 0.3, while the tab circle
-  /// fades under the keyboard (device recordings). The close button or Escape
-  /// clears the query and ends the focus; the field falls straight back. A tap
-  /// on the tab circle closes the search, and the bar turns back, clearing the
-  /// query; it takes the tap while the morph into the field still runs, which
-  /// turns around with its velocity, until the close button shows. The search
-  /// circle takes no tap until the morph back has settled, as UIKit's. The bar
-  /// lays itself out over the screen's bottom: in a `GlassTabScaffold` it does
-  /// by itself.
+  /// field beside it, on UIKit's liquid morph (damping 0.8, response 0.3); the
+  /// field takes the focus 0.16 s after the tap and, once the keyboard starts
+  /// to rise, rises above it with a close button on a critically damped spring
+  /// of response 0.3, while the tab circle fades under the keyboard. The close
+  /// button or Escape clears the query and ends the focus; the field falls
+  /// straight back. A tap on the tab circle closes the search, and the bar
+  /// turns back, clearing the query; it takes the tap while the morph into the
+  /// field still runs, which turns around with its velocity, until the close
+  /// button shows. The search circle takes no tap until the morph back has
+  /// settled, as UIKit's. The bar lays itself out over the screen's bottom: in
+  /// a `GlassTabScaffold` it does by itself.
   ///
-  /// It minimizes and carries a [bottomAccessory] as a bar without one
-  /// does: minimized, the search circle shrinks to the minimized bar's size
-  /// at the trailing end, mirroring the bar's circle, and the accessory
-  /// stands between the two, 14 points from each; a search opened from
-  /// there leaves the bar's circle in place. While the search is open the
-  /// scroll does not minimize the bar, and the accessory stands 8 points
-  /// above the tab circle, from its leading edge to as far inside the
-  /// group's trailing end, where the keyboard covers it (iOS 27.2
-  /// simulator).
+  /// It minimizes and carries a [bottomAccessory] as a bar without one does:
+  /// minimized, the search circle shrinks to the minimized bar's size at the
+  /// trailing end, mirroring the bar's circle, and the accessory stands between
+  /// the two, 14 points from each; a search opened from there leaves the bar's
+  /// circle in place. While the search is open the scroll does not minimize the
+  /// bar, and the accessory stands 8 points above the tab circle, from its
+  /// leading edge to as far inside the group's trailing end, where the keyboard
+  /// covers it.
+  ///
+  /// Fitted to iPhone 16 Pro frames: the springs and delays of the morph and of
+  /// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
+  /// simulator: the search of a bar with an accessory (search tab bar passport,
+  /// "Search with bottomAccessory, landscape, and iPad").
   final GlassSearchController? searchController;
 
   /// The action of a glass circle 62 points across at the trailing side, 44
@@ -405,6 +453,9 @@ class GlassTabBar extends StatelessWidget {
   /// action does not minimize, and has no [searchController] or
   /// [bottomAccessory]. Not measured: UIKit has no such circle, so its
   /// glyph's size and color are a tab's.
+  ///
+  /// Measured: the circle's place and size, a search tab's (search tab bar
+  /// passport, "Spec").
   final GlassTabBarAction? action;
 
   /// Where the bottom accessory around [context] stands.
@@ -430,22 +481,29 @@ class GlassTabBar extends StatelessWidget {
 
   /// UITabBar's resting lens: what UIKit's color matrices make of the
   /// measured bar under the selection, over a plain page.
+  ///
+  /// Measured (tab bar passport, "Geometry and look").
   static const thumb = GlassDynamicColor.withBrightness(
     color: Color(0x13000000),
     darkColor: Color(0xAF000000),
   );
 
-  /// The tabs outside the lens: UIKit's vibrant glyph color over the
-  /// measured bar (tab bar passport, layout and device).
+  /// The tabs outside the lens: UIKit's vibrant glyph color over the measured
+  /// bar.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look").
   static const unselected = GlassDynamicColor.withBrightness(
     color: Color(0xFF0D0D0D),
     darkColor: Color(0xFFFAFAFA),
   );
 
-  /// The tabs inside the lens without a primary color: UIKit's tint over
-  /// the measured bar (tab bar passport, layout and device); under Increase
-  /// Contrast the tint's own variant, the one thing the bar changes there
-  /// (iOS 27.2 simulator).
+  /// The tabs inside the lens without a primary color: UIKit's tint over the
+  /// measured bar; under Increase Contrast the tint's own variant, the one
+  /// thing the bar changes there.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look"), and
+  /// under Increase Contrast on the iOS 27.2 simulator (tab bar passport,
+  /// "Minimize moments, sheet variants, IC and text size").
   static const selected = GlassDynamicColor.withBrightnessAndContrast(
     color: Color(0xFF0082FC),
     darkColor: Color(0xFF0397FF),

@@ -9,6 +9,12 @@ import 'package:flutter/widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.style.g.dart';
 
 /// The look of a [GlassNavigationBar].
+///
+/// See also:
+///
+///  * [GlassNavigationBar], which wears it.
+///  * [GlassBarItemStyle], the look of the bar's items.
+///  * `GlassToolbarStyle`, the style of the toolbar.
 @immutable
 class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     with _$GlassNavigationBarStyle {
@@ -36,9 +42,13 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   final Color? foregroundColor;
 
   /// The inline title's style: 17 points semibold by default.
+  ///
+  /// Measured (bars passport, "Metrics").
   final TextStyle? titleTextStyle;
 
   /// The large title's style: 34 points bold by default.
+  ///
+  /// Measured (bars passport, "Metrics").
   final TextStyle? largeTitleTextStyle;
 
   /// The look of the bar's items; read from the theme's style only (see
@@ -48,8 +58,9 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   /// The geometry of the bar's capsules and buttons; null for the window's,
   /// [GlassBarMetrics.navigation] or iPhone Duo's
   /// [GlassBarMetrics.tallNavigation] ([GlassNavigationBar.metricsOf]).
-  /// Read from the theme's style only, as the pages of a navigator share
-  /// one bar.
+  ///
+  /// Read from the theme's style only, as the pages of a navigator share one
+  /// bar.
   ///
   /// The row keeps the window's height ([GlassNavigationBar.heightOf]) and
   /// its sides: capsules stand at its top and the title centers on them.

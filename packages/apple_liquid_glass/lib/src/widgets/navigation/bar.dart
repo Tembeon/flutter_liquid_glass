@@ -29,9 +29,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
 
 /// The share of an interactive pop's progress the navigation bar's capsules
-/// lean toward their places on the page below while the finger drags the
-/// page: half the way when the page is fully out (device fit over four
-/// swipes, 0.16 - 0.27 points rms).
+/// lean toward their places on the page below while the finger drags the page:
+/// half the way when the page is fully out.
+///
+/// Fitted to four edge swipes on an iPhone 16 Pro (bars passport, "Edge-swipe
+/// drift").
 @internal
 const double glassBarDrift = 0.5;
 
@@ -510,11 +512,12 @@ final class GlassBarHost {
     }
   }
 
-  /// Reports that [link]'s page was presented at [time], the call, with
-  /// [below] under it: pushed when [animated], else added or put in place
-  /// of another, cross-fading in when [crossFades]. A [current] page takes
-  /// the bars: their layouts follow the ones they show, or grow in place
-  /// when they show nothing.
+  /// Reports that [link]'s page was presented at [time], the call, with [below]
+  /// under it: pushed when [animated], else added or put in place of another,
+  /// cross-fading in when [crossFades].
+  ///
+  /// A [current] page takes the bars: their layouts follow the ones they show,
+  /// or grow in place when they show nothing.
   void presented(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
@@ -739,11 +742,12 @@ final class GlassBarHost {
     link._declaredToolbar = true;
   }
 
-  /// Withdraws what [declarer] declared for [link]'s page, and [fade] as
-  /// its fade, if they still stand: its tab was left or it went away, and
-  /// the page's bar empties unless another bar declared since. It happens
-  /// in the bars' next layout, in this frame, once a bar that shows now
-  /// has declared; a declaration of [declarer] before then cancels it.
+  /// Withdraws what [declarer] declared for [link]'s page, and [fade] as its
+  /// fade, if they still stand: its tab was left or it went away, and the
+  /// page's bar empties unless another bar declared since.
+  ///
+  /// It happens in the bars' next layout, in this frame, once a bar that shows
+  /// now has declared; a declaration of [declarer] before then cancels it.
   void withdraw(
     GlassPageBarLink link,
     Object declarer, {
