@@ -5,6 +5,11 @@ import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
 /// The edge of a popover that points at its source.
+///
+/// See also:
+///
+///  * [placePopover], which picks one.
+///  * [PopoverPlacement], where the popover then stands.
 enum PopoverArrowDirection {
   /// The popover sits above its source; the arrow points down.
   down,

@@ -7,6 +7,11 @@ import 'package:flutter/foundation.dart';
 
 /// What a tab bar hosts beside its tabs, which decides how wide it lays
 /// out and where it stands in a wider box.
+///
+/// See also:
+///
+///  * [TabBarLayout], which lays tabs out for one.
+///  * [GlassTabBarMetrics], the numbers it lays out by.
 enum TabBarHost {
   /// Nothing: up to three tabs take only the width they need, centered.
   none,

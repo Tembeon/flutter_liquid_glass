@@ -385,6 +385,10 @@ final class SwitchMotion extends Motion {
 }
 
 /// What a [SwitchMotion] tells its host.
+///
+/// See also:
+///
+///  * [SwitchMotion], which raises them.
 sealed class SwitchEvent {
   const SwitchEvent();
 }

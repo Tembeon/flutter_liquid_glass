@@ -917,6 +917,10 @@ class _ReleaseSpeed {
 }
 
 /// What a [SliderMotion] tells its host.
+///
+/// See also:
+///
+///  * [SliderMotion], which raises them.
 sealed class SliderEvent {
   const SliderEvent();
 }

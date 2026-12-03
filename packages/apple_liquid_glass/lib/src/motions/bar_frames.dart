@@ -132,6 +132,11 @@ class GlassBarCapsuleFrame {
 }
 
 /// An item of a bar in one frame.
+///
+/// See also:
+///
+///  * [GlassBarCapsuleFrame], the capsule it stands in.
+///  * `GlassBarMotion`, which reads both out.
 @immutable
 class GlassBarItemFrame {
   /// Creates a frame.

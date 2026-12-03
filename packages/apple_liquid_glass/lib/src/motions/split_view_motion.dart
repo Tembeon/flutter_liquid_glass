@@ -5,6 +5,10 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// The split view passport captures it at rest only: the sidebar's showing and
 /// hiding and a drag between the columns are not measured, so its springs are
 /// this package's own.
+///
+/// See also:
+///
+///  * `GlassSplitView`, the widget that runs it.
 abstract final class SplitViewMotion {
   /// Moves [reveal], how far the primary column shows from 0 to 1, to
   /// [shown]: the column slides in or out, from the sidebar button or from

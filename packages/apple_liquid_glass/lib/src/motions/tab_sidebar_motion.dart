@@ -4,6 +4,11 @@ import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 /// How a tab scaffold's chrome on a regular width moves: the glass of the
 /// sidebar's button becoming the tab sidebar and back, and the side folding
 /// into its rail.
+///
+/// See also:
+///
+///  * `ColumnFold`, the drag that folds a side.
+///  * `GlassTabScaffold`, the scaffold that runs it.
 abstract final class TabSidebarMotion {
   /// Moves the glass between the sidebar's button and the sidebar: [across],
   /// how far its place and width have gone from the button's to the sidebar's,

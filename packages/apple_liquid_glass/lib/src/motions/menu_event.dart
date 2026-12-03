@@ -3,6 +3,10 @@ import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 
 /// What a [MenuMotion] tells its host, at the motion [time] it
 /// happened.
+///
+/// See also:
+///
+///  * `MenuMotion.drainEvents`, which hands them out.
 sealed class MenuEvent {
   const MenuEvent(this.time);
 

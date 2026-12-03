@@ -127,6 +127,11 @@ final class GlassSegmentedMetrics {
 /// How a selector lays out its items: as a segmented control
 /// ([SegmentedSelectorLayout]) or as a tab bar ([TabBarSelectorLayout]),
 /// each with what only it reads.
+///
+/// See also:
+///
+///  * [SelectorGeometry], what a layout answers.
+///  * [GlassSelectorMotion], the control a layout is for.
 @immutable
 sealed class SelectorLayout {
   const SelectorLayout();

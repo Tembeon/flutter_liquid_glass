@@ -2,6 +2,10 @@ import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 
 /// What a [SheetMotion] tells its host.
+///
+/// See also:
+///
+///  * `SheetMotion.drainEvents`, which hands them out.
 sealed class SheetEvent {
   const SheetEvent();
 }

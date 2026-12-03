@@ -8,6 +8,11 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// Fitted to the iOS 27.2 simulator's live values, where it is the layout
 /// spring of the bar's other changes (tab-bar passport, "Hiding, tabs,
 /// prominence and badges, from UIKit").
+///
+/// See also:
+///
+///  * `TabCircleMotion`, a tab bar's circle coming and going.
+///  * `GlassTabBar`, the bar that hides.
 abstract final class TabBarHidingMotion {
   /// Moves [shown], how far the bar shows from 0 to 1, to its end for
   /// [hidden].

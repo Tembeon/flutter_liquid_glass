@@ -9,6 +9,11 @@ import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 ///
 /// Each is a [Presence] the host turns and follows; under Reduce Motion,
 /// from its traits, it switches at once.
+///
+/// See also:
+///
+///  * `TouchGlowMotion`, whose fall spring a hover eases on.
+///  * `GlassNavigationBar`, whose inline title it turns.
 abstract final class PartPresence {
   /// The inline title of a navigation bar with a large title: it rises in
   /// once the large title has scrolled under the bar, and leaves when the

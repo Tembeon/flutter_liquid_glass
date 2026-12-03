@@ -353,6 +353,10 @@ final class SheetLayout {
 }
 
 /// How a sheet stands in its window.
+///
+/// See also:
+///
+///  * [SheetPlacement], which picks one.
 enum SheetMode {
   /// Hangs from the window's bottom edge across it, as every sheet on a
   /// phone in portrait does (UIKit's edge-attached sheet).

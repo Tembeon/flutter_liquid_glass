@@ -264,6 +264,11 @@ enum GlassBarButtonKind {
 }
 
 /// One button to lay out.
+///
+/// See also:
+///
+///  * [GlassBarCapsuleSpec], the capsule its buttons share.
+///  * [layoutGlassBar], which places them.
 @immutable
 class GlassBarButtonSpec {
   /// A button [id] whose content is [contentWidth] wide.
@@ -281,6 +286,11 @@ class GlassBarButtonSpec {
 }
 
 /// One capsule to lay out: adjacent buttons sharing one piece of glass.
+///
+/// See also:
+///
+///  * [GlassBarButtonSpec], one of its buttons.
+///  * [layoutGlassBar], which places them.
 @immutable
 class GlassBarCapsuleSpec {
   /// A capsule of [buttons], [spaceBefore] further from the capsule before

@@ -10,6 +10,11 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 /// Fitted to the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
 /// prominence and badges, from UIKit").
+///
+/// See also:
+///
+///  * `TabBarHidingMotion`, the bar fading away.
+///  * `GlassTabBar`, the bar it stands beside.
 final class TabCircleMotion extends Motion {
   /// Creates the motion of a circle that [shown] or not.
   TabCircleMotion({required bool shown, super.clock}) : _shown = shown ? 1 : 0;

@@ -174,6 +174,10 @@ abstract final class GlassContainerTuning {
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
 /// decides it.
+///
+/// See also:
+///
+///  * [GlassIslandLaw], which decides it.
 sealed class GlassIslandPlan {
   const GlassIslandPlan();
 }
@@ -530,6 +534,11 @@ final class GlassIslandMotion extends Motion {
 /// The glass of an island that left with no island taking its identity:
 /// its container shrinks it into a neighbour, or materializes it out, then
 /// keeps it unseen.
+///
+/// See also:
+///
+///  * [GlassIslandMotion], the island while it is there.
+///  * [GlassIslandPlan], how it leaves.
 final class GlassIslandLeaveMotion extends Motion {
   /// Creates the motion, unseen.
   GlassIslandLeaveMotion({super.clock});

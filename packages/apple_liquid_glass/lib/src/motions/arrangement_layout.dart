@@ -18,6 +18,11 @@ enum GlassArrangementPlacement {
 /// A length of a child along an axis of its arrangement.
 ///
 /// UIKit: `UISplitArrangement.Dimension`.
+///
+/// See also:
+///
+///  * [GlassDimensionRange], the bounds built from them.
+///  * [GlassSplitProperties], how a child takes its share.
 @immutable
 sealed class GlassDimension {
   const GlassDimension();
@@ -91,6 +96,11 @@ final class _Absolute extends GlassDimension {
 /// winning.
 ///
 /// UIKit: `UISplitArrangement.DimensionRange`.
+///
+/// See also:
+///
+///  * [GlassDimension], one of its bounds.
+///  * [GlassSplitProperties], which holds a range per axis.
 @immutable
 final class GlassDimensionRange {
   /// A range; every bound automatic by default.
@@ -136,6 +146,11 @@ final class GlassDimensionRange {
 /// How a child of a split arrangement takes its share.
 ///
 /// UIKit: `UISplitArrangement.ViewProperties`.
+///
+/// See also:
+///
+///  * [GlassSplitArrangement], whose children take them.
+///  * [GlassDimensionRange], the width and height they hold.
 @immutable
 final class GlassSplitProperties {
   /// The properties; the arrangement's own choices by default.
@@ -241,6 +256,10 @@ final class GlassOverlayArrangement extends GlassArrangementLayout {
 /// Where an arrangement puts its children: a rect for each that shows,
 /// null for one it hides, and whether the primary is drawn over the
 /// secondary.
+///
+/// See also:
+///
+///  * [resolveGlassArrangement], which returns them.
 typedef GlassArrangementFrames = ({
   Rect? primary,
   Rect? secondary,

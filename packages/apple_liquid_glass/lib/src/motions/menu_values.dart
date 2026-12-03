@@ -256,6 +256,10 @@ class MenuAttachment {
 ///
 /// [rect] is the visible frame, already scaled; [localSize] is the frame
 /// before the uniform [scale], which is the size content is laid out in.
+///
+/// See also:
+///
+///  * `MenuMotion`, which gives the two of a morph.
 class MenuBlob {
   /// Creates a blob.
   const MenuBlob({
@@ -307,6 +311,11 @@ enum MenuArea {
 
 /// One card of a menu as drawn at the time the motion was last advanced
 /// to: the root list is card 0, each open submenu stacks one more.
+///
+/// See also:
+///
+///  * `MenuLayout`, the content of a card.
+///  * `MenuMotion`, which moves the cards.
 class MenuCard {
   /// Creates a card.
   const MenuCard({

@@ -11,6 +11,11 @@ import 'package:flutter/physics.dart';
 ///
 /// Measured on a device: the threshold (bars passport, "Spec - inline
 /// title, large title, edge effect"). Fitted to its frames: the spring.
+///
+/// See also:
+///
+///  * `StackedSearchMotion`, a field that folds with the title.
+///  * `GlassNavigationBar`, which snaps its title.
 abstract final class LargeTitleSnap {
   static const _spring = Spring.response(0.33);
 

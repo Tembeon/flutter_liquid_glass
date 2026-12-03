@@ -648,6 +648,10 @@ final class PageControlMotion extends Motion {
 }
 
 /// What a [PageControlMotion] tells its host.
+///
+/// See also:
+///
+///  * [PageControlMotion], which raises them.
 sealed class PageControlEvent {
   const PageControlEvent();
 }

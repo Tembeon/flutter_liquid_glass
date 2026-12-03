@@ -3,6 +3,10 @@ import 'package:meta/meta.dart';
 /// A form a column takes as a hand drags its edge: a width of its own, such
 /// as a hidden column's 0 or a rail of icons, or any width between [min]
 /// and [max].
+///
+/// See also:
+///
+///  * [ColumnFold], which folds a column through its forms.
 @immutable
 final class ColumnForm {
   /// Creates a form [width] wide that a drag moves between [min] and [max];

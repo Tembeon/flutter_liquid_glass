@@ -18,6 +18,11 @@ import 'package:flutter/animation.dart';
 /// From UIKit's code: the dim, its time and the curve, read from the
 /// animations UIKit adds to the label on the iOS 27 simulator
 /// (segmented-control passport, "Spec").
+///
+/// See also:
+///
+///  * `SelectorMotion`, which holds one.
+///  * `GlassSegmentedControl`, the widget that shows it.
 final class SegmentHighlight extends Motion {
   /// The opacity a pressed label dims to in light.
   static const double dimmedOpacity = 0.2;
