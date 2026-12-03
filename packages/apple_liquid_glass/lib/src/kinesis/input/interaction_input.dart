@@ -9,6 +9,12 @@ import 'package:flutter/painting.dart';
 
 /// One stamped input to an [InteractionSession], at [time] on the motion
 /// clock.
+///
+/// See also:
+///
+///  * [InteractionSession.handle], which takes inputs.
+///  * [TouchInput], the inputs of one touch.
+///  * [Interaction], which answers them.
 @immutable
 sealed class InteractionInput {
   /// Creates an input at [time].
@@ -20,6 +26,11 @@ sealed class InteractionInput {
 
 /// An input of one touch, from its [PointerDownInput] to its
 /// [PointerUpInput] or [PointerCancelInput]: the touch of [pointer].
+///
+/// See also:
+///
+///  * [InteractionInput], every input, with the ones that need no touch.
+///  * [InteractionSession], which follows one touch at a time.
 sealed class TouchInput extends InteractionInput {
   /// Creates an input of the touch of [pointer] at [time].
   const TouchInput({required super.time, required this.pointer});
@@ -29,6 +40,12 @@ sealed class TouchInput extends InteractionInput {
 }
 
 /// A pointer touched the region.
+///
+/// See also:
+///
+///  * [PointerMoveInput], the moves that follow.
+///  * [PointerUpInput], the lift.
+///  * [PointerCancelInput], the end without a lift.
 final class PointerDownInput extends TouchInput {
   /// Creates a down input.
   const PointerDownInput({
@@ -56,13 +73,14 @@ final class PointerDownInput extends TouchInput {
   /// did not say, as a replay recorded in the region's coordinates.
   Offset get globalPosition => _globalPosition ?? position;
 
-  /// Whether an interaction around the region takes touches from the
-  /// controls inside it ([Interaction.contendsWithControls]), such as a
-  /// sheet's pan: the claims of a control then do not hold the touch, so
-  /// the pan takes it once the finger travels far enough, and a release
-  /// before that still activates the control. A control that recognizes
-  /// its gesture first, as a slider's pan along its track does, holds the
-  /// touch all the same.
+  /// Whether an interaction around the region takes touches from the controls
+  /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
+  /// claims of a control then do not hold the touch, so the pan takes it once
+  /// the finger travels far enough, and a release before that still activates
+  /// the control.
+  ///
+  /// A control that recognizes its gesture first, as a slider's pan along its
+  /// track does, holds the touch all the same.
   final bool contested;
 
   /// The size of the region.
@@ -116,6 +134,11 @@ Rect _boxMirroredIn(Rect box, double width) =>
     Rect.fromLTRB(width - box.right, box.top, width - box.left, box.bottom);
 
 /// A tracked pointer moved.
+///
+/// See also:
+///
+///  * [PointerDownInput], which starts the touch.
+///  * [PointerUpInput], which ends it.
 final class PointerMoveInput extends TouchInput {
   /// Creates a move input.
   const PointerMoveInput({
@@ -149,6 +172,12 @@ final class PointerMoveInput extends TouchInput {
 }
 
 /// A tracked pointer lifted.
+///
+/// See also:
+///
+///  * [PointerDownInput], which starts the touch.
+///  * [PanVelocityTracker], which measures the velocity of the lift.
+///  * [PointerCancelInput], the end without a lift.
 final class PointerUpInput extends TouchInput {
   /// Creates an up input.
   const PointerUpInput({
@@ -210,12 +239,23 @@ final class PointerUpInput extends TouchInput {
 /// Flutter: `GestureArenaMember.acceptGesture`. An input host sends it when
 /// the region is alone in the arena at the touch, when every other gesture
 /// gave the touch up, or when the region's own claim took it.
+///
+/// See also:
+///
+///  * [PointerDownInput], which starts the touch.
+///  * `DragInteraction.contends`, a drag that waits for the arena's slop until
+///    this arrives.
 final class PointerAcceptedInput extends TouchInput {
   /// Creates an acceptance of [pointer].
   const PointerAcceptedInput({required super.time, required super.pointer});
 }
 
 /// A tracked pointer ended without a release.
+///
+/// See also:
+///
+///  * [PointerUpInput], the end of a touch that lifts.
+///  * [PointerCancelReason], why the touch ended.
 final class PointerCancelInput extends TouchInput {
   /// Creates a cancel input.
   const PointerCancelInput({
@@ -229,6 +269,11 @@ final class PointerCancelInput extends TouchInput {
 }
 
 /// The mouse moved over the region, or left it.
+///
+/// See also:
+///
+///  * `DwellInteraction`, which waits on a resting mouse.
+///  * [PointerScrollInput], the other input of a mouse without a touch.
 final class PointerHoverInput extends InteractionInput {
   /// Creates a hover input.
   const PointerHoverInput({
@@ -249,6 +294,11 @@ final class PointerHoverInput extends InteractionInput {
 /// It reaches a region's interactions only when one of them
 /// takes [InputKind.wheel]; the region then keeps the scroll from the
 /// scroll views around it.
+///
+/// See also:
+///
+///  * [PointerHoverInput], the other input of a mouse without a touch.
+///  * [AdjustInput], a value step asked for without a pointer.
 final class PointerScrollInput extends InteractionInput {
   /// Creates a scroll input.
   const PointerScrollInput({
@@ -270,6 +320,12 @@ final class PointerScrollInput extends InteractionInput {
 }
 
 /// The region was activated without a touch.
+///
+/// See also:
+///
+///  * [AdjustInput], a value step asked for without a touch.
+///  * [ContextMenuInput], a context menu asked for without a pointer.
+///  * `ActivationEvent`, what an interaction answers an activation with.
 final class ActivateInput extends InteractionInput {
   /// Creates an activation.
   const ActivateInput({
@@ -283,6 +339,12 @@ final class ActivateInput extends InteractionInput {
 
 /// The region's value was asked to step without a touch: by a key or an
 /// accessibility action.
+///
+/// See also:
+///
+///  * [ValueCommand], the steps it asks for.
+///  * [ActivateInput], an activation without a touch.
+///  * `AdjustValueIntent`, the intent a region turns into this input.
 final class AdjustInput extends InteractionInput {
   /// Creates a value command.
   const AdjustInput({
@@ -304,6 +366,11 @@ final class AdjustInput extends InteractionInput {
 /// UIKit: the context menu a hardware keyboard opens on the focused view.
 /// Flutter: none; `ContextMenuIntent` in `package:apple_liquid_glass/kinesis/widgets.dart`
 /// is the intent an input host turns into this input.
+///
+/// See also:
+///
+///  * [ActivateInput], an activation without a touch.
+///  * `SecondaryClickInteraction`, which answers it.
 final class ContextMenuInput extends InteractionInput {
   /// Creates a request at [position].
   const ContextMenuInput({required super.time, required this.position});
@@ -364,8 +431,9 @@ extension PointerDownInputInternal on PointerDownInput {
   }) => _copy(position: position, regionSize: regionSize, reach: reach);
 
   /// The same contact later, at [time]: a delivery held back, or a touch
-  /// `Interaction.sequenced` hands on where the finger is then. It keeps
-  /// [contactTime] and [scrollAxes], so timed reactions count from the
+  /// `Interaction.sequenced` hands on where the finger is then.
+  ///
+  /// It keeps [contactTime] and [scrollAxes], so timed reactions count from the
   /// touch and the scroll views around still hold it.
   PointerDownInput continued({
     required double time,

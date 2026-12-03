@@ -15,6 +15,11 @@ import 'package:flutter/gestures.dart';
 /// its press without either hearing the other's button. It also takes
 /// [InputKind.contextMenu]: the keys of `ContextMenuIntent.defaultShortcuts` on
 /// the focused region report a click at the region's centre.
+///
+/// See also:
+///
+///  * `LongPressInteraction`, how a finger asks for the same menu.
+///  * [ContextMenuInput], how the keyboard asks for it.
 class SecondaryClickInteraction extends Interaction {
   /// Creates a secondary click that calls [onClick].
   SecondaryClickInteraction({super.role, this.onClick});

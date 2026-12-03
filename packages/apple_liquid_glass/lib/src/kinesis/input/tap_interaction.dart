@@ -7,6 +7,11 @@ import 'package:flutter/gestures.dart';
 ///
 /// UIKit: `UITapGestureRecognizer`. SwiftUI: `TapGesture`. Flutter:
 /// `TapGestureRecognizer` and `DoubleTapGestureRecognizer`.
+///
+/// See also:
+///
+///  * `PressInteraction`, a press that highlights and activates.
+///  * `LongPressInteraction`, a press held still.
 class TapInteraction extends Interaction {
   /// Creates a tap of [count] taps, each within [slop] of the first and
   /// [interval] seconds of the last; the interval defaults to Flutter's

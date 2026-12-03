@@ -15,6 +15,12 @@ import 'package:flutter/foundation.dart';
 /// interactions is not hit, so a touch reaches what lies under it, and a
 /// zone's touches stay with what holds the zone. An activation answers
 /// with an [ActivationEvent], as a press does.
+///
+/// See also:
+///
+///  * `PressInteraction`, which answers touches as well as keys.
+///  * [ActivateInput], the command that reaches its activation.
+///  * [AdjustInput], the command that reaches its value steps.
 final class CommandInteraction extends Interaction {
   /// Creates an interaction for [onActivate], [onAdjust] or both.
   CommandInteraction({super.role, this.onActivate, this.onAdjust})

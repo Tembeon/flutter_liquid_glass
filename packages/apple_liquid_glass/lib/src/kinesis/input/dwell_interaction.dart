@@ -20,6 +20,11 @@ import 'package:apple_liquid_glass/src/kinesis/input/press_reach.dart';
 /// time on the motion clock however late the frame that runs it. It never
 /// claims a touch, so it sits beside a press, and a gesture that takes the
 /// touch, such as a scroll view's drag, ends the wait.
+///
+/// See also:
+///
+///  * `LongPressInteraction`, a press held still, which takes the touch.
+///  * [PointerHoverInput], the mouse input it waits on between touches.
 class DwellInteraction extends Interaction {
   /// Creates a dwell of [duration] seconds that calls [onDwell].
   DwellInteraction({required this.duration, this.onDwell, this.hovers = true})

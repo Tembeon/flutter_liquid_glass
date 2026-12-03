@@ -13,6 +13,12 @@ import 'package:flutter/foundation.dart';
 ///
 /// UIKit: `UIControl` touch tracking. SwiftUI: a `Button`'s press.
 /// Flutter: `InkWell`'s highlight and tap.
+///
+/// See also:
+///
+///  * `LongPressInteraction`, a press held still.
+///  * `TapInteraction`, which counts taps in a row.
+///  * [PressReach], where a press counts.
 class PressInteraction extends Interaction {
   /// Creates a press.
   PressInteraction({

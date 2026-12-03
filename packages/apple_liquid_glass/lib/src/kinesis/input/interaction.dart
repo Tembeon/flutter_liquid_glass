@@ -40,6 +40,13 @@ enum InputKind {
 /// An interaction is made once by its owner, like a recognizer, and keeps
 /// the state of the touch it follows. Every input carries its own time, so
 /// an interaction replays recorded input exactly.
+///
+/// See also:
+///
+///  * `InteractionSession`, which decides what each interaction of a region
+///    hears.
+///  * [InteractionUpdate], what an interaction answers an input with.
+///  * `InputRegion`, the widget that runs interactions over its box.
 abstract class Interaction {
   /// Creates an interaction with [role].
   Interaction({this.role = InteractionRole.gesture});
@@ -78,10 +85,11 @@ abstract class Interaction {
 
   /// Whether this interaction takes touches from the controls inside its
   /// region: below it, a control's claims do not hold a touch
-  /// ([PointerDownInput.contested]), so this one can take the touch once
-  /// the finger travels, as a sheet's pan does from a button, unless the
-  /// control recognizes its gesture first. A
-  /// [DragInteraction] that [DragInteraction.contends] does.
+  /// ([PointerDownInput.contested]), so this one can take the touch once the
+  /// finger travels, as a sheet's pan does from a button, unless the control
+  /// recognizes its gesture first.
+  ///
+  /// A [DragInteraction] that [DragInteraction.contends] does.
   bool get contendsWithControls => false;
 
   /// Answers [input].
@@ -98,12 +106,13 @@ abstract class Interaction {
   /// replays the pointer input it missed.
   Interaction exclusively(Interaction other) => _Exclusive(this, other);
 
-  /// This interaction, and once it recognizes, [next] too: [next] hears
-  /// the rest of the touch from a down at the moment this one recognized,
-  /// where the finger is then. The down continues the touch: its
-  /// [PointerDownInput.contactTime] is the touch's, so a timed reaction of
-  /// [next] counts from when the finger touched. A hold that opens a menu
-  /// hands the finger on to the menu's rows this way, with
-  /// `InputPort.forward` as [next].
+  /// This interaction, and once it recognizes, [next] too: [next] hears the
+  /// rest of the touch from a down at the moment this one recognized, where the
+  /// finger is then.
+  ///
+  /// The down continues the touch: its [PointerDownInput.contactTime] is the
+  /// touch's, so a timed reaction of [next] counts from when the finger
+  /// touched. A hold that opens a menu hands the finger on to the menu's rows
+  /// this way, with `InputPort.forward` as [next].
   Interaction sequenced(Interaction next) => _Sequenced(this, next);
 }

@@ -12,10 +12,11 @@ import 'package:flutter/foundation.dart';
 /// hold the touch.
 enum InteractionRole {
   /// Hears the touch at once outside a scroll view and
-  /// [InteractionSession.scrollDelay] after contact inside one; its claims
-  /// hold the touch against the scroll. Under an interaction that contends
-  /// with controls (`PointerDownInput.contested`) only its recognition
-  /// does.
+  /// [InteractionSession.scrollDelay] after contact inside one; its claims hold
+  /// the touch against the scroll.
+  ///
+  /// Under an interaction that contends with controls
+  /// (`PointerDownInput.contested`) only its recognition does.
   control,
 
   /// Hears the touch as a control does, but its claims are ignored: a
@@ -26,11 +27,12 @@ enum InteractionRole {
   gesture,
 
   /// Hears every pointer input of each touch on the region at once, at its
-  /// stamp, outside the gesture arena: its claims are ignored, a gesture
-  /// that takes the touch does not cancel it, and it hears the release or
-  /// the platform's cancel however the arena decided. It hears every
-  /// pointer it [Interaction.accepts], several at once. A region whose
-  /// interactions only observe never joins the arena, so it blocks no
+  /// stamp, outside the gesture arena: its claims are ignored, a gesture that
+  /// takes the touch does not cancel it, and it hears the release or the
+  /// platform's cancel however the arena decided.
+  ///
+  /// It hears every pointer it [Interaction.accepts], several at once. A region
+  /// whose interactions only observe never joins the arena, so it blocks no
   /// gesture below or around it.
   ///
   /// Flutter: a `Listener`. UIKit: a gesture recognizer that recognizes
@@ -74,6 +76,9 @@ enum MotionHaptic {
   /// The shortest time, in seconds, between two [selection] haptics that
   /// both play, as UIKit's `UISelectionFeedbackGenerator` throttles them;
   /// one that comes sooner is dropped.
+  ///
+  /// Measured on the iOS 27.2 simulator (feedback API passport,
+  /// "UISelectionFeedbackGenerator").
   static const double selectionMinimumInterval = 0.04;
 }
 
@@ -126,6 +131,11 @@ enum ValueCommand {
 /// accessibility increase and decrease, and the keys of
 /// `AdjustValueIntent`; a key it does not take reaches what lies around
 /// the host, as when nothing adjusts.
+///
+/// See also:
+///
+///  * `AdjustInput`, a step asked of the value.
+///  * [ValueCommand], the steps there are.
 @immutable
 final class AdjustRange {
   /// A value that can [canIncrease] and [canDecrease].

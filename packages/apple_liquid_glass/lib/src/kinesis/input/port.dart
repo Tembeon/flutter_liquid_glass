@@ -21,6 +21,13 @@ import 'package:meta/meta.dart';
 /// LongPressInteraction(onStart: open).sequenced(port.forward);
 /// // in the menu: InputZones(port: port, slides: true, zones: rows, ...)
 /// ```
+///
+/// See also:
+///
+///  * [Interaction.sequenced], which hands a touch on once an interaction
+///    recognizes.
+///  * `InputRegion.port`, the receiving side on a box.
+///  * `InputZones.port`, the receiving side on zones.
 final class InputPort {
   /// Creates a port with no receiver.
   InputPort();
@@ -29,7 +36,9 @@ final class InputPort {
   void Function(PortEvent event)? _receiver;
 
   /// The interaction a source hands a touch on to:
-  /// `hold.sequenced(port.forward)`. One source forwards at a time.
+  /// `hold.sequenced(port.forward)`.
+  ///
+  /// One source forwards at a time.
   late final Interaction forward = _PortForward(this);
 
   void _send(PortEvent event) {
@@ -116,8 +125,10 @@ final class PortEvent {
   final Offset position;
 
   /// Whether this is the hand-off: the down that starts the touch in the
-  /// receiver. A receiver works out what only a down needs, such as the
-  /// scroll views around it, for this one alone.
+  /// receiver.
+  ///
+  /// A receiver works out what only a down needs, such as the scroll views
+  /// around it, for this one alone.
   bool get handOff => _phase == _PortPhase.down;
 
   bool get _ends => _phase == _PortPhase.up || _phase == _PortPhase.cancel;

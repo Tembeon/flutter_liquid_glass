@@ -7,6 +7,11 @@ import 'package:flutter/painting.dart';
 /// beyond its body the finger may stray and still count as inside.
 ///
 /// UIKit: a control's hit area and `UIControl`'s touch-inside test.
+///
+/// See also:
+///
+///  * `PressInteraction`, which highlights while the finger is inside.
+///  * `InputRegion.reach`, where a region takes pointers.
 @immutable
 final class PressReach {
   /// Creates a reach that takes a finger in the body grown to at least
@@ -55,8 +60,10 @@ final class PressReach {
   }
 
   /// Whether a finger at [position] counts as inside [body]: in [hitRect], or
-  /// within [holdMargin] of [body]. Edges count as `CGRectContainsPoint` counts
-  /// them: the right and bottom ones are out.
+  /// within [holdMargin] of [body].
+  ///
+  /// Edges count as `CGRectContainsPoint` counts them: the right and bottom
+  /// ones are out.
   bool contains(Rect body, Offset position) =>
       hitRect(body).contains(position) ||
       body.inflate(holdMargin).contains(position);

@@ -9,6 +9,14 @@ import 'dart:ui' show Offset;
 /// moves, however long it stopped.
 ///
 /// UIKit: `UIPanGestureRecognizer.velocity(in:)`.
+///
+/// From UIKit's code (navigation pages passport,
+/// "Zoom dismiss release: which space, which velocity").
+///
+/// See also:
+///
+///  * `PointerUpInput.velocity`, where the velocity of a lift arrives.
+///  * `Projection`, which turns a release velocity into where it lands.
 final class PanVelocityTracker {
   // A move shorter than this reads no velocity.
   static const double _shortestMove = 0.001;
@@ -42,6 +50,8 @@ final class PanVelocityTracker {
 
   /// Whether the touch stayed still for longer than 40 ms before [time], in
   /// seconds, as a finger that stops before it lifts does.
+  ///
+  /// Source not recorded.
   bool heldStillAt(double time) => switch (_last) {
     (final at, _) => time - at > _stopped,
     null => false,

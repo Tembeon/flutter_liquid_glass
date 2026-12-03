@@ -2,6 +2,11 @@ import 'package:flutter/foundation.dart';
 
 /// Something an interaction did at a modelled time, which a control may
 /// answer with a haptic.
+///
+/// See also:
+///
+///  * [InteractionUpdate], which carries the events of one input.
+///  * `MotionHaptic`, a haptic a control may answer an event with.
 @immutable
 sealed class InteractionEvent {
   /// Creates an event at [time].
@@ -12,6 +17,11 @@ sealed class InteractionEvent {
 }
 
 /// The region was activated: a tap, a click or an activation input.
+///
+/// See also:
+///
+///  * `PressInteraction`, which raises one on a release inside.
+///  * `CommandInteraction`, which raises one for a key or an assistive action.
 final class ActivationEvent extends InteractionEvent {
   /// Creates an activation event.
   const ActivationEvent({required super.time});
@@ -19,12 +29,22 @@ final class ActivationEvent extends InteractionEvent {
 
 /// A long press with an arming stage armed: a release from now on
 /// recognizes it (`LongPressInteraction.armAfter`).
+///
+/// See also:
+///
+///  * `LongPressInteraction.armAfter`, the stage it reports.
+///  * [LongPressStartEvent], the recognition.
 final class LongPressArmEvent extends InteractionEvent {
   /// Creates an arming event.
   const LongPressArmEvent({required super.time});
 }
 
 /// A long press was recognized.
+///
+/// See also:
+///
+///  * `LongPressInteraction`, which raises it.
+///  * [LongPressArmEvent], the arming before it.
 final class LongPressStartEvent extends InteractionEvent {
   /// Creates a long press event.
   const LongPressStartEvent({required super.time});
@@ -33,6 +53,11 @@ final class LongPressStartEvent extends InteractionEvent {
 /// A finger that slides across the targets of a control moved onto
 /// another one: what `InputZones(slides:)` reports to its feedback for each
 /// zone the finger slides onto, never for the one it lands on.
+///
+/// See also:
+///
+///  * `InputZones.slides`, where a finger slides across zones.
+///  * [InteractionEvent], the family it belongs to.
 final class ScrubChangeEvent extends InteractionEvent {
   /// Creates the event.
   const ScrubChangeEvent({required super.time});
@@ -54,6 +79,11 @@ enum InteractionVerdict {
 }
 
 /// What an interaction made of an input.
+///
+/// See also:
+///
+///  * [InteractionEvent], the events it carries.
+///  * `SessionOutput`, what a session makes of the updates.
 @immutable
 final class InteractionUpdate {
   /// Describes an update.

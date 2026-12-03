@@ -23,10 +23,18 @@ import 'package:flutter/painting.dart';
 /// A press that [contends] takes the touch from the controls inside its
 /// region once it arms or is recognized, as a context menu takes it from a
 /// button under the finger.
+///
+/// See also:
+///
+///  * [PressInteraction], a press that activates on the release.
+///  * `TapInteraction`, which counts taps in a row.
+///  * `DwellInteraction`, a rest that never takes the touch.
 class LongPressInteraction extends Interaction {
   /// Creates a long press of [duration] seconds that fails beyond
   /// [allowableMovement] of travel; the defaults are UIKit's
   /// `UILongPressGestureRecognizer` ones.
+  ///
+  /// Source not recorded.
   LongPressInteraction({
     super.role,
     this.duration = 0.5,

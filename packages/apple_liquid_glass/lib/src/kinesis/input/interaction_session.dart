@@ -8,6 +8,11 @@ import 'package:meta/meta.dart';
 
 /// What a session made of an input: whether the region holds or gives up
 /// the touch, and the interactions' events.
+///
+/// See also:
+///
+///  * [InteractionSession], which makes it.
+///  * [InteractionUpdate], the answer of one interaction.
 @immutable
 final class SessionOutput {
   /// Describes a session's answer.
@@ -59,6 +64,12 @@ final class SessionOutput {
 /// isActive   +--------+                   arena members
 /// observes   +--------------------+       observers of that pointer
 /// ```
+///
+/// See also:
+///
+///  * [Interaction], what a session runs.
+///  * [InteractionInput], what it takes.
+///  * [SessionOutput], what it answers.
 class InteractionSession {
   /// Creates a session over [interactions].
   InteractionSession(List<Interaction> interactions)
@@ -70,6 +81,8 @@ class InteractionSession {
   }
 
   /// UIScrollView's delay before content hears a touch, in seconds.
+  ///
+  /// Source not recorded.
   static const double scrollDelay = 0.15;
 
   /// The interactions; when two recognize on one input, the first wins.
@@ -117,8 +130,10 @@ class InteractionSession {
       };
 
   /// Answers a stamped pointer, keyboard, hover or accessibility input:
-  /// [observe] and then [track] it. Hover, scrolls, activations, value
-  /// commands and context menu requests reach every interaction.
+  /// [observe] and then [track] it.
+  ///
+  /// Hover, scrolls, activations, value commands and context menu requests
+  /// reach every interaction.
   SessionOutput handle(InteractionInput input) {
     final observed = observe(input);
     final output = track(input);
@@ -245,9 +260,11 @@ class InteractionSession {
     }
   }
 
-  /// The touch of [pointer] went to another gesture at [time], or the
-  /// region gave it up: held deliveries are dropped and delivered
-  /// interactions cancelled. Observers keep hearing it.
+  /// The touch of [pointer] went to another gesture at [time], or the region
+  /// gave it up: held deliveries are dropped and delivered interactions
+  /// cancelled.
+  ///
+  /// Observers keep hearing it.
   SessionOutput lost(int pointer, double time) => track(
     PointerCancelInput(
       time: time,

@@ -2,9 +2,15 @@ import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 
-/// What follows one touch as it goes: a press body, a lens, a slider's
-/// knob, a menu's card. It decides nothing about the touch; the region's
-/// other interactions do.
+/// What follows one touch as it goes: a press body, a lens, a slider's knob, a
+/// menu's card.
+///
+/// It decides nothing about the touch; the region's other interactions do.
+///
+/// See also:
+///
+///  * [FollowInteraction], which feeds it from a region.
+///  * [Interaction], for input that decides about a touch.
 abstract class PointerFollower {
   /// A finger touched at [input]'s position.
   void down(PointerDownInput input);
@@ -28,6 +34,11 @@ abstract class PointerFollower {
 /// A gesture by default, so it hears the touch at contact even inside a
 /// scroll view, which holds back only the region's press: a glass button
 /// lifts at once there, as UIKit's does.
+///
+/// See also:
+///
+///  * [PointerFollower], what it feeds.
+///  * `DragInteraction`, which claims the touch once it travels.
 final class FollowInteraction extends Interaction {
   /// Creates an interaction that feeds [follower].
   FollowInteraction(this.follower, {super.role});

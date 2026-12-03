@@ -7,6 +7,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// Details of a drag at one input.
+///
+/// See also:
+///
+///  * [DragInteraction], whose callbacks hear them.
+///  * `PanVelocityTracker`, which measures the velocity of a release.
 @immutable
 final class DragInteractionDetails {
   /// Describes a drag at [time].
@@ -45,6 +50,12 @@ final class DragInteractionDetails {
 ///
 /// A drag that moves the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.
+///
+/// See also:
+///
+///  * [DragInteractionDetails], what its callbacks hear.
+///  * `FollowInteraction`, which hears a pointer without claiming it.
+///  * `PanVelocityTracker`, the velocity a lift reports.
 class DragInteraction extends Interaction {
   /// Creates a drag along [axis], or free when [axis] is null, past
   /// [panHysteresis].
@@ -64,6 +75,8 @@ class DragInteraction extends Interaction {
   /// UIKit's pan hysteresis, in points: how far a pan's finger travels
   /// before it begins, which the pan then takes out of its translation (a
   /// pan that begins at 15 points of travel reads 5).
+  ///
+  /// From UIKit's code (sheets passport, "Spec - release").
   static const double panHysteresis = 10;
 
   /// The axis the drag follows, or null for any direction.
@@ -79,10 +92,11 @@ class DragInteraction extends Interaction {
   final bool contends;
 
   /// Whether the drag measures the finger in global coordinates
-  /// ([PointerDownInput.globalPosition]) instead of its region's: for a
-  /// drag that moves its own region, whose coordinates would follow the
-  /// finger, and whose scale at the touch would scale the travel. Global
-  /// positions are not mirrored.
+  /// ([PointerDownInput.globalPosition]) instead of its region's: for a drag
+  /// that moves its own region, whose coordinates would follow the finger, and
+  /// whose scale at the touch would scale the travel.
+  ///
+  /// Global positions are not mirrored.
   bool global;
 
   /// Whether the travel follows the reading direction: a touch whose
