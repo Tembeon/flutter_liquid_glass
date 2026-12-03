@@ -61,17 +61,16 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(GlassTextField(controller: controller)));
       final text = tester.getRect(find.byType(EditableText));
-      final gesture = await _press(
-        tester,
-        text.centerLeft + const Offset(30, 0),
-      );
+      final finger = text.centerLeft + const Offset(30, 0);
+      final gesture = await _press(tester, finger);
       await tester.pump(const Duration(milliseconds: 300));
       expect(_lens, findsNothing);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
       final caret = _caret(tester);
       var body = _loupe(tester).rect!;
-      expect(body.size, const Size(115, 85));
+      expect(body.width, closeTo(115, 0.01));
+      expect(body.height, closeTo(85, 0.01));
       expect(body.center.dx, closeTo(caret.center.dx, 0.5));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
       expect(_loupe(tester).opacity, closeTo(1, 0.01));
@@ -82,7 +81,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(_caret(tester).center.dx, greaterThan(caret.center.dx + 40));
       body = _loupe(tester).rect!;
-      expect(body.center.dx, closeTo(caret.center.dx + 57, 0.5));
+      expect(body.center.dx, closeTo(finger.dx + 57, 0.5));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
 
       await gesture.up();
@@ -126,7 +125,8 @@ void main() {
       }
       await tester.pump(const Duration(seconds: 1));
       final body = _loupe(tester).rect!;
-      expect(body.size, const Size(115, 85));
+      expect(body.width, closeTo(115, 0.01));
+      expect(body.height, closeTo(85, 0.01));
       expect(body.center.dy, closeTo(_caret(tester).center.dy - 75, 0.5));
       await gesture.up();
       await tester.pumpAndSettle();
@@ -152,7 +152,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final caret = _caret(tester);
       final body = _loupe(tester).rect!;
-      expect(body.size, const Size(115, 85));
+      expect(body.width, closeTo(115, 0.01));
+      expect(body.height, closeTo(85, 0.01));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
       await gesture.up();
       await tester.pumpAndSettle();
@@ -199,7 +200,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final caret = _caret(tester);
       final body = _loupe(tester).rect!;
-      expect(body.size, const Size(115, 85));
+      expect(body.width, closeTo(115, 0.01));
+      expect(body.height, closeTo(85, 0.01));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
       await gesture.up();
       await tester.pumpAndSettle();

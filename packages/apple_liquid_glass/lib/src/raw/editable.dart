@@ -43,17 +43,19 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     (m) => GlassFrame(
       shape: LiquidRoundedSuperellipse(radius: m.radiusAt(m.now)),
       rect: m.bodyAt(m.now),
+      scaleX: m.scaleXAt(m.now),
+      scaleY: m.scaleYAt(m.now),
       lift: 1,
       opacity: m.opacityAt(m.now),
     ),
   );
   late final MotionSelection<Matrix4> _loupeLens = _loupe.select((m) {
-    final center = m.bodyAt(m.now).center + _loupeOrigin;
+    final shown = m.focusShownAt(m.now) + _loupeOrigin;
     final focus = m.focus + _loupeOrigin;
     final zoom = m.zoomAt(m.now);
     return Matrix4.translationValues(
-      center.dx - zoom * focus.dx,
-      center.dy - zoom * focus.dy,
+      shown.dx - zoom * focus.dx,
+      shown.dy - zoom * focus.dy,
       0,
     )..scaleByDouble(zoom, zoom, 1, 1);
   });

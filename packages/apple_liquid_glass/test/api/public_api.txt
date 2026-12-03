@@ -8721,12 +8721,14 @@ class TapInteraction extends Interaction
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
+  static const double caretReach
   void close(double t)
   Offset get focus
+  Offset focusShownAt(double t)
   bool get isOpen
   bool isShownAt(double t)
+  static const double leftMargin
   static const double lift
-  static const double margin
   void move(double t, {required Rect caret, required Offset point})
   double opacityAt(double t)
   void open(
@@ -8737,6 +8739,9 @@ final class TextLoupeMotion extends Motion
   })
   static const double radius
   double radiusAt(double t)
+  static const double rightMargin
+  double scaleXAt(double t)
+  double scaleYAt(double t)
   static const Size size
   static const double zoom
   double zoomAt(double t)

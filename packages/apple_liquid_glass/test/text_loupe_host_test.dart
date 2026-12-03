@@ -218,8 +218,8 @@ void main() {
     (Offset(30, 40), true),
   ]) {
     testWidgets(
-      'the open loupe shows the caret line 1.25 times larger, the caret at '
-      'its centre 75 above the line, in an overlay at $inset'
+      "the open loupe shows the caret's line 1.25 times larger, the point "
+      'it reads at its centre 75 above the line, in an overlay at $inset'
       '${boundary ? ' under a repaint boundary of its own' : ''}',
       (tester) async {
         final view = _CapturingView(tester);
@@ -235,10 +235,16 @@ void main() {
         await _frame(tester, const Duration(seconds: 1));
         final gesture = await tester.startGesture(at);
         await _frame(tester, const Duration(milliseconds: 600));
-        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester, const Duration(seconds: 3));
         await _frame(tester);
-        final focus = _caret(tester).center;
-        final center = focus - const Offset(0, 75);
+        final center = tester
+            .widget<GlassMagnifier>(find.byType(GlassMagnifier))
+            .frame
+            .value
+            .rect!
+            .center;
+        final focus = center + const Offset(0, 75);
+        expect(focus.dy, closeTo(_caret(tester).center.dy, 1e-6));
         final data = (await tester.runAsync(view.last!.toByteData))!;
         final pixels = data.buffer.asUint8List();
         Offset drawnFrom(Offset q) {
