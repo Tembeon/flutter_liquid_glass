@@ -589,8 +589,12 @@ class GlassBarCapsuleLayout
   final Rect rect
   final Object? segment
 class GlassBarCapsuleSpec
-  const GlassBarCapsuleSpec(List<GlassBarButtonSpec> buttons)
+  const GlassBarCapsuleSpec(
+    List<GlassBarButtonSpec> buttons, {
+    double spaceBefore = ...,
+  })
   final List<GlassBarButtonSpec> buttons
+  final double spaceBefore
 final class GlassBarColumn
   const GlassBarColumn({
     required GlassBarColumnSide side,
@@ -794,9 +798,11 @@ enum GlassBarSegment
   center,
   trailing,
 final class GlassBarSpacer extends GlassBarEntry
+  const GlassBarSpacer.fixed(double width)
   const GlassBarSpacer.flexible()
   const GlassBarSpacer()
   final bool flexible
+  final double width
 class GlassBarTransitionSpec
   @internal const GlassBarTransitionSpec({
     Spring frameSpring = ...,

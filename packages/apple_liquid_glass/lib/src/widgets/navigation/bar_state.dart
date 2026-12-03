@@ -529,7 +529,8 @@ final class _Bar {
     ];
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
-    final sides = _navigation ? _makeSides(page) : null;
+    final gaps = <Object, double>{};
+    final sides = _navigation ? _makeSides(page, gaps) : null;
     final runs = _navigation
         ? [
             if (sides != null) ...[
@@ -537,8 +538,8 @@ final class _Bar {
               sides.trailing,
             ],
           ]
-        : _toolbarRuns(page);
-    return _madeOf[page] = _Made(from, sides, runs);
+        : _toolbarRuns(page, gaps);
+    return _madeOf[page] = _Made(from, sides, runs, gaps);
   }
 
   static bool _identicalAll(List<Object?> a, List<Object?> b) {
@@ -548,7 +549,10 @@ final class _Bar {
     return true;
   }
 
-  List<List<List<(Object, _Button)>>> _toolbarRuns(GlassPageBarLink page) {
+  List<List<List<(Object, _Button)>>> _toolbarRuns(
+    GlassPageBarLink page,
+    Map<Object, double> gaps,
+  ) {
     final items = page._toolbar;
     if (items == null) return const [];
     final seen = <Object, int>{};
@@ -560,12 +564,12 @@ final class _Bar {
         runs.last.add(entry);
       }
     }
-    return [for (final run in runs) _capsules(page, run, seen)];
+    return [for (final run in runs) _capsules(page, run, seen, gaps)];
   }
 
   _Sides? _sides(GlassPageBarLink page) => _made(page).sides;
 
-  _Sides? _makeSides(GlassPageBarLink page) {
+  _Sides? _makeSides(GlassPageBarLink page, Map<Object, double> gaps) {
     final declaration = page._declaration;
     if (declaration == null) return null;
     final seen = <Object, int>{};
@@ -573,14 +577,14 @@ final class _Bar {
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
-          ..._capsules(page, [item], seen),
+          ..._capsules(page, [item], seen, gaps),
         if ((supplement == null && declaration.leading.isEmpty) ||
             declaration.leadingSupplementsBack)
           ..._back(page, declaration),
-        if (supplement != null) ..._capsules(page, [supplement], seen),
+        if (supplement != null) ..._capsules(page, [supplement], seen, gaps),
       ],
-      leading: _capsules(page, declaration.leading, seen),
-      trailing: _capsules(page, declaration.trailing, seen),
+      leading: _capsules(page, declaration.leading, seen, gaps),
+      trailing: _capsules(page, declaration.trailing, seen, gaps),
     );
   }
 
@@ -614,22 +618,33 @@ final class _Bar {
     ];
   }
 
+  // [entries] as capsules; the room a fixed spacer leaves goes into [gaps]
+  // under the first button after it.
   List<List<(Object, _Button)>> _capsules(
     GlassPageBarLink page,
     List<GlassBarEntry> entries,
     Map<Object, int> seen,
+    Map<Object, double> gaps,
   ) {
     final out = <List<(Object, _Button)>>[];
     var run = <(Object, _Button)>[];
+    var space = 0.0;
     void close() {
       if (run.isNotEmpty) out.add(run);
       run = [];
     }
 
+    void leave(Object id) {
+      if (space <= 0) return;
+      gaps[id] = space;
+      space = 0;
+    }
+
     for (final entry in entries) {
       switch (entry) {
-        case GlassBarSpacer():
+        case GlassBarSpacer(:final width):
           close();
+          space += width;
         case GlassBarItem():
           final identity = _ItemIdentity.of(entry);
           final n = seen[identity] = (seen[identity] ?? -1) + 1;
@@ -649,9 +664,11 @@ final class _Bar {
           };
           if (prominent || !entry.sharesBackground) {
             close();
+            leave(id);
             out.add([(id, _Button.item(entry, kind))]);
             continue;
           }
+          if (run.isEmpty) leave(id);
           run.add((id, _Button.item(entry, kind)));
       }
     }
@@ -902,9 +919,10 @@ final class _Bar {
     GlassPageBarLink page,
     List<List<List<(Object, _Button)>>> runs,
   ) {
+    final gaps = _made(page).gaps;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)
-        GlassBarCapsuleSpec([
+        GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
           for (final (id, button) in capsule)
             GlassBarButtonSpec(
               id,
@@ -1189,9 +1207,12 @@ typedef _Sides = ({
 
 // A page's sides and runs with what they were made from.
 final class _Made {
-  _Made(this.from, this.sides, this.runs);
+  _Made(this.from, this.sides, this.runs, this.gaps);
 
   final List<Object?> from;
   final _Sides? sides;
   final List<List<List<(Object, _Button)>>> runs;
+
+  // The room fixed spacers leave before capsules, by their first button.
+  final Map<Object, double> gaps;
 }

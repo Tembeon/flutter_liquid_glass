@@ -113,6 +113,41 @@ void main() {
     }
   });
 
+  testWidgets('a fixed spacer leaves its width between two capsules on top '
+      'of the gap', (tester) async {
+    await _phone(tester);
+    Future<double> gapWith(GlassBarEntry between) async {
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(
+                  label: const Text('A', key: Key('a')),
+                  onPressed: () {},
+                ),
+                between,
+                GlassBarItem(
+                  label: const Text('B', key: Key('b')),
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      return tester.getRect(find.byKey(const Key('b'))).left -
+          tester.getRect(find.byKey(const Key('a'))).right;
+    }
+
+    final plain = await gapWith(const GlassBarSpacer());
+    final fixed = await gapWith(const GlassBarSpacer.fixed(20));
+    expect(fixed, moreOrLessEquals(plain + 20, epsilon: 0.01));
+  });
+
   testWidgets('the items float 28 points from the sides and the bottom of '
       'the screen', (tester) async {
     await _phone(tester);

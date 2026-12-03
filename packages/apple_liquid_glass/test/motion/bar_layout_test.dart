@@ -721,4 +721,47 @@ void main() {
       expect(result.overflowed, isNot(contains('i0')));
     });
   });
+
+  test('a capsule a fixed space follows stands that much further from the '
+      'one before it, in every run', () {
+    const metrics = GlassBarMetrics.toolbar;
+    List<GlassBarCapsuleLayout> lay(double space) => layoutGlassBar(
+      leading: [
+        _label('a', 40),
+        GlassBarCapsuleSpec(const [
+          GlassBarButtonSpec('b', 40, GlassBarButtonKind.label),
+        ], spaceBefore: space),
+      ],
+      center: [
+        [
+          _label('c', 40),
+          GlassBarCapsuleSpec(const [
+            GlassBarButtonSpec('d', 40, GlassBarButtonKind.label),
+          ], spaceBefore: space),
+        ],
+      ],
+      trailing: [
+        _label('e', 40),
+        GlassBarCapsuleSpec(const [
+          GlassBarButtonSpec('f', 40, GlassBarButtonKind.label),
+        ], spaceBefore: space),
+      ],
+      width: 700,
+      top: 0,
+      leadingInset: 28,
+      trailingInset: 28,
+      metrics: metrics,
+    );
+    Rect rect(List<GlassBarCapsuleLayout> out, String id) =>
+        out.firstWhere((c) => c.items.any((i) => i.id == id)).rect;
+    final plain = lay(0);
+    final spaced = lay(20);
+    double gap(List<GlassBarCapsuleLayout> out, String a, String b) =>
+        rect(out, b).left - rect(out, a).right;
+    for (final (a, b) in [('a', 'b'), ('c', 'd'), ('e', 'f')]) {
+      expect(gap(spaced, a, b), moreOrLessEquals(gap(plain, a, b) + 20));
+    }
+    expect(rect(spaced, 'a'), rect(plain, 'a'));
+    expect(rect(spaced, 'f'), rect(plain, 'f'));
+  });
 }

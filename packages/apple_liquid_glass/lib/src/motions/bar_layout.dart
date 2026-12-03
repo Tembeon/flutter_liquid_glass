@@ -254,11 +254,16 @@ class GlassBarButtonSpec {
 /// One capsule to lay out: adjacent buttons sharing one piece of glass.
 @immutable
 class GlassBarCapsuleSpec {
-  /// A capsule of [buttons].
-  const GlassBarCapsuleSpec(this.buttons);
+  /// A capsule of [buttons], [spaceBefore] further from the capsule before
+  /// it than the bar's gap.
+  const GlassBarCapsuleSpec(this.buttons, {this.spaceBefore = 0});
 
   /// The buttons, in reading order.
   final List<GlassBarButtonSpec> buttons;
+
+  /// The room a fixed space leaves before the capsule, on top of the
+  /// bar's gap.
+  final double spaceBefore;
 }
 
 /// The identity of a button whose id another button of the same bar took
@@ -326,6 +331,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   final out = <GlassBarCapsuleLayout>[];
   var x = leadingInset;
   for (var i = 0; i < leading.length; i++) {
+    x += leading[i].spaceBefore;
     final c = _capsule(leading[i], x, top, metrics, GlassBarSegment.leading, i);
     out.add(c);
     x = c.rect.right + metrics.groupGap;
@@ -343,7 +349,10 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
     );
     final shifted = _shift(c, right - c.rect.width);
     out.add(shifted);
-    right = shifted.rect.left - metrics.groupGap;
+    right =
+        shifted.rect.left -
+        metrics.groupGap -
+        trailing[trailing.length - 1 - i].spaceBefore;
   }
   final trailingStart = trailing.isEmpty
       ? width - trailingInset
@@ -357,13 +366,12 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
           _capsule(center[r][i], 0, top, metrics, segment, i),
       ];
       if (run.isEmpty) continue;
-      final runWidth =
-          run.fold<double>(0, (a, c) => a + c.rect.width) +
-          metrics.groupGap * (run.length - 1);
+      final runWidth = _runWidth(center[r], metrics);
       var cx = leadingEnd + share * r + (share - runWidth) / 2;
-      for (final c in run) {
-        out.add(_shift(c, cx));
-        cx += c.rect.width + metrics.groupGap;
+      for (var i = 0; i < run.length; i++) {
+        cx += center[r][i].spaceBefore;
+        out.add(_shift(run[i], cx));
+        cx += run[i].rect.width + metrics.groupGap;
       }
     }
   }
@@ -699,7 +707,9 @@ List<GlassBarCapsuleSpec> _kept(List<GlassBarCapsuleSpec> run, Set<int> kept) {
       for (final button in capsule.buttons)
         if (kept.contains(i++)) button,
     ];
-    if (buttons.isNotEmpty) out.add(GlassBarCapsuleSpec(buttons));
+    if (buttons.isNotEmpty) {
+      out.add(GlassBarCapsuleSpec(buttons, spaceBefore: capsule.spaceBefore));
+    }
   }
   return out;
 }
@@ -778,7 +788,10 @@ List<GlassBarCapsuleSpec> _keeping(
       last.buttons.every(
         (b) => b.kind == GlassBarButtonKind.icon && !apart.contains(b.id),
       )) {
-    out[out.length - 1] = GlassBarCapsuleSpec([...last.buttons, more]);
+    out[out.length - 1] = GlassBarCapsuleSpec([
+      ...last.buttons,
+      more,
+    ], spaceBefore: last.spaceBefore);
   } else {
     // Alone it is a round capsule, as any lone icon.
     out.add(
@@ -794,6 +807,7 @@ double _runWidth(List<GlassBarCapsuleSpec> run, GlassBarMetrics metrics) {
   if (run.isEmpty) return 0;
   var total = metrics.groupGap * (run.length - 1);
   for (final capsule in run) {
+    total += capsule.spaceBefore;
     total += _capsule(
       capsule,
       0,

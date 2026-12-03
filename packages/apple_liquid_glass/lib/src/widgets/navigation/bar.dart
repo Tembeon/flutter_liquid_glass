@@ -837,7 +837,7 @@ final class GlassBarHost {
     for (var i = 0; i < x.length; i++) {
       final same = switch ((x[i], y[i])) {
         (final GlassBarSpacer p, final GlassBarSpacer q) =>
-          p.flexible == q.flexible,
+          p.flexible == q.flexible && p.width == q.width,
         (final GlassBarButton p, final GlassBarButton q) =>
           _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
               (p.menuChildren == null) == (q.menuChildren == null) &&

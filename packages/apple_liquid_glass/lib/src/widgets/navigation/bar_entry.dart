@@ -312,17 +312,26 @@ final class GlassBarCustomItem extends GlassBarItem {
 /// `ToolbarSpacer`. Flutter: [Spacer].
 final class GlassBarSpacer extends GlassBarEntry {
   /// Creates a break between capsules.
-  const GlassBarSpacer() : flexible = false;
+  const GlassBarSpacer() : flexible = false, width = 0;
 
   /// Creates a break that takes a toolbar's free room: the capsules before
   /// the first flexible spacer stand at the leading side, those after the
   /// last at the trailing side, and those between share the room left in
   /// equal parts, each centered in its own. A navigation bar takes it as a
   /// plain break.
-  const GlassBarSpacer.flexible() : flexible = true;
+  const GlassBarSpacer.flexible() : flexible = true, width = 0;
+
+  /// Creates a break that leaves [width] points between the capsules
+  /// beside it on top of the bar's gap, as UIKit's
+  /// `UIBarButtonItem.fixedSpace(_:)` does.
+  const GlassBarSpacer.fixed(this.width) : flexible = false;
 
   /// Whether the spacer takes a toolbar's free room.
   final bool flexible;
+
+  /// The room a fixed spacer leaves on top of the bar's gap; 0 for the
+  /// others.
+  final double width;
 }
 
 /// How a back button names the page below.
