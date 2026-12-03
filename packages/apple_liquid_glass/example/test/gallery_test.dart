@@ -385,7 +385,12 @@ void galleryTests({bool onDevice = false}) {
     await flip('Tinted glass');
     await choose('Beside');
     await press(find.byIcon(CupertinoIcons.info));
-    expect(find.text('Done'), findsOneWidget);
+    // Squeezed beside the button the popover keeps its content's height,
+    // so its content scrolls to the button.
+    final done = find.text('Done', skipOffstage: false);
+    expect(done, findsOneWidget);
+    await tester.ensureVisible(done);
+    await _frames(tester);
     await tester.tap(find.text('Done'));
     await _frames(tester, 90);
     expect(tester.takeException(), isNull);

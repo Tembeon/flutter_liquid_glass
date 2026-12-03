@@ -479,33 +479,32 @@ class _PopoverPageState extends State<PopoverPage> {
         PopoverArrowDirection.right,
       },
     },
-    builder: (context) => Padding(
-      padding: const EdgeInsets.all(20),
-      child: SizedBox(
-        width: 230,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const GlassDefaultTextStyle(
-              role: GlassTextRole.headline,
-              child: Text('Light'),
+    // A popover squeezed into the room beside its source keeps the height
+    // its content asked for, as UIKit's does, so the content scrolls there.
+    builder: (context) => SizedBox(
+      width: 270,
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(20),
+        children: [
+          const GlassDefaultTextStyle(
+            role: GlassTextRole.headline,
+            child: Text('Light'),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Bright, but out of the noon sun. It grew out of the button '
+            'and goes back into it.',
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GlassButton.prominent(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Done'),
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Bright, but out of the noon sun. It grew out of the button '
-              'and goes back into it.',
-            ),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerRight,
-              child: GlassButton.prominent(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
