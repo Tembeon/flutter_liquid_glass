@@ -15,6 +15,7 @@ final class RawLayerFrame {
     this.defaultAppearance,
     this.shadows,
     this.lens,
+    this.blur = 0,
   });
 
   /// What the layer's glass draws with (`RawGlassLayer.settings`).
@@ -33,6 +34,9 @@ final class RawLayerFrame {
   /// stand in for [settings]; null for optics that are [settings].
   final GlassLensLaw? lens;
 
+  /// See `LiquidGlassLayerFrame.blur`.
+  final double blur;
+
   @override
   bool operator ==(Object other) =>
       other is RawLayerFrame &&
@@ -40,7 +44,8 @@ final class RawLayerFrame {
       other.field == field &&
       other.defaultAppearance == defaultAppearance &&
       listEquals(other.shadows, shadows) &&
-      other.lens == lens;
+      other.lens == lens &&
+      other.blur == blur;
 
   @override
   int get hashCode => Object.hash(
@@ -49,6 +54,7 @@ final class RawLayerFrame {
     defaultAppearance,
     Object.hashAll(shadows ?? const []),
     lens,
+    blur,
   );
 
   @override
@@ -57,5 +63,6 @@ final class RawLayerFrame {
       '${field == null ? '' : ', field: $field'}'
       '${defaultAppearance == null ? '' : ', '
                 'defaultAppearance: $defaultAppearance'}'
-      '${shadows == null ? '' : ', shadows: $shadows'})';
+      '${shadows == null ? '' : ', shadows: $shadows'}'
+      '${blur == 0 ? '' : ', blur: $blur'})';
 }

@@ -15,6 +15,7 @@ class ConsolidatedFakeGlassLayer extends SingleChildRenderObjectWidget {
     required this.link,
     required this.settings,
     required this.lens,
+    required this.blur,
     required this.defaultAppearance,
     required this.shadows,
     required this.field,
@@ -25,6 +26,7 @@ class ConsolidatedFakeGlassLayer extends SingleChildRenderObjectWidget {
   final GeometryRenderLink link;
   final GlassOptics settings;
   final GlassLensLaw? lens;
+  final double blur;
   final GlassAppearance defaultAppearance;
   final List<ShapeShadow> shadows;
   final LiquidGlassField? field;
@@ -39,6 +41,7 @@ class ConsolidatedFakeGlassLayer extends SingleChildRenderObjectWidget {
         defaultShadows: shadows,
       )
       ..lens = lens
+      ..blur = blur
       ..field = field;
   }
 
@@ -51,6 +54,7 @@ class ConsolidatedFakeGlassLayer extends SingleChildRenderObjectWidget {
       ..devicePixelRatio = glassDevicePixelRatioOf(context)
       ..link = link
       ..lens = lens
+      ..blur = blur
       ..settings = settings
       ..defaultAppearance = defaultAppearance
       ..defaultShadows = shadows

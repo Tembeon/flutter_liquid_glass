@@ -39,6 +39,9 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     super.defaultShadows,
   });
 
+  @override
+  ImageFilter? get filterOverPaint => blurFilter;
+
   /// The surface shader its first shape drew with.
   @visibleForTesting
   FragmentShader? get debugSurfaceShader => _surfaceShaders.debugFirst;

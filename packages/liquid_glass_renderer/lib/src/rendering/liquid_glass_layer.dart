@@ -52,6 +52,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
        finalShaders = glass.finalShaders(),
        _gpuGeometryRenderer = glass.geometryRenderer();
 
+  @override
+  ui.ImageFilter? get filterOverPaint => blurFilter;
+
   final FullGlassReady _glass;
 
   /// The final shaders, one per [FinalShaderVariant.all]; each draw takes

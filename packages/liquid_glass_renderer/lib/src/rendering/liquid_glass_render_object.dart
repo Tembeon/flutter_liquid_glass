@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shadow_recorder.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
@@ -318,8 +319,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   SiteReads? _planned;
   @internal
   set planned(SiteReads? value) {
+    final blurred = _blurs;
     _planned = value;
     _syncSeed();
+    if (_blurs != blurred) GlassFrames.repaint(this);
   }
 
   /// Whether all the glass reads of its backdrop it reads in the slot a
@@ -342,6 +345,33 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// than reading the backdrop.
   @visibleForTesting
   bool get debugDrewOverCopy => readsInSlot && _planned == SiteReads.copy;
+
+  double _blur = 0;
+
+  /// The sigma, in logical pixels, of a Gaussian blur over the glass and the
+  /// child together, where the glass reads a copy of what lies under it;
+  /// zero for none.
+  double get blur => _blur;
+  set blur(double value) {
+    if (_blur == value) return;
+    _blur = value;
+    markNeedsPaint();
+  }
+
+  /// The filter of [blur], or null for none: drawn while the last plan had
+  /// the glass read a copy, as glass that read its backdrop inside the
+  /// filter would read the filter's empty layer. A glass draws its first
+  /// planned frame sharp.
+  @protected
+  ui.ImageFilter? get blurFilter => _blurs
+      ? ui.ImageFilter.blur(
+          sigmaX: _blur,
+          sigmaY: _blur,
+          tileMode: TileMode.decal,
+        )
+      : null;
+
+  bool get _blurs => _blur > 0 && _planned == SiteReads.copy;
 
   // MARK: Painting
 

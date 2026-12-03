@@ -328,7 +328,9 @@ final class LiquidGlassLayerFrame
   const LiquidGlassLayerFrame({
     required LiquidGlassSettings settings,
     LiquidGlassField? field,
+    double blur = ...,
   })
+  final double blur
   final LiquidGlassField? field
   final LiquidGlassSettings settings
   overrides: ==, hashCode, toString
