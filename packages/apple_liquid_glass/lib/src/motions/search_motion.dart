@@ -15,10 +15,17 @@ import 'package:meta/meta.dart';
 abstract final class SearchTuning {
   /// The spring of the focus transition: the field widens, the toolbar's other
   /// items leave, the close button arrives. A duration of 0.25 and a bounce of
-  /// 0.1 in SwiftUI's terms; the frames fit 0.238 - 0.246 / 0.92 - 0.94 freely
-  /// (simulator and iPhone 16 Pro) and this spring within 0.6 percent of the
-  /// travel.
-  static const transitionSpring = Spring.response(0.25, dampingRatio: 0.9);
+  /// 0.1 in SwiftUI's terms, the search variant of the glass container
+  /// (islands passport, timing); the frames fit 0.238 - 0.246 / 0.92 - 0.94
+  /// freely (simulator and iPhone 16 Pro) and this spring within 0.6 percent
+  /// of the travel. Under Reduce Motion critically damped at the same
+  /// response, as every container variant (islands passport, timing, read
+  /// from the code).
+  static const transitionSpring = Spring.response(
+    0.25,
+    dampingRatio: 0.9,
+    reduced: Spring.response(0.25),
+  );
 
   /// The time from a focus change to the start of the transition (0.067 s
   /// from `isActive = false` on an iPhone 16 Pro, 0.077 - 0.086 s on the

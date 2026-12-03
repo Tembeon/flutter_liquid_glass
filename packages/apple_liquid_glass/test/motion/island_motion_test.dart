@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
     show GlassContainerTuning;
+import 'package:apple_liquid_glass/src/motions/search_motion.dart'
+    show SearchTuning;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
@@ -170,6 +172,20 @@ void main() {
       ),
       0,
     );
+  });
+
+  test('every container variant keeps its response, critically damped, '
+      'under Reduce Motion: the default 0.5 / 0.7, the toolbar 0.416 / 0.75, '
+      'the search 0.25 / 0.9 (read from the code)', () {
+    for (final (spring, response, damping) in [
+      (GlassContainerTuning.standard, 0.5, 0.7),
+      (GlassContainerTuning.toolbar, 0.416, 0.75),
+      (SearchTuning.transitionSpring, 0.25, 0.9),
+    ]) {
+      expect(spring.response, response);
+      expect(spring.dampingRatio, damping);
+      expect(spring.resolve(reduceMotion: true), Spring.response(response));
+    }
   });
 
   group('the law decides each island in order', () {
