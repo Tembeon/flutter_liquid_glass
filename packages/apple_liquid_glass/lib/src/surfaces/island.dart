@@ -28,11 +28,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// A change made inside `withSpring` moves the islands on that spring and
 /// one inside `withoutAnimation` cuts. Any other change moves them on iOS
-/// 27's default container animation, response 0.5 and damping 0.7
-/// ([GlassContainerVariant.standard]): this package's reading of a change
-/// with no animation of its own, which SwiftUI cuts. Under Reduce Motion
-/// that spring is critically damped, an island slides from its neighbour
-/// at full size and materializes by its opacity alone.
+/// 27's default container animation, response 0.5 and damping 0.7: this
+/// package's reading of a change with no animation of its own, which
+/// SwiftUI cuts. Under Reduce Motion that spring is critically damped, an
+/// island slides from its neighbour at full size and materializes by its
+/// opacity alone.
 ///
 /// ```dart
 /// GlassContainer(
@@ -136,9 +136,6 @@ final class _Departure {
 }
 
 class _GlassContainerState extends State<GlassContainer> {
-  static const _variant = GlassContainerVariant.standard;
-  static final _policy = _variant.matchPolicy;
-
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
   final _slots = <_LeaveSlot>[];
@@ -266,7 +263,6 @@ class _GlassContainerState extends State<GlassContainer> {
         reused: _islands.any(
           (island) => island._identity == departure.identity,
         ),
-        appearance: _variant.appearance,
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
       if (springs == null) continue;
@@ -287,7 +283,7 @@ class _GlassContainerState extends State<GlassContainer> {
           },
           shape: departure.shape,
           springs: springs,
-          appearance: _variant.appearance.under(_traits),
+          appearance: GlassIslandAppearance.standard.under(_traits),
         );
     }
   }
@@ -595,7 +591,7 @@ class _GlassIslandState extends State<GlassIsland> {
       return null;
     }
     final traits = container._traits;
-    final appearance = _GlassContainerState._variant.appearance;
+    final appearance = GlassIslandAppearance.standard.under(traits);
     final plan = GlassIslandLaw.insertion(
       rest.rect,
       transition: widget.transition,
@@ -604,21 +600,16 @@ class _GlassIslandState extends State<GlassIsland> {
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,
-      appearance: appearance,
     );
     final now = _clock.now;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
         return null;
       case GlassIslandMaterializes():
-        _motion.materialize(
-          now,
-          springs.center,
-          appearance: appearance.under(traits),
-        );
+        _motion.materialize(now, springs.center, appearance: appearance);
         return null;
       case GlassIslandMatches(:final partnerEnd):
-        if (appearance.under(traits).fadesMatches) {
+        if (appearance.fadesMatches) {
           _motion.fadeIn(now, springs.center);
         }
         return SourceGeometry(
@@ -663,7 +654,7 @@ class _GlassIslandState extends State<GlassIsland> {
     return Matched(
       id: _identity.$2,
       namespace: _identity.$1,
-      policy: _GlassContainerState._policy,
+      policy: GlassIslandLaw.matchPolicy,
       onAppear: _appear,
       onPresented: _presented,
       onDeparted: _departed,

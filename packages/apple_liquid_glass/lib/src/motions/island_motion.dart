@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:meta/meta.dart';
 
 /// How a glass island comes and goes when no island hands it its
 /// identity.
@@ -98,50 +99,25 @@ final class GlassIslandAppearance {
   int get hashCode => Object.hash(partnerScale, growth, reach, fadesMatches);
 }
 
-/// The settings a glass container moves its islands by.
-///
-/// iOS 27 runs one container law for app islands and bars, with a variant
-/// per host; this is the one app islands take.
-@immutable
-final class GlassContainerVariant {
-  /// Creates a variant.
-  const GlassContainerVariant({
-    required this.transition,
-    this.appearance = GlassIslandAppearance.standard,
-  });
-
-  /// The spring islands come, go and move on where the change has no
-  /// animation of its own; its reduced form, the same response critically
-  /// damped, under Reduce Motion.
-  final Spring transition;
-
-  /// How islands look as they come and go.
-  final GlassIslandAppearance appearance;
-
-  /// How an island's identity flies to another island: on [transition],
-  /// and on its reduced form under Reduce Motion.
-  MatchPolicy get matchPolicy => MatchPolicy(
-    springs: RectSprings.all(transition),
-    reducedSprings: RectSprings.all(transition.resolve(reduceMotion: true)),
+/// The springs of iOS 27's glass container law, one per host variant.
+@internal
+abstract final class GlassContainerTuning {
+  /// The default container's, which app islands take: response 0.5,
+  /// damping 0.7; critically damped at the same response under Reduce
+  /// Motion.
+  static const standard = Spring.response(
+    0.5,
+    dampingRatio: 0.7,
+    reduced: Spring.response(0.5),
   );
 
-  /// iOS 27's default container: response 0.5, damping 0.7.
-  static const standard = GlassContainerVariant(
-    transition: Spring.response(
-      0.5,
-      dampingRatio: 0.7,
-      reduced: Spring.response(0.5),
-    ),
+  /// The toolbar variant's, which glass bars run: response 0.416, damping
+  /// 0.75; critically damped at the same response under Reduce Motion.
+  static const toolbar = Spring.response(
+    0.416,
+    dampingRatio: 0.75,
+    reduced: Spring.response(0.416),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassContainerVariant &&
-      other.transition == transition &&
-      other.appearance == appearance;
-
-  @override
-  int get hashCode => Object.hash(transition, appearance);
 }
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
@@ -190,6 +166,16 @@ final class GlassIslandMatches extends GlassIslandPlan {
 /// otherwise it matches the nearest island whose edge is within the
 /// container's spacing (the gap included), and materializes when none is.
 abstract final class GlassIslandLaw {
+  /// How the islands of a container move where a change has no animation of
+  /// its own, iOS 27's default container animation: response 0.5, damping
+  /// 0.7, critically damped under Reduce Motion.
+  static final MatchPolicy matchPolicy = MatchPolicy(
+    springs: const RectSprings.all(GlassContainerTuning.standard),
+    reducedSprings: RectSprings.all(
+      GlassContainerTuning.standard.resolve(reduceMotion: true),
+    ),
+  );
+
   /// What an island laid out at [rest] does as it comes in, beside
   /// [others] in its container.
   static GlassIslandPlan insertion(
@@ -200,7 +186,6 @@ abstract final class GlassIslandLaw {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
-    GlassIslandAppearance appearance = GlassIslandAppearance.standard,
   }) => _plan(
     rest,
     transition: transition,
@@ -209,7 +194,6 @@ abstract final class GlassIslandLaw {
     spacing: spacing,
     animates: animates,
     traits: traits,
-    appearance: appearance,
   );
 
   /// What an island last presented at [presented] does as it leaves,
@@ -224,19 +208,17 @@ abstract final class GlassIslandLaw {
     required bool animates,
     required MotionTraits traits,
     bool reused = false,
-    GlassIslandAppearance appearance = GlassIslandAppearance.standard,
   }) => reused && !traits.prefersCrossFade
       ? const GlassIslandStays()
       : _plan(
-    presented,
-    transition: transition,
-    hasId: hasId,
-    others: others,
-    spacing: spacing,
-    animates: animates,
-    traits: traits,
-    appearance: appearance,
-  );
+          presented,
+          transition: transition,
+          hasId: hasId,
+          others: others,
+          spacing: spacing,
+          animates: animates,
+          traits: traits,
+        );
 
   static GlassIslandPlan _plan(
     Rect rect, {
@@ -246,7 +228,6 @@ abstract final class GlassIslandLaw {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
-    required GlassIslandAppearance appearance,
   }) {
     if (!animates || transition == GlassIslandTransition.identity) {
       return const GlassIslandCut();
@@ -259,7 +240,7 @@ abstract final class GlassIslandLaw {
     final partner = partnerOf(rect, others, spacing: spacing);
     if (partner == null) return const GlassIslandMaterializes();
     return GlassIslandMatches(
-      appearance.under(traits).grownFrom(rect, partner),
+      GlassIslandAppearance.standard.under(traits).grownFrom(rect, partner),
     );
   }
 

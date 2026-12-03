@@ -232,6 +232,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T> {
         current: isCurrent,
         animated: animation?.status == AnimationStatus.forward,
         time: _presented,
+        crossFades: _crossFades,
       );
     } else {
       _bar.host.previousChanged(
@@ -300,16 +301,29 @@ class GlassPageRoute<T> extends PresentationPageRoute<T> {
   Widget buildContent(BuildContext context) =>
       GlassBarSlot(link: _bar, child: super.buildContent(context));
 
+  // Whether the page cross-fades instead of sliding: under Prefer
+  // Cross-Fade Transitions, unless an edge swipe slides it.
+  bool get _crossFades => switch (_motion) {
+    final PageSlideMotion slide => slide.crossFades,
+    _ => false,
+  };
+
   @override
   bool leave(DismissTrigger trigger) {
     final lifted = trigger == DismissTrigger.interaction ? _lifted : null;
     _lifted = null;
+    final crossFades = lifted == null && _crossFades;
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
       // full, and the bar's change with it.
-      _motion.onDeferredLeave = (t) => _bar.host.leaving(_bar, time: t);
+      _motion.onDeferredLeave = (t) =>
+          _bar.host.leaving(_bar, time: t, crossFades: crossFades);
     } else {
-      _bar.host.leaving(_bar, time: lifted ?? _motion.clock.now);
+      _bar.host.leaving(
+        _bar,
+        time: lifted ?? _motion.clock.now,
+        crossFades: crossFades,
+      );
     }
     return super.leave(trigger);
   }

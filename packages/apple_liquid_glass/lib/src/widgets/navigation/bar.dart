@@ -511,14 +511,16 @@ final class GlassBarHost {
 
   /// Reports that [link]'s page was presented at [time], the call, with
   /// [below] under it: pushed when [animated], else added or put in place
-  /// of another. A [current] page takes the bars: their layouts follow the
-  /// ones they show, or grow in place when they show nothing.
+  /// of another, cross-fading in when [crossFades]. A [current] page takes
+  /// the bars: their layouts follow the ones they show, or grow in place
+  /// when they show nothing.
   void presented(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
     required bool current,
     required bool animated,
     required double time,
+    bool crossFades = false,
   }) {
     link._below = below;
     _pages.remove(link);
@@ -550,7 +552,7 @@ final class GlassBarHost {
         _Change(
           link,
           time,
-          animated ? bar.specAs(link) : null,
+          animated ? bar.specAs(link, crossFades: crossFades) : null,
           fromEmpty: empty,
         ),
       );
@@ -586,14 +588,21 @@ final class GlassBarHost {
   }
 
   /// Reports that [link]'s page was popped or dismissed at [time]: the
-  /// call, or the finger's lift after a swipe.
-  void leaving(GlassPageBarLink link, {required double time}) {
+  /// call, or the finger's lift after a swipe; cross-fading out when
+  /// [crossFades].
+  void leaving(
+    GlassPageBarLink link, {
+    required double time,
+    bool crossFades = false,
+  }) {
     if (!identical(link, _shown)) return;
     final below = link._below;
     _show(below);
     _unswipe();
     for (final bar in _bars.values) {
-      bar.enqueue(_Change(below, time, bar.specAs(link)));
+      bar.enqueue(
+        _Change(below, time, bar.specAs(link, crossFades: crossFades)),
+      );
     }
   }
 

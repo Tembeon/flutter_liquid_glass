@@ -1192,16 +1192,6 @@ class GlassContainer extends StatefulWidget
   final Widget child
   final double? spacing
   overrides: createState
-final class GlassContainerVariant
-  const GlassContainerVariant({
-    required Spring transition,
-    GlassIslandAppearance appearance = ...,
-  })
-  final GlassIslandAppearance appearance
-  MatchPolicy get matchPolicy
-  static const GlassContainerVariant standard
-  final Spring transition
-  overrides: ==, hashCode
 class GlassContentScroll extends StatefulWidget
   const GlassContentScroll({
     required Widget child,
@@ -1738,8 +1728,8 @@ abstract final class GlassIslandLaw
     required double spacing,
     required bool animates,
     required MotionTraits traits,
-    GlassIslandAppearance appearance = ...,
   })
+  static final MatchPolicy matchPolicy
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {
@@ -1754,7 +1744,6 @@ abstract final class GlassIslandLaw
     required bool animates,
     required MotionTraits traits,
     bool reused = ...,
-    GlassIslandAppearance appearance = ...,
   })
 final class GlassIslandLeaveMotion extends Motion
   GlassIslandLeaveMotion({MotionClock? clock})
@@ -9475,7 +9464,6 @@ class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandAppearance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandCut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -90,7 +90,6 @@ GlassColors
 GlassColumnDivider
 GlassCompactDatePicker
 GlassContainer
-GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize

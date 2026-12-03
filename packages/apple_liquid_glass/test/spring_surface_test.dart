@@ -15,6 +15,7 @@ const _allowed = {
   // The spring of the app's own `withSpring` around an island's arrival,
   // which the identity layer hands on.
   'GlassIslandMotion.materialize',
+  'GlassIslandMotion.fadeIn',
 };
 
 final _classHeader = RegExp(

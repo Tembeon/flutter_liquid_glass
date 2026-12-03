@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/island_motion.dart'
+    show GlassContainerTuning;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
@@ -57,21 +59,15 @@ void main() {
 
   test('the default container springs at response 0.5 and damping 0.7, '
       'critically damped under Reduce Motion, and flies identities so', () {
-    final transition = GlassContainerVariant.standard.transition;
-    expect(
-      transition,
-      const Spring.response(
-        0.5,
-        dampingRatio: 0.7,
-        reduced: Spring.response(0.5),
-      ),
-    );
+    const transition = GlassContainerTuning.standard;
+    expect(transition.response, 0.5);
+    expect(transition.dampingRatio, 0.7);
     expect(
       transition.resolve(reduceMotion: true),
       const Spring.response(0.5),
     );
-    final policy = GlassContainerVariant.standard.matchPolicy;
-    expect(policy.springs, RectSprings.all(transition));
+    final policy = GlassIslandLaw.matchPolicy;
+    expect(policy.springs, const RectSprings.all(transition));
     expect(
       policy.reducedSprings,
       const RectSprings.all(Spring.response(0.5)),

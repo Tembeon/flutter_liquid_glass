@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/island_motion.dart';
 import 'package:meta/meta.dart';
 
 /// The tuning iOS 27 runs glass bar items that change on, when a toolbar's
@@ -15,18 +16,10 @@ class GlassBarTransitionSpec {
   /// Creates a spec from explicit values.
   @internal
   const GlassBarTransitionSpec({
-    this.frameSpring = const Spring.response(
-      0.416,
-      dampingRatio: 0.75,
-      reduced: _reducedSpring,
-    ),
+    this.frameSpring = GlassContainerTuning.toolbar,
     this.frameDelay = 0.05,
     this.birthStaggerDelay = 0.1,
-    this.contentSpring = const Spring.response(
-      0.416,
-      dampingRatio: 0.75,
-      reduced: _reducedSpring,
-    ),
+    this.contentSpring = GlassContainerTuning.toolbar,
     this.contentDelay = 0.05,
     this.appearScale = 0.2,
     this.appearBlur = 10,
@@ -46,9 +39,10 @@ class GlassBarTransitionSpec {
     this.inPlace = false,
   });
 
-  /// The spring a capsule's frame moves on: `transition.springDuration`
-  /// 0.416 s, bounce 0.25; under Reduce Motion its [Spring.reduced] form,
-  /// UIKit's liquid morph there, critically damped at 0.15 s.
+  /// The spring a capsule's frame moves on: the toolbar container's,
+  /// 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
+  /// under Reduce Motion its [Spring.reduced] form, critically damped at
+  /// the same response.
   @internal
   final Spring frameSpring;
 
@@ -166,12 +160,14 @@ class GlassBarTransitionSpec {
   /// iOS 27's values for a navigation bar as a page zooms in or out: the
   /// bar crossfades in place with the card, each group fading as it swells
   /// from or to 1.2 on a spring of response 0.40 and damping 0.77, unblurred
-  /// (iOS 27.2 simulator).
+  /// (iOS 27.2 simulator). Bars take it too as a page cross-fades under
+  /// Prefer Cross-Fade Transitions, where iOS fades them in place, in its
+  /// reduced form.
   static const zoom = GlassBarTransitionSpec(
     frameSpring: Spring.response(
       0.40,
       dampingRatio: 0.77,
-      reduced: _reducedSpring,
+      reduced: Spring.response(0.40),
     ),
     frameDelay: 0,
     segmentDelay: 0,
@@ -201,8 +197,6 @@ class GlassBarTransitionSpec {
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
   );
-
-  static const _reducedSpring = Spring.response(0.15, dampingRatio: 1);
 
   /// The swell of a capsule [length] long, as a factor.
   double pulseScaleFor(double length) =>

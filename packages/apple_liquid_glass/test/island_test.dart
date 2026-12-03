@@ -83,8 +83,8 @@ GlassFrame _frameOf(WidgetTester tester, String id) => tester
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
-Iterable<GlassSurface> _slots(WidgetTester tester) => tester
-    .widgetList<GlassSurface>(
+Iterable<GlassSurface> _slots(WidgetTester tester) =>
+    tester.widgetList<GlassSurface>(
       find.descendant(
         of: find.byType(GlassContainer),
         matching: find.byWidgetPredicate(

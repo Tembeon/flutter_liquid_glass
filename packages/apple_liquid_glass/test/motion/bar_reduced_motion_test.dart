@@ -1,13 +1,23 @@
+import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('under Reduce Motion a bar change runs on a 0.15 s critically damped '
-      'spring, its items appearing at full size, unblurred and unswollen', () {
+  test('under Reduce Motion a bar change runs on the toolbar container '
+      "spring's response, 0.416 s, critically damped, its items appearing "
+      'at full size, unblurred and unswollen', () {
     for (final spec in [
       GlassBarTransitionSpec.standard,
       GlassBarTransitionSpec.navigation,
     ]) {
+      expect(
+        spec.frameSpring.resolve(reduceMotion: true),
+        const Spring.response(0.416),
+      );
+      expect(
+        spec.contentSpring.resolve(reduceMotion: true),
+        const Spring.response(0.416),
+      );
       final reduced = spec.reduced;
       expect(reduced.appearScale, 1);
       expect(reduced.appearBlur, 0);

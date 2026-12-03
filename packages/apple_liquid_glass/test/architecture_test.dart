@@ -65,8 +65,13 @@ void main() {
   }
 
   // The flat renderer draws without the glass renderer, so its magnifier
-  // (a text loupe's line) reads the backdrop itself, once while it shows.
-  const flatReads = {'lib/src/surfaces/magnifier.dart': 1};
+  // (a text loupe's line) reads the backdrop itself, once while it shows. A
+  // leaving glass island keeps an image of its own content's layer, not the
+  // backdrop, once as it leaves.
+  const flatReads = {
+    'lib/src/surfaces/magnifier.dart': 1,
+    'lib/src/surfaces/island.dart': 1,
+  };
 
   test('no backdrop read outside the renderer', () {
     final found = <String, int>{};
