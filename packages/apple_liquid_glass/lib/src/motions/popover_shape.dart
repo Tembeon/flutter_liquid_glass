@@ -21,6 +21,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// ends at least [PopoverTuning.arrowCornerGap] short of the arrow's
 /// center.
 ///
+/// From UIKit's code (popover passport, "Shape").
+///
 /// The flat renderer, and the liquid one on fake glass, fill [path]; the
 /// liquid renderer otherwise casts the shadow by [path] and shades the body
 /// from the distance field of [outline], so the arrow is the body's own
@@ -29,6 +31,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// the tip 0.2 pt short of [path], and deeper than 32 pt above the arrow
 /// it holds the nearest straight edge or fillet start, at most 1.2 pt off
 /// where the glass reads only its sign.
+///
+/// See also:
+///
+///  * [PopoverArrowDirection], the edge the arrow sits on.
+///  * `placePopover`, where the popover stands.
 class PopoverShape {
   /// The shape of a popover whose content box is [content] and whose
   /// arrow, on the edge [direction] names, is centered at [arrowCenter]
@@ -57,8 +64,7 @@ class PopoverShape {
   /// logical pixels.
   ///
   /// At 1 the tip rounds 0.07 pt short instead of 0.2, for four times the
-  /// nodes. The field of a 240 x 264 popover takes 0.4 ms to sample on a
-  /// Mac at this step.
+  /// nodes.
   static const double fieldStep = 2;
 
   // The field reaches this far past the shape: two nodes and the glass's

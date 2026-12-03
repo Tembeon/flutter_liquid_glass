@@ -25,6 +25,11 @@ enum PopoverArrowDirection {
 
 /// Where a popover sits relative to its source, as UIKit places an action
 /// sheet presented from a source view on iOS 27.
+///
+/// See also:
+///
+///  * [placePopover], which computes it.
+///  * `PopoverShape`, the outline drawn there.
 @immutable
 class PopoverPlacement {
   /// Creates a placement.
@@ -85,11 +90,15 @@ class PopoverPlacement {
       'PopoverPlacement($content, ${arrowDirection.name}, $arrowCenter)';
 }
 
-/// The measured tuning of an iOS 27 popover (measured on an action sheet
-/// presented from a source view).
+/// The tuning of an iOS 27 popover.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// From UIKit's code: the springs, the hidden scale and the arrow (popover
+/// passport, "Motion" and "Shape").
 @internal
 abstract final class PopoverTuning {
-  /// The spring a popover presents on: a CASpringAnimation of stiffness
+  /// The spring a popover presents on: a `CASpringAnimation` of stiffness
   /// 331.9 and damping 29.15 (response 0.345 s, damping ratio 0.80),
   /// scaling the popover and fading it in together.
   static const presentSpring = Spring.response(0.3449, dampingRatio: 0.8);
@@ -123,10 +132,12 @@ abstract final class PopoverTuning {
   /// The nearest the arrow's center comes to a corner of the content. A
   /// placement that would push the arrow closer is not taken.
   ///
-  /// Fitted to the 15 simulator placements. UIKit pins an arrow whose center
-  /// comes within 49 of a side (an offset past 71 from the center of a 240 wide
-  /// popover) and draws it into the corner; [placePopover] never asks for that
-  /// shape.
+  /// UIKit pins an arrow whose center comes within 49 of a side (an offset
+  /// past 71 from the center of a 240 wide popover) and draws it into the
+  /// corner; [placePopover] never asks for that shape.
+  ///
+  /// Fitted to the iOS 27 simulator's placements (popover passport,
+  /// "Placement").
   static const double arrowCornerClearance = 48;
 }
 
@@ -145,6 +156,14 @@ abstract final class PopoverTuning {
 /// velocity, and a cancel springs back on [PopoverTuning.presentSpring].
 /// Android has no popover of iOS's to measure, so this is the dismissal's
 /// own path, not a recording.
+///
+/// From UIKit's code: the shrink, the springs and Reduce Motion (popover
+/// passport, "Motion").
+///
+/// See also:
+///
+///  * [placePopover], where the popover sits.
+///  * `showGlassPopover` and `glassPopoverRoute`, which run it.
 final class PopoverMotion extends PresentedProgress {
   /// Creates the motion of a popover that is not shown yet, on [clock].
   PopoverMotion({this.hiddenScale = PopoverTuning.hiddenScale, super.clock})
@@ -160,6 +179,8 @@ final class PopoverMotion extends PresentedProgress {
   /// The space a popover keeps from the screen's sides, which
   /// [placePopover] keeps and a host leaves out of the width it offers the
   /// content.
+  ///
+  /// From UIKit's code (popover passport, "Sizes").
   static const double margin = 10;
 
   /// The size of a popover whose content has none of its own along a side:
@@ -207,13 +228,18 @@ final class PopoverMotion extends PresentedProgress {
 /// [permitted] are tried (UIKit `permittedArrowDirections`, every side by
 /// default).
 ///
-/// Checked against 15 placements on the iOS 27 simulator and 8 on the
-/// iPhone 16 Pro's simulator (popover passport, runtime check). Fidelity:
-/// the side a popover that fits nowhere takes is fitted to the four such
-/// placements of the probe, not read from UIKit's code; a squeezed
-/// popover beside its source starts at the source's middle, below it at
-/// its edge, as measured. NEAR: a 375 point popover centered on its source
-/// stands at 13.5 here, at 14 in UIKit.
+/// Fidelity: the margins, the arrow's overlap and the sizes are UIKit's;
+/// its side choice was not read from its code. NEAR: a 375 point popover
+/// centered on its source stands at 13.5 here, at 14 in UIKit.
+///
+/// Fitted to the iOS 27 simulator's placements: the side a popover that
+/// fits nowhere takes, and where a squeezed popover beside or below its
+/// source starts (popover passport, "Runtime check").
+///
+/// See also:
+///
+///  * [PopoverPlacement], what it returns.
+///  * [PopoverArrowDirection], the sides it tries.
 PopoverPlacement placePopover({
   required Size size,
   required Rect source,

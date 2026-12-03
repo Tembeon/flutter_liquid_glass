@@ -24,7 +24,7 @@ import 'package:meta/meta.dart';
 ///
 /// See also:
 ///
-///  * `GlassRefreshControl`, the widget that runs it.
+///  * `GlassSliverRefreshControl`, the widget that runs it.
 final class RefreshMotion extends Motion {
   /// Creates the motion of a control at rest, stepped by [clock] or the
   /// ambient one.
