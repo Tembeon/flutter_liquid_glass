@@ -118,6 +118,54 @@ void main() {
     );
   });
 
+  testWidgets('content with no size of its own takes 320 across and 480 '
+      'down; content of its own size keeps it, at most 1024', (tester) async {
+    _screen(tester, const Size(1366, 1024));
+    Future<Size> shown(Widget content) async {
+      await tester.pumpWidget(
+        _app(
+          at: Alignment.topCenter,
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context,
+              anchor: context,
+              builder: (context) => KeyedSubtree(
+                key: const Key('card'),
+                child: content,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      final size = tester.getSize(find.byKey(const Key('card')));
+      await tester.tapAt(const Offset(4, 1000));
+      await _settle(tester);
+      return size;
+    }
+
+    expect(await shown(const SizedBox.expand()), const Size(320, 480));
+    expect(
+      await shown(
+        ListView(children: const [SizedBox(height: 44), SizedBox(height: 44)]),
+      ),
+      const Size(320, 480),
+    );
+    expect(
+      await shown(const SizedBox(width: double.infinity, height: 60)),
+      const Size(320, 60),
+    );
+    expect(
+      await shown(const SizedBox(width: 500, height: 200)),
+      const Size(500, 200),
+    );
+    expect(
+      await shown(const SizedBox(width: 1100, height: 200)),
+      const Size(1024, 200),
+    );
+  });
+
   group('an action sheet from a source', () {
     testWidgets("onDismissed runs after the chosen action's onPressed, once "
         'it has gone, and after a tap outside chooses none', (tester) async {

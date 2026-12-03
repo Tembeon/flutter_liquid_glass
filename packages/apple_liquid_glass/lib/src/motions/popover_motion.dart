@@ -162,6 +162,13 @@ final class PopoverMotion extends PresentedProgress {
   /// content.
   static const double margin = 10;
 
+  /// The size of a popover whose content has none of its own along a side:
+  /// content that takes all the room it is offered there, as a list does.
+  static const Size defaultContentSize = Size(320, 480);
+
+  /// The most a popover's content takes along either side.
+  static const double maxContentExtent = 1024;
+
   /// The progress rests within 1e-3 (NEAR): that lands the far edge of a
   /// 300 pt popover by up to 0.3 pt, looser than [MotionRest.length];
   /// resting at 0.1 pt keeps an action sheet's dismissal 64 ms longer.

@@ -6800,8 +6800,10 @@ enum PopoverArrowDirection
   static const Set<PopoverArrowDirection> any
 final class PopoverMotion extends PresentedProgress
   PopoverMotion({double hiddenScale = ..., MotionClock? clock})
+  static const Size defaultContentSize
   final double hiddenScale
   static const double margin
+  static const double maxContentExtent
   MotionPose get pose
 class PopoverPlacement
   const PopoverPlacement({

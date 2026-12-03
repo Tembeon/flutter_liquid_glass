@@ -56,7 +56,10 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 ///
 /// The source is [anchor], a context inside the widget the popover points at,
 /// which must be laid out, or [anchorRect] in global coordinates. The content
-/// sizes itself up to the screen less 10 points a side; the popover places it
+/// takes its own size, at most 1024 points and the screen less 10 points a
+/// side; along a side where it takes all the room it is offered, as a list
+/// does, it has no size of its own and takes UIKit's default instead, 320
+/// points across and 480 down. The popover places it
 /// above, below, after or before the source as UIKit does and joins an arrow to
 /// it, glass and arrow one body. It grows out of the arrow's tip on a spring of
 /// response 0.345 and shrinks back into it on one of 0.373 (replayed on the
@@ -101,6 +104,9 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// regular across and compact in height keeps the popover, is UIKit's
 /// documented adaptation, not measured, and so is the adaptation of a
 /// popover shown from a compact column or a form sheet in a regular window.
+/// The default size and the 1024 point cap are UIKit's (popover passport,
+/// read from its code); UIKit also has a larger default, 375 by 667, whose
+/// use was not read.
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -329,6 +335,7 @@ class _PopoverViewState extends State<_PopoverView> {
       scale: _scale,
       opacity: _opacity,
       maxWidth: media.size.width - 2 * PopoverMotion.margin - margin.horizontal,
+      defaultContentSize: PopoverMotion.defaultContentSize,
       padding:
           GlassMediaQueryData.overlayPaddingOf(
             context,
@@ -359,10 +366,11 @@ class _PopoverViewState extends State<_PopoverView> {
   }
 }
 
-/// Lays out a popover: its card at its own size within [maxWidth], the
-/// placement from it ([placePopover]) next to [source], and the glass at
-/// the placement's shape; both paint scaled by [scale] about the arrow's
-/// tip, and nothing paints or takes touches while [opacity] is 0.
+/// Lays out a popover: its card at its own size within [maxWidth], or at
+/// [defaultContentSize] along a side where it has none, the placement from
+/// it ([placePopover]) next to [source], and the glass at the placement's
+/// shape; both paint scaled by [scale] about the arrow's tip, and nothing
+/// paints or takes touches while [opacity] is 0.
 @internal
 class PopoverLayout extends MultiChildRenderObjectWidget {
   /// Creates the layout of a popover pointing at [source], in global
@@ -375,6 +383,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
     required this.padding,
     required this.direction,
     required Widget card,
+    this.defaultContentSize,
     this.permitted = PopoverArrowDirection.any,
     Color? tint,
     super.key,
@@ -404,6 +413,11 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
   /// The widest the card may be.
   final double maxWidth;
 
+  /// The size of a card along a side where it takes all the room it is
+  /// offered, capped there at [PopoverMotion.maxContentExtent]; null keeps
+  /// such a card at the room.
+  final Size? defaultContentSize;
+
   /// The insets the popover stays inside: the safe area and the keyboard.
   final EdgeInsets padding;
 
@@ -419,6 +433,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
     scale: scale,
     opacity: opacity,
     maxWidth: maxWidth,
+    defaultContentSize: defaultContentSize,
     padding: padding,
     direction: direction,
     permitted: permitted,
@@ -431,6 +446,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
       ..update(
         source: source,
         maxWidth: maxWidth,
+        defaultContentSize: defaultContentSize,
         padding: padding,
         direction: direction,
         permitted: permitted,
@@ -530,6 +546,7 @@ class _RenderPopover extends RenderBox
     required this.scale,
     required this.opacity,
     required this._maxWidth,
+    required this._defaultContentSize,
     required this._padding,
     required this._direction,
     required this._permitted,
@@ -545,6 +562,7 @@ class _RenderPopover extends RenderBox
 
   Rect _source;
   double _maxWidth;
+  Size? _defaultContentSize;
   EdgeInsets _padding;
   TextDirection _direction;
   Set<PopoverArrowDirection> _permitted;
@@ -552,12 +570,14 @@ class _RenderPopover extends RenderBox
   void update({
     required Rect source,
     required double maxWidth,
+    required Size? defaultContentSize,
     required EdgeInsets padding,
     required TextDirection direction,
     required Set<PopoverArrowDirection> permitted,
   }) {
     if (source == _source &&
         maxWidth == _maxWidth &&
+        defaultContentSize == _defaultContentSize &&
         padding == _padding &&
         direction == _direction &&
         setEquals(permitted, _permitted)) {
@@ -565,6 +585,7 @@ class _RenderPopover extends RenderBox
     }
     _source = source;
     _maxWidth = maxWidth;
+    _defaultContentSize = defaultContentSize;
     _padding = padding;
     _direction = direction;
     _permitted = permitted;
@@ -606,13 +627,25 @@ class _RenderPopover extends RenderBox
   @override
   void performLayout() {
     size = constraints.biggest;
-    _card.layout(
-      BoxConstraints(
-        maxWidth: math.max(0, _maxWidth),
-        maxHeight: math.max(0, size.height - _padding.vertical),
-      ),
-      parentUsesSize: true,
+    final room = Size(
+      math.max(0, _maxWidth),
+      math.max(0, size.height - _padding.vertical),
     );
+    _card.layout(BoxConstraints.loose(room), parentUsesSize: true);
+    if (_defaultContentSize case final fallback?) {
+      final own = _card.size;
+      double fit(double own, double room, double fallback) =>
+          own >= room - precisionErrorTolerance
+          ? math.min(fallback, room)
+          : math.min(room, PopoverMotion.maxContentExtent);
+      final sized = Size(
+        fit(own.width, room.width, fallback.width),
+        fit(own.height, room.height, fallback.height),
+      );
+      if (own.width > sized.width || own.height > sized.height) {
+        _card.layout(BoxConstraints.loose(sized), parentUsesSize: true);
+      }
+    }
     _laidOutAt = _seen;
     final placement = _placement = placePopover(
       size: _card.size,
