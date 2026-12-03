@@ -13,9 +13,26 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// are taken as Gaussian sigmas.
 @internal
 abstract final class ScrollEdgeTuning {
-  /// Where along the soft band, from the screen's edge, the fade starts to
-  /// dissolve.
-  static const double softFadeStart = 0.3407;
+  /// The longest the soft band dissolves over past the system's own inset
+  /// at its edge, in points.
+  static const double softPocket = 120;
+
+  /// Where a soft band [frame] points long, over [system] points of the
+  /// system's own inset at its edge, starts to dissolve and is gone, as
+  /// fractions of the band from its edge: it dissolves over a pocket of
+  /// min(system + 120, frame), whole for system / (system + 120) of it, on
+  /// the ease its frost dissolves by (bars passport, iOS 27.2 simulator: 0.3407
+  /// of 156 points under an inline bar, 182 of a prompt bar's 190, and from
+  /// the edge over 120 points at the bottom, where the system has none).
+  static ({double start, double end}) softFade(
+    double frame, {
+    required double system,
+  }) {
+    if (frame <= 0) return (start: 0, end: 1);
+    final pocket = math.min(system + softPocket, frame);
+    final whole = pocket * system / (system + softPocket);
+    return (start: whole / frame, end: pocket / frame);
+  }
 
   /// The blur of the soft band.
   static const double softBlur = 1.5;
@@ -246,13 +263,22 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
           lighten: ScrollEdgeTuning.hardLighten,
           presence: presence,
         )
-      : LiquidGlassFrostBand.soft(
-          sigma: ScrollEdgeTuning.softBlur,
-          edge: _details.edge,
-          fade: _fadeColor,
-          fadeStart: ScrollEdgeTuning.softFadeStart,
-          presence: presence,
-        );
+      : _soft(presence);
+
+  LiquidGlassFrostBand _soft(double presence) {
+    final fade = ScrollEdgeTuning.softFade(
+      bandSize.height,
+      system: _details.systemExtent,
+    );
+    return LiquidGlassFrostBand.soft(
+      sigma: ScrollEdgeTuning.softBlur,
+      edge: _details.edge,
+      fade: _fadeColor,
+      fadeStart: fade.start,
+      fadeEnd: fade.end,
+      presence: presence,
+    );
+  }
 
   Color get _fadeColor {
     final background = _details.background;
