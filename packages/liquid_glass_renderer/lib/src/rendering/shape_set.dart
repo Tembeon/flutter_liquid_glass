@@ -54,6 +54,7 @@ final class ShapeSet {
     required this.superellipsesLower,
     required this.boxes,
     required this.turns,
+    required this.restingHalves,
     required this.appearances,
   });
 
@@ -63,6 +64,7 @@ final class ShapeSet {
     required List<double> superellipsesLower,
     required List<double> boxes,
     required List<double> turns,
+    required List<double> restingHalves,
     required List<WornAppearance> appearances,
   }) : this._(
          shapes: List.unmodifiable(shapes),
@@ -70,6 +72,7 @@ final class ShapeSet {
          superellipsesLower: List.unmodifiable(superellipsesLower),
          boxes: List.unmodifiable(boxes),
          turns: List.unmodifiable(turns),
+         restingHalves: List.unmodifiable(restingHalves),
          appearances: List.unmodifiable(appearances),
        );
 
@@ -90,6 +93,7 @@ final class ShapeSet {
     final superellipsesLower = <double>[];
     final boxes = <double>[];
     final turns = <double>[];
+    final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
 
     var groupStart = 0;
@@ -133,6 +137,15 @@ final class ShapeSet {
         axisX.dy,
         axisY.dy,
       );
+      final resting = frameShape.restingBasis;
+      final restingScale = identical(resting, basis)
+          ? distanceScale
+          : leastSingularValue(
+              resting.axisX.dx,
+              resting.axisY.dx,
+              resting.axisX.dy,
+              resting.axisY.dy,
+            );
 
       final localSize = shape.renderObject.paintSize;
       final centerInMatte = MatrixUtils.transformPoint(
@@ -190,11 +203,12 @@ final class ShapeSet {
         ),
       );
       appearances.add(shape.appearance);
+      restingHalves.add(localSize.shortestSide * dpr / 2 * restingScale);
       final area =
-          localSize.width * localSize.height * distanceScale * distanceScale;
+          localSize.width * localSize.height * restingScale * restingScale;
       if (area > largestArea) {
         largestArea = area;
-        largestShortSide = localSize.shortestSide * distanceScale;
+        largestShortSide = localSize.shortestSide * restingScale;
       }
     }
     endGroup();
@@ -204,6 +218,7 @@ final class ShapeSet {
       superellipsesLower: superellipsesLower,
       boxes: boxes,
       turns: turns,
+      restingHalves: restingHalves,
       appearances: appearances,
     );
   }
@@ -216,6 +231,7 @@ final class ShapeSet {
     final superellipsesLower = <double>[];
     final boxes = <double>[];
     final turns = <double>[];
+    final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
     for (final (set, by) in sets) {
       final from = shapes.length;
@@ -233,6 +249,7 @@ final class ShapeSet {
       superellipses.addAll(set.superellipses);
       superellipsesLower.addAll(set.superellipsesLower);
       turns.addAll(set.turns);
+      restingHalves.addAll(set.restingHalves);
       appearances.addAll(set.appearances);
     }
     return ShapeSet._unmodifiable(
@@ -241,6 +258,7 @@ final class ShapeSet {
       superellipsesLower: superellipsesLower,
       boxes: boxes,
       turns: turns,
+      restingHalves: restingHalves,
       appearances: appearances,
     );
   }
@@ -265,6 +283,9 @@ final class ShapeSet {
       ),
       boxes: List.unmodifiable(boxes),
       turns: List.filled(count, 0),
+      restingHalves: List.unmodifiable([
+        for (var i = 0; i < count; i++) _drawnHalf(shapes, i),
+      ]),
       appearances: List.unmodifiable(
         appearances ?? List.filled(count, WornAppearance.unlit),
       ),
@@ -278,6 +299,7 @@ final class ShapeSet {
     superellipsesLower: [],
     boxes: [],
     turns: [],
+    restingHalves: [],
     appearances: [],
   );
 
@@ -362,9 +384,14 @@ final class ShapeSet {
 
   /// A float a shape: how far its optical normal turns to the line from its
   /// center, [centerTurn] or 0. The shapes of a blend group turn alike, by
-  /// the size of the largest of them, as the elements of an iOS 27
-  /// container do.
+  /// the size of the largest of them as laid out ([restingHalves]), as the
+  /// elements of an iOS 27 container do.
   final List<double> turns;
+
+  /// Half the short side of each shape's body as laid out
+  /// ([FrameShape.restingBasis]), in device pixels of the matte: the size it
+  /// gives the lens of the other shapes of its blend group ([lensOf]).
+  final List<double> restingHalves;
 
   /// Each shape's appearance.
   final List<WornAppearance> appearances;
@@ -393,13 +420,28 @@ final class ShapeSet {
   /// Whether any shape turns its normal ([turns]).
   bool get leans => turns.any((turn) => turn > 0);
 
+  /// Half the short side of shape [index] as drawn, in device pixels of the
+  /// matte, as the shader that works one shape out reads it.
+  double drawnHalfOf(int index) => _drawnHalf(shapes, index);
+
+  static double _drawnHalf(List<double> shapes, int index) {
+    double at(ShapeLane lane) => shapes[index * rowFloats + lane.index];
+    return min(at(ShapeLane.width), at(ShapeLane.height)) /
+        2 *
+        at(ShapeLane.distanceScale);
+  }
+
   /// Half the short side that sizes the lens of shape [index], in device
   /// pixels of the matte: the smallest of the shapes of its blend group,
-  /// each by as much as it shows.
+  /// each by as much as it shows, the shape itself as drawn
+  /// ([drawnHalfOf]) and the others as laid out ([restingHalves]).
   ///
   /// iOS 27 gives the glass of a container one lens, sized by its smallest
   /// element: a large shape that merges with a small one bends the backdrop
-  /// no further than the small one does, all around its rim. A shape that
+  /// no further than the small one does, all around its rim. The scale an
+  /// element grows, pulses or leaves with is its own: it bends that
+  /// element's glass, as a transform does a view's, and leaves the lens of
+  /// the others as it was. A shape that
   /// shows less than the group's most visible one moves the lens toward its
   /// own by that share, from the largest shape's down through the smaller
   /// ones: glass that barely shows barely moves the lens of the glass around
@@ -415,12 +457,11 @@ final class ShapeSet {
     var most = 0.0;
     for (var i = first; i < count; i++) {
       if (i > first && startsGroupAt(i)) break;
-      final half =
-          min(at(i, ShapeLane.width), at(i, ShapeLane.height)) /
-          2 *
-          at(i, ShapeLane.distanceScale);
       final visibility = appearances[i].visibility.clamp(0.0, 1.0);
-      members.add((half, visibility));
+      members.add((
+        i == index ? drawnHalfOf(i) : restingHalves[i],
+        visibility,
+      ));
       most = max(most, visibility);
     }
     members.sort((a, b) => b.$1.compareTo(a.$1));
@@ -443,6 +484,7 @@ final class ShapeSet {
           ),
           boxes: boxes.sublist(0, most * 4),
           turns: turns.sublist(0, most),
+          restingHalves: restingHalves.sublist(0, most),
           appearances: appearances.sublist(0, most),
         );
 }

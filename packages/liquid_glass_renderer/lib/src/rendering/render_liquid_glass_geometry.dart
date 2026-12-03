@@ -116,6 +116,10 @@ mixin LiquidGlassShapeRenderObject on RenderBox {
   /// layout size.
   Size get paintSize;
 
+  /// Where a live frame draws the shape's body in its box, at [paintSize]
+  /// and scaled about its center.
+  LiquidGlassBody get body;
+
   /// The glow a live frame raises on the shape where it draws, else null.
   DrawnGlow? get glow;
 }
@@ -248,6 +252,11 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
 
   /// Smooth-union radius for shapes owned by this geometry node.
   double get geometryBlend => 0;
+
+  /// Whether its shapes are the elements of one glass container, as a blend
+  /// group's are, which sizes their lens and blur by their bodies as laid
+  /// out, not as a live frame scales them (`FrameShape.restingBasis`).
+  bool get isContainer => false;
 
   /// Sorts the shapes into paint order before the layer reads the geometry.
   void updatePaintOrder() {}

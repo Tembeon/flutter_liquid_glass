@@ -70,6 +70,9 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
   double get geometryBlend => blend;
 
   @override
+  bool get isContainer => true;
+
+  @override
   void updatePaintOrder() {
     if (sortGlassPaintOrder(this, link.shapes, (shape) => shape)) {
       markGeometryToRebuild();
