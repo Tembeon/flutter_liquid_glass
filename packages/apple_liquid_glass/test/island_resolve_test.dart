@@ -11,6 +11,7 @@ final class _Island {
     this.union,
     this.shape = LiquidRoundedSuperellipse.capsule,
     this.glass = const Glass.regular(),
+    this.child = const SizedBox.expand(),
   });
 
   final String id;
@@ -18,6 +19,7 @@ final class _Island {
   final Object? union;
   final LiquidShape shape;
   final Glass glass;
+  final Widget child;
 }
 
 class _Scene extends StatefulWidget {
@@ -74,7 +76,7 @@ class _SceneState extends State<_Scene> {
                             union: island.union,
                             shape: island.shape,
                             glass: island.glass,
-                            child: const SizedBox.expand(),
+                            child: island.child,
                           ),
                         ),
                     ],
@@ -496,15 +498,26 @@ void main() {
   });
 
   testWidgets('a match turned inside its hold leaves from its full size and '
-      'presence; turned after it, its body keeps moving and fading as it '
-      'did (islands passport, interruption, iOS 27.2 simulator)', (
-    tester,
-  ) async {
+      'presence, its content with it, though its glass never showed; turned '
+      'after it, its body keeps moving and fading as it did (islands '
+      'passport, interruption, iOS 27.2 simulator)', (tester) async {
     const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
     const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    // Content that pushes a layer of its own and holds a repaint boundary,
+    // none of it painted while the glass holds.
+    const drawing = _Island(
+      'b',
+      Rect.fromLTWH(310, 100, 80, 50),
+      child: Opacity(
+        opacity: 0.5,
+        child: RepaintBoundary(
+          child: Center(child: Text('b', textDirection: TextDirection.ltr)),
+        ),
+      ),
+    );
     await tester.pumpWidget(const _Scene(islands: [a]));
     await tester.pump();
-    _scene(tester).change(const [a, b]);
+    _scene(tester).change(const [a, drawing]);
     await tester.pump();
     await _frames(tester, 3);
     expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
@@ -513,6 +526,16 @@ void main() {
     final held = _ghosts(tester).single;
     expect(held.rect, b.rect);
     expect(held.opacity, 1);
+    final content = find.descendant(
+      of: find.byType(GlassContainer),
+      matching: find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_LeavingContentImage',
+      ),
+    );
+    expect(
+      content.evaluate().map((element) => element.renderObject),
+      contains(paints..drawImageRect(destination: b.rect)),
+    );
     await tester.pumpAndSettle();
 
     _scene(tester).change(const [a, b]);

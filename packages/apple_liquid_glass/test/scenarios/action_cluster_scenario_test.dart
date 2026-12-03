@@ -193,10 +193,12 @@ void main() {
   });
 
   testWidgets('folding while an action still holds for its stagger, unseen: '
-      'it leaves from its rest place at full opacity, a flash of glass that '
-      'never showed (F7)', (tester) async {
+      'as on iOS, it snaps to its full state where it rests and shrinks '
+      'into the main button from there (islands passport, interruption, iOS '
+      '27.2 simulator)', (tester) async {
     await tester.pumpWidget(const ActionCluster());
     await tester.pump();
+    final main = tester.getRect(find.byKey(const ValueKey('main')));
     _cluster(tester).toggle();
     await tester.pump();
     await pumpFrames(tester, 14);
@@ -204,10 +206,16 @@ void main() {
     final rest = tester.getRect(find.byKey(const ValueKey('camera')));
     _cluster(tester).toggle();
     await tester.pump();
-    final flash = containerBodies(
+    final full = containerBodies(
       tester,
     ).where((body) => bodyRect(tester, body) == rest);
-    expect(flash.single.opacity, 1);
+    expect(full.single.opacity, 1);
+    await pumpFrames(tester, 20);
+    final shrunk = containerBodies(
+      tester,
+    ).reduce((a, b) => a.rect!.top < b.rect!.top ? a : b);
+    expect(main.inflate(8).contains(bodyRect(tester, shrunk).center), isTrue);
+    expect(shrunk.opacity, lessThan(0.5));
   });
 
   testWidgets('actions placed beyond the spacing, so their glass does not '

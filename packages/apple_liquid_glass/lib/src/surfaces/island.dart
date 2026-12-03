@@ -85,7 +85,10 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// [MotionLayout] or [SliverMotionList] item of its own between it and the
 /// container, leaves on its own glass with its content live, and its union
 /// lets it go at once. Any other leaves as an image of how its content last
-/// drew, which no longer changes. An island that joins or leaves a union,
+/// drew, which no longer changes, or would draw where its glass never
+/// showed: an island turned to leave while it holds its appearance for the
+/// stagger snaps to its full state, content included, then leaves (islands
+/// passport, interruption). An island that joins or leaves a union,
 /// or leaves the container from one, moves the union's body to its new
 /// bounds and swells it; one split off grows out of the union, one merged
 /// in shrinks its glass into it, and a member that comes into the container
@@ -2804,10 +2807,35 @@ class _RenderIslandContent extends RenderProxyBox {
   bool get isRepaintBoundary => true;
 
   // The layer of its last paint, which outlives the island until the
-  // frame it left in ends.
+  // frame it left in ends; or, for content its glass never showed, as an
+  // island held for its stagger from its first frame, the content painted
+  // now, as it would show at full presence.
   ui.Image? snapshot(double pixelRatio) {
+    if (!hasSize || size.isEmpty) return null;
+    final bounds = Offset.zero & size;
     final drawn = layer;
-    if (drawn is! OffsetLayer || !hasSize || size.isEmpty) return null;
-    return drawn.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
+    final child = this.child;
+    final OffsetLayer source;
+    if (drawn is OffsetLayer) {
+      source = drawn;
+    } else if (child != null) {
+      source = OffsetLayer();
+      _ContentPainting(source, bounds).paintAll(child);
+    } else {
+      return null;
+    }
+    final image = source.toImageSync(bounds, pixelRatio: pixelRatio);
+    if (!identical(source, drawn)) source.dispose();
+    return image;
+  }
+}
+
+// Paints content that never painted into a layer of its own.
+class _ContentPainting extends PaintingContext {
+  _ContentPainting(super.containerLayer, super.estimatedBounds);
+
+  void paintAll(RenderObject child) {
+    paintChild(child, Offset.zero);
+    stopRecordingIfNeeded();
   }
 }
