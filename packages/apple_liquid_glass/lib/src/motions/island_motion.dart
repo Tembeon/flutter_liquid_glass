@@ -1156,6 +1156,7 @@ final class GlassIslandLeaveMotion extends Motion {
   GlassIslandAppearance? _materializing;
   RectSprings? _springs;
   bool _active = false;
+  bool _faded = false;
 
   /// Whether a leaving body draws now.
   bool get isActive => _active;
@@ -1176,7 +1177,7 @@ final class GlassIslandLeaveMotion extends Motion {
     return GlassFrame(
       shape: _shape,
       rect: rect,
-      opacity: p,
+      opacity: _faded ? 0 : p,
       tint: p >= 1
           ? null
           : GlassIslandMotion.appearingTint(
@@ -1210,6 +1211,7 @@ final class GlassIslandLeaveMotion extends Motion {
     _shape = shape;
     _tint = tint;
     _springs = springs;
+    _faded = false;
     _rect.snap(t, from);
     _presence.snap(t, 1);
     switch (plan) {
@@ -1257,15 +1259,18 @@ final class GlassIslandLeaveMotion extends Motion {
   /// Where the body is drawn at [t], before any scale.
   Rect rectAt(double t) => _rect.valueAt(t);
 
-  /// Hides the body once it rests, or once it has faded out, as of [t]: a
-  /// presence that springs past nothing would come back for a few
-  /// thousandths, a ghost the glass around it still fuses with.
+  /// Hides the body once it rests, as of [t]. From the frame its presence,
+  /// headed for nothing, has reached it, the body draws unseen: a presence
+  /// that springs past nothing comes back for a few thousandths, a ghost
+  /// the glass around it would still fuse with.
   void hideAtRest(double t) {
-    if (!_active || !(settledAt(t) || _fadedAt(t))) return;
-    stop();
+    if (!_active) return;
+    if (!_faded && _presence.target <= 0 && _presence.valueAt(t) <= 0) {
+      _faded = true;
+      changed();
+    }
+    if (settledAt(t)) stop();
   }
-
-  bool _fadedAt(double t) => _presence.target <= 0 && _presence.valueAt(t) <= 0;
 
   /// Hides the body now, its springs stopped where they stand.
   void stop() {
