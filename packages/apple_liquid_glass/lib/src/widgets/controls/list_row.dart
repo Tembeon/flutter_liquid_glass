@@ -639,7 +639,7 @@ class _GlassListRowState extends State<GlassListRow> {
       constraints: BoxConstraints(
         minHeight: widget.header
             ? _Metrics.headerRowHeight
-            : look.minRowHeight ?? _Metrics.minRowHeightFor(scale.scaler),
+            : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
       ),
       child: _EditPadding(
         start: start,

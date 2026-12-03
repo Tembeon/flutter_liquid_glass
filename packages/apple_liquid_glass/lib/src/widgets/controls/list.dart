@@ -793,14 +793,17 @@ abstract final class _Metrics {
   /// The height of a single-line row at the default text size.
   static const double minRowHeight = 53;
 
-  /// The least height of a row at [scaler]: [minRowHeight] at the default
+  /// The least height of a row at [scale]: [minRowHeight] at the default
   /// text size, growing with the body line height, point for point, up to
   /// the XXXL size (lists passport, UIKit's code: the body line height read
   /// at most at XXXL, plus 30; the measured 53 at the default size sets
   /// where it starts).
-  static double minRowHeightFor(TextScaler scaler) {
+  static double minRowHeightFor(GlassTextScale scale) {
     const body = GlassTextRole.body;
-    final line = math.min(body.lineHeightFor(scaler), body.lineHeights[6]);
+    final line = math.min(
+      body.lineHeightFor(scale.scaler),
+      body.lineHeights[6],
+    );
     return minRowHeight + line - body.lineHeights[3];
   }
 
