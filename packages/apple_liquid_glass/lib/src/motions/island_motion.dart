@@ -186,10 +186,13 @@ final class GlassIslandMaterializes extends GlassIslandPlan {
 /// The island grows out of a neighbour, or shrinks into one.
 final class GlassIslandMatches extends GlassIslandPlan {
   /// Creates the plan with the rect at the neighbour's end.
-  const GlassIslandMatches(this.partnerEnd, {this.delay = 0});
+  const GlassIslandMatches(this.partnerEnd, {this.partner, this.delay = 0});
 
   /// Where the body starts as it comes in, or ends as it leaves.
   final Rect partnerEnd;
+
+  /// The neighbour, as the law read it, or null where the plan names none.
+  final Rect? partner;
 
   /// How long an island coming in holds its appearance (its opacity and
   /// its tint) while its shape already moves, in seconds.
@@ -207,7 +210,8 @@ final class GlassIslandMatches extends GlassIslandPlan {
 /// Cross-Fade Transitions a match is refused and the island materializes;
 /// otherwise it matches the nearest island whose edge is within the
 /// container's spacing (the gap included, never for a spacing of 0) and
-/// that is not a third or less of its area, and materializes when none is.
+/// that is not a third or less of its area, reached directly or through
+/// islands that come in or leave with it, and materializes when none is.
 abstract final class GlassIslandLaw {
   /// How many times its area an island must be to pass over a neighbour
   /// as its partner: a 180 x 120 island ignores a 60 x 40 one (islands
@@ -228,13 +232,15 @@ abstract final class GlassIslandLaw {
   /// [others] in its container: the other islands where they stood before
   /// the change and the islands that left in it, as iOS reads a partner
   /// (islands passport: a partner as it was before the transaction; a
-  /// removed and an inserted island with different ids cross-morph).
+  /// removed and an inserted island with different ids cross-morph). The
+  /// islands that come in with it, where they come to rest ([joining]),
+  /// are never its partner, but it reaches one through them ([partnerOf]).
   ///
   /// Where the change runs the default container's animation ([staggers]),
   /// an island that grows out of a partner holds its appearance for
   /// [GlassContainerTuning.standardStagger] of its offset in a [container]
-  /// of that size, unless the partner comes in or leaves in the same change
-  /// (one of [changing]) or Reduce Motion is on.
+  /// of that size, unless the partner left in the same change (one of
+  /// [changing]) or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -243,6 +249,7 @@ abstract final class GlassIslandLaw {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    Iterable<Rect> joining = const [],
     Iterable<Rect> changing = const [],
     bool staggers = false,
     Size container = Size.zero,
@@ -252,17 +259,20 @@ abstract final class GlassIslandLaw {
       transition: transition,
       hasId: hasId,
       others: others,
+      bridges: joining,
       spacing: spacing,
       animates: animates,
       traits: traits,
     );
-    if (plan is! GlassIslandMatches || !staggers || traits.reduceMotion) {
+    if (plan is! GlassIslandMatches ||
+        !staggers ||
+        traits.reduceMotion ||
+        changing.contains(plan.partner)) {
       return plan;
     }
-    final partner = partnerOf(rest, others, spacing: spacing);
-    if (partner == null || changing.contains(partner)) return plan;
     return GlassIslandMatches(
       plan.partnerEnd,
+      partner: plan.partner,
       delay: GlassContainerTuning.standardStagger(
         rest.center - plan.partnerEnd.center,
         container,
@@ -271,8 +281,11 @@ abstract final class GlassIslandLaw {
   }
 
   /// What an island last presented at [presented] does as it leaves,
-  /// beside [others] in its container; [reused] when another island of the
-  /// container holds its identity now.
+  /// beside [others] in its container, the islands there after the change;
+  /// [reused] when another island of the container holds its identity now.
+  /// The islands that leave with it, where they were last presented
+  /// ([leaving]), are never its partner, but it reaches one through them
+  /// ([partnerOf]).
   static GlassIslandPlan removal(
     Rect presented, {
     required GlassIslandTransition transition,
@@ -281,6 +294,7 @@ abstract final class GlassIslandLaw {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    Iterable<Rect> leaving = const [],
     bool reused = false,
   }) => reused && !traits.prefersCrossFade
       ? const GlassIslandStays()
@@ -289,6 +303,7 @@ abstract final class GlassIslandLaw {
           transition: transition,
           hasId: hasId,
           others: others,
+          bridges: leaving,
           spacing: spacing,
           animates: animates,
           traits: traits,
@@ -299,6 +314,7 @@ abstract final class GlassIslandLaw {
     required GlassIslandTransition transition,
     required bool hasId,
     required Iterable<Rect> others,
+    required Iterable<Rect> bridges,
     required double spacing,
     required bool animates,
     required MotionTraits traits,
@@ -311,10 +327,16 @@ abstract final class GlassIslandLaw {
         traits.prefersCrossFade) {
       return const GlassIslandMaterializes();
     }
-    final partner = partnerOf(rect, others, spacing: spacing);
+    final partner = partnerOf(
+      rect,
+      others,
+      spacing: spacing,
+      bridges: bridges,
+    );
     if (partner == null) return const GlassIslandMaterializes();
     return GlassIslandMatches(
       GlassIslandAppearance.standard.under(traits).grownFrom(rect, partner),
+      partner: partner,
     );
   }
 
@@ -324,33 +346,65 @@ abstract final class GlassIslandLaw {
   /// an island of [others] [partnerAreaRatio] times smaller than [rect] or
   /// less is passed over (islands passport, partner rule, iOS 27.2
   /// simulator: spacing 40 takes a gap of 39, not 41).
+  ///
+  /// With none near, [rect] reaches one through [bridges], the islands
+  /// that come in or leave with it, each within [spacing] of the one before
+  /// by the same rule: the nearest of [others] to the islands one step
+  /// further out, step by step. A bridge is never the partner itself, and a
+  /// partner serves every island that reaches it (islands passport, N to 1,
+  /// iOS 27.2 simulator: B 30 points beside A and C 30 beyond B, 140 from
+  /// A, come in together, and both grow out of A and shrink back into it).
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {
     required double spacing,
+    Iterable<Rect> bridges = const [],
   }) {
     if (spacing <= 0) return null;
-    final area = rect.width * rect.height;
-    Rect? best;
-    var nearest = double.infinity;
-    for (final other in others) {
-      final otherArea = other.width * other.height;
-      if (otherArea <= 0 || area >= partnerAreaRatio * otherArea) continue;
-      final dx = math.max(
-        0,
-        math.max(other.left - rect.right, rect.left - other.right),
-      );
-      final dy = math.max(
-        0,
-        math.max(other.top - rect.bottom, rect.top - other.bottom),
-      );
-      final gap = math.sqrt(dx * dx + dy * dy);
-      if (gap <= spacing + 1e-6 && gap < nearest - 1e-6) {
-        nearest = gap;
-        best = other;
+    final unreached = bridges.toList();
+    var reached = [rect];
+    while (reached.isNotEmpty) {
+      Rect? best;
+      var nearest = double.infinity;
+      for (final from in reached) {
+        for (final other in others) {
+          final gap = _gapWithin(from, other, spacing);
+          if (gap != null && gap < nearest - 1e-6) {
+            nearest = gap;
+            best = other;
+          }
+        }
       }
+      if (best != null) return best;
+      final next = [
+        for (final bridge in unreached)
+          if (reached.any((from) => _gapWithin(from, bridge, spacing) != null))
+            bridge,
+      ];
+      unreached.removeWhere(next.contains);
+      reached = next;
     }
-    return best;
+    return null;
+  }
+
+  // The gap from [rect]'s edge to [other]'s where [other] may partner it:
+  // within [spacing], and not [partnerAreaRatio] times smaller or less.
+  static double? _gapWithin(Rect rect, Rect other, double spacing) {
+    final otherArea = other.width * other.height;
+    if (otherArea <= 0 ||
+        rect.width * rect.height >= partnerAreaRatio * otherArea) {
+      return null;
+    }
+    final dx = math.max(
+      0,
+      math.max(other.left - rect.right, rect.left - other.right),
+    );
+    final dy = math.max(
+      0,
+      math.max(other.top - rect.bottom, rect.top - other.bottom),
+    );
+    final gap = math.sqrt(dx * dx + dy * dy);
+    return gap <= spacing + 1e-6 ? gap : null;
   }
 }
 

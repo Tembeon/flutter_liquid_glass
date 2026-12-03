@@ -262,6 +262,52 @@ void main() {
       expect(partner(small, const [big], 40), big);
     });
 
+    test('an island reaches a partner through the islands that change with '
+        'it, never partnering one of them, and a partner serves them all '
+        '(islands passport, N to 1, iOS 27.2 simulator)', () {
+      const a = Rect.fromLTWH(0, 0, 80, 50);
+      const b = Rect.fromLTWH(110, 0, 80, 50);
+      const c = Rect.fromLTWH(220, 0, 80, 50);
+      Rect? partner(Rect rect, List<Rect> bridges) => GlassIslandLaw.partnerOf(
+        rect,
+        const [a],
+        spacing: 40,
+        bridges: bridges,
+      );
+      expect(partner(b, const [c]), a);
+      expect(partner(c, const [b]), a);
+      expect(partner(c, const []), isNull);
+      expect(
+        GlassIslandLaw.partnerOf(c, const [], spacing: 40, bridges: [b]),
+        isNull,
+      );
+      const far = Rect.fromLTWH(400, 0, 80, 50);
+      expect(partner(c, const [far, b]), a);
+      final inserted = GlassIslandLaw.insertion(
+        c,
+        transition: GlassIslandTransition.matched,
+        hasId: true,
+        others: const [a],
+        joining: const [b],
+        spacing: 40,
+        animates: true,
+        traits: const MotionTraits(),
+      );
+      expect((inserted as GlassIslandMatches).partner, a);
+      expect(inserted.partnerEnd.center, a.center);
+      final removed = GlassIslandLaw.removal(
+        c,
+        transition: GlassIslandTransition.matched,
+        hasId: true,
+        others: const [a],
+        leaving: const [b],
+        spacing: 40,
+        animates: true,
+        traits: const MotionTraits(),
+      );
+      expect((removed as GlassIslandMatches).partner, a);
+    });
+
     test('a leaving island whose identity another island holds stays in '
         'it, unless Prefer Cross-Fade Transitions refused the match', () {
       GlassIslandPlan leave({required bool prefersCrossFade}) =>

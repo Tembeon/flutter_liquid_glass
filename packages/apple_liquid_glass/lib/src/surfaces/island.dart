@@ -207,14 +207,16 @@ class _GlassContainerState extends State<GlassContainer> {
   }
 
   // What an island coming in now may grow out of: the other islands where
-  // they stood before the change (where they are now for one that came in
-  // with it), and the islands that left in it with no island holding their
-  // identity; and of those, the ones that came in or left in the change.
-  ({List<Rect> all, List<Rect> changing}) _partnersOf(
+  // they stood before the change, and the islands that left in it with no
+  // island holding their identity, which are also [gone]; and the islands
+  // that came in with it, where they are now, which it reaches a partner
+  // through.
+  ({List<Rect> sources, List<Rect> joining, List<Rect> gone}) _partnersOf(
     _GlassIslandState island,
   ) {
-    final all = <Rect>[];
-    final changing = <Rect>[];
+    final sources = <Rect>[];
+    final joining = <Rect>[];
+    final gone = <Rect>[];
     final host = _host;
     final toGlobal = host == null || !host.attached
         ? null
@@ -223,18 +225,17 @@ class _GlassContainerState extends State<GlassContainer> {
       if (identical(other, island)) continue;
       final before = _before[other];
       if (before != null && toGlobal != null) {
-        all.add(MatrixUtils.transformRect(toGlobal, before));
+        sources.add(MatrixUtils.transformRect(toGlobal, before));
       } else if (other._restRect() case final rect?) {
-        all.add(rect);
-        changing.add(rect);
+        joining.add(rect);
       }
     }
     for (final MapEntry(key: identity, value: rect) in _gone.entries) {
       if (_islands.any((other) => other._identity == identity)) continue;
-      all.add(rect);
-      changing.add(rect);
+      sources.add(rect);
+      gone.add(rect);
     }
-    return (all: all, changing: changing);
+    return (sources: sources, joining: joining, gone: gone);
   }
 
   _LeaveSlot _join(_GlassIslandState island) {
@@ -407,6 +408,12 @@ class _GlassContainerState extends State<GlassContainer> {
     if (!_settled || inverse == null) return;
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
+    bool reused(_Departure departure) =>
+        _islands.any((island) => island._identity == departure.identity);
+    final leaving = [
+      for (final departure in departures)
+        if (departure.springs != null && !reused(departure)) departure,
+    ];
     for (final departure in departures) {
       final springs = departure.springs;
       if (springs == null) continue;
@@ -415,12 +422,14 @@ class _GlassContainerState extends State<GlassContainer> {
         transition: departure.transition,
         hasId: departure.hasId,
         others: _restRects(),
+        leaving: [
+          for (final other in leaving)
+            if (!identical(other, departure)) other.presented.rect,
+        ],
         spacing: widget.spacing ?? 0,
         animates: true,
         traits: _traits,
-        reused: _islands.any(
-          (island) => island._identity == departure.identity,
-        ),
+        reused: reused(departure),
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
       final from = local(departure.presented.rect);
@@ -838,8 +847,9 @@ class _GlassIslandState extends State<GlassIsland> {
       rest.rect,
       transition: widget.transition,
       hasId: widget.id != null,
-      others: partners.all,
-      changing: partners.changing,
+      others: partners.sources,
+      joining: partners.joining,
+      changing: partners.gone,
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,

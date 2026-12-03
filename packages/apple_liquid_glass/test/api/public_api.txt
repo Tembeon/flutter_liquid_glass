@@ -1722,6 +1722,7 @@ abstract final class GlassIslandLaw
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    Iterable<Rect> joining = ...,
     Iterable<Rect> changing = ...,
     bool staggers = ...,
     Size container = ...,
@@ -1732,6 +1733,7 @@ abstract final class GlassIslandLaw
     Rect rect,
     Iterable<Rect> others, {
     required double spacing,
+    Iterable<Rect> bridges = ...,
   })
   static GlassIslandPlan removal(
     Rect presented, {
@@ -1741,6 +1743,7 @@ abstract final class GlassIslandLaw
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    Iterable<Rect> leaving = ...,
     bool reused = ...,
   })
 final class GlassIslandLeaveMotion extends Motion
@@ -1759,8 +1762,9 @@ final class GlassIslandLeaveMotion extends Motion
   })
   void stop()
 final class GlassIslandMatches extends GlassIslandPlan
-  const GlassIslandMatches(Rect partnerEnd, {double delay = ...})
+  const GlassIslandMatches(Rect partnerEnd, {Rect? partner, double delay = ...})
   final double delay
+  final Rect? partner
   final Rect partnerEnd
 final class GlassIslandMaterializes extends GlassIslandPlan
   const GlassIslandMaterializes()
