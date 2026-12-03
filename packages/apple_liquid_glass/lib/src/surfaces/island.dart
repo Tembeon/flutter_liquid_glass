@@ -2114,10 +2114,13 @@ class _RenderLeavingContent extends RenderBox {
 ///
 /// When an island with the same [id] leaves in the build this one comes
 /// in, the glass flies from where that one was to here, shape and size
-/// included, and the content of each stays at its own place; an island
-/// that comes or goes alone follows [transition], and one that layout moves
-/// slides as its [GlassContainer] says. The content is clipped to the
-/// glass, so it shows as the glass reaches it.
+/// included, and this island's content rides it there, clipped to the
+/// glass, as it rides a slide; the content of the island that left
+/// disappears at once. Content that should stay at its own place through a
+/// flight, as a chip's label under a selection pill, is drawn over the
+/// island rather than as its [child]. An island that comes or goes alone
+/// follows [transition], and one that layout moves slides as its
+/// [GlassContainer] says.
 ///
 /// Inside a [MotionLayout] item, or a [SliverMotionList] row, within its
 /// container the island draws the item itself ([MotionLayout.adoptItemOf]):
@@ -2133,8 +2136,11 @@ class _RenderLeavingContent extends RenderBox {
 /// `GlassSurface.interactive` does, in place, through a flight and while it
 /// materializes; a member of a [union] lifts the union's body.
 ///
-/// Fidelity. The glass keeps this island's [shape] through a flight, its
-/// corners following the size rather than turning from the other island's.
+/// Fidelity. iOS 27.2 cuts where one id moves from one view to another
+/// (islands passport): the glass and the content stand at the new place at
+/// once. The flight is this package's. The glass keeps this island's
+/// [shape] through it, its corners following the size rather than turning
+/// from the other island's.
 class GlassIsland extends StatefulWidget {
   /// Draws [child] on a glass island.
   const GlassIsland({

@@ -153,9 +153,12 @@ void main() {
     expect(containerBodies(tester), isEmpty);
   });
 
-  testWidgets("a label that is the pill's content rides its flight: the new "
-      "chip's label crosses the row from the old chip while the old label "
-      'is back in place at once (F6)', (tester) async {
+  testWidgets("a label that is the pill's content rides its flight, as "
+      "GlassIsland says: the new chip's label crosses the row from the old "
+      'chip while the old label is back in place at once; a label that must '
+      'stay in place is drawn over the pill, as the first test does', (
+    tester,
+  ) async {
     await tester.pumpWidget(const ChipRow(labelInside: true));
     await tester.pump();
     tester.state<ChipRowState>(find.byType(ChipRow)).select('videos');
