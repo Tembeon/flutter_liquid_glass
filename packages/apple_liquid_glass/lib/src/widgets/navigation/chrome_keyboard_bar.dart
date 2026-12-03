@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -37,8 +36,8 @@ import 'package:flutter/widgets.dart';
 /// bottom padding as it is without a keyboard, which Flutter takes out of
 /// it ([MediaQueryData.viewPadding]). While the keyboard moves as UIKit
 /// announces it, the bar heads where the keyboard comes to rest, on the
-/// keyboard's own spring as a sheet was measured on it, as a [GlassToolbar]
-/// does; where nothing announces the keyboard (Android, a test without a
+/// keyboard's own spring as a sheet was measured on it; where nothing
+/// announces the keyboard (Android, a test without a
 /// platform) and while a finger drags it down ([GlassKeyboardDismissRegion]),
 /// the bar follows the keyboard's height in each frame
 /// ([GlassKeyboard.heightOf]).
@@ -57,7 +56,7 @@ class GlassKeyboardBar extends StatelessWidget {
   const GlassKeyboardBar({
     required this.bar,
     required this.child,
-    this.gap = GlassToolbar.keyboardInset,
+    this.gap = 8,
     super.key,
   });
 
@@ -68,7 +67,8 @@ class GlassKeyboardBar extends StatelessWidget {
   final Widget child;
 
   /// The space between the keyboard and the bar; 8 points by default, as
-  /// iOS 27 floats its toolbar over a keyboard.
+  /// iOS 27 stands a tab bar's search field over a keyboard (search tab
+  /// bar passport).
   final double gap;
 
   @override

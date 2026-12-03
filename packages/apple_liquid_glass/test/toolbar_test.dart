@@ -188,19 +188,18 @@ void main() {
     expect(first.center.dy, 874 - 28 - 24);
   });
 
-  testWidgets('above a keyboard the items keep 8 points from it', (
-    tester,
-  ) async {
+  testWidgets('with a keyboard up the items stay at the bottom under it, '
+      "as UIKit's navigation controller toolbar does (toolbar passport, "
+      'which height when)', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(_app(_page(), keyboard: 336));
     await tester.pump();
     final first = tester.getRect(find.byKey(const Key('first')));
-    expect(first.center.dy, 874 - 336 - 8 - 24);
+    expect(first.center.dy, 874 - 28 - 24);
   });
 
-  testWidgets('as the platform announces the keyboard, the items head '
-      "where it comes to rest on the keyboard's own spring, ahead of the "
-      'view inset; at rest they stand on the inset', (tester) async {
+  testWidgets('as the platform announces the keyboard and while it moves, '
+      'the items stay where they stand', (tester) async {
     await _phone(tester);
     final reader = installTrackingReader();
     await tester.pumpWidget(_app(_page()));
@@ -215,24 +214,21 @@ void main() {
       ),
     );
     await tester.pumpWidget(_app(_page(), keyboard: 40));
-    expect(item(), 874 - 28 - 24, reason: 'not yet moved');
-    await tester.pump(const Duration(milliseconds: 48));
-    expect(item(), lessThan(874 - 40 - 8 - 24 - 50));
-    for (var i = 0; i < 60; i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 16));
+      expect(item(), 874 - 28 - 24);
     }
-    expect(item(), 874 - 336 - 8 - 24);
-
     reader.announce(
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
     );
-    await tester.pumpWidget(_app(_page(), keyboard: 300));
-    expect(item(), 874 - 300 - 8 - 24);
+    await tester.pumpWidget(_app(_page(), keyboard: 336));
+    await tester.pump();
+    expect(item(), 874 - 28 - 24);
   });
 
-  testWidgets('with a keyboard the content ends at its top and scrolls clear '
-      'of the toolbar riding on it; a page that does not resize keeps the '
-      'keyboard in its insets', (tester) async {
+  testWidgets('with a keyboard the content ends at its top, the toolbar '
+      'under the keyboard; a page that does not resize keeps the keyboard '
+      'in its insets', (tester) async {
     await _phone(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
@@ -251,8 +247,7 @@ void main() {
       expect(
         tester.getBottomLeft(find.text('Row 39')).dy,
         switch ((toolbar, resize)) {
-          (true, true) => 874 - 336 - 8 - 48,
-          (false, true) => 874 - 336,
+          (_, true) => 874 - 336,
           (_, false) => 874 - (toolbar ? 76 : 34),
         },
       );
@@ -262,6 +257,59 @@ void main() {
     expect((await lastRow()).bottom, 0);
     expect((await lastRow(toolbar: false)).bottom, 0);
     expect((await lastRow(resize: false)).bottom, 336);
+  });
+
+  testWidgets('a window compact in height, a phone in landscape, has 44 '
+      'point capsules 24 points above the bottom; the largest text changes '
+      'neither height (toolbar passport, which height when)', (tester) async {
+    Future<(double, double)> capsule({
+      required bool landscape,
+      double text = 1,
+    }) async {
+      final size = landscape ? const Size(874, 402) : const Size(402, 874);
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final padding = landscape
+          ? const EdgeInsets.only(left: 62, right: 62, bottom: 21)
+          : const EdgeInsets.only(top: 62, bottom: 34);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            devicePixelRatio: 3,
+            padding: padding,
+            viewPadding: padding,
+            textScaler: TextScaler.linear(text),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: const FlatGlassRenderer(),
+              child: _page(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final glass = [
+        for (final surface in tester.widgetList<GlassSurface>(
+          find.byType(GlassSurface),
+        ))
+          if (surface.frame?.value case final frame?
+              when frame.rect != null &&
+                  frame.rect != Rect.zero &&
+                  frame.opacity > 0)
+            frame.rect!,
+      ];
+      final first = tester.getRect(find.byKey(const Key('first')));
+      return (glass.first.height, size.height - first.center.dy);
+    }
+
+    expect(await capsule(landscape: false), (48.0, 28.0 + 24));
+    expect(await capsule(landscape: true), (44.0, 24.0 + 22));
+    expect(await capsule(landscape: false, text: 53 / 17), (48.0, 28.0 + 24));
+    expect(await capsule(landscape: true, text: 53 / 17), (44.0, 24.0 + 22));
   });
 
   testWidgets('the content scrolls clear of the toolbar, and no automatic '

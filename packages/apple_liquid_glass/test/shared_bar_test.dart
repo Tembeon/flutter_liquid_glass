@@ -62,8 +62,9 @@ final _navigationBar = find.byWidgetPredicate(
 void main() {
   setUp(MotionClock.debugReset);
 
-  testWidgets("a navigator's toolbar heads where the keyboard comes to "
-      'rest as the platform announces it, ahead of the view inset', (
+  testWidgets("a navigator's toolbar stays at the bottom under the keyboard "
+      "as the platform announces it and once it rests, as UIKit's does "
+      '(toolbar passport, which height when)', (
     tester,
   ) async {
     await _phone(tester);
@@ -89,9 +90,10 @@ void main() {
     );
     tester.view.viewInsets = const FakeViewPadding(bottom: 40 * 3);
     await tester.pump();
-    expect(item(), 874 - 28 - 24, reason: 'not yet moved');
+    expect(item(), 874 - 28 - 24);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
     await _settle(tester);
-    expect(item(), 874 - 336 - 8 - 24);
+    expect(item(), 874 - 28 - 24);
   });
 
   testWidgets('a navigator that starts with two glass pages shows the top '

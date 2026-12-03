@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -131,10 +130,9 @@ class GlassPageScaffold extends StatefulWidget {
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
   /// `CupertinoPageScaffold`, so a focused text field scrolls clear of it;
-  /// true by default. The navigation bar stays. A [GlassToolbar] rides on
-  /// the keyboard, as UIKit's does, and the media query padding under the
-  /// content keeps clear of it; another toolbar, and a tab bar, stay at the
-  /// bottom under the keyboard.
+  /// true by default. The navigation bar stays, and a toolbar, a
+  /// [GlassToolbar] too, and a tab bar stay at the bottom under the
+  /// keyboard, as UIKit's do.
   ///
   /// The page reads the keyboard's height in each frame from
   /// [GlassKeyboard.heightOf], so it follows a finger that drags the
@@ -289,15 +287,14 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
         ? GlassKeyboard.heightOf(context)
         : 0.0;
     final toolbarTop =
-        KeyboardSeat.barBottom(
-          keyboard: keyboard,
-          gap: GlassToolbar.keyboardInset,
-          rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
-        ) +
-        GlassToolbar.height;
+        BarRoom.bottomOf(context, inset: GlassToolbar.bottomInsetOf(context)) +
+        GlassToolbar.heightOf(context);
     final below = switch (toolbar) {
       null => math.max<double>(0, media.padding.bottom - keyboard),
-      _ when floating => math.max(media.padding.bottom, toolbarTop) - keyboard,
+      _ when floating => math.max<double>(
+        0,
+        math.max(media.padding.bottom, toolbarTop) - keyboard,
+      ),
       _ => math.max<double>(
         0,
         media.padding.bottom + toolbar.preferredSize.height - keyboard,

@@ -11,9 +11,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -36,13 +34,12 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   final GlassBarItemStyle? itemStyle;
 
   /// The geometry of the toolbar's capsules and buttons; null for iOS's,
-  /// [GlassBarMetrics.toolbar] ([GlassToolbar.metricsOf]). A toolbar
-  /// shared by a navigator's pages reads it from the theme.
+  /// [GlassBarMetrics.toolbar], or [GlassBarMetrics.compactToolbar] in a
+  /// window compact in height ([GlassToolbar.metricsOf]). A toolbar shared
+  /// by a navigator's pages reads it from the theme.
   ///
-  /// The capsules keep the toolbar's height, [GlassToolbar.height], which
-  /// the page lays its content out by: their
-  /// [GlassBarMetrics.capsuleHeight] must be that height. The rest, the
-  /// buttons' height, padding and gaps and the icons' size, is free.
+  /// The toolbar is as tall as their [GlassBarMetrics.capsuleHeight]
+  /// ([GlassToolbar.heightOf]), which the page lays its content out by.
   ///
   /// Fidelity. Only iOS's metrics are measured.
   final GlassBarMetrics? metrics;
@@ -58,13 +55,16 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 /// The [items] stand in capsules 48 points tall, adjacent items sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
-/// sides and the bottom of the screen, or 8 points above a keyboard, as on iOS
-/// 27 and the capsule frames of an iPhone 16 Pro; as the keyboard moves they
-/// ride on it as a [GlassKeyboardBar] does. Put it in a
-/// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
-/// toolbar, as UIKit's navigation controller does: when a page's items change,
-/// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
-/// changes them (device recordings, replayed).
+/// sides and the bottom of the screen, as on iOS 27 and the capsule frames of
+/// an iPhone 16 Pro; in a window compact in height, a phone in landscape, the
+/// capsules are 44 tall and 24 points above the bottom, and the largest text
+/// changes neither. A keyboard covers them: they stay at the bottom under it,
+/// as UIKit's navigation controller toolbar does (toolbar passport, which
+/// height when). Put it in a [GlassPageScaffold]'s toolbar. The glass pages
+/// of a navigator share one toolbar, as UIKit's navigation controller does:
+/// when a page's items change, or another page comes, its capsules change as
+/// `setToolbarItems(_:animated:)` changes them (device recordings,
+/// replayed).
 ///
 /// A [GlassBarItem.custom] holding a [GlassSearchField] makes it iOS 27's
 /// bottom search bar (`UISearchController` in the toolbar), drawn with its
@@ -100,18 +100,35 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   /// "Close" when null.
   final String? closeSemanticLabel;
 
-  /// The height of the toolbar's items.
+  /// The height of the toolbar's items in a window regular in height
+  /// ([heightOf]).
   static const double height = SearchBarGeometry.fieldHeight;
 
   /// The space between the screen's sides and the outer items.
   static const double sideInset = SearchBarGeometry.restInset;
 
   /// The space between the screen's bottom and the items, past what the
-  /// system takes ([BarRoom.bottomOf]).
+  /// system takes ([BarRoom.bottomOf]), in a window regular in height
+  /// ([bottomInsetOf]).
   static const double bottomInset = SearchBarGeometry.restInset;
 
-  /// The space between a keyboard and the items.
-  static const double keyboardInset = 8;
+  /// The space between the screen's bottom and the items in a window
+  /// compact in height ([bottomInsetOf]).
+  static const double compactBottomInset = 24;
+
+  /// The height of the items of a toolbar at [context]: its capsules'
+  /// ([metricsOf]), [height] in a window regular in height and 44 in one
+  /// compact in height.
+  static double heightOf(BuildContext context) =>
+      metricsOf(context).capsuleHeight;
+
+  /// The space between the screen's bottom and the items of a toolbar at
+  /// [context]: [bottomInset], or [compactBottomInset] in a window compact
+  /// in height ([GlassEnvironment.verticalSizeClass]).
+  static double bottomInsetOf(BuildContext context) =>
+      GlassEnvironment.of(context).isRegularHeight
+      ? bottomInset
+      : compactBottomInset;
 
   /// How close glass items come before they fuse: the spacing of the glass
   /// container a bar's capsules share (bars passport: 12, constant through
@@ -119,18 +136,14 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   static const double fusion = 12;
 
   /// The geometry of the capsules and buttons of a toolbar at [context]:
-  /// the theme's [GlassToolbarStyle.metrics], else iOS's
-  /// [GlassBarMetrics.toolbar].
-  static GlassBarMetrics metricsOf(BuildContext context) {
-    final metrics =
-        GlassToolbarStyle.maybeOf(context)?.metrics ?? GlassBarMetrics.toolbar;
-    assert(
-      metrics.capsuleHeight == height,
-      "A toolbar's capsules are the toolbar's height, $height, not "
-      '${metrics.capsuleHeight}.',
-    );
-    return metrics;
-  }
+  /// the theme's [GlassToolbarStyle.metrics], else iOS's,
+  /// [GlassBarMetrics.toolbar] in a window regular in height and
+  /// [GlassBarMetrics.compactToolbar] in one compact in height.
+  static GlassBarMetrics metricsOf(BuildContext context) =>
+      GlassToolbarStyle.maybeOf(context)?.metrics ??
+      (GlassEnvironment.of(context).isRegularHeight
+          ? GlassBarMetrics.toolbar
+          : GlassBarMetrics.compactToolbar);
 
   @override
   Size get preferredSize => const Size.fromHeight(height + bottomInset);
@@ -192,14 +205,16 @@ class _GlassToolbarState extends State<GlassToolbar> {
     }
     if (shown) link.host.declareToolbar(link, items, by: this);
     final standalone = _bar.standalone;
-    if (standalone == null) {
-      return SizedBox(height: widget.preferredSize.height);
-    }
-    return KeyboardSeat(
-      gap: GlassToolbar.keyboardInset,
-      rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
-      bar: SizedBox(
-        height: GlassToolbar.height,
+    final rest = BarRoom.bottomOf(
+      context,
+      inset: GlassToolbar.bottomInsetOf(context),
+    );
+    final height = GlassToolbar.heightOf(context);
+    if (standalone == null) return SizedBox(height: height + rest);
+    return Padding(
+      padding: EdgeInsets.only(bottom: rest),
+      child: SizedBox(
+        height: height,
         child: GlassBarView(
           host: standalone,
           only: GlassBarKind.toolbar,

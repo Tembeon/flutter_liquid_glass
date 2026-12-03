@@ -99,8 +99,8 @@ void main() {
     expect(title - rowTop, moreOrLessEquals(20, epsilon: 0.5));
   });
 
-  testWidgets("a toolbar's buttons follow the theme's metrics, its capsules "
-      "keep the toolbar's height", (tester) async {
+  testWidgets("a toolbar's buttons follow the theme's metrics, and the "
+      'toolbar is as tall as their capsules', (tester) async {
     await _phone(tester);
     Widget page(GlassThemeData theme) => _app(
       GlassPageScaffold(
@@ -148,7 +148,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(() => GlassToolbar.metricsOf(tall), throwsAssertionError);
+    expect(GlassToolbar.heightOf(tall), 52);
   });
 
   testWidgets("a floating tab bar lays itself and the page out by its own "

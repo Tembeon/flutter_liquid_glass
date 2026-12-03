@@ -216,6 +216,23 @@ class GlassBarMetrics {
     iconPadding: 8,
     iconSize: 22,
   );
+
+  /// A toolbar's buttons in a window compact in height, a phone in
+  /// landscape: 44 point capsules, as iOS 27.2 draws them on the iPhone 16
+  /// Pro simulator (toolbar passport, which height when).
+  ///
+  /// Fidelity: only the capsule's height is measured there; its buttons
+  /// keep [toolbar]'s 5 points around them, 34 tall, and its spacing and
+  /// icons (NEAR).
+  static const compactToolbar = GlassBarMetrics(
+    capsuleHeight: 44,
+    buttonHeight: 34,
+    capsulePadding: 5,
+    buttonGap: 14,
+    labelPadding: 11,
+    iconPadding: 8,
+    iconSize: 22,
+  );
 }
 
 /// What a bar button shows, which sets how its content is padded.

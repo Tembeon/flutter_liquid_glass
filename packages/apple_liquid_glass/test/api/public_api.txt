@@ -717,6 +717,7 @@ class GlassBarMetrics
   final double buttonHeight
   final double capsuleHeight
   final double capsulePadding
+  static const GlassBarMetrics compactToolbar
   GlassBarMetrics copyWith({
     double? capsuleHeight,
     double? buttonHeight,
@@ -4934,11 +4935,13 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
     Key? key,
   })
   static const double bottomInset
+  static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
+  static const double compactBottomInset
   static const double fusion
   static const double height
+  static double heightOf(BuildContext context)
   final List<GlassBarEntry> items
-  static const double keyboardInset
   static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
   overrides: createState, preferredSize

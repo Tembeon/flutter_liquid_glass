@@ -185,10 +185,10 @@ class _RenderPageSemantics extends RenderProxyBox {
 }
 
 /// The bars of [host]: the navigation bar's row under the status bar and
-/// the toolbar's row 28 points above the screen's bottom (8 above a
-/// keyboard, riding on it as a [GlassToolbar] does), each with its capsules
-/// and their buttons; with [only], that bar alone, filling the box it is
-/// given.
+/// the toolbar's row 28 points above the screen's bottom (24 in a window
+/// compact in height), under a keyboard as a [GlassToolbar] stands, each
+/// with its capsules and their buttons; with [only], that bar alone,
+/// filling the box it is given.
 ///
 /// Each bar builds in a [LayoutBuilder], so a page that declares while it
 /// builds reaches it in the same frame.
@@ -268,11 +268,15 @@ class GlassBarView extends StatelessWidget {
             bottom: 0,
             left: bottom.left - toolbar.sideInset,
             right: bottom.right - toolbar.sideInset,
-            child: KeyboardSeat(
-              gap: GlassToolbar.keyboardInset,
-              rest: BarRoom.bottomOf(context, inset: GlassToolbar.bottomInset),
-              bar: SizedBox(
-                height: GlassBarMetrics.toolbar.capsuleHeight,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: BarRoom.bottomOf(
+                  context,
+                  inset: GlassToolbar.bottomInsetOf(context),
+                ),
+              ),
+              child: SizedBox(
+                height: GlassToolbar.heightOf(context),
                 child: _Band(bar: toolbar),
               ),
             ),

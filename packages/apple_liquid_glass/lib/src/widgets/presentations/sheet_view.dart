@@ -89,6 +89,8 @@ class _SheetViewState extends State<_SheetView>
   final ValueNotifier<double> _barShift = ValueNotifier<double>(0);
   final ValueNotifier<double> _contentShift = ValueNotifier<double>(0);
   final ValueNotifier<double> _toolbarDrop = ValueNotifier<double>(0);
+  double _toolbarHeight = GlassToolbar.height;
+  double _toolbarInset = GlassToolbar.bottomInset;
   // The glass's outline: the top corners' radius and the bottom corners'
   // of the moment, one shape, so its rim runs round the bottom corners.
   late final MotionSelection<GlassFrame> _glassFrame = widget.motion.select(
@@ -232,6 +234,8 @@ class _SheetViewState extends State<_SheetView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _toolbarHeight = GlassToolbar.heightOf(context);
+    _toolbarInset = GlassToolbar.bottomInsetOf(context);
     final padding = MediaQuery.paddingOf(context);
     final window = MediaQuery.sizeOf(context);
     final placement = _placementAt(
@@ -465,9 +469,7 @@ class _SheetViewState extends State<_SheetView>
     _barShift.value = -motion.capsuleHeight * capsule;
     _contentShift.value = motion.capsuleHeight * capsule;
     _toolbarDrop.value =
-        (GlassToolbar.bottomInset -
-            (motion.capsuleHeight - GlassToolbar.height) / 2) *
-        capsule;
+        (_toolbarInset - (motion.capsuleHeight - _toolbarHeight) / 2) * capsule;
   }
 
   void _down(PointerDownInput input) {
