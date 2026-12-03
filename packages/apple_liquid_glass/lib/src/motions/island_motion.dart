@@ -1257,11 +1257,15 @@ final class GlassIslandLeaveMotion extends Motion {
   /// Where the body is drawn at [t], before any scale.
   Rect rectAt(double t) => _rect.valueAt(t);
 
-  /// Hides the body once it rests, as of [t].
+  /// Hides the body once it rests, or once it has faded out, as of [t]: a
+  /// presence that springs past nothing would come back for a few
+  /// thousandths, a ghost the glass around it still fuses with.
   void hideAtRest(double t) {
-    if (!_active || !settledAt(t)) return;
+    if (!_active || !(settledAt(t) || _fadedAt(t))) return;
     stop();
   }
+
+  bool _fadedAt(double t) => _presence.target <= 0 && _presence.valueAt(t) <= 0;
 
   /// Hides the body now, its springs stopped where they stand.
   void stop() {

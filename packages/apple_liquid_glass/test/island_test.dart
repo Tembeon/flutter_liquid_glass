@@ -973,6 +973,26 @@ void main() {
     expect(_ghosts(tester), isEmpty);
   });
 
+  testWidgets('a leaving island that has faded out does not come back as '
+      'its spring rings past nothing', (tester) async {
+    await tester.pumpWidget(const _Bar(ids: ['ab', 'cdef']));
+    await tester.pump();
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
+    await tester.pump();
+    expect(_ghosts(tester), hasLength(1));
+    var faded = false;
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(_frame);
+      final shown = _ghosts(tester);
+      if (shown.isEmpty) {
+        faded = true;
+      } else {
+        expect(faded, isFalse, reason: 'shown again at frame $i: $shown');
+      }
+    }
+    expect(faded, isTrue);
+  });
+
   testWidgets("a leaving island's content leaves with its glass, as it "
       'last drew, and is let go once the glass rests', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab', 'cdef'], gap: 100));
