@@ -28,12 +28,19 @@ enum SwipeRelease {
 ///   row also moves [commitStep] further and keeps that step for the rest
 ///   of the touch, and 195.96 of 370 for the leading action measured, past
 ///   which the row follows the finger at [leadingCommitResistance] of its
-///   travel. A 200 point flick at 2000 points a second opens a row.
-/// - A release past the commit performs the first action; a release after
-///   the row came back under it closes the row.
-/// - Without a commit, the direction of the finger's last movement decides,
-///   not the speed or how far the row is open: a row last pulled open
-///   opens, even 5 points open, and one last pushed back closes.
+///   travel. The commit is decided as the finger moves, never at the
+///   release and never by speed: a release at 3000 points a second whose
+///   last move left the row short of it only opens the row.
+/// - A release past the commit performs the first action. Otherwise, as
+///   UIKit's swipe handler decides it, a finger faster than
+///   [releaseSpeed] at the release (the pan's velocity, which keeps the
+///   speed of its last moves while the finger holds still) opens the row
+///   when it moves the row open and closes it when it moves it back; a
+///   slower one opens it when it stands more than half its strip open,
+///   its stretch past the strip left out, and closes it short of that. A
+///   full swipe brought back under its commit goes by the same rule: the
+///   simulator's cancelled swipes all closed, each released after moving
+///   back.
 /// - The row settles on a critically damped spring of response 0.49
 ///   (omega 12.75 to 13, damping 1.02), carrying the release's velocity.
 /// - The buttons ([buttonWidth]): while a finger pulls, a button stays 0
@@ -91,6 +98,10 @@ final class SwipeActionsMotion extends Motion {
   /// The most speed, in widths of the remaining distance a second, a row
   /// that opens on release starts with.
   static const double _openVelocityLimit = 200;
+
+  /// The speed, in points a second, above which a release goes by its
+  /// direction rather than by how far the row is open.
+  static const double releaseSpeed = 50;
 
   /// How much further the row moves at a trailing commit.
   static const double commitStep = 50.33;
@@ -172,7 +183,6 @@ final class SwipeActionsMotion extends Motion {
   bool _stepped = false;
   bool _leadingCommitted = false;
   bool _performing = false;
-  double _direction = 0;
   bool _held = false;
 
   /// The width a side's strip opens to: its buttons, the gaps between them
@@ -264,7 +274,6 @@ final class SwipeActionsMotion extends Motion {
     _stepped = false;
     _leadingCommitted = false;
     _performing = false;
-    _direction = 0;
     _held = true;
     appear.snap(t, 1);
   }
@@ -273,7 +282,6 @@ final class SwipeActionsMotion extends Motion {
   /// [t], counted from past [slop].
   void drag(double t, double translation) {
     advance(t);
-    final previous = offset.valueAt(t);
     final raw = _grab + translation;
     var value = _bandApply(raw - (_stepped ? commitStep : 0));
     if (fullSwipe && trailingCount > 0 && !_stepped && value <= _commitAt) {
@@ -292,14 +300,14 @@ final class SwipeActionsMotion extends Motion {
     if ((leadingCount == 0 && value > 0) || (trailingCount == 0 && value < 0)) {
       value = 0;
     }
-    if (value != previous) _direction = value < previous ? -1 : 1;
     offset.snap(t, value);
   }
 
   /// The finger lets go at time [t] with [velocity], and the row goes where
-  /// the swipe left it: past a commit it performs when [canPerform], back
-  /// under a commit it closes, and otherwise it follows the finger's last
-  /// movement. The answer says which side the row stood on.
+  /// the swipe left it: past a commit it performs when [canPerform];
+  /// otherwise faster than [releaseSpeed] it follows the direction of
+  /// [velocity], slower it opens past half its strip. The answer says which
+  /// side the row stood on.
   ({SwipeRelease release, bool leading}) release(
     double t,
     double velocity, {
@@ -309,20 +317,17 @@ final class SwipeActionsMotion extends Motion {
     _held = false;
     final value = offset.valueAt(t);
     final leading = value > 0;
-    final SwipeRelease release;
-    if (_stepped || _leadingCommitted) {
-      release = isCommitted && canPerform
-          ? SwipeRelease.performs
-          : SwipeRelease.closes;
-    } else if (value == 0) {
-      release = SwipeRelease.closes;
-    } else {
-      final opening = leading ? _direction > 0 : _direction < 0;
-      release = opening ? SwipeRelease.opens : SwipeRelease.closes;
-    }
+    final strip = stripWidth(leading: leading);
+    final opens = velocity.abs() > releaseSpeed
+        ? (leading ? velocity > 0 : velocity < 0)
+        : _bandInvert(value).abs() > strip / 2;
+    final release = isCommitted
+        ? (canPerform ? SwipeRelease.performs : SwipeRelease.closes)
+        : value != 0 && opens
+        ? SwipeRelease.opens
+        : SwipeRelease.closes;
     _stepped = false;
     _leadingCommitted = false;
-    final strip = stripWidth(leading: leading);
     switch (release) {
       case SwipeRelease.performs:
         if (leading) {

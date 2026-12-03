@@ -2,10 +2,13 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/motion_clock.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -331,43 +334,68 @@ void main() {
       expect(log, ['Delete']);
     });
 
-    testWidgets('a full swipe brought back under the commit closes the row '
-        'on release, wherever it stands', (tester) async {
+    testWidgets('a full swipe brought back under the commit and released '
+        'moving back closes the row, wherever it stands', (tester) async {
+      final clock = ManualMotionClock();
       final log = <String>[];
-      await tester.pumpWidget(_app(log));
+      await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
       final rest = shown(tester);
       final finger = await tester.startGesture(const Offset(390, 26));
-      await finger.moveBy(const Offset(-345, 0));
-      await tester.pump(_frame);
-      await finger.moveBy(const Offset(200, 0));
-      await tester.pump(_frame);
-      await tester.pump(const Duration(milliseconds: 300));
+      for (final dx in const <double>[-345, 50, 50, 50, 50]) {
+        await runClock(tester, clock, 1 / 60);
+        await finger.moveBy(Offset(dx, 0));
+      }
+      await runClock(tester, clock, 0.3);
       await finger.up();
-      await _settle(tester);
+      await runClock(tester, clock, 2);
       expect(log, isEmpty);
       expect(shown(tester), moreOrLessEquals(rest));
     });
 
-    testWidgets("the finger's last movement decides: pulled open and held, "
-        'it opens even a little open; pushed back, it closes', (tester) async {
+    testWidgets("the pan's speed at the release decides past 50 points a "
+        'second, which a still finger keeps: pulled open and held, it opens '
+        'even a little open; pushed back, it closes', (tester) async {
+      final clock = ManualMotionClock();
+      final log = <String>[];
+      await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
+      final rest = shown(tester);
+      Future<void> swipe(Offset from, List<double> moves) async {
+        final finger = await tester.startGesture(from);
+        for (final dx in moves) {
+          await runClock(tester, clock, 1 / 60);
+          await finger.moveBy(Offset(dx, 0));
+        }
+        await runClock(tester, clock, 0.3);
+        await finger.up();
+        await runClock(tester, clock, 2);
+      }
+
+      await swipe(const Offset(390, 26), [-30]);
+      expect(shown(tester), lessThan(rest - 100));
+      await swipe(const Offset(200, 26), [-60, 10, 10]);
+      expect(shown(tester), moreOrLessEquals(rest));
+      expect(log, isEmpty);
+    });
+
+    testWidgets('released with no speed, the row opens past half its strip '
+        'and closes short of it', (tester) async {
       final log = <String>[];
       await tester.pumpWidget(_app(log));
       final rest = shown(tester);
-      var finger = await tester.startGesture(const Offset(390, 26));
-      await finger.moveBy(const Offset(-30, 0));
-      await tester.pump(_frame);
-      await tester.pump(const Duration(milliseconds: 300));
-      await finger.up();
-      await _settle(tester);
-      expect(shown(tester), lessThan(rest - 100));
-      finger = await tester.startGesture(const Offset(200, 26));
-      await finger.moveBy(const Offset(-60, 0));
-      await tester.pump(_frame);
-      await finger.moveBy(const Offset(10, 0));
-      await tester.pump(_frame);
-      await finger.up();
-      await _settle(tester);
+      Future<void> release(double reveal) async {
+        final finger = await tester.startGesture(const Offset(390, 26));
+        await finger.moveBy(Offset(-25 - reveal, 0));
+        await tester.pump(_frame);
+        await tester.pump(const Duration(milliseconds: 300));
+        await finger.up();
+        await _settle(tester);
+      }
+
+      await release(40);
       expect(shown(tester), moreOrLessEquals(rest));
+      await release(140);
+      final strip = rest - shown(tester);
+      expect(strip / 2, inExclusiveRange(40, 140));
       expect(log, isEmpty);
     });
   });
@@ -607,6 +635,7 @@ void main() {
       await tester.pumpWidget(both([]));
       final row = tester.getRect(find.byType(GlassSwipeActions));
       final finger = await tester.startGesture(row.center);
+      await tester.pump(_frame);
       await finger.moveBy(const Offset(-25 - 30, 0));
       await tester.pump(_frame);
       await finger.up();

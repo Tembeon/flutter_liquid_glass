@@ -11,6 +11,10 @@ const _actionWidth = 80.0;
 // The open strip: UIKit's 10 point margins and gap around the buttons.
 const _strip = 10 + _actionWidth + 10 + _actionWidth + 10;
 
+// A drag with no speed at its release opens the row only past half its
+// strip, 25 points of slop before it.
+const _open = 150.0;
+
 Widget _row(String name, List<String> log) => RawGlassSwipeActions(
   actionLabels: const ['A', 'B'],
   onAction: (i) => log.add('$name action $i'),
@@ -66,7 +70,7 @@ void main() {
     await tester.pumpWidget(_app(_row('row', log)));
     expect(find.text('row 0'), findsNothing);
 
-    await _swipe(tester, 'row', -120);
+    await _swipe(tester, 'row', -_open);
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
     expect(_left(tester, 'row 0'), closeTo(_width - 10 - _actionWidth, 0.5));
     expect(
@@ -126,7 +130,7 @@ void main() {
       'hear it; a tap on an action presses it', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(_app(_row('row', log)));
-    await _swipe(tester, 'row', -120);
+    await _swipe(tester, 'row', -_open);
 
     await tester.tapAt(const Offset(40, 22));
     await _settle(tester);
@@ -138,7 +142,7 @@ void main() {
     expect(log, ['row content']);
 
     log.clear();
-    await _swipe(tester, 'row', -120);
+    await _swipe(tester, 'row', -_open);
     await tester.tap(find.text('row 1'));
     await _settle(tester);
     expect(log, ['row action 1']);
@@ -158,7 +162,7 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -120);
+    await _swipe(tester, 'row', -_open);
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
     final finger = await tester.startGesture(
       tester.getCenter(find.text('below')),
@@ -180,10 +184,10 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'first', -120);
+    await _swipe(tester, 'first', -_open);
     expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
 
-    await _swipe(tester, 'second', -120);
+    await _swipe(tester, 'second', -_open);
     expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
     expect(_left(tester, 'first'), closeTo(0, 0.5));
   });
@@ -201,7 +205,7 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -120);
+    await _swipe(tester, 'row', -_open);
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
 
     await tester.drag(find.text('3'), const Offset(0, -30));
@@ -216,7 +220,7 @@ void main() {
       _app(_row('row', log), direction: TextDirection.rtl),
     );
     final closed = tester.getTopRight(find.text('row')).dx;
-    await _swipe(tester, 'row', 120);
+    await _swipe(tester, 'row', _open);
     expect(
       tester.getTopRight(find.text('row')).dx,
       closeTo(closed + _strip, 0.5),

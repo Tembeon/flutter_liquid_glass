@@ -68,7 +68,7 @@ void main() {
       ..grab(0)
       ..drag(0.05, -40);
     expect(
-      back.release(0.05, 300, canPerform: true).release,
+      back.release(0.05, 30, canPerform: true).release,
       SwipeRelease.opens,
     );
     expect(back.offset.velocityAt(0.05), 0);
@@ -78,5 +78,71 @@ void main() {
     fast.release(0.05, -100000, canPerform: true);
     // 30 points left to the 70 point strip.
     expect(fast.offset.velocityAt(0.05), closeTo(-200 * 30, 1e-6));
+  });
+
+  group('a release goes as UIKit 27.2 swipe handler decides it '
+      '(swipe actions passport, release velocity and the far-edge commit)', () {
+    final clock = ManualMotionClock(frameRate: 60);
+    // The probe's row: 370 wide, a destructive Delete and Archive at 69.67,
+    // open at 169.33, committing at 284.33.
+    SwipeActionsMotion row() => SwipeActionsMotion(clock: clock)
+      ..rowWidth = 370
+      ..trailingButtons = const [69.665, 69.665]
+      ..trailingCount = 2
+      ..trailingDestructive = true;
+
+    SwipeRelease released(
+      List<double> moves,
+      double velocity, {
+      SwipeActionsMotion? motion,
+    }) {
+      final m = motion ?? row();
+      m.grab(clock.now);
+      for (final move in moves) {
+        m.drag(clock.now, move);
+      }
+      return m.release(clock.now, velocity, canPerform: true).release;
+    }
+
+    test('faster than 50 points a second the direction decides, whatever '
+        'the offset: the probe opens 35 points out, held, at -285.5', () {
+      expect(row().stripWidth(leading: false), closeTo(169.33, 0.01));
+      expect(released([-35], -285.5), SwipeRelease.opens);
+      expect(released([-95], -200), SwipeRelease.opens);
+      expect(released([-150], 300), SwipeRelease.closes);
+      expect(released([-30], -51), SwipeRelease.opens);
+      expect(released([-150], 51), SwipeRelease.closes);
+    });
+
+    test('at 50 points a second or slower the offset decides: open past '
+        'half the strip, closed short of it, whatever the last move', () {
+      expect(released([-120, -90], 0), SwipeRelease.opens);
+      expect(released([-120, -90], 50), SwipeRelease.opens);
+      expect(released([-80], -50), SwipeRelease.closes);
+      expect(released([-60, -80], 0), SwipeRelease.closes);
+      SwipeActionsMotion leading() => row()
+        ..leadingButtons = const [54.67, 54.67]
+        ..leadingCount = 2;
+      expect(released([90], 0, motion: leading()), SwipeRelease.opens);
+      expect(released([60], 0, motion: leading()), SwipeRelease.closes);
+      expect(released([60], 400, motion: leading()), SwipeRelease.opens);
+    });
+
+    test('a full swipe commits only on a move that reaches 284.33: a 3000 '
+        'point a second release whose last move stood at 261.67 opens, one '
+        'whose move reached 295.67 performs', () {
+      expect(released([-200, -261.67], -2536), SwipeRelease.opens);
+      expect(released([-200, -295.67], -3572), SwipeRelease.performs);
+      expect(released([-200, -284.33], 0), SwipeRelease.performs);
+    });
+
+    test('a full swipe brought back under its commit goes by the same '
+        'rule, its 50.33 point step kept: moving back it closes, held where '
+        'the row would open it opens', () {
+      expect(released([-320, -160], 400), SwipeRelease.closes);
+      expect(released([-320, -160], 0), SwipeRelease.opens);
+      expect(released([-320, -40], 0), SwipeRelease.opens);
+      expect(released([-320, -30], 0), SwipeRelease.closes);
+    });
   });
 }

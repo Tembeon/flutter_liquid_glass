@@ -8402,6 +8402,7 @@ final class SwipeActionsMotion extends Motion
     double velocity, {
     required bool canPerform,
   })
+  static const double releaseSpeed
   double rowWidth
   static const double slop
   double stripWidth({required bool leading})

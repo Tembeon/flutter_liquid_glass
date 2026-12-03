@@ -67,14 +67,16 @@ final class GlassSwipeActionDetails {
 /// A swipe toward the trailing edge shows [actionLabels]' actions there, one
 /// toward the leading edge [leadingActionLabels]' at the leading edge, each
 /// side's first action outermost. The row follows the finger once it has gone
-/// 25 points and settles open when the finger last moved it open, closed when
-/// it last moved it back, whatever the speed; with [fullSwipe] (or
-/// [leadingFullSwipe]) the row follows the finger past its actions, and a swipe
-/// that moves it far enough commits with UIKit's step (trailing) or resistance
-/// (leading): released there it performs the first action, as UIKit's
-/// `performsFirstActionWithFullSwipe`, and brought back under the commit the
-/// row closes on release. A quick short flick only opens the row
-/// ([SwipeActionsMotion]). Crossing into the commit plays a light impact and
+/// 25 points. Released faster than 50 points a second it settles open when
+/// the finger moved it open and closed when it moved it back; slower, open
+/// when it stands more than half its actions' width open, else closed. With
+/// [fullSwipe] (or [leadingFullSwipe]) the row follows the finger past its
+/// actions, and a move that takes it far enough commits with UIKit's step
+/// (trailing) or resistance (leading): released there it performs the first
+/// action, as UIKit's `performsFirstActionWithFullSwipe`; brought back under
+/// the commit it goes by the release rule above. A release never commits, so
+/// a quick flick that ends short only opens the row ([SwipeActionsMotion]).
+/// Crossing into the commit plays a light impact and
 /// leaving it a selection tick, the nearest Flutter has to the "confirm in"
 /// and "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns
 /// them off.
