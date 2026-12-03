@@ -5947,7 +5947,6 @@ class MenuMetrics
   final int titleLines
   final double titleStart
   final double topInset
-  static const int unlimitedLines
   final double widgetInset
   final double width
   overrides: ==, hashCode

@@ -139,7 +139,7 @@ class GlassBarTransitionSpec {
   final bool oversizedInPlace;
 
   /// Whether every group appears and leaves in place, none growing out of
-  /// a survivor or shrinking into one: a bar crossfading as a page zooms.
+  /// a survivor or shrinking into one: a bar fading as its page cross-fades.
   final bool inPlace;
 
   /// iOS 27's values for a toolbar whose items are replaced.

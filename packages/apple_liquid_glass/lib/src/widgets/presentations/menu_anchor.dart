@@ -654,14 +654,15 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// the glass goes.
 ///
 /// Under Reduce Motion nothing grows or moves: the menu fades in at its
-/// frame while the control fades out where it stands, and the other way
-/// as it closes, on one critically damped spring of response 0.4 s, as the
-/// iOS 27.2 simulator draws a button's and a bar item's menu.
+/// frame while the control fades out where it stands, on a critically
+/// damped spring of response 0.49 s, and the other way as it closes, on one
+/// of response 0.43 s and damping 0.96, as the iOS 27.2 simulator draws a
+/// button's and a bar item's menu.
 ///
 /// Fidelity. The press is measured on iOS 27, and the morph's springs are
 /// checked against recordings of an iPhone 16 Pro. Under Reduce Motion the
-/// menu's open fits a slower spring on iOS (0.46 - 0.50 s, its first
-/// frames unsampled) and fades here on the close's (NEAR).
+/// open starts at once, where iOS starts it about 0.15 s after the call
+/// (NEAR).
 class GlassMenuAnchor extends StatefulWidget {
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
   /// around [child] without one.

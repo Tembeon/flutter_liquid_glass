@@ -4,7 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/wheel_fade.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -35,24 +35,6 @@ const double _unavailableChevronOpacity = 0.35;
 @internal
 bool use24HourFormatAt(BuildContext context, bool? given) =>
     given ?? MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false;
-
-/// A part of a date picker that shows the keyboard focus and the pointer
-/// over it in [highlights]: the ring inside its [shape], the hover's wash
-/// over it.
-@internal
-Widget glassDatePickerHighlight(
-  GlassHighlightLook highlights, {
-  required ValueListenable<Set<WidgetState>> states,
-  required Widget child,
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
-}) => GlassHighlightPaint(
-  look: highlights,
-  states: states,
-  shape: shape,
-  inside: true,
-  wash: true,
-  child: child,
-);
 
 /// The iOS 27 calendar date picker: a month calendar in place.
 ///
@@ -174,7 +156,7 @@ class GlassDatePicker extends StatelessWidget {
             scale: days,
             style: details.selected && details.enabled ? selectedDay : day,
           ),
-          titleBuilder: (context, details) => glassDatePickerHighlight(
+          titleBuilder: (context, details) => glassPickerHighlight(
             highlights,
             states: details.states,
             child: GlassDatePickerTitleLabel(
@@ -184,7 +166,7 @@ class GlassDatePicker extends StatelessWidget {
               style: title,
             ),
           ),
-          arrowBuilder: (context, details) => glassDatePickerHighlight(
+          arrowBuilder: (context, details) => glassPickerHighlight(
             highlights,
             states: details.states,
             shape: const LiquidOval(),

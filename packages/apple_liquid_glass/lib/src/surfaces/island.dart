@@ -49,11 +49,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// A leaving island's content leaves with its glass, faded and clipped
 /// with it, as an image of how it last drew: it no longer changes.
 ///
-/// Fidelity. The blur of iOS's materialize is not drawn, and a
-/// materializing island fuses with its neighbours. A union's body follows
-/// its members' layout at once: an island joining or leaving it does not
-/// morph the body. An island that leaves
-/// in the frame right after it came cuts.
+/// Fidelity. The blur of iOS's materialize is not drawn, and a materializing
+/// island fuses with its neighbours. A union's body follows its members' layout
+/// at once: an island joining or leaving it does not morph the body.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
   const GlassContainer({required this.child, this.spacing, super.key});
@@ -221,14 +219,17 @@ class _GlassContainerState extends State<GlassContainer> {
         if (rect == null) continue;
         bounds = bounds?.expandToInclude(rect) ?? rect;
       }
-      slot
-        ..glass = slot.members.first.widget.glass
-        ..frame.value = bounds == null
-            ? const GlassFrame(rect: Rect.zero, opacity: 0)
-            : GlassFrame(
-                shape: slot.members.first.widget.shape,
-                rect: MatrixUtils.transformRect(inverse, bounds),
-              );
+      final glass = slot.members.first.widget.glass;
+      if (glass != slot.glass) {
+        slot.glass = glass;
+        _rebuildSlots();
+      }
+      slot.frame.value = bounds == null
+          ? const GlassFrame(rect: Rect.zero, opacity: 0)
+          : GlassFrame(
+              shape: slot.members.first.widget.shape,
+              rect: MatrixUtils.transformRect(inverse, bounds),
+            );
     }
   }
 
@@ -273,8 +274,8 @@ class _GlassContainerState extends State<GlassContainer> {
     if (_rebuildScheduled) return;
     _rebuildScheduled = true;
     // After the frame: an island joins in a build after its container's,
-    // and a slot draws nothing until its island leaves. Only an island that
-    // leaves in the frame after it joined finds no slot, and cuts.
+    // and its slot, built in the next build, draws nothing until the island
+    // leaves, which a build that removes it runs after its container's.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _rebuildScheduled = false;
       if (mounted) setState(() {});
@@ -319,20 +320,20 @@ class _GlassContainerState extends State<GlassContainer> {
     final now = _clock.now;
     for (final departure in departures) {
       final springs = departure.springs;
+      if (springs == null) continue;
       final plan = GlassIslandLaw.removal(
         departure.presented.rect,
         transition: departure.transition,
         hasId: departure.hasId,
         others: _restRects(),
         spacing: widget.spacing ?? 0,
-        animates: springs != null,
+        animates: true,
         traits: _traits,
         reused: _islands.any(
           (island) => island._identity == departure.identity,
         ),
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
-      if (springs == null) continue;
       final from = local(departure.presented.rect);
       final image = departure.content();
       departure.slot

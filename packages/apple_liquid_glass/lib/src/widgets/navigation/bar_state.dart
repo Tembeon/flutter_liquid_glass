@@ -15,7 +15,7 @@ final class _Change {
   final bool fromEmpty;
 }
 
-// What a page's navigation bar has no room for (_Bar._overflows).
+// What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
   List<Object> items,
   bool more,
@@ -150,10 +150,10 @@ final class _Bar {
   /// What the overflow button is read as, in the view's language.
   String moreLabel = 'More';
 
-  // What each page's navigation bar has no room for: the items, by
-  // identity, in the order of its overflow menu; whether the title's menu
-  // heads that menu, its title having no room left; and the width a title
-  // with a menu truncates to.
+  // What each page's bar has no room for: the items, by identity, in the
+  // order of its overflow menu; for a navigation bar, whether the title's
+  // menu heads that menu, its title having no room left, and the width a
+  // title with a menu truncates to.
   final Map<GlassPageBarLink, _Overflow> _overflows = {};
 
   GlassBarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
@@ -940,14 +940,27 @@ final class _Bar {
         : const <GlassBarCapsuleSpec>[];
     var center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
     _Overflow? overflowed;
+    final more = _moreIdOf(page);
+    final moreSpec = GlassBarButtonSpec(
+      more,
+      widths[more] ?? 0,
+      GlassBarButtonKind.icon,
+    );
+    List<int> priorities(List<List<(Object, _Button)>> run) => [
+      for (final capsule in run)
+        for (final (_, button) in capsule)
+          (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
+              .value,
+    ];
+    // The buttons that stand in a capsule of their own.
+    Set<Object> apart(Iterable<List<(Object, _Button)>> capsules) => {
+      for (final capsule in capsules)
+        for (final (id, button) in capsule)
+          if (button.item case final item?
+              when item is GlassBarProminentButton || !item.sharesBackground)
+            id,
+    };
     if (!_navigation) {
-      final more = _moreIdOf(page);
-      List<int> priorities(List<List<(Object, _Button)>> run) => [
-        for (final capsule in run)
-          for (final (_, button) in capsule)
-            (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
-                .value,
-      ];
       final overflow = overflowGlassToolbar(
         leading: leading,
         center: center,
@@ -957,24 +970,12 @@ final class _Bar {
           for (var i = 1; i < runs.length - 1; i++) priorities(runs[i]),
           if (runs.length > 1) priorities(runs.last) else const <int>[],
         ],
-        more: GlassBarButtonSpec(
-          more,
-          widths[more] ?? 0,
-          GlassBarButtonKind.icon,
-        ),
+        more: moreSpec,
         width: width,
         leadingInset: sideInset,
         trailingInset: sideInset,
         metrics: metrics,
-        apart: {
-          for (final run in runs)
-            for (final capsule in run)
-              for (final (id, button) in capsule)
-                if (button.item case final item?
-                    when item is GlassBarProminentButton ||
-                        !item.sharesBackground)
-                  id,
-        },
+        apart: apart(runs.expand((run) => run)),
       );
       if (overflow.more) {
         leading = overflow.leading;
@@ -992,13 +993,6 @@ final class _Bar {
     if (_sides(page) case final sides? when _mayOverflow(page)) {
       final declaration = page._declaration!;
       final titleMenu = declaration.titleMenu != null;
-      final more = _moreIdOf(page);
-      List<int> priorities(List<List<(Object, _Button)>> run) => [
-        for (final capsule in run)
-          for (final (_, button) in capsule)
-            (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
-                .value,
-      ];
       // A plain title's own width moves no item: only that the row has one
       // counts.
       final natural = !declaration.titled
@@ -1012,11 +1006,7 @@ final class _Bar {
         trailing: trailing,
         leadingPriorities: priorities(sides.leading),
         trailingPriorities: priorities(sides.trailing),
-        more: GlassBarButtonSpec(
-          more,
-          widths[more] ?? 0,
-          GlassBarButtonKind.icon,
-        ),
+        more: moreSpec,
         width: width,
         leadingInset: sideInset,
         trailingInset: sideInset,
@@ -1024,14 +1014,7 @@ final class _Bar {
         title: natural,
         titleMenu: titleMenu,
         regularWidth: declaration.regularWidth,
-        apart: {
-          for (final capsule in sides.trailing)
-            for (final (id, button) in capsule)
-              if (button.item case final item?
-                  when item is GlassBarProminentButton ||
-                      !item.sharesBackground)
-                id,
-        },
+        apart: apart(sides.trailing),
       );
       leading = overflow.leading;
       trailing = overflow.trailing;

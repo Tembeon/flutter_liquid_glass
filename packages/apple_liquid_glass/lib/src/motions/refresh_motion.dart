@@ -7,16 +7,15 @@ import 'package:meta/meta.dart';
 /// UIKit's refresh control as the content is pulled, refreshes and ends
 /// (refresh control passport, iOS 27.2 simulator, real drags).
 ///
-/// Pulled, its eight ticks come in one by one clockwise from 12 o'clock:
-/// the control's [opacity] follows the pull alone ([revealOf], an ease in
-/// and out from [revealFrom] to the full pull of the scroll view,
-/// [fullPullFor]), and tick i takes `1 + i x
-/// (opacity - 1)` of it. At the trigger the ticks turn the control's
-/// refreshing color and settle, on a critically damped spring of omega 8.86,
-/// to a tail: tick i at `0.08 x i`. The ticks jump 45 degrees clockwise
-/// every 0.125 s, a turn a second, over a wind-up of half a turn on the
-/// same spring. At the end the jumps stop and the ticks turn smoothly on
-/// to the next half turn in 0.3 s.
+/// Pulled, its eight ticks come in one by one clockwise from 12 o'clock: the
+/// control's [opacity] follows the pull alone ([revealOf], an ease in and out
+/// from [revealFrom] to the full pull of the scroll view, [fullPullFor]), and
+/// tick i takes `1 + i x (opacity - 1)` of it. At the trigger the ticks turn
+/// the control's refreshing color and settle, on a critically damped spring of
+/// omega 8.86, to a tail: tick i at `0.08 x i`. The ticks jump 45 degrees
+/// clockwise every 0.125 s, a turn a second, over a wind-up of half a turn on
+/// the same spring. At the end the jumps stop and the ticks turn smoothly on to
+/// the next half turn in 0.3 s.
 final class RefreshMotion extends Motion {
   /// Creates the motion of a control at rest, stepped by [clock] or the
   /// ambient one.

@@ -204,37 +204,26 @@ class _GlassProgressViewState extends State<GlassProgressView> {
     final label = widget.label;
     final value = widget.currentValueLabel;
     if (label == null && value == null) return bar;
+    Widget text(GlassTextRole role, Color color, Widget child) =>
+        GlassDefaultTextStyle(
+          role: role,
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: GlassDynamicColor.resolve(color, context)),
+            child: child,
+          ),
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (label != null) ...[
-          GlassDefaultTextStyle(
-            role: GlassTextRole.body,
-            child: DefaultTextStyle.merge(
-              style: TextStyle(
-                color: GlassDynamicColor.resolve(GlassColors.label, context),
-              ),
-              child: label,
-            ),
-          ),
+          text(GlassTextRole.body, GlassColors.label, label),
           const SizedBox(height: _labelGap),
         ],
         bar,
         if (value != null) ...[
           const SizedBox(height: _labelGap),
-          GlassDefaultTextStyle(
-            role: GlassTextRole.caption1,
-            child: DefaultTextStyle.merge(
-              style: TextStyle(
-                color: GlassDynamicColor.resolve(
-                  GlassColors.secondaryLabel,
-                  context,
-                ),
-              ),
-              child: value,
-            ),
-          ),
+          text(GlassTextRole.caption1, GlassColors.secondaryLabel, value),
         ],
       ],
     );

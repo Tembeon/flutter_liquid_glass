@@ -293,19 +293,16 @@ GlassArrangementFrames resolveGlassArrangement(
           primaryOnTop: false,
         );
       }
-      final first = Rect.fromLTWH(0, 0, lead, size.height);
-      final second = Rect.fromLTWH(lead, 0, size.width - lead, size.height);
       return rtl
           ? (
-              primary: Rect.fromLTWH(
-                size.width - lead,
-                0,
-                lead,
-                size.height,
-              ),
+              primary: Rect.fromLTWH(size.width - lead, 0, lead, size.height),
               secondary: Rect.fromLTWH(0, 0, size.width - lead, size.height),
               primaryOnTop: false,
             )
-          : (primary: first, secondary: second, primaryOnTop: false);
+          : (
+              primary: Rect.fromLTWH(0, 0, lead, size.height),
+              secondary: Rect.fromLTWH(lead, 0, size.width - lead, size.height),
+              primaryOnTop: false,
+            );
   }
 }

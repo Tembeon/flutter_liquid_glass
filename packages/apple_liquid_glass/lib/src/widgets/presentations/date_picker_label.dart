@@ -70,7 +70,7 @@ class _CompactLabelState extends State<_CompactLabel> {
           hint: loc.compactDatePickerHint,
         ),
         child: ExcludeSemantics(
-          child: glassDatePickerHighlight(
+          child: glassPickerHighlight(
             look.highlightsAt(context),
             states: _states,
             child: Container(

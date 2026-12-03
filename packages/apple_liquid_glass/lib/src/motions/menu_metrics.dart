@@ -241,7 +241,7 @@ class MenuMetrics {
       selectionTitleStart: selectionTitleStart,
       selectionOnlyTitleStart: selectionOnlyTitleStart,
       plainTitleStart: plainTitleStart,
-      titleLines: titleSize > _largestTitleSize ? unlimitedLines : titleLines,
+      titleLines: titleSize > _largestTitleSize ? _unlimitedLines : titleLines,
       titleEnd: grownWidth - (width - titleEnd),
       chevronCenter: grownWidth - (width - chevronCenter),
       headerHeight: headerHeight * growth,
@@ -334,6 +334,6 @@ class MenuMetrics {
   static const double _largeRowGrowth = 96.67 / 42;
   static const double _largeTextMargin = 16;
 
-  /// [titleLines] with no limit a title reaches.
-  static const int unlimitedLines = 1 << 16;
+  // [titleLines] with no limit a title reaches.
+  static const int _unlimitedLines = 1 << 16;
 }

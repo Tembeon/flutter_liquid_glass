@@ -41,8 +41,6 @@ abstract final class TabSidebarMotion {
 
 const Spring _fold = Spring.response(0.2, dampingRatio: 1);
 
-// The sidebar's stages, measured on the 27.2 simulator; under Reduce Motion
-// each takes the liquid morph's reduced form.
 const Spring _showAcross = Spring.response(
   0.198,
   dampingRatio: 1,

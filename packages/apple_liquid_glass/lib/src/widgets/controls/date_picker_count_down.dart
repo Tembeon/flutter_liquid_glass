@@ -182,7 +182,7 @@ class _CountDownState extends State<GlassCountDownPicker> {
               Positioned.fill(
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: geometry.shade,
+                  shaderCallback: geometry.fade.shade,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [

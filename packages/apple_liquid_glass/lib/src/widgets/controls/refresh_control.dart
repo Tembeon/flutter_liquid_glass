@@ -37,23 +37,21 @@ typedef GlassRefreshCallback = Future<void> Function();
 /// [height] points tall, pinned to the top of what shows; what the pull
 /// reveals of it shows, and the content covers the rest.
 ///
-/// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as
-/// the content moves down. A pull of half the scroll view, at most 173.1
-/// points in the 874 point window ([RefreshMotion.triggerPullFor]), the
-/// finger still down,
-/// starts the refresh with a light impact: [onRefresh] runs, the ticks
+/// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as the
+/// content moves down. A pull of half the scroll view, at most 173.1 points in
+/// the 874 point window ([RefreshMotion.triggerPullFor]), the finger still
+/// down, starts the refresh with a light impact: [onRefresh] runs, the ticks
 /// settle into a tail and spin, a step of 45 degrees every 0.125 s over a
-/// wind-up of half a turn, and the control keeps its height of the
-/// content's inset, so the content comes to rest under it once the finger
-/// lifts ([RefreshMotion]).
-/// When the future completes the spin stops, the ticks turn on to the next
-/// half turn, and the content scrolls back over the control in 0.33 s,
-/// ease in and out; with the finger still down it gives the control's
-/// height back at once. Either way the control hides once 4 points of it
-/// or less still show, as UIKit's does 0.265 s into its scroll back. The
-/// ticks are the label's color while pulled and the secondary label's once
-/// refreshing, or [color] throughout. A [title] stands under the ticks in
-/// 12 point text, one line, and the control is [titledHeight] tall.
+/// wind-up of half a turn, and the control keeps its height of the content's
+/// inset, so the content comes to rest under it once the finger lifts
+/// ([RefreshMotion]). When the future completes the spin stops, the ticks turn
+/// on to the next half turn, and the content scrolls back over the control in
+/// 0.33 s, ease in and out; with the finger still down it gives the control's
+/// height back at once. Either way the control hides once 4 points of it or
+/// less still show, as UIKit's does 0.265 s into its scroll back. The ticks are
+/// the label's color while pulled and the secondary label's once refreshing, or
+/// [color] throughout. A [title] stands under the ticks in 12 point text, one
+/// line, and the control is [titledHeight] tall.
 ///
 /// Fidelity. The pull, the trigger, the reveal, the tail, the spin, the
 /// wind-up and the end are measured on the iOS 27.2 simulator with real
@@ -253,12 +251,12 @@ abstract final class _Metrics {
 
   // The title: 12 point, 10 in from each side, its top 59.17 down.
   static const double titleSize = 12;
+  static const double titleInset = 10;
+  static const double titleTop = 59.17;
 
   // What a titled control holds around its title, 62 above and 5 below:
   // its height less this is the title's.
   static const double untitledAround = 67;
-  static const double titleInset = 10;
-  static const double titleTop = 59.17;
 }
 
 typedef _Drawn = ({

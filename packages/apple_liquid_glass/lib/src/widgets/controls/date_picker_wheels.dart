@@ -34,14 +34,14 @@ Widget _wheel({
     animatesValue: animatesValue,
     itemExtent: geometry.row,
     diameterRatio: geometry.diameterRatio,
-    perspective: _WheelGeometry.perspective,
+    perspective: WheelLook.perspective,
     squeeze: geometry.squeeze,
-    magnification: _WheelGeometry.magnification,
+    magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
     rowsKey: rowsKey == null ? null : (rowsKey, style),
     semanticLabel: label,
     rowLabel: text,
-    selectionBuilder: (context, selection) => glassDatePickerHighlight(
+    selectionBuilder: (context, selection) => glassPickerHighlight(
       look.highlightsAt(context),
       states: selection.states,
       child: const SizedBox.expand(),
@@ -93,14 +93,6 @@ class _WheelGeometry {
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
   final WheelFade fade;
-
-  static const double perspective = 0.0001;
-  static const double fontSize = 21;
-  static const double magnification = 23.5 / 21;
-
-  /// The mask that darkens the rows toward the cylinder's edges, over the
-  /// wheels' box: opaque inside the band.
-  Shader shade(Rect rect) => fade.shade(rect);
 }
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the

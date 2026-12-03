@@ -78,7 +78,7 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
       selectedDayTextStyle: _daySelected.merge(look.selectedDayTextStyle),
       labelTextStyle: _compact.merge(look.labelTextStyle),
       wheelTextStyle: TextStyle(
-        fontSize: _WheelGeometry.fontSize,
+        fontSize: WheelLook.titleSize,
         color: labelColor,
       ).merge(look.wheelTextStyle),
     );

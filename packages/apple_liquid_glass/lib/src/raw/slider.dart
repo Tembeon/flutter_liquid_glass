@@ -74,22 +74,23 @@ final class GlassSliderDetails {
 /// Only the thumb is a handle: a touch on it lifts it into a lens, a drag maps
 /// the finger's travel onto the value by the full track width, a release glides
 /// on, and a drag past an end stretches the whole track. A tap on the track
-/// does nothing. With [ticks] the value snaps to evenly spaced stops through
-/// UIKit's detent curve. A finger takes the thumb within a 44 point tall area
-/// around the slider (34 points tall, [metrics]), where the slider's parent
-/// leaves that room. The
-/// value commands of the arrow keys (mirrored in right-to-left), Home and End,
-/// and the accessibility increase and decrease step it, a continuous slider by
-/// a tenth of the range (not measured) and a stepped one to the next stop on
-/// that side, or take it to [min] and [max]; it has no larger step, so Page Up
-/// and Page Down do nothing, and neither do Space and Enter, as on Flutter's
-/// `Slider`. Under Reduce Motion the thumb never lifts, as UIKit's does, and
-/// never stretches (an approximation, not measured); the track still stretches
-/// past an end. In a right-to-left context the value grows to the left. Without
-/// a bounded width the slider is 200 wide (not measured). A dragging finger
-/// reaching an end or a stop plays UIKit's end or detent haptic, approximated
-/// by a light impact and a selection click; a key or an accessibility step
-/// plays none, and a `MotionHapticScope` turns them off.
+/// does nothing, except on a slider that shows no thumb, whose whole track is
+/// the handle and grows under the finger. With [ticks] the value snaps to
+/// evenly spaced stops through UIKit's detent curve. A finger takes the thumb
+/// within a 44 point tall area around the slider (34 points tall, [metrics]),
+/// where the slider's parent leaves that room. The value commands of the arrow
+/// keys (mirrored in right-to-left), Home and End, and the accessibility
+/// increase and decrease step it, a continuous slider by a tenth of the range
+/// (not measured) and a stepped one to the next stop on that side, or take it
+/// to [min] and [max]; it has no larger step, so Page Up and Page Down do
+/// nothing, and neither do Space and Enter, as on Flutter's `Slider`. Under
+/// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
+/// (an approximation, not measured); the track still stretches past an end. In
+/// a right-to-left context the value grows to the left. Without a bounded width
+/// the slider is 200 wide (not measured). A dragging finger reaching an end or
+/// a stop plays UIKit's end or detent haptic, approximated by a light impact
+/// and a selection click; a key or an accessibility step plays none, and a
+/// `MotionHapticScope` turns them off.
 ///
 /// A look of its own: the track and its fill as glass, the fill tinted, and
 /// the thumb as the lens the finger lifts.
@@ -223,9 +224,9 @@ class RawGlassSlider extends StatefulWidget {
   final String Function(double value)? semanticFormatterCallback;
 
   /// Whether the thumb shows, as UIKit's `sliderStyle` and SwiftUI's
-  /// `sliderThumbVisibility` choose; without it the track is 7 points tall, and
-  /// a finger still takes the slider where the thumb would be, as iOS 27's does
-  /// (not checked with a touch).
+  /// `sliderThumbVisibility` choose; without it the track is 7 points tall, a
+  /// touch anywhere on it takes the slider without moving the value, and the
+  /// track grows to 16.8 under the finger, as iOS 27.2's does.
   final bool showsThumb;
 
   /// The slider's geometry, iOS's by default: a look of another size gives

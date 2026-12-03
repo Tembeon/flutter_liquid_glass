@@ -127,7 +127,7 @@ class _TimeWheelsState extends State<GlassTimePicker> {
           Positioned.fill(
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
-              shaderCallback: geometry.shade,
+              shaderCallback: geometry.fade.shade,
               child: Stack(
                 children: [
                   _column(

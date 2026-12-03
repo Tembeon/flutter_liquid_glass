@@ -57,10 +57,9 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// The source is [anchor], a context inside the widget the popover points at,
 /// which must be laid out, or [anchorRect] in global coordinates. The content
 /// takes its own size, at most 1024 points and the screen less 10 points a
-/// side; along a side where it takes all the room it is offered, however
-/// much, as a list does, it has no size of its own and takes UIKit's
-/// default instead, 320 points across and 480 down, within the screen. The
-/// popover places it
+/// side; along a side where it takes all the room it is offered, however much,
+/// as a list does, it has no size of its own and takes UIKit's default instead,
+/// 320 points across and 480 down, within the screen. The popover places it
 /// above, below, after or before the source as UIKit does and joins an arrow to
 /// it, glass and arrow one body. It grows out of the arrow's tip on a spring of
 /// response 0.345 and shrinks back into it on one of 0.373 (replayed on the

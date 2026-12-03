@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -66,7 +67,8 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 ///
 /// The labels follow the text size up to AX3. With both, the time wraps
 /// under the date, at the trailing side, where they do not fit side by
-/// side, as UIKit's do at AX3; a label that does not fit alone scales down.
+/// side, and stands under it at every accessibility size, as UIKit's do; a
+/// label that does not fit alone ends in an ellipsis at its own size.
 ///
 /// In 12-hour time the wheels are the hour (1 to 12), the minute and AM/PM,
 /// as UIKit lays them out; the hour wheel turning past 11 and 12 switches

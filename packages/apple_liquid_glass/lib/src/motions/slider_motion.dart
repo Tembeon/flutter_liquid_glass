@@ -57,11 +57,10 @@ final class GlassSliderMetrics {
     required this.tickOffset,
   });
 
-  /// iOS 27's `UISlider`: a 34 point box (not measured), a 6 point track
-  /// (7 without a thumb, radius 3.5, 16.8 while pressed; iOS 27.2
-  /// simulator), a 37 x 24 thumb
-  /// lifted to 57.35 x 37.2 (device and simulator thumb rows; the lift
-  /// replay holds the size within 0.25 pt) and 3 point ticks 8.5 below the
+  /// iOS 27's `UISlider`: a 34 point box (not measured), a 6 point track (7
+  /// without a thumb, radius 3.5, 16.8 while pressed; iOS 27.2 simulator), a 37
+  /// x 24 thumb lifted to 57.35 x 37.2 (device and simulator thumb rows; the
+  /// lift replay holds the size within 0.25 pt) and 3 point ticks 8.5 below the
   /// track's center (slider passport; the device ticks replay exactly).
   static const ios = GlassSliderMetrics(
     height: 34,
@@ -540,7 +539,8 @@ final class SliderMotion extends Motion {
       thumbless ||
       (x - thumbCenter).abs() <= metrics.thumbSize.width / 2 + thumbSlop;
 
-  /// A finger touched the slider at [x]; only the thumb responds.
+  /// A finger touched the slider at [x]; only the thumb responds, or
+  /// anywhere on a thumbless track.
   void pointerDown(double t, double x) {
     advance(t);
     if (isScheduled(_release)) {

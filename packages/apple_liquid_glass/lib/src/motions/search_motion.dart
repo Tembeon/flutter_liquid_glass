@@ -3,8 +3,8 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
-import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
 
@@ -44,11 +44,11 @@ abstract final class SearchTuning {
   /// where the toolbar's search keeps [SearchBarGeometry.keyboardGap]).
   static const double tabKeyboardGap = 8;
 
-  /// The spring of a tab bar turning into a search field and back: the minimize
-  /// morph ([TabBarMinimizeTuning.morphSpring]), its Reduce Motion form
+  /// The spring of a tab bar turning into a search field and back: the
+  /// liquid morph ([LiquidMorphTuning.morph]), its Reduce Motion form
   /// included. The edges of the glass in a 60 Hz simulator video fit 0.276
   /// and 0.8.
-  static const tabSpring = TabBarMinimizeTuning.morphSpring;
+  static const tabSpring = LiquidMorphTuning.morph;
 
   /// The spring a tab bar's search field rises above the keyboard on when
   /// it takes the focus, and sinks back on when it loses it: critically

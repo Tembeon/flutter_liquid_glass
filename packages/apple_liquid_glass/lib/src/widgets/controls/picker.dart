@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/wheel_fade.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -115,15 +115,14 @@ final class GlassPickerColumn {
 /// )
 /// ```
 ///
-/// It is 216 points tall and as wide as it is let be, 320 where nothing
-/// bounds it. The rows are 32 points apart (24 in a picker under 216) on
-/// [GlassPickerCylinder]'s cylinder, 14 rows a turn. The band is the row
-/// and 2 points tall, 9 points in from either side, and the wheels share
-/// its width, 5 points apart. Titles are 21 points, the selected one 23.5
-/// in the band, the others at 0.447 of their opacity and fading toward the
-/// top and bottom; rows a column builds keep their own size. A column
-/// without `onChanged` does not turn and looks the same, as a picker that
-/// takes no touches does on iOS.
+/// It is 216 points tall and as wide as it is let be, 320 where nothing bounds
+/// it. The rows are 32 points apart on [GlassPickerCylinder]'s cylinder, 14
+/// rows a turn. The band is the row and 2 points tall, 9 points in from either
+/// side, and the wheels share its width, 5 points apart. Titles are 21 points,
+/// the selected one 23.5 in the band, the others at 0.447 of their opacity and
+/// fading toward the top and bottom; rows a column builds keep their own size.
+/// A column without `onChanged` does not turn and looks the same, as a picker
+/// that takes no touches does on iOS.
 ///
 /// Fidelity. The geometry, the fonts, the opacity and the band are iOS
 /// 27's (picker passport: the simulator at rest and UIKit's code); the
@@ -148,8 +147,6 @@ class GlassPicker extends StatelessWidget {
 
   static const double _inset = 9;
   static const double _gap = 5;
-  static const double _titleSize = 21;
-  static const double _selectedTitleSize = 23.5;
   static const double _fadedOpacity = 0.447;
 
   @override
@@ -164,7 +161,7 @@ class GlassPicker extends StatelessWidget {
     final scale = GlassTextScale.fixed(context);
     final text = scale.resolve(
       TextStyle(
-        fontSize: _titleSize,
+        fontSize: WheelLook.titleSize,
         color: GlassDynamicColor.resolve(GlassColors.label, context),
       ).merge(look.textStyle),
     );
@@ -254,17 +251,17 @@ class GlassPicker extends StatelessWidget {
       itemExtent: cylinder.row,
       diameterRatio: cylinder.diameterRatioIn(height),
       squeeze: cylinder.squeezeIn(height),
-      perspective: 0.0001,
-      magnification: titles == null ? 1 : _selectedTitleSize / _titleSize,
+      perspective: WheelLook.perspective,
+      magnification: titles == null
+          ? 1
+          : WheelLook.selectedTitleSize / WheelLook.titleSize,
       overAndUnderCenterOpacity: _fadedOpacity,
       rowsKey: titles == null ? null : (titles, text),
       semanticLabel: column.semanticLabel,
       rowLabel: titles == null ? column._rowLabel : (row) => titles[row],
-      selectionBuilder: (context, selection) => GlassHighlightPaint(
-        look: highlights,
+      selectionBuilder: (context, selection) => glassPickerHighlight(
+        highlights,
         states: selection.states,
-        inside: true,
-        wash: true,
         child: const SizedBox.expand(),
       ),
       rowBuilder: (context, row) => Padding(
