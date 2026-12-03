@@ -673,6 +673,60 @@ void main() {
     expect(find.byIcon(share), findsOneWidget);
   });
 
+  testWidgets('a push that cross-fades changes the whole bar in place, a '
+      'sliding one grows the new trailing capsule out of the one that stays', (
+    tester,
+  ) async {
+    // The bodies the bar draws apart from its fused capsules mid-push: the
+    // groups that come and go in place.
+    Future<int> apartMidPush({required bool crossFades}) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MotionTraitsOverride(
+          traits: MotionTraits(
+            reduceMotion: true,
+            prefersCrossFade: crossFades,
+          ),
+          child: _app(navigator, _page('Home', trailing: [_icon('plus')])),
+        ),
+      );
+      await tester.pump();
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) =>
+                _page('Next', trailing: [_icon('heart'), _icon('share')]),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(_frame);
+      }
+      final apart = find.descendant(
+        of: find.descendant(
+          of: _navigationBar,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is GlassGroup && widget.merge == const GlassMerge.none(),
+          ),
+        ),
+        matching: find.byType(GlassSurface),
+      );
+      final shown = tester
+          .widgetList<GlassSurface>(apart)
+          .where((surface) => surface.frame!.value.opacity > 0)
+          .length;
+      await _settle(tester);
+      await tester.pumpWidget(const SizedBox());
+      return shown;
+    }
+
+    final sliding = await apartMidPush(crossFades: false);
+    expect(await apartMidPush(crossFades: true), greaterThan(sliding));
+  });
+
   group('an item matches the next page', () {
     // How many widgets [finder] finds a few frames into a push from a page
     // with [from] to a page with [to].
