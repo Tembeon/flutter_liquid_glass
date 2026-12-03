@@ -1079,7 +1079,7 @@ final class GlassColorScheme
   overrides: ==, hashCode
 abstract final class GlassColors
   GlassColors()
-  static const GlassDynamicColor caret
+  static const Color caret
   static double dimmingOpacityOf(Brightness brightness)
   static const GlassDynamicColor label
   static const GlassDynamicColor link
@@ -1093,6 +1093,8 @@ abstract final class GlassColors
   static const GlassDynamicColor secondarySystemGroupedBackground
   static const GlassDynamicColor selection
   static Color selectionFor(Color caretColor, BuildContext context)
+  static const Color selectionHandle
+  static Color selectionHandleFor(Color caretColor)
   static const GlassDynamicColor separator
   static const GlassDynamicColor systemBackground
   static const GlassDynamicColor systemBlue
@@ -4838,6 +4840,7 @@ class GlassTheme extends StatelessWidget
     Key? key,
   })
   static Brightness? brightnessOf(BuildContext context)
+  static Color caretColorOf(BuildContext context)
   final Widget child
   static GlassColorScheme? colorSchemeOf(BuildContext context)
   static Color Function(Color) contentColorOf(BuildContext context)

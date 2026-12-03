@@ -537,40 +537,45 @@ abstract final class GlassColors {
     darkHighContrastColor: Color(0xFF242426),
   );
 
-  static const _caret = Color(0xFF426BF2);
+  /// The caret of a text input with the default system tint, the same in
+  /// light and dark: UIKit's legacy insertion point color, 66, 107, 242,
+  /// which it draws only while the tint is the system blue in its normal
+  /// contrast; any other tint is the caret itself (text field passport,
+  /// caret colours; `GlassTheme.caretColorOf`).
+  static const caret = Color(0xFF426BF2);
 
-  /// The caret of a text input with the default tint, the same in light and
-  /// dark (text field passport); under Increase Contrast the tint's own
-  /// variant, which the selection and the handles take too.
-  static const caret = GlassDynamicColor.withBrightnessAndContrast(
-    color: _caret,
-    darkColor: _caret,
-    highContrastColor: Color(0xFF1E6EF4),
-    darkHighContrastColor: Color(0xFF5CB8FF),
-  );
+  /// The grabbers of a selection with the default system tint, whose caret
+  /// is [caret]: UIKit's legacy selection grabber color, 20, 111, 225
+  /// ([selectionHandleFor]).
+  static const selectionHandle = Color(0xFF146FE1);
+
+  /// The grabbers of a selection whose caret is [caretColor]:
+  /// [selectionHandle] under the default [caret], else the caret's color,
+  /// as UIKit draws them in its tint.
+  static Color selectionHandleFor(Color caretColor) =>
+      caretColor.toARGB32() == caret.toARGB32() ? selectionHandle : caretColor;
 
   /// The opacity of the black an alert, a sheet or a context menu dims the
   /// screen under it with at full strength: 0.2 in light mode, 0.48 in dark.
   static double dimmingOpacityOf(Brightness brightness) =>
       brightness == Brightness.dark ? 0.48 : 0.2;
 
-  /// The selection of a text input with the default tint: 0, 84, 166, not
-  /// the [caret]'s color, at 0.2 in light and 0.35 in dark (text field
-  /// passport).
+  /// The selection of a text input with the default system tint: 0, 84,
+  /// 166, not the [caret]'s color, at 0.2 in light and 0.35 in dark (text
+  /// field passport).
   static const selection = GlassDynamicColor.withBrightness(
     color: Color(0x330054A6),
     darkColor: Color(0x590054A6),
   );
 
   /// The selection behind the text of an input at [context] whose caret is
-  /// [caretColor]: [selection] under the default [caret], and under a tint
-  /// the app sets, or the default one under Increase Contrast, the tint at
-  /// the same strength, 0.2 in light and 0.35 in dark, as UIKit's text
-  /// fields draw it.
+  /// [caretColor]: [selection] under the default [caret], and under any
+  /// other caret, a tint the app sets or the system blue's Increase
+  /// Contrast form, that color at the same strength, 0.2 in light and 0.35
+  /// in dark, as UIKit's text fields draw it.
   static Color selectionFor(Color caretColor, BuildContext context) =>
       GlassDynamicColor.resolve(
-        caretColor.toARGB32() == _caret.toARGB32() &&
-                !GlassTraits.of(context).highContrast
+        caretColor.toARGB32() == caret.toARGB32()
             ? selection
             : GlassDynamicColor.withBrightness(
                 color: caretColor.withValues(alpha: caretColor.a * 0.2),

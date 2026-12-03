@@ -653,16 +653,13 @@ class _AlertFieldLook extends StatelessWidget {
                   ),
                 details.text(
                   style: text,
-                  cursorColor: GlassDynamicColor.resolve(
-                    GlassColors.caret,
+                  cursorColor: GlassTheme.caretColorOf(context),
+                  selectionColor: GlassColors.selectionFor(
+                    GlassTheme.caretColorOf(context),
                     context,
                   ),
-                  selectionColor: GlassColors.selectionFor(
-                    GlassDynamicColor.resolve(
-                      GlassColors.caret,
-                      context,
-                    ),
-                    context,
+                  handleColor: GlassColors.selectionHandleFor(
+                    GlassTheme.caretColorOf(context),
                   ),
                   scale: scale,
                   loupeBuilder: glassTextLoupe,

@@ -68,9 +68,11 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   /// [GlassColors.label] by default.
   final WidgetStateProperty<Color?>? iconColor;
 
-  /// The color of the text cursor; by default 66, 107, 242 in light and
-  /// dark, bluer than the accent. The selection takes it at 0.2 in light
-  /// and 0.35 in dark, the default selection 0, 84, 166 instead.
+  /// The color of the text cursor; by default the tint's, 66, 107, 242 in
+  /// light and dark with the default system tint
+  /// ([GlassTheme.caretColorOf]). The selection's grabbers take it, and
+  /// the selection at 0.2 in light and 0.35 in dark; with the default
+  /// caret they are 20, 111, 225 and 0, 84, 166 instead.
   final WidgetStateProperty<Color?>? cursorColor;
 
   /// The text style of the text and the placeholder: 17 points, medium,
@@ -278,7 +280,7 @@ class GlassSearchField extends StatelessWidget {
       foregroundColor: WidgetStatePropertyAll(label),
       placeholderColor: GlassSearchField.placeholderColors,
       iconColor: WidgetStatePropertyAll(label),
-      cursorColor: const WidgetStatePropertyAll(GlassColors.caret),
+      cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: const WidgetStatePropertyAll(GlassSearchField._text),
     );
   }

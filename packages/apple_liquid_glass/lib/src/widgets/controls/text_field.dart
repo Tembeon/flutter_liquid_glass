@@ -144,8 +144,10 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   /// default.
   final WidgetStateProperty<Color?>? placeholderColor;
 
-  /// The color of the text cursor, and at a fifth of its alpha of the
-  /// selection; by default bluer than the accent, as UIKit's.
+  /// The color of the text cursor, of the selection's grabbers, and at a
+  /// fifth of its alpha (0.35 in dark) of the selection; by default the
+  /// tint's, UIKit's legacy blues with the default system tint
+  /// ([GlassTheme.caretColorOf]).
   final WidgetStateProperty<Color?>? cursorColor;
 
   /// The text style of the text and the placeholder: 17 points, regular,
@@ -433,11 +435,6 @@ class GlassTextField extends StatelessWidget {
     darkColor: Color(0x4CEBEBF5),
   );
 
-  // The selection handles with the default tint: 20, 111, 225 (text
-  // field passport), not the caret's color; a tint the app sets colors
-  // both.
-  static const _handle = Color(0xFF146FE1);
-
   static const _text = TextStyle(fontSize: 17);
 
   @override
@@ -485,7 +482,6 @@ class GlassTextField extends StatelessWidget {
                 look.borderStyle ?? GlassTextFieldBorderStyle.none,
               ),
             ),
-            handleColor: look.cursorColor == null ? _handle : null,
             labelText: labelText,
             placeholder: placeholder,
             helperText: helperText,
@@ -533,7 +529,7 @@ class GlassTextField extends StatelessWidget {
       placeholderColor: const WidgetStatePropertyAll(
         GlassTextField.placeholderColor,
       ),
-      cursorColor: const WidgetStatePropertyAll(GlassColors.caret),
+      cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: const WidgetStatePropertyAll(GlassTextField._text),
       errorColor: red,
     );
@@ -544,7 +540,6 @@ class _TextFieldLook extends StatelessWidget {
   const _TextFieldLook({
     required this.details,
     required this.style,
-    required this.handleColor,
     required this.labelText,
     required this.placeholder,
     required this.helperText,
@@ -556,7 +551,6 @@ class _TextFieldLook extends StatelessWidget {
 
   final GlassTextFieldDetails details;
   final GlassTextFieldStyle style;
-  final Color? handleColor;
   final String? labelText;
   final String? placeholder;
   final String? helperText;
@@ -613,7 +607,7 @@ class _TextFieldLook extends StatelessWidget {
           cursorColor: cursor,
           selectionColor: GlassColors.selectionFor(cursor, context),
           scale: scale,
-          handleColor: handleColor,
+          handleColor: GlassColors.selectionHandleFor(cursor),
           loupeBuilder: glassTextLoupe,
         ),
       ],

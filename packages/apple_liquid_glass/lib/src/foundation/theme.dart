@@ -408,6 +408,25 @@ class GlassTheme extends StatelessWidget {
         : tint;
   }
 
+  /// The caret of a text input at [context] that sets none of its own, as
+  /// UIKit draws it in the tint there: [GlassColors.caret] while the tint is
+  /// the default system tint, the system blue in its normal contrast, light
+  /// or dark; any other tint, the theme's accent or the system blue's
+  /// Increase Contrast form, itself. The selection's grabbers and highlight
+  /// follow it ([GlassColors.selectionHandleFor],
+  /// [GlassColors.selectionFor]). The window's grey under an alert does not
+  /// reach it.
+  static Color caretColorOf(BuildContext context) {
+    final tint = GlassDynamicColor.resolve(
+      primaryColorOf(context) ?? GlassColors.systemBlue,
+      context,
+    ).toARGB32();
+    const blue = GlassColors.systemBlue;
+    return tint == blue.color.toARGB32() || tint == blue.darkColor.toARGB32()
+        ? GlassColors.caret
+        : Color(tint);
+  }
+
   /// Registers the [progress], 0 to 1, of an alert, an action sheet or a
   /// popover over the window of [context], whose tint is grey while it is
   /// past half its way in; returns the call that forgets it.

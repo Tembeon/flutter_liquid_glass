@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -212,6 +213,82 @@ void main() {
     }
     expect(editable().cursorColor.toARGB32(), 0xFF5CB8FF);
     expect(editable().selectionColor!.toARGB32(), 0x595CB8FF);
+  });
+
+  testWidgets('with the default system tint the caret is (66, 107, 242), '
+      'the grabbers (20, 111, 225) and the highlight (0, 84, 166) at 0.2 in '
+      "light and 0.35 in dark; any other tint, the theme's or the system "
+      "blue's Increase Contrast form, is all three, the highlight at 0.2 and "
+      '0.35, in a text field, a text view and a search field (text field '
+      'passport, caret colours)', (tester) async {
+    Future<(int, int, int)> colors(
+      Widget field, {
+      Brightness brightness = Brightness.light,
+      Color? tint,
+      bool contrast = false,
+    }) async {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(highContrast: contrast),
+            child: GlassScope(
+              renderer: const FlatGlassRenderer(),
+              data: GlassThemeData(brightness: brightness, primaryColor: tint),
+              child: child!,
+            ),
+          ),
+          home: Center(
+            child: SizedBox(width: 300, height: 200, child: field),
+          ),
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      final handles = editable.selectionControls! as LollipopControls;
+      return (
+        editable.cursorColor.toARGB32(),
+        handles.color.toARGB32(),
+        editable.selectionColor!.toARGB32(),
+      );
+    }
+
+    for (final field in [
+      const GlassTextField(),
+      const GlassTextView(),
+      const GlassSearchField(),
+    ]) {
+      final name = '${field.runtimeType}';
+      expect(
+        await colors(field),
+        (0xFF426BF2, 0xFF146FE1, 0x330054A6),
+        reason: name,
+      );
+      expect(
+        await colors(field, brightness: Brightness.dark),
+        (0xFF426BF2, 0xFF146FE1, 0x590054A6),
+        reason: name,
+      );
+      expect(
+        await colors(field, tint: GlassColors.systemRed),
+        (0xFFFF383C, 0xFFFF383C, 0x33FF383C),
+        reason: name,
+      );
+      expect(
+        await colors(field, contrast: true),
+        (0xFF1E6EF4, 0xFF1E6EF4, 0x331E6EF4),
+        reason: name,
+      );
+      expect(
+        await colors(field, brightness: Brightness.dark, contrast: true),
+        (0xFF5CB8FF, 0xFF5CB8FF, 0x595CB8FF),
+        reason: name,
+      );
+    }
   });
 
   testWidgets('a field of one line is 34 tall with its text 7 inside its '

@@ -292,6 +292,7 @@ class _RawGlassSearchFieldState extends State<RawGlassSearchField>
     cursorColor: cursor,
     backgroundCursorColor: backgroundCursor,
     selectionColor: GlassColors.selectionFor(cursor, context),
+    handleColor: GlassColors.selectionHandleFor(cursor),
     semanticLabel:
         widget.semanticLabel ?? GlassLocalizations.of(context).searchLabel,
     textInputAction: widget.textInputAction,
