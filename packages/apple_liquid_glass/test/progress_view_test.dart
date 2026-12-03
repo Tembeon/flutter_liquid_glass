@@ -53,6 +53,43 @@ void main() {
     );
   });
 
+  testWidgets('a label stands 4 above the bar in the body style, the '
+      'current value 4 under it in the caption style and secondary color, '
+      'both leading', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const GlassProgressView(
+          value: 0.4,
+          label: Text('Downloading'),
+          currentValueLabel: Text('40 %'),
+        ),
+      ),
+    );
+    final bar = tester.getRect(_bar);
+    final label = tester.getRect(find.text('Downloading'));
+    final value = tester.getRect(find.text('40 %'));
+    expect(bar.height, 4);
+    expect(bar.top - label.bottom, moreOrLessEquals(4, epsilon: 0.01));
+    expect(value.top - bar.bottom, moreOrLessEquals(4, epsilon: 0.01));
+    expect([label.left, value.left], [bar.left, bar.left]);
+    TextStyle styleOf(String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style!;
+    expect(styleOf('Downloading').fontSize, 17);
+    expect(
+      styleOf('Downloading').color!.toARGB32(),
+      GlassColors.label.color.toARGB32(),
+    );
+    expect(styleOf('40 %').fontSize, 12);
+    expect(
+      styleOf('40 %').color!.toARGB32(),
+      GlassColors.secondaryLabel.color.toARGB32(),
+    );
+  });
+
   testWidgets('the bar style is 2.67 tall with no track', (tester) async {
     await tester.pumpWidget(
       _app(

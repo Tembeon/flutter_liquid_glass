@@ -332,11 +332,15 @@ class GlassActivityIndicator extends StatefulWidget
     Color? color,
     bool hidesWhenStopped = ...,
     String? semanticLabel,
+    Widget? label,
+    Widget? currentValueLabel,
     Key? key,
   })
   final bool animating
   final Color? color
+  final Widget? currentValueLabel
   final bool hidesWhenStopped
+  final Widget? label
   final String? semanticLabel
   final GlassActivityIndicatorSize size
   overrides: createState
@@ -2673,6 +2677,8 @@ class GlassProgressView extends StatefulWidget
     Color? progressColor,
     Color? trackColor,
     String? semanticLabel,
+    Widget? label,
+    Widget? currentValueLabel,
     Key? key,
   })
   const GlassProgressView.timer({
@@ -2683,11 +2689,15 @@ class GlassProgressView extends StatefulWidget
     Color? progressColor,
     Color? trackColor,
     String? semanticLabel,
+    Widget? label,
+    Widget? currentValueLabel,
     Key? key,
   })
   final bool animated
   final bool countsDown
+  final Widget? currentValueLabel
   final DateTime? end
+  final Widget? label
   final Color? progressColor
   final String? semanticLabel
   final DateTime? start

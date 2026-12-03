@@ -55,7 +55,11 @@ enum GlassActivityIndicatorSize {
 /// on from it, and with [hidesWhenStopped] draws nothing while stopped,
 /// keeping its place; it shows and hides at once, with no fade. Its color
 /// is the secondary label's by default, darker with Increase Contrast.
-/// Screen readers read it as [semanticLabel] while it shows.
+/// Screen readers read it as [semanticLabel] while it shows. A [label]
+/// stands centered 6.33 points under it in the body style and a
+/// [currentValueLabel] 2 points under the label in the caption style, both
+/// in the secondary label color, as SwiftUI lays out a `ProgressView` with
+/// labels; they stay while a stopped indicator hides.
 ///
 /// Fidelity. The turn, the start and stop, the sizes and the spokes'
 /// geometry are UIKit's (activity indicator passport: the turn confirmed
@@ -69,6 +73,8 @@ class GlassActivityIndicator extends StatefulWidget {
     this.color,
     this.hidesWhenStopped = true,
     this.semanticLabel,
+    this.label,
+    this.currentValueLabel,
     super.key,
   });
 
@@ -87,6 +93,13 @@ class GlassActivityIndicator extends StatefulWidget {
   /// What screen readers read for it, or null for the localized loading
   /// label.
   final String? semanticLabel;
+
+  /// What it waits for, shown under it, as SwiftUI's `label`.
+  final Widget? label;
+
+  /// The progress in words, shown under the [label], as SwiftUI's
+  /// `currentValueLabel`.
+  final Widget? currentValueLabel;
 
   @override
   State<GlassActivityIndicator> createState() => _GlassActivityIndicatorState();
@@ -125,14 +138,48 @@ class _GlassActivityIndicatorState extends State<GlassActivityIndicator> {
       ),
       shown: shown,
     );
-    if (!shown) return spokes;
-    return Semantics(
-      label:
-          widget.semanticLabel ?? GlassLocalizations.of(context).loadingLabel,
-      child: spokes,
+    final indicator = shown
+        ? Semantics(
+            label:
+                widget.semanticLabel ??
+                GlassLocalizations.of(context).loadingLabel,
+            child: spokes,
+          )
+        : spokes;
+    final label = widget.label;
+    final value = widget.currentValueLabel;
+    if (label == null && value == null) return indicator;
+    final secondary = GlassDynamicColor.resolve(
+      GlassColors.secondaryLabel,
+      context,
+    );
+    Widget text(GlassTextRole role, Widget child) => GlassDefaultTextStyle(
+      role: role,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: secondary),
+        textAlign: TextAlign.center,
+        child: child,
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        indicator,
+        if (label != null) ...[
+          const SizedBox(height: _labelGap),
+          text(GlassTextRole.body, label),
+        ],
+        if (value != null) ...[
+          SizedBox(height: label == null ? _labelGap : _valueGap),
+          text(GlassTextRole.caption1, value),
+        ],
+      ],
     );
   }
 }
+
+const double _labelGap = 6.33;
+const double _valueGap = 2;
 
 class _Spokes extends LeafRenderObjectWidget {
   const _Spokes({

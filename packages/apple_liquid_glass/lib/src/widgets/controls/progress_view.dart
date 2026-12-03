@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/widgets.dart';
 
+const double _labelGap = 4;
+
 /// How a [GlassProgressView] draws.
 enum GlassProgressViewStyle {
   /// A capsule 4 points tall over a gray track (`UIProgressView.Style
@@ -43,7 +45,10 @@ enum GlassProgressViewStyle {
 /// right-to-left app. The fill takes the theme's primary color and the
 /// track a gray of its own unless [progressColor] or [trackColor] say
 /// otherwise. Screen readers read [semanticLabel] with the progress as a
-/// percentage.
+/// percentage. A [label] stands 4 points above the bar in the body style
+/// and a [currentValueLabel] 4 points under it in the caption style and
+/// the secondary label color, both at the leading side, as SwiftUI lays
+/// out a `ProgressView` with labels.
 ///
 /// Fidelity. The sizes, the colors in light, dark and Increase Contrast,
 /// the speed, the fade and the additive changes are UIKit's (progress view
@@ -64,6 +69,8 @@ class GlassProgressView extends StatefulWidget {
     this.progressColor,
     this.trackColor,
     this.semanticLabel,
+    this.label,
+    this.currentValueLabel,
     super.key,
   }) : assert(total > 0, 'A progress has a total above 0.'),
        assert(value >= 0 && value <= total, 'A progress is from 0 to total.'),
@@ -85,6 +92,8 @@ class GlassProgressView extends StatefulWidget {
     this.progressColor,
     this.trackColor,
     this.semanticLabel,
+    this.label,
+    this.currentValueLabel,
     super.key,
   }) : value = 0,
        total = 1,
@@ -119,6 +128,13 @@ class GlassProgressView extends StatefulWidget {
 
   /// What screen readers read for it, or null for nothing but its value.
   final String? semanticLabel;
+
+  /// What the progress is of, shown above the bar, as SwiftUI's `label`.
+  final Widget? label;
+
+  /// The progress in words, shown under the bar, as SwiftUI's
+  /// `currentValueLabel`.
+  final Widget? currentValueLabel;
 
   /// The track: 120, 120, 128 at 0.2 in light, 0.36 in dark and about
   /// 0.28 with Increase Contrast.
@@ -184,6 +200,47 @@ class _GlassProgressViewState extends State<GlassProgressView> {
 
   @override
   Widget build(BuildContext context) {
+    final bar = _bar(context);
+    final label = widget.label;
+    final value = widget.currentValueLabel;
+    if (label == null && value == null) return bar;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) ...[
+          GlassDefaultTextStyle(
+            role: GlassTextRole.body,
+            child: DefaultTextStyle.merge(
+              style: TextStyle(
+                color: GlassDynamicColor.resolve(GlassColors.label, context),
+              ),
+              child: label,
+            ),
+          ),
+          const SizedBox(height: _labelGap),
+        ],
+        bar,
+        if (value != null) ...[
+          const SizedBox(height: _labelGap),
+          GlassDefaultTextStyle(
+            role: GlassTextRole.caption1,
+            child: DefaultTextStyle.merge(
+              style: TextStyle(
+                color: GlassDynamicColor.resolve(
+                  GlassColors.secondaryLabel,
+                  context,
+                ),
+              ),
+              child: value,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _bar(BuildContext context) {
     final style = widget.style;
     return Semantics(
       label: widget.semanticLabel,
