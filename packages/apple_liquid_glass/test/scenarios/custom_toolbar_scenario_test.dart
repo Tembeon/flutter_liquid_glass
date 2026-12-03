@@ -236,6 +236,32 @@ void main() {
     );
   });
 
+  testWidgets('inside withSpring on the container spring spelled out by hand '
+      'a capsule an item joins does not swell: unions tell the container '
+      'animation by the absence of a transaction (F2)', (tester) async {
+    await tester.pumpWidget(const CustomToolbar(capsules: start));
+    await tester.pump();
+    withSpring(
+      const Spring.response(
+        0.5,
+        dampingRatio: 0.7,
+        reduced: Spring.response(0.5),
+      ),
+      () => _toolbar(tester).show([
+        ('leading', ['back']),
+        ('trailing', ['share', 'plus', 'edit']),
+      ]),
+    );
+    await tester.pump();
+    var swell = 1.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(scenarioFrame);
+      final (_, s) = _trailing(tester);
+      if (s > swell) swell = s;
+    }
+    expect(swell, 1);
+  });
+
   testWidgets('in a MotionLayout an item removed inside withSpring stays '
       'built while the layout lets it go, so the container sees no leave: the '
       'capsule keeps spanning it (F1)', (tester) async {

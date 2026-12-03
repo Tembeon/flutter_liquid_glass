@@ -11,6 +11,14 @@ import 'scenario_support.dart';
 const double _button = 48;
 const _actions = ['camera', 'photo', 'file'];
 
+/// The container's default spring as an app can only spell it: the values
+/// are internal (GlassContainerTuning.standard).
+const _containerSpring = Spring.response(
+  0.5,
+  dampingRatio: 0.7,
+  reduced: Spring.response(0.5),
+);
+
 class ActionCluster extends StatefulWidget {
   const ActionCluster({this.gap = 8, this.wraps = false, super.key});
 
@@ -114,6 +122,24 @@ void main() {
     for (final id in _actions) {
       expect(islandFrame(tester, id)!.rect, isNull);
     }
+  });
+
+  testWidgets('inside withSpring on the container spring spelled out by hand '
+      '(response 0.5, damping 0.7, critical under Reduce Motion) an insert '
+      'still pulses and holds: inserts tell the container animation by '
+      'spring equality (F2)', (tester) async {
+    await tester.pumpWidget(const ActionCluster());
+    await tester.pump();
+    withSpring(_containerSpring, () => _cluster(tester).toggle());
+    await tester.pump();
+    var swell = 1.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(scenarioFrame);
+      if (i == 8) expect(islandFrame(tester, 'file')!.opacity, 0);
+      final frame = islandFrame(tester, 'main')!;
+      if (swellOf(frame) > swell) swell = swellOf(frame);
+    }
+    expect(swell, greaterThan(1.05));
   });
 
   testWidgets('folding: every action shrinks into the main button, drawn by '

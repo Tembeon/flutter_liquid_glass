@@ -72,10 +72,13 @@ class ChipRowState extends State<ChipRow> {
   );
 }
 
-/// One pill that layout places under the selected chip, in a MotionLayout
-/// so a change inside withSpring slides it.
+/// One pill that layout places under the selected chip, in a plain Stack or
+/// in a MotionLayout, which slides it when the change is inside withSpring.
 class PlacedPill extends StatefulWidget {
-  const PlacedPill({super.key});
+  const PlacedPill({this.slides = true, super.key});
+
+  /// Whether the pill sits in a MotionLayout.
+  final bool slides;
 
   @override
   State<PlacedPill> createState() => PlacedPillState();
@@ -87,32 +90,36 @@ class PlacedPillState extends State<PlacedPill> {
   void select(int index) => setState(() => selected = index);
 
   @override
-  Widget build(BuildContext context) => scenarioApp(
-    SizedBox(
-      width: _chipWidth * _chips.length,
+  Widget build(BuildContext context) {
+    final pill = Positioned(
+      key: const ValueKey('slot'),
+      left: selected * _chipWidth,
+      top: 0,
+      width: _chipWidth,
       height: _height,
-      child: GlassContainer(
-        spacing: 12,
-        child: MotionLayout(
-          layoutBuilder: (context, children) => Stack(children: children),
-          children: [
-            Positioned(
-              key: const ValueKey('slot'),
-              left: selected * _chipWidth,
-              top: 0,
-              width: _chipWidth,
-              height: _height,
-              child: const GlassIsland(
-                key: ValueKey('pill'),
-                id: #pill,
-                child: SizedBox.expand(),
-              ),
-            ),
-          ],
+      child: const GlassIsland(
+        key: ValueKey('pill'),
+        id: #pill,
+        child: SizedBox.expand(),
+      ),
+    );
+    return scenarioApp(
+      SizedBox(
+        width: _chipWidth * _chips.length,
+        height: _height,
+        child: GlassContainer(
+          spacing: 12,
+          child: widget.slides
+              ? MotionLayout(
+                  layoutBuilder: (context, children) =>
+                      Stack(children: children),
+                  children: [pill],
+                )
+              : Stack(children: [pill]),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Where the pill's glass draws now: a flight moves it in its frame, a
@@ -161,12 +168,26 @@ void main() {
   });
 
   testWidgets('one pill that layout places: under a bare setState it jumps, '
-      'the container animating only islands that come and go (F1)', (
+      'as SwiftUI cuts a change with no animation, though islands that come '
+      'and go run the container animation then', (
     tester,
   ) async {
     await tester.pumpWidget(const PlacedPill());
     await tester.pump();
     tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+    await tester.pump();
+    await tester.pump(scenarioFrame);
+    expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
+  });
+
+  testWidgets('one pill that layout places in a plain Stack, inside '
+      'withSpring: it jumps, where SwiftUI animates layout under a '
+      'transaction (F1)', (tester) async {
+    await tester.pumpWidget(const PlacedPill(slides: false));
+    await tester.pump();
+    withSpring(Spring.smooth, () {
+      tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+    });
     await tester.pump();
     await tester.pump(scenarioFrame);
     expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
@@ -189,13 +210,14 @@ void main() {
   });
 
   testWidgets(
-    'native: a placed island moves on the default container animation '
-    'when the app names none, as a SwiftUI layout change in a glass '
-    'container does',
+    'native: a placed island moves on the change animation, as SwiftUI '
+    'layout does inside withAnimation',
     (tester) async {
-      await tester.pumpWidget(const PlacedPill());
+      await tester.pumpWidget(const PlacedPill(slides: false));
       await tester.pump();
-      tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+      withSpring(Spring.smooth, () {
+        tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+      });
       await tester.pump();
       await pumpFrames(tester, 8);
       expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
