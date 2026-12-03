@@ -1051,6 +1051,71 @@ void main() {
     expect(tester.getCenter(find.byKey(const Key('compose'))).dx, 350);
   });
 
+  testWidgets('a toolbar hidden on a push dematerializes each capsule where '
+      'it stands, swelling and fading; the pop that brings it back shows its '
+      'capsules at once at full size (iOS 27.2 simulator)', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    Widget page(String title, List<GlassBarEntry>? toolbar) =>
+        GlassPageScaffold(
+          navigationBar: GlassNavigationBar(title: Text(title)),
+          toolbar: toolbar == null ? null : GlassToolbar(items: toolbar),
+          child: const ColoredBox(color: Color(0xFFFFFFFF)),
+        );
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        page('Home', [
+          _icon('trash'),
+          const GlassBarSpacer.flexible(),
+          _icon('compose'),
+        ]),
+      ),
+    );
+    await tester.pump();
+    final toolbar = find.byWidgetPredicate(
+      (widget) => widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
+    );
+    List<GlassFrame> capsules() => [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.descendant(of: toolbar, matching: find.byType(GlassSurface)),
+      ))
+        if (surface.frame?.value case final frame? when frame.opacity > 0)
+          frame,
+    ];
+    final resting = [for (final frame in capsules()) frame.rect!];
+    expect(resting, hasLength(2));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Bare', null)),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(_frame);
+    }
+    final leaving = capsules();
+    expect(leaving, hasLength(resting.length));
+    for (final frame in leaving) {
+      expect(frame.opacity, lessThan(1));
+      final at = resting.firstWhere(
+        (rect) => (rect.center - frame.rect!.center).distance < 1,
+      );
+      expect(frame.rect!.width, greaterThan(at.width));
+    }
+    await _settle(tester);
+    expect(capsules(), isEmpty);
+
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump(_frame);
+    final back = capsules();
+    expect([for (final frame in back) frame.rect], resting);
+    for (final frame in back) {
+      expect(frame.opacity, 1);
+    }
+  });
+
   testWidgets('a presented stacked search fades the shared capsules, glass '
       'and glyphs, where they stand, and they come back with its end', (
     tester,

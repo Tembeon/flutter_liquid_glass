@@ -536,7 +536,9 @@ final class GlassBarMotion extends Motion {
       } else {
         c.apart = true;
         bornInPlace.add(c);
-        plans[c] = LayoutPlan(spring: spring, delay: _spec.segmentDelay);
+        plans[c] = _spec.appearsAtOnce
+            ? const LayoutPlan()
+            : LayoutPlan(spring: spring, delay: _spec.segmentDelay);
       }
     }
     final deaths = <_Capsule, Offset>{};

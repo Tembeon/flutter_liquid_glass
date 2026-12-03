@@ -38,6 +38,7 @@ class GlassBarTransitionSpec {
     this.segmentDelay = 0.030,
     this.oversizedInPlace = true,
     this.inPlace = false,
+    this.appearsAtOnce = false,
   });
 
   final Spring _frameSpring;
@@ -127,8 +128,21 @@ class GlassBarTransitionSpec {
   /// a survivor or shrinking into one: a bar fading as its page cross-fades.
   final bool inPlace;
 
+  /// Whether a group that appears in place shows at once at its full size,
+  /// as a toolbar's items do when a pop brings them back.
+  final bool appearsAtOnce;
+
   /// iOS 27's values for a toolbar whose items are replaced.
   static const standard = GlassBarTransitionSpec._();
+
+  /// iOS 27's values for a toolbar as a pop brings its page back: a group
+  /// that comes back where none stood shows at once at its full size, and
+  /// the rest change as [standard] has them (islands passport, bars across a
+  /// route, iOS 27.2 simulator: a toolbar hidden on a push dematerializes
+  /// each item in place, swelling to 1.2, blurring by 10 and fading, as
+  /// [standard] has a group leave in place; shown on the pop, its items
+  /// appear at full size in one frame).
+  static const toolbarPop = GlassBarTransitionSpec._(appearsAtOnce: true);
 
   /// iOS 27's values for a navigation bar on a push or a pop, which starts
   /// later than a toolbar's item replacement: the capsules' frames after
@@ -189,6 +203,7 @@ class GlassBarTransitionSpec {
     segmentDelay: segmentDelay,
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
+    appearsAtOnce: appearsAtOnce,
   );
 
   /// The swell of a capsule [length] long, as a factor.

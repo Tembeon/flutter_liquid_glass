@@ -603,7 +603,11 @@ final class GlassBarHost {
     _unswipe();
     for (final bar in _bars.values) {
       bar.enqueue(
-        _Change(below, time, bar.specAs(link, crossFades: crossFades)),
+        _Change(
+          below,
+          time,
+          bar.specAs(link, crossFades: crossFades, popping: true),
+        ),
       );
     }
   }

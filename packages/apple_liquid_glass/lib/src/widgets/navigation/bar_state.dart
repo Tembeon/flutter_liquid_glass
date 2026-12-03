@@ -453,14 +453,19 @@ final class _Bar {
   /// The tuning of a change as [page] comes or goes: every bar of a page
   /// that [crossFades] changes in place ([GlassBarTransitionSpec.crossFade]),
   /// a zooming page's navigation bar morphs with the card
-  /// ([GlassBarTransitionSpec.zoom]).
+  /// ([GlassBarTransitionSpec.zoom]), and a toolbar that a pop ([popping])
+  /// brings back shows its items at once
+  /// ([GlassBarTransitionSpec.toolbarPop]).
   GlassBarTransitionSpec specAs(
     GlassPageBarLink page, {
     required bool crossFades,
+    bool popping = false,
   }) => crossFades
       ? GlassBarTransitionSpec.crossFade
       : _navigation && !page._slides
       ? GlassBarTransitionSpec.zoom
+      : !_navigation && popping
+      ? GlassBarTransitionSpec.toolbarPop
       : pushSpec;
 
   void enqueue(_Change change) {

@@ -790,6 +790,7 @@ final class GlassBarSpacer extends GlassBarEntry
 class GlassBarTransitionSpec
   final double appearBlur
   final double appearScale
+  final bool appearsAtOnce
   final double birthStaggerDelay
   final double contentDelay
   static const GlassBarTransitionSpec crossFade
@@ -806,6 +807,7 @@ class GlassBarTransitionSpec
   GlassBarTransitionSpec get reduced
   final double segmentDelay
   static const GlassBarTransitionSpec standard
+  static const GlassBarTransitionSpec toolbarPop
   static const GlassBarTransitionSpec zoom
 final class GlassBody extends LiquidGlassBody
   factory GlassBody.of(GlassFrame frame, Size box)
