@@ -58,9 +58,7 @@ Widget _group({double? newcomer}) => Directionality(
     children: [
       CustomPaint(painter: _Stripes()),
       LiquidGlassLayer(
-        settings: const LiquidGlassSettings.ios27Regular(),
         child: LiquidGlassBlendGroup(
-          blend: 24,
           child: Stack(
             children: [
               _shape(10, 10, 48),

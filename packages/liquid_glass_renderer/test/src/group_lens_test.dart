@@ -28,7 +28,8 @@ ShapeSet _set(List<List<double>> rows, {List<double>? visibilities}) =>
       shapes: [for (final row in rows) ...row],
       boxes: List.filled(rows.length * 4, 0),
       appearances: [
-        for (final visibility in visibilities ?? List.filled(rows.length, 1.0))
+        for (final visibility
+            in visibilities ?? List<double>.filled(rows.length, 1))
           WornAppearance(
             tint: const Color(0x00000000),
             visibility: visibility,
