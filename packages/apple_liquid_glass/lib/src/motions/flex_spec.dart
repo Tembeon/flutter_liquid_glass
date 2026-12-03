@@ -9,6 +9,11 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// lenses and buttons, [FlexSpec.loupeForSize] for magnifying loupes such as a
 /// slider thumb. Lengths are in logical pixels and are absolute, not
 /// proportional to the surface.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// From UIKit's code: the size classes, their values and the selection
+/// between them (lens-and-flex passport, "Spec").
 class FlexSpec {
   /// Creates a flex spec from explicit values.
   const FlexSpec({
@@ -156,8 +161,7 @@ class FlexSpec {
   /// stiffness times this times the change.
   ///
   /// Only [menu] and [smallLoupe] push; [FlexSpec.loupeForSize] keeps
-  /// zero: a slider thumb's recorded drift replays best without it (0.136
-  /// pt rms, 0.229 with [smallLoupe]'s).
+  /// zero, as a slider thumb's recorded drift replays best without it.
   final double retargetImpulse;
 
   /// The spring of a channel the flex drives: [scaleSpring], on

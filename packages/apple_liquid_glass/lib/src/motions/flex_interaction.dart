@@ -23,10 +23,14 @@ typedef FlexValues = ({
 abstract final class FlexInteraction {
   /// The share of the stretch threshold a finger travelling inside the surface
   /// counts: inside, the stretch grows by a quarter of what the same travel
-  /// beyond the edge adds. Replayed by the glass button's drag-off captures.
+  /// beyond the edge adds.
+  ///
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   static const double inBoundsWeight = 0.25;
 
   /// The slope at which a movement scale enters its soft limit ([softClamp]).
+  ///
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   static const double softness = RubberBand.defaultCoefficient;
 
   /// A flex at rest.
@@ -248,8 +252,10 @@ abstract final class FlexInteraction {
 ///
 /// A target equal to the channel's current one changes nothing, not even the
 /// spring, so a finger that holds still never re-anchors the spring or pushes
-/// it with [Spring.impulse]. The impulse replays the open menu's channels to
-/// the recorded velocity on every retarget (iPhone 16 Pro, iOS 27.0.1).
+/// it with [Spring.impulse].
+///
+/// From UIKit's code, checked on the open menu of an iPhone 16 Pro
+/// (lens-and-flex passport, "Spec").
 @internal
 void chaseFlexChannel(
   MotionValue<double> channel,

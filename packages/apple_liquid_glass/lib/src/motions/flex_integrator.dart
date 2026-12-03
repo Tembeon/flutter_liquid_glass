@@ -8,6 +8,9 @@ import 'package:meta/meta.dart';
 /// [alpha], whatever the frame interval, so its response is a function of
 /// frames rather than of time. Step it from a fixed-rate `MotionLoop` to
 /// reproduce that on any host and under any time dilation.
+///
+/// From UIKit's code, with the weight fitted to a device (lens-and-flex
+/// passport, "Spec").
 @internal
 class FlexIntegrator {
   /// The weight of each new sample in all three filters.

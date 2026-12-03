@@ -11,6 +11,10 @@ import 'package:meta/meta.dart';
 
 /// How a [GlassPress] takes a touch: whether it stretches after a dragging
 /// finger and glows, and how late it takes the touch up.
+///
+/// See also:
+///
+///  * [GlassPress], the press that reads it.
 @immutable
 final class FlexLaw {
   /// Creates a law that rides the springs of the surface's size.
@@ -110,6 +114,14 @@ extension FlexLawInternal on FlexLaw {
 /// channels rest within a tenth of a pixel over the long side and the glow
 /// within a visible opacity step; a finger held still counts, so a held
 /// surface stops asking for frames once its lift and glow are in place.
+///
+/// From UIKit's code, checked on an iPhone 16 Pro: the lift, stretch and
+/// shift (lens-and-flex passport, "Spec").
+///
+/// See also:
+///
+///  * [FlexLaw], how it takes a touch.
+///  * [TouchGlowMotion], its touch glow.
 final class GlassPress extends Motion implements PointerFollower {
   /// Creates the press of a surface of [size] at rest, taking touches by
   /// [law].
@@ -130,24 +142,21 @@ final class GlassPress extends Motion implements PointerFollower {
         clock: clock,
       );
 
-  /// The time from a touch on a search field to the start of its lift
-  /// (fitted 0.051 s, rounded to 0.05; the lift itself is the glass
-  /// button's).
+  /// The time from a touch on a search field to the start of its lift; the
+  /// lift itself is the glass button's.
+  ///
+  /// Fitted to a device (search passport, "Spec - field").
   static const double searchDelay = 0.05;
 
   /// Seconds between a touch's own time stamp and a glass button's flex
-  /// taking it up: the touch-down, every move and the release.
+  /// taking it up: the touch-down, every move and the release. UIKit delivers
+  /// the touch 10 to 25 ms after its stamp and begins the flex on the frame
+  /// after.
   ///
-  /// UIKit's glass button starts its lift 22.5 - 29.2 ms after the touch's
-  /// stamp (median 26.1, iPhone 16 Pro: the last three taps of
-  /// `button-glass-44x44-taps` and the five touches on the button in a
-  /// scroll view of `tracking/scroll-delay`) and its return 22.1 - 28.3 ms
-  /// after the release's (median 26.0, the seven `*-hold800` captures):
-  /// delivery 10 - 25 ms, then the frame the flex begins on. Fed this late,
-  /// the drag-off and alert lean replays halve their error. The first
-  /// touch after the button appears starts 38 - 47 ms after its stamp, the
-  /// next display frame coming ~21 ms after the one before instead of 8.3;
-  /// that one-time setup is not reproduced.
+  /// Fitted to an iPhone 16 Pro's touches on a glass button (glass-button
+  /// passport, "Spec"). NEAR: the first touch after a button appears starts
+  /// 38 - 47 ms after its stamp on iOS; that one-time setup is not
+  /// reproduced.
   static const double touchDelay = 0.026;
 
   /// How the press takes a touch.
@@ -218,8 +227,7 @@ final class GlassPress extends Motion implements PointerFollower {
   /// How far the surface's center shows shifted toward the finger: the
   /// drift times the scale, as UIKit scales the drifted surface.
   ///
-  /// Replays the glass button's drag-off captures to 0.03 pt rms on the
-  /// simulator and 0.07 on the device (120 x 44, a 150 pt drag).
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   Offset get lean => values.lean;
 
   /// The flex's four channels.

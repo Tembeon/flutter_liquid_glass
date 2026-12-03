@@ -24,10 +24,10 @@ abstract final class TouchGlowTuning {
 }
 
 /// The touch glow of a pressed glass surface as a function of time: the glows
-/// of the glass press iOS gives, measured on an iPhone on iOS 27's tab bar and
-/// open menu, which share the law and differ in [diameter], [riseLag] and their
-/// peaks. A glass button glows by the same law ([GlassPress]), with
-/// [buttonDiameter] and its touch delay as [riseLag].
+/// of the glass press iOS gives, on iOS 27's tab bar and open menu, which
+/// share the law and differ in [diameter], [riseLag] and their peaks. A glass
+/// button glows by the same law ([GlassPress]), with [buttonDiameter] and its
+/// touch delay as [riseLag].
 ///
 /// A touch raises both glows on a critically damped
 /// [TouchGlowTuning.riseSpring] after [riseLag]; they hold while the
@@ -48,6 +48,18 @@ abstract final class TouchGlowTuning {
 /// once both glows read zero ([hideBelow]) and the fall is within
 /// [MotionRest.opacity]. A finger held still counts: the glow rests lit
 /// until the finger moves or lifts.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Fitted to an iPhone 16 Pro: the springs, the lags and the dragging
+/// state. Measured there: the layers' sizes and gains (tab-bar passport,
+/// "Spec - touch glow"; menu-button passport, "Spec - touch glow on the
+/// open menu").
+///
+/// See also:
+///
+///  * [GlassPress], which runs it under a finger.
+///  * `GlassTouchGlow`, what the renderer draws.
 final class TouchGlowMotion extends Motion {
   TouchGlowMotion._({
     required this._flex,
@@ -57,8 +69,8 @@ final class TouchGlowMotion extends Motion {
   });
 
   /// Creates the glow of a floating tab bar: the peaks of the flex spec of
-  /// the measured 274 x 62 pt bar until its own size sets [flex], a
-  /// [tabBarDiameter] spot and [tabBarRiseLag] (tab bar passport).
+  /// a 274 x 62 pt bar until its own size sets [flex], a [tabBarDiameter]
+  /// spot and [tabBarRiseLag].
   factory TouchGlowMotion.tabBar() => TouchGlowMotion._(
     flex: FlexSpec.forSize(Size(274, GlassTabBarMetrics.compact.height)),
     diameter: tabBarDiameter,
@@ -76,8 +88,9 @@ final class TouchGlowMotion extends Motion {
   /// How long after the touch the glows start to rise, in seconds.
   final double riseLag;
 
-  /// The tab bar's [riseLag]: fitted to its device rows (tab-bar.md, Spec -
-  /// touch glow).
+  /// The tab bar's [riseLag].
+  ///
+  /// Fitted to an iPhone 16 Pro (tab-bar passport, "Spec - touch glow").
   static const double tabBarRiseLag = 0.042;
 
   /// The least time, in seconds, the glow rises before a release lets it
@@ -93,11 +106,14 @@ final class TouchGlowMotion extends Motion {
   /// The diameter of the spot before it grows, in pixels.
   final double diameter;
 
-  /// The tab bar's [diameter]: its LittleGlow layer is a 93 pt disc
-  /// (tab-bar.md, Spec - touch glow).
+  /// The tab bar's [diameter]: the diameter of its small glow's disc.
+  ///
+  /// Measured (tab-bar passport, "Spec - touch glow").
   static const double tabBarDiameter = 93;
 
-  /// A glass button's [diameter]: not measured (glass-button passport).
+  /// A glass button's [diameter]; not measured.
+  ///
+  /// Source not recorded.
   static const double buttonDiameter = 66;
 
   /// How many times its size the spot grows to after a release.
