@@ -423,8 +423,21 @@ void main() {
   });
 
   testWidgets('pressing an interactive item of a capsule lifts the whole '
-      "capsule by the press of a body its size, the items' content with it; "
-      'the item draws no glass of its own (GlassToolbar B22)', (tester) async {
+      "capsule by the press of a body its size, the items' content with it, "
+      'and the item draws no glass of its own; a button beside it in a '
+      'capsule of its own lifts alone, the capsule unmoved (GlassToolbar '
+      'B22; as observed on iOS 27)', (tester) async {
+    Widget item(String id, {String? union}) => GlassIsland(
+      key: ValueKey(id),
+      id: id,
+      union: union,
+      interactive: true,
+      child: SizedBox(
+        key: ValueKey('content-$id'),
+        width: _itemWidth,
+        height: _height,
+      ),
+    );
     await tester.pumpWidget(
       scenarioApp(
         GlassContainer(
@@ -432,18 +445,9 @@ void main() {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final id in ['share', 'plus'])
-                GlassIsland(
-                  key: ValueKey(id),
-                  id: id,
-                  union: 'trailing',
-                  interactive: true,
-                  child: SizedBox(
-                    key: ValueKey('content-$id'),
-                    width: _itemWidth,
-                    height: _height,
-                  ),
-                ),
+              item('back'),
+              const SizedBox(width: _capsuleGap),
+              for (final id in ['share', 'plus']) item(id, union: 'trailing'),
             ],
           ),
         ),
@@ -452,7 +456,8 @@ void main() {
     await tester.pump();
     final before = _capsules(tester).single;
     final content = contentOf(tester, 'plus');
-    final finger = await tester.startGesture(
+    final back = tester.getRect(find.byKey(const ValueKey('back')));
+    var finger = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('share'))),
     );
     await pumpFrames(tester, 60);
@@ -470,10 +475,28 @@ void main() {
         epsilon: 0.5,
       ),
     );
+    expect(swellOf(islandFrame(tester, 'back')!), 1);
+    expect(islandBody(tester, 'back'), back);
     await finger.up();
     await tester.pumpAndSettle();
     expect(_trailing(tester).$2, 1);
     expect(contentOf(tester, 'plus'), content);
+
+    finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('back'))),
+    );
+    await pumpFrames(tester, 60);
+    final alone = islandFrame(tester, 'back')!;
+    expect(
+      swellOf(alone),
+      moreOrLessEquals(GlassPress(size: back.size).liftedScale, epsilon: 0.005),
+    );
+    expect(_trailing(tester), (before, 1.0));
+    expect(contentOf(tester, 'plus'), content);
+    expect(contentOf(tester, 'back').width, greaterThan(back.width));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(swellOf(islandFrame(tester, 'back')!), 1);
   });
 
   testWidgets('native: on a push the old items leave drawn, shrinking into '

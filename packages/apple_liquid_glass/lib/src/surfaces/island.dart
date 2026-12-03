@@ -2134,7 +2134,8 @@ class _RenderLeavingContent extends RenderBox {
 ///
 /// An [interactive] island lifts under a touch as
 /// `GlassSurface.interactive` does, in place, through a flight and while it
-/// materializes; a member of a [union] lifts the union's body.
+/// materializes, and alone, its neighbours unmoved; a member of a [union]
+/// lifts the union's whole body.
 ///
 /// Fidelity. iOS 27.2 cuts where one id moves from one view to another
 /// (islands passport): the glass and the content stand at the new place at
@@ -2170,9 +2171,11 @@ class GlassIsland extends StatefulWidget {
   ///
   /// A touch on an [interactive] member lifts the union's whole body, as a
   /// press on a glass surface of the body's size does, the members' content
-  /// with it, as a bar's capsule lifts. Open: the islands passport records
-  /// that a press changes only the pressed member of a union; which of the
-  /// two iOS does for an app's union is not settled.
+  /// with it, as a bar's capsule lifts; an island of no union lifts alone,
+  /// its neighbours unmoved (as observed on iOS 27: a press on one
+  /// button of a capsule lifts the capsule, and a button in a capsule of
+  /// its own lifts alone; the islands passport's "a press changes only the
+  /// pressed member" is about separate islands).
   ///
   /// SwiftUI: `glassEffectUnion(id:namespace:)`.
   final Object? union;
