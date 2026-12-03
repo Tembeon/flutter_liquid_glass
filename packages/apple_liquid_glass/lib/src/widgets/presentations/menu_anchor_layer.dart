@@ -326,7 +326,7 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
             (motion) => ClipRRect(
               clipper: MenuClip(
                 motion.cards.length < 2
-                    ? motion.menuBlob.rrect
+                    ? motion.contentClip
                     : RRect.fromRectAndRadius(Rect.largest, Radius.zero),
               ),
               child: menuPlacement(

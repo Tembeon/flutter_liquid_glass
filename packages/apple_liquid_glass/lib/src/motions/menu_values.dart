@@ -9,6 +9,9 @@ import 'package:meta/meta.dart';
 
 /// How the page under an open menu dims: black, alpha only, on a spring
 /// of its own that starts a delay after the menu's open or close.
+///
+/// The dim's springs are the menu's presentation: a context menu's content
+/// moves on them too, between its dismissed layout and its frame.
 @immutable
 class MenuDim {
   /// Creates a dim from explicit values.

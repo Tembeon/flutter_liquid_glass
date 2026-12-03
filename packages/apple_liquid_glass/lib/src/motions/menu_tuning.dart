@@ -165,6 +165,11 @@ class MenuTuning {
   /// system insets 62/34. See the context-menu passport.
   static const double contextMargin = 16;
 
+  /// The scale of a menu's dismissed layout, which its presentation moves
+  /// it from as it opens and to as it closes (UIKit's code, context menu
+  /// passport, "Dismiss without Reduce Motion").
+  static const double dismissedScale = 0.2;
+
   /// The spring a submenu card grows out of its row on, over the root menu: one
   /// spring for every property (iPhone 16 Pro, iOS 27.0.1, menu list frames;
   /// 0.37 pt rms on the card height).

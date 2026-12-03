@@ -5909,6 +5909,7 @@ final class MenuMotion extends Motion with Presented
   void close(double t)
   void closeAfterRelease(double t)
   double get contentBlur
+  RRect get contentClip
   double get contentOpacity
   Rect get contentRect
   double get contentScale

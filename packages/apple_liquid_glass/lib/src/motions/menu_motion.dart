@@ -39,6 +39,23 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// menu shape at the shape's scale, swelling a little with its kick, and fades
 /// in with the progress, so the menu unfolds out of the drop.
 ///
+/// A context menu's content is the menu's own view beside its morph, as
+/// UIKit draws it: its presentation moves it on the [MenuDim] springs from
+/// its dismissed layout to its frame and back ([contentRect]), fading with
+/// it and never blurred, while its shape grows out of the held view. Its
+/// dismissed layout is a fifth of its size, scaled about the press brought
+/// inside its frame, which moves into the held view's frame.
+///
+/// Fidelity of a context menu's content: the close is the iOS 27.2
+/// simulator's (the menu view's frames on three menus, a context menu's,
+/// a button's and a bar item's, within 0.05 points; alpha and scale on one
+/// 0.35 / 0.85 spring, 0.001 rms), the press taken at the held view's
+/// center, where that capture pressed. UIKit's code also caps the
+/// dismissed layout at 110 points of the menu's height, which those frames
+/// do not show (the 188 point menus end 37.6 tall) and which is not drawn.
+/// The open from the dismissed layout is UIKit's code alone: no sampler
+/// caught its first frames.
+///
 /// The kicks are a second degree of freedom per shape, driven by the
 /// progress spring: while the menu opens, the menu shape's kick chases
 /// the velocity of the opening spring, played from the moment the menu
@@ -697,8 +714,8 @@ final class MenuMotion extends Motion with Presented {
   double get contentOpacity => _contentOpacityAt(now);
 
   /// The blur radius of the menu content, in logical pixels on screen;
-  /// none while the menu [fadesInPlace].
-  double get contentBlur => fadesInPlace
+  /// none while the menu [fadesInPlace] or its presentation moves it.
+  double get contentBlur => fadesInPlace || _presentsContent
       ? 0
       : math.max(
           0,
@@ -707,13 +724,15 @@ final class MenuMotion extends Motion with Presented {
         );
 
   /// The scale of the menu content relative to its final size. Closing
-  /// cards use their measured container; other content follows the menu
-  /// shape's scale plus its kick.
+  /// cards use their measured container; a context menu's content the
+  /// scale of its presentation; other content follows the menu shape's
+  /// scale plus its kick.
   ///
   /// The content is placed by [contentRect] at this scale, times
-  /// [contentStretch] along each axis. Root rows clip to their platter;
+  /// [contentStretch] along each axis. Root rows clip to [contentClip];
   /// each submenu clips its rows independently.
   double get contentScale {
+    if (_presentsContent) return _presentedScale(_presentation);
     if (!_cardContainerActive) return _contentScale(menuBlob);
     final end = (_tuning.cardContainerEndWidth / menuWidth).clamp(
       0.0,
@@ -723,7 +742,8 @@ final class MenuMotion extends Motion with Presented {
   }
 
   /// The frame of the menu content at [contentScale]. Closing cards
-  /// contract about the button's center; other content rides [menuBlob].
+  /// contract about the button's center; a context menu's content is the
+  /// frame its presentation moves; other content rides [menuBlob].
   ///
   /// A menu taller than it is wide keeps its first row on the shape's top
   /// edge, like a list scrolled to its start, and grows below it; a menu
@@ -736,6 +756,18 @@ final class MenuMotion extends Motion with Presented {
     final stretch = _stretch;
     if (stretch == null) return rect;
     return stretchRect(rect, stretch);
+  }
+
+  /// The rounded frame the root list's content shows through: [menuBlob]'s,
+  /// or a context menu's own as its presentation moves it ([contentRect]).
+  RRect get contentClip {
+    if (!_presentsContent) return menuBlob.rrect;
+    final frame = contentRect;
+    final radius = math.min(
+      _tuning.cornerRadius * _presentedScale(_presentation),
+      math.min(frame.width, frame.height) / 2,
+    );
+    return RRect.fromRectAndRadius(frame, Radius.circular(math.max(0, radius)));
   }
 
   /// The opacity of the button's look inside the button shape; of the
