@@ -47,6 +47,10 @@ GlassActivityIndicatorSize
 GlassAlertAction
 GlassAlertStyle
 GlassAlertTextField
+GlassArrangement
+GlassArrangementFrames
+GlassArrangementLayout
+GlassArrangementPlacement
 GlassBackButtonDisplayMode
 GlassBackChevron
 GlassBackdropFill
@@ -109,6 +113,8 @@ GlassDatePickerTitle
 GlassDatePickerTitleBuilder
 GlassDatePickerTitleLabel
 GlassDefaultTextStyle
+GlassDimension
+GlassDimensionRange
 GlassDirection
 GlassDynamicColor
 GlassEditMenu
@@ -179,6 +185,7 @@ GlassMonthYearPicker
 GlassNavigationBar
 GlassNavigationBarStyle
 GlassOutline
+GlassOverlayArrangement
 GlassPageControl
 GlassPageControlBackground
 GlassPageControlBuilder
@@ -259,6 +266,8 @@ GlassSource
 GlassSourceContent
 GlassSourceDescription
 GlassSourceScope
+GlassSplitArrangement
+GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
@@ -645,6 +654,7 @@ overflowGlassToolbar
 placeDatePicker
 placePopover
 precacheGlass
+resolveGlassArrangement
 searchBarLayout
 searchTabLayout
 showGlassActionSheet

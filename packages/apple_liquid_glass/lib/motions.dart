@@ -17,6 +17,17 @@ library;
 
 export 'src/motions/activity_motion.dart' show ActivityMotion;
 export 'src/motions/alert_motion.dart' show AlertMotion;
+export 'src/motions/arrangement_layout.dart'
+    show
+        GlassArrangementFrames,
+        GlassArrangementLayout,
+        GlassArrangementPlacement,
+        GlassDimension,
+        GlassDimensionRange,
+        GlassOverlayArrangement,
+        GlassSplitArrangement,
+        GlassSplitProperties,
+        resolveGlassArrangement;
 export 'src/motions/bar_frames.dart'
     show GlassBarCapsuleFrame, GlassBarCapsuleLayout, GlassBarItemFrame;
 export 'src/motions/bar_layout.dart'

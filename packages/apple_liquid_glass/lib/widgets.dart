@@ -98,6 +98,7 @@ export 'src/widgets/controls/text_field.dart'
         GlassTextFieldClearButton,
         GlassTextFieldStyle;
 export 'src/widgets/controls/text_view.dart' show GlassTextView;
+export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'

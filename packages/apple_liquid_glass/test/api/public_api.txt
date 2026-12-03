@@ -442,6 +442,29 @@ class GlassAlertTextField
   final String? semanticLabel
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
+class GlassArrangement extends StatelessWidget
+  const GlassArrangement({
+    required Widget primary,
+    required Widget secondary,
+    GlassArrangementLayout layout = ...,
+    Key? key,
+  })
+  final GlassArrangementLayout layout
+  final Widget primary
+  final Widget secondary
+  overrides: build
+typedef GlassArrangementFrames = ({Rect? primary, bool primaryOnTop, Rect? secondary})
+sealed class GlassArrangementLayout
+  const GlassArrangementLayout()
+  const factory GlassArrangementLayout.overlay()
+  const factory GlassArrangementLayout.split({
+    Set<Axis> axes,
+    GlassSplitProperties primary,
+    GlassSplitProperties secondary,
+  })
+enum GlassArrangementPlacement
+  primary,
+  secondary,
 enum GlassBackButtonDisplayMode
   title,
   generic,
@@ -1438,6 +1461,22 @@ class GlassDefaultTextStyle extends StatelessWidget
   final Widget child
   final GlassTextRole role
   overrides: build
+sealed class GlassDimension
+  const factory GlassDimension.absolute(double points)
+  const factory GlassDimension.fractional(double fraction)
+  const GlassDimension()
+  static const GlassDimension automatic
+  static const GlassDimension intrinsic
+final class GlassDimensionRange
+  const GlassDimensionRange({
+    GlassDimension minimum = ...,
+    GlassDimension preferred = ...,
+    GlassDimension maximum = ...,
+  })
+  final GlassDimension maximum
+  final GlassDimension minimum
+  final GlassDimension preferred
+  overrides: ==, hashCode
 extension GlassDirection on BuildContext
   bool get isRightToLeft
 final class GlassDynamicColor implements Color
@@ -2420,6 +2459,9 @@ final class GlassOutline
   late final LiquidGlassField? field
   @internal bool get hasField
   final Path path
+final class GlassOverlayArrangement extends GlassArrangementLayout
+  const GlassOverlayArrangement()
+  overrides: ==, hashCode
 class GlassPageControl extends StatelessWidget
   const GlassPageControl({
     required int count,
@@ -3538,6 +3580,26 @@ class GlassSourceScope extends InheritedWidget
   })
   final MotionSource source
   overrides: updateShouldNotify
+final class GlassSplitArrangement extends GlassArrangementLayout
+  const GlassSplitArrangement({
+    Set<Axis> axes = ...,
+    GlassSplitProperties primary = ...,
+    GlassSplitProperties secondary = ...,
+  })
+  final Set<Axis> axes
+  final GlassSplitProperties primary
+  final GlassSplitProperties secondary
+  overrides: ==, hashCode
+final class GlassSplitProperties
+  const GlassSplitProperties({
+    GlassDimensionRange width = ...,
+    GlassDimensionRange height = ...,
+    double layoutPriority = ...,
+  })
+  final GlassDimensionRange height
+  final double layoutPriority
+  final GlassDimensionRange width
+  overrides: ==, hashCode
 class GlassSplitView extends StatefulWidget
   const GlassSplitView({
     required Widget primary,
@@ -8942,6 +9004,13 @@ PopoverPlacement placePopover({
   Set<PopoverArrowDirection> permitted = ...,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
+({Rect? primary, bool primaryOnTop, Rect? secondary}) resolveGlassArrangement(
+  GlassArrangementLayout layout, {
+  required Size size,
+  required bool regularWidth,
+  bool rtl = ...,
+  double Function(GlassArrangementPlacement, Axis)? intrinsic,
+})
 SearchBarGeometry searchBarLayout({
   required double width,
   required double bottom,
@@ -9534,6 +9603,9 @@ class FlexLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension FlexLean (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef FlexValues (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarButtonKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButtonSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCapsuleFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9545,6 +9617,8 @@ class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDimensionRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandAppearance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandCut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9556,6 +9630,7 @@ class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9564,6 +9639,8 @@ class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.d
 enum GlassSelectorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9665,6 +9742,7 @@ function overflowGlassNavigationBar (see package:apple_liquid_glass/apple_liquid
 function overflowGlassToolbar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function placeDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function placePopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function resolveGlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
@@ -9771,6 +9849,7 @@ enum GlassActivityIndicatorSize (see package:apple_liquid_glass/apple_liquid_gla
 class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBackButtonDisplayMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -1282,6 +1282,9 @@ const Map<String, String> nonInteractive = {
   'GlassAlertTextField':
       "describes a field of an alert; alert_test holds the fields' input "
       'and showGlassAlert runs its checks',
+  'GlassArrangement':
+      'lays out two children, which take their own input; arrangement_test '
+      'holds that a hidden child takes no touch and is not read',
   'GlassBackChevron':
       "a bar item's icon; the GlassBarButton around it takes the input",
   'GlassBadge': 'a label drawn on another control; announces its text only',
