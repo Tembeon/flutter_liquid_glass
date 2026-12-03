@@ -39,8 +39,9 @@ final class GlassIslandAppearance {
     this.fadesMatches = true,
   });
 
-  /// The part of its size an island grows out of a neighbour from, at the
-  /// neighbour's center, and shrinks into one to.
+  /// The part of the smaller of its size and a neighbour's, on each axis,
+  /// that an island grows out of the neighbour from, and shrinks into one
+  /// to; at 1 the island slides at its own size.
   final double partnerScale;
 
   /// How much larger a materializing body starts on each side, as a part
@@ -71,12 +72,34 @@ final class GlassIslandAppearance {
       traits.reduceMotion ? reduced : this;
 
   /// Where an island laid out at [rest] grows out of the neighbour at
-  /// [partner] from: [partnerScale] of its size, at the neighbour's center.
-  Rect grownFrom(Rect rest, Rect partner) => Rect.fromCenter(
-    center: partner.center,
-    width: rest.width * partnerScale,
-    height: rest.height * partnerScale,
-  );
+  /// [partner] from: [partnerScale] of the smaller of the two sizes on each
+  /// axis, about the center of a rect that size inside the neighbour at its
+  /// corner facing the island, its far edge on an axis where the two stand
+  /// level, so a neighbour of the island's size starts it at its center
+  /// (islands passport, start rect, iOS 27.2 simulator: 60 x 40 to the right
+  /// of a 140 x 120 neighbour at [10, 377] starts at 12 x 8 about
+  /// (120, 477); above one at [131, 467] about (241, 487)).
+  Rect grownFrom(Rect rest, Rect partner) {
+    final width = math.min(rest.width, partner.width);
+    final height = math.min(rest.height, partner.height);
+    double facing(double at, double start, double end, double extent) =>
+        at < (start + end) / 2 ? start + extent / 2 : end - extent / 2;
+    final center = Offset(
+      facing(rest.center.dx, partner.left, partner.right, width),
+      facing(rest.center.dy, partner.top, partner.bottom, height),
+    );
+    return partnerScale >= 1
+        ? Rect.fromCenter(
+            center: center,
+            width: rest.width,
+            height: rest.height,
+          )
+        : Rect.fromCenter(
+            center: center,
+            width: width * partnerScale,
+            height: height * partnerScale,
+          );
+  }
 
   /// The scale a materializing body of [extent] points draws at, at
   /// [presence]: 1 + min(growth x extent, reach) / extent at 0, falling to

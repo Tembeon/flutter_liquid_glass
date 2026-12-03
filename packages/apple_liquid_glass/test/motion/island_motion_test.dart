@@ -36,14 +36,60 @@ void main() {
     expect(appearance.materializeScale(200, 1), 1);
   });
 
-  test("an island grows out of a fifth of its size at its neighbour's "
-      'center; under Reduce Motion it slides at full size', () {
+  test('an island grows out of a fifth of the smaller size, inside its '
+      'neighbour at the corner facing it, the far edge where they stand '
+      'level (iOS 27.2 simulator, six cases); under Reduce Motion it slides '
+      'at full size', () {
+    Rect start(Rect target, Rect partner) =>
+        GlassIslandAppearance.standard.grownFrom(target, partner);
+    Rect at(double x, double y, double w, double h) =>
+        Rect.fromCenter(center: Offset(x, y), width: w, height: h);
+    const big = Rect.fromLTWH(10, 377, 140, 120);
+    expect(
+      start(const Rect.fromLTWH(160, 417, 60, 40), big),
+      at(120, 477, 12, 8),
+    );
+    expect(
+      start(
+        const Rect.fromLTWH(171, 417, 60, 40),
+        const Rect.fromLTWH(131, 467, 140, 120),
+      ),
+      at(241, 487, 12, 8),
+    );
+    expect(
+      start(
+        const Rect.fromLTWH(101, 417, 60, 40),
+        const Rect.fromLTWH(101, 367, 60, 40),
+      ),
+      at(131, 387, 12, 8),
+    );
+    expect(
+      start(
+        const Rect.fromLTWH(261, 417, 60, 40),
+        const Rect.fromLTWH(101, 417, 60, 40),
+      ),
+      at(131, 437, 12, 8),
+    );
+    expect(
+      start(
+        const Rect.fromLTWH(181, 417, 60, 40),
+        const Rect.fromLTWH(-3, 417, 174, 40),
+      ),
+      at(141, 437, 12, 8),
+    );
+    expect(
+      start(
+        const Rect.fromLTWH(0, 0, 180, 120),
+        const Rect.fromLTWH(-130, 0, 120, 80),
+      ),
+      at(-70, 40, 24, 16),
+    );
     expect(
       GlassIslandAppearance.standard.grownFrom(
         _rest,
         const Rect.fromLTWH(0, 0, 40, 40),
       ),
-      Rect.fromCenter(center: const Offset(20, 20), width: 16, height: 8),
+      Rect.fromCenter(center: const Offset(20, 20), width: 8, height: 8),
     );
     final reduced = GlassIslandAppearance.standard.under(
       const MotionTraits(reduceMotion: true, prefersCrossFade: false),

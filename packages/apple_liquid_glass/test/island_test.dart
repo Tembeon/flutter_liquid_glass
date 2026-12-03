@@ -125,8 +125,8 @@ void main() {
   });
 
   testWidgets('an island added beside another grows out of it, from a '
-      "fifth of its size at the neighbour's center, fading in, on the "
-      'default container spring, which overshoots', (tester) async {
+      'fifth of the smaller size inside it at the side facing it, fading in, '
+      'on the default container spring, which overshoots', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
     tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
@@ -136,7 +136,7 @@ void main() {
     final drawn = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
     expect(drawn.center.dx, moreOrLessEquals(neighbour.center.dx));
     expect(drawn.center.dy, moreOrLessEquals(neighbour.center.dy));
-    expect(drawn.width, moreOrLessEquals(box.width / 5));
+    expect(drawn.width, moreOrLessEquals(neighbour.width / 5));
     expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
     var widest = 0.0;
     for (var i = 0; i < 60; i++) {
@@ -163,7 +163,7 @@ void main() {
     expect(_boxOf(tester, 'cdef').left, moreOrLessEquals(48));
     final box = _boxOf(tester, 'ab');
     final drawn = _frameOf(tester, 'ab').rect!.shift(box.topLeft);
-    expect(drawn.center.dx, moreOrLessEquals(before.center.dx));
+    expect(drawn.center.dx, moreOrLessEquals(before.left + box.width / 2));
     expect(drawn.center.dy, moreOrLessEquals(before.center.dy));
     expect(drawn.width, moreOrLessEquals(box.width / 5));
   });
@@ -223,7 +223,7 @@ void main() {
     await tester.pump();
     final box = _boxOf(tester, 'ab');
     final drawn = _frameOf(tester, 'ab').rect!.shift(box.topLeft);
-    expect(drawn.center.dx, moreOrLessEquals(before.center.dx));
+    expect(drawn.center.dx, moreOrLessEquals(before.left + box.width / 2));
     expect(drawn.center.dy, moreOrLessEquals(before.center.dy - 50));
   });
 
@@ -240,16 +240,18 @@ void main() {
     final drawn = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
     expect(drawn.center.dx, moreOrLessEquals(leaving.center.dx));
     expect(drawn.center.dy, moreOrLessEquals(leaving.center.dy));
-    expect(drawn.width, moreOrLessEquals(box.width / 5));
+    expect(drawn.width, moreOrLessEquals(leaving.width / 5));
     expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
     expect(_ghost(tester).rect!.shift(container.topLeft), leaving);
     await _frames(tester, 12);
+    // It shrinks into the side of the new one facing it, where it stood.
     final shrunk = _ghost(tester).rect!.shift(container.topLeft);
     expect(shrunk.width, lessThan(leaving.width / 2));
     expect(
-      (shrunk.center - box.center).distance,
-      lessThan((leaving.center - box.center).distance / 2),
+      shrunk.center.dx,
+      moreOrLessEquals(box.left + leaving.width / 2, epsilon: 1),
     );
+    expect(box.contains(shrunk.center), isTrue);
     final grown = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
     expect(grown.width, greaterThan(box.width / 2));
     await tester.pumpAndSettle();
