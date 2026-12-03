@@ -8,16 +8,24 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 
 /// The look of an inset grouped list, like Flutter's `ButtonStyle`.
 ///
-/// Each color property but [focusColor] and [hoverColor] resolves against
-/// the row's states (pressed, focused, hovered, disabled) and falls
-/// through, state by state, from the row's style to its section's to the
-/// theme's to the defaults: a null for a state leaves that state to the
-/// next one. The defaults are the iOS 27 system colors the table resolves
-/// (list passport, light and dark).
+/// Each color property but [focusColor] and [hoverColor] resolves against the
+/// row's states (pressed, focused, hovered, disabled) and falls through, state
+/// by state, from the row's style to its section's to the theme's to the
+/// defaults: a null for a state leaves that state to the next one. The defaults
+/// are the iOS 27 system colors the table resolves.
 ///
 /// Each text style merges over the one below it the same way, and the
 /// result over the default text of its part; its color is not used, the
 /// color properties color the text.
+///
+/// Fidelity. Measured on the iOS 27 simulator, light and dark: the default
+/// colors and text sizes (lists passport, "Spec - geometry" and "Spec -
+/// colors").
+///
+/// See also:
+///
+///  * `GlassListRow` and `GlassListSection`, which it styles.
+///  * `GlassSliverListSection`, its lazy form.
 @immutable
 class GlassListStyle extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   /// Creates a style.
@@ -69,10 +77,11 @@ class GlassListStyle extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   /// [GlassColors.quaternaryLabel] on a disabled row.
   final WidgetStateProperty<Color?>? secondaryColor;
 
-  /// A row's leading symbol, checkmark and info button; the theme's
-  /// primary color, else [GlassColors.systemBlue], by default. A disabled
-  /// row's symbol takes [GlassColors.tertiaryLabel]; its checkmark and info
-  /// button keep the enabled color.
+  /// A row's leading symbol, checkmark and info button; the theme's primary
+  /// color, else [GlassColors.systemBlue], by default.
+  ///
+  /// A disabled row's symbol takes [GlassColors.tertiaryLabel]; its checkmark
+  /// and info button keep the enabled color.
   final WidgetStateProperty<Color?>? iconColor;
 
   /// The disclosure chevron; [GlassColors.tertiaryLabel] by default.
@@ -103,23 +112,31 @@ class GlassListStyle extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   final TextStyle? footerTextStyle;
 
   /// The least height of a row, in points; 53 by default, the least height
-  /// UIKit gives an inset grouped table's row, with its text centered in
-  /// it. A row whose text and its 15.5 point margins above and below need
-  /// more grows.
+  /// UIKit gives an inset grouped table's row, with its text centered in it.
+  ///
+  /// A row whose text and its 15.5 point margins above and below need more
+  /// grows.
+  ///
+  /// From UIKit's code (lists passport, "Table constants from UIKit's code").
   final double? minRowHeight;
 
-  /// The space around a row's content, as UIKit's
-  /// `directionalLayoutMargins` and SwiftUI's `listRowInsets` set it, like
-  /// `ListTile.contentPadding`: its start moves the leading symbol or the
-  /// text in, its top and bottom stand above and below the text, and its
-  /// end ends the text of a row without an accessory, which keeps its own
-  /// end. By default 15.5 points above and below, and the text's inset of
-  /// the section's layout at the sides.
+  /// The space around a row's content, as UIKit's `directionalLayoutMargins`
+  /// and SwiftUI's `listRowInsets` set it, like `ListTile.contentPadding`: its
+  /// start moves the leading symbol or the text in, its top and bottom stand
+  /// above and below the text, and its end ends the text of a row without an
+  /// accessory, which keeps its own end.
+  ///
+  /// By default 15.5 points above and below, and the text's inset of the
+  /// section's layout at the sides.
+  ///
+  /// Measured on the iOS 27 simulator (lists passport, "Spec - geometry").
   final EdgeInsetsGeometry? contentPadding;
 
-  /// How far a row's separator starts from the card's leading edge, as
-  /// UIKit's `separatorInset` and `Divider.indent` set it; by default where
-  /// the row's text starts, and at least 20 points in.
+  /// How far a row's separator starts from the card's leading edge, as UIKit's
+  /// `separatorInset` and `Divider.indent` set it; by default where the row's
+  /// text starts, and at least 20 points in.
+  ///
+  /// Measured on the iOS 27 simulator (lists passport, "Spec - geometry").
   final double? separatorIndent;
 
   /// How far a row's separator ends from the card's trailing edge, as
@@ -127,15 +144,18 @@ class GlassListStyle extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   /// layout.
   final double? separatorEndIndent;
 
-  /// How far an inset grouped section's card stands in from the list's
-  /// sides, past the safe area, as SwiftUI's
-  /// `listSectionMargins(.horizontal, _:)` sets it; by default 16
-  /// (`GlassListSection.margin`).
+  /// How far an inset grouped section's card stands in from the list's sides,
+  /// past the safe area, as SwiftUI's `listSectionMargins(.horizontal, _:)`
+  /// sets it; by default 16 (`GlassListSection.margin`).
+  ///
+  /// Measured on the iOS 27.2 simulator (lists passport, "Recheck").
   final double? sectionMargin;
 
-  /// The space between the cards of two grouped sections where no header
-  /// or footer stands between them, as SwiftUI's `listSectionSpacing(_:)`
-  /// sets it; by default 35, of which 17.67 stands above a card without a
-  /// header and 17.33 below one without a footer, the split this keeps.
+  /// The space between the cards of two grouped sections where no header or
+  /// footer stands between them, as SwiftUI's `listSectionSpacing(_:)` sets it;
+  /// by default 35, of which 17.67 stands above a card without a header and
+  /// 17.33 below one without a footer, the split this keeps.
+  ///
+  /// Measured on the iOS 27 simulator (lists passport, "Spec - geometry").
   final double? sectionSpacing;
 }

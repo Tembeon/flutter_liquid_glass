@@ -382,12 +382,22 @@ class _GripPainter extends CustomPainter {
 
 enum _MarkKind { chevron, checkmark, info }
 
-/// A mark at the end of a glass list row, a part of its look a raw list
-/// row's builder may keep: the disclosure chevron, the checkmark or the
-/// info button's glyph in [color], in the box the row gives it at the text
-/// size around it (list passport: the chevron and the checkmark grow with
-/// the text, the info glyph keeps its 25.67 points). The chevron points to
-/// the trailing side.
+/// A mark at the end of a glass list row, a part of its look a raw list row's
+/// builder may keep: the disclosure chevron, the checkmark or the info button's
+/// glyph in [color], in the box the row gives it at the text size around it:
+/// the chevron and the checkmark grow with the text, the info glyph keeps its
+/// 25.67 points.
+///
+/// The chevron points to the trailing side.
+///
+/// Measured on the iOS 27.2 simulator (lists passport, "Accessory glyphs,
+/// outline rows and expand animation").
+///
+/// See also:
+///
+///  * [RawGlassListRow], whose builders may keep it.
+///  * [GlassListRow], which draws it.
+///  * [GlassListAccessory], the accessories it stands for.
 class GlassListRowMark extends StatelessWidget {
   /// The disclosure chevron.
   const GlassListRowMark.chevron({required this.color, super.key})

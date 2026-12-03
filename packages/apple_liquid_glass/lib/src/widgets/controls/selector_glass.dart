@@ -9,9 +9,11 @@ import 'package:meta/meta.dart';
 /// UIKit's lifted lens ([GlassLens.selection]) tinted [thumb], both resolved
 /// in the selector's states.
 ///
-/// On the iPhone 16 Pro references the lifted lens shows a segmented
-/// track's edges 0.8125 of its height apart, and with the bend of its glass
-/// a swollen tab bar's 0.890 (0.886 on the liquid renderer).
+/// The lifted lens shows a segmented track's edges 0.8125 of its height apart,
+/// and with the bend of its glass a swollen tab bar's 0.890 (0.886 on the
+/// liquid renderer).
+///
+/// Measured on an iPhone 16 Pro (glass optics passport, "Lifted lens optics").
 @internal
 class SelectorGlass extends StatelessWidget {
   /// The glass of the selector [details] describes.
@@ -69,6 +71,11 @@ class SelectorGlass extends StatelessWidget {
 /// bending the items under it as the renderer shows content.
 ///
 /// Pass it as the lens of the details' `items`.
+///
+/// See also:
+///
+///  * `RawGlassSelector`, whose builder may keep it.
+///  * [GlassSelectorDetails.items], which takes it.
 class GlassSelectorLens extends StatelessWidget {
   /// Draws the lens of the selector [details] describes.
   const GlassSelectorLens({required this.details, this.color, super.key});

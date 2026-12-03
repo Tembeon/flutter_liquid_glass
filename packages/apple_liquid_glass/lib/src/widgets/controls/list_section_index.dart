@@ -30,10 +30,18 @@ import 'package:flutter/widgets.dart';
 /// last the last; past the strip's ends it picks nothing until it comes
 /// back, and lifting picks nothing more.
 ///
-/// Fidelity. The strip, the glyphs and the touch mapping are UIKit's
-/// (list passport, iOS 27.2 simulator: titles 13.79 apart, letters picked
-/// 13.56 apart around the same middle). UIKit's cards of an inset grouped
-/// table narrow beside it; here [child] keeps its width.
+/// Fidelity. Measured on the iOS 27.2 simulator: the strip, its glyphs and the
+/// titles 13.79 apart (list API passport, "Index glyphs and scrubbing"). Fitted
+/// to the iOS 27.2 simulator's touches: the letters picked 13.56 apart around
+/// the same middle (list API passport, "Index glyphs and scrubbing"). UIKit's
+/// cards of an inset grouped table narrow beside it; here [child] keeps its
+/// width.
+///
+/// See also:
+///
+///  * `GlassListSection` and `GlassSliverListSection`, the sections it jumps
+///    between.
+///  * `Scrollbar`, Flutter's way to scroll a long list.
 class GlassSectionIndex extends StatefulWidget {
   /// Shows [titles] beside [child].
   const GlassSectionIndex({

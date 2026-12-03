@@ -20,15 +20,21 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// )
 /// ```
 ///
-/// It fills the height it is given, so give it one. The text is the body
-/// style in the label color, 8 points inside the top and the bottom and 5
-/// inside the sides; the scroll indicator is 3 points wide, black at 0.35
-/// with 1.5 point corners, and fades out once the text rests (text field
-/// passport, iOS 27.2 simulator: `UITextView`). Input, focus, the selection,
-/// the loupe and the edit menu are [RawGlassTextField]'s.
+/// It fills the height it is given, so give it one. The text is the body style
+/// in the label color, 8 points inside the top and the bottom and 5 inside the
+/// sides; the scroll indicator is 3 points wide, black at 0.35 with 1.5 point
+/// corners, and fades out once the text rests. Input, focus, the selection, the
+/// loupe and the edit menu are [RawGlassTextField]'s.
 ///
-/// Fidelity. The indicator's color in dark mode, white at 0.35, is this
-/// package's.
+/// Fidelity. Measured on the iOS 27.2 simulator (`UITextView`): the insets and
+/// the scroll indicator (text field passport, "Text view"). The indicator's
+/// color in dark mode, white at 0.35, is this package's.
+///
+/// See also:
+///
+///  * `GlassTextField`, a field of a few lines.
+///  * [RawGlassTextField], the core it is built on.
+///  * `TextField`, whose `expands` form Flutter offers.
 class GlassTextView extends StatefulWidget {
   /// Creates a text view.
   const GlassTextView({

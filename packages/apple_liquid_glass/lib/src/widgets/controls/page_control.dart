@@ -8,16 +8,22 @@ import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart';
 
-/// The look of a [GlassPageControl], like Flutter's `ButtonStyle`. The
-/// indicator and platter colors resolve against the control's states
-/// ([WidgetState.disabled] while it ignores input); a null leaves a field
-/// to the theme's style, then the default.
+/// The look of a [GlassPageControl], like Flutter's `ButtonStyle`.
 ///
-/// The dot colors default to the tints UIKit gives its indicators (page
-/// control passport, iOS 27.2 simulator); the dots over a dark platter
-/// under Increase Contrast are not measured. The platter is a flat color on
-/// every renderer where UIKit uses a material: the pixel that material
-/// gave over the simulator's plain backdrop.
+/// The indicator and platter colors resolve against the control's states
+/// ([WidgetState.disabled] while it ignores input); a null leaves a field to
+/// the theme's style, then the default.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the dot colors, the tints
+/// UIKit gives its indicators, and the platter (page control passport,
+/// "Recheck"). The platter is a flat color on every renderer where UIKit uses a
+/// material: the pixel that material gave over a plain backdrop. The dots over
+/// a dark platter under Increase Contrast are not measured.
+///
+/// See also:
+///
+///  * [GlassPageControl], the control it styles.
+///  * [RawGlassPageControl], its core.
 @immutable
 class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
     with _$GlassPageControlStyle {
@@ -59,9 +65,10 @@ class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   /// platter at half strength, and a transparent color shows none.
   final Color? hoverColor;
 
-  /// Builds the control in place of its default look, which then ignores
-  /// the other fields. Null leaves it to the theme's builder, then the
-  /// default look.
+  /// Builds the control in place of its default look, which then ignores the
+  /// other fields.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassPageControlBuilder? builder;
 }
 
@@ -80,6 +87,17 @@ class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
 /// around its capsule, and a mouse over it shows the platter at half
 /// strength (the rule of the glass controls; an approximation, not
 /// measured).
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the sizes and the default dot
+/// and platter colors (page control passport, "Recheck"). Measured on an iPhone
+/// 16 Pro: the disabled look (page control passport, "Disabled").
+///
+/// See also:
+///
+///  * [RawGlassPageControl], the core it is built on.
+///  * [GlassPageControlStyle], its look.
+///  * [GlassPageControlTimer], which turns its pages.
+///  * `GlassPageView`, the pages it can count.
 class GlassPageControl extends StatelessWidget {
   /// Creates a page control of [count] pages showing [page].
   const GlassPageControl({
@@ -107,28 +125,36 @@ class GlassPageControl extends StatelessWidget {
   /// The current page.
   final int page;
 
-  /// Called with the page the user picks; null disables the control. A
-  /// control whose [page] does not follow returns to it.
+  /// Called with the page the user picks; null disables the control.
+  ///
+  /// A control whose [page] does not follow returns to it.
   final ValueChanged<int>? onChanged;
 
   /// How far the current page has progressed, 0 to 1, or null for plain
   /// dots.
   final double? progress;
 
+  /// Turns the pages on a timer and shows its progress, where [progress] is
+  /// null.
+  ///
   /// See [RawGlassPageControl.timer].
   final GlassPageControlTimer? timer;
 
   /// When the platter shows.
   final GlassPageControlBackground backgroundStyle;
 
+  /// The way the pages run from the first, or null for the reading direction.
+  ///
   /// See [RawGlassPageControl.direction].
   final AxisDirection? direction;
 
   /// Whether a control of one page or none draws nothing, keeping its place,
   /// and takes no input; UIKit's default is false and SwiftUI's page style
-  /// true (page control API passport).
+  /// true.
   final bool hidesForSinglePage;
 
+  /// Whether a finger that rests on the control scrubs through the pages.
+  ///
   /// See [RawGlassPageControl.allowsContinuousInteraction].
   final bool allowsContinuousInteraction;
 
@@ -139,9 +165,13 @@ class GlassPageControl extends StatelessWidget {
   final String? semanticLabel;
 
   /// Formats the adjustable value from a one-based page and the page count;
-  /// null reads "page n of count". An empty control has no value.
+  /// null reads "page n of count".
+  ///
+  /// An empty control has no value.
   final String Function(int page, int count)? semanticValueFormatter;
 
+  /// Where the control publishes its states, or null for its own.
+  ///
   /// See [RawGlassPageControl.statesController].
   final WidgetStatesController? statesController;
 
@@ -192,11 +222,13 @@ class GlassPageControl extends StatelessWidget {
         darkHighContrastColor: Color(0x73FFFFFF),
       );
 
-  /// The size of a control of [count] pages without a progress: 14 points
-  /// of padding at either end around dots 9.67 across at the default text
-  /// size, 8 apart, 16 taller than a dot's box (page control passport,
-  /// `sizeForNumberOfPages`); the dots' box follows the text size, 8.67 up
-  /// to Medium, 11 at Extra Large, 12 from Extra Extra Large on.
+  /// The size of a control of [count] pages without a progress: 14 points of
+  /// padding at either end around dots 9.67 across at the default text size, 8
+  /// apart, 16 taller than a dot's box, as UIKit's `sizeForNumberOfPages` gives
+  /// it; the dots' box follows the text size, 8.67 up to Medium, 11 at Extra
+  /// Large, 12 from Extra Extra Large on.
+  ///
+  /// Measured on the iOS 27.2 simulator (page control passport, "Recheck").
   static Size sizeFor(int count, [GlassTextScale? scale]) =>
       PageControlMotion.sizeFor(
         count,
@@ -283,6 +315,11 @@ class GlassPageControl extends StatelessWidget {
 /// to [platterIndicatorColor].
 ///
 /// It fills the control's box.
+///
+/// See also:
+///
+///  * [RawGlassPageControl], whose builder may keep it.
+///  * [GlassPageControl], which draws it.
 class GlassPageControlIndicators extends StatelessWidget {
   /// Draws the indicators of the page control [details] describes.
   const GlassPageControlIndicators({

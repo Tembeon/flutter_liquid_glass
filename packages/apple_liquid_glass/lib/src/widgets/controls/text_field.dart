@@ -40,10 +40,10 @@ enum GlassClearButtonMode {
 /// UIKit: `UITextField.BorderStyle`. SwiftUI: `TextFieldStyle`, `.plain`
 /// and `.roundedBorder`. Flutter: `CupertinoTextField`'s decoration.
 ///
-/// The heights, insets and colors are measured on the iOS 27.2 simulator
-/// (text field passport); the space a style keeps over and under the lines
-/// of a multi-line field, and around a line past the default text size,
-/// are this package's for every style but [roundedRect].
+/// Fidelity. Measured on the iOS 27.2 simulator: the heights, insets and colors
+/// (text field passport, "Geometry" and "Look"). The space a style keeps over
+/// and under the lines of a multi-line field, and around a line past the
+/// default text size, is this package's for every style but [roundedRect].
 enum GlassTextFieldBorderStyle {
   /// No border and no fill, UIKit's and SwiftUI's default: the text alone,
   /// 22 points tall.
@@ -61,10 +61,13 @@ enum GlassTextFieldBorderStyle {
   /// text 7 points inside it.
   roundedRect(height: 34, textInset: 7, lineInset: 6, lineRoom: 9.67),
 
-  /// The capsule of an alert's text field: a tertiary system fill with no
-  /// line, 48 points tall, the text 15 points inside it (alerts passport,
-  /// 27.2). The room around a longer line and over several lines keeps the
-  /// 48 point field's, not measured.
+  /// The capsule of an alert's text field: a tertiary system fill with no line,
+  /// 48 points tall, the text 15 points inside it.
+  ///
+  /// The room around a longer line and over several lines keeps the 48 point
+  /// field's, not measured.
+  ///
+  /// Measured on the iOS 27.2 simulator (alerts passport, "Recheck").
   filled(height: 48, textInset: 15, lineInset: 13, lineRoom: 26);
 
   const GlassTextFieldBorderStyle({
@@ -108,6 +111,11 @@ enum GlassTextFieldBorderStyle {
 /// field's states (focused, hovered, disabled, error) and falls through,
 /// state by state, from this style to the theme's to the field's defaults:
 /// a null for a state leaves that state to the next one.
+///
+/// See also:
+///
+///  * [GlassTextField], the field it styles.
+///  * [RawGlassTextField], its core.
 @immutable
 class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     with _$GlassTextFieldStyle {
@@ -144,27 +152,35 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   /// default.
   final WidgetStateProperty<Color?>? placeholderColor;
 
-  /// The color of the text cursor, of the selection's grabbers, and at a
-  /// fifth of its alpha (0.35 in dark) of the selection; by default the
-  /// tint's, UIKit's legacy blues with the default system tint
+  /// The color of the text cursor, of the selection's grabbers, and at a fifth
+  /// of its alpha (0.35 in dark) of the selection; by default the tint's,
+  /// UIKit's legacy blues with the default system tint
   /// ([GlassTheme.caretColorOf]).
+  ///
+  /// From UIKit's code (text field passport, "Caret, selection, marked text
+  /// colours").
   final WidgetStateProperty<Color?>? cursorColor;
 
-  /// The text style of the text and the placeholder: 17 points, regular,
-  /// by default.
+  /// The text style of the text and the placeholder: 17 points, regular, by
+  /// default.
+  ///
+  /// Measured on the iOS 27.2 simulator (text field passport, "Look").
   final WidgetStateProperty<TextStyle?>? textStyle;
 
   /// The color of the error text; [GlassColors.systemRed] by default.
   final Color? errorColor;
 
   /// The field's border; [GlassTextFieldBorderStyle.none] by default, as
-  /// UIKit's and SwiftUI's. A theme's sets the border of every field below
-  /// it, as SwiftUI's `textFieldStyle` does.
+  /// UIKit's and SwiftUI's.
+  ///
+  /// A theme's sets the border of every field below it, as SwiftUI's
+  /// `textFieldStyle` does.
   final GlassTextFieldBorderStyle? borderStyle;
 
   /// Builds the field in place of its default look, which then ignores the
-  /// other fields. Null leaves it to the theme's builder, then the default
-  /// look.
+  /// other fields.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassTextFieldBuilder? builder;
 }
 
@@ -225,13 +241,20 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
 /// It is not glass: iOS draws its text fields on a plain fill, and so does
 /// this one on every renderer; its loupe is.
 ///
-/// Fidelity. Each border style's height, insets and lines, the rounded
-/// rect's radius, fill and rim, and the placeholder color are measured on
-/// the iOS 27.2 simulator (`UITextField`), as are the side views' places,
-/// the clear button's and its colors; the rounded rect's disabled fill too.
-/// The error, a look UIKit does not have, the multiline insets past the
-/// rounded rect's and the focus ring's fit to the field are this
-/// package's.
+/// Fidelity. Measured on the iOS 27.2 simulator: each border style's height,
+/// insets and lines, the rounded rect's radius, fill, rim and disabled fill,
+/// the placeholder color, the side views' places and the clear button's place
+/// and colors (text field passport, "Geometry", "Look" and "leftView /
+/// rightView, clear button"). The error, a look UIKit does not have, the
+/// multiline insets past the rounded rect's and the focus ring's fit to the
+/// field are this package's.
+///
+/// See also:
+///
+///  * [RawGlassTextField], the core it is built on.
+///  * [GlassTextFieldStyle], its look.
+///  * `GlassTextView`, a field for text of any length.
+///  * `CupertinoTextField`, Flutter's iOS field.
 class GlassTextField extends StatelessWidget {
   /// Creates a text field.
   const GlassTextField({
@@ -304,9 +327,10 @@ class GlassTextField extends StatelessWidget {
   /// a password, or null for nothing.
   final Widget? suffix;
 
-  /// When the clear button shows, before [suffix]: a disc with a cross cut
-  /// out, which clears the text and tells [onChanged]. A disabled or read
-  /// only field shows none.
+  /// When the clear button shows, before [suffix]: a disc with a cross cut out,
+  /// which clears the text and tells [onChanged].
+  ///
+  /// A disabled or read only field shows none.
   final GlassClearButtonMode clearButtonMode;
 
   /// Whether the text shows as dots, as a password does.
@@ -804,20 +828,25 @@ class _Bezel extends CustomPainter {
 
 /// The clear button of a glass text field, a part of its look a raw text
 /// field's builder may keep: the `xmark.circle.fill` glyph at the field's
-/// [fontSize], a disc with a cross cut out, which calls [onPressed]
-/// (usually [GlassTextFieldDetails.clear]) and reads as a button labeled
-/// [GlassLocalizations.clearTextLabel] (text field passport, iOS 27.2
-/// simulator: a 19.67 point image at the 17 point font, the disc 17 across
-/// inside it and the cross 7, 5.33 from the field's trailing edge and 9.67
-/// after the text).
+/// [fontSize], a disc with a cross cut out, which calls [onPressed] (usually
+/// [GlassTextFieldDetails.clear]) and reads as a button labeled
+/// [GlassLocalizations.clearTextLabel].
 ///
 /// It stands [inset] from the trailing edge it is put against; put it
 /// [gap] after the text. It takes a finger in at least 44 by 44 points, and
 /// the pointer over it washes it as a glass body's hover does.
 ///
-/// Fidelity. From AX3 iOS draws the glyph at the small symbol scale, where
-/// this one keeps growing with the font; the cross's stroke is the search
-/// field's clear glyph's, not measured.
+/// Fidelity. Measured on the iOS 27.2 simulator: a 19.67 point image at the 17
+/// point font, the disc 17 across inside it and the cross 7, 5.33 from the
+/// field's trailing edge and 9.67 after the text (text field passport,
+/// "leftView / rightView, clear button"). From AX3 iOS draws the glyph at the
+/// small symbol scale, where this one keeps growing with the font; the cross's
+/// stroke is the search field's clear glyph's, not measured.
+///
+/// See also:
+///
+///  * [GlassTextField], which draws it.
+///  * [GlassTextFieldDetails.clear], which it usually calls.
 class GlassTextFieldClearButton extends StatefulWidget {
   /// Creates a clear button for text of [fontSize] points.
   const GlassTextFieldClearButton({

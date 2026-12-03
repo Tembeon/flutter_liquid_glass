@@ -23,10 +23,17 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
-/// Fidelity. The size, the columns, the units and the rules for zero and
-/// for values set from code are measured on the iOS 27.2 simulator (date
-/// picker passport and a tree dump of the picker at 1 hour 30 minutes);
-/// the wheels' rows and fade are the calendar's month and year wheels'.
+/// Fidelity. Measured on the iOS 27.2 simulator: the size, the columns, the
+/// units and the rules for zero and for values set from code (date picker
+/// passport, "Recheck: count-down layout"; date picker API passport, "Time,
+/// dateAndTime and countDownTimer wheels"). The wheels' rows and fade are the
+/// calendar's month and year wheels'.
+///
+/// See also:
+///
+///  * [GlassTimePicker], the wheels of a time of day.
+///  * [GlassDatePickerStyle], its look.
+///  * [RawGlassWheel], the wheel it is built on.
 class GlassCountDownPicker extends StatefulWidget {
   /// Creates wheels showing [value].
   const GlassCountDownPicker({

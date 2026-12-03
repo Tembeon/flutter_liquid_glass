@@ -23,19 +23,26 @@ part of 'list.dart';
 /// )
 /// ```
 ///
-/// [field], usually a `GlassTextField` with no border, its default, fills
-/// the row's text area: 20 points in from the card's edges, 15 points under
-/// the row's top in a row 52 points tall, as SwiftUI's form lays out a text
-/// field with no label (iOS 27.2 simulator: the field 22 points tall, its
-/// text and placeholder 17 points, the placeholder in UIKit's placeholder
-/// color, no clear button and no border, also while editing). A [leading]
-/// symbol takes the row's leading slot as on a [GlassListRow]. A style's
-/// [GlassListStyle.minRowHeight] and [GlassListStyle.contentPadding], on
-/// the row or its section, win over these.
+/// [field], usually a `GlassTextField` with no border, its default, fills the
+/// row's text area: 20 points in from the card's edges, 15 points under the
+/// row's top in a row 52 points tall, as SwiftUI's form lays out a text field
+/// with no label (the field 22 points tall, its text and placeholder 17 points,
+/// the placeholder in UIKit's placeholder color, no clear button and no border,
+/// also while editing). A [leading] symbol takes the row's leading slot as on a
+/// [GlassListRow]. A style's [GlassListStyle.minRowHeight] and
+/// [GlassListStyle.contentPadding], on the row or its section, win over these.
 ///
-/// Fidelity. A SwiftUI form row is 52 points tall where a UIKit list cell,
-/// a [GlassListRow], is 53. What a tap on the row outside the field does is
-/// not measured; here it does nothing.
+/// Fidelity. Measured on the iOS 27.2 simulator: the row and the field's place
+/// and look (text field passport, "A field in a settings form row"). A SwiftUI
+/// form row is 52 points tall where a UIKit list cell, a [GlassListRow], is 53.
+/// What a tap on the row outside the field does is not measured; here it does
+/// nothing.
+///
+/// See also:
+///
+///  * `GlassTextField`, the field it usually holds.
+///  * [GlassListRow], a row of text and accessories.
+///  * [GlassListSection], the card it stands on.
 class GlassTextFieldRow extends StatelessWidget {
   /// Puts [field] in a list row.
   const GlassTextFieldRow({

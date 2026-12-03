@@ -32,10 +32,19 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 /// UIKit: `systemGroupedBackground`. SwiftUI: a `List` with
 /// `.insetGrouped`. Flutter: `CupertinoColors.systemGroupedBackground`.
 ///
-/// On glass ([GlassMaterialContext]) it is clear, so in a floating sheet
-/// the sheet's glass shows between the sections, and it fades in with the
-/// sheet's opaque background as the sheet docks, as UIKit's grouped table
-/// in a sheet does (iPhone 16 Pro, iOS 27).
+/// On glass ([GlassMaterialContext]) it is clear, so in a floating sheet the
+/// sheet's glass shows between the sections, and it fades in with the sheet's
+/// opaque background as the sheet docks, as UIKit's grouped table in a sheet
+/// does.
+///
+/// Measured on an iPhone 16 Pro with iOS 27 (sheets passport, "Spec -
+/// background").
+///
+/// See also:
+///
+///  * [GlassListSection] and [GlassSliverListSection], the sections it stands
+///    behind.
+///  * [GlassColors.systemGroupedBackground], its color.
 class GlassListBackground extends StatelessWidget {
   /// Creates the background.
   const GlassListBackground({
@@ -80,11 +89,18 @@ class GlassListBackground extends StatelessWidget {
 /// from the start and fades in, and the reorder control fades in; the
 /// accessories hide and show at once.
 ///
-/// Fidelity. The places, colors and spring are UIKit 27.2's (list API
-/// passport); the minus of a row showing its Delete action does not turn.
-/// Rows reorder by hand in a [GlassSliverListSection] with
-/// `onReorderItem`, whose rows then show UIKit's reorder control. NEAR:
-/// UIKit also fades its accessories out and in.
+/// Fidelity. Measured on the iOS 27.2 simulator: the places and colors (list
+/// API passport, "Editing mode"). From UIKit's code: the spring (list API
+/// passport, "Table animations"). The minus of a row showing its Delete action
+/// does not turn. Rows reorder by hand in a [GlassSliverListSection] with
+/// `onReorderItem`, whose rows then show UIKit's reorder control. NEAR: UIKit
+/// also fades its accessories out and in.
+///
+/// See also:
+///
+///  * [GlassListRow], whose controls it shows.
+///  * [GlassSliverListSection], whose rows reorder under it.
+///  * [GlassListContextMenu], which acts on its selection.
 class GlassListEditing extends InheritedWidget {
   /// Puts the rows below into editing while [editing].
   const GlassListEditing({
@@ -144,6 +160,11 @@ class GlassListEditing extends InheritedWidget {
 /// the hold, the menu and its preview of the held row are
 /// [GlassContextMenu]'s. Not captured: how UIKit previews several selected
 /// rows held together.
+///
+/// See also:
+///
+///  * `GlassContextMenu`, the menu it opens.
+///  * [GlassListEditing], whose selection it acts on.
 class GlassListContextMenu extends InheritedWidget {
   /// Gives the rows below context menus of [menuBuilder]'s entries.
   const GlassListContextMenu({
@@ -191,6 +212,11 @@ EdgeInsets _sectionMargin(
 ///
 /// UIKit: `UITableView.Style`. SwiftUI: `listStyle`. Flutter:
 /// `CupertinoListSection` and `CupertinoListSection.insetGrouped`.
+///
+/// Fidelity. From UIKit's code: the inset grouped corners of 26 points (lists
+/// passport, "Table constants from UIKit's code"). Measured on the iOS 27.2
+/// simulator: the grouped and plain layouts (lists passport, "Recheck: grouped
+/// and plain tables").
 enum GlassListLayout {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
   /// with 26 point corners, their text [GlassListSection.contentInset]
@@ -372,14 +398,22 @@ Widget _card(
 /// instead: a plain list stands on [GlassColors.systemBackground], which a
 /// [GlassListBackground] of that color gives it.
 ///
-/// Fidelity. The insets, corners and spacing are measured on iOS 27: the
-/// card's [margin] and the [contentInset] on 27.2, where 27.0 read 20 and
-/// 16 to the same text x 36; the grouped and plain layouts on 27.2. NEAR: a
-/// grouped or plain card stops at the safe area's sides, where UIKit's
-/// rows run to the screen's edges with their content inside the safe area;
-/// a plain header scrolls with its rows, where UIKit's stays pinned at the
-/// bar while its section scrolls under it, as a [GlassSliverListSection]'s
-/// does; its label stands 0.67 points shorter than UIKit's 21.
+/// Fidelity. Measured on iOS 27: the insets, corners and spacing (lists
+/// passport, "Spec - geometry"), and on iOS 27.2 the card's [margin], the
+/// [contentInset] and the grouped and plain layouts (lists passport, "Recheck"
+/// and "Recheck: grouped and plain tables"). NEAR: a grouped or plain card
+/// stops at the safe area's sides, where UIKit's rows run to the screen's edges
+/// with their content inside the safe area; a plain header scrolls with its
+/// rows, where UIKit's stays pinned at the bar while its section scrolls under
+/// it, as a [GlassSliverListSection]'s does; its label stands 0.67 points
+/// shorter than UIKit's 21.
+///
+/// See also:
+///
+///  * [GlassSliverListSection], which builds its rows lazily.
+///  * [GlassListRow], its usual rows.
+///  * [GlassListStyle], its look.
+///  * `CupertinoListSection`, Flutter's iOS section.
 class GlassListSection extends StatelessWidget {
   /// Creates a section.
   const GlassListSection({
@@ -492,16 +526,25 @@ bool _endSeparator(GlassListLayout layout, Widget? footer) =>
 /// shadow falls as it lands, as UIKit's does. [onReorderItem] hears the
 /// row's index and the index it takes, as Flutter's `onReorderItem`.
 ///
-/// In the plain [layout] the header pins, as UIKit's plain table pins it
-/// (iOS 27.2 simulator): once its place passes the bar's far edge (the
-/// scroll view's top outside a `GlassContentScroll`) it stands there,
-/// clear, over the rows scrolling under it, and the bar's edge effect grows
-/// by its height to cover them; the section's last row pushes it up, and
-/// it fades over its height as it goes. The edge effect keeps the height
-/// until the next header reaches the bar.
+/// In the plain [layout] the header pins, as UIKit's plain table pins it: once
+/// its place passes the bar's far edge (the scroll view's top outside a
+/// `GlassContentScroll`) it stands there, clear, over the rows scrolling under
+/// it, and the bar's edge effect grows by its height to cover them; the
+/// section's last row pushes it up, and it fades over its height as it goes.
+/// The edge effect keeps the height until the next header reaches the bar.
 ///
-/// Fidelity. The lift is UIKit 27.2's (list API passport); UIKit blurs what
-/// lies under the lifted row's fill, which this fill does not.
+/// Fidelity. Measured on the iOS 27.2 simulator: the lifted row's shadow (list
+/// API passport, "Reorder drag") and the pinned header (lists passport,
+/// "Recheck: grouped and plain tables"). From UIKit's code: the lifted row's
+/// fill at 0.8 (lists passport, "Table constants from UIKit's code"). UIKit
+/// blurs what lies under the lifted row's fill, which this fill does not.
+///
+/// See also:
+///
+///  * [GlassListSection], the box form.
+///  * [RawGlassList], the rows it animates and reorders.
+///  * [GlassListEditing], which puts its rows into editing.
+///  * [SliverList], Flutter's lazy list.
 class GlassSliverListSection extends StatelessWidget {
   /// Creates a section of [itemCount] rows built by [itemBuilder].
   const GlassSliverListSection({
@@ -532,15 +575,19 @@ class GlassSliverListSection extends StatelessWidget {
   /// identify them by position, which animates nothing.
   final List<Object>? ids;
 
-  /// How a deleted row leaves and an inserted one arrives when [ids]
-  /// change inside a `withSpring`, as UIKit's `UITableView.RowAnimation`;
-  /// every row moves on UIKit's table spring (critically damped, 0.3)
-  /// whatever spring the change came with.
+  /// How a deleted row leaves and an inserted one arrives when [ids] change
+  /// inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row
+  /// moves on UIKit's table spring (critically damped, 0.3) whatever spring the
+  /// change came with.
+  ///
+  /// From UIKit's code (list API passport, "Table animations").
   final GlassListRowAnimation rowAnimation;
 
   /// Called when a row dragged by its reorder control is dropped somewhere
-  /// else, with the index it had and the index it takes once moved; null
-  /// for rows that do not reorder. Needs [ids].
+  /// else, with the index it had and the index it takes once moved; null for
+  /// rows that do not reorder.
+  ///
+  /// Needs [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem;
 
   /// The label above the card; see [GlassListSection.header].
@@ -549,9 +596,13 @@ class GlassSliverListSection extends StatelessWidget {
   /// The label below the card; see [GlassListSection.footer].
   final Widget? footer;
 
+  /// Whether the rows draw the separators between them.
+  ///
   /// See [GlassListSection.showsSeparators].
   final bool showsSeparators;
 
+  /// How the section lays out its card and rows.
+  ///
   /// See [GlassListSection.layout].
   final GlassListLayout layout;
 

@@ -1,11 +1,18 @@
 part of 'date_picker.dart';
 
 /// The month title of a glass date picker, a part of its look a raw date
-/// picker's [RawGlassDatePicker.titleBuilder] may keep: the month and year
-/// in [style] and [color], in [accentColor] while the wheels show, and a
-/// chevron in [accentColor] 7.67 points after it that turns toward pointing
-/// down as the wheels come (6.33 by 11.67 points, a 2.1 point stroke; date
-/// picker passport).
+/// picker's [RawGlassDatePicker.titleBuilder] may keep: the month and year in
+/// [style] and [color], in [accentColor] while the wheels show, and a chevron
+/// in [accentColor] 7.67 points after it that turns toward pointing down as the
+/// wheels come (6.33 by 11.67 points, a 2.1 point stroke).
+///
+/// Measured on iOS 27 (date picker passport, "Implementation notes").
+///
+/// See also:
+///
+///  * [RawGlassDatePicker.titleBuilder], which may keep it.
+///  * [GlassDatePickerArrowChevron], the arrows beside it.
+///  * [GlassDatePicker], the calendar that draws it.
 class GlassDatePickerTitleLabel extends StatelessWidget {
   /// Draws the title [details] describes.
   const GlassDatePickerTitleLabel({
@@ -65,11 +72,19 @@ class GlassDatePickerTitleLabel extends StatelessWidget {
   }
 }
 
-/// The chevron of a month arrow of a glass date picker, a part of its look
-/// a raw date picker's [RawGlassDatePicker.arrowBuilder] may keep: 10 by
-/// 17.33 points with a 2.6 point stroke, pointing the arrow's way and
-/// shifted as iOS 27 draws it, faint where the month it turns to may not be
-/// shown (date picker passport; the faint opacity is not measured).
+/// The chevron of a month arrow of a glass date picker, a part of its look a
+/// raw date picker's [RawGlassDatePicker.arrowBuilder] may keep: 10 by 17.33
+/// points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS
+/// 27 draws it, faint where the month it turns to may not be shown.
+///
+/// Measured on iOS 27: the size and the stroke (date picker passport, "Spec -
+/// calendar"). The faint opacity is not measured.
+///
+/// See also:
+///
+///  * [RawGlassDatePicker.arrowBuilder], which may keep it.
+///  * [GlassDatePickerTitleLabel], the title beside it.
+///  * [GlassDatePicker], the calendar that draws it.
 class GlassDatePickerArrowChevron extends StatelessWidget {
   /// Draws the chevron of the arrow [details] describes.
   const GlassDatePickerArrowChevron({

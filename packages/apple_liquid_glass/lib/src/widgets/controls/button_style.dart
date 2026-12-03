@@ -16,6 +16,13 @@ part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart'
 /// its defaults, state by state: a property that gives null for a state
 /// leaves that state to the next one, and `WidgetStatePropertyAll(null)`
 /// hands every state on. [merge] combines two styles the same way.
+///
+/// See also:
+///
+///  * [GlassButton], the button it styles.
+///  * [GlassProminentButtonStyle] and [GlassPlainButtonStyle], which a theme
+///    keeps for the other kinds.
+///  * `ButtonStyle`, Flutter's style of the same shape.
 @immutable
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
     with _$GlassButtonStyle {
@@ -61,15 +68,17 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   final WidgetStateProperty<double?>? iconSize;
 
   /// The outline of the button's glass, or of its fill, as UIKit's
-  /// `cornerStyle` and SwiftUI's `buttonBorderShape` set it; null keeps a
-  /// glass button's capsule and a gray, tinted or filled button's dynamic
-  /// corner. A plain button draws no body, so it shapes only its hover
-  /// fill and focus ring with it.
+  /// `cornerStyle` and SwiftUI's `buttonBorderShape` set it; null keeps a glass
+  /// button's capsule and a gray, tinted or filled button's dynamic corner.
   ///
-  /// UIKit resolves its corner styles from the button's height: `capsule`
-  /// is half of it, `large` a quarter, `medium` 0.175 of it and `small` an
-  /// eighth (button passport); a [LiquidRoundedSuperellipse] of that radius
-  /// draws each of them.
+  /// A plain button draws no body, so it shapes only its hover fill and focus
+  /// ring with it.
+  ///
+  /// UIKit resolves its corner styles from the button's height: `capsule` is
+  /// half of it, `large` a quarter, `medium` 0.175 of it and `small` an eighth;
+  /// a [LiquidRoundedSuperellipse] of that radius draws each of them.
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Corner radius").
   final LiquidShape? shape;
 
   /// The ring around a button focused from the keyboard; null derives it
@@ -82,8 +91,9 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   final Color? hoverColor;
 
   /// Builds the button's look in place of the default one; the button then
-  /// ignores the other fields. Null leaves it to the theme's builder, then
-  /// the default look.
+  /// ignores the other fields.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassButtonBuilder? builder;
 }
 
@@ -94,6 +104,11 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
 /// `GlassThemeData.styles` for `GlassButton` and `GlassButton.clear`, and
 /// this one for `GlassButton.prominent` and `GlassButton.prominentClear`.
 /// As a button's own `style` it acts as any [GlassButtonStyle].
+///
+/// See also:
+///
+///  * [GlassButton.prominent], the button it styles.
+///  * [GlassButtonStyle], the style it extends.
 class GlassProminentButtonStyle extends GlassButtonStyle
     with _$GlassProminentButtonStyle {
   /// Creates a style.
@@ -145,6 +160,11 @@ class GlassProminentButtonStyle extends GlassButtonStyle
 /// `GlassThemeData.styles` for `GlassButton.plain`. As a button's own
 /// `style` it acts as any [GlassButtonStyle]; a plain button draws no
 /// background, so it does not use [backgroundColor].
+///
+/// See also:
+///
+///  * [GlassButton.plain], a button it styles.
+///  * [GlassButtonStyle], the style it extends.
 class GlassPlainButtonStyle extends GlassButtonStyle
     with _$GlassPlainButtonStyle {
   /// Creates a style.

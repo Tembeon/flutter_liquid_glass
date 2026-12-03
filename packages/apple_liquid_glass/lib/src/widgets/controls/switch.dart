@@ -16,6 +16,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 /// its defaults, state by state: a property that gives null for a state
 /// leaves that state to the next one. [merge] combines two styles the same
 /// way.
+///
+/// See also:
+///
+///  * [GlassSwitch], the switch it styles.
+///  * [GlassSwitchMetrics], its geometry.
 @immutable
 class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
     with _$GlassSwitchStyle {
@@ -41,11 +46,12 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   /// The track when on (UIKit `onTintColor`).
   final WidgetStateProperty<Color?>? activeTrackColor;
 
-  /// The track when off; by default 0x3C3C43 in light and 0xEBEBF5 in dark
-  /// at 30 percent ([GlassColors.tertiaryLabel]'s colors), and under
-  /// Increase Contrast at 70 and 55 percent. Measured on the iOS 27
-  /// simulator over two backgrounds in each appearance, and matched by the
-  /// iPhone 16 Pro references.
+  /// The track when off; by default 0x3C3C43 in light and 0xEBEBF5 in dark at
+  /// 30 percent ([GlassColors.tertiaryLabel]'s colors), and under Increase
+  /// Contrast at 70 and 55 percent.
+  ///
+  /// Measured on the iOS 27.2 simulator and an iPhone 16 Pro (switch passport,
+  /// "Recheck").
   final WidgetStateProperty<Color?>? inactiveTrackColor;
 
   /// The ring around a switch focused from the keyboard; null derives it
@@ -58,17 +64,19 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   final Color? hoverColor;
 
   /// The switch's geometry: its track and its knob at rest and lifted; null
-  /// leaves it to the theme, then iOS's ([GlassSwitchMetrics.ios]). The
-  /// knob's travel and the drag's distances follow it, and a [builder]
-  /// lays out by it too.
+  /// leaves it to the theme, then iOS's ([GlassSwitchMetrics.ios]).
+  ///
+  /// The knob's travel and the drag's distances follow it, and a [builder] lays
+  /// out by it too.
   ///
   /// Fidelity. Only iOS's metrics are measured; others carry the measured
   /// motion scaled to their box.
   final GlassSwitchMetrics? metrics;
 
   /// Builds the switch's look in place of the default one; the switch then
-  /// ignores the other fields. Null leaves it to the theme's builder, then
-  /// the default look.
+  /// ignores the other fields.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassSwitchBuilder? builder;
 }
 
@@ -106,11 +114,19 @@ const _knobLens = GlassLens.knob();
 /// the renderer's focus ring, and under a mouse it takes the renderer's
 /// hover response.
 ///
-/// Fidelity. The disabled opacity matches UIKit on an iPhone 16 Pro, in
-/// light and dark, on and off. The lifted knob is close to UIKit's but not
-/// identical: it shows the track's edges 0.77 of its height apart on the
-/// liquid renderer, where the iPhone shows 0.755. The focus ring and the
-/// hover response are approximations of the platform, not measured.
+/// Fidelity. Measured on an iPhone 16 Pro: the disabled opacity, in light and
+/// dark, on and off (switch passport, "Disabled"). NEAR: the lifted knob shows
+/// the track's edges 0.77 of its height apart on the liquid renderer, where the
+/// iPhone shows 0.755 (glass optics passport, "Lifted lens optics"). The focus
+/// ring and the hover response are approximations of the platform, not
+/// measured.
+///
+/// See also:
+///
+///  * [RawGlassSwitch], the core it is built on.
+///  * [GlassSwitchStyle], its look.
+///  * `GlassListRow`, whose trailing control it often is.
+///  * `CupertinoSwitch`, Flutter's iOS switch.
 class GlassSwitch extends StatelessWidget {
   /// Creates a switch showing [value].
   const GlassSwitch({
@@ -288,6 +304,11 @@ class _OnOffLabels extends CustomPainter {
 /// progress turns, with the switch's focus ring and hover response.
 ///
 /// It fills its box; put it under a [GlassSwitchKnob] in the switch's box.
+///
+/// See also:
+///
+///  * [GlassSwitchKnob], the knob over it.
+///  * [RawGlassSwitch], whose builder may keep it.
 class GlassSwitchTrack extends StatefulWidget {
   /// Draws the track of the switch [details] describes.
   const GlassSwitchTrack({
@@ -361,6 +382,11 @@ class _GlassSwitchTrackState extends State<GlassSwitchTrack> {
 /// where the switch's motion puts it.
 ///
 /// It fills the switch's box and draws the knob at the details' thumb.
+///
+/// See also:
+///
+///  * [GlassSwitchTrack], the track under it.
+///  * [RawGlassSwitch], whose builder may keep it.
 class GlassSwitchKnob extends StatelessWidget {
   /// Draws the knob of the switch [details] describes.
   const GlassSwitchKnob({

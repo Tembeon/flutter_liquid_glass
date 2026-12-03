@@ -7,9 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// How large a [GlassActivityIndicator] is.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the medium and large sizes and
+/// spokes (activity indicator passport, "Recheck").
 enum GlassActivityIndicatorSize {
-  /// 14 points across: SwiftUI's mini and small `ProgressView`, spokes from
-  /// 3 to 7 points out, 2 wide (iOS 27.2 simulator).
+  /// 14 points across: SwiftUI's mini and small `ProgressView`, spokes from 3
+  /// to 7 points out, 2 wide.
+  ///
+  /// Measured on the iOS 27.2 simulator (activity indicator passport, "Caption
+  /// and SwiftUI sizes").
   small(14, inner: 3, outer: 7, spoke: 2),
 
   /// 20 points across (`UIActivityIndicatorView.Style.medium`).
@@ -61,10 +67,19 @@ enum GlassActivityIndicatorSize {
 /// in the secondary label color, as SwiftUI lays out a `ProgressView` with
 /// labels; they stay while a stopped indicator hides.
 ///
-/// Fidelity. The turn, the start and stop, the sizes and the spokes'
-/// geometry are UIKit's (activity indicator passport: the turn confirmed
-/// on an iPhone, the geometry from simulator stills); the brightness of a
-/// spoke between two steps is this package's reading of UIKit's images.
+/// Fidelity. From UIKit's code: the turn of 0.8 s in 16 steps (activity
+/// indicator passport, "Spoke cycle from UIKit's code"). Measured on the iOS
+/// 27.2 simulator: the sizes, the spokes' geometry and the places of the labels
+/// (activity indicator passport, "Recheck" and "Caption and SwiftUI sizes").
+/// Measured on an iPhone 16 Pro: the start and stop (activity indicator
+/// passport, "Device"). The brightness of a spoke between two steps is this
+/// package's reading of UIKit's images.
+///
+/// See also:
+///
+///  * `GlassProgressView`, for a task whose progress is known.
+///  * `GlassSliverRefreshControl`, which spins while a pulled list refreshes.
+///  * [ActivityMotion], the turn of its spokes.
 class GlassActivityIndicator extends StatefulWidget {
   /// Creates an activity indicator.
   const GlassActivityIndicator({

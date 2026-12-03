@@ -5,18 +5,24 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// A plain section's header that pins at the bar's far edge while its
-/// section scrolls under it, as UIKit's plain table pins it (list
-/// passport, iOS 27.2 simulator): it pins once it would pass the line, and
-/// its [PinnedListSection] pushes it out with its last row and fades it.
+/// A plain section's header that pins at the bar's far edge while its section
+/// scrolls under it, as UIKit's plain table pins it.
+///
+/// It pins once it would pass the line, and its [PinnedListSection] pushes it
+/// out with its last row and fades it.
+///
+/// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
+/// plain tables").
 @internal
 class PinnedListHeader extends SingleChildRenderObjectWidget {
+  /// Pins [child] where [scope] says.
   const PinnedListHeader({
     required this.scope,
     required super.child,
     super.key,
   });
 
+  /// The line the header pins at, or null for the scroll view's top.
   final PinnedHeaderScope? scope;
 
   @override
@@ -150,13 +156,17 @@ class _RenderPinnedHeader extends RenderSliverSingleBoxAdapter {
 
 /// A plain section whose header pins: after laying its slivers out as a
 /// `SliverMainAxisGroup` does, which pushes the pinned header up with the
-/// section's end, it fades the header by how far it is pushed past the
-/// line, over its height, and tells [headers] the header's height while
-/// it is pinned and its section has not passed the line by [gap], the
-/// space before the next section's header (list passport: UIKit's band
-/// keeps the header's height until the next header reaches the line).
+/// section's end, it fades the header by how far it is pushed past the line,
+/// over its height, and tells [headers] the header's height while it is pinned
+/// and its section has not passed the line by [gap], the space before the next
+/// section's header, as UIKit's band keeps the header's height until the next
+/// header reaches the line.
+///
+/// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
+/// plain tables").
 @internal
 class PinnedListSection extends SliverMainAxisGroup {
+  /// Lays out [slivers] as a section whose header pins.
   const PinnedListSection({
     required this.headers,
     required this.gap,
@@ -164,7 +174,10 @@ class PinnedListSection extends SliverMainAxisGroup {
     super.key,
   });
 
+  /// What hears the height of the pinned header, or null.
   final PinnedHeaders? headers;
+
+  /// The space before the next section's header.
   final double gap;
 
   @override

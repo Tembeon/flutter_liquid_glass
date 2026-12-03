@@ -8,6 +8,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/badge.style.g.dart';
 
 /// The look of a [GlassBadge]; a null field leaves it to the theme's
 /// style, then the default.
+///
+/// See also:
+///
+///  * [GlassBadge], the widget it styles.
+///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
 class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
     with _$GlassBadgeStyle {
@@ -31,8 +36,11 @@ class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
   /// [GlassThemeData.primaryContrastingColor] on its accent.
   final Color? foregroundColor;
 
-  /// The text: 12 points, medium, by default. The badge sizes its capsule
-  /// to it.
+  /// The text: 12 points, medium, by default.
+  ///
+  /// The badge sizes its capsule to it.
+  ///
+  /// From UIKit's code (bars passport, "API gaps").
   final TextStyle? textStyle;
 }
 
@@ -49,10 +57,18 @@ class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
 /// across. Its text does not follow the text size setting, as the bar items it
 /// sits on do not: UIKit shows them through the large content viewer instead
 /// (`UILargeContentViewerInteraction`). Its text runs in the ambient direction.
-/// These metrics are iOS 27's; how a badge appears, changes and leaves (UIKit
-/// fades it with the bar's update animation) is not reproduced. On a tab
-/// sidebar's rail it is a dot 10 points across, so it does not cover the glyph
-/// (this package's own).
+/// How a badge appears, changes and leaves (UIKit fades it with the bar's
+/// update animation) is not reproduced. On a tab sidebar's rail it is a dot 10
+/// points across, so it does not cover the glyph (this package's own).
+///
+/// Fidelity. From UIKit's code: the fill, the text and the metrics (bars
+/// passport, "API gaps").
+///
+/// See also:
+///
+///  * [GlassBadgeStyle], its look.
+///  * `GlassTab.badge` and `GlassBarButton.badge`, where bars show one.
+///  * `Badge`, Flutter's Material badge.
 class GlassBadge extends StatelessWidget {
   /// A badge showing [count] in the locale's digits and grouping
   /// ([GlassLocalizations.formatDecimal]), as UIKit localizes

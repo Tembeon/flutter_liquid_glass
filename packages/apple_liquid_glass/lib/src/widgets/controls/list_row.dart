@@ -72,17 +72,27 @@ part of 'list.dart';
 /// [GlassSliverListSection] whose rows reorder it also shows the reorder
 /// control at its trailing edge ([showsReorderControl]).
 ///
-/// Fidelity. The sizes, insets and press timing are measured on iOS 27, the
-/// selected fill on the iOS 27.2 simulator (inset grouped: a full-bleed
-/// rectangle in the overlay color, light, dark and Increase Contrast), the
-/// disabled colors in light mode on iOS 27.2 (dark takes the same label
-/// colors), the stacked detail at the third accessibility text size on iOS 27.2
-/// (its leading edge not measured). The width at which a detail leaves the side
-/// of the text is UIKit's documented rule
-/// (`prefersSideBySideTextAndSecondaryText`), not measured. Not measured
-/// either: the place of a leading image wider than 24 points, the disabled
-/// accessories, and the focus ring and hover response, which are approximations
-/// of the platform.
+/// Fidelity. Measured on iOS 27: the sizes and insets (lists passport, "Spec -
+/// geometry" and "Recheck"). Measured on the iOS 27.2 simulator: the selected
+/// fill (inset grouped: a full-bleed rectangle in the overlay color, light,
+/// dark and Increase Contrast; lists passport, "Colors"), the disabled colors
+/// in light mode (dark takes the same label colors; states passport, "Disabled
+/// recheck") and the stacked detail at the third accessibility text size (its
+/// leading edge not measured; lists passport, "Traits"). From UIKit's code: the
+/// touch delay and the fade of the press (lists passport, "Not reproduced /
+/// open"). The width at which a detail leaves the side of the text is UIKit's
+/// documented rule (`prefersSideBySideTextAndSecondaryText`), not measured. Not
+/// measured either: the place of a leading image wider than 24 points, the
+/// disabled accessories, and the focus ring and hover response, which are
+/// approximations of the platform.
+///
+/// See also:
+///
+///  * [RawGlassListRow], the core it is built on.
+///  * [GlassListStyle], its look.
+///  * [GlassListSection], the card it stands on.
+///  * [GlassSwipeActions], which gives it swipe actions.
+///  * `CupertinoListTile`, Flutter's iOS row.
 class GlassListRow extends StatefulWidget {
   /// Creates a row.
   const GlassListRow({
@@ -128,8 +138,10 @@ class GlassListRow extends StatefulWidget {
   /// text when the two do not fit side by side.
   final Widget? detail;
 
-  /// The symbol or image before the text, usually an [Icon]; 22 points in
-  /// the icon color unless it sets its own. It keeps its own size.
+  /// The symbol or image before the text, usually an [Icon]; 22 points in the
+  /// icon color unless it sets its own.
+  ///
+  /// It keeps its own size.
   final Widget? leading;
 
   /// A control at the trailing edge, such as a switch.
@@ -146,24 +158,35 @@ class GlassListRow extends StatefulWidget {
   final VoidCallback? onAccessoryPressed;
 
   /// Whether an outline row shows its children: its
-  /// [GlassListAccessory.outlineDisclosure] chevron points down, turning
-  /// there and back on the critically damped 0.25 s spring of UIKit's
-  /// collection view lists. The child rows themselves come and go as the
-  /// list's rows do, on its table spring.
+  /// [GlassListAccessory.outlineDisclosure] chevron points down, turning there
+  /// and back on the critically damped 0.25 s spring of UIKit's collection view
+  /// lists.
+  ///
+  /// The child rows themselves come and go as the list's rows do, on its table
+  /// spring.
+  ///
+  /// From UIKit's code (list API passport, "Collection view lists animate on a
+  /// faster spring").
   final bool expanded;
 
   /// How deep in an outline the row stands: each level moves its content,
-  /// separator and edit control 10 points in, and an indented row's
-  /// content inset drops from 20 to 16 points, as UIKit's
-  /// `indentationLevel` does (iOS 27.2 simulator).
+  /// separator and edit control 10 points in, and an indented row's content
+  /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
+  ///
+  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
+  /// .firstItemInSection and outline rows").
   final int indentationLevel;
 
-  /// Whether the row heads its section, as the first item of a UIKit list
-  /// whose `headerMode` is `.firstItemInSection` does, usually with a
-  /// [GlassListAccessory.outlineDisclosure] over the rows it holds: at
-  /// least 40.33 points tall, its title 17 point semibold in the secondary
-  /// color 10 points from its top and bottom (iOS 27.2 simulator). It does
-  /// not count as an outline level: its children stand at level 0.
+  /// Whether the row heads its section, as the first item of a UIKit list whose
+  /// `headerMode` is `.firstItemInSection` does, usually with a
+  /// [GlassListAccessory.outlineDisclosure] over the rows it holds: at least
+  /// 40.33 points tall, its title 17 point semibold in the secondary color 10
+  /// points from its top and bottom.
+  ///
+  /// It does not count as an outline level: its children stand at level 0.
+  ///
+  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
+  /// .firstItemInSection and outline rows").
   final bool header;
 
   /// Content that fills the text area instead of [title] and [subtitle].
@@ -175,6 +198,8 @@ class GlassListRow extends StatefulWidget {
 
   /// Called when a finger holds the row for 0.5 s, as a
   /// `UILongPressGestureRecognizer` on a cell sees it.
+  ///
+  /// From UIKit's code: the recognizer's default of 0.5 s.
   final VoidCallback? onLongPress;
 
   /// Whether the row takes presses.
@@ -223,9 +248,14 @@ class GlassListRow extends StatefulWidget {
 
   /// Whether the row shows UIKit's reorder control at its trailing edge in
   /// editing, inside a `GlassSliverListSection` whose rows reorder
-  /// (`onReorderItem`): three lines 27 points wide whose touch lifts the
-  /// row and moves it with the finger. Its content then ends 55 points from
-  /// the card's edge, 8 before the control.
+  /// (`onReorderItem`): three lines 27 points wide whose touch lifts the row
+  /// and moves it with the finger.
+  ///
+  /// Its content then ends 55 points from the card's edge, 8 before the
+  /// control.
+  ///
+  /// Measured on the iOS 27.2 simulator (list API passport, "Editing on the
+  /// three table styles").
   final bool showsReorderControl;
 
   @override

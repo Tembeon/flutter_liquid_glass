@@ -14,6 +14,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/segmented_control.style.g.
 ///
 /// UIKit: a segment of `UISegmentedControl`. SwiftUI: a tagged view in a
 /// `Picker`. Flutter: `ButtonSegment`.
+///
+/// See also:
+///
+///  * [GlassSegmentedControl], which shows its segments.
+///  * `ButtonSegment`, the segment of Flutter's Material control.
 @immutable
 final class GlassSegment<T> {
   /// Creates a segment that stands for [value].
@@ -31,10 +36,11 @@ final class GlassSegment<T> {
   /// What the segment shows, usually a [Text] or an icon.
   final Widget label;
 
-  /// Whether the segment can be selected (UIKit
-  /// `setEnabled(_:forSegmentAt:)`). A disabled segment draws its label at
-  /// half opacity (not measured); a touch on it selects nothing and the
-  /// arrow keys skip it.
+  /// Whether the segment can be selected (UIKit `setEnabled(_:forSegmentAt:)`).
+  ///
+  /// A disabled segment draws its label in a disabled gray and its icon at half
+  /// alpha ([GlassSegmentedStyle.foregroundColor]); a touch on it selects
+  /// nothing and the arrow keys skip it.
   final bool enabled;
 
   /// The width of the segment in points, or null to share the room with
@@ -55,6 +61,11 @@ final class GlassSegment<T> {
 /// and draws at half opacity. A control looks a field up in its own
 /// style, then in the theme's, then in its defaults, state by state: a
 /// property that gives null for a state leaves that state to the next one.
+///
+/// See also:
+///
+///  * [GlassSegmentedControl], the control it styles.
+///  * [GlassSegmentedMetrics], its geometry.
 @immutable
 class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
     with _$GlassSegmentedStyle {
@@ -79,21 +90,31 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   /// by default.
   final WidgetStateProperty<Color?>? backgroundColor;
 
-  /// The resting lens (UIKit `selectedSegmentTintColor`); by default
-  /// white, and in the dark [GlassColors.tertiaryLabel]'s dark colors, a
-  /// white the track shows through. Measured on the iOS 27 simulator over
-  /// two backgrounds, with and without Increase Contrast.
+  /// The resting lens (UIKit `selectedSegmentTintColor`); by default white, and
+  /// in the dark [GlassColors.tertiaryLabel]'s dark colors, a white the track
+  /// shows through.
+  ///
+  /// Measured on the iOS 27 simulator, with and without Increase Contrast
+  /// (segmented control passport, "Recheck").
   final WidgetStateProperty<Color?>? thumbColor;
 
-  /// The color of a segment's label; [GlassColors.label] by default, and
-  /// for a disabled segment the gray the segmented passport measured (light,
-  /// dark and Increase Contrast in light). An icon in a disabled segment
-  /// draws in its enabled color at half its alpha, as UIKit dims a
-  /// segment's image.
+  /// The color of a segment's label; [GlassColors.label] by default, and a
+  /// disabled gray for a disabled segment, in light, dark and light with
+  /// Increase Contrast.
+  ///
+  /// An icon in a disabled segment draws in its enabled color at half its
+  /// alpha, as UIKit dims a segment's image.
+  ///
+  /// Measured on the iOS 27.2 simulator: the disabled gray (segmented control
+  /// passport, "Recheck"). From UIKit's code: the dimmed image (segmented
+  /// control passport, "API gaps").
   final WidgetStateProperty<Color?>? foregroundColor;
 
-  /// The text style of a segment's label: 13 points, regular, and medium
-  /// when selected, by default (segmented control passport).
+  /// The text style of a segment's label: 13 points, regular, and medium when
+  /// selected, by default.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented control passport,
+  /// "Recheck").
   final WidgetStateProperty<TextStyle?>? textStyle;
 
   /// The ring inside a segment focused from the keyboard; null derives it
@@ -108,17 +129,19 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 
   /// The control's geometry: its height, the lens's inset and a segment's
   /// padding; null leaves it to the theme, then iOS's
-  /// ([GlassSegmentedMetrics.ios]). The lens rests by it and lifts over its
-  /// segment by iOS's points, and a [builder] lays out by it too. The labels
-  /// keep [textStyle]'s size.
+  /// ([GlassSegmentedMetrics.ios]).
+  ///
+  /// The lens rests by it and lifts over its segment by iOS's points, and a
+  /// [builder] lays out by it too. The labels keep [textStyle]'s size.
   ///
   /// Fidelity. Only iOS's metrics are measured; others move by the same
   /// laws ([GlassSegmentedMetrics]).
   final GlassSegmentedMetrics? metrics;
 
-  /// Builds the control's look in place of the default one; the control
-  /// then ignores [backgroundColor] and [thumbColor]. Null leaves it to the
-  /// theme's builder, then the default look.
+  /// Builds the control's look in place of the default one; the control then
+  /// ignores [backgroundColor] and [thumbColor].
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder;
 }
 
@@ -154,25 +177,33 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 /// glass; the flat renderer, which also draws when no `GlassScope` is
 /// above, fades the platter and gives it a rim.
 ///
-/// The lifted lens bends the labels under its rim but does not magnify
-/// them, and the label inside it takes the selected style. The motion,
-/// keys and semantics are [RawGlassSelector]'s with
-/// [GlassSelectorMotion.segmented]. Labels follow neither the text size nor
-/// Bold Text, as UIKit's do up to the largest accessibility size (segmented
-/// passport, the real setting and the trait), and a segment is as wide as the
-/// wider of its label's regular and selected styles. A disabled control draws
-/// at half opacity. Segments are told apart by their values: a change of
-/// [segments] inside `withSpring` slides the segments that stay, fades new ones
-/// in and old ones out, and the lens moves with its segment
-/// ([RawGlassSelector.itemKeys]). Focused from the keyboard, a segment draws
-/// Flutter's Cupertino focus ring inside its cell, and a mouse over a segment
-/// washes its cell as a glass body's hover does.
+/// The lifted lens bends the labels under its rim but does not magnify them,
+/// and the label inside it takes the selected style. The motion, keys and
+/// semantics are [RawGlassSelector]'s with [GlassSelectorMotion.segmented].
+/// Labels follow neither the text size nor Bold Text, as UIKit's do up to the
+/// largest accessibility size (segmented control passport, "Spec"), and a
+/// segment is as wide as the wider of its label's regular and selected styles.
+/// A disabled control draws at half opacity. Segments are told apart by their
+/// values: a change of [segments] inside `withSpring` inserts and removes
+/// segments as UIKit's `insertSegment` and `removeSegment` animate them, and
+/// the lens moves with its segment ([RawGlassSelector.itemKeys]). Focused from
+/// the keyboard, a segment draws Flutter's Cupertino focus ring inside its
+/// cell, and a mouse over a segment washes its cell as a glass body's hover
+/// does.
 ///
-/// Fidelity. The lens that bends without magnifying is measured on iOS 27,
-/// and the disabled opacity matches UIKit on an iPhone 16 Pro in light and
-/// dark. Not measured: the change of [segments] (UIKit's animated
-/// insertSegment was not captured), and the focus ring and hover response,
-/// which are approximations of the platform.
+/// Fidelity. Measured on iOS 27: the lens that bends without magnifying
+/// (segmented control passport, "Spec"), and on an iPhone 16 Pro the disabled
+/// opacity in light and dark (segmented control passport, "Disabled"). From
+/// UIKit's code: the insert and remove of a segment (segmented control
+/// passport, "Insert, remove and control sizes"). Not measured: the focus ring
+/// and hover response, which are approximations of the platform.
+///
+/// See also:
+///
+///  * [RawGlassSelector], the core it is built on.
+///  * [GlassSegmentedStyle], its look.
+///  * `GlassTabBar`, the selector of an app's tabs.
+///  * `CupertinoSlidingSegmentedControl`, Flutter's iOS control.
 class GlassSegmentedControl<T> extends StatelessWidget {
   /// Creates a segmented control showing [groupValue] selected.
   const GlassSegmentedControl({
@@ -190,14 +221,16 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   }) : _momentary = false,
        _acts = false;
 
-  /// Creates a control whose segments act as buttons, as UIKit's
-  /// `isMomentary`: none stays selected, a tap calls [onChanged] with its
-  /// segment, and the lens shows on that segment for 0.2 s and leaves in
-  /// one frame (segmented API passport, iOS 27.2 simulator).
+  /// Creates a control whose segments act as buttons, as UIKit's `isMomentary`:
+  /// none stays selected, a tap calls [onChanged] with its segment, and the
+  /// lens shows on that segment for 0.2 s and leaves in one frame.
   ///
-  /// Fidelity. UIKit calls at the touch down and fades the lens in over
-  /// 0.17 s as it grows from 0.88; this one calls at the tap and shows the
-  /// lens at rest, as a first selection does.
+  /// Fidelity. UIKit calls at the touch down and fades the lens in over 0.17 s
+  /// as it grows from 0.88; this one calls at the tap and shows the lens at
+  /// rest, as a first selection does.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented API passport, "Taps, events
+  /// and isMomentary").
   const GlassSegmentedControl.momentary({
     required this.segments,
     required this.onChanged,
@@ -240,9 +273,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
   final T? groupValue;
 
-  /// Called with the value of the segment the user selects; with
-  /// [onReselected] null too, the control is disabled. A control whose
-  /// [groupValue] does not follow returns to it.
+  /// Called with the value of the segment the user selects; with [onReselected]
+  /// null too, the control is disabled.
+  ///
+  /// A control whose [groupValue] does not follow returns to it.
   final ValueChanged<T>? onChanged;
 
   /// Called with the selected segment's value when the user selects it

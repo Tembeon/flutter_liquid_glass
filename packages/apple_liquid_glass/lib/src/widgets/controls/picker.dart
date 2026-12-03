@@ -12,6 +12,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 
 /// The look of [GlassPicker]s; a null field leaves it to the theme's style,
 /// then the default.
+///
+/// See also:
+///
+///  * [GlassPicker], which it styles.
+///  * `GlassDatePickerStyle`, the date wheels' style.
 @immutable
 class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
     with _$GlassPickerStyle {
@@ -31,8 +36,10 @@ class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   /// The capsule behind the selected rows; quaternarySystemFill by default.
   final Color? bandColor;
 
-  /// The titles' text, over 21 points in label; the selected title draws
-  /// 23.5 points.
+  /// The titles' text, over 21 points in label; the selected title draws 23.5
+  /// points.
+  ///
+  /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
   final TextStyle? textStyle;
 
   /// The ring inside the band of a wheel focused from the keyboard; null
@@ -47,6 +54,11 @@ class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
 
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
 /// the wheel calls.
+///
+/// See also:
+///
+///  * [GlassPicker], which shows its columns side by side.
+///  * [RawGlassWheel], the wheel each is drawn on.
 @immutable
 final class GlassPickerColumn {
   /// A wheel of [titles], the selected one magnified in the band.
@@ -125,11 +137,20 @@ final class GlassPickerColumn {
 /// without `onChanged` does not turn and looks the same, as a picker that
 /// takes no touches does on iOS.
 ///
-/// Fidelity. The geometry, the fonts, the opacity and the band are iOS
-/// 27's (picker passport: the simulator at rest and UIKit's code). UIKit
-/// draws the band from a second, flat table of 23.5 point titles; here the
-/// wheel's middle is drawn magnified by 23.5 / 21, the same title at rest,
-/// whose titles move that much faster through the band while it turns.
+/// Fidelity. From UIKit's code: the cylinder, the fonts and the band (picker
+/// passport, "Wheel geometry from UIKit's code"). Measured on the iOS 27.2
+/// simulator: the sizes, the columns' gaps and the opacity (picker passport,
+/// "Geometry" and "Row height, custom views, disabled"). UIKit draws the band
+/// from a second, flat table of 23.5 point titles; here the wheel's middle is
+/// drawn magnified by 23.5 / 21, the same title at rest, whose titles move that
+/// much faster through the band while it turns.
+///
+/// See also:
+///
+///  * [RawGlassWheel], the wheel it is built on.
+///  * [GlassPickerStyle], its look.
+///  * `GlassTimePicker`, the same wheels set to a time.
+///  * `CupertinoPicker`, Flutter's iOS picker.
 class GlassPicker extends StatelessWidget {
   /// Creates a picker of [columns].
   const GlassPicker({required this.columns, this.style, super.key});

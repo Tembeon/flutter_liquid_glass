@@ -11,6 +11,15 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.
 /// The look of a [GlassDatePicker], a [GlassTimePicker] and of the compact
 /// picker's labels and wheels; a null field leaves it to the theme's style,
 /// then the default, which follows the brightness and Increase Contrast.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the default colors and text
+/// sizes of the calendar and the labels (calendar passport, "Geometry" and
+/// "Selection and today"; date picker passport, "Recheck").
+///
+/// See also:
+///
+///  * [GlassDatePicker] and [GlassTimePicker], which it styles.
+///  * `GlassCompactDatePicker`, whose labels and wheels it styles too.
 @immutable
 class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     with _$GlassDatePickerStyle {
@@ -125,10 +134,12 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   /// its accent.
   final Color? selectedDayTextColor;
 
-  /// The number of a day the picker does not offer, drawn with no disc, so
-  /// that neither today's nor the chosen day's shows on it;
-  /// quaternaryLabel by default, as UIKit draws a day its delegate cannot
-  /// select (iOS 27.2 simulator).
+  /// The number of a day the picker does not offer, drawn with no disc, so that
+  /// neither today's nor the chosen day's shows on it; quaternaryLabel by
+  /// default, as UIKit draws a day its delegate cannot select.
+  ///
+  /// From UIKit's code (calendar passport, "Decorations, multi-date selection
+  /// and unselectable days").
   final Color? unavailableDayTextColor;
 
   /// The band behind the wheels' selected row; tertiarySystemFill by
@@ -150,15 +161,17 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   /// [weekdayColor].
   final TextStyle? weekdayTextStyle;
 
-  /// A day's number, over the default 20 points. The calendar draws it in
-  /// the color the day's state gives.
+  /// A day's number, over the default 20 points.
+  ///
+  /// The calendar draws it in the color the day's state gives.
   final TextStyle? dayTextStyle;
 
   /// The chosen day's number, over the default 20 points, semibold.
   final TextStyle? selectedDayTextStyle;
 
-  /// A compact label, over the default 17 points. The label draws it in
-  /// [labelColor], or the accent while it is open.
+  /// A compact label, over the default 17 points.
+  ///
+  /// The label draws it in [labelColor], or the accent while it is open.
   final TextStyle? labelTextStyle;
 
   /// A row of a wheel, over the default 21 points in [labelColor].

@@ -21,10 +21,17 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
-/// Fidelity. The wheels, their rows and their fade are measured in the
-/// calendar's overlay (date picker passport: month column 133 points); they
-/// stand alone in that overlay's 288 by 216, where UIKit's yearAndMonth
-/// picker is 320 by 216 like its other wheels, with its columns not dumped.
+/// Fidelity. Measured on iOS 27: the wheels, their rows and their fade in the
+/// calendar's overlay, with a month column of 133 points (date picker passport,
+/// "Spec - month and year wheels" and "Recheck"). They stand alone in that
+/// overlay's 288 by 216, where UIKit's yearAndMonth picker is 320 by 216 like
+/// its other wheels, its columns not read.
+///
+/// See also:
+///
+///  * [GlassDatePicker], whose title shows the same wheels.
+///  * [RawGlassDatePicker.monthYearBuilder], which places them in a calendar.
+///  * [GlassDatePickerStyle], their look.
 class GlassMonthYearPicker extends StatelessWidget {
   /// Creates wheels showing [value]'s month and year.
   const GlassMonthYearPicker({

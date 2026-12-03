@@ -41,22 +41,20 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// UIKit: `UIDatePicker` with `.inline` and `.date`. SwiftUI: `DatePicker`
 /// with `.graphical`. Flutter: `CalendarDatePicker`.
 ///
-/// Its behaviour, keys and accessibility are [RawGlassDatePicker]'s: the
-/// arrows and a swipe on the days turn the month with a slide, a tap on
-/// the month title turns the
-/// day grid into month and year wheels (the title takes the accent color
-/// at once and its chevron turns to point down over 0.25 s, as UIKit
-/// does), and a tap on a day picks it. The picked day sits on a disc in
-/// the label color, or in the accent when it is today, its number in the
-/// color that reads on it ([GlassThemeData.primaryContrastingColor]; on
-/// the accent the prominent glass button's rule, not measured on the
-/// calendar), and today's number takes the accent on a disc of the accent
-/// at 12 percent, in light and dark; a day outside [minimumDate] and
-/// [maximumDate] draws its number in quaternaryLabel with no disc, as
-/// UIKit draws a day it cannot select (iOS 27.2 simulator). Texts come from
-/// [GlassLocalizations]. The calendar follows the text scale up to
-/// [maxTextScale], except the day numbers, which keep their size. It works
-/// with any renderer.
+/// Its behaviour, keys and accessibility are [RawGlassDatePicker]'s: the arrows
+/// and a swipe on the days turn the month with a slide, a tap on the month
+/// title turns the day grid into month and year wheels (the title takes the
+/// accent color at once and its chevron turns to point down over 0.25 s, as
+/// UIKit does), and a tap on a day picks it. The picked day sits on a disc in
+/// the label color, or in the accent when it is today, its number in the color
+/// that reads on it ([GlassThemeData.primaryContrastingColor]; on the accent
+/// the prominent glass button's rule, not measured on the calendar), and
+/// today's number takes the accent on a disc of the accent at 12 percent, in
+/// light and dark; a day outside [minimumDate] and [maximumDate] draws its
+/// number in quaternaryLabel with no disc, as UIKit draws a day it cannot
+/// select. Texts come from [GlassLocalizations]. The calendar follows the text
+/// scale up to [maxTextScale], except the day numbers, which keep their size.
+/// It works with any renderer.
 ///
 /// Focused from the keyboard, the title, an arrow or a day draws Flutter's
 /// Cupertino focus ring inside it, and a mouse over one washes it as a
@@ -64,6 +62,18 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// approximation, not measured). Each month grid is a layer of its own, so
 /// a page turn moves recorded grids instead of painting every day again
 /// (IDENTICAL).
+///
+/// Fidelity. From UIKit's code: the 0.25 s of the title's chevron (date picker
+/// passport, "Spec - month and year wheels"), today's disc of the accent at 12
+/// percent and the look of a day that cannot be picked (calendar passport,
+/// "Decorations, multi-date selection and unselectable days").
+///
+/// See also:
+///
+///  * [RawGlassDatePicker], the core it is built on.
+///  * [GlassDatePickerStyle], its colors and text.
+///  * [GlassTimePicker], the wheels of a time of day.
+///  * `GlassCompactDatePicker`, which shows it in an overlay.
 class GlassDatePicker extends StatelessWidget {
   /// Creates a calendar with [value] picked.
   const GlassDatePicker({
@@ -101,8 +111,9 @@ class GlassDatePicker extends StatelessWidget {
   /// Called with the day the user picks; null disables the picker.
   final ValueChanged<DateTime>? onChanged;
 
-  /// The earliest moment that can be picked; null for no limit. Later
-  /// than [maximumDate], both are ignored, as UIKit ignores them.
+  /// The earliest moment that can be picked; null for no limit.
+  ///
+  /// Later than [maximumDate], both are ignored, as UIKit ignores them.
   final DateTime? minimumDate;
 
   /// The latest moment that can be picked; null for no limit.
@@ -132,6 +143,8 @@ class GlassDatePicker extends StatelessWidget {
   final bool _defersDays;
 
   /// The largest text scale the fixed-size calendar follows.
+  ///
+  /// Source not recorded.
   static const double maxTextScale = 1.2;
 
   @override
@@ -259,6 +272,16 @@ extension GlassDatePickerInternal on GlassDatePicker {
 ///   onChanged: (picked) => setState(() => time = picked),
 /// )
 /// ```
+///
+/// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
+/// "Spec - overlay").
+///
+/// See also:
+///
+///  * [GlassDatePicker], the calendar of a day.
+///  * [GlassCountDownPicker], the wheels of a duration.
+///  * [GlassDatePickerStyle], its look.
+///  * [RawGlassWheel], the wheel it is built on.
 class GlassTimePicker extends StatefulWidget {
   /// Creates wheels showing [value]'s time.
   const GlassTimePicker({
@@ -293,12 +316,14 @@ class GlassTimePicker extends StatefulWidget {
   /// setting on iOS), as UIKit follows the locale's.
   final bool? use24HourFormat;
 
-  /// The earliest moment that can be picked; null for no limit. The wheels
-  /// honor its time on its day.
+  /// The earliest moment that can be picked; null for no limit.
+  ///
+  /// The wheels honor its time on its day.
   final DateTime? minimumDate;
 
-  /// The latest moment that can be picked; null for no limit. The wheels
-  /// honor its time on its day.
+  /// The latest moment that can be picked; null for no limit.
+  ///
+  /// The wheels honor its time on its day.
   final DateTime? maximumDate;
 
   /// The look, over the theme's and the picker's defaults.

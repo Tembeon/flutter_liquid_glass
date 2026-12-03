@@ -35,11 +35,12 @@ enum _Drawn { glass, clearGlass, plain, flat }
 /// The preset sizes of a button: its text, insets and corners (UIKit
 /// `UIButton.Configuration.Size`, SwiftUI `controlSize`).
 ///
-/// Measured on the iOS 27.2 simulator for every preset (button passport):
-/// small is 28 tall with 15 point text 10 in from its sides and 5 from its
-/// top and bottom, medium 34.33 with 17 point text 12 and 7 in, large
-/// 50.33 with 17 point text 20 and 15 in. UIKit's mini is small on an
-/// iPhone.
+/// Small is 28 tall with 15 point text 10 in from its sides and 5 from its top
+/// and bottom, medium 34.33 with 17 point text 12 and 7 in, large 50.33 with 17
+/// point text 20 and 15 in. UIKit's mini is small on an iPhone.
+///
+/// Measured on the iOS 27.2 simulator for every preset (button passport,
+/// "Sizes").
 enum GlassControlSize {
   /// 28 points tall for one line of 15 point text.
   small,
@@ -90,12 +91,20 @@ enum GlassControlSize {
 /// anchor ([GlassSource]), and the menu grows out of it and carries its
 /// tint and label as it grows.
 ///
-/// Fidelity. The press is measured on iOS 27. The disabled look matches
-/// UIKit on an iPhone 16 Pro with iOS 27.0.1, in light and dark. A
-/// prominent label's white or black is UIKit 27.2's, read through
-/// `UIButton.Configuration` under Mac Catalyst. The label's 17 point text
-/// is UIKit's title style; the icon size, the padding and the minimum size
-/// are not measured.
+/// Fidelity. Measured on an iPhone 16 Pro with iOS 27.0.1: the press, and the
+/// disabled look in light and dark (glass button passport, "Spec" and
+/// "Disabled"). From UIKit's code: a prominent label's white or black, as
+/// `UIButton.Configuration` gives it under Mac Catalyst (glass button passport,
+/// "Prominent title on a light tint"). Measured on the iOS 27.2 simulator: the
+/// label's 17 point text, UIKit's title style (button passport, "Sizes"). The
+/// icon size, the padding and the minimum size are not measured.
+///
+/// See also:
+///
+///  * [RawGlassButton], the core it is built on.
+///  * [GlassButtonStyle], its look.
+///  * `GlassMenuAnchor`, which gives it a menu.
+///  * `FilledButton`, Flutter's Material button.
 class GlassButton extends StatelessWidget {
   /// Creates a regular glass button.
   const GlassButton({
@@ -150,10 +159,12 @@ class GlassButton extends StatelessWidget {
   }) : _variant = _Variant.clear;
 
   /// Creates a prominent clear glass button: clear glass under a grey, its
-  /// title in the label color, as iOS 27 draws it. iOS scales the grey by
-  /// the brightness of what lies under each point; this draws the grey it
-  /// gives a backdrop of middle brightness, within about five levels of it
-  /// over white, black and middle grey.
+  /// title in the label color, as iOS 27 draws it. iOS scales the grey by the
+  /// brightness of what lies under each point; this draws the grey it gives a
+  /// backdrop of middle brightness, within about five levels of it over white,
+  /// black and middle grey.
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Look per trait").
   ///
   /// UIKit: `UIButton.Configuration.prominentClearGlass()`.
   const GlassButton.prominentClear({
@@ -188,10 +199,10 @@ class GlassButton extends StatelessWidget {
   /// [GlassButtonStyle.hoverColor]. Its theme style is a
   /// [GlassPlainButtonStyle].
   ///
-  /// Fidelity. The size, insets, text and press are measured on the iOS
-  /// 27.2 simulator (button passport). Not measured: the disabled plain
-  /// button (borrowed from the other presets), the focus ring and the
-  /// hover.
+  /// Fidelity. Measured on the iOS 27.2 simulator: the size, insets, text and
+  /// press (button passport, "Sizes" and "Pressed under a real touch"). Not
+  /// measured: the disabled plain button (borrowed from the other presets), the
+  /// focus ring and the hover.
   const GlassButton.plain({
     required this.onPressed,
     required this.child,
@@ -220,9 +231,9 @@ class GlassButton extends StatelessWidget {
   /// dark, 0.18 and 0.30 under Increase Contrast) under a tertiaryLabel
   /// label. Its theme style is a [GlassPlainButtonStyle].
   ///
-  /// Fidelity. The fill, the label, the sizes and the corners are measured
-  /// on the iOS 27.2 simulator (button passport), as is the press of each
-  /// preset.
+  /// Fidelity. Measured on the iOS 27.2 simulator: the fill, the label, the
+  /// sizes, the corners and the press of each preset (button passport, "Look
+  /// per trait", "Corner radius" and "Pressed under a real touch").
   const GlassButton.gray({
     required this.onPressed,
     required this.child,
@@ -241,9 +252,12 @@ class GlassButton extends StatelessWidget {
   /// fill of that color at 0.18 (0.25 in dark), with no glass.
   ///
   /// UIKit: `UIButton.Configuration.tinted()`. SwiftUI:
-  /// `.buttonStyle(.bordered)` with a tint. The shape and the disabled look
-  /// are [GlassButton.gray]'s; a press dims the fill to 0.65 of its alpha
-  /// and the label to 0.75.
+  /// `.buttonStyle(.bordered)` with a tint. The shape and the disabled look are
+  /// [GlassButton.gray]'s; a press dims the fill to 0.65 of its alpha and the
+  /// label to 0.75.
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Look per trait" and
+  /// "Pressed under a real touch").
   const GlassButton.tinted({
     required this.onPressed,
     required this.child,
@@ -287,12 +301,13 @@ class GlassButton extends StatelessWidget {
   /// The look, over the theme's and the button's defaults.
   final GlassButtonStyle? style;
 
-  /// Where the button writes its states, or null for its own. Its pressed
-  /// state is UIKit's touch events: on while a finger holds the button
-  /// (`isHeld`), off as it slides away (`touchDragExit`) and on as it comes
-  /// back (`touchDragEnter`), and off at a lift away from it
-  /// (`touchUpOutside`) or a cancel (`touchCancel`), where [onPressed]
-  /// does not run.
+  /// Where the button writes its states, or null for its own.
+  ///
+  /// Its pressed state is UIKit's touch events: on while a finger holds the
+  /// button (`isHeld`), off as it slides away (`touchDragExit`) and on as it
+  /// comes back (`touchDragEnter`), and off at a lift away from it
+  /// (`touchUpOutside`) or a cancel (`touchCancel`), where [onPressed] does not
+  /// run.
   final WidgetStatesController? statesController;
 
   /// The button's focus node, or null for its own.
@@ -304,23 +319,31 @@ class GlassButton extends StatelessWidget {
   /// What accessibility reads for the button; null lets its label speak.
   final String? semanticLabel;
 
-  /// Whether a spinning [GlassActivityIndicator] shows in the label: in
-  /// place of an [Icon] label, else before the label, the button growing
-  /// by its width, as UIKit's `showsActivityIndicator` puts its spinner in
-  /// the image's place (button passport: a 75 point medium button turns 95.33
-  /// wide). The button still takes taps; set [onPressed] to null to refuse
-  /// them while the work runs.
+  /// Whether a spinning [GlassActivityIndicator] shows in the label: in place
+  /// of an [Icon] label, else before the label, the button growing by its
+  /// width, as UIKit's `showsActivityIndicator` puts its spinner in the image's
+  /// place: a 75 point medium button turns 95.33 wide.
+  ///
+  /// The button still takes taps; set [onPressed] to null to refuse them while
+  /// the work runs.
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Sizes").
   final bool loading;
 
-  /// Whether a held button presses again 0.5 s after the touch and on
-  /// UIKit's autorepeat clock after, as SwiftUI's
-  /// `buttonRepeatBehavior(.enabled)` ([RawGlassButton.repeats]).
+  /// Whether a held button presses again 0.5 s after the touch and on UIKit's
+  /// autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)`
+  /// ([RawGlassButton.repeats]).
+  ///
+  /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
+  /// clock").
   final bool repeats;
 
   /// A second line under [child], as UIKit's `UIButton.Configuration`
   /// `subtitle`: 13 point regular, 1 point under the title (its
-  /// `titlePadding`), centered with it (button passport: a medium button
-  /// with a subtitle is 51 tall).
+  /// `titlePadding`), centered with it: a medium button with a subtitle is 51
+  /// tall.
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Sizes").
   final Widget? subtitle;
 
   final _Variant _variant;
@@ -710,10 +733,19 @@ class _FillPainter extends CustomPainter {
 /// icons [iconSize] in [iconColor]; while [loading], an activity indicator
 /// before it, in place of an icon.
 ///
-/// By default iOS 27's medium glass button: 17 point text and 22 point
-/// icons, 20 points of padding at the sides and 11 above and below, at
-/// least 44 by 44 (typography and glass-button passports; the icon size,
-/// padding and minimum size are not measured).
+/// By default iOS 27's medium glass button: 17 point text and 22 point icons,
+/// 20 points of padding at the sides and 11 above and below, at least 44 by 44.
+///
+/// Measured on the iOS 27.2 simulator: the 17 point text (glass button
+/// passport, "Spec"). The icon size, the padding and the minimum size are not
+/// measured.
+///
+/// See also:
+///
+///  * [GlassButton], whose label it lays out.
+///  * [GlassButtonFill], the fill under a gray, tinted or filled button's
+///    label.
+///  * [RawGlassButton], whose builder may keep it.
 class GlassButtonLabel extends StatelessWidget {
   /// Lays out [child] as a glass button's label.
   const GlassButtonLabel({
@@ -789,11 +821,19 @@ class GlassButtonLabel extends StatelessWidget {
   );
 }
 
-/// The fill of a gray, tinted or filled glass button, a part of its look a
-/// raw button's builder may keep: [color] at [opacity] in [shape], else in
-/// iOS 27's rounded rectangle whose corner follows the button's height, 14
-/// points under 31 points tall, 17 under 42 and 25 above, at most half the
-/// height (button passport); [child] over it.
+/// The fill of a gray, tinted or filled glass button, a part of its look a raw
+/// button's builder may keep: [color] at [opacity] in [shape], else in iOS 27's
+/// rounded rectangle whose corner follows the button's height, 14 points under
+/// 31 points tall, 17 under 42 and 25 above, at most half the height; [child]
+/// over it.
+///
+/// Measured on the iOS 27.2 simulator (button passport, "Corner radius").
+///
+/// See also:
+///
+///  * [GlassButton.gray], [GlassButton.tinted] and [GlassButton.filled], which
+///    draw it.
+///  * [GlassButtonLabel], which usually stands on it.
 class GlassButtonFill extends StatelessWidget {
   /// Fills the button's box under [child].
   const GlassButtonFill({

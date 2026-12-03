@@ -13,6 +13,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// UIKit: `UIContextualAction`. SwiftUI: a `Button` in `swipeActions`.
 /// Flutter: `SlidableAction` of flutter_slidable.
+///
+/// See also:
+///
+///  * [GlassSwipeActions], the row that shows it.
+///  * `SlidableAction` of flutter_slidable.
 @immutable
 final class GlassSwipeAction {
   /// Creates an action titled [title].
@@ -30,14 +35,18 @@ final class GlassSwipeAction {
   /// one unless [showsTitle] is false, and what accessibility reads.
   final String title;
 
-  /// Shown before [title], usually an [Icon]: the button is then a capsule
-  /// 12 + 20 + 4 + the title's width + 12 points wide, the icon centered in
-  /// a 20 point room, as UIKit draws an action with an image and a title.
+  /// Shown before [title], usually an [Icon]: the button is then a capsule 12 +
+  /// 20 + 4 + the title's width + 12 points wide, the icon centered in a 20
+  /// point room, as UIKit draws an action with an image and a title.
+  ///
+  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
   final Widget? icon;
 
-  /// Whether an action with an [icon] shows its [title] beside it; false
-  /// draws the icon alone in a capsule 60 points wide, as UIKit draws an
-  /// action with an image and no title.
+  /// Whether an action with an [icon] shows its [title] beside it; false draws
+  /// the icon alone in a capsule 60 points wide, as UIKit draws an action with
+  /// an image and no title.
+  ///
+  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
   final bool showsTitle;
 
   /// Called when the action is pressed, or performed by a full swipe.
@@ -59,8 +68,9 @@ final class GlassSwipeAction {
 }
 
 /// The color the open strip of a swiped row shows behind its buttons: the
-/// page's background, as UIKit cuts the card there. A list section gives it
-/// to its rows.
+/// page's background, as UIKit cuts the card there.
+///
+/// A list section gives it to its rows.
 @internal
 class SwipeRevealColor extends InheritedWidget {
   /// Gives the rows below [color].
@@ -99,31 +109,29 @@ class SwipeRevealColor extends InheritedWidget {
 /// a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`.
 ///
-/// It draws UIKit 27.2's look (swipe actions passport): the moved row turns
-/// systemGray5 with a round end toward the actions, the strip behind them
-/// shows the page's background, and each action is a button 8 points
-/// shorter than the strip under the row (44 in a 53 point row), up to 80
-/// where its side has an action with a title alone and up to 50 otherwise,
-/// in its fill (systemRed for a destructive one, systemGray3 otherwise): a
-/// white title in the footnote style, 13 points at the default text size
-/// and up to 17 at XXL, with 12 points on each side, or an
-/// [GlassSwipeAction.icon], 60 points wide alone and 50, a circle, once its
+/// It draws UIKit 27.2's look: the moved row turns systemGray5 with a round end
+/// toward the actions, the strip behind them shows the page's background, and
+/// each action is a button 8 points shorter than the strip under the row (44 in
+/// a 53 point row), up to 80 where its side has an action with a title alone
+/// and up to 50 otherwise, in its fill (systemRed for a destructive one,
+/// systemGray3 otherwise): a white title in the footnote style, 13 points at
+/// the default text size and up to 17 at XXL, with 12 points on each side, or
+/// an [GlassSwipeAction.icon], 60 points wide alone and 50, a circle, once its
 /// side's buttons are capped at 50 tall. The actions of a side with a title
-/// alone have corners of 16 points, the others are capsules. The buttons of
-/// a side share the widest one's width where the row holds them so, else
-/// each takes its own; where the row does not hold even that, an action
-/// with an icon drops its title, as it does when the title is taller than
-/// its button. Where every action of a side has an icon and a title and the
-/// strip is 60 points tall or more with room for a button 30 tall, the
-/// icon stands in a capsule 60 wide (a 50 point circle once there is room
-/// for one) with the title beneath it, 4 points below, in secondaryLabel,
-/// as iOS stands them at the accessibility text sizes. They grow from
-/// nothing as the strip opens, the first stretching past the others in a
-/// full swipe, and scale in on release. A destructive first action
-/// stretched past the commit stands its content at its edge toward the
-/// row, 16 points in (32 for an icon alone), and hides a title beneath its
-/// icon, until the swipe comes back under the commit or the row is back
-/// inside its strip.
+/// alone have corners of 16 points, the others are capsules. The buttons of a
+/// side share the widest one's width where the row holds them so, else each
+/// takes its own; where the row does not hold even that, an action with an icon
+/// drops its title, as it does when the title is taller than its button. Where
+/// every action of a side has an icon and a title and the strip is 60 points
+/// tall or more with room for a button 30 tall, the icon stands in a capsule 60
+/// wide (a 50 point circle once there is room for one) with the title beneath
+/// it, 4 points below, in secondaryLabel, as iOS stands them at the
+/// accessibility text sizes. They grow from nothing as the strip opens, the
+/// first stretching past the others in a full swipe, and scale in on release. A
+/// destructive first action stretched past the commit stands its content at its
+/// edge toward the row, 16 points in (32 for an icon alone), and hides a title
+/// beneath its icon, until the swipe comes back under the commit or the row is
+/// back inside its strip.
 ///
 /// Accessibility offers the actions as custom actions of the row, as UIKit
 /// does, which is also how iOS's Full Keyboard Access reaches them (its
@@ -133,18 +141,30 @@ class SwipeRevealColor extends InheritedWidget {
 /// inside its edge and a mouse over it washes it, by the rule of the glass
 /// controls (an approximation, not measured).
 ///
-/// Fidelity. The geometry, colors, growth and springs are UIKit 27.2's on
-/// the simulator. NEAR: UIKit's strip trails the row by a few points under
-/// a finger; the buttons' fade follows their scale; a leading full swipe's
-/// row springs home where UIKit's jumps and its strip collapses over 0.8 s;
-/// the separator moves with the row, where a table keeps it in place; a
-/// stretched action's content moves to its edge in the commit's frame,
-/// where UIKit's moves inside the commit's animation, on a curve not read;
-/// in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
-/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where
-/// this draws 31.33 and 37.33), as if from the strip's whole points; how an
-/// action with an icon over its title grows while the strip opens is not
-/// read (its button grows first, the title is cut by the room).
+/// Fidelity. Measured on the iOS 27.2 simulator: the geometry, colors and
+/// growth (swipe actions passport, "Geometry", "Look" and "The drag"). Fitted
+/// to the iOS 27.2 simulator's frames: the springs (swipe actions passport,
+/// "Springs and the presentation layer"). NEAR: UIKit's strip trails the row by
+/// a few points under a finger; the buttons' fade follows their scale; a
+/// leading full swipe's row springs home where UIKit's jumps and its strip
+/// collapses over 0.8 s; the separator moves with the row, where a table keeps
+/// it in place; a stretched action's content moves to its edge in the commit's
+/// frame, where UIKit's moves inside the commit's animation, on a curve not
+/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
+/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
+/// draws 31.33 and 37.33), as if from the strip's whole points; how an action
+/// with an icon over its title grows while the strip opens is not read (its
+/// button grows first, the title is cut by the room).
+///
+/// For the footnote title's sizes, the icon over its title in a tall strip and
+/// the stretched action's content:
+/// Source not recorded.
+///
+/// See also:
+///
+///  * [RawGlassSwipeActions], the core it is built on.
+///  * [GlassSwipeAction], one of its actions.
+///  * `GlassListRow`, a row it usually wraps.
 class GlassSwipeActions extends StatelessWidget {
   /// Creates a row that shows [trailing] and [leading] when swiped.
   const GlassSwipeActions({
@@ -264,6 +284,8 @@ extension GlassSwipeActionsInternal on GlassSwipeActions {
     child: child,
   );
 
+  /// Opens the row to its trailing actions each time it notifies.
+  ///
   /// See [RawGlassSwipeActionsInternal.openOn].
   Listenable? get openOn => _openOn;
 }

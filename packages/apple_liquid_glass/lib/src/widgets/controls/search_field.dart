@@ -31,6 +31,11 @@ const double _clearInset = 13.33;
 /// against the field's states (focused, pressed, hovered, disabled) and
 /// falls through, state by state, from this style to the theme's to the
 /// field's defaults: a null for a state leaves that state to the next one.
+///
+/// See also:
+///
+///  * [GlassSearchField], the field it styles.
+///  * [RawGlassSearchField], its core.
 @immutable
 class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
     with _$GlassSearchFieldStyle {
@@ -68,21 +73,28 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   /// [GlassColors.label] by default.
   final WidgetStateProperty<Color?>? iconColor;
 
-  /// The color of the text cursor; by default the tint's, 66, 107, 242 in
-  /// light and dark with the default system tint
-  /// ([GlassTheme.caretColorOf]). The selection's grabbers take it, and
-  /// the selection at 0.2 in light and 0.35 in dark; with the default
-  /// caret they are 20, 111, 225 and 0, 84, 166 instead.
+  /// The color of the text cursor; by default the tint's, 66, 107, 242 in light
+  /// and dark with the default system tint ([GlassTheme.caretColorOf]).
+  ///
+  /// The selection's grabbers take it, and the selection at 0.2 in light and
+  /// 0.35 in dark; with the default caret they are 20, 111, 225 and 0, 84, 166
+  /// instead.
+  ///
+  /// From UIKit's code (text field passport, "Caret, selection, marked text
+  /// colours").
   final WidgetStateProperty<Color?>? cursorColor;
 
-  /// The text style of the text and the placeholder: 17 points, medium,
-  /// by default.
+  /// The text style of the text and the placeholder: 17 points, medium, by
+  /// default.
+  ///
+  /// Measured on iOS 27 (search passport, "Spec - field").
   final WidgetStateProperty<TextStyle?>? textStyle;
 
-  /// The ring around the clear button focused from the keyboard; null
-  /// derives it from systemBlue as Flutter's Cupertino controls do, and a
-  /// transparent color draws none. The field itself shows its focus by its
-  /// cursor.
+  /// The ring around the clear button focused from the keyboard; null derives
+  /// it from systemBlue as Flutter's Cupertino controls do, and a transparent
+  /// color draws none.
+  ///
+  /// The field itself shows its focus by its cursor.
   final Color? focusColor;
 
   /// What a mouse over the field adds to its glass, and over the clear
@@ -91,8 +103,9 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   final Color? hoverColor;
 
   /// Builds the field in place of its default look, which then ignores the
-  /// other fields. Null leaves it to the theme's builder, then the default
-  /// look.
+  /// other fields.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassSearchFieldBuilder? builder;
 }
 
@@ -126,8 +139,16 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
 /// field (`TextLoupeMotion`). Disabled, the field drops its glass for a
 /// plain fill on every renderer and keeps its magnifier and placeholder.
 ///
-/// Fidelity. The disabled look matches UIKit's on an iPhone 16 Pro with
-/// iOS 27.0.1.
+/// Fidelity. Measured on iOS 27: the capsule of 48 points (search passport,
+/// "Spec - field"). Measured on an iPhone 16 Pro with iOS 27.0.1: the disabled
+/// look (search passport, "Disabled field").
+///
+/// See also:
+///
+///  * [RawGlassSearchField], the core it is built on.
+///  * [GlassSearchFieldStyle], its look.
+///  * `GlassTextField`, a field that is not a search.
+///  * `CupertinoSearchTextField`, Flutter's iOS search field.
 class GlassSearchField extends StatelessWidget {
   /// Creates a search field.
   const GlassSearchField({
@@ -164,9 +185,13 @@ class GlassSearchField extends StatelessWidget {
   /// Called with the text when the user submits it from the keyboard.
   final ValueChanged<String>? onSubmitted;
 
+  /// The keyboard's action key.
+  ///
   /// See [RawGlassSearchField.textInputAction].
   final TextInputAction textInputAction;
 
+  /// What the field passes its text through as the user edits it.
+  ///
   /// See [RawGlassSearchField.inputFormatters].
   final List<TextInputFormatter>? inputFormatters;
 
@@ -203,25 +228,30 @@ class GlassSearchField extends StatelessWidget {
   /// pressed, hovered and disabled to it.
   final WidgetStatesController? statesController;
 
-  /// The space between the field's leading edge and the magnifier (iPhone
-  /// 16 Pro screen).
+  /// The space between the field's leading edge and the magnifier.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double glyphInset = 12;
 
-  /// The space between the field's leading edge and its text (iPhone 16 Pro
-  /// screen).
+  /// The space between the field's leading edge and its text.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double textInset = 40.67;
 
-  /// The plain fill of a disabled field: 0x767680 at 6 percent in light
-  /// and 12 percent in dark (iPhone 16 Pro, iOS 27.0.1).
+  /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
+  /// percent in dark.
+  ///
+  /// Measured on an iPhone 16 Pro with iOS 27.0.1 (search passport, "Disabled
+  /// field").
   static const disabledFill = GlassDynamicColor.withBrightness(
     color: Color(0x0F767680),
     darkColor: Color(0x1F767680),
   );
 
-  /// The placeholder: secondaryLabel while the field has the focus, and
-  /// lighter on the glass without it (an iPhone 16 Pro's screen: 149 on
-  /// 252 light, 110 on 32 dark, where the focused placeholder reads 133 and
-  /// 142).
+  /// The placeholder: secondaryLabel while the field has the focus, and lighter
+  /// on the glass without it.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static final WidgetStateProperty<Color?> placeholderColors =
       WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.focused)

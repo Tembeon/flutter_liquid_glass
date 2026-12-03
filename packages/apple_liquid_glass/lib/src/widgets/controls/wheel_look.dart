@@ -5,6 +5,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 /// The type of an iOS picker wheel's rows, the date picker's and
 /// `UIPickerView`'s alike.
+///
+/// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
 @internal
 abstract final class WheelLook {
   /// The size of a row's title.
@@ -40,12 +42,11 @@ final class WheelFade {
   /// Fades the rows by [stops].
   const WheelFade(this.stops);
 
-  /// A 216 point picker's, read from lossless screenshots of the calendar's
-  /// month and year wheels on an iPhone 16 Pro (light and dark agree within
-  /// 0.01): the darkest pixel of each row against the platter over the
-  /// band's, 0.36, 0.324, 0.19 and 0.092 at the rows' distances, over the
-  /// rows' faded opacity of 0.4. A `UIPickerView` fades by the same mask,
-  /// over its own faded opacity of 0.447 (picker passport).
+  /// A 216 point picker's fade, over rows faded to 0.4; a `UIPickerView` fades
+  /// by the same mask over its own 0.447.
+  ///
+  /// Measured on an iPhone 16 Pro: the calendar's month and year wheels, light
+  /// and dark (date picker passport, "Spec - time wheels").
   static const picker = WheelFade([
     (17, 1),
     (31.3, 0.9),

@@ -30,6 +30,8 @@ final class StateColors {
 
 /// [child] at half opacity while [states] hold [WidgetState.disabled], as a
 /// disabled switch, slider or segmented control draws.
+///
+/// Measured on an iPhone 16 Pro (switch passport, "Disabled").
 @internal
 Widget dimmedWhenDisabled(Set<WidgetState> states, Widget child) => Opacity(
   opacity: states.contains(WidgetState.disabled) ? 0.5 : 1,

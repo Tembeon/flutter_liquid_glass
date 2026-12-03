@@ -48,17 +48,25 @@ typedef GlassRefreshCallback = Future<void> Function();
 /// on to the next half turn, and the content scrolls back over the control in
 /// 0.33 s, ease in and out; with the finger still down it gives the control's
 /// height back at once. Either way the control hides once 4 points of it or
-/// less still show, as UIKit's does 0.265 s into its scroll back. The ticks are
-/// the label's color while pulled and the secondary label's once refreshing, or
-/// [color] throughout. A [title] stands under the ticks in 12 point text, one
-/// line, and the control is [titledHeight] tall.
+/// less still show, as UIKit's does. The ticks are the label's color while
+/// pulled and the secondary label's once refreshing, or [color] throughout. A
+/// [title] stands under the ticks in 12 point text, one line, and the control
+/// is [titledHeight] tall.
 ///
-/// Fidelity. The pull, the trigger, the reveal, the tail, the spin, the
-/// wind-up and the end are measured on the iOS 27.2 simulator with real
-/// drags (refresh control passport); the content's resistance is Flutter's
-/// `BouncingScrollPhysics`, not UIKit's (360 points of finger move UIKit's
-/// content about 193). Not reproduced: the control hidden inside a large
-/// title, and a refresh begun from code.
+/// Fidelity. Measured on the iOS 27.2 simulator with real drags: the pull, the
+/// tail, the spin and the end (refresh control passport, "The pull" and
+/// "Wind-up, end, tint, titles and other hosts"). From UIKit's code: the
+/// trigger, the reveal, the wind-up and the heights (refresh control passport,
+/// "Trigger distance, reveal and wind-up from UIKit's code"). The content's
+/// resistance is Flutter's `BouncingScrollPhysics`, not UIKit's (360 points of
+/// finger move UIKit's content about 193). Not reproduced: the control hidden
+/// inside a large title, and a refresh begun from code.
+///
+/// See also:
+///
+///  * `GlassActivityIndicator`, the spinner of a task with no pull.
+///  * [RefreshMotion], how it pulls, spins and ends.
+///  * `CupertinoSliverRefreshControl`, Flutter's iOS control.
 class GlassSliverRefreshControl extends StatefulWidget {
   /// Creates a refresh control that calls [onRefresh].
   const GlassSliverRefreshControl({

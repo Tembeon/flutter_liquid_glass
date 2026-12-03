@@ -12,6 +12,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/stepper.style.g.dart';
 /// Every field but [builder] is resolved against the stepper's states. A
 /// stepper looks a field up in its own style, then in the theme's, then in
 /// its defaults, state by state. [merge] combines two styles the same way.
+///
+/// See also:
+///
+///  * [GlassStepper], the stepper it styles.
+///  * [GlassStepperMetrics], its geometry.
 @immutable
 class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
     with _$GlassStepperStyle {
@@ -31,16 +36,19 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   static GlassStepperStyle? maybeOf(BuildContext context) =>
       GlassTheme.styleOf<GlassStepperStyle>(context);
 
-  /// The fill of each half; by default UIStepper's, measured on the device
-  /// (stepper passport).
+  /// The fill of each half; by default UIStepper's.
+  ///
+  /// Measured on an iPhone 16 Pro (stepper passport, "Device").
   final WidgetStateProperty<Color?>? backgroundColor;
 
-  /// The minus and plus glyphs; label by default. A half that cannot step
-  /// further draws its glyph in tertiaryLabel.
+  /// The minus and plus glyphs; label by default.
+  ///
+  /// A half that cannot step further draws its glyph in tertiaryLabel.
   final WidgetStateProperty<Color?>? foregroundColor;
 
-  /// The line between the halves; tertiaryLabel by default (stepper
-  /// passport).
+  /// The line between the halves; tertiaryLabel by default.
+  ///
+  /// Measured on an iPhone 16 Pro (stepper passport, "Device").
   final Color? dividerColor;
 
   /// The ring around a stepper focused from the keyboard; null derives it
@@ -52,17 +60,19 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   /// the darkening of a held half, and a transparent color shows none.
   final Color? hoverColor;
 
-  /// The stepper's geometry: its box, its divider and its signs; null
-  /// leaves it to the theme, then iOS's ([GlassStepperMetrics.ios]). A
-  /// [builder] lays out by it too.
+  /// The stepper's geometry: its box, its divider and its signs; null leaves it
+  /// to the theme, then iOS's ([GlassStepperMetrics.ios]).
+  ///
+  /// A [builder] lays out by it too.
   ///
   /// Fidelity. Only iOS's metrics are measured; others draw iOS's look
   /// scaled to their box.
   final GlassStepperMetrics? metrics;
 
-  /// Builds the stepper's look in place of the default one; the stepper
-  /// then ignores the colors. Null leaves it to the theme's builder,
-  /// then the default look.
+  /// Builds the stepper's look in place of the default one; the stepper then
+  /// ignores the colors.
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
   final GlassStepperBuilder? builder;
 }
 
@@ -95,8 +105,15 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
 /// it draws Flutter's Cupertino focus ring around its capsule, and a mouse
 /// over it darkens the capsule by half the overlay of a held half.
 ///
-/// Fidelity. The disabled look matches UIKit's. The focus ring and the
+/// Fidelity. Measured on an iPhone 16 Pro with iOS 27.0.1: the disabled look,
+/// which changes nothing (stepper passport, "Disabled"). The focus ring and the
 /// hover response are approximations of the platform, not measured.
+///
+/// See also:
+///
+///  * [RawGlassStepper], the core it is built on.
+///  * [GlassStepperStyle], its look.
+///  * `GlassSlider`, which drags a value instead.
 class GlassStepper extends StatelessWidget {
   /// Creates a stepper showing [value] between [min] and [max].
   const GlassStepper({
@@ -153,38 +170,60 @@ class GlassStepper extends StatelessWidget {
        semanticFormatterCallback = null,
        _custom = true;
 
+  /// Called for a step of the plus half of a [GlassStepper.custom].
+  ///
   /// See [RawGlassStepper.onIncrement].
   final VoidCallback? onIncrement;
 
+  /// Called for a step of the minus half of a [GlassStepper.custom].
+  ///
   /// See [RawGlassStepper.onDecrement].
   final VoidCallback? onDecrement;
 
   final bool _custom;
 
+  /// The value.
+  ///
   /// See [RawGlassStepper.value].
   final double value;
 
+  /// Called with the new value when the user steps; null disables the stepper.
+  ///
   /// See [RawGlassStepper.onChanged].
   final ValueChanged<double>? onChanged;
 
+  /// Called with the value when a finger comes down on a half that can step.
+  ///
   /// See [RawGlassStepper.onChangeStart].
   final ValueChanged<double>? onChangeStart;
 
+  /// Called with the value the touch left when it lifts from a half.
+  ///
   /// See [RawGlassStepper.onChangeEnd].
   final ValueChanged<double>? onChangeEnd;
 
+  /// Whether a step past one limit goes on from the other.
+  ///
   /// See [RawGlassStepper.wraps].
   final bool wraps;
 
+  /// Whether a held half repeats.
+  ///
   /// See [RawGlassStepper.autorepeat].
   final bool autorepeat;
 
+  /// The lowest value.
+  ///
   /// See [RawGlassStepper.min].
   final double min;
 
+  /// The highest value.
+  ///
   /// See [RawGlassStepper.max].
   final double max;
 
+  /// How much one step changes the value.
+  ///
   /// See [RawGlassStepper.step].
   final double step;
 
@@ -203,24 +242,38 @@ class GlassStepper extends StatelessWidget {
   /// [decrementIcon].
   final Widget? incrementIcon;
 
+  /// What screen readers announce for the minus half.
+  ///
   /// See [RawGlassStepper.decrementLabel].
   final String? decrementLabel;
 
+  /// What screen readers announce for the plus half.
+  ///
   /// See [RawGlassStepper.incrementLabel].
   final String? incrementLabel;
 
+  /// Formats the value each half announces.
+  ///
   /// See [RawGlassStepper.semanticFormatterCallback].
   final String Function(double value)? semanticFormatterCallback;
 
+  /// What accessibility reads for the stepper.
+  ///
   /// See [RawGlassStepper.semanticLabel].
   final String? semanticLabel;
 
+  /// Where the stepper publishes its states, or null for its own.
+  ///
   /// See [RawGlassStepper.statesController].
   final WidgetStatesController? statesController;
 
+  /// The stepper's focus node, or null for its own.
+  ///
   /// See [RawGlassStepper.focusNode].
   final FocusNode? focusNode;
 
+  /// Whether the stepper takes focus when it first appears.
+  ///
   /// See [RawGlassStepper.autofocus].
   final bool autofocus;
 
@@ -365,15 +418,21 @@ class _StepperLook extends StatelessWidget {
   }
 }
 
-/// The platter of a glass stepper, a part of its look a raw stepper's
-/// builder may keep: a capsule of [color] split by a [dividerColor] line
+/// The platter of a glass stepper, a part of its look a raw stepper's builder
+/// may keep: a capsule of [color] split by a [dividerColor] line
 /// [GlassStepperMetrics.dividerHeight] tall (24 points on iOS), the half a
-/// finger holds shaded, with the stepper's focus ring and hover response,
-/// and [child], the halves' content, over it.
+/// finger holds shaded, with the stepper's focus ring and hover response, and
+/// [child], the halves' content, over it.
 ///
-/// It fills the stepper's box. The held half turns black at 8 percent, over
-/// the fill in light mode and in place of it in dark (stepper passport,
-/// device).
+/// It fills the stepper's box. The held half turns black at 8 percent, over the
+/// fill in light mode and in place of it in dark.
+///
+/// Measured on an iPhone 16 Pro (stepper passport, "Device").
+///
+/// See also:
+///
+///  * [GlassStepperSign], the signs on it.
+///  * [RawGlassStepper], whose builder may keep it.
 class GlassStepperPlatter extends StatelessWidget {
   /// Draws the platter of the stepper [details] describes.
   const GlassStepperPlatter({
@@ -501,10 +560,17 @@ class _PlatterPainter extends CustomPainter {
 /// and a little longer where the half's step would pass a limit; thicker
 /// under Bold Text.
 ///
-/// On iOS its arms are 13.33 points long and 2 thick, 14 at a limit, and
-/// under Bold Text 13.67 and 14.33, 2.67 thick (stepper passport, recheck
-/// 27.2); the details' [GlassStepperMetrics.signLength] and
-/// [GlassStepperMetrics.signThickness] scale them.
+/// On iOS its arms are 13.33 points long and 2 thick, 14 at a limit, and under
+/// Bold Text 13.67 and 14.33, 2.67 thick; the details'
+/// [GlassStepperMetrics.signLength] and [GlassStepperMetrics.signThickness]
+/// scale them.
+///
+/// Measured on the iOS 27.2 simulator (stepper passport, "Recheck").
+///
+/// See also:
+///
+///  * [GlassStepperPlatter], the platter under it.
+///  * [RawGlassStepper], whose builder may keep it.
 class GlassStepperSign extends StatelessWidget {
   /// Draws the sign of [half] of the stepper [details] describes.
   const GlassStepperSign({

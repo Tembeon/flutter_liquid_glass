@@ -1,9 +1,11 @@
 import 'package:flutter/rendering.dart';
 import 'package:meta/meta.dart';
 
-/// A stroked chevron filling its box, as iOS draws the back chevron of a
-/// bar and the edit menu's page chevrons: a stroke of 0.19 of the width,
-/// round ends, its arms 0.12 of the width in from the sides.
+/// A stroked chevron filling its box, as iOS draws the back chevron of a bar
+/// and the edit menu's page chevrons: a stroke of 0.19 of the width, round
+/// ends, its arms 0.12 of the width in from the sides.
+///
+/// Source not recorded.
 @internal
 class GlassChevronPainter extends CustomPainter {
   /// Paints a chevron in [color] whose tip points left, or right.

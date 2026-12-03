@@ -8,6 +8,10 @@ import 'package:flutter/widgets.dart';
 const double _labelGap = 4;
 
 /// How a [GlassProgressView] draws.
+///
+/// Fidelity. From UIKit's code: the heights of the two bars (progress view
+/// passport, "Heights and track from UIKit's code"). Measured on the iOS 27
+/// simulator: the narrowest fill of 8 points (progress view passport, "Spec").
 enum GlassProgressViewStyle {
   /// A capsule 4 points tall over a gray track (`UIProgressView.Style
   /// .default`).
@@ -50,14 +54,22 @@ enum GlassProgressViewStyle {
 /// the secondary label color, both at the leading side, as SwiftUI lays
 /// out a `ProgressView` with labels.
 ///
-/// Fidelity. The sizes, the colors in light, dark and Increase Contrast,
-/// the speed, the fade and the additive changes are UIKit's (progress view
-/// passport: the motion confirmed on an iPhone frame for frame); the dark
-/// track under Increase Contrast is not measured and keeps the dark one.
-/// [GlassProgressView.timer] runs as SwiftUI's
-/// `ProgressView(timerInterval:)` is documented to, not measured.
-/// UIKit's track and progress images and `observedProgress` have no
-/// counterpart.
+/// Fidelity. Measured on the iOS 27.2 simulator: the colors in light, dark and
+/// Increase Contrast and the places of the labels (progress view passport,
+/// "Recheck" and "SwiftUI labels, circular determinate and sizes"). Measured on
+/// an iPhone 16 Pro: the speed, the fade and the additive changes (progress
+/// view passport, "Device"). From UIKit's code: the bars' heights (progress
+/// view passport, "Heights and track from UIKit's code"). The dark track under
+/// Increase Contrast is not measured and keeps the dark one.
+/// [GlassProgressView.timer] runs as SwiftUI's `ProgressView(timerInterval:)`
+/// is documented to, not measured. UIKit's track and progress images and
+/// `observedProgress` have no counterpart.
+///
+/// See also:
+///
+///  * `GlassActivityIndicator`, for a task whose progress is unknown.
+///  * [ProgressMotion], how its fill moves.
+///  * `LinearProgressIndicator`, Flutter's Material bar.
 class GlassProgressView extends StatefulWidget {
   /// Creates a progress bar at [value], from 0 to [total], as SwiftUI's
   /// `ProgressView(value:total:)`.
@@ -78,12 +90,12 @@ class GlassProgressView extends StatefulWidget {
        end = null,
        countsDown = false;
 
-  /// Creates a progress bar that runs over the time from [start] to [end]
-  /// at a constant speed, as SwiftUI's
-  /// `ProgressView(timerInterval:countsDown:)`: it empties as the time
-  /// passes when [countsDown], and fills otherwise. Outside the interval it
-  /// stands at its end. Screen readers hear the share it stood at when it
-  /// was last built.
+  /// Creates a progress bar that runs over the time from [start] to [end] at a
+  /// constant speed, as SwiftUI's `ProgressView(timerInterval:countsDown:)`: it
+  /// empties as the time passes when [countsDown], and fills otherwise.
+  ///
+  /// Outside the interval it stands at its end. Screen readers hear the share
+  /// it stood at when it was last built.
   const GlassProgressView.timer({
     required DateTime this.start,
     required DateTime this.end,

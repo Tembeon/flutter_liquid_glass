@@ -16,11 +16,18 @@ Color _glyphColor(BuildContext context, Color? color) {
 
 /// The search magnifier of iOS 27, scaled to its [size].
 ///
-/// UIKit: SF Symbols' `magnifyingglass`. Flutter: `Icons.search`. The
-/// strokes are read from an iPhone 16 Pro's screen in a 20.67 x 19.33 box:
-/// a ring 13.33 points across drawn 1.75 thick, its center 8.67 and 7.67
-/// points in from the top left, and a handle out to 17.4 and 16.7; all of
-/// it scales with the box, fitted inside it.
+/// UIKit: SF Symbols' `magnifyingglass`. Flutter: `Icons.search`.
+///
+/// In a 20.67 x 19.33 box it is a ring 13.33 points across drawn 1.75 thick,
+/// its center 8.67 and 7.67 points in from the top left, and a handle out to
+/// 17.4 and 16.7; all of it scales with the box, fitted inside it.
+///
+/// Measured on an iPhone 16 Pro's screen (search passport, "Spec - field").
+///
+/// See also:
+///
+///  * [GlassCloseIcon], the cross of a search's close button.
+///  * `GlassSearchField`, which draws it.
 class GlassSearchIcon extends StatelessWidget {
   /// Creates the magnifier, [size] points across, in [color] or the icon
   /// theme's.
@@ -48,9 +55,15 @@ class GlassSearchIcon extends StatelessWidget {
 /// The cross of a search's close button, [size] points across.
 ///
 /// UIKit: SF Symbols' `xmark` in the close button. Flutter: `Icons.close`,
-/// `CloseButtonIcon`. Two 2.3 point strokes with round caps, whose ink
-/// fills a 16.67 point square at the center of the box (iPhone 16 Pro
-/// screen, search passport).
+/// `CloseButtonIcon`. Two 2.3 point strokes with round caps, whose ink fills a
+/// 16.67 point square at the center of the box.
+///
+/// Measured on an iPhone 16 Pro (search passport, "Spec - field").
+///
+/// See also:
+///
+///  * [GlassSearchIcon], the magnifier of a search.
+///  * `RawGlassSearchField`, whose builder may keep it.
 class GlassCloseIcon extends StatelessWidget {
   /// Creates the cross, [size] points across, in [color] or the icon
   /// theme's.
