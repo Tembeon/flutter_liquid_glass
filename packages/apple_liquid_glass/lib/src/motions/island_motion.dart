@@ -406,6 +406,41 @@ abstract final class GlassIslandLaw {
     final gap = math.sqrt(dx * dx + dy * dy);
     return gap <= spacing + 1e-6 ? gap : null;
   }
+
+  /// The point of a [partner] its swell holds still, as a part of its size
+  /// on each axis, for the islands at [centers] that grew out of it or
+  /// shrank into it in one change: the edge away from a single island, so
+  /// the partner swells toward it (0 where it lies on the far side of the
+  /// partner's center, 1 on the near side, 0.5 level with it), and the
+  /// center for two or more (islands passport, partner pulse and kick, iOS
+  /// 27.2 simulator).
+  static Offset pulseAnchor(Rect partner, List<Offset> centers) {
+    if (centers.length != 1) return const Offset(0.5, 0.5);
+    double away(double at, double center) => at > center
+        ? 0
+        : at < center
+        ? 1
+        : 0.5;
+    final at = centers.single;
+    return Offset(
+      away(at.dx, partner.center.dx),
+      away(at.dy, partner.center.dy),
+    );
+  }
+
+  /// How far a [partner] is pushed toward the islands at [centers] that
+  /// grew out of it in one change: the mean of their offsets from its
+  /// center over [factor], none for two on opposite sides alike (islands
+  /// passport, partner pulse and kick, iOS 27.2 simulator: (110, 0) and
+  /// (0, 80) push it by (55, 40) / 6).
+  static Offset kickOf(Rect partner, List<Offset> centers, double factor) {
+    if (centers.isEmpty) return Offset.zero;
+    var sum = Offset.zero;
+    for (final center in centers) {
+      sum += center - partner.center;
+    }
+    return sum / (centers.length * factor);
+  }
 }
 
 /// The glass of one island: where its body is drawn while its identity
@@ -441,6 +476,8 @@ final class GlassIslandMotion extends Motion {
   /// a host feeds it touches.
   late final GlassPress press = own(GlassPress());
 
+  late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
+
   // The resolved tint of the island's glass, and the two a change of it
   // mixes between.
   Color? _tint;
@@ -451,7 +488,7 @@ final class GlassIslandMotion extends Motion {
   );
 
   /// The body as it draws now, pressed.
-  GlassFrame get frame => press.pressing(_body);
+  GlassFrame get frame => press.pressing(_partner.reacting(_body));
 
   GlassFrame get _body {
     final t = now;
@@ -520,6 +557,18 @@ final class GlassIslandMotion extends Motion {
 
   Color? _mixedTint(double t) =>
       Color.lerp(_mixFrom, _mixTo, _mix.valueAt(t).clamp(0.0, 1.0));
+
+  /// Reacts at [t] as the partner of the islands that grew out of it or
+  /// shrank into it in one change, its body laid out at [box]: it swells
+  /// about [anchor] ([GlassIslandLaw.pulseAnchor]) and is pushed by [kick]
+  /// ([GlassIslandLaw.kickOf]) and back, on top of a reaction still under
+  /// way, drawn on its body ([frame]).
+  void react(
+    double t, {
+    required Size box,
+    required Offset anchor,
+    Offset kick = Offset.zero,
+  }) => _partner.react(t, box: box, anchor: anchor, kick: kick);
 
   /// Draws the body at [rect] in the island's box, or over the box when
   /// null: where its identity's flight is.
@@ -650,4 +699,267 @@ final class GlassIslandLeaveMotion extends Motion {
     }
     changed();
   }
+}
+
+/// How the partner of an island that grows out of it or shrinks into it
+/// reacts in iOS 27's glass container law: a swell, and a push toward the
+/// islands that come in.
+///
+/// Springs in SwiftUI's duration / bounce terms, here as response / damping
+/// ratio = 1 - bounce.
+@internal
+@immutable
+final class GlassPartnerTuning {
+  /// Creates a tuning.
+  const GlassPartnerTuning({
+    required this.pulseMaxScale,
+    required this.pulseMaxPoints,
+    required this.pulseUp,
+    required this.pulseHeightDown,
+    required this.pulseHeightDownDelay,
+    required this.pulseWidthDown,
+    required this.pulseWidthDownDelay,
+    required this.kickFactor,
+    required this.kickOut,
+    required this.kickOutDelay,
+    required this.kickBack,
+    required this.kickBackDelay,
+  });
+
+  /// The largest relative swell on an axis.
+  final double pulseMaxScale;
+
+  /// The largest swell on an axis, in points.
+  final double pulseMaxPoints;
+
+  /// The spring the swell rises on, from the change.
+  final Spring pulseUp;
+
+  /// The spring the height returns on.
+  final Spring pulseHeightDown;
+
+  /// The time from the change to the return of the height, in seconds.
+  final double pulseHeightDownDelay;
+
+  /// The spring the width returns on.
+  final Spring pulseWidthDown;
+
+  /// The time from the change to the return of the width, in seconds.
+  final double pulseWidthDownDelay;
+
+  /// What the mean offset of the islands that came in is divided by for
+  /// the push ([GlassIslandLaw.kickOf]).
+  final double kickFactor;
+
+  /// The spring the push goes out on.
+  final Spring kickOut;
+
+  /// The time from the change to the push, in seconds.
+  final double kickOutDelay;
+
+  /// The spring the push comes back on, keeping its velocity.
+  final Spring kickBack;
+
+  /// The time from the change to the push's return, in seconds.
+  final double kickBackDelay;
+
+  /// The default container's (islands passport, partner pulse and kick;
+  /// SwiftUI 27.2 code, fitted on the iOS 27.2 simulator at rms 0.0025: an
+  /// 80 x 50 partner's width reaches 1.245 at 0.17 s, 0.946 at 0.40 s and
+  /// 1.012 at 0.73 s; an offset of (200, 300) pushes it 46 points at 0.23
+  /// s): a swell of min(1 + 16 / extent, 1.2) rising on 0.35 s with bounce
+  /// 0.6, the height back on 0.5 s, bounce 0.5 after 0.135 s, the width on
+  /// 0.5 s, bounce 0.6 after 0.17 s; a push of the mean offset / 6 out on
+  /// 0.3 s, bounce 0, after 0.06 s and back on 0.6 s, bounce 0.2, after 0.18
+  /// s.
+  static const standard = GlassPartnerTuning(
+    pulseMaxScale: 1.2,
+    pulseMaxPoints: 16,
+    pulseUp: Spring.response(0.35, dampingRatio: 0.4),
+    pulseHeightDown: Spring.response(0.5, dampingRatio: 0.5),
+    pulseHeightDownDelay: 0.135,
+    pulseWidthDown: Spring.response(0.5, dampingRatio: 0.4),
+    pulseWidthDownDelay: 0.17,
+    kickFactor: 6,
+    kickOut: Spring.response(0.3),
+    kickOutDelay: 0.06,
+    kickBack: Spring.response(0.6, dampingRatio: 0.8),
+    kickBackDelay: 0.18,
+  );
+
+  /// The square root of the swell's peak for an [extent] in points:
+  /// min(1 + [pulseMaxPoints] / extent, [pulseMaxScale]).
+  double pulseRoot(double extent) => math.sqrt(
+    extent <= 0
+        ? pulseMaxScale
+        : math.min(1 + pulseMaxPoints / extent, pulseMaxScale),
+  );
+
+  /// The swell on an axis of [extent] points, rise at [up] (0 to 1) and
+  /// return at [down] (1 to 0): (1/s + up (s - 1/s)) (1/s + down (s - 1/s)),
+  /// s = [pulseRoot], so 1 before and after and s^2 at the peak.
+  double pulseScale(double extent, double up, double down) {
+    final s = pulseRoot(extent);
+    final span = s - 1 / s;
+    return (1 / s + up * span) * (1 / s + down * span);
+  }
+}
+
+/// The swells and pushes a partner island runs ([GlassPartnerTuning]),
+/// each change's on top of the ones still under way.
+@internal
+final class GlassPartnerMotion extends Motion {
+  /// Creates the motion, at rest.
+  GlassPartnerMotion({super.clock});
+
+  final _pulses = <_PartnerPulse>[];
+  final _kicks = <_PartnerKick>[];
+  Size _box = Size.zero;
+
+  /// Swells a body laid out at [box] from [t] about [anchor]
+  /// ([GlassIslandLaw.pulseAnchor]) and, unless [kick] is zero, pushes it
+  /// by [kick] and back, as [tuning] has it.
+  void react(
+    double t, {
+    required Size box,
+    required Offset anchor,
+    Offset kick = Offset.zero,
+    GlassPartnerTuning tuning = GlassPartnerTuning.standard,
+  }) {
+    _box = box;
+    MotionValue<double> progress(double value) => own(
+      MotionValue<double>(value, restDistance: () => MotionRest.opacity),
+    );
+    final pulse = _PartnerPulse(
+      up: progress(0),
+      width: progress(1),
+      height: progress(1),
+      anchor: anchor,
+      tuning: tuning,
+      settlesFrom:
+          t + math.max(tuning.pulseWidthDownDelay, tuning.pulseHeightDownDelay),
+    );
+    pulse.up.retarget(t, 1, spring: tuning.pulseUp);
+    pulse.height.retarget(
+      t,
+      0,
+      spring: tuning.pulseHeightDown,
+      delay: tuning.pulseHeightDownDelay,
+    );
+    pulse.width.retarget(
+      t,
+      0,
+      spring: tuning.pulseWidthDown,
+      delay: tuning.pulseWidthDownDelay,
+    );
+    _pulses.add(pulse);
+    if (kick == Offset.zero) return;
+    final push = _PartnerKick(
+      own(
+        MotionValue<Offset>(Offset.zero, restDistance: () => MotionRest.length),
+      ),
+      settlesFrom: t + tuning.kickBackDelay,
+    );
+    push.offset.retarget(
+      t,
+      kick,
+      spring: tuning.kickOut,
+      delay: tuning.kickOutDelay,
+    );
+    at(
+      t + tuning.kickBackDelay,
+      (t) => push.offset.retarget(t, Offset.zero, spring: tuning.kickBack),
+    );
+    _kicks.add(push);
+  }
+
+  /// [base] swollen and pushed as the partner stands now.
+  GlassFrame reacting(GlassFrame base) {
+    if ((_pulses.isEmpty && _kicks.isEmpty) || base.outline != null) {
+      return base;
+    }
+    final t = now;
+    final rect = base.rect ?? Offset.zero & _box;
+    var center = rect.center;
+    var scaleX = 1.0;
+    var scaleY = 1.0;
+    for (final pulse in _pulses) {
+      final up = pulse.up.valueAt(t);
+      final kx = pulse.tuning.pulseScale(
+        rect.width,
+        up,
+        pulse.width.valueAt(t),
+      );
+      final ky = pulse.tuning.pulseScale(
+        rect.height,
+        up,
+        pulse.height.valueAt(t),
+      );
+      final held = Offset(
+        rect.left + pulse.anchor.dx * rect.width,
+        rect.top + pulse.anchor.dy * rect.height,
+      );
+      center = Offset(
+        held.dx + kx * (center.dx - held.dx),
+        held.dy + ky * (center.dy - held.dy),
+      );
+      scaleX *= kx;
+      scaleY *= ky;
+    }
+    for (final kick in _kicks) {
+      center += kick.offset.valueAt(t);
+    }
+    if (center == rect.center && scaleX == 1 && scaleY == 1) return base;
+    return base.copyWith(
+      rect: rect.shift(center - rect.center),
+      scaleX: base.scaleX * scaleX,
+      scaleY: base.scaleY * scaleY,
+    );
+  }
+
+  @override
+  void didAdvance(double t) {
+    for (final pulse in [..._pulses]) {
+      if (t < pulse.settlesFrom ||
+          !pulse.up.restsAt(t) ||
+          !pulse.width.restsAt(t) ||
+          !pulse.height.restsAt(t)) {
+        continue;
+      }
+      _pulses.remove(pulse);
+      disown(pulse.up);
+      disown(pulse.width);
+      disown(pulse.height);
+    }
+    for (final kick in [..._kicks]) {
+      if (t < kick.settlesFrom || !kick.offset.restsAt(t)) continue;
+      _kicks.remove(kick);
+      disown(kick.offset);
+    }
+  }
+}
+
+final class _PartnerPulse {
+  _PartnerPulse({
+    required this.up,
+    required this.width,
+    required this.height,
+    required this.anchor,
+    required this.tuning,
+    required this.settlesFrom,
+  });
+
+  final MotionValue<double> up;
+  final MotionValue<double> width;
+  final MotionValue<double> height;
+  final Offset anchor;
+  final GlassPartnerTuning tuning;
+  final double settlesFrom;
+}
+
+final class _PartnerKick {
+  _PartnerKick(this.offset, {required this.settlesFrom});
+
+  final MotionValue<Offset> offset;
+  final double settlesFrom;
 }

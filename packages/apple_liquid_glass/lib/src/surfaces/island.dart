@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show GlassContainerTuning;
+    show GlassContainerTuning, GlassPartnerTuning;
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:flutter/foundation.dart';
@@ -26,7 +26,10 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// morphs into one of another container under the same id, as on iOS.
 /// The islands a container shows in its first frame stand in place; later
 /// ones come and go by their transition, each on its own, as
-/// [GlassIslandLaw] decides, however many come or go at once.
+/// [GlassIslandLaw] decides, however many come or go at once. Under the
+/// container's own animation, an island that others grew out of or shrank
+/// into in a change swells once, toward a single one and about its center
+/// for more, and is pushed toward those that came in.
 ///
 /// A change made inside `withSpring` moves the islands on that spring and
 /// one inside `withoutAnimation` cuts. Any other change moves them on iOS
@@ -156,6 +159,19 @@ final class _Departure {
   final ui.Image? Function() content;
 }
 
+/// An island that grew out of a partner or shrank into one in a change
+/// under the container's own animation, as the partner reacts to it: [rect]
+/// the partner as the law read it, [center] the island's, where it rests or
+/// was last presented.
+final class _Match {
+  const _Match(this.partner, this.rect, this.center, {required this.inserted});
+
+  final _GlassIslandState partner;
+  final Rect rect;
+  final Offset center;
+  final bool inserted;
+}
+
 class _GlassContainerState extends State<GlassContainer> {
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
@@ -211,10 +227,15 @@ class _GlassContainerState extends State<GlassContainer> {
   // island holding their identity, which are also [gone]; and the islands
   // that came in with it, where they are now, which it reaches a partner
   // through.
-  ({List<Rect> sources, List<Rect> joining, List<Rect> gone}) _partnersOf(
-    _GlassIslandState island,
-  ) {
+  ({
+    List<Rect> sources,
+    List<Rect> joining,
+    List<Rect> gone,
+    Map<Rect, _GlassIslandState> owners,
+  })
+  _partnersOf(_GlassIslandState island) {
     final sources = <Rect>[];
+    final owners = <Rect, _GlassIslandState>{};
     final joining = <Rect>[];
     final gone = <Rect>[];
     final host = _host;
@@ -225,7 +246,9 @@ class _GlassContainerState extends State<GlassContainer> {
       if (identical(other, island)) continue;
       final before = _before[other];
       if (before != null && toGlobal != null) {
-        sources.add(MatrixUtils.transformRect(toGlobal, before));
+        final rect = MatrixUtils.transformRect(toGlobal, before);
+        sources.add(rect);
+        owners[rect] = other;
       } else if (other._restRect() case final rect?) {
         joining.add(rect);
       }
@@ -235,7 +258,52 @@ class _GlassContainerState extends State<GlassContainer> {
       sources.add(rect);
       gone.add(rect);
     }
-    return (sources: sources, joining: joining, gone: gone);
+    return (sources: sources, joining: joining, gone: gone, owners: owners);
+  }
+
+  // The islands that grew out of a partner or shrank into one in this
+  // frame: each partner reacts once to all of its own in the container's
+  // next resolve round, when every island of the change has found its own.
+  final _matches = <_Match>[];
+
+  void _matched(_Match match) {
+    _matches.add(match);
+    _host?.scheduleResolve();
+  }
+
+  List<_Match> _takeMatches() {
+    final matches = List.of(_matches);
+    _matches.clear();
+    return matches;
+  }
+
+  // Each partner swells once for the islands that grew out of it or shrank
+  // into it in the change, about its center for two or more, and is pushed
+  // toward the islands that came in.
+  void _react(List<_Match> matches) {
+    if (matches.isEmpty) return;
+    final byPartner = <_GlassIslandState, List<_Match>>{};
+    for (final match in matches) {
+      (byPartner[match.partner] ??= []).add(match);
+    }
+    final now = _clock.now;
+    for (final MapEntry(key: partner, value: own) in byPartner.entries) {
+      if (!partner.mounted) continue;
+      final box = partner.context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) continue;
+      final rect = own.first.rect;
+      partner._motion.react(
+        now,
+        box: box.size,
+        anchor: GlassIslandLaw.pulseAnchor(rect, [
+          for (final match in own) match.center,
+        ]),
+        kick: GlassIslandLaw.kickOf(rect, [
+          for (final match in own)
+            if (match.inserted) match.center,
+        ], GlassPartnerTuning.standard.kickFactor),
+      );
+    }
   }
 
   _LeaveSlot _join(_GlassIslandState island) {
@@ -346,12 +414,6 @@ class _GlassContainerState extends State<GlassContainer> {
     SchedulerBinding.instance.ensureVisualUpdate();
   }
 
-  Iterable<Rect> _restRects() sync* {
-    for (final island in _islands) {
-      if (island._restRect() case final rect?) yield rect;
-    }
-  }
-
   // Islands whose tint changed alone in this frame, which mix to it on the
   // change's spring in the frame's resolve phase.
   final _retints = <_GlassIslandState>{};
@@ -414,6 +476,10 @@ class _GlassContainerState extends State<GlassContainer> {
       for (final departure in departures)
         if (departure.springs != null && !reused(departure)) departure,
     ];
+    final survivors = <Rect, _GlassIslandState>{
+      for (final island in _islands)
+        if (island._restRect() case final rect?) rect: island,
+    };
     for (final departure in departures) {
       final springs = departure.springs;
       if (springs == null) continue;
@@ -421,7 +487,7 @@ class _GlassContainerState extends State<GlassContainer> {
         departure.presented.rect,
         transition: departure.transition,
         hasId: departure.hasId,
-        others: _restRects(),
+        others: survivors.keys,
         leaving: [
           for (final other in leaving)
             if (!identical(other, departure)) other.presented.rect,
@@ -432,6 +498,19 @@ class _GlassContainerState extends State<GlassContainer> {
         reused: reused(departure),
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
+      if (plan case GlassIslandMatches(:final partner?)
+          when springs == GlassIslandLaw.matchPolicy.springs) {
+        if (survivors[partner] case final island?) {
+          _matched(
+            _Match(
+              island,
+              partner,
+              departure.presented.rect.center,
+              inserted: false,
+            ),
+          );
+        }
+      }
       final from = local(departure.presented.rect);
       final image = departure.content();
       departure.slot
@@ -566,10 +645,12 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
 
   @override
   void resolve() {
+    final matches = _state._takeMatches();
     _state
       .._resolve(this)
       .._resolveUnions(this)
       .._resolveTints()
+      .._react(matches)
       .._settle();
   }
 }
@@ -843,6 +924,8 @@ class _GlassIslandState extends State<GlassIsland> {
     final appearance = GlassIslandAppearance.standard.under(traits);
     final partners = container._partnersOf(this);
     final host = container._host;
+    // A change with no animation of its own runs the container's.
+    final byContainer = springs == GlassIslandLaw.matchPolicy.springs;
     final plan = GlassIslandLaw.insertion(
       rest.rect,
       transition: widget.transition,
@@ -853,8 +936,7 @@ class _GlassIslandState extends State<GlassIsland> {
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,
-      // A change with no animation of its own runs the container's.
-      staggers: springs == GlassIslandLaw.matchPolicy.springs,
+      staggers: byContainer,
       container: host != null && host.hasSize ? host.size : Size.zero,
     );
     final now = _clock.now;
@@ -864,7 +946,12 @@ class _GlassIslandState extends State<GlassIsland> {
       case GlassIslandMaterializes():
         _motion.materialize(now, springs.center, appearance: appearance);
         return null;
-      case GlassIslandMatches(:final partnerEnd, :final delay):
+      case GlassIslandMatches(:final partnerEnd, :final delay, :final partner):
+        if (partners.owners[partner] case final owner? when byContainer) {
+          container._matched(
+            _Match(owner, partner!, rest.rect.center, inserted: true),
+          );
+        }
         if (appearance.fadesMatches) {
           _motion.fadeIn(now, springs.center, delay: delay);
         }

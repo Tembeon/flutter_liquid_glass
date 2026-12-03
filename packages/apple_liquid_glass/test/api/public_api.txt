@@ -1727,6 +1727,7 @@ abstract final class GlassIslandLaw
     bool staggers = ...,
     Size container = ...,
   })
+  static Offset kickOf(Rect partner, List<Offset> centers, double factor)
   static final MatchPolicy matchPolicy
   static const double partnerAreaRatio
   static Rect? partnerOf(
@@ -1735,6 +1736,7 @@ abstract final class GlassIslandLaw
     required double spacing,
     Iterable<Rect> bridges = ...,
   })
+  static Offset pulseAnchor(Rect partner, List<Offset> centers)
   static GlassIslandPlan removal(
     Rect presented, {
     required GlassIslandTransition transition,
@@ -1784,6 +1786,12 @@ final class GlassIslandMotion extends Motion
   })
   void place(Rect? rect)
   late final GlassPress press
+  void react(
+    double t, {
+    required Size box,
+    required Offset anchor,
+    Offset kick = ...,
+  })
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size

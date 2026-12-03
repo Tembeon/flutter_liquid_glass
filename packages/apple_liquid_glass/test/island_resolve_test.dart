@@ -5,30 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 const _frame = Duration(milliseconds: 16);
 
 final class _Island {
-  const _Island(
-    this.id,
-    this.rect, {
-    this.union,
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.glass = const Glass.regular(),
-  });
+  const _Island(this.id, this.rect);
 
   final String id;
   final Rect rect;
-  final Object? union;
-  final LiquidShape shape;
-  final Glass glass;
 }
 
 class _Scene extends StatefulWidget {
-  const _Scene({
-    required this.islands,
-    this.spacing = 40,
-    this.reduceMotion = false,
-  });
+  const _Scene({required this.islands, this.reduceMotion = false});
 
   final List<_Island> islands;
-  final double spacing;
   final bool reduceMotion;
 
   @override
@@ -53,7 +39,7 @@ class _SceneState extends State<_Scene> {
         child: Align(
           alignment: Alignment.topLeft,
           child: GlassContainer(
-            spacing: widget.spacing,
+            spacing: 40,
             child: SizedBox(
               width: 600,
               height: 400,
@@ -65,9 +51,6 @@ class _SceneState extends State<_Scene> {
                       rect: island.rect,
                       child: GlassIsland(
                         id: island.id,
-                        union: island.union,
-                        shape: island.shape,
-                        glass: island.glass,
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -161,5 +144,99 @@ void main() {
       expect(ghost.rect!.width, lessThan(40));
     }
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a partner reacts once to the islands that grow out of it in '
+      'one change: one swell about its center, pushed by the mean of their '
+      'offsets, none for two on opposite sides alike (islands passport, '
+      'partner pulse and kick, N to 1)', (tester) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const right = _Island('right', Rect.fromLTWH(310, 100, 80, 50));
+    const left = _Island('left', Rect.fromLTWH(90, 100, 80, 50));
+    const below = _Island('below', Rect.fromLTWH(200, 180, 80, 50));
+    for (final (others, kick) in [
+      (const [right, left], Offset.zero),
+      (const [right, below], const Offset(55, 40) / 6),
+    ]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const _Scene(islands: [a]));
+      await tester.pump();
+      _scene(tester).change([a, ...others]);
+      await tester.pump();
+      var widest = 0.0;
+      var pushed = Offset.zero;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(_frame);
+        final drawn = _drawn(tester, 'a');
+        if (drawn.width > widest) widest = drawn.width;
+        final shift = drawn.center - a.rect.center;
+        if (shift.distance > pushed.distance) pushed = shift;
+      }
+      expect(widest / 80, inInclusiveRange(1.2, 1.26), reason: '$others');
+      if (kick == Offset.zero) {
+        expect(pushed.distance, lessThan(0.01));
+      } else {
+        expect(pushed.distance, greaterThan(kick.distance * 0.7));
+        expect(
+          pushed.dx / pushed.dy,
+          moreOrLessEquals(kick.dx / kick.dy, epsilon: 1e-3),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(_frameOf(tester, 'a').rect, isNull);
+      expect(_frameOf(tester, 'a').scaleX, 1);
+    }
+  });
+
+  testWidgets('a partner swells toward the island that shrinks into it but '
+      'is not pushed; under a spring of its own, without animation or under '
+      'Reduce Motion it does not react (islands passport, partner pulse and '
+      'kick: removal swells, the gate is the default animation)', (
+    tester,
+  ) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    var widest = 0.0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      final drawn = _drawn(tester, 'a');
+      expect(drawn.left, moreOrLessEquals(a.rect.left));
+      if (drawn.width > widest) widest = drawn.width;
+    }
+    expect(widest / 80, inInclusiveRange(1.2, 1.26));
+    await tester.pumpAndSettle();
+
+    for (final reduceMotion in [false, true]) {
+      for (final how in ['spring', 'none', 'default']) {
+        if (how == 'default' && !reduceMotion) continue;
+        MotionClock.debugReset();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _Scene(islands: const [a], reduceMotion: reduceMotion),
+        );
+        await tester.pump();
+        final scene = _scene(tester);
+        void add() => scene.change(const [a, b]);
+        switch (how) {
+          case 'spring':
+            withSpring(Spring.smooth, add);
+          case 'none':
+            withoutAnimation(add);
+          default:
+            add();
+        }
+        await tester.pump();
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(_frame);
+          expect(_drawn(tester, 'a'), a.rect, reason: '$how $reduceMotion');
+        }
+        await tester.pumpAndSettle();
+      }
+    }
   });
 }

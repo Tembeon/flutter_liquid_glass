@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
@@ -343,6 +344,113 @@ void main() {
         Rect.fromCenter(center: const Offset(40, 20), width: 16, height: 8),
       );
     });
+  });
+
+  test('a partner swells about the edge away from the island, by up to '
+      'min(1 + 16 / extent, 1.2) with its spring overshooting, settles back '
+      'with one dip and comes to rest as it was (islands passport, partner '
+      'pulse; iOS 27.2 simulator, an 80 x 50 partner: 1.245 at 0.17 s, 0.946 '
+      'at 0.40 s, 1.012 at 0.73 s)', () {
+    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    const box = Size(80, 50);
+    motion.react(0, box: box, anchor: const Offset(0, 0.5));
+    var tallest = 0.0;
+    for (var t = 0.0; t < 0.17; t += 0.005) {
+      motion.advance(t);
+      if (motion.frame.scaleY > tallest) tallest = motion.frame.scaleY;
+    }
+    GlassFrame at(double t) {
+      motion.advance(t);
+      return motion.frame;
+    }
+
+    final swollen = at(0.17);
+    expect(swollen.scaleX, moreOrLessEquals(1.245, epsilon: 0.005));
+    final drawnLeft =
+        swollen.rect!.center.dx - swollen.rect!.width * swollen.scaleX / 2;
+    expect(drawnLeft, moreOrLessEquals(0));
+    expect(swollen.rect!.center.dy, moreOrLessEquals(25));
+    expect(tallest, moreOrLessEquals(1.230, epsilon: 0.005));
+    expect(at(0.4).scaleX, moreOrLessEquals(0.946, epsilon: 0.005));
+    expect(at(0.73).scaleX, moreOrLessEquals(1.012, epsilon: 0.005));
+    motion.advance(3);
+    expect(motion.frame, const GlassFrame());
+    expect(motion.isSettled, isTrue);
+  });
+
+  test('a partner is pushed by its kick after 0.06 s and back after 0.18 s, '
+      'keeping its velocity: about 0.78 of it at 0.22 s, a 1 % dip, at rest '
+      'by 0.85 s (islands passport, partner kick; iOS 27.2 simulator: an '
+      'offset of (200, 300) pushes it 46 points at 0.23 s)', () {
+    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    const box = Size(80, 50);
+    final kick = GlassIslandLaw.kickOf(
+      Offset.zero & box,
+      [box.center(Offset.zero) + const Offset(200, 300)],
+      6,
+    );
+    expect(kick.distance, moreOrLessEquals(60.09, epsilon: 0.01));
+    motion.react(0, box: box, anchor: const Offset(0.5, 0.5), kick: kick);
+    Offset shiftAt(double t) {
+      motion.advance(t);
+      return motion.frame.rect!.center - box.center(Offset.zero);
+    }
+
+    expect(shiftAt(0.06), Offset.zero);
+    var peak = 0.0;
+    var peakAt = 0.0;
+    var dip = 0.0;
+    for (var t = 0.06; t < 1; t += 0.004) {
+      final shift = shiftAt(t);
+      expect(shift.dx * 300, moreOrLessEquals(shift.dy * 200, epsilon: 1e-6));
+      final along = shift.dx.sign * shift.distance;
+      if (along > peak) {
+        peak = along;
+        peakAt = t;
+      }
+      if (along < dip) dip = along;
+    }
+    expect(peak, inInclusiveRange(45.5, 48));
+    expect(peakAt, inInclusiveRange(0.2, 0.24));
+    expect(dip / kick.distance, inInclusiveRange(-0.03, 0));
+    motion.advance(3);
+    expect(motion.frame, const GlassFrame());
+  });
+
+  test('a partner swells toward a single island and about its center for '
+      'two or more, and is pushed by the mean of the offsets of the islands '
+      'that came in (islands passport, N to 1)', () {
+    const partner = Rect.fromLTWH(0, 0, 80, 50);
+    expect(
+      GlassIslandLaw.pulseAnchor(partner, const [Offset(150, 25)]),
+      const Offset(0, 0.5),
+    );
+    expect(
+      GlassIslandLaw.pulseAnchor(partner, const [Offset(-70, -60)]),
+      const Offset(1, 1),
+    );
+    expect(
+      GlassIslandLaw.pulseAnchor(partner, const [
+        Offset(150, 25),
+        Offset(-70, 25),
+      ]),
+      const Offset(0.5, 0.5),
+    );
+    expect(
+      GlassIslandLaw.kickOf(partner, const [
+        Offset(150, 25),
+        Offset(-70, 25),
+      ], 6),
+      Offset.zero,
+    );
+    expect(
+      GlassIslandLaw.kickOf(partner, const [
+        Offset(150, 25),
+        Offset(40, 105),
+      ], 6),
+      const Offset(55, 40) / 6,
+    );
+    expect(GlassIslandLaw.kickOf(partner, const [], 6), Offset.zero);
   });
 
   test('a body leaving without a neighbour fades out growing and is unseen '
