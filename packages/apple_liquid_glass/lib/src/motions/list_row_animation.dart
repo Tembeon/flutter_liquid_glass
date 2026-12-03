@@ -8,6 +8,10 @@ import 'package:meta/meta.dart';
 ///
 /// UIKit: `UITableView.RowAnimation`. SwiftUI: a `List`'s default
 /// transitions. Flutter: `SliverAnimatedList`'s builders.
+///
+/// See also:
+///
+///  * [ListRowPlanner], which plans the rows' changes with one.
 enum GlassListRowAnimation {
   /// [bottom] for a deleted row and [top] for an inserted one, as UIKit's
   /// `.automatic`.
@@ -39,8 +43,7 @@ enum GlassListRowAnimation {
   none,
 }
 
-/// Plans a list change as UIKit's table animates it (list API passport,
-/// "Table animations", iOS 27.2 simulator): every row moves on one
+/// Plans a list change as UIKit's table animates it: every row moves on one
 /// critically damped spring of response 0.3 (stiffness 438.65, damping
 /// 41.89), whatever spring the change came with, and a row that leaves or
 /// arrives wears [animation]'s pose. A change outside a transaction jumps,
@@ -48,14 +51,25 @@ enum GlassListRowAnimation {
 ///
 /// With [levelOf] and the [GlassListRowAnimation.automatic] animation, rows
 /// that an outline row's expansion brings in, or its collapse takes away,
-/// move as a UIKit collection view list moves them (lists passport, "Expand
-/// and collapse animation"): a run of outline rows deeper than the outline
+/// move as a UIKit collection view list moves them: a run of outline rows
+/// deeper than the outline
 /// row right above it comes out from under that row,
 /// stacked up by the run's height, and slides to its place, shown only where
 /// the run stands (UIKit's hiding mask, which grows from nothing as the rows
 /// below make room); a collapse slides the run back under the row. Every row
 /// of such a change moves on the list's spring, critically damped at 0.25
 /// (stiffness 631.65, damping 50.27).
+///
+/// From UIKit's code, read on the iOS 27.2 simulator: the table spring and
+/// poses (list-api passport, "Table animations") and the outline's
+/// expansion (lists passport, "Accessory glyphs, outline rows and expand
+/// animation, from UIKit").
+///
+/// See also:
+///
+///  * [GlassListRowAnimation], how a row leaves or arrives.
+///  * [ListEditMotion], a row's change into editing.
+///  * [OutlineDisclosureMotion], the turn of an outline's chevron.
 @immutable
 final class ListRowPlanner extends LayoutPlanner {
   /// Plans changes with [animation].
@@ -266,13 +280,23 @@ final class ListRowPlanner extends LayoutPlanner {
 @internal
 extension ListRowPlannerInternal on ListRowPlanner {
   /// UIKit's table spring, critically damped at 0.3.
+  ///
+  /// From UIKit's code, read on the iOS 27.2 simulator (list-api passport,
+  /// "Table animations").
   static const tableSpring = Spring.response(0.3, dampingRatio: 1);
 }
 
 /// A list row's change into and out of editing: [progress] runs from 0,
 /// out of editing, to 1 on UIKit's table spring, critically damped at 0.3,
 /// which moves the content, slides and fades the edit control in and
-/// fades the reorder control (list API passport, `setEditing(_:animated:)`).
+/// fades the reorder control.
+///
+/// From UIKit's code, read on the iOS 27.2 simulator (list-api passport,
+/// "Table animations").
+///
+/// See also:
+///
+///  * [ListRowPlanner], which moves the rows around it.
 final class ListEditMotion extends Motion {
   /// Creates the motion of a row out of editing.
   ListEditMotion({super.clock});
@@ -298,9 +322,16 @@ final class ListEditMotion extends Motion {
 }
 
 /// The turn of an outline row's disclosure chevron: 0 pointing forward, 1
-/// pointing down, a quarter turn on the critically damped 0.25 s spring a UIKit
-/// collection view list moves on (iOS 27.2 simulator), not the 0.3 s table
-/// spring of the rows (`ListEditMotion`).
+/// pointing down, a quarter turn on the critically damped 0.25 s spring a
+/// UIKit collection view list moves on, not the 0.3 s table spring of the
+/// rows ([ListEditMotion]).
+///
+/// From UIKit's code, read on the iOS 27.2 simulator (lists passport,
+/// "Accessory glyphs, outline rows and expand animation, from UIKit").
+///
+/// See also:
+///
+///  * [ListRowPlanner], which moves the outline's rows.
 final class OutlineDisclosureMotion extends Motion {
   /// Creates the turn of a row that is expanded or not.
   OutlineDisclosureMotion({required this._expanded, super.clock});

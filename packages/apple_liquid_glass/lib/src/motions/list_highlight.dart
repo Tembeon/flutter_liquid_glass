@@ -17,15 +17,20 @@ import 'package:flutter/animation.dart';
 /// a scroll view delivers the touch once the scroll's delay has passed, or
 /// at its release if that comes sooner.
 ///
-/// Measured on the iOS 27.0 simulator (UITableView inset grouped, taps and
-/// holds through XCUITest, 60 Hz): the delay is the scroll view's touch delay,
-/// 0.15 s, and the highlight showed 0.155 - 0.166 s after the touch (one frame
-/// later); the fade is the row's own animation. Times are seconds.
+/// Times are seconds.
+///
+/// Measured on the iOS 27 simulator: the highlight shows the scroll view's
+/// touch delay, 0.15 s, after the touch, a frame later; the fade is the
+/// row's own animation (lists passport, "Not reproduced / open").
 ///
 /// A selected row ([setSelected]) shows its highlight at full strength
 /// whatever touches do, as UIKit draws the selected row of a table that
 /// keeps its selection, and fades out as after a tap when it stops being
 /// selected.
+///
+/// See also:
+///
+///  * `GlassListRow`, the row that shows it.
 final class ListRowHighlight extends Motion implements PointerFollower {
   /// Creates a highlight that does not show.
   ListRowHighlight({super.clock});

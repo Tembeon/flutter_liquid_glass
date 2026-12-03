@@ -3,18 +3,20 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/foundation.dart';
 
-/// UIKit's reorder drag of a table row, frame by frame on the iOS 27.2
-/// simulator (list API passport, reorder drag): where the held row stands
-/// as it moves, how the rows that give way move, and how a dropped row
-/// lands.
+/// UIKit's reorder drag of a table row: where the held row stands as it
+/// moves, how the rows that give way move, and how a dropped row lands.
+///
+/// Fitted to the iOS 27.2 simulator (list-api passport, "Reorder drag").
+///
+/// See also:
+///
+///  * `GlassListSection`, whose rows are reordered.
 abstract final class ListReorder {
-  // UIKit's table spring, critically damped, response 0.3 (fit rms
-  // 0.07 pt).
+  // UIKit's table spring, critically damped.
   static const _giveWay = Spring.response(0.3, dampingRatio: 1);
 
-  // A dropped row lands critically damped, with 0.0085 s of response for
-  // each point it has to go, at most the table spring's 0.3 (2.33 points
-  // 0.027, 31 points 0.27, 88 points 0.302).
+  // A dropped row lands critically damped, with this much response for each
+  // point it has to go, at most the table spring's.
   static const _responsePerPoint = 0.0085;
 
   /// Runs [change], a change of the rows' order, so the rows that give way
