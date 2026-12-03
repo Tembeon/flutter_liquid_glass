@@ -407,6 +407,20 @@ abstract final class GlassIslandLaw {
     return gap <= spacing + 1e-6 ? gap : null;
   }
 
+  /// Where the one body of a union whose first island has [shape] is drawn
+  /// over its islands' [bounds]: the bounds, in that shape with its corner
+  /// curve, a capsule rounding by half the bounds' height; an oval as a
+  /// circle of the bounds' shorter side about their center, which leaves
+  /// the rest of the islands uncovered (islands passport, union, iOS 27.2
+  /// simulator: a circle first over 170 x 50 draws a circle of 50).
+  static Rect unionRect(LiquidShape shape, Rect bounds) => shape is LiquidOval
+      ? Rect.fromCenter(
+          center: bounds.center,
+          width: bounds.shortestSide,
+          height: bounds.shortestSide,
+        )
+      : bounds;
+
   /// The point of a [partner] its swell holds still, as a part of its size
   /// on each axis, for the islands at [centers] that grew out of it or
   /// shrank into it in one change: the edge away from a single island, so

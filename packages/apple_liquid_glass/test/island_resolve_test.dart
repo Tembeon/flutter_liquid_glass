@@ -5,10 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 const _frame = Duration(milliseconds: 16);
 
 final class _Island {
-  const _Island(this.id, this.rect);
+  const _Island(
+    this.id,
+    this.rect, {
+    this.union,
+    this.shape = LiquidRoundedSuperellipse.capsule,
+    this.glass = const Glass.regular(),
+  });
 
   final String id;
   final Rect rect;
+  final Object? union;
+  final LiquidShape shape;
+  final Glass glass;
 }
 
 class _Scene extends StatefulWidget {
@@ -51,6 +60,9 @@ class _SceneState extends State<_Scene> {
                       rect: island.rect,
                       child: GlassIsland(
                         id: island.id,
+                        union: island.union,
+                        shape: island.shape,
+                        glass: island.glass,
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -103,6 +115,21 @@ List<GlassFrame> _ghosts(WidgetTester tester) => [
     ),
   ))
     if (slot.frame!.value.opacity > 0) slot.frame!.value,
+];
+
+// The union bodies the container draws, with their glass.
+List<(GlassFrame, Glass)> _unions(WidgetTester tester) => [
+  for (final body in tester.widgetList<GlassSurface>(
+    find.descendant(
+      of: find.byType(GlassContainer),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is GlassSurface &&
+            widget.frame is! MotionSelection<GlassFrame>,
+      ),
+    ),
+  ))
+    (body.frame!.value, body.glass),
 ];
 
 Future<void> _frames(WidgetTester tester, int count) async {
@@ -238,5 +265,67 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
+  });
+
+  testWidgets("a union's body is its first island's shape and corner curve "
+      "on the members' bounds, an oval a circle of their shorter side about "
+      'their center, however far apart and however many; a clear and a '
+      'regular island are two unions (islands passport, union, iOS 27.2 '
+      'simulator)', (tester) async {
+    Future<List<(GlassFrame, Glass)>> show(List<_Island> islands) async {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_Scene(islands: islands));
+      await tester.pump();
+      await tester.pump();
+      return _unions(tester);
+    }
+
+    const rect8 = LiquidRoundedRectangle(radius: 8);
+    final three = await show(const [
+      _Island('cap', Rect.fromLTWH(0, 0, 80, 50), union: #u),
+      _Island('rect', Rect.fromLTWH(90, 0, 80, 50), union: #u, shape: rect8),
+      _Island('far', Rect.fromLTWH(270, 0, 80, 50), union: #u),
+    ]);
+    expect(three, hasLength(1));
+    expect(three.single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    expect(three.single.$1.rect, const Rect.fromLTWH(0, 0, 350, 50));
+
+    final rectFirst = await show(const [
+      _Island('rect', Rect.fromLTWH(0, 0, 80, 50), union: #u, shape: rect8),
+      _Island('cap', Rect.fromLTWH(90, 0, 80, 50), union: #u),
+    ]);
+    expect(rectFirst.single.$1.shape, rect8);
+    expect(rectFirst.single.$1.rect, const Rect.fromLTWH(0, 0, 170, 50));
+
+    final circle = await show(const [
+      _Island(
+        'circle',
+        Rect.fromLTWH(0, 0, 50, 50),
+        union: #u,
+        shape: LiquidOval(),
+      ),
+      _Island('cap', Rect.fromLTWH(60, 0, 120, 50), union: #u),
+    ]);
+    expect(circle.single.$1.shape, const LiquidOval());
+    expect(circle.single.$1.rect, const Rect.fromLTWH(65, 0, 50, 50));
+
+    final kinds = await show(const [
+      _Island('regular', Rect.fromLTWH(0, 0, 80, 50), union: #u),
+      _Island(
+        'clear',
+        Rect.fromLTWH(90, 0, 80, 50),
+        union: #u,
+        glass: Glass.clear(),
+      ),
+    ]);
+    expect(kinds, hasLength(2));
+    expect(
+      {for (final (frame, glass) in kinds) glass.isClear: frame.rect},
+      {
+        false: const Rect.fromLTWH(0, 0, 80, 50),
+        true: const Rect.fromLTWH(90, 0, 80, 50),
+      },
+    );
   });
 }

@@ -113,6 +113,10 @@ final class _LeavingContent {
   final Rect rect;
 }
 
+/// A union in a container: its namespace, its id and whether its glass is
+/// clear.
+typedef _UnionKey = (MotionNamespace, Object, bool);
+
 /// The one glass body of the islands of a union: drawn by the container
 /// under their content, over their bounding box, in its first member's
 /// shape and glass.
@@ -176,7 +180,7 @@ class _GlassContainerState extends State<GlassContainer> {
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
   final _slots = <_LeaveSlot>[];
-  final _unions = <(MotionNamespace, Object), _UnionSlot>{};
+  final _unions = <_UnionKey, _UnionSlot>{};
   final _departures = <_Departure>[];
   late final MotionClock _clock = MotionClockScope.of(context);
   MotionTraits _traits = const MotionTraits();
@@ -317,8 +321,8 @@ class _GlassContainerState extends State<GlassContainer> {
   // Puts [island] in the union [key], or in none, where it was in [from].
   void _unite(
     _GlassIslandState island,
-    (MotionNamespace, Object)? key, {
-    (MotionNamespace, Object)? from,
+    _UnionKey? key, {
+    _UnionKey? from,
   }) {
     if (from == key) return;
     if (from != null) {
@@ -355,11 +359,15 @@ class _GlassContainerState extends State<GlassContainer> {
         slot.glass = glass;
         _rebuildSlots();
       }
+      final shape = slot.members.first.widget.shape;
       slot.frame.value = bounds == null
           ? const GlassFrame(rect: Rect.zero, opacity: 0)
           : GlassFrame(
-              shape: slot.members.first.widget.shape,
-              rect: MatrixUtils.transformRect(inverse, bounds),
+              shape: shape,
+              rect: GlassIslandLaw.unionRect(
+                shape,
+                MatrixUtils.transformRect(inverse, bounds),
+              ),
             );
     }
   }
@@ -763,8 +771,10 @@ class GlassIsland extends StatefulWidget {
 
   /// The union the island joins, equal by `==` in [namespace], or null for
   /// none: the islands of one union in a container draw one glass body
-  /// over their bounding box, in the shape and glass of the union's first
-  /// island, and each draws only its content.
+  /// over their bounding box ([GlassIslandLaw.unionRect]), however far
+  /// apart, in the shape, corner curve and glass of the union's first
+  /// island, and each draws only its content. The first island is the
+  /// earliest to join; a clear and a regular island are never one union.
   ///
   /// SwiftUI: `glassEffectUnion(id:namespace:)`.
   final Object? union;
@@ -801,12 +811,15 @@ class _GlassIslandState extends State<GlassIsland> {
   _GlassContainerState? _container;
   _LeaveSlot? _slot;
   late (MotionNamespace, Object) _identity;
-  (MotionNamespace, Object)? _union;
+  _UnionKey? _union;
 
-  (MotionNamespace, Object)? _unionNow() => switch (widget.union) {
+  // Glass of one kind joins a union: a clear island and a regular one under
+  // one union id are two unions.
+  _UnionKey? _unionNow() => switch (widget.union) {
     final union? => (
       widget.namespace ?? MotionNamespaceScope.of(context),
       union,
+      widget.glass.isClear,
     ),
     null => null,
   };

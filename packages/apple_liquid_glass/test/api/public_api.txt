@@ -1748,6 +1748,7 @@ abstract final class GlassIslandLaw
     Iterable<Rect> leaving = ...,
     bool reused = ...,
   })
+  static Rect unionRect(LiquidShape shape, Rect bounds)
 final class GlassIslandLeaveMotion extends Motion
   GlassIslandLeaveMotion({MotionClock? clock})
   GlassFrame get frame

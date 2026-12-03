@@ -639,6 +639,7 @@ void main() {
                 GlassIsland(
                   key: const ValueKey('b'),
                   union: joins ? #pair : null,
+                  glass: glass,
                   child: const SizedBox(width: 80, height: 44),
                 ),
                 const SizedBox(width: 20),
