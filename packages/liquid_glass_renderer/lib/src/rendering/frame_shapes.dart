@@ -52,9 +52,16 @@ final class FrameShape {
   /// lens and blur sized by the drawn shapes would move every element of the
   /// container as one of them animates. Glass on its own scales whole, as a
   /// view under a transform does.
-  late final ShapeBasis restingBasis = _resting();
+  late final ShapeBasis restingBasis = _restingBasis();
 
-  ShapeBasis _resting() {
+  /// The size of the shape's body as laid out, in its own coordinates: the
+  /// size it rests at in a container ([ShapeGeometry.restingSize]), as drawn
+  /// elsewhere.
+  late final Size restingSize = committed.source.isContainer
+      ? shape.restingSize
+      : shape.renderObject.paintSize;
+
+  ShapeBasis _restingBasis() {
     if (!committed.source.isContainer) return basis;
     final LiquidGlassBody(:scaleX, :scaleY) = shape.renderObject.body;
     if (scaleX == 1 && scaleY == 1) return basis;
@@ -67,15 +74,16 @@ final class FrameShape {
   }
 
   /// The shorter side of the shape's bounds in the layer's logical pixels,
-  /// its body sized by [restingBasis].
+  /// at its [restingSize] through its [restingBasis].
   double get restingShortSide {
-    if (identical(restingBasis, basis)) {
+    if (identical(restingBasis, basis) &&
+        restingSize == shape.renderObject.paintSize) {
       return MatrixUtils.transformRect(
         committed.toLayer,
         shape.shapeBounds,
       ).shortestSide;
     }
-    final Size(:width, :height) = shape.renderObject.paintSize;
+    final Size(:width, :height) = restingSize;
     final (:axisX, :axisY, determinant: _) = restingBasis;
     return min(
       width * axisX.dx.abs() + height * axisY.dx.abs(),

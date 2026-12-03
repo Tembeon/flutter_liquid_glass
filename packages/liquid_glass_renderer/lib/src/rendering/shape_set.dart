@@ -137,14 +137,14 @@ final class ShapeSet {
         axisX.dy,
         axisY.dy,
       );
-      final resting = frameShape.restingBasis;
-      final restingScale = identical(resting, basis)
+      final restingBasis = frameShape.restingBasis;
+      final restingScale = identical(restingBasis, basis)
           ? distanceScale
           : leastSingularValue(
-              resting.axisX.dx,
-              resting.axisY.dx,
-              resting.axisX.dy,
-              resting.axisY.dy,
+              restingBasis.axisX.dx,
+              restingBasis.axisY.dx,
+              restingBasis.axisX.dy,
+              restingBasis.axisY.dy,
             );
 
       final localSize = shape.renderObject.paintSize;
@@ -203,12 +203,12 @@ final class ShapeSet {
         ),
       );
       appearances.add(shape.appearance);
-      restingHalves.add(localSize.shortestSide * dpr / 2 * restingScale);
-      final area =
-          localSize.width * localSize.height * restingScale * restingScale;
+      final resting = frameShape.restingSize;
+      restingHalves.add(resting.shortestSide * dpr / 2 * restingScale);
+      final area = resting.width * resting.height * restingScale * restingScale;
       if (area > largestArea) {
         largestArea = area;
-        largestShortSide = localSize.shortestSide * restingScale;
+        largestShortSide = resting.shortestSide * restingScale;
       }
     }
     endGroup();
@@ -389,8 +389,9 @@ final class ShapeSet {
   final List<double> turns;
 
   /// Half the short side of each shape's body as laid out
-  /// ([FrameShape.restingBasis]), in device pixels of the matte: the size it
-  /// gives the lens of the other shapes of its blend group ([lensOf]).
+  /// ([FrameShape.restingSize] through [FrameShape.restingBasis]), in device
+  /// pixels of the matte: the size it gives the lens of the other shapes of
+  /// its blend group ([lensOf]).
   final List<double> restingHalves;
 
   /// Each shape's appearance.
@@ -441,13 +442,13 @@ final class ShapeSet {
   /// no further than the small one does, all around its rim. The scale an
   /// element grows, pulses or leaves with is its own: it bends that
   /// element's glass, as a transform does a view's, and leaves the lens of
-  /// the others as it was. A shape that
-  /// shows less than the group's most visible one moves the lens toward its
-  /// own by that share, from the largest shape's down through the smaller
-  /// ones: glass that barely shows barely moves the lens of the glass around
-  /// it, and a shape that comes or goes unseen leaves it as it was. Where
-  /// the shapes show alike, as a group fading as one does, the lens is the
-  /// smallest one's.
+  /// the others as it was; so does a size it grows into place or leaves
+  /// with, apart from the one it rests at. A shape that shows less than the
+  /// group's most visible one moves the lens toward its own by that share,
+  /// from the largest shape's down through the smaller ones: glass that
+  /// barely shows barely moves the lens of the glass around it, and a shape
+  /// that comes or goes unseen leaves it as it was. Where the shapes show
+  /// alike, as a group fading as one does, the lens is the smallest one's.
   double lensOf(int index) {
     var first = index;
     while (first > 0 && !startsGroupAt(first)) {

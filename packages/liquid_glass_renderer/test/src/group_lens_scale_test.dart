@@ -48,14 +48,26 @@ Widget _shape(double left, double top) => Positioned(
 
 // Three 48 pt shapes in one blend group, and a fourth of [fourth] pt far
 // from the first, centered where a 48 pt one would lie, drawn at [scale] of
-// its body, in the group or on its own.
-Widget _scene(double scale, {bool grouped = true, double fourth = 48}) {
+// its body or at [rect] resting at [resting], in the group or on its own.
+Widget _scene(
+  double scale, {
+  bool grouped = true,
+  double fourth = 48,
+  Rect? rect,
+  Size? resting,
+}) {
   final pulsing = Positioned(
     left: 134 + (48 - fourth) / 2,
     top: 72 + (48 - fourth) / 2,
     child: LiquidGlass.live(
       frame: ValueNotifier(
-        LiquidGlassShapeFrame(shape: _island, scaleX: scale, scaleY: scale),
+        LiquidGlassShapeFrame(
+          shape: _island,
+          rect: rect,
+          scaleX: scale,
+          scaleY: scale,
+          restingSize: resting,
+        ),
       ),
       child: SizedBox.square(dimension: fourth),
     ),
@@ -135,6 +147,26 @@ void main() {
       expect(_mostDiff(resting, scaled, _fourth), greaterThan(0));
       expect(_mostDiff(resting, scaled, _first), 0, reason: 'scale $scale');
     }
+  });
+
+  testWidgets('a shape of a blend group that grows into place or leaves '
+      'moves no glass far from it', (tester) async {
+    if (!ui.ImageFilter.isShaderFilterSupported) return;
+    tester.view
+      ..devicePixelRatio = _dpr
+      ..physicalSize = _size * _dpr;
+    addTearDown(tester.view.reset);
+    final resting = await _render(tester, _scene(1));
+    const shrunk = Rect.fromLTWH(19, 19, 10, 10);
+    final leaving = await _render(tester, _scene(1, rect: shrunk));
+    expect(_mostDiff(resting, leaving, _fourth), greaterThan(0));
+    expect(_mostDiff(resting, leaving, _first), 0);
+    // Resting at its rect's size, it sizes the lens of the whole group.
+    final small = await _render(
+      tester,
+      _scene(1, rect: shrunk, resting: shrunk.size),
+    );
+    expect(_mostDiff(resting, small, _first), greaterThan(3));
   });
 
   testWidgets('glass on its own keeps its lens as large as it is drawn', (

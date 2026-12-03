@@ -411,11 +411,13 @@ final class LiquidGlassShapeFrame
     Rect? rect,
     double scaleX = ...,
     double scaleY = ...,
+    Size? restingSize,
     LiquidGlassGlow? glow,
   })
   LiquidGlassBody bodyIn(Size boxSize)
   final LiquidGlassGlow? glow
   final Rect? rect
+  final Size? restingSize
   final double scaleX
   final double scaleY
   final LiquidShape shape

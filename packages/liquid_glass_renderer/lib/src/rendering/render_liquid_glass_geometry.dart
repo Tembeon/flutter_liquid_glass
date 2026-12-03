@@ -120,6 +120,10 @@ mixin LiquidGlassShapeRenderObject on RenderBox {
   /// and scaled about its center.
   LiquidGlassBody get body;
 
+  /// The size the shape's body rests at while a live frame carries it there
+  /// or away: the frame's resting size, or the layout size.
+  Size get restingSize;
+
   /// The glow a live frame raises on the shape where it draws, else null.
   DrawnGlow? get glow;
 }
@@ -403,6 +407,7 @@ class ShapeGeometry {
     required this.shape,
     required this.shapeBounds,
     required this.appearance,
+    required this.restingSize,
     this.shadows = const [],
     this.shapeToGeometry,
   });
@@ -418,6 +423,10 @@ class ShapeGeometry {
 
   /// The shape's bounds in its geometry's coordinates.
   final Rect shapeBounds;
+
+  /// The size the shape's body rests at
+  /// ([LiquidGlassShapeRenderObject.restingSize]).
+  final Size restingSize;
 
   /// The shadows the shape casts.
   final List<BoxShadow> shadows;
@@ -435,6 +444,7 @@ class ShapeGeometry {
           other.shape == shape &&
           other.appearance == appearance &&
           other.shapeBounds == shapeBounds &&
+          other.restingSize == restingSize &&
           listEquals(other.shadows, shadows) &&
           other.shapeToGeometry == shapeToGeometry;
 
@@ -444,19 +454,21 @@ class ShapeGeometry {
     shape,
     appearance,
     shapeBounds,
+    restingSize,
     Object.hashAll(shadows),
     shapeToGeometry,
   );
 
   /// Whether [other] has this shape's outline where it lies: its bounds, its
-  /// shape and its transform to the geometry.
+  /// shape, the size it rests at and its transform to the geometry.
   bool sameOutline(ShapeGeometry other) =>
       other.shapeBounds == shapeBounds &&
       other.shape == shape &&
+      other.restingSize == restingSize &&
       MatrixUtils.matrixEquals(other.shapeToGeometry, shapeToGeometry);
 
   @override
   String toString() =>
       'ShapeGeometry($renderObject, $shape, $appearance, $shapeBounds, '
-      '$shadows, $shapeToGeometry)';
+      '$restingSize, $shadows, $shapeToGeometry)';
 }

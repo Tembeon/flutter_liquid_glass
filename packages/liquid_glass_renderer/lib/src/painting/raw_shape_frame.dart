@@ -25,6 +25,7 @@ final class RawShapeFrame {
     this.rect,
     this.scaleX = 1,
     this.scaleY = 1,
+    this.restingSize,
     this.glow,
   });
 
@@ -40,6 +41,16 @@ final class RawShapeFrame {
   /// The vertical scale of the shape and its child about the center of
   /// [rect].
   final double scaleY;
+
+  /// The size the shape rests at while [rect], [scaleX] and [scaleY] carry
+  /// it there or away, or null for the size of the box it was laid out in:
+  /// a shape growing out of a neighbour or shrinking into one rests at its
+  /// laid out size throughout.
+  ///
+  /// In a `LiquidGlassBlendGroup` the lens of every other shape is sized by
+  /// it, as iOS 27 sizes a container's recipe by its elements' frames: a
+  /// shape that grows into place or leaves bends only its own glass.
+  final Size? restingSize;
 
   /// See `RawGlass.shape`.
   final LiquidShape shape;
@@ -79,6 +90,7 @@ final class RawShapeFrame {
       other.rect == rect &&
       other.scaleX == scaleX &&
       other.scaleY == scaleY &&
+      other.restingSize == restingSize &&
       other.glow == glow;
 
   @override
@@ -91,6 +103,7 @@ final class RawShapeFrame {
     rect,
     scaleX,
     scaleY,
+    restingSize,
     glow,
   );
 
@@ -103,5 +116,6 @@ final class RawShapeFrame {
       '${shadows == null ? '' : ', shadows: $shadows'}'
       '${rect == null ? '' : ', rect: $rect'}'
       '${scaleX == 1 && scaleY == 1 ? '' : ', scale: $scaleX x $scaleY'}'
+      '${restingSize == null ? '' : ', resting: $restingSize'}'
       '${glow == null ? '' : ', glow: $glow'})';
 }

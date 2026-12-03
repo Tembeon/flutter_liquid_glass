@@ -189,6 +189,7 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
         transformToGeometry,
         Offset.zero & renderObject.paintSize,
       ),
+      restingSize: renderObject.restingSize,
       shadows: renderObject.castShadowsOn(defaults.shadows),
       shapeToGeometry: transformToGeometry,
     );

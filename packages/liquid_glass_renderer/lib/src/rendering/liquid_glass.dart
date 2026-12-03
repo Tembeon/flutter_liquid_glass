@@ -207,6 +207,7 @@ class RenderLiquidGlass extends RenderLiquidGlassGeometry
       shape: shape,
       appearance: appearanceOn(defaults.appearance),
       shapeBounds: Offset.zero & paintSize,
+      restingSize: restingSize,
       shadows: castShadowsOn(defaults.shadows),
     );
     final cached = geometry?.shapes ?? const <ShapeGeometry>[];

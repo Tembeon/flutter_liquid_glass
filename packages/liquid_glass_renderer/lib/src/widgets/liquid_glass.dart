@@ -80,6 +80,7 @@ class _LiquidGlassState extends State<LiquidGlass> {
       rect: frame.rect,
       scaleX: frame.scaleX,
       scaleY: frame.scaleY,
+      restingSize: frame.restingSize,
       glow: frame.glow,
     );
   }

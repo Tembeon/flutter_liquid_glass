@@ -26,6 +26,11 @@ mixin LivePaintSize on RenderBox {
   /// layout size without one.
   Size get paintSize => _liveSize ?? size;
 
+  /// The size the body rests at: the live frame's resting size, or the
+  /// layout size.
+  Size get restingSize => _restingSize ?? size;
+  Size? _restingSize;
+
   /// Where the live frame draws the body in this box.
   LiquidGlassBody get body =>
       _live?.value.bodyIn(size) ?? LiquidGlassBody(size);
@@ -41,8 +46,10 @@ mixin LivePaintSize on RenderBox {
       liveGlowChanged();
     }
     final next = frame?.rect?.size;
-    if (next == _liveSize) return;
+    final resting = frame?.restingSize;
+    if (next == _liveSize && resting == _restingSize) return;
     _liveSize = next;
+    _restingSize = resting;
     livePaintSizeChanged();
   }
 
