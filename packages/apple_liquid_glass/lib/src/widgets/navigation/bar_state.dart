@@ -669,14 +669,10 @@ final class _Bar {
 
   // Whether the page's bar may need an overflow button: a navigation bar's
   // lone trailing item never overflows on its own (iOS 27.2), the page's
-  // leading items do; a toolbar of two buttons or more may.
+  // leading items do; a toolbar builds its button once its layout folded
+  // an item, which rebuilds the bar.
   bool _mayOverflow(GlassPageBarLink page) {
-    if (!_navigation) {
-      return runs(
-            page,
-          ).fold(0, (n, run) => n + run.fold(0, (m, c) => m + c.length)) >=
-          2;
-    }
+    if (!_navigation) return _overflows.containsKey(page);
     final sides = _sides(page);
     if (sides == null) return false;
     return sides.leading.isNotEmpty ||
@@ -923,7 +919,7 @@ final class _Bar {
         : const <GlassBarCapsuleSpec>[];
     var center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
     _Overflow? overflowed;
-    if (!_navigation && _mayOverflow(page)) {
+    if (!_navigation) {
       final more = _moreIdOf(page);
       List<int> priorities(List<List<(Object, _Button)>> run) => [
         for (final capsule in run)
