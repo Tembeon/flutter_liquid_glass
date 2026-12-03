@@ -271,9 +271,11 @@ class _AlertViewState extends State<_AlertView> {
   // A view split by a hinge keeps a centered alert on one part.
   EdgeInsets _onPart(BuildContext context, EdgeInsets insets) => _inPopover
       ? insets
-      : MediaQuery.of(
+      : GlassMediaQueryDataInternal.onSubScreenOf(
           context,
-        ).onSubScreen(insets, anchorPoint: widget.anchorPoint);
+          insets,
+          anchorPoint: widget.anchorPoint,
+        );
 
   @override
   Widget build(BuildContext context) {

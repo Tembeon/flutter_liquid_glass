@@ -310,10 +310,12 @@ abstract final class BarRoom {
   /// box that ends above the window's bottom, whose bottom view padding is
   /// gone, keeps [inset].
   static double bottomOf(BuildContext context, {required double inset}) {
-    final media = MediaQuery.of(context);
     return math.max(
       inset,
-      math.min(media.systemGestureInsets.bottom, media.viewPadding.bottom),
+      math.min(
+        MediaQuery.systemGestureInsetsOf(context).bottom,
+        MediaQuery.viewPaddingOf(context).bottom,
+      ),
     );
   }
 
@@ -333,8 +335,7 @@ abstract final class BarRoom {
     double height = 0,
     bool controls = true,
   }) {
-    final media = MediaQuery.of(context);
-    final padding = media.padding;
+    final padding = MediaQuery.paddingOf(context);
     final environment = GlassEnvironment.of(context);
     final column = environment.barColumn;
     double safe(double padding, GlassBarColumnSide side) =>
@@ -357,7 +358,7 @@ abstract final class BarRoom {
         right = math.max(right, reach + controlsGap);
       }
     }
-    final width = media.size.width;
+    final width = MediaQuery.sizeOf(context).width;
     for (final occlusion in environment.occlusions) {
       if (occlusion.top >= bottom || occlusion.bottom <= top) continue;
       if (occlusion.center.dx >= width / 2) {

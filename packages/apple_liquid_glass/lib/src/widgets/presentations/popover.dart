@@ -322,7 +322,7 @@ class _PopoverViewState extends State<_PopoverView> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
+    final window = MediaQuery.sizeOf(context);
     final label = GlassTheme.labelColorOf(context);
     final look = (widget.style ?? const GlassPopoverStyle()).merge(
       GlassPopoverStyle.maybeOf(context),
@@ -334,7 +334,7 @@ class _PopoverViewState extends State<_PopoverView> {
       tint: look.backgroundColor,
       scale: _scale,
       opacity: _opacity,
-      maxWidth: media.size.width - 2 * PopoverMotion.margin - margin.horizontal,
+      maxWidth: window.width - 2 * PopoverMotion.margin - margin.horizontal,
       defaultContentSize: PopoverMotion.defaultContentSize,
       padding:
           GlassMediaQueryData.overlayPaddingOf(

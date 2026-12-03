@@ -57,15 +57,14 @@ SheetPlacement _placementAt(
   double keyboard = 0,
   Size? formSize,
 }) {
-  final media = MediaQuery.of(context);
+  final window = MediaQuery.sizeOf(context);
+  final padding = MediaQuery.paddingOf(context);
   final environment = GlassEnvironment.of(context);
   if (detented &&
       sizing == GlassSheetSizing.form &&
       environment.formFactor != GlassFormFactor.phone &&
       environment.isRegularWidth &&
       environment.isRegularHeight) {
-    final window = media.size;
-    final padding = media.padding;
     final width = math.min(
       (formSize ?? SheetPlacement.formSize(_screenOf(context))).width,
       window.width - padding.horizontal,
@@ -90,9 +89,9 @@ SheetPlacement _placementAt(
     );
   }
   return SheetPlacement.of(
-    window: media.size,
-    padding: media.padding,
-    viewPadding: media.viewPadding,
+    window: window,
+    padding: padding,
+    viewPadding: MediaQuery.viewPaddingOf(context),
     regularWidth: environment.isRegularWidth,
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,

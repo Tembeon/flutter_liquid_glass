@@ -24,12 +24,11 @@ final class PresentationEnvironment {
   /// The environment of [context] now: on the clock of the motions there
   /// (`MotionClockScope`), at its time.
   factory PresentationEnvironment.of(BuildContext context) {
-    final media = MediaQuery.maybeOf(context);
     final clock = MotionClockScope.of(context);
     return PresentationEnvironment(
       clock: clock,
       time: clock.now,
-      bounds: media?.size ?? Size.zero,
+      bounds: MediaQuery.maybeSizeOf(context) ?? Size.zero,
       traits: MotionTraitsOverride.of(context),
     );
   }

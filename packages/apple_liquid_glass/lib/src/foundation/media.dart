@@ -36,7 +36,8 @@ extension GlassMediaQueryData on MediaQueryData {
     BuildContext context, {
     Offset? anchorPoint,
   }) {
-    return MediaQuery.of(context).onSubScreen(
+    return GlassMediaQueryDataInternal.onSubScreenOf(
+      context,
       paddingAboveKeyboardOf(context),
       anchorPoint: anchorPoint,
     );
@@ -90,15 +91,23 @@ extension GlassMediaQueryDataInternal on MediaQueryData {
     math.min(viewPadding.bottom, padding.bottom + viewInsets.bottom),
   );
 
-  /// [insets] grown, on a view that a hinge or fold splits
-  /// ([displayFeatures]), to keep what lies inside them on the part of the
-  /// view closest to [anchorPoint], in global coordinates, as
-  /// `DisplayFeatureSubScreen` keeps a dialog to one part: without
-  /// [anchorPoint], or with one on the band, the part holding the view's
-  /// bottom left corner.
-  EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint}) {
-    final whole = Offset.zero & size;
-    final avoided = DisplayFeatureSubScreen.avoidBounds(this);
+  /// [insets] grown, on the view at [context] where a hinge or fold splits
+  /// it (`MediaQueryData.displayFeatures`), to keep what lies inside them
+  /// on the part of the view closest to [anchorPoint], in global
+  /// coordinates, as `DisplayFeatureSubScreen` keeps a dialog to one part:
+  /// without [anchorPoint], or with one on the band, the part holding the
+  /// view's bottom left corner.
+  ///
+  /// [context] rebuilds when the view's display features or size change.
+  static EdgeInsets onSubScreenOf(
+    BuildContext context,
+    EdgeInsets insets, {
+    Offset? anchorPoint,
+  }) {
+    final whole = Offset.zero & MediaQuery.sizeOf(context);
+    final avoided = DisplayFeatureSubScreen.avoidBounds(
+      MediaQueryData(displayFeatures: MediaQuery.displayFeaturesOf(context)),
+    );
     if (avoided.isEmpty) return insets;
     final anchor =
         anchorPoint != null &&

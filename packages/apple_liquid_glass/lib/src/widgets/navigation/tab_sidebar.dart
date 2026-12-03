@@ -355,7 +355,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar> {
     BoxConstraints constraints,
     GlassTabSidebarStyle look,
   ) {
-    final media = MediaQuery.of(context);
+    final padding = MediaQuery.paddingOf(context);
     final tint = GlassTheme.tintOf(context);
     final room = look.room;
     _rowRadius = look.height / 2;
@@ -367,8 +367,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar> {
     final width = constraints.maxWidth;
     final open = widths.openAt(width);
     final railInset = widths.railInset(look.height);
-    final top =
-        media.padding.top + GlassTabSidebar._railDrop(context) * (1 - open);
+    final top = padding.top + GlassTabSidebar._railDrop(context) * (1 - open);
     final start = _lerp(railInset, room.start, open);
     final end = _lerp(railInset, room.end, open);
     final openWidth = widths.narrowestRow(room);
@@ -433,7 +432,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar> {
     final header = widget.header;
     final footer = widget.footer;
     final rowsTop = top + room.top;
-    final rowsBottom = media.padding.bottom + room.bottom;
+    final rowsBottom = padding.bottom + room.bottom;
     final onToggle = widget.onToggle;
     final strings = GlassLocalizations.of(context);
     final list = InputZones<int>(
