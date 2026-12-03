@@ -10,21 +10,29 @@ import 'package:flutter/animation.dart';
 /// one it left returns, both over [dimDuration] from where they are; a finger
 /// that leaves the control's reach returns the label the same way, and one
 /// that comes back dims it again ([move]). The release or a cancel returns
-/// it over [restoreDuration]. All on [curve]. The dim and its time are read
-/// from the animations UIKit adds to the label (iOS 27.0 simulator taps and
-/// a 1 s hold); the return on release is the measured 0.2 s. Times are
-/// seconds.
+/// it over [restoreDuration]. All on [curve]. Times are seconds.
+///
+/// Fidelity: a value from another source says so on itself. The selected
+/// segment and a finger sliding to another segment are not measured.
+///
+/// From UIKit's code: the dim, its time and the curve, read from the
+/// animations UIKit adds to the label on the iOS 27 simulator
+/// (segmented-control passport, "Spec").
 final class SegmentHighlight extends Motion {
   /// The opacity a pressed label dims to in light.
   static const double dimmedOpacity = 0.2;
 
   /// The opacity a pressed label dims to in dark.
+  ///
+  /// Source not recorded.
   static const double darkDimmedOpacity = 0.4;
 
   /// The duration of a dimming, and of a return while the finger is down.
   static const double dimDuration = 0.47;
 
   /// The duration of the return to full opacity on release.
+  ///
+  /// Measured on the iOS 27 simulator (segmented-control passport, "Spec").
   static const double restoreDuration = 0.2;
 
   /// The curve of both: Core Animation's default timing function.

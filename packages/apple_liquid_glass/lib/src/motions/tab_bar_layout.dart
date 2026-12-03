@@ -16,14 +16,18 @@ enum TabBarHost {
 
   /// A circle at the trailing end, a search tab's or an action's: two tabs
   /// keep their own width (188 points), three and more span the room (290
-  /// points on a 402 point screen), and the bar starts at the leading side
-  /// (search tab bar passport, iOS 27.2 simulator).
+  /// points on a 402 point screen), and the bar starts at the leading side.
+  ///
+  /// Measured on the iOS 27.2 simulator (search-tab-bar passport,
+  /// "Recheck").
   circle,
 
   /// A circle at the trailing end under a bottom accessory: the accessory
   /// alone has the bar span the room beside the circle, whatever its tabs
-  /// (two tabs of 141 points in 290 on a 402 point screen; iOS 27.2
-  /// simulator).
+  /// (two tabs of 141 points in 290 on a 402 point screen).
+  ///
+  /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Search
+  /// with `bottomAccessory`, landscape, and iPad").
   circleWithAccessory;
 
   /// Whether a circle stands beside the bar, at its trailing end.
@@ -31,9 +35,7 @@ enum TabBarHost {
 }
 
 /// The numbers a floating tab bar lays itself out by: a phone's [compact] bar
-/// or the [wide] one, as iOS 27 lays them out, checked against the iOS 27.2
-/// simulator (tab bar and tab bar minimize passports), or a design system's
-/// own.
+/// or the [wide] one, as iOS 27 lays them out, or a design system's own.
 ///
 /// UIKit lays the bar out wide where the window is regular across, or
 /// compact up and down with the bar at least [wideFrom] wide: an iPhone in
@@ -47,6 +49,17 @@ enum TabBarHost {
 /// morph between the rects these metrics give, and the springs are times.
 /// The fixed distances of [TabBarLayout] (the lens's inset, the circle's
 /// gap, the accessory's height and gap, the least tab) stay iOS's.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Measured on an iPhone 16 Pro and the iOS 27.2 simulator: [compact] and
+/// [wide] (tab-bar passport, "Spec - geometry and look"; tab-bar-minimize
+/// passport, "Wide bottom floating tab bar").
+///
+/// See also:
+///
+///  * [TabBarLayout], which lays tabs out with them.
+///  * `GlassTabBar`, the bar drawn at them.
 @immutable
 final class GlassTabBarMetrics {
   /// Describes a tab bar's geometry.
@@ -134,6 +147,8 @@ final class GlassTabBarMetrics {
       : compact;
 
   /// The width from which a bar compact up and down lays out wide.
+  ///
+  /// From UIKit's code (tab-bar passport, "Spec - geometry and look").
   static const double wideFrom = 568;
 
   /// The bar's height, whatever its titles.
@@ -148,8 +163,10 @@ final class GlassTabBarMetrics {
   /// Whether a tab's title stands beside its glyph rather than under it.
   final bool titlesBeside;
 
-  /// The size of a tab's glyph: 24 under the title, 20 beside it (the
-  /// simulator's wide rows centre a glyph 20 wide; tab bar passport).
+  /// The size of a tab's glyph: 24 under the title, 20 beside it.
+  ///
+  /// The 20: Measured on the iOS 27.2 simulator (tab-bar passport,
+  /// "Landscape on the iPhone").
   final double glyphSize;
 
   /// The height of a tab's glyph center in the bar: 24 points under the title;
@@ -329,10 +346,7 @@ final class GlassTabBarMetrics {
   int get hashCode => Object.hashAll(_values);
 }
 
-/// How a floating tab bar sizes itself and its tabs as on iOS 27, checked
-/// against the bars of an iPhone 16 Pro with 2 to 5 tabs and short, Russian and
-/// very long titles, and against the wide bars of the iOS 27.2 simulator in
-/// landscape.
+/// How a floating tab bar sizes itself and its tabs as on iOS 27.
 ///
 /// A [GlassTabBarMetrics.compact] bar of four or more tabs, or one that hosts a
 /// bottom accessory or a trailing circle, spans what is available whatever
@@ -341,6 +355,16 @@ final class GlassTabBarMetrics {
 /// wide as its tabs' content, each tab as wide as its own, unless it hosts
 /// an accessory or a circle, where its tabs share the bar up to the hosted
 /// limit. Height never depends on the titles.
+///
+/// Measured on an iPhone 16 Pro with 2 to 5 tabs and short, Russian and
+/// very long titles, and on the wide bars of the iOS 27.2 simulator in
+/// landscape (tab-bar passport, "Spec - geometry and look" and "Landscape
+/// on the iPhone").
+///
+/// See also:
+///
+///  * [GlassTabBarMetrics], the numbers it lays out by.
+///  * [TabBarHost], what stands beside the tabs.
 @immutable
 final class TabBarLayout {
   const TabBarLayout._({required this.width, required this.buttons});
@@ -508,29 +532,42 @@ final class TabBarLayout {
   }
 
   /// The least width of a tab's content: UIKit's minimum item dimension.
+  ///
+  /// From UIKit's code (tab-bar passport, "Spec - geometry and look").
   static const double minimumItem = 54;
 
   /// The space between a tab's button and the bar's edge.
+  ///
+  /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double buttonInset = 4;
 
-  /// The space between a bar and the circle it hosts (search tab bar
-  /// passport, iOS 27.2 simulator).
+  /// The space between a bar and the circle it hosts.
+  ///
+  /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Spec").
   static const double circleGap = 8;
 
   /// The space between the expanded bar and the bottom accessory above it: the
-  /// accessory's bottom stands 8 above the bar's top.
+  /// accessory's bottom stands this far above the bar's top.
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Recheck").
   static const double accessoryGap = 8;
 
   /// The height of the bottom accessory above the bar (content may opt into
   /// 48 to 64 points there, which this package does not offer).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Recheck").
   static const double accessoryHeight = 48;
 
   /// The space between the minimized circle and the inline accessory, and
   /// between the accessory and a minimized search circle.
+  ///
+  /// Measured (tab-bar-minimize passport, "Spec - geometry").
   static const double inlineGap = 14;
 
   /// How much narrower than its button a title has to be: the button's rounded
-  /// shape leaves it 21.72 points.
+  /// shape leaves it this much, in points.
+  ///
+  /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double titleMargin = 21.72;
 
   /// The bar's width.

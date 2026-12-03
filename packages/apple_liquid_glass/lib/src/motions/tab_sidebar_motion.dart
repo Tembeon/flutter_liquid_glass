@@ -9,13 +9,15 @@ abstract final class TabSidebarMotion {
   /// how far its place and width have gone from the button's to the
   /// sidebar's, and [down], how far its top and height have, each 0 at the
   /// button and 1 at the sidebar. As UIKit moves it from its bar at the top
-  /// on an iPad (iOS 27.2 simulator, a fit of the tab sidebar passport's
-  /// frames): to the sidebar
-  /// it widens across first and grows down 0.105 s later, back to the bar
-  /// it shrinks up first and narrows 0.13 s later. A change before a stage
-  /// starts drops that stage. Under Reduce Motion each stage runs on the
-  /// liquid morph's reduced form, critically damped at 0.15 s (liquid
-  /// morph passport).
+  /// on an iPad: to the sidebar it widens across first and grows down
+  /// 0.105 s later, back to the bar it shrinks up first and narrows 0.13 s
+  /// later. A change before a stage starts drops that stage. Under Reduce
+  /// Motion each stage runs on the liquid morph's reduced form, critically
+  /// damped at 0.15 s.
+  ///
+  /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split
+  /// view in each tab"). The Reduce Motion spring: From UIKit's code
+  /// (liquid-morph-transitions passport, "Spec").
   static void morph(
     MotionValue<double> across,
     MotionValue<double> down, {

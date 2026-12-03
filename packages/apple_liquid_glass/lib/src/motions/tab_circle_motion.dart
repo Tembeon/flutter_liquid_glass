@@ -4,8 +4,10 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// beside the bar: it slides in from half its width toward the trailing side
 /// while it fades in, on a critically damped 0.3 s spring, as UIKit's
 /// `setProminentTabIdentifier(_:animated:)` brings its circle in while the
-/// platter shrinks (measured on the iOS 27.2 simulator: x 350 to 319 for the 62
-/// point circle). It goes as the mirror (not captured).
+/// platter shrinks. It goes as the mirror (not captured).
+///
+/// Fitted to the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
+/// prominence and badges, from UIKit").
 final class TabCircleMotion extends Motion {
   /// Creates the motion of a circle that [shown] or not.
   TabCircleMotion({required bool shown, super.clock}) : _shown = shown ? 1 : 0;

@@ -11,11 +11,18 @@ import 'package:meta/meta.dart';
 ///
 /// UIKit: `UITabBarController.MinimizeBehavior`. SwiftUI:
 /// `TabBarMinimizeBehavior`.
+///
+/// See also:
+///
+///  * [ScrollAway], the interaction the scrolling behaviors run.
+///  * [TabBarMinimizeMotion], the motion of the bar that takes one.
 enum GlassTabBarMinimizeBehavior {
   /// The platform's default for the context. UIKit minimizes a bar only when
   /// its layout allows it, it stands pinned to an edge and the behavior is
-  /// [onScrollDown] or [onScrollUp], so this never minimizes, as [never]
-  /// (measured on the iPhone in the iOS 27.2 simulator).
+  /// [onScrollDown] or [onScrollUp], so this never minimizes, as [never].
+  ///
+  /// Measured on the iOS 27.2 iPhone simulator (tab-bar-minimize passport,
+  /// "Spec - automatic and scroll to top").
   automatic,
 
   /// The bar never minimizes.
@@ -37,14 +44,19 @@ enum GlassTabBarMinimizeBehavior {
 
 /// The measured tuning of a minimizing tab bar and its bottom accessory.
 ///
-/// The thresholds, springs and the hint scale are iOS 27's, the circle matched
-/// to the measured search tab circle (48 pt, 28 from the side and the bottom).
-/// The bar turns into the circle in one liquid morph of its shape and content
-/// ([morphSpring]); the four collapse and expand springs move only the bottom
-/// accessory, one axis after the other (iPhone 16 Pro, layer rows, within 0.09
-/// points). The bar's content goes in the morph as on iOS 27
-/// ([TabBarMinimizeMotion.contentBlur]); when the lens goes is taken from films
-/// of the same phone.
+/// The bar turns into the circle, matched to the search tab's circle (48
+/// points, 28 from the side and the bottom), in one liquid morph of its
+/// shape and content ([morphSpring]); the four collapse and expand springs
+/// move only the bottom accessory, one axis after the other. The bar's
+/// content goes in the morph as [TabBarMinimizeMotion.contentBlur] says.
+///
+/// Fidelity: a value from another source than the two below says so on
+/// itself.
+///
+/// From UIKit's code: the thresholds, the springs and the hint scale
+/// (tab-bar-minimize passport, "Spec - trigger" and "Spec - motion").
+/// Measured on an iPhone 16 Pro: the circle (the same passport, "Spec -
+/// geometry").
 @internal
 abstract final class TabBarMinimizeTuning {
   /// The scroll in the minimizing direction, in points, before the bar
@@ -70,17 +82,16 @@ abstract final class TabBarMinimizeTuning {
   /// its center.
   static const double hintScale = 0.05;
 
-  /// The spring of the hint while a finger drags the content (UIKit
-  /// `scrollAwayTrackingProgressSpring`: damping 0.8, response 0.1).
+  /// The spring of the hint while a finger drags the content: damping 0.8,
+  /// response 0.1.
   static const hintTrackingSpring = Spring.response(0.1, dampingRatio: 0.8);
 
-  /// The spring of the hint while the content decelerates on its own
-  /// (UIKit `scrollAwayProgressSpring`: damping 0.8, response 0.5).
+  /// The spring of the hint while the content decelerates on its own:
+  /// damping 0.8, response 0.5.
   static const hintSpring = Spring.response(0.5, dampingRatio: 0.8);
 
   /// The spring the hint returns to full size on when the bar minimizes,
-  /// expands or the scroll ends short of it (UIKit
-  /// `scrollAwayHintResetSpring`: damping 0.8, response 0.3).
+  /// expands or the scroll ends short of it: damping 0.8, response 0.3.
   static const hintResetSpring = Spring.response(0.3, dampingRatio: 0.8);
 
   /// The spring of the liquid morph between the bar and the circle, every
@@ -89,29 +100,25 @@ abstract final class TabBarMinimizeTuning {
   static const morphSpring = LiquidMorphTuning.morph;
 
   /// The spring the bottom accessory's horizontal position and width move
-  /// on as the bar minimizes (UIKit `collapseIntermediateSpring`: damping
-  /// 0.72, response 0.36).
+  /// on as the bar minimizes: damping 0.72, response 0.36.
   static const accessoryCollapseSpring = Spring.response(
     0.36,
     dampingRatio: 0.72,
   );
 
   /// The spring its vertical position and height follow on,
-  /// [accessoryFollowDelay] later (`collapseFinalSpring`: damping 0.76,
-  /// response 0.42).
+  /// [accessoryFollowDelay] later: damping 0.76, response 0.42.
   static const accessoryCollapseFollowSpring = Spring.response(
     0.42,
     dampingRatio: 0.76,
   );
 
   /// The spring the bottom accessory's vertical position and height move
-  /// on as the bar expands (`expandIntermediateSpring`: damping 0.72,
-  /// response 0.3).
+  /// on as the bar expands: damping 0.72, response 0.3.
   static const accessoryExpandSpring = Spring.response(0.3, dampingRatio: 0.72);
 
   /// The spring its horizontal position and width follow on,
-  /// [accessoryFollowDelay] later (`expandFinalSpring`: damping 0.72,
-  /// response 0.36).
+  /// [accessoryFollowDelay] later: damping 0.72, response 0.36.
   static const accessoryExpandFollowSpring = Spring.response(
     0.36,
     dampingRatio: 0.72,
@@ -121,16 +128,24 @@ abstract final class TabBarMinimizeTuning {
   static const double accessoryFollowDelay = 0.05;
 
   /// How far a finger on the minimized bar moves along the bar, in points,
-  /// before the bar expands and the touch becomes the bar's selection drag: 4.
-  /// A finger that only rests does nothing more: a 1.6 s hold leaves the circle
-  /// lifted until the lift (iPhone 16 Pro).
+  /// before the bar expands and the touch becomes the bar's selection drag.
+  /// A finger that only rests does nothing more: it leaves the circle lifted
+  /// until the lift.
+  ///
+  /// Measured on an iPhone 16 Pro (tab-bar-minimize passport, "Spec - a
+  /// finger on the circle").
   static const double dragHysteresis = 4;
 
-  /// The spring of that lift: damping 0.625, response 0.262, fitted to the
-  /// device's rows within 0.01 points.
+  /// The spring of that lift: damping 0.625, response 0.262.
+  ///
+  /// Fitted to an iPhone 16 Pro's layer rows (tab-bar-minimize passport,
+  /// "Spec - a finger on the circle").
   static const pressSpring = Spring.response(0.262, dampingRatio: 0.625);
 
-  /// The time from the touch to the start of that lift: 0.032 s.
+  /// The time from the touch to the start of that lift, in seconds.
+  ///
+  /// Fitted to an iPhone 16 Pro's layer rows (tab-bar-minimize passport,
+  /// "Spec - a finger on the circle").
   static const double pressLag = 0.032;
 
   /// How a finger lifts the minimized bar's circle, fitted on the circle
@@ -144,9 +159,9 @@ abstract final class TabBarMinimizeTuning {
   );
 }
 
-/// The scroll-away interaction of a minimizing tab bar: how far a user's scroll
-/// has carried the bar toward minimizing, as iOS 27.0.1's floating tab bar has
-/// it.
+/// The scroll-away interaction of a minimizing tab bar: how far a user's
+/// scroll has carried the bar toward minimizing, as iOS 27's floating tab
+/// bar has it.
 ///
 /// Offsets are along the content's scroll axis, growing as the content moves
 /// toward its end (Flutter's `pixels` on a downward list, UIKit's
@@ -171,9 +186,16 @@ abstract final class TabBarMinimizeTuning {
 ///   it, as does reaching the near end while the interaction runs.
 /// - A scroll to the top ([scrollToTop]) expands it.
 /// - A drag in the expanding direction in the middle of the content does
-///   not expand a minimized bar: on the iOS 27 simulator a 150 point drag
-///   back left the bar minimized, although the SDK header says the bar
+///   not expand a minimized bar, although the SDK header says the bar
 ///   expands when the content scrolls back.
+///
+/// From UIKit's code (tab-bar-minimize passport, "Spec - trigger"); the
+/// last rule is also measured on the iOS 27 simulator and an iPhone 16 Pro.
+///
+/// See also:
+///
+///  * [TabBarMinimizeMotion], which turns its progress into motion.
+///  * [GlassTabBarMinimizeBehavior], which picks its direction.
 class ScrollAway {
   /// Creates the interaction; [minimizesOnScrollUp] reverses the
   /// minimizing direction (UIKit `onScrollUp`).
@@ -315,6 +337,12 @@ enum _State { accumulating, active, idle }
 /// points wide ([MotionRest.scale]).
 ///
 /// Times are seconds on the motion's timeline.
+///
+/// See also:
+///
+///  * [ScrollAway], the scroll-away interaction it drives.
+///  * [GlassTabBarMinimizeBehavior], when it minimizes.
+///  * `GlassTabBar`, the widget that runs it.
 final class TabBarMinimizeMotion extends Motion {
   /// Creates the motion of a bar that minimizes as [behavior] says.
   TabBarMinimizeMotion({
@@ -327,12 +355,18 @@ final class TabBarMinimizeMotion extends Motion {
     scrollAway.onProgress = _progressChanged;
   }
 
-  /// How far a finger lifts the circle: from 48 to 64 points (iPhone 16 Pro);
-  /// a wide bar's 44 point circle grows as far (not measured).
+  /// How far a finger lifts the circle: from 48 to 64 points; a wide bar's
+  /// 44 point circle grows as far (not measured).
+  ///
+  /// Measured on an iPhone 16 Pro (tab-bar-minimize passport, "Spec - a
+  /// finger on the circle").
   static const double pressGrowth = 8;
 
   /// The morph's progress at which the lens has gone: it goes within two
-  /// frames of the start (film), and comes back as late.
+  /// frames of the start and comes back as late.
+  ///
+  /// Fitted to films of an iPhone 16 Pro (tab-bar-minimize passport, "Spec -
+  /// content during the morph").
   static const double lensGoneAt = 0.1;
 
   /// The blur, in points, the bar's content reaches as the bar turns into its
@@ -340,7 +374,10 @@ final class TabBarMinimizeMotion extends Motion {
   /// glyphs with the glass: its top left edge on the shape's, scaled from 1 to
   /// the circle's height over the bar's (clipped by the shape), its opacity 1 -
   /// p and its blur radius this times p at the morph's progress p, and back the
-  /// same way; the selected glyph travels on its own (iOS 27.2 simulator).
+  /// same way; the selected glyph travels on its own.
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar-minimize
+  /// passport, "Spec - content during the morph, from UIKit's code").
   static const double contentBlur = 4;
 
   /// The scroll-away interaction; feed it the content's scrolls after
@@ -408,7 +445,11 @@ final class TabBarMinimizeMotion extends Motion {
   /// How much the bottom accessory shows, 0 to 1: it materializes, its glass
   /// and its content, over 0.3 s, easing in and out, when the app sets one, and
   /// dematerializes so when the app takes it away, as UIKit's
-  /// `setBottomAccessory(_:animated:)` runs (iOS 27.2 simulator).
+  /// `setBottomAccessory(_:animated:)` runs.
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar-minimize
+  /// passport, "Bottom accessory insert and remove, from UIKit's
+  /// animations").
   double get accessoryShown => _accessoryShown.valueAt(now).clamp(0.0, 1.0);
   late final _accessoryShown = own(
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
@@ -538,7 +579,7 @@ final class TabBarMinimizeMotion extends Motion {
 
   /// The finger lifted at time [t] without having moved along the bar: the
   /// bar expands and stays expanded, and selects nothing, however long the
-  /// finger rested (iPhone 16 Pro).
+  /// finger rested.
   void pressUp(double t) {
     advance(t);
     if (_pressX == null) return;
