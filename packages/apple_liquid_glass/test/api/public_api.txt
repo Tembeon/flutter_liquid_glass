@@ -1176,6 +1176,9 @@ class GlassContainer extends StatefulWidget
     Key? key,
   })
   final Widget child
+  static ({List<GlassFrame> leaving, List<GlassFrame> unions}) debugDrawn(
+    BuildContext context,
+  )
   final double? spacing
   final GlassContainerVariant variant
   overrides: createState

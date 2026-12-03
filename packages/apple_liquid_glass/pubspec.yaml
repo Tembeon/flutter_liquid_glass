@@ -36,6 +36,7 @@ dependencies:
 dev_dependencies:
   api_listing:
     path: ../../tool/api_listing
+  apple_liquid_glass_test: ^1.0.0-dev.1
   build_runner: ^2.17.1
   cupertino_ui: ^1.1.6
   ffigen: ^23.0.0

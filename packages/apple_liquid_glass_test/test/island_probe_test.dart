@@ -1,0 +1,88 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _island(String id, {Object? union}) => GlassIsland(
+  key: ValueKey(id),
+  id: id,
+  union: union,
+  child: const SizedBox(width: 44, height: 44),
+);
+
+Widget _app(Set<String> shown) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: GlassTestScope(
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _island('alone'),
+            const SizedBox(width: 40),
+            if (shown.contains('b')) _island('b', union: #pair),
+            if (shown.contains('c')) _island('c', union: #pair),
+            const SizedBox(width: 40),
+            if (shown.contains('gone')) _island('gone'),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('a container draws an island, a union and a leaving island', (
+    tester,
+  ) async {
+    var shown = {'b', 'c', 'gone'};
+    late StateSetter set;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          set = setState;
+          return _app(shown);
+        },
+      ),
+    );
+    await tester.settleMotion();
+
+    final rest = tester.probeGlassContainer();
+    expect(rest.islands.map((body) => body.id), ['alone', 'gone']);
+    expect(rest.unions, hasLength(1));
+    expect(rest.leaving, isEmpty);
+    expect(rest.island(find.byKey(const ValueKey('b'))), isNull);
+    final alone = rest.island(find.byKey(const ValueKey('alone')))!;
+    expect(alone.kind, GlassBodyKind.island);
+    expect(alone.rect, tester.getRect(find.byKey(const ValueKey('alone'))));
+    expect(alone.opacity, 1);
+    expect(alone.swell, 1);
+    final union = rest.unions.single;
+    expect(union.kind, GlassBodyKind.union);
+    expect(
+      union.rect,
+      tester
+          .getRect(find.byKey(const ValueKey('b')))
+          .expandToInclude(tester.getRect(find.byKey(const ValueKey('c')))),
+    );
+    expect(union.opacity, 1);
+    expect(rest.shown, [union]);
+
+    set(() => shown = {'b', 'c'});
+    await tester.pump();
+    await tester.pump(glassFrame);
+    final leaving = tester.probeGlassContainer().leaving;
+    expect(leaving, hasLength(1));
+    expect(leaving.single.kind, GlassBodyKind.leaving);
+    expect(leaving.single.opacity, greaterThan(0));
+    expect(tester.probeGlassContainer().shown, hasLength(2));
+
+    await tester.settleMotion();
+    expect(tester.probeGlassContainer().leaving, isEmpty);
+    expect(tester.probeGlassContainer().shown, hasLength(1));
+  });
+}

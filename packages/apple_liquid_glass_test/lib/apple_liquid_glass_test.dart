@@ -30,6 +30,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+export 'src/island_probe.dart';
+
 /// The step [GlassTester.settleMotion] pumps by: a frame at 60 Hz.
 const Duration glassFrame = Duration(milliseconds: 16);
 

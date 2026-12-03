@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,42 +52,19 @@ bool paintsContent(WidgetTester tester, String id) {
 
 /// The glass frame of island [id]'s own body, keyed by its id, while it
 /// draws one; its rect in the island's box, null where it fills the box.
-GlassFrame? islandFrame(WidgetTester tester, String id) {
-  final surfaces = find.descendant(
-    of: find.byKey(ValueKey(id)),
-    matching: find.byType(GlassSurface),
-  );
-  if (surfaces.evaluate().isEmpty) return null;
-  return tester.widget<GlassSurface>(surfaces.first).frame?.value;
-}
+GlassFrame? islandFrame(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))?.frame;
 
 /// Where island [id]'s own body is placed now, globally, however opaque, or
 /// null while it has none.
-Rect? islandBody(WidgetTester tester, String id) {
-  final frame = islandFrame(tester, id);
-  if (frame == null) return null;
-  final box = tester.getRect(find.byKey(ValueKey(id)));
-  return frame.rect?.shift(box.topLeft) ?? box;
-}
+Rect? islandBody(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))?.rect;
 
 /// The glass bodies a container draws itself rather than inside one of its
 /// islands, which show now: union bodies and islands leaving. Their rects
 /// are in the container's coordinates.
-///
-/// An app cannot ask a container what it draws: this reads the surfaces
-/// the container builds, which is the package's own business.
 List<GlassFrame> containerBodies(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(GlassContainer),
-            matching: find.byType(GlassSurface),
-          )
-          .evaluate())
-    if (element.findAncestorWidgetOfExactType<GlassIsland>() == null)
-      if ((element.widget as GlassSurface).frame?.value case final frame?
-          when frame.opacity > 0)
-        frame,
+  for (final body in tester.probeGlassContainer().shown) body.frame,
 ];
 
 /// The rect of a container-drawn [frame], globally.

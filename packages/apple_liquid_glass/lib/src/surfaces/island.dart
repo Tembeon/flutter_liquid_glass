@@ -144,6 +144,33 @@ class GlassContainer extends StatefulWidget {
   /// The subtree holding the islands.
   final Widget child;
 
+  /// The bodies [context]'s container draws itself, rather than inside an
+  /// island: the glass of each union and of each island leaving that shows,
+  /// as they draw now, in the container's coordinates, in the order they
+  /// are drawn.
+  ///
+  /// For tests: a read of what a container draws, which
+  /// `apple_liquid_glass_test` builds its island probe on. [context] is the
+  /// container's own or one under it.
+  static ({List<GlassFrame> unions, List<GlassFrame> leaving}) debugDrawn(
+    BuildContext context,
+  ) {
+    final own = context is StatefulElement ? context.state : null;
+    final state = own is _GlassContainerState
+        ? own
+        : context.findAncestorStateOfType<_GlassContainerState>();
+    if (state == null) {
+      throw FlutterError('No GlassContainer is at or above $context.');
+    }
+    return (
+      unions: [for (final slot in state._unions.values) slot.frame.value],
+      leaving: [
+        for (final slot in state._slots)
+          if (slot.frame.value.opacity > 0) slot.frame.value,
+      ],
+    );
+  }
+
   @override
   State<GlassContainer> createState() => _GlassContainerState();
 }
