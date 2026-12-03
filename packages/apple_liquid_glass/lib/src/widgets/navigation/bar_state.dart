@@ -850,6 +850,7 @@ final class _Bar {
         drawnCapsules[frame.id] = rect;
         pool[i].value = GlassFrame(
           rect: rect,
+          restingSize: frame.rect.size,
           scaleX: lifted.scaleX,
           scaleY: lifted.scaleY,
           glow: lifted.glow,
