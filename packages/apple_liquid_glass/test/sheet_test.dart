@@ -209,6 +209,54 @@ void main() {
     expect(_sheet(tester).width, moreOrLessEquals(402, epsilon: 0.5));
   });
 
+  testWidgets("the lower sheet's top stays at the band while it recedes, its "
+      'scale riding the stacked sheet in; a medium sheet over it presses it '
+      'back only once it grows to large', (tester) async {
+    _phone(tester);
+    late BuildContext lower;
+    await _present(
+      tester,
+      (context) {
+        lower = context;
+        return _content(context);
+      },
+      detents: const [GlassSheetDetent.large],
+    );
+    unawaited(
+      showGlassSheet<void>(
+        lower,
+        builder: (context) =>
+            const SizedBox.expand(key: Key('upper'), child: Text('upper')),
+      ),
+    );
+    var narrowest = 402.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final receding = _sheet(tester);
+      expect(receding.top, moreOrLessEquals(62, epsilon: 0.05), reason: '$i');
+      expect(receding.width, lessThanOrEqualTo(narrowest + 0.01));
+      narrowest = receding.width;
+    }
+    Navigator.of(lower).pop();
+    await _settle(tester);
+
+    final controller = GlassSheetController();
+    unawaited(
+      showGlassSheet<void>(
+        lower,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        controller: controller,
+        builder: (context) =>
+            const SizedBox.expand(key: Key('upper'), child: Text('upper')),
+      ),
+    );
+    await _settle(tester);
+    expect(_sheet(tester).width, moreOrLessEquals(402, epsilon: 0.5));
+    controller.animateTo(GlassSheetDetent.large);
+    await _settle(tester);
+    expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+  });
+
   testWidgets('on a phone with a Home button a stacked sheet docks 20 points '
       'below the one it stacks on, the top offset there', (tester) async {
     _homeButtonPhone(tester);

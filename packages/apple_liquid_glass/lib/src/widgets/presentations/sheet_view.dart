@@ -207,7 +207,7 @@ class _SheetViewState extends State<_SheetView>
   void _stack(SheetMotion child) {
     _unstack(_child);
     _child = child;
-    _childFrames = child.select((m) => (m.entry, m.presence))
+    _childFrames = child.select((m) => (m.entry, m.dock, m.presence))
       ..addListener(_publish);
     _publish();
   }
@@ -398,20 +398,24 @@ class _SheetViewState extends State<_SheetView>
     final transform = Matrix4.translationValues(drawn.left, drawn.top, 0);
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
     final bottom = Radius.circular(motion.bottomRadius);
-    final top = Radius.circular(motion.topRadiusFor(_topRadius));
+    var top = Radius.circular(motion.topRadiusFor(_topRadius));
     final child = _child;
     var hidden = false;
     var cover = 0.0;
     if (child != null) {
       cover = _coverOpacity * child.dimming;
       if (motion.dock > 0) {
+        // A sheet stacked on this one presses it back as it comes in at
+        // its largest, not while it floats over it: the top corners round
+        // to the display's.
+        final depth = child.entry * child.dock;
+        top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
         if (!motion.traits.reduceMotion) {
           final recede = SheetLayout.recede(
-            depth: child.entry,
+            depth: depth,
             width: size.width,
             top: drawn.top,
             fullTop: _padding.top,
-            band: _topOffset,
           );
           transform.setFrom(
             Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)

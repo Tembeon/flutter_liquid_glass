@@ -159,20 +159,20 @@ final class SheetLayout {
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at
   /// rest, recedes behind a sheet stacked on it that has come [depth] of
   /// its way in, 0 to 1: a uniform scale about its horizontal center of
-  /// 1 - 2 m k / width, m its [recedeMargin], k = 2 (1 - 0.5^depth), then a
-  /// shift that keeps its top at [fullTop] once the stacked one is in, a
-  /// [band] of it (the [topOffset]) above the stacked one.
+  /// 1 - 2 m depth / width, m its [recedeMargin], and a shift that keeps its
+  /// top at [fullTop], so the stacked one shows a [topOffset] band of it.
+  /// The scale rides the stacked sheet's progress exactly (sheets passport,
+  /// iOS 27.2 simulator, sampled every frame: 0.92040 at 402 points, the
+  /// top at 62 throughout).
   static ({double scale, Offset shift}) recede({
     required double depth,
     required double width,
     required double top,
     required double fullTop,
-    required double band,
   }) {
     final d = depth.clamp(0.0, 1.0);
-    final k = 2 * (1 - math.pow(0.5, d));
-    final s = width <= 0 ? 1.0 : 1 - 2 * recedeMargin(width) * k / width;
-    final newTop = s * top + (1 - s) * fullTop - band * k + band * d;
+    final s = width <= 0 ? 1.0 : 1 - 2 * recedeMargin(width) * d / width;
+    final newTop = s * top + (1 - s) * fullTop;
     return (scale: s, shift: Offset(width / 2 * (1 - s), newTop - s * top));
   }
 
