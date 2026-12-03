@@ -168,6 +168,10 @@ final class GlassSplitProperties {
 /// How an arrangement places its two children.
 ///
 /// UIKit: `UIArrangementViewController.Arrangement`.
+///
+/// See also:
+///
+///  * [resolveGlassArrangement], which places the children.
 @immutable
 sealed class GlassArrangementLayout {
   const GlassArrangementLayout();
@@ -243,10 +247,18 @@ typedef GlassArrangementFrames = ({
 
 /// The frames of [layout]'s children in an arrangement of [size], under a
 /// regular horizontal size class when [regularWidth], mirrored when [rtl];
-/// [intrinsic] answers a child's own length along an axis (arrangement
-/// passport, iOS 27.2 simulator: an automatic split in equal halves, a
-/// fraction of the arrangement, an absolute length, the minimum winning
-/// over the preferred length and the maximum clamping it).
+/// [intrinsic] answers a child's own length along an axis. An automatic
+/// split takes equal halves; a fraction is of the arrangement, an absolute
+/// length is in points, and the minimum wins over the preferred length,
+/// the maximum clamping it.
+///
+/// Measured on the iOS 27.2 simulator (arrangement passport, "Split,
+/// horizontal axis, regular width").
+///
+/// See also:
+///
+///  * [GlassArrangementLayout], the layout it resolves.
+///  * [GlassArrangementFrames], what it returns.
 GlassArrangementFrames resolveGlassArrangement(
   GlassArrangementLayout layout, {
   required Size size,

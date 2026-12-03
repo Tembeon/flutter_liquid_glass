@@ -47,6 +47,11 @@ final class ColumnForm {
 /// A fold puts the column at the new form's [ColumnForm.width], so a column
 /// that folds and unfolds in one drag comes back at the width it had, not at
 /// the limit it stuck at.
+///
+/// See also:
+///
+///  * [ColumnForm], one of the forms it folds through.
+///  * `TabSidebarMotion`, which moves a side as it folds.
 final class ColumnFold {
   /// Starts a drag of a column in the form at [form], [width] wide, the hand
   /// at [position] along the drag's axis.

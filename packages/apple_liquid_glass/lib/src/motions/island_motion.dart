@@ -11,6 +11,11 @@ import 'package:meta/meta.dart';
 /// identity.
 ///
 /// SwiftUI: `GlassEffectTransition`.
+///
+/// See also:
+///
+///  * [GlassIslandLaw], which decides what an island does under one.
+///  * [GlassIslandAppearance], how a match or a materialization looks.
 enum GlassIslandTransition {
   /// Grows out of the nearest island within its container's spacing, from
   /// a fifth of its size at that island's center as it stood before the
@@ -29,6 +34,14 @@ enum GlassIslandTransition {
 
 /// How iOS 27 glass looks as it comes and goes: grown out of a neighbour or
 /// materialized from nothing.
+///
+/// From UIKit's code, checked on the iOS 27.2 simulator: [standard]
+/// (islands passport, "Spec").
+///
+/// See also:
+///
+///  * [GlassIslandTransition], which of the two an island asks for.
+///  * [GlassIslandMotion], which draws an island with it.
 @immutable
 final class GlassIslandAppearance {
   /// Creates an appearance.
@@ -75,10 +88,9 @@ final class GlassIslandAppearance {
   /// [partner] from: [partnerScale] of the smaller of the two sizes on each
   /// axis, about the center of a rect that size inside the neighbour at its
   /// corner facing the island, its far edge on an axis where the two stand
-  /// level, so a neighbour of the island's size starts it at its center
-  /// (islands passport, start rect, iOS 27.2 simulator: 60 x 40 to the right
-  /// of a 140 x 120 neighbour at [10, 377] starts at 12 x 8 about
-  /// (120, 477); above one at [131, 467] about (241, 487)).
+  /// level, so a neighbour of the island's size starts it at its center.
+  ///
+  /// Measured on the iOS 27.2 simulator (islands passport, "Spec").
   Rect grownFrom(Rect rest, Rect partner) {
     final width = math.min(rest.width, partner.width);
     final height = math.min(rest.height, partner.height);
@@ -123,6 +135,8 @@ final class GlassIslandAppearance {
 }
 
 /// The springs of iOS 27's glass container law, one per host variant.
+///
+/// From UIKit's code (islands passport, "Spec").
 @internal
 abstract final class GlassContainerTuning {
   /// The default container's, which app islands take: response 0.5,
@@ -145,10 +159,10 @@ abstract final class GlassContainerTuning {
   /// How long an island growing out of a neighbour under the default
   /// container's animation holds its appearance, in seconds, for an
   /// [offset] from where it starts to where it rests in a [container] of
-  /// that size: 0.1 + min(0.2, 0.4 r), r = |offset| / |container| (islands
-  /// passport, timing; iOS 27.2 simulator: 0.185 s at an offset of 110
-  /// points, 0.267 s at (200, 300) on a 402 x 874 screen, the formula's
-  /// 0.146 / 0.249 and a frame or two of the timer).
+  /// that size: 0.1 + min(0.2, 0.4 r), r = |offset| / |container|.
+  ///
+  /// From UIKit's code, checked on the iOS 27.2 simulator (islands
+  /// passport, "Spec"). NEAR: the timer fires a frame or two later there.
   static double standardStagger(Offset offset, Size container) {
     final extent = math.sqrt(
       container.width * container.width + container.height * container.height,
@@ -208,10 +222,18 @@ final class GlassIslandMatches extends GlassIslandPlan {
 /// otherwise it matches the nearest island whose edge is within the
 /// container's spacing (the gap included, never for a spacing of 0) and
 /// that is not a third or less of its area, and materializes when none is.
+///
+/// From UIKit's code, checked on the iOS 27.2 simulator (islands passport,
+/// "Spec").
+///
+/// See also:
+///
+///  * [GlassIslandPlan], what it answers.
+///  * [GlassIslandTransition], what an island asks for.
 abstract final class GlassIslandLaw {
   /// How many times its area an island must be to pass over a neighbour
-  /// as its partner: a 180 x 120 island ignores a 60 x 40 one (islands
-  /// passport, partner rule; a big partner for a small island is fine).
+  /// as its partner: a 180 x 120 island ignores a 60 x 40 one, while a big
+  /// partner for a small island is fine.
   static const double partnerAreaRatio = 3;
 
   /// How the islands of a container move where a change has no animation of
@@ -226,9 +248,8 @@ abstract final class GlassIslandLaw {
 
   /// What an island laid out at [rest] does as it comes in, beside
   /// [others] in its container: the other islands where they stood before
-  /// the change and the islands that left in it, as iOS reads a partner
-  /// (islands passport: a partner as it was before the transaction; a
-  /// removed and an inserted island with different ids cross-morph).
+  /// the change and the islands that left in it, as iOS reads a partner, so
+  /// a removed and an inserted island with different ids cross-morph.
   ///
   /// Where the change runs the default container's animation ([staggers]),
   /// an island that grows out of a partner holds its appearance for
@@ -322,8 +343,7 @@ abstract final class GlassIslandLaw {
   /// of its edge, or null for none: of two as near, the earlier in
   /// [others], as iOS takes the leading one. A spacing of 0 has none, and
   /// an island of [others] [partnerAreaRatio] times smaller than [rect] or
-  /// less is passed over (islands passport, partner rule, iOS 27.2
-  /// simulator: spacing 40 takes a gap of 39, not 41).
+  /// less is passed over. The spacing counts the gap itself.
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {
@@ -357,6 +377,12 @@ abstract final class GlassIslandLaw {
 /// The glass of one island: where its body is drawn while its identity
 /// flies, its presence while it comes in, and the press of a touch on an
 /// interactive island.
+///
+/// See also:
+///
+///  * [GlassIslandLaw], which decides how it comes and goes.
+///  * [GlassIslandAppearance], how that looks.
+///  * `GlassIsland`, the widget it draws for.
 final class GlassIslandMotion extends Motion {
   /// Creates the motion of an island of [shape], fully present.
   GlassIslandMotion(this._shape, {super.clock});
@@ -425,9 +451,9 @@ final class GlassIslandMotion extends Motion {
 
   /// [tint] as a body [presence] of the way in draws it: by presence^2 of
   /// its alpha where the body materializes, by presence where it grows out
-  /// of a neighbour, both under the body's own opacity (islands passport,
-  /// materialize, tint: a = p^2 in, (1 - p)^2 out, p on a match insert, iOS
-  /// 27.2 simulator).
+  /// of a neighbour, both under the body's own opacity.
+  ///
+  /// Measured on the iOS 27.2 simulator (islands passport, "Spec").
   static Color? appearingTint(
     Color? tint,
     double presence, {
@@ -440,13 +466,13 @@ final class GlassIslandMotion extends Motion {
 
   /// The island's glass has [tint], resolved for its context, as of [t]: on
   /// [spring] the body mixes to it from the tint it draws, frame by frame,
-  /// a tint coming or going by its alpha alone (islands passport,
-  /// materialize, tint to tint); with no spring, or an immediate one, it
-  /// takes it at once, as when the glass turns clear or regular in the same
-  /// change.
+  /// a tint coming or going by its alpha alone; with no spring, or an
+  /// immediate one, it takes it at once, as when the glass turns clear or
+  /// regular in the same change.
   ///
-  /// NEAR: the mix runs straight through the colors' channels, where iOS
-  /// mixes them in a perceptual space.
+  /// Measured on the iOS 27.2 simulator (islands passport, "Spec"). NEAR:
+  /// the mix runs straight through the colors' channels, where iOS mixes
+  /// them in a perceptual space.
   void tintTo(double t, Color? tint, {Spring? spring}) {
     if (tint == _tint) return;
     final from = _mix.restsAt(t) ? _tint : _mixedTint(t);
