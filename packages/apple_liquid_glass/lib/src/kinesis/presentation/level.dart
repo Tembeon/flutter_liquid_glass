@@ -21,6 +21,11 @@ enum PresentationLevel {
 /// context holds a [Navigator] of its own.
 ///
 /// UIKit: `definesPresentationContext`.
+///
+/// See also:
+///
+///  * [PresentationLevel], where a presentation goes.
+///  * `showPresentation`, which pushes on the navigator found.
 class PresentationContext extends InheritedWidget {
   /// Bounds the presentations from inside [child].
   const PresentationContext({required super.child, super.key});

@@ -14,6 +14,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// Mix into a custom [ModalRoute] subclass to host a [Presentation] with the
 /// same dismissal and focus contract, and present it with `showPresentation`.
+///
+/// See also:
+///
+///  * [PresentationRoute], the popup route built with it.
+///  * [PresentationPageRoute], the page route built with it.
+///  * [ModalRoute], the route it mixes into.
 mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// The presentation the route shows.
   Presentation<T, Presented> get presentation;
@@ -114,9 +120,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _projection.update(AnimationStatus.forward);
   }
 
-  /// Ends what [beginInteraction] began; a route the gesture did not
-  /// dismiss rests again. Call it once the content has come back, or after
-  /// the dismissal the gesture made.
+  /// Ends what [beginInteraction] began; a route the gesture did not dismiss
+  /// rests again.
+  ///
+  /// Call it once the content has come back, or after the dismissal the gesture
+  /// made.
   ///
   /// The focus ends where it would without the gesture: in the content,
   /// at what had it, when the gesture gave up, and in the route the
@@ -184,10 +192,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _finish();
   }
 
-  /// Whether a dismissal by [trigger] would close the presentation now:
-  /// the [presentation]'s [Presentation.dismiss] lets it, no `PopScope` of
-  /// the content vetoes it and no local history entry takes it first. A
-  /// programmatic one always goes while the route is presented.
+  /// Whether a dismissal by [trigger] would close the presentation now: the
+  /// [presentation]'s [Presentation.dismiss] lets it, no `PopScope` of the
+  /// content vetoes it and no local history entry takes it first.
+  ///
+  /// A programmatic one always goes while the route is presented.
   bool canDismiss(DismissTrigger trigger) =>
       isActive &&
       !isDismissing &&
@@ -538,6 +547,12 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// [Presentation.initialFocus]), Tab stays inside while it is modal
 /// unless a `traversalEdgeBehavior` is given, and the navigator hands the
 /// focus back to the route below, to what had it there, at the pop.
+///
+/// See also:
+///
+///  * [PresentationPageRoute], for a page.
+///  * `PresentationPortal`, for a touch that must not be cancelled.
+///  * [showPresentation], which pushes it.
 class PresentationRoute<T> extends PopupRoute<T>
     with PresentationRouteMixin<T> {
   /// Creates a route that shows [presentation].
@@ -566,6 +581,12 @@ class PresentationRoute<T> extends PopupRoute<T>
 ///
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
+///
+/// See also:
+///
+///  * [PresentationRoute], for what is not a page.
+///  * [showPresentation], which pushes it.
+///  * [PageRoute], what it is to the navigator.
 abstract class PresentationPageRoute<T> extends PageRoute<T>
     with PresentationRouteMixin<T> {
   /// Creates a page route.
@@ -697,6 +718,12 @@ final class _RouteHandle<T> implements PresentationHandle {
 ///
 /// The content carries the themes around [context], so a presentation
 /// looks like the place it was shown from.
+///
+/// See also:
+///
+///  * [PresentationRoute], the route it pushes.
+///  * `PresentationPortal`, which shows a presentation without pushing.
+///  * [showGeneralDialog], the Flutter counterpart.
 Future<T?> showPresentation<T>(
   BuildContext context,
   PresentationRouteMixin<T> route, {

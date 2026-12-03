@@ -15,8 +15,10 @@ import 'package:flutter/widgets.dart';
 @internal
 final class PresentationSession {
   /// A session for the shell's `presentation`, read at each use, since a
-  /// portal's can change while it shows; the motion runs on `scopeClock`
-  /// until the commit makes one. `dismiss` is the shell's gate.
+  /// portal's can change while it shows; the motion runs on `scopeClock` until
+  /// the commit makes one.
+  ///
+  /// `dismiss` is the shell's gate.
   PresentationSession({
     required this._presentation,
     required MotionClock Function() scopeClock,
@@ -151,9 +153,10 @@ final class PresentationSession {
     _follow();
   }
 
-  /// Ends the committed presentation: the source is released. True on the
-  /// call that ended it, after which the shell tells the presentation
-  /// [result]; false when nothing is committed.
+  /// Ends the committed presentation: the source is released.
+  ///
+  /// True on the call that ended it, after which the shell tells the
+  /// presentation [result]; false when nothing is committed.
   bool end() {
     if (_motion == null) return false;
     _lease?.call();

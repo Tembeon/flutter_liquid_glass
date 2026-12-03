@@ -11,6 +11,11 @@ import 'package:flutter/widgets.dart';
 
 /// Where and how big a presentation may be, read from the place it shows
 /// in when it commits.
+///
+/// See also:
+///
+///  * [Presentation], which is built for it.
+///  * [MediaQueryData], the Flutter facts about a place.
 @immutable
 final class PresentationEnvironment {
   /// Describes the place a presentation commits into.
@@ -48,10 +53,11 @@ final class PresentationEnvironment {
   final MotionTraits traits;
 }
 
-/// A presentation: the motion it plays and the content over it. One
-/// description runs in a route ([PresentationRoute], [PresentationPageRoute])
-/// or a portal (`PresentationPortal`, for a touch that must not be
-/// cancelled).
+/// A presentation: the motion it plays and the content over it.
+///
+/// One description runs in a route ([PresentationRoute],
+/// [PresentationPageRoute]) or a portal (`PresentationPortal`, for a touch that
+/// must not be cancelled).
 ///
 /// The shell commands the motion as [Presented] says. A motion that starts
 /// leaving on its own dismisses the presentation programmatically; its
@@ -69,6 +75,12 @@ final class PresentationEnvironment {
 /// );
 /// showPresentation(context, PresentationRoute(presentation: alert));
 /// ```
+///
+/// See also:
+///
+///  * [PresentationRoute], which runs it in a route.
+///  * `PresentationPortal`, which runs it without one.
+///  * `Presented`, what its motion implements.
 @immutable
 final class Presentation<T, M extends Presented> {
   /// Describes a presentation.
@@ -137,20 +149,22 @@ final class Presentation<T, M extends Presented> {
   /// TalkBack says nothing, as for a route.
   final String? semanticsLabel;
 
-  /// Whether the presentation goes, as a menu of `RawMenuAnchor` does, when
-  /// the nearest scrollable around where it was shown from starts to
-  /// scroll: around a portal's anchor, or around the context a route was
-  /// shown from with `showPresentation` (a route pushed otherwise has none).
+  /// Whether the presentation goes, as a menu of `RawMenuAnchor` does, when the
+  /// nearest scrollable around where it was shown from starts to scroll: around
+  /// a portal's anchor, or around the context a route was shown from with
+  /// `showPresentation` (a route pushed otherwise has none).
+  ///
   /// The dismissal is a [DismissTrigger.scroll] through [dismiss]; scrolls
   /// inside the content do not count.
   final bool dismissesOnScroll;
 
-  /// Whether a tap outside the content dismisses the presentation while it
-  /// is not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the
-  /// tap still reaches what it lands on. A portal's anchor counts as
-  /// inside. While the presentation is modal its barrier takes every tap
-  /// outside instead. The dismissal is a [DismissTrigger.outsideTap]
-  /// through [dismiss].
+  /// Whether a tap outside the content dismisses the presentation while it is
+  /// not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap
+  /// still reaches what it lands on.
+  ///
+  /// A portal's anchor counts as inside. While the presentation is modal its
+  /// barrier takes every tap outside instead. The dismissal is a
+  /// [DismissTrigger.outsideTap] through [dismiss].
   final bool dismissesOnOutsideTap;
 
   /// What the content is to assistive technology: `SemanticsRole.dialog`,
@@ -159,30 +173,33 @@ final class Presentation<T, M extends Presented> {
   final SemanticsRole? semanticsRole;
 
   /// What screen readers call the barrier behind the content while the
-  /// presentation is modal and an outside tap may dismiss it, such as
-  /// "Dismiss menu"; the barrier then offers that dismissal and comes after
-  /// the content in the reading order. Without a label, or where the
-  /// platform does not dismiss through a barrier (Linux, Windows, Fuchsia),
-  /// the barrier is silent. In a route it hides what is below from screen
-  /// readers either way. The presentation has no words of its own: pass the
-  /// app's localized string, as `ModalRoute.barrierLabel` takes one.
+  /// presentation is modal and an outside tap may dismiss it, such as "Dismiss
+  /// menu"; the barrier then offers that dismissal and comes after the content
+  /// in the reading order.
+  ///
+  /// Without a label, or where the platform does not dismiss through a barrier
+  /// (Linux, Windows, Fuchsia), the barrier is silent. In a route it hides what
+  /// is below from screen readers either way. The presentation has no words of
+  /// its own: pass the app's localized string, as `ModalRoute.barrierLabel`
+  /// takes one.
   final String? barrierLabel;
 
-  /// The presentation's own node, which has the focus when nothing inside
-  /// it does, so Escape reaches the presentation. Without one, the
-  /// presentation makes its node and wraps the content in it. A content
-  /// whose actions must answer the keys first gives one and attaches it
-  /// itself, inside those actions; like the node the presentation makes,
-  /// it skips traversal.
+  /// The presentation's own node, which has the focus when nothing inside it
+  /// does, so Escape reaches the presentation.
+  ///
+  /// Without one, the presentation makes its node and wraps the content in it.
+  /// A content whose actions must answer the keys first gives one and attaches
+  /// it itself, inside those actions; like the node the presentation makes, it
+  /// skips traversal.
   final FocusNode? focusNode;
 
   /// The node that takes the focus when the presentation opens, keyboard or
-  /// not, such as the field of a sheet that asks for a name. Without one,
-  /// the first focusable node of the content takes it while the keyboard is
-  /// in use (a key went down since the last pointer did) and the
-  /// presentation's [focusNode] otherwise, so
-  /// a touch never brings up the keyboard for a field it did not tap and a
-  /// click lights no focus ring.
+  /// not, such as the field of a sheet that asks for a name.
+  ///
+  /// Without one, the first focusable node of the content takes it while the
+  /// keyboard is in use (a key went down since the last pointer did) and the
+  /// presentation's [focusNode] otherwise, so a touch never brings up the
+  /// keyboard for a field it did not tap and a click lights no focus ring.
   final FocusNode? initialFocus;
 
   // The calls below take the motion as a Presented and the result as an
@@ -226,6 +243,12 @@ extension PresentationInternal on Presentation<Object?, Presented> {
 /// The content finds it with [PresentationHandle.of]. UIKit: a presented
 /// view controller's `dismiss(animated:)` and its interactive dismissal.
 /// Flutter: `Navigator.maybePop` with `ModalRoute.of`.
+///
+/// See also:
+///
+///  * [Presentation], whose content holds it.
+///  * `PresentationRoute`, the route shell.
+///  * `PresentationPortalController`, which presents without a route.
 abstract interface class PresentationHandle {
   /// The handle of the presentation around [context].
   static PresentationHandle of(BuildContext context) {
@@ -234,9 +257,10 @@ abstract interface class PresentationHandle {
     return scope!.handle;
   }
 
-  /// Dismisses the presentation for [trigger] with [result]. Unless
-  /// [trigger] is programmatic it goes through the policy and, in a route,
-  /// the content's `PopScope`s.
+  /// Dismisses the presentation for [trigger] with [result].
+  ///
+  /// Unless [trigger] is programmatic it goes through the policy and, in a
+  /// route, the content's `PopScope`s.
   void dismiss(DismissTrigger trigger, [Object? result]);
 
   /// Whether a dismissal by [trigger] would go through now: a sheet asks
@@ -259,12 +283,13 @@ abstract interface class PresentationHandle {
   ValueListenable<bool> get dismissing;
 }
 
-/// The barrier of a presentation while its session is modal: it absorbs
-/// every tap and hands it to [onTap], which goes through the dismissal
-/// gate, and blocks the semantics painted before it in its semantics
-/// container, which is the shell's to choose. With a [label] and a
-/// policy that lets an outside tap through, screen readers find it after
-/// the content as a dismiss target where the platform offers one.
+/// The barrier of a presentation while its session is modal: it absorbs every
+/// tap and hands it to [onTap], which goes through the dismissal gate, and
+/// blocks the semantics painted before it in its semantics container, which is
+/// the shell's to choose.
+///
+/// With a [label] and a policy that lets an outside tap through, screen readers
+/// find it after the content as a dismiss target where the platform offers one.
 @internal
 class PresentationBarrier extends StatelessWidget {
   /// The barrier of [session].

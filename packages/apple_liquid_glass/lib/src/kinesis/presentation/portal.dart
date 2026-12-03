@@ -8,6 +8,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Presents and dismisses the presentation of a [PresentationPortal].
+///
+/// See also:
+///
+///  * [PresentationPortal], the widget it drives.
+///  * [PresentationHandle], the content's hold on the shell.
 final class PresentationPortalController {
   /// Creates a controller for one portal.
   PresentationPortalController();
@@ -17,8 +22,9 @@ final class PresentationPortalController {
   /// Whether the presentation shows, leaving included.
   bool get isPresented => _portal?._session.motion != null;
 
-  /// Presents at the clock's time: inside an input, the input's stamp. A
-  /// presentation on its way out comes back: its motion opens again from
+  /// Presents at the clock's time: inside an input, the input's stamp.
+  ///
+  /// A presentation on its way out comes back: its motion opens again from
   /// where it is.
   void present() => _portal?._present();
 
@@ -26,10 +32,11 @@ final class PresentationPortalController {
   /// programmatic.
   void dismiss(DismissTrigger trigger) => _portal?.dismiss(trigger);
 
-  /// The overlay the presentation shows on, the root overlay above the
-  /// portal: what measures a source and maps a touch for it, as
-  /// `NavigatorState.overlay` does for a route. It answers while the portal
-  /// is mounted, presented or not.
+  /// The overlay the presentation shows on, the root overlay above the portal:
+  /// what measures a source and maps a touch for it, as
+  /// `NavigatorState.overlay` does for a route.
+  ///
+  /// It answers while the portal is mounted, presented or not.
   OverlayState get overlay {
     final portal = _portal;
     assert(portal != null, 'A portal answers its overlay while mounted.');
@@ -39,11 +46,12 @@ final class PresentationPortalController {
 
 /// The overlay shell: the [presentation] shows on the root overlay over
 /// [child], with the dismissal policy, dim, barrier, focus, Escape, Back and
-/// the screen reader's dismiss of a route, but nothing is pushed, so the
-/// touch that presented it is never cancelled: a hold that opens a context
-/// menu keeps its finger on the rows. The content's `PopScope`s are not
-/// asked. As on a route, new touches reach what is below as soon as the
-/// presentation leaves, while its close plays on.
+/// the screen reader's dismiss of a route, but nothing is pushed, so the touch
+/// that presented it is never cancelled: a hold that opens a context menu keeps
+/// its finger on the rows.
+///
+/// The content's `PopScope`s are not asked. As on a route, new touches reach
+/// what is below as soon as the presentation leaves, while its close plays on.
 ///
 /// Unlike a route's, its barrier does not hide what is below from screen
 /// readers: Flutter puts the semantics of an overlay portal's child under
@@ -55,6 +63,12 @@ final class PresentationPortalController {
 /// stays inside while the presentation is modal, and the focus goes back
 /// to what had it as soon as the presentation starts to leave, or to what
 /// had it before that when it is gone.
+///
+/// See also:
+///
+///  * `PresentationRoute`, the shell that pushes a route.
+///  * [Presentation], what it shows.
+///  * [OverlayPortal], the Flutter widget that shows an overlay child.
 class PresentationPortal extends StatefulWidget {
   /// Shows [presentation] over [child] when [controller] presents it.
   const PresentationPortal({

@@ -26,8 +26,16 @@ enum DismissTrigger {
   programmatic,
 }
 
-/// Which user dismissals a presentation lets through, before the
-/// content's `PopScope`s are asked. A programmatic dismissal always goes.
+/// Which user dismissals a presentation lets through, before the content's
+/// `PopScope`s are asked.
+///
+/// A programmatic dismissal always goes.
+///
+/// See also:
+///
+///  * [DismissTrigger], what asks.
+///  * `Presentation.dismiss`, where a presentation gives its policy.
+///  * `PopScope`, through which the content has its say.
 @immutable
 final class DismissPolicy {
   /// Lets every trigger in `triggers` through.
