@@ -9,13 +9,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// One item of a layout host: where it is drawn, and which descendants
-/// draw it themselves.
+/// One item of a layout host: where it is drawn, which descendants draw it
+/// themselves, and which hold its leave.
 @internal
 final class LayoutItemEntry {
-  /// Follows [id] of [motion].
-  LayoutItemEntry(LayoutMotion motion, this.id)
-    : item = motion.select((m) => m.hostItemAt(id));
+  /// Follows [id] of the motion.
+  LayoutItemEntry(this._motion, this.id)
+    : item = _motion.select((m) => m.hostItemAt(id));
+
+  final LayoutMotion _motion;
 
   /// The item's key.
   final Object id;
@@ -27,6 +29,7 @@ final class LayoutItemEntry {
   final GlobalKey key = GlobalKey();
 
   final Set<Element> _adopters = {};
+  final Set<Element> _holders = {};
 
   /// The probe that draws the item, told when adoption changes.
   RenderObject? probe;
@@ -47,9 +50,21 @@ final class LayoutItemEntry {
     }
     if (adopted != was) probe?.markNeedsCompositedLayerUpdate();
   }
+
+  /// Records whether [holder] holds the item's leave: while any descendant
+  /// does, the item stays once it leaves until the last of them ends it.
+  void holdLeave(Element holder, {required bool holds}) {
+    if (holds) {
+      _holders.add(holder);
+    } else {
+      _holders.remove(holder);
+    }
+    _motion.holdLeave(id, holds: _holders.isNotEmpty);
+  }
 }
 
 const Object _adoptsItem = #adopts;
+const Object _holdsLeave = #holdsLeave;
 
 /// Hands an item's [entry] to the item's content, and whether it is
 /// [leaving].
@@ -86,6 +101,23 @@ class LayoutItemScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<LayoutItemScope>()?.leaving ??
       false;
 
+  /// Makes [context] hold the leave of the item around it, if any.
+  static void holdLeaveOf(BuildContext context) {
+    context.dependOnInheritedWidgetOfExactType<LayoutItemScope>(
+      aspect: _holdsLeave,
+    );
+  }
+
+  /// Makes [context] let go of the leave of the item around it, if any.
+  static void endLeaveOf(BuildContext context) {
+    final scope = context
+        .getElementForInheritedWidgetOfExactType<LayoutItemScope>()
+        ?.widget;
+    if (scope is LayoutItemScope) {
+      scope.entry.holdLeave(context as Element, holds: false);
+    }
+  }
+
   @override
   bool updateShouldNotify(LayoutItemScope oldWidget) =>
       !identical(oldWidget.entry, entry) || oldWidget.leaving != leaving;
@@ -103,20 +135,30 @@ class _LayoutItemScopeElement extends InheritedElement {
   void updateDependencies(Element dependent, Object? aspect) {
     super.updateDependencies(dependent, aspect);
     if (identical(aspect, _adoptsItem)) _entry.adopt(dependent, adopts: true);
+    if (identical(aspect, _holdsLeave)) {
+      _entry.holdLeave(dependent, holds: true);
+    }
   }
 
   @override
   void removeDependent(Element dependent) {
-    _entry.adopt(dependent, adopts: false);
+    _entry
+      ..adopt(dependent, adopts: false)
+      ..holdLeave(dependent, holds: false);
     super.removeDependent(dependent);
   }
 
   @override
   void updated(LayoutItemScope oldWidget) {
-    if (!identical(oldWidget.entry, _entry)) {
-      for (final adopter in oldWidget.entry._adopters.toList()) {
-        oldWidget.entry.adopt(adopter, adopts: false);
+    final old = oldWidget.entry;
+    if (!identical(old, _entry)) {
+      for (final adopter in old._adopters.toList()) {
+        old.adopt(adopter, adopts: false);
         _entry.adopt(adopter, adopts: true);
+      }
+      for (final holder in old._holders.toList()) {
+        old.holdLeave(holder, holds: false);
+        _entry.holdLeave(holder, holds: true);
       }
     }
     super.updated(oldWidget);

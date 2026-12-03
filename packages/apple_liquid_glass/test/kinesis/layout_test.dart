@@ -491,6 +491,86 @@ void main() {
     expect(heard.last, isFalse);
   });
 
+  testWidgets('a child that holds its leave stays built where it left past '
+      "the layout's own leave until it ends the leave, and goes then; a "
+      'change without animation still takes it out at once', (tester) async {
+    BuildContext? holder;
+    final ids = ValueNotifier(['a', 'b', 'c']);
+    final extra = ValueNotifier<double>(0);
+    addTearDown(ids.dispose);
+    addTearDown(extra.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder(
+            valueListenable: ids,
+            builder: (context, ids, _) => MotionLayout(
+              layoutBuilder: (context, children) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: children,
+              ),
+              children: [
+                for (final id in ids)
+                  if (id == 'b')
+                    Builder(
+                      key: const ValueKey('b'),
+                      builder: (context) {
+                        if (MotionLayout.leavingOf(context)) {
+                          MotionLayout.holdLeaveOf(context);
+                          holder = context;
+                        }
+                        return const SizedBox(width: 100, height: 20);
+                      },
+                    )
+                  else if (id == 'a')
+                    ValueListenableBuilder(
+                      key: const ValueKey('a'),
+                      valueListenable: extra,
+                      builder: (context, extra, _) =>
+                          SizedBox(width: 100, height: 20 + extra),
+                    )
+                  else
+                    _row(id),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    withSpring(_spring, () => ids.value = ['a', 'c']);
+    await tester.pump(_frame);
+    expect(holder, isNotNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsOneWidget);
+    expect(_top(tester, 'b'), 20);
+    extra.value = 10;
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(_top(tester, 'b'), 20, reason: 'it stays where it left');
+    MotionLayout.endLeaveOf(holder!);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsNothing);
+
+    holder = null;
+    withSpring(_spring, () => ids.value = ['a', 'b', 'c']);
+    await tester.pumpAndSettle();
+    withSpring(_spring, () => ids.value = ['a', 'c']);
+    await tester.pump(_frame);
+    expect(holder, isNotNull);
+    ids.value = ['a'];
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsOneWidget);
+    withoutAnimation(() => ids.value = []);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   test('flip plans the transaction spring and the absent poses per phase', () {
     const planner = LayoutPlanner.flip(remove: MotionPose(scale: 0.5));
     final plans = planner.plan(

@@ -878,7 +878,8 @@ class _GlassContainerState extends State<GlassContainer> {
 
   // A slot whose body has come to rest lets its content go, and the slot of
   // an island that has gone goes; an island leaving on its own body hides
-  // it once it rests.
+  // it once it rests and ends its leave, which lets its presence owner let
+  // it go, as does one that leaves with nothing to draw.
   void _settle() {
     final now = _clock.now;
     for (final slot in _slots) {
@@ -887,6 +888,7 @@ class _GlassContainerState extends State<GlassContainer> {
     }
     for (final island in _liveLeaving) {
       island._motion.hideLeaveAtRest(now);
+      if (!island._motion.leaves) island._endLeave();
     }
     _dropRetired();
   }
@@ -1448,8 +1450,10 @@ class _RenderLeavingContent extends RenderBox {
 /// its own slides, entries and leaves stand in for the layout's, so what
 /// else that item draws beside the island moves as layout puts it. As the
 /// layout lets the item go and keeps it built, the island leaves by
-/// [GlassIslandLaw] on its own glass, its content live, and turns back if
-/// the layout takes the item back before it has gone.
+/// [GlassIslandLaw] on its own glass, its content live, holding the item's
+/// leave ([MotionLayout.holdLeaveOf]) until its own ends, on its own
+/// spring, however soon the layout's would; it turns back if the layout
+/// takes the item back before it has gone.
 ///
 /// An [interactive] island lifts under a touch as
 /// `GlassSurface.interactive` does, in place, through a flight and while it
@@ -1589,17 +1593,30 @@ class _GlassIslandState extends State<GlassIsland> {
   }
 
   // The presence owner let the island go and keeps it built while it
-  // leaves, or took it back.
+  // leaves, or took it back. The island holds the leave, so the owner keeps
+  // it until the island's own leave ends, however long that takes; one
+  // taken back keeps holding for its next leave.
   void _hearLeaving(bool leaving) {
     if (leaving == _leaving) return;
     _leaving = leaving;
     final container = _container;
     if (container == null) return;
     if (leaving) {
+      MotionLayout.holdLeaveOf(context);
+      _holdsLeave = true;
       container._leaveLive(this);
     } else {
       container._comeBack(this);
     }
+  }
+
+  bool _holdsLeave = false;
+
+  // The island's own leave is over: its presence owner may let it go.
+  void _endLeave() {
+    if (!_holdsLeave || !mounted) return;
+    _holdsLeave = false;
+    MotionLayout.endLeaveOf(context);
   }
 
   void _reunite() {

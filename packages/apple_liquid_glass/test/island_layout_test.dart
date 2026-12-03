@@ -359,6 +359,34 @@ void main() {
     expect(swell, greaterThan(1.05));
   });
 
+  testWidgets('an island leaves on its own spring to the end, where it stood, '
+      "however fast its MotionLayout's own leave of it ends: the layout "
+      'keeps it built until the island ends its leave', (tester) async {
+    final count = ValueNotifier(0);
+    addTearDown(count.dispose);
+    await tester.pumpWidget(
+      _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+    );
+    await tester.pump();
+    final box = _boxOf(tester, 'cdef');
+    withSpring(
+      const Spring.response(0.15),
+      () => withGlassContainerAnimation(() => _row(tester).change(['ab'])),
+    );
+    await tester.pump();
+    var last = 1.0;
+    var frames = 0;
+    while (find.byKey(const ValueKey('cdef')).evaluate().isNotEmpty) {
+      expect(_boxOf(tester, 'cdef'), box, reason: 'frame $frames');
+      last = _frameOf(tester, 'cdef').opacity;
+      await tester.pump(_frame);
+      frames++;
+      expect(frames, lessThan(300));
+    }
+    expect(frames * 0.016, greaterThan(0.8));
+    expect(last, lessThan(0.02));
+  });
+
   testWidgets('an island whose MotionLayout takes it back while it leaves '
       'turns back from where it is drawn, with no jump', (tester) async {
     final count = ValueNotifier(0);

@@ -37,6 +37,10 @@ final class LayoutMotion extends Motion {
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
 
+  // The items whose leave a host holds: once they leave they stay until the
+  // host ends the leave, however long their own takes.
+  final Set<Object> _heldLeaves = {};
+
   // Debug only: ids asked for before they were laid out, checked at the
   // next layout, and every id ever laid out, so that an id that has gone
   // is not taken for one that never was.
@@ -376,6 +380,12 @@ final class LayoutMotion extends Motion {
     return slot;
   }
 
+  void _endHeldLeave(Object id) {
+    if (!(_slots[id]?.leaving ?? false)) return;
+    _drop(id);
+    changed();
+  }
+
   void _drop(Object id) {
     final slot = _slots.remove(id);
     if (slot == null) return;
@@ -388,6 +398,7 @@ final class LayoutMotion extends Motion {
     final gone = [
       for (final MapEntry(:key, :value) in _slots.entries)
         if (value.leaving &&
+            !_heldLeaves.contains(key) &&
             value.presence.target == 0 &&
             value.presence.settledAt(t) &&
             value.frame.settledAt(t))
@@ -430,6 +441,18 @@ extension LayoutMotionHosting on LayoutMotion {
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.
   Rect? hostLaidOut(Object id) => _slots[id]?.model;
+
+  /// Whether [id], once it leaves, stays until its host ends the leave
+  /// rather than when its own leave ends: from [holds] true until false.
+  /// Ended while [id] leaves, it goes at once. A change that jumps still
+  /// takes it out at once.
+  void holdLeave(Object id, {required bool holds}) {
+    if (holds) {
+      _heldLeaves.add(id);
+    } else if (_heldLeaves.remove(id)) {
+      _endHeldLeave(id);
+    }
+  }
 
   /// [itemAt] without the check, as [hostLaidOut].
   LayoutItem hostItemAt(Object id) {

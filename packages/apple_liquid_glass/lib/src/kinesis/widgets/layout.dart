@@ -43,7 +43,8 @@ typedef MotionLayoutBuilder = Widget Function(
 /// by accessibility where they are drawn once they rest; a child that left
 /// is neither hit nor read. Nothing builds or lays out while children
 /// slide. A descendant may draw its child's item itself ([adoptItemOf]),
-/// its leave included while [leavingOf] says the child left.
+/// its leave included while [leavingOf] says the child left, and hold that
+/// leave until its own ends ([holdLeaveOf]).
 ///
 /// See also:
 ///
@@ -104,10 +105,37 @@ class MotionLayout extends StatefulWidget {
   ///
   /// A descendant that adopts the item ([adoptItemOf]) draws its leave
   /// itself while this is true, as a glass island does; the item stays built
-  /// until the layout's own leave of it ends, and a change that brings it
-  /// back makes this false again.
+  /// until the layout's own leave of it ends, or, while a descendant holds
+  /// the leave ([holdLeaveOf]), until that descendant ends it. A change that
+  /// brings it back makes this false again.
   static bool leavingOf(BuildContext context) =>
       LayoutItemScope.leavingOf(context);
+
+  /// Makes [context] hold the leave of the nearest child of a [MotionLayout]
+  /// around it: once the child leaves, it stays built and laid out where it
+  /// left, past the layout's own leave of it, until [context] ends the leave
+  /// ([endLeaveOf]) or goes. Call it from `build` or
+  /// `didChangeDependencies`, as an inherited lookup.
+  ///
+  /// The descendant that draws the child's leave itself decides when it is
+  /// over, as a glass island does that leaves on its own spring: the
+  /// layout's leave timing no longer does. While several descendants hold
+  /// it, the child stays until the last one ends it. A change without
+  /// animation still takes the child out at once.
+  ///
+  /// Does nothing outside a [MotionLayout].
+  static void holdLeaveOf(BuildContext context) =>
+      LayoutItemScope.holdLeaveOf(context);
+
+  /// Ends the leave [context] holds ([holdLeaveOf]): a child that has left
+  /// goes at once unless another descendant still holds its leave; one that
+  /// is there stays, and its next leave ends on the layout's own timing
+  /// unless held again.
+  ///
+  /// It may be called at any time while [context] is mounted, outside a
+  /// build too.
+  static void endLeaveOf(BuildContext context) =>
+      LayoutItemScope.endLeaveOf(context);
 
   @override
   State<MotionLayout> createState() => _MotionLayoutState();

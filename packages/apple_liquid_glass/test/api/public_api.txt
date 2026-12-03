@@ -6434,6 +6434,8 @@ class MotionLayout extends StatefulWidget
   })
   static void adoptItemOf(BuildContext context)
   final List<Widget> children
+  static void endLeaveOf(BuildContext context)
+  static void holdLeaveOf(BuildContext context)
   final Widget Function(BuildContext, List<Widget>) layoutBuilder
   static bool leavingOf(BuildContext context)
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context)
