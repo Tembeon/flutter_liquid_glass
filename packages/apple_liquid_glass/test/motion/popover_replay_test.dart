@@ -192,6 +192,104 @@ void main() {
       }
     });
 
+    test(
+      "the iPhone probe's eight placements: 10 points from the screen's "
+      'sides, the safe area exactly top and bottom; where no side holds '
+      'the popover it goes where it keeps most of itself, squeezed into '
+      'the room beside the source or below it, or at its own size over '
+      'the source when it may overlap it (popover passport, runtime check)',
+      () {
+        const left = PopoverArrowDirection.left;
+        const up = PopoverArrowDirection.up;
+        const down = PopoverArrowDirection.down;
+        for (final (name, size, source, overlap, content, arrow) in [
+          (
+            'p1default',
+            PopoverMotion.defaultContentSize,
+            188.0,
+            false,
+            const Rect.fromLTWH(41, 245, 320, 480),
+            up,
+          ),
+          (
+            'p2tall',
+            const Size(300, 700),
+            428.0,
+            false,
+            const Rect.fromLTWH(214, 100, 178, 700),
+            left,
+          ),
+          (
+            'p3tallOverlap',
+            const Size(300, 700),
+            428.0,
+            true,
+            const Rect.fromLTWH(92, 100, 300, 700),
+            left,
+          ),
+          (
+            'p4_375x667',
+            const Size(375, 667),
+            188.0,
+            false,
+            const Rect.fromLTWH(14, 245, 375, 595),
+            up,
+          ),
+          (
+            'p9bottom',
+            const Size(250, 300),
+            778.0,
+            false,
+            const Rect.fromLTWH(76, 465, 250, 300),
+            down,
+          ),
+          (
+            'p10 tall',
+            const Size(300, 900),
+            428.0,
+            false,
+            const Rect.fromLTWH(214, 62, 178, 778),
+            left,
+          ),
+          (
+            'p11overlapMid',
+            const Size(300, 500),
+            415.0,
+            true,
+            const Rect.fromLTWH(51, 340, 300, 500),
+            up,
+          ),
+          (
+            'p12noOverlapMid',
+            const Size(300, 500),
+            415.0,
+            false,
+            const Rect.fromLTWH(51, 472, 300, 368),
+            up,
+          ),
+        ]) {
+          final placement = placePopover(
+            size: size,
+            source: Rect.fromLTWH(179, source, 44, 44),
+            screen: const Size(402, 874),
+            padding: const EdgeInsets.only(top: 62, bottom: 34),
+            canOverlapSource: overlap,
+          );
+          expect(placement.arrowDirection, arrow, reason: name);
+          final shown = placement.content;
+          // UIKit stands the 375 wide one at 14 where its centre is 13.5.
+          for (final (got, want) in [
+            (shown.left, content.left),
+            (shown.top, content.top),
+            (shown.width, content.width),
+            (shown.height, content.height),
+          ]) {
+            expect(got, closeTo(want, 0.5), reason: '$name $shown');
+          }
+        }
+      },
+    );
+
     test('a popover sits only on the sides it is permitted, and falls back '
         'to a permitted one where none fits', () {
       PopoverArrowDirection side(

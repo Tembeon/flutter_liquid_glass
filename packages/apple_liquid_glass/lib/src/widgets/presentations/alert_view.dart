@@ -296,6 +296,7 @@ class _AlertViewState extends State<_AlertView> {
       return PopoverLayout(
         source: popover,
         permitted: widget.permitted,
+        canOverlapSource: true,
         scale: _scale,
         opacity: _opacity,
         maxWidth: _AlertLook.popoverWidth,

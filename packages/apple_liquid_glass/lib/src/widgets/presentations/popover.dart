@@ -61,9 +61,14 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// as a list does, it has no size of its own and takes UIKit's default instead,
 /// 320 points across and 480 down, within the screen. The popover places it
 /// above, below, after or before the source as UIKit does and joins an arrow to
-/// it, glass and arrow one body. It grows out of the arrow's tip on a spring of
-/// response 0.345 and shrinks back into it on one of 0.373 (replayed on the
-/// iPhone 16 Pro); under Reduce Motion it only fades. A tap outside, Escape,
+/// it, glass and arrow one body, 10 points from the screen's sides and up to
+/// the safe area above and below. Where no side holds it, it goes where it
+/// keeps most of itself and is squeezed into the room beside or below the
+/// source, or with `canOverlapAnchor` keeps its size and covers the source
+/// (UIKit `canOverlapSourceViewRect`, false by default; [placePopover]). It
+/// grows out of the arrow's tip on a spring of response 0.345 and shrinks
+/// back into it on one of 0.373 (replayed on the iPhone 16 Pro); under
+/// Reduce Motion it only fades. A tap outside, Escape,
 /// Back (Android's predictive back shrinking it with the gesture) and a screen
 /// reader's dismiss close it, and so does a scroll of what it was shown from.
 /// Screen readers hear a dialog, named by [semanticLabel] when given, and find
@@ -105,8 +110,9 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// documented adaptation, not measured, and so is the adaptation of a
 /// popover shown from a compact column or a form sheet in a regular window.
 /// The default size and the 1024 point cap are UIKit's (popover passport,
-/// read from its code); UIKit also has a larger default, 375 by 667, whose
-/// use was not read.
+/// read from its code); UIKit's larger default, 375 by 667, is for a window
+/// at least 1024 tall, so an iPhone always takes 320 by 480 (popover
+/// passport, runtime check).
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -115,6 +121,7 @@ Future<T?> showGlassPopover<T>(
   bool adaptsToSheet = true,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
+  bool canOverlapAnchor = false,
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
@@ -132,6 +139,7 @@ Future<T?> showGlassPopover<T>(
     anchorRect: anchorRect,
     adaptsToSheet: adaptsToSheet,
     permittedArrowDirections: permittedArrowDirections,
+    canOverlapAnchor: canOverlapAnchor,
     style: style,
     semanticLabel: semanticLabel,
     modal: modal,
@@ -183,6 +191,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
   bool adaptsToSheet = true,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
+  bool canOverlapAnchor = false,
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
@@ -223,6 +232,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
           motion: motion,
           source: source,
           permitted: permittedArrowDirections,
+          canOverlapSource: canOverlapAnchor,
           style: style,
           builder: builder,
         ),
@@ -273,6 +283,7 @@ class _PopoverView extends StatefulWidget {
     required this.motion,
     required this.source,
     required this.permitted,
+    required this.canOverlapSource,
     required this.style,
     required this.builder,
   });
@@ -280,6 +291,7 @@ class _PopoverView extends StatefulWidget {
   final PopoverMotion motion;
   final Rect source;
   final Set<PopoverArrowDirection> permitted;
+  final bool canOverlapSource;
   final GlassPopoverStyle? style;
   final WidgetBuilder builder;
 
@@ -331,6 +343,7 @@ class _PopoverViewState extends State<_PopoverView> {
     return PopoverLayout(
       source: widget.source,
       permitted: widget.permitted,
+      canOverlapSource: widget.canOverlapSource,
       tint: look.backgroundColor,
       scale: _scale,
       opacity: _opacity,
@@ -368,9 +381,10 @@ class _PopoverViewState extends State<_PopoverView> {
 
 /// Lays out a popover: its card at its own size within [maxWidth], or at
 /// [defaultContentSize] along a side where it has none, the placement from
-/// it ([placePopover]) next to [source], and the glass at the placement's
-/// shape; both paint scaled by [scale] about the arrow's tip, and nothing
-/// paints or takes touches while [opacity] is 0.
+/// it ([placePopover]) next to [source], the card again at the placement's
+/// size where that squeezes it, and the glass at the placement's shape;
+/// both paint scaled by [scale] about the arrow's tip, and nothing paints
+/// or takes touches while [opacity] is 0.
 @internal
 class PopoverLayout extends MultiChildRenderObjectWidget {
   /// Creates the layout of a popover pointing at [source], in global
@@ -385,6 +399,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
     required Widget card,
     this.defaultContentSize,
     this.permitted = PopoverArrowDirection.any,
+    this.canOverlapSource = false,
     Color? tint,
     super.key,
   }) : super(
@@ -428,6 +443,10 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
   /// The sides of its source the popover may sit on.
   final Set<PopoverArrowDirection> permitted;
 
+  /// Whether a popover no side holds keeps its size over its source rather
+  /// than being squeezed beside or below it.
+  final bool canOverlapSource;
+
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderPopover(
     source: source,
@@ -438,6 +457,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
     padding: padding,
     direction: direction,
     permitted: permitted,
+    canOverlapSource: canOverlapSource,
     following: followsMotion(context),
   );
 
@@ -451,6 +471,7 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
         padding: padding,
         direction: direction,
         permitted: permitted,
+        canOverlapSource: canOverlapSource,
       )
       ..following = followsMotion(context);
   }
@@ -551,6 +572,7 @@ class _RenderPopover extends RenderBox
     required this._padding,
     required this._direction,
     required this._permitted,
+    required this._canOverlapSource,
     required bool following,
   }) {
     this.following = following;
@@ -567,6 +589,7 @@ class _RenderPopover extends RenderBox
   EdgeInsets _padding;
   TextDirection _direction;
   Set<PopoverArrowDirection> _permitted;
+  bool _canOverlapSource;
 
   void update({
     required Rect source,
@@ -575,13 +598,15 @@ class _RenderPopover extends RenderBox
     required EdgeInsets padding,
     required TextDirection direction,
     required Set<PopoverArrowDirection> permitted,
+    required bool canOverlapSource,
   }) {
     if (source == _source &&
         maxWidth == _maxWidth &&
         defaultContentSize == _defaultContentSize &&
         padding == _padding &&
         direction == _direction &&
-        setEquals(permitted, _permitted)) {
+        setEquals(permitted, _permitted) &&
+        canOverlapSource == _canOverlapSource) {
       return;
     }
     _source = source;
@@ -590,6 +615,7 @@ class _RenderPopover extends RenderBox
     _padding = padding;
     _direction = direction;
     _permitted = permitted;
+    _canOverlapSource = canOverlapSource;
     markNeedsLayout();
   }
 
@@ -665,7 +691,11 @@ class _RenderPopover extends RenderBox
       padding: _padding,
       textDirection: _direction,
       permitted: _permitted,
+      canOverlapSource: _canOverlapSource,
     );
+    if (placement.content.size != _card.size) {
+      _card.layout(BoxConstraints.tight(placement.content.size));
+    }
     final bounds = placement.bounds;
     final vertical =
         placement.arrowDirection == PopoverArrowDirection.down ||

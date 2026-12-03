@@ -195,13 +195,25 @@ final class PopoverMotion extends PresentedProgress {
 /// that is not enough is skipped, and so is one where the slide would
 /// bring the arrow, which stays on the source's center, within
 /// [PopoverTuning.arrowCornerClearance] of a corner. Of the rest the
-/// one that slides least in total wins, earlier candidates on ties. When
-/// no side works the popover goes above or below, where there is more
-/// room. Only the sides in [permitted] are tried (UIKit
-/// `permittedArrowDirections`, every side by default); when it holds
-/// neither above nor below, the fallback goes left or right instead.
+/// one that slides least in total wins, earlier candidates on ties.
 ///
-/// Checked against 15 placements on the iOS 27 simulator.
+/// When no side holds the popover it goes to the side, of those in the same
+/// order, where it keeps the most of its area: above or below the source,
+/// from the source's edge, or beside it, from the source's middle across,
+/// centered on the source along it and pressed into the room. There it is
+/// squeezed into the room, unless [canOverlapSource]: then it keeps its
+/// size and slides over the source as far as the room needs, its arrow on
+/// the same side (UIKit `canOverlapSourceViewRect`). Only the sides in
+/// [permitted] are tried (UIKit `permittedArrowDirections`, every side by
+/// default).
+///
+/// Checked against 15 placements on the iOS 27 simulator and 8 on the
+/// iPhone 16 Pro's simulator (popover passport, runtime check). Fidelity:
+/// the side a popover that fits nowhere takes is fitted to the four such
+/// placements of the probe, not read from UIKit's code; a squeezed
+/// popover beside its source starts at the source's middle, below it at
+/// its edge, as measured. NEAR: a 375 point popover centered on its source
+/// stands at 13.5 here, at 14 in UIKit.
 PopoverPlacement placePopover({
   required Size size,
   required Rect source,
@@ -209,6 +221,7 @@ PopoverPlacement placePopover({
   EdgeInsets padding = EdgeInsets.zero,
   TextDirection textDirection = TextDirection.ltr,
   Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+  bool canOverlapSource = false,
 }) {
   assert(permitted.isNotEmpty, 'at least one permitted arrow direction');
   const margin = PopoverMotion.margin;
@@ -231,16 +244,9 @@ PopoverPlacement placePopover({
           PopoverArrowDirection.right,
           PopoverArrowDirection.left,
         ];
-  return _leastShifted(
-        candidates.where(permitted.contains),
-        size,
-        source,
-        room,
-      ) ??
-      (permitted.contains(PopoverArrowDirection.down) ||
-              permitted.contains(PopoverArrowDirection.up)
-          ? _aboveOrBelow(size, source, room, permitted)
-          : _besideSource(size, source, room, permitted));
+  final edges = candidates.where(permitted.contains);
+  return _leastShifted(edges, size, source, room) ??
+      _mostKept(edges, size, source, room, overlap: canOverlapSource);
 }
 
 /// The room a popover may take: its sides, top and bottom on the screen.
@@ -313,80 +319,85 @@ PopoverPlacement? _leastShifted(
   return best;
 }
 
-// Where no edge fits and the arrow may only point sideways: the popover
-// beside the source on the side with more room, pressed into the room.
-PopoverPlacement _besideSource(
+// Where no edge holds the popover: the edge, of [edges], where the room
+// keeps most of its area, from the source's edge above or below it and from
+// its middle beside it; squeezed into that room, or at its own size over the
+// source with [overlap].
+PopoverPlacement _mostKept(
+  Iterable<PopoverArrowDirection> edges,
   Size size,
   Rect source,
-  _Room room,
-  Set<PopoverArrowDirection> permitted,
-) {
+  _Room room, {
+  required bool overlap,
+}) {
   const arrow = PopoverTuning.arrowLength;
   const clearance = PopoverTuning.arrowCornerClearance;
   final (:left, :right, :top, :bottom) = room;
-  final before = source.left - left;
-  final after = right - source.right;
-  final edge = switch ((
-    permitted.contains(PopoverArrowDirection.right),
-    permitted.contains(PopoverArrowDirection.left),
-  )) {
-    (true, true) =>
-      before >= after
-          ? PopoverArrowDirection.right
-          : PopoverArrowDirection.left,
-    (true, false) => PopoverArrowDirection.right,
-    _ => PopoverArrowDirection.left,
+  final wide = math.min(size.width, math.max<double>(0, right - left));
+  final tall = math.min(size.height, math.max<double>(0, bottom - top));
+  // Where the popover starts toward its edge and the room it has there.
+  (double, double) reach(PopoverArrowDirection edge) => switch (edge) {
+    PopoverArrowDirection.down => (
+      source.top - arrow,
+      source.top - arrow - top,
+    ),
+    PopoverArrowDirection.up => (
+      source.bottom + arrow,
+      bottom - source.bottom - arrow,
+    ),
+    PopoverArrowDirection.left => (
+      source.center.dx + arrow,
+      right - source.center.dx - arrow,
+    ),
+    PopoverArrowDirection.right => (
+      source.center.dx - arrow,
+      source.center.dx - arrow - left,
+    ),
   };
-  final x = edge == PopoverArrowDirection.right
-      ? math.max(left, source.left - arrow - size.width)
-      : math.min(right - size.width, source.right + arrow);
-  final y = (source.center.dy - size.height / 2)
-      .clamp(top, math.max(top, bottom - size.height))
-      .toDouble();
-  final inset = math.min(clearance, size.height / 2);
-  final center = source.center.dy.clamp(y + inset, y + size.height - inset);
-  return _placement(
-    edge,
-    size,
-    main: x.clamp(left, math.max(left, right - size.width)),
-    cross: y,
-    center: center,
-  );
-}
+  bool vertical(PopoverArrowDirection edge) =>
+      edge == PopoverArrowDirection.down || edge == PopoverArrowDirection.up;
+  Size kept(PopoverArrowDirection edge) {
+    final room = math.max<double>(0, reach(edge).$2);
+    return vertical(edge)
+        ? Size(wide, math.min(size.height, room))
+        : Size(math.min(size.width, room), tall);
+  }
 
-// Where no edge fits and the arrow may point up or down: the popover above
-// or below the source, by the room on each side, pressed into the room.
-PopoverPlacement _aboveOrBelow(
-  Size size,
-  Rect source,
-  _Room room,
-  Set<PopoverArrowDirection> permitted,
-) {
-  const arrow = PopoverTuning.arrowLength;
-  const clearance = PopoverTuning.arrowCornerClearance;
-  final (:left, :right, :top, :bottom) = room;
-  final canDown = permitted.contains(PopoverArrowDirection.down);
-  final canUp = permitted.contains(PopoverArrowDirection.up);
-  final above = source.top - top;
-  final below = bottom - source.bottom;
-  final edge = canDown && (above >= below || !canUp)
-      ? PopoverArrowDirection.down
-      : PopoverArrowDirection.up;
-  final x = (source.center.dx - size.width / 2)
-      .clamp(left, math.max(left, right - size.width))
-      .toDouble();
-  final y = edge == PopoverArrowDirection.down
-      ? math.max(top, source.top - arrow - size.height)
-      : math.min(bottom - size.height, source.bottom + arrow);
-  final inset = math.min(clearance, size.width / 2);
-  final center = source.center.dx.clamp(x + inset, x + size.width - inset);
-  return _placement(
-    edge,
-    size,
-    main: y.clamp(top, math.max(top, bottom - size.height)),
-    cross: x,
-    center: center,
-  );
+  var edge = edges.first;
+  var most = -1.0;
+  for (final candidate in edges) {
+    final area = kept(candidate);
+    if (area.width * area.height > most) {
+      most = area.width * area.height;
+      edge = candidate;
+    }
+  }
+  final shown = overlap ? Size(wide, tall) : kept(edge);
+  final start = reach(edge).$1;
+  final double main;
+  final double cross;
+  final double center;
+  if (vertical(edge)) {
+    final y = edge == PopoverArrowDirection.down ? start - shown.height : start;
+    main = y.clamp(top, math.max(top, bottom - shown.height)).toDouble();
+    cross = (source.center.dx - shown.width / 2)
+        .clamp(left, math.max(left, right - shown.width))
+        .toDouble();
+    final inset = math.min(clearance, shown.width / 2);
+    center = source.center.dx.clamp(cross + inset, cross + shown.width - inset);
+  } else {
+    final x = edge == PopoverArrowDirection.right ? start - shown.width : start;
+    main = x.clamp(left, math.max(left, right - shown.width)).toDouble();
+    cross = (source.center.dy - shown.height / 2)
+        .clamp(top, math.max(top, bottom - shown.height))
+        .toDouble();
+    final inset = math.min(clearance, shown.height / 2);
+    center = source.center.dy.clamp(
+      cross + inset,
+      cross + shown.height - inset,
+    );
+  }
+  return _placement(edge, shown, main: main, cross: cross, center: center);
 }
 
 // A popover of [size] on [edge]: [main] along the axis the arrow points,

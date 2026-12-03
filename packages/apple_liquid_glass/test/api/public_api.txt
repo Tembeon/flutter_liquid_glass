@@ -8803,6 +8803,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
   Rect? anchorRect,
   bool adaptsToSheet = ...,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = ...,
@@ -8886,6 +8887,7 @@ PopoverPlacement placePopover({
   EdgeInsets padding = ...,
   TextDirection textDirection = ...,
   Set<PopoverArrowDirection> permitted = ...,
+  bool canOverlapSource = ...,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
 ({Rect? primary, bool primaryOnTop, Rect? secondary}) resolveGlassArrangement(
@@ -8954,6 +8956,7 @@ Future<T?> showGlassPopover<T>(
   Rect? anchorRect,
   bool adaptsToSheet = ...,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = ...,

@@ -191,6 +191,48 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('card'))), const Size(382, 100));
   });
 
+  testWidgets('on a phone a tall popover beside its source is squeezed into '
+      "the room from the source's middle, or keeps its size over the source "
+      'when it may overlap it (popover passport, runtime check)', (
+    tester,
+  ) async {
+    _screen(tester, const Size(402, 874));
+    Future<Rect> shown({required bool overlap}) async {
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context,
+              anchorRect: const Rect.fromLTWH(179, 428, 44, 44),
+              adaptsToSheet: false,
+              canOverlapAnchor: overlap,
+              builder: (context) => const SizedBox(
+                key: Key('card'),
+                width: 300,
+                height: 700,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await _settle(tester);
+      final rect = tester.getRect(find.byKey(const Key('card')));
+      await tester.tapAt(const Offset(4, 860));
+      await _settle(tester);
+      return rect;
+    }
+
+    expect(
+      await shown(overlap: false),
+      const Rect.fromLTWH(214, 100, 178, 700),
+    );
+    expect(
+      await shown(overlap: true),
+      const Rect.fromLTWH(92, 100, 300, 700),
+    );
+  });
+
   group('an action sheet from a source', () {
     testWidgets("onDismissed runs after the chosen action's onPressed, once "
         'it has gone, and after a tap outside chooses none', (tester) async {
