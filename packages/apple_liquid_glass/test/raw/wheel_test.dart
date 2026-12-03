@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +42,7 @@ class _HostState extends State<_Host> {
     count: 10,
     value: _value,
     looping: false,
-    itemExtent: _row,
+    cylinder: const GlassPickerCylinder(height: 200, row: _row),
     focusNode: widget.focusNode,
     semanticLabel: 'Hour',
     rowLabel: (row) => '$row',
@@ -99,7 +100,7 @@ void main() {
         count: 10,
         value: value,
         looping: false,
-        itemExtent: _row,
+        cylinder: const GlassPickerCylinder(height: 200, row: _row),
         semanticLabel: 'Hour',
         rowLabel: (row) => '$row',
         onChanged: (_) {},

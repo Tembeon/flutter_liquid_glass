@@ -438,7 +438,7 @@ extension GlassTester on WidgetTester {
       if (rows == 0) return;
       final from = getCenter(raw);
       final gesture = await startGesture(from);
-      await _slide(gesture, from, Offset(0, -rows * widget.itemExtent));
+      await _slide(gesture, from, Offset(0, -rows * widget.cylinder.row));
       await gesture.up();
       await settleMotion();
     }

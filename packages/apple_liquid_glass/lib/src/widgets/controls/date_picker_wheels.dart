@@ -32,10 +32,7 @@ Widget _wheel({
     onWrapped: onWrapped,
     looping: looping,
     animatesValue: animatesValue,
-    itemExtent: geometry.row,
-    diameterRatio: geometry.diameterRatio,
-    perspective: WheelLook.perspective,
-    squeeze: geometry.squeeze,
+    cylinder: geometry.cylinder,
     magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
     rowsKey: rowsKey == null ? null : (rowsKey, style),
@@ -74,22 +71,10 @@ typedef _WheelColumn = ({double left, double width});
 /// The cylinder and the edge darkening of one of UIKit's picker wheels.
 @immutable
 class _WheelGeometry {
-  const _WheelGeometry({
-    required this.row,
-    required this.diameterRatio,
-    required this.squeeze,
-    required this.fade,
-  });
+  const _WheelGeometry({required this.cylinder, required this.fade});
 
-  /// The distance between two rows along the cylinder.
-  final double row;
-
-  /// The cylinder's diameter over the wheel's height.
-  final double diameterRatio;
-
-  /// The squeeze that turns [row] into the angle between two rows on the
-  /// cylinder.
-  final double squeeze;
+  /// The cylinder the rows turn on.
+  final GlassPickerCylinder cylinder;
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
   final WheelFade fade;
@@ -98,12 +83,10 @@ class _WheelGeometry {
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
 /// column view 218 x 172 inside, the band 200 x 32 centered, the hour and
 /// minute labels centered 73.5 and 148.5 points from the platter's leading
-/// edge, the rows on a cylinder of radius 73.5 whose neighbours sit 31.3, 56.7
-/// and 71.9 points from the center.
+/// edge, the rows 32 apart on the cylinder of a 172 point wheel.
 abstract final class _WheelMetrics {
   static const double inset = 7;
   static const double top = 16;
-  static const double row = 32.4;
   static const double band = 32;
   static const double bandInset = 9;
   static const double column = 72;
@@ -136,7 +119,9 @@ abstract final class _WheelMetrics {
   /// The space before the AM/PM labels in [meridiem].
   static const double meridiemStart = 158 - 150;
 
-  /// The cylinder: 172 points of wheel, radius 73.5, rows [row] apart.
+  /// The cylinder of a 172 point wheel with rows 32 apart: 16 rows a
+  /// turn on a radius of 82.55, its neighbours 31.4, 56.9 and 72.2 points
+  /// from the middle (UIKit's 31.3, 56.7 and 71.9).
   ///
   /// The fade is read from lossless screenshots of the wheels on an iPhone
   /// 16 Pro (dark, 07:41): the contrast of each pixel row of the digits
@@ -144,9 +129,7 @@ abstract final class _WheelMetrics {
   /// the rows then show 0.33, 0.22 and 0.05 of the band's contrast at 31,
   /// 57 and 72 points out.
   static const geometry = _WheelGeometry(
-    row: row,
-    diameterRatio: 2 * 73.5 / 172,
-    squeeze: row * math.pi / (172 * 0.4405),
+    cylinder: GlassPickerCylinder(height: 172, row: 32),
     fade: WheelFade([
       (16, 1),
       (22, 0.86),
@@ -189,13 +172,11 @@ abstract final class _MonthYearMetrics {
   /// The year wheel's box, centered on the years (213.9 points in).
   static const _WheelColumn yearColumn = (left: 213.9 - 40, width: 80);
 
-  /// The cylinder: radius 87.7 and rows 31.87 apart, fitted to the rows'
-  /// centers 31.3, 58.3, 77.6 and 87.1 points from the band's (0.14 points
-  /// rms); the rows fade as any 216 point picker's.
+  /// The cylinder of a 216 point picker, its neighbours 31.4, 58.4, 77.7
+  /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and
+  /// 87.1); the rows fade as any 216 point picker's.
   static const geometry = _WheelGeometry(
-    row: 31.87,
-    diameterRatio: 2 * 87.7 / height,
-    squeeze: math.pi * 87.7 / height,
+    cylinder: GlassPickerCylinder(height: height, row: 32),
     fade: WheelFade.picker,
   );
 }

@@ -55,14 +55,27 @@ void main() {
     expect(band, const Rect.fromLTWH(9, 91, 352, 34));
     final middle = tester.getCenter(find.text('Four')).dy;
     expect(middle, moreOrLessEquals(108, epsilon: 0.5));
-    final cylinder = GlassPickerCylinder.of(216);
-    for (final (title, rows) in [('Five', 1), ('Three', -1), ('Six', 2)]) {
+    // Picker passport: the rows next to the band centered 31.3 and 58.2
+    // points from its middle, the next 77.6 and 87.1 (the month wheel's),
+    // in UIKit's perspective.
+    for (final (title, offset) in [
+      ('Five', 31.3),
+      ('Three', -31.3),
+      ('Six', 58.2),
+      ('Two', -58.2),
+      ('Seven', 77.6),
+      ('Eight', 87.1),
+    ]) {
       expect(
         tester.getCenter(find.text(title)).dy - middle,
-        moreOrLessEquals(cylinder.offsetOf(rows * 32.0), epsilon: 0.6),
+        moreOrLessEquals(offset, epsilon: 0.35),
         reason: title,
       );
     }
+    final wheel = tester.widget<ListWheelScrollView>(
+      find.byType(ListWheelScrollView),
+    );
+    expect(wheel.perspective, GlassPickerCylinder.perspective);
     final text = tester.widget<Text>(find.text('Four'));
     expect(text.style!.fontSize, 21);
   });

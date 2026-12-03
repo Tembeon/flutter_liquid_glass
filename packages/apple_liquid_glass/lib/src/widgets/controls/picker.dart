@@ -116,19 +116,20 @@ final class GlassPickerColumn {
 /// ```
 ///
 /// It is 216 points tall and as wide as it is let be, 320 where nothing bounds
-/// it. The rows are 32 points apart on [GlassPickerCylinder]'s cylinder, 14
-/// rows a turn. The band is the row and 2 points tall, 9 points in from either
-/// side, and the wheels share its width, 5 points apart. Titles are 21 points,
-/// the selected one 23.5 in the band, the others at 0.447 of their opacity and
-/// fading toward the top and bottom; rows a column builds keep their own size.
-/// A column without `onChanged` does not turn and looks the same, as a picker
-/// that takes no touches does on iOS.
+/// it. The rows are 32 points apart on [GlassPickerCylinder]'s cylinder, 19
+/// rows a turn on a radius of 97.26, seen in UIKit's perspective. The band is
+/// the row and 2 points tall, 9 points in from either side, and the wheels
+/// share its width, 5 points apart. Titles are 21 points, the selected one
+/// 23.5 in the band, the others at 0.447 of their opacity and fading toward
+/// the top and bottom; rows a column builds keep their own size. A column
+/// without `onChanged` does not turn and looks the same, as a picker that
+/// takes no touches does on iOS.
 ///
 /// Fidelity. The geometry, the fonts, the opacity and the band are iOS
-/// 27's (picker passport: the simulator at rest and UIKit's code); the
-/// rows' perspective is nearly flat, as the date picker's wheels draw it,
-/// which holds their centers and leaves their heights a few percent from
-/// UIKit's.
+/// 27's (picker passport: the simulator at rest and UIKit's code). UIKit
+/// draws the band from a second, flat table of 23.5 point titles; here the
+/// wheel's middle is drawn magnified by 23.5 / 21, the same title at rest,
+/// whose titles move that much faster through the band while it turns.
 class GlassPicker extends StatelessWidget {
   /// Creates a picker of [columns].
   const GlassPicker({required this.columns, this.style, super.key});
@@ -248,10 +249,7 @@ class GlassPicker extends StatelessWidget {
       value: column.value,
       onChanged: column.onChanged,
       looping: column.looping,
-      itemExtent: cylinder.row,
-      diameterRatio: cylinder.diameterRatioIn(height),
-      squeeze: cylinder.squeezeIn(height),
-      perspective: WheelLook.perspective,
+      cylinder: cylinder,
       magnification: titles == null
           ? 1
           : WheelLook.selectedTitleSize / WheelLook.titleSize,

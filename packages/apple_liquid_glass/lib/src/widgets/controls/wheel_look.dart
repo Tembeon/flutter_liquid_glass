@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-/// The type and depth of an iOS picker wheel's rows, the date picker's
-/// and `UIPickerView`'s alike.
+/// The type of an iOS picker wheel's rows, the date picker's and
+/// `UIPickerView`'s alike.
 @internal
 abstract final class WheelLook {
   /// The size of a row's title.
@@ -12,10 +12,6 @@ abstract final class WheelLook {
 
   /// The size of the title in the band.
   static const double selectedTitleSize = 23.5;
-
-  /// How strongly the cylinder recedes from the viewer: nearly flat, which
-  /// holds the rows' centers on UIKit's cylinder.
-  static const double perspective = 0.0001;
 }
 
 /// A part of a picker that shows the keyboard focus and the pointer over it

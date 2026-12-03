@@ -956,7 +956,6 @@ final List<Entry> registry = [
         builder: (context, value, set) => RawGlassWheel(
           count: 12,
           value: value,
-          itemExtent: 32,
           semanticLabel: 'Hour',
           rowLabel: (row) => '$row',
           onChanged: enabled ? set : null,

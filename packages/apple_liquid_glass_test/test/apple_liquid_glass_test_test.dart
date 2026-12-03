@@ -172,7 +172,7 @@ void main() {
               count: 30,
               value: row,
               onChanged: (value) => set(() => row = value),
-              itemExtent: 34,
+              cylinder: const GlassPickerCylinder(height: 216, row: 34),
               rowBuilder: (context, row) => Center(child: Text('$row')),
             ),
           ),

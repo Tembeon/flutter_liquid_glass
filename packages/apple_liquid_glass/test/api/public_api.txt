@@ -2641,11 +2641,13 @@ final class GlassPickerCylinder
   double diameterRatioIn(double extent)
   final double height
   double offsetOf(double distance)
+  static const double perspective
   double get radius
   final double row
   double get rowAngle
   int get rowsPerTurn
   double squeezeIn(double extent)
+  double get tableHeight
   overrides: ==, hashCode
 class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   const GlassPickerStyle({
@@ -7661,12 +7663,9 @@ class RawGlassWheel extends StatefulWidget
     required int value,
     required void Function(int)? onChanged,
     required Widget Function(BuildContext, int) rowBuilder,
-    required double itemExtent,
+    GlassPickerCylinder cylinder = ...,
     bool looping = ...,
     void Function(int)? onWrapped,
-    double diameterRatio = ...,
-    double perspective = ...,
-    double squeeze = ...,
     double magnification = ...,
     double overAndUnderCenterOpacity = ...,
     Object? rowsKey,
@@ -7682,21 +7681,18 @@ class RawGlassWheel extends StatefulWidget
   final bool animatesValue
   final bool autofocus
   final int count
-  final double diameterRatio
+  final GlassPickerCylinder cylinder
   final FocusNode? focusNode
-  final double itemExtent
   final bool looping
   final double magnification
   final void Function(int)? onChanged
   final void Function(int)? onWrapped
   final double overAndUnderCenterOpacity
-  final double perspective
   final Widget Function(BuildContext, int) rowBuilder
   final String Function(int)? rowLabel
   final Object? rowsKey
   final Widget Function(BuildContext, GlassWheelSelectionDetails)? selectionBuilder
   final String? semanticLabel
-  final double squeeze
   final WidgetStatesController? statesController
   final int value
   overrides: createState

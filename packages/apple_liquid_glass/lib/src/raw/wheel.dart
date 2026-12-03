@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -53,6 +54,9 @@ final class GlassWheelSelectionDetails {
 /// increased and decreased values. A wheel that does not loop stops at its
 /// ends.
 ///
+/// The rows turn on [cylinder], UIKit's law for a wheel of its height and
+/// rows, whatever height the wheel is laid out at.
+///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
 ///
@@ -61,7 +65,7 @@ final class GlassWheelSelectionDetails {
 ///   count: 12,
 ///   value: row,
 ///   onChanged: (value) => setState(() => row = value),
-///   itemExtent: 34,
+///   cylinder: const GlassPickerCylinder(height: 216, row: 34),
 ///   rowBuilder: (context, row) => Center(child: Text('${row + 1}')),
 /// )
 /// ```
@@ -72,12 +76,9 @@ class RawGlassWheel extends StatefulWidget {
     required this.value,
     required this.onChanged,
     required this.rowBuilder,
-    required this.itemExtent,
+    this.cylinder = const GlassPickerCylinder(height: 216, row: 32),
     this.looping = true,
     this.onWrapped,
-    this.diameterRatio = RenderListWheelViewport.defaultDiameterRatio,
-    this.perspective = RenderListWheelViewport.defaultPerspective,
-    this.squeeze = 1,
     this.magnification = 1,
     this.overAndUnderCenterOpacity = 1,
     this.rowsKey,
@@ -112,18 +113,9 @@ class RawGlassWheel extends StatefulWidget {
   /// Whether the rows repeat past the last one, as an hour wheel's do.
   final bool looping;
 
-  /// The distance between two rows along the cylinder.
-  final double itemExtent;
-
-  /// The cylinder's diameter over the wheel's height.
-  final double diameterRatio;
-
-  /// How strongly the cylinder recedes from the viewer.
-  final double perspective;
-
-  /// The squeeze that turns [itemExtent] into the angle between two rows on
-  /// the cylinder.
-  final double squeeze;
+  /// The cylinder the rows turn on, and how far apart they are; a 216
+  /// point picker's by default.
+  final GlassPickerCylinder cylinder;
 
   /// How much larger the selected row draws than the others.
   final double magnification;
@@ -301,16 +293,15 @@ class _RawGlassWheelState extends State<RawGlassWheel>
     _controller.animateToItem(to, duration: _step, curve: _stepCurve);
   }
 
-  Widget _cylinderOf() {
+  Widget _cylinderOf(double extent) {
     final rowsKey = widget.rowsKey;
+    final cylinder = widget.cylinder;
     final key = (
       rowsKey,
       _count,
       widget.looping,
-      widget.itemExtent,
-      widget.diameterRatio,
-      widget.perspective,
-      widget.squeeze,
+      cylinder,
+      extent,
       widget.magnification,
       widget.overAndUnderCenterOpacity,
     );
@@ -320,10 +311,10 @@ class _RawGlassWheelState extends State<RawGlassWheel>
     final rowBuilder = widget.rowBuilder;
     return _cylinder = ListWheelScrollView.useDelegate(
       controller: _controller,
-      itemExtent: widget.itemExtent,
-      diameterRatio: widget.diameterRatio,
-      perspective: widget.perspective,
-      squeeze: widget.squeeze,
+      itemExtent: cylinder.row,
+      diameterRatio: cylinder.diameterRatioIn(extent),
+      perspective: GlassPickerCylinder.perspective,
+      squeeze: cylinder.squeezeIn(extent),
       useMagnifier: widget.magnification != 1,
       magnification: widget.magnification,
       overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
@@ -368,12 +359,20 @@ class _RawGlassWheelState extends State<RawGlassWheel>
         children: [
           NotificationListener<ScrollNotification>(
             onNotification: _scrolled,
-            child: ExcludeSemantics(child: _cylinderOf()),
+            child: ExcludeSemantics(
+              child: LayoutBuilder(
+                builder: (context, constraints) => _cylinderOf(
+                  constraints.hasBoundedHeight && constraints.maxHeight > 0
+                      ? constraints.maxHeight
+                      : widget.cylinder.height,
+                ),
+              ),
+            ),
           ),
           if (selection != null)
             Center(
               child: SizedBox(
-                height: widget.itemExtent,
+                height: widget.cylinder.row,
                 child: IgnorePointer(
                   child: selection(
                     context,
