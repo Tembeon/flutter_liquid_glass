@@ -3,48 +3,17 @@
 // test/fixtures/reduced_motion_laws.json. The fixture pins what the laws
 // draw, so a change in how they reach their reduced springs keeps it; it is
 // written again with UPDATE_REDUCED_LAWS=1 when a change in motion is meant.
-// Its samples hold to 1e-9 anywhere; the hash of every frame's bits holds on
-// the platform that wrote it, whose math library it depends on.
-import 'dart:convert';
-import 'dart:ffi' show Abi;
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter_test/flutter_test.dart';
+
+import '../support/motion_record.dart';
 
 final _update = Platform.environment['UPDATE_REDUCED_LAWS'] == '1';
-final _host = Abi.current().toString();
 const _path = 'test/fixtures/reduced_motion_laws.json';
-const _frame = 1 / 120;
-
-/// Samples [read] every frame from [from] to [to], running [events] (keyed
-/// by their time) as the clock passes them.
-List<List<double>> _sample(
-  Motion motion,
-  List<double> Function() read, {
-  required double to,
-  Map<double, void Function(double t)> events = const {},
-  double from = 0,
-}) {
-  final pending = events.keys.toList()..sort();
-  final out = <List<double>>[];
-  for (var i = 0; from + i * _frame <= to + 1e-9; i++) {
-    final t = from + i * _frame;
-    while (pending.isNotEmpty && pending.first <= t + 1e-9) {
-      final at = pending.removeAt(0);
-      events[at]!(at);
-    }
-    motion.advance(t);
-    out.add(read());
-  }
-  return out;
-}
-
-List<double> _rect(Rect r) => [r.left, r.top, r.width, r.height];
 
 const List<LensSlot> _slots = [
   (center: 50, width: 90),
@@ -72,11 +41,12 @@ Map<double, void Function(double t)> _scrub(
 }) => {
   start: (t) => m.pointerDown(t, from),
   for (var i = 1; i <= 36; i++)
-    start + i * _frame: (t) => m.pointerMove(t, from + (to - from) * i / 36),
+    start + i * sampleFrame: (t) =>
+        m.pointerMove(t, from + (to - from) * i / 36),
   start + 0.4: (t) => m.pointerUp(t, to),
 };
 
-List<List<double>> _lensRun(LensMotion m) => _sample(
+List<List<double>> _lensRun(LensMotion m) => sampleMotion(
   m,
   () => _lens(m),
   to: 3,
@@ -110,7 +80,7 @@ final Map<String, List<List<double>> Function(MotionTraits traits)> _laws = {
   'search tab': (traits) {
     final m = SearchTabMotion(open: false, clock: ManualMotionClock())
       ..traits = traits;
-    return _sample(
+    return sampleMotion(
       m,
       () => [m.morph, if (m.activated) 1 else 0],
       to: 1.5,
@@ -124,7 +94,7 @@ final Map<String, List<List<double>> Function(MotionTraits traits)> _laws = {
   },
   'tab minimize': (traits) {
     final m = TabBarMinimizeMotion(clock: ManualMotionClock())..traits = traits;
-    return _sample(
+    return sampleMotion(
       m,
       () => [m.morph, m.hint, m.press, m.accessoryX, m.accessoryY],
       to: 2,
@@ -176,10 +146,10 @@ final Map<String, List<List<double>> Function(MotionTraits traits)> _laws = {
     ]);
     final m = GlassBarMotion(clock: ManualMotionClock())..traits = traits;
     m.setLayout(0, first);
-    return _sample(
+    return sampleMotion(
       m,
       () => [
-        for (final c in m.capsules) ...[..._rect(c.rect), c.opacity],
+        for (final c in m.capsules) ...[...rectSample(c.rect), c.opacity],
         for (final i in m.items) ...[
           i.center.dx,
           i.center.dy,
@@ -201,7 +171,7 @@ final Map<String, List<List<double>> Function(MotionTraits traits)> _laws = {
   'presence': (traits) {
     final m = PartPresence.inlineTitle(shown: false, clock: ManualMotionClock())
       ..traits = traits;
-    return _sample(
+    return sampleMotion(
       m,
       () => [m.progress],
       to: 1.5,
@@ -272,14 +242,14 @@ List<List<double>> _menuRun(
   MenuMotion m,
   Map<double, void Function(double t)>? events, {
   double closeAt = 1,
-}) => _sample(
+}) => sampleMotion(
   m,
   () => [
     m.progress,
-    ..._rect(m.menuBlob.rect),
+    ...rectSample(m.menuBlob.rect),
     m.menuBlob.scale,
     m.menuBlob.radius,
-    ..._rect(m.buttonBlob.rect),
+    ...rectSample(m.buttonBlob.rect),
     m.glassOpacity,
     m.contentOpacity,
     m.buttonLookOpacity,
@@ -292,83 +262,14 @@ List<List<double>> _menuRun(
 String _key(String law, MotionTraits traits) =>
     '$law, ${traits.reduceMotion ? 'reduced' : 'full'}';
 
-/// One sample every [_spotEvery] frames is kept whole, to show where a run
-/// parts from its recording; every frame counts in the hash.
-const _spotEvery = 12;
-
-/// The FNV-1a hash of every value's bits, in order.
-String _hash(List<List<double>> frames) {
-  final bytes = ByteData(8);
-  var h = 0xcbf29ce4 << 32 | 0x84222325;
-  for (final row in frames) {
-    h = (h ^ row.length) * 0x100000001b3;
-    for (final v in row) {
-      bytes.setFloat64(0, v);
-      for (var i = 0; i < 8; i++) {
-        h = (h ^ bytes.getUint8(i)) * 0x100000001b3;
-      }
-    }
-  }
-  return h.toUnsigned(64).toRadixString(16);
-}
-
-Map<String, Object> _record(List<List<double>> frames) => {
-  'frames': frames.length,
-  'hash': _hash(frames),
-  'spots': [
-    for (var i = 0; i < frames.length; i += _spotEvery) frames[i],
-  ],
-};
-
 void main() {
   const traits = [
     MotionTraits(reduceMotion: true),
     MotionTraits(),
   ];
 
-  if (_update) {
-    test('writes $_path', () {
-      final out = {
-        'host': _host,
-        'laws': {
-          for (final MapEntry(key: law, value: run) in _laws.entries)
-            for (final t in traits) _key(law, t): _record(run(t)),
-        },
-      };
-      File(_path).writeAsStringSync('${jsonEncode(out)}\n');
-    });
-    return;
-  }
-
-  final fixture =
-      jsonDecode(File(_path).readAsStringSync()) as Map<String, Object?>;
-  final recorded = fixture['laws']! as Map<String, Object?>;
-  final sameHost = fixture['host'] == _host;
-
-  for (final MapEntry(key: law, value: run) in _laws.entries) {
-    for (final t in traits) {
-      final key = _key(law, t);
-      test('$key draws as recorded', () {
-        final expected = recorded[key] as Map<String, Object?>?;
-        expect(expected, isNotNull, reason: 'no recording of $key');
-        final actual = run(t);
-        expect(actual.length, expected!['frames'], reason: key);
-        final spots = expected['spots']! as List<Object?>;
-        for (var k = 0; k < spots.length; k++) {
-          expect(
-            actual[k * _spotEvery],
-            pairwiseCompare<num, double>(
-              [for (final v in spots[k]! as List<Object?>) v! as num],
-              (expected, actual) => (actual - expected).abs() <= 1e-9,
-              'within 1e-9 of',
-            ),
-            reason: '$key, frame ${k * _spotEvery}',
-          );
-        }
-        if (sameHost) {
-          expect(_hash(actual), expected['hash'], reason: '$key, every frame');
-        }
-      });
-    }
-  }
+  holdToRecording(_path, {
+    for (final MapEntry(key: law, value: run) in _laws.entries)
+      for (final t in traits) _key(law, t): () => run(t),
+  }, update: _update);
 }
