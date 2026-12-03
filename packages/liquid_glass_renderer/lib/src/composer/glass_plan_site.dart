@@ -65,6 +65,7 @@ final class GlassPlanSite extends TrackedPlanSite {
   PainterRole? _role;
 
   ImageCopy? _debugImageCopy;
+  Rect? _debugImageRect;
 
   PainterRole _roleAt(Matrix4 screen) {
     final storage = screen.storage;
@@ -314,7 +315,10 @@ final class GlassPlanSite extends TrackedPlanSite {
   @override
   void beginAttached(SiteFate fate) {
     final glass = this.glass;
-    if (!kReleaseMode) _debugImageCopy = null;
+    if (!kReleaseMode) {
+      _debugImageCopy = null;
+      _debugImageRect = null;
+    }
     final drawsOwnGeometry = switch (fate) {
       HiddenFate() => false,
       LeadFate(:final read) ||
@@ -577,14 +581,13 @@ final class GlassPainter implements ReadPainter {
     return _inSceneFilters.of(draw, () => _glass.shading.filter(draw));
   }
 
-  (GlassDraw, Rect) _imageDraw(GlassRead read, _Frame frame, ImageCopy copy) {
-    final draw = _readDraw(read, frame, copy);
-    final dpr = _glass.devicePixelRatio;
-    final logical = _glassIn(read).length == 1 && _bandOf(read) == null
-        ? frame.logical
-        : ViewPixels(dpr).bucket(read.drawn);
-    return (draw, logical.scaled(dpr));
-  }
+  // The glass over an image paints the whole of the copy, which stays while
+  // the image is held. Painted over its own frame, the rect grows and shrinks
+  // as the glass's shapes come and go, and a Pixel 6a reads the image a
+  // fraction of a pixel aside for each size: an island far from one that
+  // grew in stood 1.28 levels off on average, 21 at most, until the next.
+  (GlassDraw, Rect) _imageDraw(GlassRead read, _Frame frame, ImageCopy copy) =>
+      (_readDraw(read, frame, copy), copy.rect.scaled(_glass.devicePixelRatio));
 
   @override
   Object imageKey(GlassRead read, ImageCopy copy) {
@@ -730,11 +733,13 @@ final class GlassPainter implements ReadPainter {
       toCanvas,
       quad.scaled(dpr),
     ).inflate(1);
+    final drawn = _imageDraw(read, frame, copy);
+    if (!kReleaseMode) owner._debugImageRect = drawn.$2;
     final key = (
       copy.image,
       copy.placement,
       copy.rect,
-      imageKey(read, copy),
+      drawn,
       toCanvas,
       Object.hashAll([
         for (final (picture, offset) in under) ...[picture, offset],
@@ -820,6 +825,10 @@ extension PlannedGlassLayer on RenderLiquidGlassLayer {
   /// The image copy this glass reads in the last composited frame, if it
   /// reads one.
   ImageCopy? get debugImageCopy => _site?._debugImageCopy;
+
+  /// The rect, in the screen's device pixels, the glass last painted over
+  /// an image copy.
+  Rect? get debugImageRect => _site?._debugImageRect;
 }
 
 // How far the refraction of glass drawn by [settings] reaches past
