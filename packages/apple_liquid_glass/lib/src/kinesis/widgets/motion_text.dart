@@ -12,6 +12,12 @@ import 'package:flutter/widgets.dart';
 /// `wordSpacing`, `height`, `color`, and OpenType variable-font axes
 /// (`FontVariation` such as `wght`, `opsz`, `GRAD`). Under a muted
 /// `TickerMode` it stops listening until re-enabled.
+///
+/// See also:
+///
+///  * `TextStyleMotionConverter`, which moves a style on springs.
+///  * `MotionNumericText`, which rolls the digits of a number.
+///  * [AnimatedDefaultTextStyle], which rebuilds as the style moves.
 class MotionText extends LeafRenderObjectWidget {
   /// Creates an animated text widget driven by [style].
   const MotionText(

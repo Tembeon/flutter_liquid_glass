@@ -13,6 +13,12 @@ import 'package:flutter/widgets.dart';
 /// SwiftUI: a `ContentTransition` or a view `Transition`. Subclass it for a
 /// look of your own: [poseAt] answers a [MotionPose] for any progress, and
 /// the content wears it about [alignment] on its own composited layer.
+///
+/// See also:
+///
+///  * [MotionContentTransition], which wears it.
+///  * [MotionPose], what it answers.
+///  * `NumericTextTransition`, the same for the glyphs of a number.
 @immutable
 abstract class ContentTransition {
   /// Allows subclasses to have const constructors.
@@ -22,8 +28,10 @@ abstract class ContentTransition {
   const factory ContentTransition.fade() = _FadeContentTransition;
 
   /// SwiftUI `.blurReplace`: outgoing content fades, blurs up to [maxBlur]
-  /// sigma, and gently scales to [minScale] while incoming content sharpens
-  /// and scales in. The default parameters are approximated, not measured.
+  /// sigma, and gently scales to [minScale] while incoming content sharpens and
+  /// scales in.
+  ///
+  /// The default parameters are approximated, not measured.
   const factory ContentTransition.blurReplace({
     double maxBlur,
     double minScale,
@@ -184,6 +192,12 @@ final class _SlideContentTransition extends ContentTransition {
 /// the opacity of [transition], in place. Under a muted `TickerMode` a
 /// change keeps nothing on the clock; when the ticker runs again it shows
 /// as far as its time has come.
+///
+/// See also:
+///
+///  * [ContentTransition], how its content comes and goes.
+///  * `MotionNumericText`, which rolls the digits of a number.
+///  * [AnimatedSwitcher], the Flutter counterpart.
 class MotionContentTransition extends StatefulWidget {
   /// Creates a content transition host.
   const MotionContentTransition({
@@ -202,7 +216,9 @@ class MotionContentTransition extends StatefulWidget {
     dampingRatio: 0.92,
   );
 
-  /// The current child. Give distinct keys to trigger transitions.
+  /// The current child.
+  ///
+  /// Give distinct keys to trigger transitions.
   final Widget child;
 
   /// How children come and go.

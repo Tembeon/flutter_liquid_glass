@@ -37,14 +37,20 @@ import 'package:meta/meta.dart';
 /// A render object that animates its own layout reads the app's
 /// `withSpring` and `withoutAnimation` around a change through
 /// `MotionTransaction.layoutSpring`.
+///
+/// See also:
+///
+///  * `MotionClock`, whose frame has the resolve phase.
+///  * `RenderMotionFollowMixin`, for a render object that only hears values.
 mixin MotionResolveHost on RenderObject {
   /// Places the presentation from this frame's layout.
   void resolve();
 
-  /// Whether [resolve] runs in every frame's resolve phase while the host
-  /// is attached, not only after [scheduleResolve]: for what follows
-  /// something that moves without laying the host out, such as a source
-  /// under a scroll. It asks for no frames.
+  /// Whether [resolve] runs in every frame's resolve phase while the host is
+  /// attached, not only after [scheduleResolve]: for what follows something
+  /// that moves without laying the host out, such as a source under a scroll.
+  ///
+  /// It asks for no frames.
   bool get resolvesEveryFrame => false;
 
   /// Asks for [resolve] in this frame's resolve phase; call it from layout.

@@ -20,6 +20,12 @@ import 'package:flutter/widgets.dart';
 /// place or from a `MotionMeasure`, is laid out again in that frame. The
 /// chain keeps its shape: the same widget types at the same depths. Under
 /// a muted `TickerMode` it stops following.
+///
+/// See also:
+///
+///  * `MotionTransition`, for looks that only the composited layer changes.
+///  * `MotionLayout`, for layout changes.
+///  * [AnimatedBuilder], which rebuilds on every tick.
 class MotionDriven extends RenderObjectWidget {
   /// Creates a driven chain around [child].
   const MotionDriven({required this.template, this.child, super.key});

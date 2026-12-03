@@ -12,6 +12,11 @@ import 'package:flutter/widgets.dart';
 /// for the focus rectangle and the semantics rectangle. The host keeps an
 /// answer only until `InputZones.frames` notifies, so a zone is hit where it
 /// is painted in the frame the finger lands in.
+///
+/// See also:
+///
+///  * [InputZone], whose place it is.
+///  * [InputZones.frameOf], which answers it.
 @immutable
 final class InputZoneFrame {
   /// Places a zone at [rect] with [borderRadius] corners, painted at [opacity],
@@ -30,6 +35,8 @@ final class InputZoneFrame {
   /// take input at this opacity, a zone fading out stops. A control that
   /// wants a zone to stop earlier, such as an item that is leaving while
   /// its replacement fades in over it, says so with [interactive].
+  ///
+  /// Source not recorded.
   static const double minimumOpacity = 0.01;
 
   /// The zone's box as painted, in the coordinates of the [InputZones]
@@ -48,8 +55,10 @@ final class InputZoneFrame {
   final BorderRadius borderRadius;
 
   /// Whether the zone is painted enough to be seen: at [minimumOpacity] or
-  /// more, with an area. A presentation may grow out of a shown zone that
-  /// is no longer [interactive], such as an item being dismissed.
+  /// more, with an area.
+  ///
+  /// A presentation may grow out of a shown zone that is no longer
+  /// [interactive], such as an item being dismissed.
   bool get shown => opacity >= minimumOpacity && !rect.isEmpty;
 
   /// Whether the zone is there for input and accessibility in this frame:
@@ -77,6 +86,12 @@ final class InputZoneFrame {
 /// accessibility commands sent to it; it has a focus node, a mouse cursor,
 /// hover, a state set and a semantics node. Its geometry comes from
 /// [InputZones.frameOf].
+///
+/// See also:
+///
+///  * [InputZones], the host of zones.
+///  * [InputZoneFrame], where a zone lies in a frame.
+///  * `InputRegion`, the same for a box.
 @immutable
 class InputZone<T extends Object> {
   /// Describes the zone [id].
@@ -93,26 +108,32 @@ class InputZone<T extends Object> {
     this.adjustRange,
   });
 
-  /// What the zone stands for; unique among the host's zones. The host
-  /// keeps the zone's focus node, session and states across rebuilds by
-  /// this id.
+  /// What the zone stands for; unique among the host's zones.
+  ///
+  /// The host keeps the zone's focus node, session and states across rebuilds
+  /// by this id.
   final T id;
 
-  /// The zone's interactions; when two recognize on one input, the first
-  /// wins. Their owner makes them once, one set per zone.
+  /// The zone's interactions; when two recognize on one input, the first wins.
+  ///
+  /// Their owner makes them once, one set per zone.
   ///
   /// A press with [InteractionRole.content] lets a gesture around the host
   /// (a row that slides, a selector's drag) take the touch once it moves.
   final List<Interaction> interactions;
 
-  /// Whether the zone takes input. A disabled zone is still hit, so it
-  /// keeps a touch from what lies below it, shows its cursor and is read
-  /// by accessibility as disabled; disabling it ends its touch.
+  /// Whether the zone takes input.
+  ///
+  /// A disabled zone is still hit, so it keeps a touch from what lies below it,
+  /// shows its cursor and is read by accessibility as disabled; disabling it
+  /// ends its touch.
   final bool enabled;
 
   /// What the zone's control says of it, such as selected: never disabled,
-  /// which is [enabled], nor a state input keeps. The zone publishes them
-  /// with its other states (`InputZonesController.states`).
+  /// which is [enabled], nor a state input keeps.
+  ///
+  /// The zone publishes them with its other states
+  /// (`InputZonesController.states`).
   final Set<WidgetState> states;
 
   /// The cursor over the zone, or null for the default.
@@ -123,10 +144,11 @@ class InputZone<T extends Object> {
   /// `MouseCursor.defer` otherwise, as for `InputRegion.mouseCursor`.
   final MouseCursor? mouseCursor;
 
-  /// Where the zone takes pointers and where a press on it holds the
-  /// finger, as `InputRegion.reach`. A zone whose own rect holds the
-  /// pointer wins over one whose extension does. The semantics rectangle
-  /// grows the same way.
+  /// Where the zone takes pointers and where a press on it holds the finger, as
+  /// `InputRegion.reach`.
+  ///
+  /// A zone whose own rect holds the pointer wins over one whose extension
+  /// does. The semantics rectangle grows the same way.
   final PressReach reach;
 
   /// Whether the zone takes focus when it first appears.
@@ -182,10 +204,11 @@ enum InputZoneStops {
   /// dialog, the items of a toolbar.
   each,
 
-  /// The host is one stop: Tab enters at [InputZones.current] (the
-  /// selected item), else at the zone focused last, else at the first, and
-  /// the next Tab leaves the group; the arrows, Home and End move among
-  /// the zones. A segmented control, a tab bar, a radio-like group.
+  /// The host is one stop: Tab enters at [InputZones.current] (the selected
+  /// item), else at the zone focused last, else at the first, and the next Tab
+  /// leaves the group; the arrows, Home and End move among the zones.
+  ///
+  /// A segmented control, a tab bar, a radio-like group.
   one,
 }
 
@@ -199,9 +222,11 @@ enum InputZoneArrows {
   vertical,
 
   /// Every arrow moves to the nearest zone it points at in the same row or
-  /// column, one that overlaps the focused zone across the arrow by more
-  /// than half. With none there (the blank cells before the first day of a
-  /// month) the arrow asks [InputZones.onEdge], which is where a grid
-  /// carries on in reading order.
+  /// column, one that overlaps the focused zone across the arrow by more than
+  /// half.
+  ///
+  /// With none there (the blank cells before the first day of a month) the
+  /// arrow asks [InputZones.onEdge], which is where a grid carries on in
+  /// reading order.
   grid,
 }

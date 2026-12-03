@@ -18,6 +18,11 @@ import 'package:flutter/widgets.dart';
 /// thumb drags.
 ///
 /// Subclasses override [buildControl] instead of [build].
+///
+/// See also:
+///
+///  * `ControlStates`, which holds a control's states.
+///  * `InputRegion`, where the user's input arrives.
 mixin ControlledValue<T extends StatefulWidget> on State<T> {
   bool _pending = false;
   ValueListenable<bool>? _driving;
@@ -27,14 +32,17 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   @protected
   MotionClock get valueClock;
 
-  /// Whether the user drives the value now: a finger on the control, or a
-  /// glide it left behind. The same instance while the control's motion
-  /// is; never by default.
+  /// Whether the user drives the value now: a finger on the control, or a glide
+  /// it left behind.
+  ///
+  /// The same instance while the control's motion is; never by default.
   @protected
   ValueListenable<bool> get userDriving => const _Never();
 
-  /// Returns the control's motion to the widget's value when they differ,
-  /// and does nothing when they agree. [build] calls it.
+  /// Returns the control's motion to the widget's value when they differ, and
+  /// does nothing when they agree.
+  ///
+  /// [build] calls it.
   @protected
   @visibleForOverriding
   void syncFromWidget();

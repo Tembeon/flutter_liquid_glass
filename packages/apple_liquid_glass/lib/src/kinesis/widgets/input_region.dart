@@ -80,6 +80,12 @@ import 'package:flutter/widgets.dart';
 /// (pressed, hovered, dragged, and focused while the focus should show:
 /// when the keyboard was used last, as `InkWell` does, so a tap that
 /// focuses lights no ring).
+///
+/// See also:
+///
+///  * `InputZones`, for the many parts one render object paints.
+///  * `InputCapture`, for touches where no region lies yet.
+///  * [RawGestureDetector], the Flutter widget that runs recognizers.
 class InputRegion extends StatefulWidget {
   /// Creates a region whose [interactions] answer input on [child].
   const InputRegion({
@@ -101,15 +107,17 @@ class InputRegion extends StatefulWidget {
   });
 
   /// The interactions; when two recognize on one input, the first wins.
+  ///
   /// Their owner makes them once.
   final List<Interaction> interactions;
 
   /// The widget the region covers.
   final Widget child;
 
-  /// Where the region publishes its states, or null. The region is its
-  /// only writer: what else writes to it is written over at the next
-  /// change.
+  /// Where the region publishes its states, or null.
+  ///
+  /// The region is its only writer: what else writes to it is written over at
+  /// the next change.
   final WidgetStatesController? statesController;
 
   /// What the region's control says of itself, such as selected: never
@@ -212,10 +220,11 @@ class InputRegion extends StatefulWidget {
   /// end by a drag or a glide updates its semantics in the same frame.
   final ValueListenable<AdjustRange>? adjustRange;
 
-  /// Whether [target], an entry of a hit test's path, is a region that
-  /// acts: one whose interactions activate or adjust, as a button's or a
-  /// slider's do. A surface that answers a tap of its own over its content
-  /// (a sheet's grabber band) leaves a touch on such a region to it.
+  /// Whether [target], an entry of a hit test's path, is a region that acts:
+  /// one whose interactions activate or adjust, as a button's or a slider's do.
+  ///
+  /// A surface that answers a tap of its own over its content (a sheet's
+  /// grabber band) leaves a touch on such a region to it.
   static bool actsAt(HitTestTarget target) =>
       target is _RenderRegion && target.described.acts;
 

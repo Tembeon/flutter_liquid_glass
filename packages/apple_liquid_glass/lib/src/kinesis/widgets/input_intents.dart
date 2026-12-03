@@ -17,6 +17,12 @@ import 'package:flutter/widgets.dart';
 /// of its own, such as a row under a context menu. An app replaces what it
 /// does with an `Actions` above the host or binds more keys to it with a
 /// `Shortcuts` above the host.
+///
+/// See also:
+///
+///  * [AdjustValueIntent], the intent that steps a value.
+///  * `ContextMenuInput`, what a host turns it into.
+///  * `SecondaryClickInteraction`, which answers it.
 class ContextMenuIntent extends Intent {
   /// Asks for the context menu.
   const ContextMenuIntent();
@@ -41,6 +47,12 @@ class ContextMenuIntent extends Intent {
 /// action is `Action.overridable`), and binds more keys to the intent with
 /// a `Shortcuts` above the region; the keys the region binds itself come
 /// first, as `Slider`'s do.
+///
+/// See also:
+///
+///  * [ContextMenuIntent], the intent that asks for a menu.
+///  * `AdjustInput`, what a region turns it into.
+///  * `ValueCommand`, the steps there are.
 class AdjustValueIntent extends Intent {
   /// Asks for [command].
   const AdjustValueIntent(this.command);
@@ -97,12 +109,13 @@ class AdjustValueIntent extends Intent {
     ..._vertical,
   };
 
-  /// The keys a value region binds in [direction] under [navigation]: the
-  /// arrow toward the end of the line increases (right in left-to-right,
-  /// left in right-to-left), the other decreases, and in traditional
-  /// navigation up increases, down decreases, Home and End go to the
-  /// minimum and maximum, Page Up and Page Down take a larger step. In
-  /// directional navigation (a TV remote) only the horizontal arrows are
+  /// The keys a value region binds in [direction] under [navigation]: the arrow
+  /// toward the end of the line increases (right in left-to-right, left in
+  /// right-to-left), the other decreases, and in traditional navigation up
+  /// increases, down decreases, Home and End go to the minimum and maximum,
+  /// Page Up and Page Down take a larger step.
+  ///
+  /// In directional navigation (a TV remote) only the horizontal arrows are
   /// bound, so up and down still move focus.
   static Map<ShortcutActivator, Intent> defaultShortcuts(
     TextDirection direction,

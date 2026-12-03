@@ -160,8 +160,9 @@ abstract class InputTarget {
 
   /// Whether the touches of the controls inside the target start contested
   /// ([PointerDownInput.contested]): a host around contends with them, or an
-  /// interaction of the target does. Read in a build, it makes [context]
-  /// depend on the host around.
+  /// interaction of the target does.
+  ///
+  /// Read in a build, it makes [context] depend on the host around.
   bool get contestsBelow =>
       ContestScope.of(context) ||
       _interactions.any((i) => i.contendsWithControls);

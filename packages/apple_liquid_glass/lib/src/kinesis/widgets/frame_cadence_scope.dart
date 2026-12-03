@@ -11,6 +11,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// UIKit: ProMotion's adaptive refresh rate, which UIKit's scrolls and
 /// animations raise (`CAFrameRateRange`). Flutter has no counterpart.
+///
+/// See also:
+///
+///  * `Motion.needsFullFrameRate`, how a motion asks for the full rate.
+///  * `MotionClockScope`, which gives a subtree its clock.
 class FrameCadenceScope extends StatefulWidget {
   /// Starts the cadence for [child] unless a scope above already has.
   const FrameCadenceScope({required this.child, super.key});

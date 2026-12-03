@@ -27,6 +27,11 @@ final class _SelectionThrottle {
 /// plays where none does. A player of the platform's own generators, as
 /// `GlassScope` installs, plays soft and rigid impacts in their own styles,
 /// impacts at an intensity, and readies its generators when a finger lands.
+///
+/// See also:
+///
+///  * [FlutterHapticPlayer], the one on Flutter's channel.
+///  * [MotionHapticScope], which gives regions a player.
 abstract interface class MotionHapticPlayer {
   /// A finger landed on a control that plays haptics: readies the
   /// generators a touch most often plays, as UIKit's `prepare()` does, so
@@ -44,6 +49,11 @@ abstract interface class MotionHapticPlayer {
 /// Plays haptics through Flutter's [HapticFeedback]: soft impacts as light
 /// ones, rigid as heavy ones, every impact at full intensity, nothing
 /// prepared.
+///
+/// See also:
+///
+///  * [MotionHapticPlayer], the interface.
+///  * [HapticFeedback], what it plays through.
 final class FlutterHapticPlayer implements MotionHapticPlayer {
   /// Creates the player.
   const FlutterHapticPlayer();
@@ -87,6 +97,11 @@ final class FlutterHapticPlayer implements MotionHapticPlayer {
 ///
 /// [MotionHaptic.selection] is throttled to
 /// [MotionHaptic.selectionMinimumInterval].
+///
+/// See also:
+///
+///  * [MotionHapticPlayer], what plays.
+///  * [MotionHapticPlay], which plays for a control.
 class MotionHapticScope extends StatelessWidget {
   /// Turns the haptics of [child] on or off, played by [player] when given.
   const MotionHapticScope({
@@ -107,8 +122,10 @@ class MotionHapticScope extends StatelessWidget {
   /// The subtree the scope governs.
   final Widget child;
 
-  /// Whether haptics are on at [context]: false below any scope that turns
-  /// them off, true otherwise. Rebuilds [context] when that changes.
+  /// Whether haptics are on at [context]: false below any scope that turns them
+  /// off, true otherwise.
+  ///
+  /// Rebuilds [context] when that changes.
   static bool enabledOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_HapticScope>()?.enabled ??
       true;
@@ -201,6 +218,11 @@ class _HapticScope extends InheritedWidget {
 ///
 /// UIKit: `UIFeedbackGenerator`. SwiftUI: `sensoryFeedback`. Flutter:
 /// `HapticFeedback`.
+///
+/// See also:
+///
+///  * [MotionHapticScope], which turns haptics off or swaps the player.
+///  * [HapticFeedback], the Flutter calls.
 extension MotionHapticPlay on MotionHaptic {
   /// Plays the haptic for the control at [context], at once.
   ///

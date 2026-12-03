@@ -30,6 +30,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// The owner arms it for as long as such touches are its own and disposes
 /// it with itself.
+///
+/// See also:
+///
+///  * `InputRegion`, which takes the touches that land in it.
+///  * [PointerRouter], where Flutter routes pointers.
 final class InputCapture {
   /// Creates a disarmed capture that runs touches through [interactions],
   /// plays haptics and reads its clock at [context].

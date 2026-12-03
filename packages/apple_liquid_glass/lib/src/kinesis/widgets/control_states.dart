@@ -48,6 +48,12 @@ Set<WidgetState> shownStates({
 /// The control's `InputRegion` is the controller's one writer: the control
 /// says its facts there (`enabled`, `states`, `isFocused`) and builds its
 /// look as the region's child through [withStates], which reads them.
+///
+/// See also:
+///
+///  * `InputRegion`, which writes the states.
+///  * `InputZonesController`, which holds the states of zones.
+///  * `ControlledValue`, for a control whose parent owns the value.
 mixin ControlStates<T extends StatefulWidget> on State<T> {
   WidgetStatesController? _own;
 

@@ -13,6 +13,12 @@ import 'package:flutter/widgets.dart';
 /// is disabled stops it all the same, as Flutter's do: a part that cannot
 /// run a command leaves its action out. A control's own keys go through
 /// `InputRegion` and `InputZones`.
+///
+/// See also:
+///
+///  * `InputRegion`, which binds the keys of a focused control.
+///  * [Shortcuts], which binds keys to intents.
+///  * [Actions], which answers them.
 class InputCommands extends StatelessWidget {
   /// Creates the commands of [child].
   const InputCommands({

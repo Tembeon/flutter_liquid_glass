@@ -17,6 +17,12 @@ import 'package:meta/meta.dart';
 /// commits, and stays hit-testable, as UIKit hides a zoom transition's
 /// source view; a control that paints its zones itself paints a zone whose
 /// source [isHidden] the same way.
+///
+/// See also:
+///
+///  * [MotionSourceBox], which shows it around a box.
+///  * `InputZonesController.sourceOf`, the source of a zone.
+///  * [LayerLink], which is held the same way.
 final class MotionSource {
   /// Creates a source.
   MotionSource({this.debugLabel});
@@ -48,9 +54,10 @@ extension MotionSourceInternal on MotionSource {
   VoidCallback lease() => holdMatch(_identity);
 }
 
-/// A view of a [MotionSource]: a participant of its identity that shows
-/// where the source is and hides while a presentation holds it. The views
-/// of one source never take it from each other nor fly.
+/// A view of a [MotionSource]: a participant of its identity that shows where
+/// the source is and hides while a presentation holds it.
+///
+/// The views of one source never take it from each other nor fly.
 @internal
 abstract class MotionSourceView extends MatchParticipant {
   /// A view of [source].
@@ -105,6 +112,12 @@ abstract class MotionSourceView extends MatchParticipant {
 
 /// Shows [source] around [child]: it reports where the source is and paints
 /// nothing while a presentation leases it.
+///
+/// See also:
+///
+///  * [MotionSource], the identity it shows.
+///  * [CompositedTransformTarget], the Flutter widget that marks a place to
+///    follow.
 class MotionSourceBox extends SingleChildRenderObjectWidget {
   /// Shows [source] with [borderRadius] corners around [child].
   const MotionSourceBox({

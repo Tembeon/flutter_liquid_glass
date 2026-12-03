@@ -16,6 +16,11 @@ import 'package:flutter/widgets.dart';
 /// Subclass it for a look of your own: [poseAt] answers a [MotionPose] for
 /// any progress, and the glyph wears it about its own box. Glyphs whose
 /// poses share an opacity and a blur are drawn through one offscreen layer.
+///
+/// See also:
+///
+///  * [MotionNumericText], which wears it.
+///  * `ContentTransition`, the same for whole content.
 @immutable
 abstract class NumericTextTransition {
   /// Allows subclasses to have const constructors.
@@ -25,7 +30,7 @@ abstract class NumericTextTransition {
   /// height toward the count (up when counting up), fading, blurring up to
   /// [blur] sigma and scaling to [scale] where it is out of place.
   ///
-  /// The travel and blur are measured by eye, not from UIKit.
+  /// The default travel and blur are set by eye, not taken from UIKit.
   const factory NumericTextTransition.roll({
     double travel,
     double blur,
@@ -109,6 +114,12 @@ final class _RollTransition extends NumericTextTransition {
 ///
 /// Under Reduce Motion (`MotionTraits.reduceMotion`) glyphs wear only the
 /// opacity of [transition], in place.
+///
+/// See also:
+///
+///  * [NumericTextTransition], how a glyph comes and goes.
+///  * `MotionText`, for a style on a spring.
+///  * `MotionContentTransition`, which swaps whole content.
 class MotionNumericText extends LeafRenderObjectWidget {
   /// Creates a rolling numeric text.
   const MotionNumericText(

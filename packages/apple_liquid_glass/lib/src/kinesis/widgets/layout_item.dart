@@ -146,11 +146,12 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   Spring? get _spring =>
       _muted ? Spring.immediate : MotionTransaction.layoutSpring;
 
-  /// Called by each build with the ids of the last build and those it
-  /// builds: an id that left stays a ghost, drawn leaving, while the frame
-  /// animates and its probe draws it where the host laid it out, and is
-  /// forgotten otherwise; an id that came back is no longer a ghost. Under
-  /// a muted `TickerMode` ([followsMotion]) the frame does not animate.
+  /// Called by each build with the ids of the last build and those it builds:
+  /// an id that left stays a ghost, drawn leaving, while the frame animates and
+  /// its probe draws it where the host laid it out, and is forgotten otherwise;
+  /// an id that came back is no longer a ghost.
+  ///
+  /// Under a muted `TickerMode` ([followsMotion]) the frame does not animate.
   void updateGhosts(Iterable<Object> last, Set<Object> present) {
     _muted = !followsMotion(context);
     for (final id in last) {

@@ -43,6 +43,12 @@ enum MotionScrollPhase {
 /// once, and its extents are those of the last layout. A selection over
 /// the scroll recomputes once per frame: a render listener hears it before
 /// that frame paints, even when the notification came during layout.
+///
+/// See also:
+///
+///  * `MotionSignal`, which its metrics and phase are.
+///  * `MotionSelection`, which derives a look from them.
+///  * [NotificationListener], which hands it the notifications.
 final class MotionScroll extends Motion {
   /// Creates the motion of the scroll view whose notifications [predicate]
   /// accepts.

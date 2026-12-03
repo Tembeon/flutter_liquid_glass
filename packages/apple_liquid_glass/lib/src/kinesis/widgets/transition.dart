@@ -41,6 +41,12 @@ import 'package:flutter/widgets.dart';
 /// build; below input's opacity threshold
 /// (`InputZoneFrame.minimumOpacity`) it takes no hits. Under a muted
 /// `TickerMode` it stops following its values.
+///
+/// See also:
+///
+///  * `MotionDriven`, for render objects of your own.
+///  * `MotionLayout`, for discrete layout changes.
+///  * [FadeTransition], the Flutter widget for one property.
 class MotionTransition extends SingleChildRenderObjectWidget {
   /// Creates a transition of [child] driven by the given values.
   const MotionTransition({
@@ -471,13 +477,18 @@ Matrix4? poseTransform(
     ..translateByDouble(-at.dx, -at.dy, 0, 1);
 }
 
-/// The composited layer of content that wears a look: a [MotionTransition],
-/// a `MotionLayout` or `SliverMotionList` child, a `MotionContentTransition`
-/// slot:
-/// one layer that adds a transform, a clip, an opacity and a blur to the
-/// scene, each only while it is not identity, and keeps each engine layer
-/// for retained rendering. While fully transparent it adds nothing,
-/// children included.
+/// The composited layer of content that wears a look: a [MotionTransition], a
+/// `MotionLayout` or `SliverMotionList` child, a `MotionContentTransition`
+/// slot: one layer that adds a transform, a clip, an opacity and a blur to the
+/// scene, each only while it is not identity, and keeps each engine layer for
+/// retained rendering.
+///
+/// While fully transparent it adds nothing, children included.
+///
+/// See also:
+///
+///  * [MotionTransition], the widget built on it.
+///  * `MotionPose`, a look it can wear.
 class MotionTransitionLayer extends OffsetLayer {
   Matrix4? _transform;
   RRect? _clip;

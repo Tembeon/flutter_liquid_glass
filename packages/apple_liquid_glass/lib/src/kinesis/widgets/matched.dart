@@ -21,6 +21,11 @@ import 'package:flutter/widgets.dart';
 /// Make one per group of views that match each other, such as a screen and
 /// the pages it pushes, and keep it in a `State`; [global] is the one a
 /// [Matched] uses where no [MotionNamespaceScope] gives another.
+///
+/// See also:
+///
+///  * [Matched], which gives a widget an identity.
+///  * [MotionNamespaceScope], which gives a subtree its own namespace.
 final class MotionNamespace {
   /// Creates a namespace.
   MotionNamespace({this.debugLabel});
@@ -36,6 +41,11 @@ final class MotionNamespace {
 }
 
 /// Gives the [Matched] widgets below it a [namespace] of their own.
+///
+/// See also:
+///
+///  * [MotionNamespace], what it gives.
+///  * [Matched], which reads it.
 class MotionNamespaceScope extends InheritedWidget {
   /// Puts [child] in [namespace].
   const MotionNamespaceScope({
@@ -82,8 +92,9 @@ enum MatchRole {
   /// it from paints nothing until the identity comes back to it.
   automatic,
 
-  /// Owns the identity ahead of [automatic] participants. Two sources of
-  /// one identity attached at once is an error.
+  /// Owns the identity ahead of [automatic] participants.
+  ///
+  /// Two sources of one identity attached at once is an error.
   source,
 
   /// Paints its child at the identity's geometry, wherever its owner is or
@@ -134,6 +145,12 @@ enum MatchRole {
 /// instead, each drawn whole on its page. Under Reduce Motion with the
 /// setting off, the identity flies on the change's spring in its reduced
 /// form, else on the [policy]'s reduced springs, or jumps without them.
+///
+/// See also:
+///
+///  * [MotionNamespace], where identities live.
+///  * [MatchParticipant], for an identity a widget does not draw.
+///  * [Hero], the Flutter counterpart between routes.
 class Matched extends SingleChildRenderObjectWidget {
   /// Gives [child] the identity [id].
   const Matched({
@@ -167,8 +184,9 @@ class Matched extends SingleChildRenderObjectWidget {
 
   /// Called in the frame's resolve phase when this participant takes an
   /// identity no participant held, with where it is laid out, in global
-  /// coordinates, and the springs a flight would take (null for a cut):
-  /// answers where the identity flies in from, or null to show it in place.
+  /// coordinates, and the springs a flight would take (null for a cut): answers
+  /// where the identity flies in from, or null to show it in place.
+  ///
   /// A glass island grows out of its neighbour this way, or materializes.
   final MatchAppear? onAppear;
 
@@ -178,12 +196,13 @@ class Matched extends SingleChildRenderObjectWidget {
   /// caller draws the flight, as a glass island moves its glass body.
   final ValueChanged<SourceGeometry?>? onPresented;
 
-  /// Hears, as this participant leaves while it owns the identity, where it
-  /// was presented, in global coordinates, and the springs the change it
-  /// left in would fly on (null for a cut): a glass island hands its last
-  /// shape to its container, which shrinks it into a neighbour. A global
-  /// key that moves the participant leaves it for a moment too, so act on
-  /// this in the frame's resolve phase, where one that came back is known.
+  /// Hears, as this participant leaves while it owns the identity, where it was
+  /// presented, in global coordinates, and the springs the change it left in
+  /// would fly on (null for a cut): a glass island hands its last shape to its
+  /// container, which shrinks it into a neighbour.
+  ///
+  /// A global key that moves the participant leaves it for a moment too, so act
+  /// on this in the frame's resolve phase, where one that came back is known.
   final MatchDeparted? onDeparted;
 
   /// Hears, in the frame's resolve phase, that another participant took
@@ -670,6 +689,11 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
 /// out where it paints, and in each frame's resolve phase in which it is
 /// stirred ([scheduleDecision]) it asks its membership to decide and reads
 /// [MatchMembership.presented].
+///
+/// See also:
+///
+///  * [Matched], the participant that draws its child.
+///  * [MatchMembership], its place in an identity.
 abstract class MatchParticipant {
   /// Creates a participant.
   MatchParticipant();
@@ -725,19 +749,22 @@ abstract class MatchParticipant {
   SourceGeometry? lastPresented();
 
   /// Where an identity no participant held flies in from when it takes it,
-  /// given where it is laid out and the springs a flight would take; null
-  /// shows it in place. Under Prefer Cross-Fade Transitions an identity
-  /// taken from another participant is asked here too, as a new one.
+  /// given where it is laid out and the springs a flight would take; null shows
+  /// it in place.
+  ///
+  /// Under Prefer Cross-Fade Transitions an identity taken from another
+  /// participant is asked here too, as a new one.
   SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) => null;
 
   /// Hears, as it leaves while it owns the identity, where it was
   /// presented and the springs the change would fly on.
   void departed(SourceGeometry presented, RectSprings? springs) {}
 
-  /// Hears, after it left owning the identity, that another participant
-  /// took it in the same frame: what [departed] was told flies on there.
-  /// Under the new owner's Prefer Cross-Fade Transitions the match is
-  /// refused and this is not called: what [departed] was told leaves.
+  /// Hears, after it left owning the identity, that another participant took it
+  /// in the same frame: what [departed] was told flies on there.
+  ///
+  /// Under the new owner's Prefer Cross-Fade Transitions the match is refused
+  /// and this is not called: what [departed] was told leaves.
   void taken() {}
 
   /// It took or lost the identity, its flight landed, or a presentation
@@ -760,11 +787,12 @@ abstract class MatchParticipant {
     return policy.springs;
   }
 
-  /// The spring a cross-fade into it takes under Prefer Cross-Fade
-  /// Transitions, or null for a cut: that of the change, else the
-  /// [policy]'s center, resolved for Reduce Motion. The timing of iOS's
-  /// fallback for a refused match was not read; this follows the change's
-  /// animation as SwiftUI's does.
+  /// The spring a cross-fade into it takes under Prefer Cross-Fade Transitions,
+  /// or null for a cut: that of the change, else the [policy]'s center,
+  /// resolved for Reduce Motion.
+  ///
+  /// The timing of iOS's fallback for a refused match was not read; this
+  /// follows the change's animation as SwiftUI's does.
   Spring? fadeSpring() {
     final spring = (MotionTransaction.layoutSpring ?? policy.springs.center)
         .resolve(reduceMotion: traits.reduceMotion);
@@ -774,6 +802,11 @@ abstract class MatchParticipant {
 
 /// A [MatchParticipant]'s place in the identity it takes part in, from
 /// [MatchMembership.join] to [leave].
+///
+/// See also:
+///
+///  * [MatchParticipant], who joins.
+///  * [Matched], the widget that does it for a child.
 final class MatchMembership {
   MatchMembership._(this._entry, this._participant, {required this.rejoined});
 

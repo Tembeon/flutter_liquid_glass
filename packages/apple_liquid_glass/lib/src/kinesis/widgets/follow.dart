@@ -8,6 +8,11 @@ import 'package:flutter/widgets.dart';
 /// ticker runs again.
 ///
 /// Flutter: `TickerMode.valuesOf(context).enabled`.
+///
+/// See also:
+///
+///  * [MotionFollow], which a host hears through.
+///  * [TickerMode], what mutes a subtree.
 bool followsMotion(BuildContext context) =>
     TickerMode.valuesOf(context).enabled;
 
@@ -33,6 +38,12 @@ bool followsMotion(BuildContext context) =>
 ///
 /// // updateRenderObject: renderObject.following = followsMotion(context);
 /// ```
+///
+/// See also:
+///
+///  * [RenderMotionFollowMixin], which a render object takes it from.
+///  * [followsMotion], which says whether a host follows.
+///  * `RenderListenable`, what hears the render phase.
 final class MotionFollow {
   /// A follow for a render object or an element: it hears in the frame's
   /// render phase (`Listenable.addRenderListener`), as the frame lays out
@@ -69,9 +80,10 @@ final class MotionFollow {
     }
   }
 
-  /// Hears [heard], each listenable by its callback, instead of what it
-  /// heard before. Nothing runs: a host that swaps what it hears marks
-  /// itself.
+  /// Hears [heard], each listenable by its callback, instead of what it heard
+  /// before.
+  ///
+  /// Nothing runs: a host that swaps what it hears marks itself.
   void hear(List<(Listenable, VoidCallback)> heard) {
     _stop();
     _heard = heard;
@@ -127,6 +139,11 @@ final class MotionFollow {
 ///   }
 /// }
 /// ```
+///
+/// See also:
+///
+///  * [MotionFollow], what it holds.
+///  * `MotionResolveHost`, for a render object that places from its layout.
 mixin RenderMotionFollowMixin on RenderObject {
   /// What the render object hears of its motion.
   @protected

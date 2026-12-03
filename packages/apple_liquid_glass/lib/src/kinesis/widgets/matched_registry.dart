@@ -389,12 +389,12 @@ final class MatchRegistry {
   }
 }
 
-/// Holds [identity] for a presentation until the returned callback
-/// releases it; later calls of the callback do nothing. Every participant
-/// of it, in every view, hears the change through
-/// [MatchParticipant.ownerChanged], and one that joins while a hold lasts
-/// is held too: a participant that hides for a presentation reads
-/// [isMatchHeld].
+/// Holds [identity] for a presentation until the returned callback releases it;
+/// later calls of the callback do nothing.
+///
+/// Every participant of it, in every view, hears the change through
+/// [MatchParticipant.ownerChanged], and one that joins while a hold lasts is
+/// held too: a participant that hides for a presentation reads [isMatchHeld].
 @internal
 VoidCallback holdMatch((MotionNamespace, Object) identity) {
   final holds = MatchRegistry._holds;

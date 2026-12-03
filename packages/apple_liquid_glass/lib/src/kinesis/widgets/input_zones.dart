@@ -44,6 +44,11 @@ part 'package:apple_liquid_glass/src/kinesis/widgets/input_zones_zone.dart';
 /// a date picker builds the next month's grid before the old one leaves,
 /// the newest host wins: it drives [zoneAt], [requestFocus] and [sourceOf],
 /// and the host that leaves afterwards changes nothing it wrote.
+///
+/// See also:
+///
+///  * [InputZones], the host it reads.
+///  * `ControlStates`, the same states for a box.
 class InputZonesController<T extends Object> extends ChangeNotifier {
   /// Creates a controller with no states.
   InputZonesController();
@@ -54,9 +59,11 @@ class InputZonesController<T extends Object> extends ChangeNotifier {
   _InputZonesState<T>? _host;
   T? _focused;
 
-  /// The states of [zone] as they change: empty while the host holds no
-  /// such zone. It notifies when input changes that zone's states alone,
-  /// and keeps nothing once nobody listens.
+  /// The states of [zone] as they change: empty while the host holds no such
+  /// zone.
+  ///
+  /// It notifies when input changes that zone's states alone, and keeps nothing
+  /// once nobody listens.
   ///
   /// What the zone says changes them without a notification, so each call
   /// answers a listenable unequal to the others: a `ValueListenableBuilder`
@@ -65,10 +72,11 @@ class InputZonesController<T extends Object> extends ChangeNotifier {
   ValueListenable<Set<WidgetState>> states(T zone) =>
       _ZoneStates<T>(this, zone);
 
-  /// Builds a look of [zone] with its [states], as a child of the host:
-  /// its first build and each build of the host show what the zone says,
-  /// and a change made by input rebuilds only the look. The zones' form of
-  /// `ControlStates.withStates`.
+  /// Builds a look of [zone] with its [states], as a child of the host: its
+  /// first build and each build of the host show what the zone says, and a
+  /// change made by input rebuilds only the look.
+  ///
+  /// The zones' form of `ControlStates.withStates`.
   Widget withStates(
     T zone,
     Widget Function(BuildContext context, Set<WidgetState> states) builder,
@@ -109,9 +117,10 @@ class InputZonesController<T extends Object> extends ChangeNotifier {
     return true;
   }
 
-  /// What a presentation grows out of when it grows out of [zone]: a menu
-  /// from a bar item, a popover from a segment. Pass it as the
-  /// presentation's `source`.
+  /// What a presentation grows out of when it grows out of [zone]: a menu from
+  /// a bar item, a popover from a segment.
+  ///
+  /// Pass it as the presentation's `source`.
   ///
   /// The same source is answered for a zone every time. Its geometry is
   /// the zone's frame where the host paints it now, in global coordinates
@@ -356,6 +365,12 @@ final class _ZoneSource<T extends Object> extends MotionSourceView {
 /// A zone that is disabled takes nothing; a zone whose frame is null or
 /// not [InputZoneFrame.live] is not hit, not focusable and not in the
 /// semantics tree.
+///
+/// See also:
+///
+///  * `InputRegion`, for a box.
+///  * [InputZone], one of its parts.
+///  * [InputZonesController], its states and focus.
 class InputZones<T extends Object> extends StatefulWidget {
   /// Hosts [zones] over [child].
   const InputZones({
@@ -385,9 +400,11 @@ class InputZones<T extends Object> extends StatefulWidget {
   /// The zones, in their reading order.
   final List<InputZone<T>> zones;
 
-  /// Where a zone lies now, in the host's coordinates, or null when it is
-  /// not shown. Read at hit testing, for pointer events, and for the focus
-  /// and semantics rectangles.
+  /// Where a zone lies now, in the host's coordinates, or null when it is not
+  /// shown.
+  ///
+  /// Read at hit testing, for pointer events, and for the focus and semantics
+  /// rectangles.
   ///
   /// The host reads each zone's frame once and keeps it until [frames]
   /// notifies or the host is built again, so a pointer event asks for a
@@ -516,9 +533,11 @@ class InputZones<T extends Object> extends StatefulWidget {
 
   /// Whether [target], an entry of a hit test's path, is a zone: one of the
   /// parts a control lays out under one host, each of which takes its own
-  /// touches (a bar's buttons). A surface that answers a tap of its own over
-  /// its content leaves such a touch to the zone, as it does a touch on an
-  /// `InputRegion` that acts (`InputRegion.actsAt`).
+  /// touches (a bar's buttons).
+  ///
+  /// A surface that answers a tap of its own over its content leaves such a
+  /// touch to the zone, as it does a touch on an `InputRegion` that acts
+  /// (`InputRegion.actsAt`).
   static bool hitsZone(HitTestTarget target) => target is _RenderZoneAnchor;
 
   @override

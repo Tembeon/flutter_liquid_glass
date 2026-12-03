@@ -43,6 +43,12 @@ typedef MotionLayoutBuilder = Widget Function(
 /// by accessibility where they are drawn once they rest; a child that left
 /// is neither hit nor read. Nothing builds or lays out while children
 /// slide.
+///
+/// See also:
+///
+///  * `SliverMotionList`, for a lazy list.
+///  * `LayoutMotion`, the motion underneath, without widgets.
+///  * `Matched`, for an identity that moves across the tree.
 class MotionLayout extends StatefulWidget {
   /// Creates a layout that animates its [children].
   const MotionLayout({
@@ -78,11 +84,13 @@ class MotionLayout extends StatefulWidget {
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context) =>
       LayoutItemScope.of(context);
 
-  /// Tells the probe of the nearest child of a [MotionLayout] that
-  /// [context] draws the item itself, as a glass surface takes its frame
-  /// from the item at paint: while any descendant adopts it, the probe adds
-  /// no transform, opacity or blur of its own, and the adopter moves, fades
-  /// and scales what it draws. Does nothing outside a [MotionLayout].
+  /// Tells the probe of the nearest child of a [MotionLayout] that [context]
+  /// draws the item itself, as a glass surface takes its frame from the item at
+  /// paint: while any descendant adopts it, the probe adds no transform,
+  /// opacity or blur of its own, and the adopter moves, fades and scales what
+  /// it draws.
+  ///
+  /// Does nothing outside a [MotionLayout].
   static void adoptItemOf(BuildContext context) {
     LayoutItemScope.of(context, adopt: true);
   }

@@ -13,6 +13,12 @@ import 'package:flutter/widgets.dart';
 /// still steps it while a selection of it has listeners. Nothing is lost,
 /// because a motion is a function of its commands: shown again, it reads
 /// where it would be.
+///
+/// See also:
+///
+///  * `Motion`, what it holds.
+///  * [MotionClockScope], which gives a subtree its clock.
+///  * [MotionTraitsOverride], which gives it motion preferences.
 class MotionScope extends StatefulWidget {
   /// Holds [motion] for [child].
   const MotionScope({required this.motion, required this.child, super.key});
@@ -68,6 +74,12 @@ class _MotionScopeState extends State<MotionScope> {
 /// SwiftUI: `.environment(\.accessibilityReduceMotion, ...)`. Flutter: a
 /// `MediaQuery` that sets `disableAnimations`, which only adds to the
 /// platform's preference.
+///
+/// See also:
+///
+///  * `MotionTraits`, the preferences.
+///  * [MotionPlatformTraits], for what Flutter does not report.
+///  * [MotionScope], which hands them to a motion.
 class MotionTraitsOverride extends InheritedWidget {
   /// Gives [traits] to the motions in [child].
   const MotionTraitsOverride({
@@ -107,13 +119,19 @@ class MotionTraitsOverride extends InheritedWidget {
 
 /// Reports to [MotionTraitsOverride.of] below it a motion preference of the
 /// platform that Flutter does not report: Prefer Cross-Fade Transitions
-/// ([MotionTraits.prefersCrossFade]). A null field keeps the enclosing
-/// report.
+/// ([MotionTraits.prefersCrossFade]).
+///
+/// A null field keeps the enclosing report.
 ///
 /// A host that reads the platform puts one around its app, as
 /// `GlassPlatformScope` does; one deeper sets the preference for its
 /// subtree, as `GlassTraitsOverride` does. Traits that set it themselves
 /// keep their own.
+///
+/// See also:
+///
+///  * [MotionTraitsOverride], which reads the report.
+///  * `MotionTraits.prefersCrossFade`, the preference reported.
 class MotionPlatformTraits extends StatelessWidget {
   /// Reports [prefersCrossFade] to [child].
   const MotionPlatformTraits({
@@ -165,6 +183,12 @@ class _PlatformTraitsScope extends InheritedWidget {
 ///
 /// Flutter: the `vsync` a `State` hands its `AnimationController`s, for a
 /// whole subtree at once.
+///
+/// See also:
+///
+///  * `MotionClock`, what it gives.
+///  * `ManualMotionClock`, a clock a test moves.
+///  * [MotionScope], which holds a motion on its clock.
 class MotionClockScope extends InheritedWidget {
   /// Gives [clock] to the widgets in [child].
   const MotionClockScope({

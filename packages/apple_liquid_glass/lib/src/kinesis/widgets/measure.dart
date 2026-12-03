@@ -17,6 +17,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// SwiftUI: `onGeometryChange(for:of:action:)`. Flutter:
 /// `SizeChangedLayoutNotifier`, which tells a frame later.
+///
+/// See also:
+///
+///  * `MotionDriven`, which may lay out from the size in the same frame.
+///  * [SizeChangedLayoutNotifier], which tells a frame later.
 class MotionMeasure extends SingleChildRenderObjectWidget {
   /// Reports the size of [child] to [onSize].
   const MotionMeasure({required this.onSize, super.child, super.key});

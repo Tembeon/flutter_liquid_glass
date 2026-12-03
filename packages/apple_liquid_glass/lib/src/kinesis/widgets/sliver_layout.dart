@@ -36,6 +36,12 @@ import 'package:flutter/widgets.dart';
 /// above the others, as a row lifted under a finger, and the rows of
 /// [lowered] below them, as rows that slide in from under their
 /// neighbours.
+///
+/// See also:
+///
+///  * `MotionLayout`, for the children of a box.
+///  * `LayoutMotion`, the motion underneath.
+///  * [SliverAnimatedList], the Flutter counterpart.
 class SliverMotionList extends StatefulWidget {
   /// Creates a list of the rows of [ids].
   const SliverMotionList({

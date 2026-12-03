@@ -13,6 +13,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// Trigger effects via `motion.add(t, const BounceSymbolEffect())`,
 /// `motion.remove<ScaleSymbolEffect>(t)`, or `motion.removeAll(t)`.
+///
+/// See also:
+///
+///  * `SymbolEffectMotion`, which plays the effects.
+///  * `SymbolEffect`, what plays.
+///  * `MotionTransition`, the layer it uses.
 class MotionSymbol extends StatelessWidget {
   /// Creates a symbol effect host for [child] driven by [motion].
   const MotionSymbol({

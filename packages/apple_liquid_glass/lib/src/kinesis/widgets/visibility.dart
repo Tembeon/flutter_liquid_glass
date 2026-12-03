@@ -24,6 +24,11 @@ import 'package:flutter/widgets.dart';
 /// Focus and tickers are not affected: a hidden child keeps a focused node
 /// and runs its animations. Under a muted `TickerMode` it stops following
 /// [visible] and reads it again when the ticker runs.
+///
+/// See also:
+///
+///  * `MotionTransition`, which fades rather than switches.
+///  * [Visibility], the Flutter widget it stands in for.
 class MotionVisibility extends SingleChildRenderObjectWidget {
   /// Shows [child] while [visible] is true.
   const MotionVisibility({

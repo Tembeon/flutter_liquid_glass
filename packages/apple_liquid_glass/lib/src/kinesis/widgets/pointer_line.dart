@@ -154,11 +154,12 @@ abstract class PointerLine<P extends InputTarget> {
   /// The part that takes input at [position], or null.
   P? partAt(Offset position) => null;
 
-  /// Whether a finger slides from part to part: a touch that lands on a
-  /// part, where [slidesFrom] says, or arrives through the [port] stays in
-  /// the arena with no part under it, moves on to the part it comes over
-  /// as a fresh contact there, and leaves the part it was on when it comes
-  /// over none. One touch at a time slides; another one reaches no part.
+  /// Whether a finger slides from part to part: a touch that lands on a part,
+  /// where [slidesFrom] says, or arrives through the [port] stays in the arena
+  /// with no part under it, moves on to the part it comes over as a fresh
+  /// contact there, and leaves the part it was on when it comes over none.
+  ///
+  /// One touch at a time slides; another one reaches no part.
   bool get slides => false;
 
   /// Whether a touch that lands at [position] on no part slides.
