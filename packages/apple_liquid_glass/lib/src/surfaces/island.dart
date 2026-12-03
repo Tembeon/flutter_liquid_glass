@@ -211,7 +211,8 @@ final _changeKey = MotionTransactionKey<GlassContainerChange?>(
 ///
 /// Inside an enclosing `withoutAnimation` everything cuts. Inside an
 /// enclosing `withSpring` the containers still run their own animation,
-/// while layout follows the enclosing spring.
+/// while layout follows the enclosing spring and starts when it does: the
+/// change's delay then holds back only the values set inside it.
 ///
 /// ```dart
 /// withGlassContainerAnimation(() => setState(() => open = !open));

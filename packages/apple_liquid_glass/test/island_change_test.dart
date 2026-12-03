@@ -10,19 +10,24 @@ const _frame = Duration(milliseconds: 16);
 
 /// Islands in a row, each [_width] points per letter of its id and 44 tall,
 /// [gap] apart, in a container of [variant] with a spacing of 12; in a
-/// MotionLayout when [slides].
+/// MotionLayout when [slides], all in one union when [united], under Reduce
+/// Motion when [reduceMotion].
 class _Row extends StatefulWidget {
   const _Row({
     required this.ids,
     this.gap = 8,
     this.variant = GlassContainerVariant.standard,
     this.slides = false,
+    this.united = false,
+    this.reduceMotion = false,
   });
 
   final List<String> ids;
   final double gap;
   final GlassContainerVariant variant;
   final bool slides;
+  final bool united;
+  final bool reduceMotion;
 
   @override
   State<_Row> createState() => _RowState();
@@ -44,6 +49,7 @@ class _RowState extends State<_Row> {
         GlassIsland(
           key: ValueKey(id),
           id: id,
+          union: widget.united ? 'capsule' : null,
           child: SizedBox(
             key: ValueKey('content-$id'),
             width: id.length * _width,
@@ -54,22 +60,28 @@ class _RowState extends State<_Row> {
     ];
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: GlassContainer(
-            spacing: 12,
-            variant: widget.variant,
-            child: widget.slides
-                ? MotionLayout(
-                    layoutBuilder: (context, children) => Row(
-                      mainAxisSize: MainAxisSize.min,
+      child: MotionTraitsOverride(
+        traits: MotionTraits(
+          reduceMotion: widget.reduceMotion,
+          prefersCrossFade: false,
+        ),
+        child: GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: GlassContainer(
+              spacing: 12,
+              variant: widget.variant,
+              child: widget.slides
+                  ? MotionLayout(
+                      layoutBuilder: (context, children) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: children,
+                      ),
                       children: children,
-                    ),
-                    children: children,
-                  )
-                : Row(mainAxisSize: MainAxisSize.min, children: children),
+                    )
+                  : Row(mainAxisSize: MainAxisSize.min, children: children),
+            ),
           ),
         ),
       ),
@@ -93,8 +105,8 @@ GlassFrame _frameOf(WidgetTester tester, String id) => tester
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
-// The bodies the container draws leaving now.
-List<GlassFrame> _ghosts(WidgetTester tester) => [
+// The bodies the container draws itself now: unions and islands leaving.
+List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final element
       in find
           .descendant(
@@ -118,21 +130,107 @@ Future<void> _frames(WidgetTester tester, int count) async {
   }
 }
 
-/// Pumps a row of [ids], then makes [change] add 'cdef' to it.
+/// Pumps [row], then makes [change] change its ids to [next], 'ab' and
+/// 'cdef' by default.
 Future<void> _add(
   WidgetTester tester,
   void Function(VoidCallback change) change, {
-  List<String> ids = const ['ab'],
-  GlassContainerVariant variant = GlassContainerVariant.standard,
-  double gap = 8,
+  _Row row = const _Row(ids: ['ab']),
+  List<String> next = const ['ab', 'cdef'],
 }) async {
   MotionClock.debugReset();
   await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(_Row(ids: ids, variant: variant, gap: gap));
+  await tester.pumpWidget(row);
   await tester.pump();
-  change(() => _row(tester).change([...ids, 'cdef']));
+  change(() => _row(tester).change(next));
   await tester.pump();
 }
+
+/// The pill of two chips, 'a' and 'b': the island of the selected one holds
+/// the id 'pill', the other none.
+class _Pill extends StatefulWidget {
+  const _Pill();
+
+  @override
+  State<_Pill> createState() => _PillState();
+}
+
+class _PillState extends State<_Pill> {
+  String selected = 'a';
+
+  void select(String chip) => setState(() => selected = chip);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: GlassContainer(
+          spacing: 12,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final chip in ['a', 'b']) ...[
+                if (chip == 'b') const SizedBox(width: 100),
+                GlassIsland(
+                  key: ValueKey(chip),
+                  id: chip == selected ? 'pill' : null,
+                  child: const SizedBox(width: 60, height: 32),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Runs a change from [row] to [next] twice, at once and with a delay of
+/// 0.05 s, and checks that what [read] reads of the delayed one stands as
+/// the change found it until then and follows the undelayed one from there.
+Future<void> _delays(
+  WidgetTester tester, {
+  required _Row row,
+  required List<String> next,
+  required List<double> Function() read,
+}) async {
+  void expectNear(List<double> actual, List<double> expected, String why) {
+    expect(actual, hasLength(expected.length), reason: why);
+    for (final (i, value) in actual.indexed) {
+      expect(value, moreOrLessEquals(expected[i], epsilon: 1e-6), reason: why);
+    }
+  }
+
+  final undelayed = <List<double>>[];
+  await _add(tester, withGlassContainerAnimation, row: row, next: next);
+  for (var i = 0; i < 8; i++) {
+    undelayed.add(read());
+    await tester.pump(_frame);
+  }
+  await _add(
+    tester,
+    (change) => withGlassContainerAnimation(
+      change,
+      change: const GlassContainerChange(delay: 0.05),
+    ),
+    row: row,
+    next: next,
+  );
+  final found = read();
+  await tester.pump(const Duration(milliseconds: 32));
+  expectNear(read(), found, 'inside the delay');
+  await tester.pump(const Duration(milliseconds: 18));
+  for (var i = 0; i < 8; i++) {
+    expectNear(read(), undelayed[i], 'frame $i');
+    await tester.pump(_frame);
+  }
+}
+
+List<double> _numbers(Rect? rect) =>
+    rect == null ? const [] : [rect.left, rect.top, rect.width, rect.height];
 
 /// Pumps a MotionLayout row of 'ab' and 'cdef' in a container of
 /// [variant], makes [change] put 'gh' before them, and checks over 40
@@ -202,7 +300,11 @@ void main() {
       (change) => change(),
       withGlassContainerAnimation,
     ]) {
-      await _add(tester, change, variant: toolbar);
+      await _add(
+        tester,
+        change,
+        row: const _Row(ids: ['ab'], variant: toolbar),
+      );
       final start = _frameOf(tester, 'cdef').rect!;
       final box = _boxOf(tester, 'cdef');
       final container = tester.getSize(find.byType(GlassContainer));
@@ -310,7 +412,7 @@ void main() {
     );
     await tester.pump();
     await _frames(tester, 3);
-    final leaving = _ghosts(tester).single;
+    final leaving = _bodies(tester).single;
     expect(leaving.apart, isTrue);
     expect(leaving.scaleX, greaterThan(1));
     expect(leaving.rect!.width, moreOrLessEquals(4 * _width));
@@ -322,7 +424,7 @@ void main() {
     const pop = GlassContainerChange(cutsUnmatchedInserts: true);
     void popping(VoidCallback change) =>
         withGlassContainerAnimation(change, change: pop);
-    await _add(tester, popping, gap: 40);
+    await _add(tester, popping, row: const _Row(ids: ['ab'], gap: 40));
     final far = _frameOf(tester, 'cdef');
     expect(far.opacity, 1);
     expect(far.scaleX, 1);
@@ -334,34 +436,42 @@ void main() {
     );
   });
 
-  testWidgets('a change with a delay starts that much later: the glass '
-      'stands as the change found it until then, and moves as an undelayed '
-      'change does from there', (tester) async {
-    final undelayed = <Rect>[];
-    await _add(tester, withGlassContainerAnimation);
-    for (var i = 0; i < 8; i++) {
-      undelayed.add(_frameOf(tester, 'cdef').rect!);
-      await tester.pump(_frame);
-    }
-    await _add(
+  testWidgets('a change with a delay starts that much later: an island '
+      'growing out of its neighbour, a union taking an island in and an '
+      'island leaving stand as the change found them until then, and move as '
+      'an undelayed change does from there', (tester) async {
+    await _delays(
       tester,
-      (change) => withGlassContainerAnimation(
-        change,
-        change: const GlassContainerChange(delay: 0.05),
-      ),
+      row: const _Row(ids: ['ab']),
+      next: const ['ab', 'cdef'],
+      read: () => [
+        ..._numbers(_frameOf(tester, 'cdef').rect),
+        _frameOf(tester, 'ab').scaleX,
+      ],
     );
-    final start = _frameOf(tester, 'cdef').rect!;
-    expect(start, undelayed.first);
-    await tester.pump(const Duration(milliseconds: 32));
-    expect(_frameOf(tester, 'cdef').rect, start);
-    expect(_frameOf(tester, 'ab').scaleX, 1);
-    await tester.pump(const Duration(milliseconds: 18));
-    for (var i = 0; i < 8; i++) {
-      final rect = _frameOf(tester, 'cdef').rect!;
-      expect(rect.left, moreOrLessEquals(undelayed[i].left, epsilon: 1e-6));
-      expect(rect.width, moreOrLessEquals(undelayed[i].width, epsilon: 1e-6));
-      await tester.pump(_frame);
-    }
+    await _delays(
+      tester,
+      row: const _Row(ids: ['ab', 'cdef'], united: true),
+      next: const ['ab', 'cdef', 'gh'],
+      read: () => [
+        for (final body in _bodies(tester)) ...[
+          ..._numbers(body.rect),
+          body.scaleX,
+        ],
+      ],
+    );
+    await _delays(
+      tester,
+      row: const _Row(ids: ['ab', 'cdef']),
+      next: const ['ab'],
+      read: () => [
+        for (final body in _bodies(tester)) ...[
+          ..._numbers(body.rect),
+          body.opacity,
+        ],
+        _frameOf(tester, 'ab').scaleX,
+      ],
+    );
   });
 
   testWidgets('inside withoutAnimation the change cuts; inside withSpring the '
@@ -381,5 +491,59 @@ void main() {
       ),
       slide: Spring.smooth,
     );
+  });
+
+  testWidgets('a change that does not match still flies an identity one '
+      'island hands another, and with unmatched inserts cut too every '
+      'island that comes in appears at once', (tester) async {
+    await tester.pumpWidget(const _Pill());
+    await tester.pump();
+    withGlassContainerAnimation(
+      () => tester.state<_PillState>(find.byType(_Pill)).select('b'),
+      change: const GlassContainerChange(matches: false),
+    );
+    await tester.pump();
+    await _frames(tester, 3);
+    final flying = _frameOf(tester, 'b').rect!;
+    expect(flying.left, lessThan(0));
+    await _add(
+      tester,
+      (change) => withGlassContainerAnimation(
+        change,
+        change: const GlassContainerChange(
+          matches: false,
+          cutsUnmatchedInserts: true,
+        ),
+      ),
+    );
+    final cut = _frameOf(tester, 'cdef');
+    expect(cut.rect, isNull);
+    expect(cut.opacity, 1);
+    expect(cut.scaleX, 1);
+  });
+
+  testWidgets('under Reduce Motion the container animation slides an island '
+      'out of its neighbour at full size and opaque, critically damped, with '
+      'no swell', (tester) async {
+    await _add(
+      tester,
+      withGlassContainerAnimation,
+      row: const _Row(ids: ['ab'], reduceMotion: true),
+    );
+    final start = _frameOf(tester, 'cdef').rect!;
+    final box = _boxOf(tester, 'cdef');
+    expect(start.size, box.size);
+    expect(start.left, lessThan(0));
+    for (var i = 1; i <= 12; i++) {
+      await tester.pump(_frame);
+      final p = _progress(const Spring.response(0.5), i * 0.016);
+      final frame = _frameOf(tester, 'cdef');
+      expect(frame.opacity, 1);
+      expect(
+        frame.rect!.left,
+        moreOrLessEquals(start.left * (1 - p), epsilon: 0.01),
+      );
+      expect(_frameOf(tester, 'ab').scaleX, 1);
+    }
   });
 }
