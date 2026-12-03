@@ -687,7 +687,7 @@ void main() {
     expect(ownGlass('c'), isTrue);
 
     await tester.pumpWidget(union(joins: false));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(body().rect!.shift(container.topLeft), a);
     expect(ownGlass('b'), isTrue);
 

@@ -78,16 +78,27 @@ final class GlassIslandAppearance {
   /// level, so a neighbour of the island's size starts it at its center
   /// (islands passport, start rect, iOS 27.2 simulator: 60 x 40 to the right
   /// of a 140 x 120 neighbour at [10, 377] starts at 12 x 8 about
-  /// (120, 477); above one at [131, 467] about (241, 487)).
+  /// (120, 477); above one at [131, 467] about (241, 487)). An island inside
+  /// the neighbour, as one that leaves a union or joins one is, grows out of
+  /// its own center (islands passport, split and merge: an 80 x 50 island
+  /// split off a 170 x 50 union starts at 16 x 10 about its own center).
   Rect grownFrom(Rect rest, Rect partner) {
     final width = math.min(rest.width, partner.width);
     final height = math.min(rest.height, partner.height);
     double facing(double at, double start, double end, double extent) =>
         at < (start + end) / 2 ? start + extent / 2 : end - extent / 2;
-    final center = Offset(
-      facing(rest.center.dx, partner.left, partner.right, width),
-      facing(rest.center.dy, partner.top, partner.bottom, height),
-    );
+    const slack = 1e-6;
+    final inside =
+        rest.left >= partner.left - slack &&
+        rest.top >= partner.top - slack &&
+        rest.right <= partner.right + slack &&
+        rest.bottom <= partner.bottom + slack;
+    final center = inside
+        ? rest.center
+        : Offset(
+            facing(rest.center.dx, partner.left, partner.right, width),
+            facing(rest.center.dy, partner.top, partner.bottom, height),
+          );
     return partnerScale >= 1
         ? Rect.fromCenter(
             center: center,
@@ -477,7 +488,21 @@ final class GlassIslandMotion extends Motion {
   /// The island's laid out size, which a materializing body grows from.
   Size size = Size.zero;
 
-  Rect? _placed;
+  // Where the identity's flight draws the body, or null at rest.
+  Rect? _flown;
+
+  // Where the body grows from as it splits off a union.
+  late final MotionRect _grown = own(
+    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
+  );
+  bool _growing = false;
+
+  Rect? get _placed {
+    if (_flown != null || !_growing) return _flown;
+    final t = now;
+    if (_grown.restsAt(t)) return null;
+    return _grown.valueAt(t);
+  }
 
   late final MotionValue<double> _presence = own(
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
@@ -587,9 +612,18 @@ final class GlassIslandMotion extends Motion {
   /// Draws the body at [rect] in the island's box, or over the box when
   /// null: where its identity's flight is.
   void place(Rect? rect) {
-    if (rect == _placed) return;
-    _placed = rect;
+    if (rect == _flown) return;
+    _flown = rect;
     changed();
+  }
+
+  /// Draws the body from [from] in its box at [t], growing into the box on
+  /// [springs]: an island split off a union grows out of it this way, with
+  /// no flight of its identity.
+  void growFrom(double t, Rect from, RectSprings springs) {
+    _growing = true;
+    _grown.snap(t, from);
+    _grown.retarget(t, Offset.zero & size, springs: springs);
   }
 
   /// Materializes the body from nothing at [t] on [spring], settling from
@@ -976,4 +1010,66 @@ final class _PartnerKick {
 
   final MotionValue<Offset> offset;
   final double settlesFrom;
+}
+
+/// The one body of a union of islands: its bounds, which move on a change's
+/// springs as islands join or leave it, and its swell and push as their
+/// partner ([GlassPartnerMotion]).
+@internal
+final class GlassUnionMotion extends Motion {
+  /// Creates the motion, its bounds not placed yet.
+  GlassUnionMotion({super.clock});
+
+  late final MotionRect _bounds = own(
+    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
+  );
+  late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
+  RectSprings? _springs;
+  bool _placed = false;
+
+  /// Where the bounds stand at [t], or null before they are placed.
+  Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
+
+  /// Moves the bounds to [bounds] at [t]: on [springs] when given; without
+  /// them at once, unless they still move on the springs of a change, which
+  /// then turn toward [bounds].
+  void follow(double t, Rect bounds, {RectSprings? springs}) {
+    if (!_placed) {
+      _placed = true;
+      _bounds.snap(t, bounds);
+      return;
+    }
+    if (springs != null) {
+      _springs = springs;
+      _bounds.retarget(t, bounds, springs: springs);
+      return;
+    }
+    if (_bounds.target == bounds) return;
+    if (_bounds.restsAt(t)) {
+      _bounds.snap(t, bounds);
+    } else {
+      _bounds.retarget(t, bounds, springs: _springs);
+    }
+  }
+
+  /// Reacts at [t] as the partner of the islands that joined or left the
+  /// union in one change ([GlassIslandMotion.react]).
+  void react(
+    double t, {
+    required Size box,
+    required Offset anchor,
+    Offset kick = Offset.zero,
+  }) => _partner.react(t, box: box, anchor: anchor, kick: kick);
+
+  /// The body as it draws at [t] in the shape of the union's first island
+  /// ([GlassIslandLaw.unionRect]), swollen and pushed, or unseen before its
+  /// bounds are placed.
+  GlassFrame frameAt(double t, LiquidShape shape) {
+    advance(t);
+    final bounds = boundsAt(t);
+    if (bounds == null) return const GlassFrame(rect: Rect.zero, opacity: 0);
+    return _partner.reacting(
+      GlassFrame(shape: shape, rect: GlassIslandLaw.unionRect(shape, bounds)),
+    );
+  }
 }

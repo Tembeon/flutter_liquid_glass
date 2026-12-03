@@ -328,4 +328,101 @@ void main() {
       },
     );
   });
+
+  testWidgets('an island split off a union grows out of it from its own '
+      'center while the union shrinks to the rest, swells and is pushed '
+      'toward it; merged back, its glass shrinks into the union at its own '
+      'center while the union grows and swells (islands passport, split and '
+      'merge; iOS 27.2 simulator: 16 x 10 about its own center)', (
+    tester,
+  ) async {
+    const a = _Island('a', Rect.fromLTWH(0, 0, 80, 50), union: #u);
+    const b = _Island('b', Rect.fromLTWH(90, 0, 80, 50), union: #u);
+    const alone = _Island('b', Rect.fromLTWH(90, 0, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    await tester.pump();
+    expect(_unions(tester).single.$1.rect, const Rect.fromLTWH(0, 0, 170, 50));
+
+    _scene(tester).change(const [a, alone]);
+    await tester.pump();
+    final start = _drawn(tester, 'b');
+    expect(start.center, b.rect.center);
+    expect(start.size, const Size(16, 10));
+    expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
+    var tallest = 0.0;
+    var pushed = 0.0;
+    final widths = <double>[];
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      final body = _unions(tester).single.$1;
+      widths.add(body.rect!.width);
+      if (body.scaleY > tallest) tallest = body.scaleY;
+      final shift = body.rect!.center.dx - body.rect!.width / 2;
+      if (shift > pushed) pushed = shift;
+    }
+    expect(widths.first, greaterThan(120));
+    expect(widths.last, lessThan(100));
+    expect(tallest, greaterThan(1.15));
+    expect(_frameOf(tester, 'b').opacity, greaterThan(0.5));
+    await tester.pumpAndSettle();
+    expect(_unions(tester).single.$1.rect, a.rect);
+    expect(_frameOf(tester, 'b').rect, isNull);
+
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    final ghost = _ghosts(tester).single;
+    expect(ghost.rect, b.rect);
+    expect(ghost.opacity, 1);
+    var grew = 0.0;
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(_frame);
+      final width = _unions(tester).single.$1.rect!.width;
+      if (width > grew) grew = width;
+      expect(width, lessThan(171));
+    }
+    expect(grew, greaterThan(120));
+    final shrunk = _ghosts(tester).single;
+    expect(
+      shrunk.rect!.center.dx,
+      moreOrLessEquals(b.rect.center.dx, epsilon: 1),
+    );
+    expect(shrunk.rect!.width, lessThan(40));
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+    expect(_unions(tester).single.$1.rect, const Rect.fromLTWH(0, 0, 170, 50));
+  });
+
+  testWidgets('an island that leaves the container from a union, or comes '
+      'into one, has no glass of its own: the union moves its bounds and '
+      'swells (islands passport, split and merge, iOS 27.2 simulator)', (
+    tester,
+  ) async {
+    const a = _Island('a', Rect.fromLTWH(0, 0, 80, 50), union: #u);
+    const b = _Island('b', Rect.fromLTWH(90, 0, 80, 50), union: #u);
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    await tester.pump();
+    for (final (next, from, to) in [
+      (const [a], 170.0, 80.0),
+      (const [a, b], 80.0, 170.0),
+    ]) {
+      _scene(tester).change(next);
+      await tester.pump();
+      var tallest = 0.0;
+      final widths = <double>[];
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(_frame);
+        expect(_ghosts(tester), isEmpty);
+        final body = _unions(tester).single.$1;
+        widths.add(body.rect!.width);
+        if (body.scaleY > tallest) tallest = body.scaleY;
+      }
+      expect((widths.first - from).abs(), lessThan((to - from).abs() / 2));
+      expect(widths.last, moreOrLessEquals(to, epsilon: 15));
+      expect(tallest, greaterThan(1.1));
+      await tester.pumpAndSettle();
+      expect(_unions(tester).single.$1.rect!.width, to);
+    }
+  });
 }

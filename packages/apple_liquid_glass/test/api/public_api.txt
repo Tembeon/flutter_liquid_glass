@@ -1780,6 +1780,7 @@ final class GlassIslandMotion extends Motion
   })
   void fadeIn(double t, Spring spring, {double delay = ...})
   GlassFrame get frame
+  void growFrom(double t, Rect from, RectSprings springs)
   void materialize(
     double t,
     Spring spring, {
