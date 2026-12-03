@@ -121,6 +121,33 @@ void main() {
       );
     });
 
+    test('the partner rule: spacing inclusive and never at 0, the earlier '
+        'of two as near, and none a third or less of the area (iOS 27.2 '
+        'simulator)', () {
+      Rect? partner(Rect rect, List<Rect> others, double spacing) =>
+          GlassIslandLaw.partnerOf(rect, others, spacing: spacing);
+      const target = Rect.fromLTWH(0, 0, 60, 40);
+      expect(
+        partner(target, const [Rect.fromLTWH(99, 0, 60, 40)], 40),
+        isNotNull,
+      );
+      expect(
+        partner(target, const [Rect.fromLTWH(101, 0, 60, 40)], 40),
+        isNull,
+      );
+      expect(partner(target, const [Rect.fromLTWH(60, 0, 60, 40)], 0), isNull);
+      const left = Rect.fromLTWH(-80, 0, 60, 40);
+      const right = Rect.fromLTWH(80, 0, 60, 40);
+      expect(partner(target, const [left, right], 20), left);
+      expect(partner(target, const [right, left], 20), right);
+      const big = Rect.fromLTWH(0, 0, 180, 120);
+      const small = Rect.fromLTWH(190, 0, 60, 40);
+      const middle = Rect.fromLTWH(210, 0, 120, 80);
+      expect(partner(big, const [small, middle], 40), middle);
+      expect(partner(big, const [small], 40), isNull);
+      expect(partner(small, const [big], 40), big);
+    });
+
     test('a leaving island whose identity another island holds stays in '
         'it, unless Prefer Cross-Fade Transitions refused the match', () {
       GlassIslandPlan leave({required bool prefersCrossFade}) =>

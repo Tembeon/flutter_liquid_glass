@@ -1719,6 +1719,7 @@ abstract final class GlassIslandLaw
     required MotionTraits traits,
   })
   static final MatchPolicy matchPolicy
+  static const double partnerAreaRatio
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {

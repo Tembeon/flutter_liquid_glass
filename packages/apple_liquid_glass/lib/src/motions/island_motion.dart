@@ -164,8 +164,14 @@ final class GlassIslandMatches extends GlassIslandPlan {
 /// id, or one that asks to materialize, materializes; under Prefer
 /// Cross-Fade Transitions a match is refused and the island materializes;
 /// otherwise it matches the nearest island whose edge is within the
-/// container's spacing (the gap included), and materializes when none is.
+/// container's spacing (the gap included, never for a spacing of 0) and
+/// that is not a third or less of its area, and materializes when none is.
 abstract final class GlassIslandLaw {
+  /// How many times its area an island must be to pass over a neighbour
+  /// as its partner: a 180 x 120 island ignores a 60 x 40 one (islands
+  /// passport, partner rule; a big partner for a small island is fine).
+  static const double partnerAreaRatio = 3;
+
   /// How the islands of a container move where a change has no animation of
   /// its own, iOS 27's default container animation: response 0.5, damping
   /// 0.7, critically damped under Reduce Motion.
@@ -248,15 +254,23 @@ abstract final class GlassIslandLaw {
   }
 
   /// The island of [others] nearest [rect] whose edge is within [spacing]
-  /// of its edge, or null for none.
+  /// of its edge, or null for none: of two as near, the earlier in
+  /// [others], as iOS takes the leading one. A spacing of 0 has none, and
+  /// an island of [others] [partnerAreaRatio] times smaller than [rect] or
+  /// less is passed over (islands passport, partner rule, iOS 27.2
+  /// simulator: spacing 40 takes a gap of 39, not 41).
   static Rect? partnerOf(
     Rect rect,
     Iterable<Rect> others, {
     required double spacing,
   }) {
+    if (spacing <= 0) return null;
+    final area = rect.width * rect.height;
     Rect? best;
     var nearest = double.infinity;
     for (final other in others) {
+      final otherArea = other.width * other.height;
+      if (otherArea <= 0 || area >= partnerAreaRatio * otherArea) continue;
       final dx = math.max(
         0,
         math.max(other.left - rect.right, rect.left - other.right),
@@ -266,7 +280,7 @@ abstract final class GlassIslandLaw {
         math.max(other.top - rect.bottom, rect.top - other.bottom),
       );
       final gap = math.sqrt(dx * dx + dy * dy);
-      if (gap <= spacing + 1e-6 && gap < nearest) {
+      if (gap <= spacing + 1e-6 && gap < nearest - 1e-6) {
         nearest = gap;
         best = other;
       }
