@@ -69,6 +69,8 @@ export 'src/widgets/controls/list_accessory.dart' show GlassListAccessory;
 export 'src/widgets/controls/list_style.dart' show GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
     show GlassPageControl, GlassPageControlIndicators, GlassPageControlStyle;
+export 'src/widgets/controls/picker.dart'
+    show GlassPicker, GlassPickerColumn, GlassPickerStyle;
 export 'src/widgets/controls/progress_view.dart'
     show GlassProgressView, GlassProgressViewStyle;
 export 'src/widgets/controls/refresh_control.dart'

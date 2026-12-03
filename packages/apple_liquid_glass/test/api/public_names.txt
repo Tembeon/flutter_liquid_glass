@@ -192,6 +192,10 @@ GlassPageRoute
 GlassPageScaffold
 GlassPageScrollPhysics
 GlassPageView
+GlassPicker
+GlassPickerColumn
+GlassPickerCylinder
+GlassPickerStyle
 GlassPlainButtonStyle
 GlassPlatformScope
 GlassPopUpButton

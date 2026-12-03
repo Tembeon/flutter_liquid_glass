@@ -91,57 +91,16 @@ class _WheelGeometry {
   /// cylinder.
   final double squeeze;
 
-  /// How much of the rows outside the band shows, by distance from the
-  /// band's center: (distance, alpha) pairs, linear between them, on top
-  /// of the wheels' faded opacity.
-  final List<(double, double)> fade;
+  /// How the rows outside the band fade toward the wheel's top and bottom.
+  final WheelFade fade;
 
   static const double perspective = 0.0001;
   static const double fontSize = 21;
   static const double magnification = 23.5 / 21;
 
-  double _fadeAt(double y) {
-    final d = y.abs();
-    if (d <= fade.first.$1) return 1;
-    for (var i = 1; i < fade.length; i++) {
-      final (x1, a1) = fade[i];
-      if (d <= x1) {
-        final (x0, a0) = fade[i - 1];
-        return a0 + (a1 - a0) * (d - x0) / (x1 - x0);
-      }
-    }
-    return fade.last.$2;
-  }
-
-  static final Map<_WheelGeometry, (Rect, Shader)> _shades = {};
-
   /// The mask that darkens the rows toward the cylinder's edges, over the
   /// wheels' box: opaque inside the band.
-  Shader shade(Rect rect) {
-    final cached = _shades[this];
-    if (cached != null && cached.$1 == rect) return cached.$2;
-    final shader = _shadeFor(rect);
-    _shades[this] = (rect, shader);
-    return shader;
-  }
-
-  Shader _shadeFor(Rect rect) {
-    final half = rect.height / 2;
-    final steps = half.ceil();
-    final stops = <double>[];
-    final colors = <Color>[];
-    for (var i = 0; i <= steps; i++) {
-      final f = i / steps;
-      stops.add(f);
-      colors.add(Color.fromRGBO(0, 0, 0, _fadeAt((f * 2 - 1) * half)));
-    }
-    return LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: colors,
-      stops: stops,
-    ).createShader(rect);
-  }
+  Shader shade(Rect rect) => fade.shade(rect);
 }
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
@@ -196,7 +155,7 @@ abstract final class _WheelMetrics {
     row: row,
     diameterRatio: 2 * 73.5 / 172,
     squeeze: row * math.pi / (172 * 0.4405),
-    fade: [
+    fade: WheelFade([
       (16, 1),
       (22, 0.86),
       (26, 0.855),
@@ -210,7 +169,7 @@ abstract final class _WheelMetrics {
       (70, 0.15),
       (72, 0.1),
       (86, 0),
-    ],
+    ]),
   );
 }
 
@@ -240,23 +199,11 @@ abstract final class _MonthYearMetrics {
 
   /// The cylinder: radius 87.7 and rows 31.87 apart, fitted to the rows'
   /// centers 31.3, 58.3, 77.6 and 87.1 points from the band's (0.14 points
-  /// rms).
-  ///
-  /// The fade is read from lossless screenshots on an iPhone 16 Pro (light
-  /// and dark agree within 0.01): the darkest pixel of each row against
-  /// the platter over the band's, 0.36, 0.324, 0.19 and 0.092 at those
-  /// distances, over the wheels' faded opacity of 0.4.
+  /// rms); the rows fade as any 216 point picker's.
   static const geometry = _WheelGeometry(
     row: 31.87,
     diameterRatio: 2 * 87.7 / height,
     squeeze: math.pi * 87.7 / height,
-    fade: [
-      (17, 1),
-      (31.3, 0.9),
-      (58.3, 0.81),
-      (77.6, 0.475),
-      (87.1, 0.23),
-      (96, 0),
-    ],
+    fade: WheelFade.picker,
   );
 }

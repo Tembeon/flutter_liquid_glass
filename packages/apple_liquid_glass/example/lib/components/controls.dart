@@ -1338,3 +1338,71 @@ class _SliderXray extends CustomPainter {
   bool shouldRepaint(_SliderXray oldDelegate) =>
       !identical(oldDelegate.details, details);
 }
+
+class PickerPage extends StatefulWidget {
+  const PickerPage({super.key});
+
+  @override
+  State<PickerPage> createState() => _PickerPageState();
+}
+
+class _PickerPageState extends State<PickerPage> {
+  static const _sizes = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Giant'];
+  static final _sixty = [for (var i = 0; i < 60; i++) '$i'];
+  static final _hours = [for (var i = 0; i < 24; i++) '$i h'];
+  var _size = 2;
+  var _hour = 1;
+  var _minute = 30;
+  var _second = 0;
+  var _timer = false;
+
+  @override
+  Widget build(BuildContext context) => ComponentPage(
+    name: 'GlassPicker',
+    summary:
+        'Wheels of rows side by side behind one band. A finger turns a '
+        'wheel and it comes to rest on a row; the row in the band reads '
+        'larger.',
+    stage: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GlassPicker(
+        columns: _timer
+            ? [
+                GlassPickerColumn(
+                  titles: _hours,
+                  value: _hour,
+                  onChanged: (value) => setState(() => _hour = value),
+                ),
+                GlassPickerColumn(
+                  titles: _sixty,
+                  value: _minute,
+                  looping: true,
+                  onChanged: (value) => setState(() => _minute = value),
+                ),
+                GlassPickerColumn(
+                  titles: _sixty,
+                  value: _second,
+                  looping: true,
+                  onChanged: (value) => setState(() => _second = value),
+                ),
+              ]
+            : [
+                GlassPickerColumn(
+                  titles: _sizes,
+                  value: _size,
+                  onChanged: (value) => setState(() => _size = value),
+                ),
+              ],
+      ),
+    ),
+    stageHeight: 240,
+    knobs: [
+      ChoiceKnob<bool>(
+        'Wheels',
+        value: _timer,
+        options: const {false: 'One', true: 'Three'},
+        onChanged: (value) => setState(() => _timer = value),
+      ),
+    ],
+  );
+}

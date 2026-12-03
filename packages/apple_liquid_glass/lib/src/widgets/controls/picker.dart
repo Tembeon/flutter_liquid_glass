@@ -1,0 +1,244 @@
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/wheel_fade.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
+
+/// The look of [GlassPicker]s; a null field leaves it to the theme's style,
+/// then the default.
+@immutable
+class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
+    with _$GlassPickerStyle {
+  /// Creates a style.
+  const GlassPickerStyle({this.bandColor, this.textStyle});
+
+  /// The theme's [GlassPickerStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassPickerStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassPickerStyle>(context);
+
+  /// The capsule behind the selected rows; quaternarySystemFill by default.
+  final Color? bandColor;
+
+  /// The titles' text, over 21 points in label; the selected title draws
+  /// 23.5 points.
+  final TextStyle? textStyle;
+}
+
+/// One wheel of a [GlassPicker]: its rows, the selected one and what turning
+/// the wheel calls.
+@immutable
+final class GlassPickerColumn {
+  /// A wheel of [titles], the selected one magnified in the band.
+  const GlassPickerColumn({
+    required List<String> this.titles,
+    required this.value,
+    this.onChanged,
+    this.looping = false,
+    this.semanticLabel,
+  }) : _count = null,
+       _itemBuilder = null,
+       _rowLabel = null;
+
+  /// A wheel of `count` rows that `itemBuilder` builds, each at its own size
+  /// in the middle of its row, not magnified in the band; `rowLabel` names a
+  /// row for screen readers.
+  const GlassPickerColumn.builder({
+    required int this._count,
+    required IndexedWidgetBuilder this._itemBuilder,
+    required String Function(int row) this._rowLabel,
+    required this.value,
+    this.onChanged,
+    this.looping = false,
+    this.semanticLabel,
+  }) : titles = null;
+
+  /// The rows' titles, or null for a wheel of built rows.
+  final List<String>? titles;
+
+  final int? _count;
+  final IndexedWidgetBuilder? _itemBuilder;
+  final String Function(int row)? _rowLabel;
+
+  /// The selected row.
+  final int value;
+
+  /// Called with the row the wheel comes to rest on as the user turns it;
+  /// null leaves the wheel still.
+  final ValueChanged<int>? onChanged;
+
+  /// Whether the rows repeat past the last one.
+  final bool looping;
+
+  /// What screen readers call the wheel.
+  final String? semanticLabel;
+
+  /// How many rows the wheel has.
+  int get count => titles?.length ?? _count!;
+}
+
+/// An iOS picker: wheels of rows side by side, turned by a finger, behind a
+/// capsule that marks the selected row of each.
+///
+/// UIKit: `UIPickerView`. SwiftUI: `Picker` with `.pickerStyle(.wheel)`.
+/// Flutter: `CupertinoPicker`.
+///
+/// ```dart
+/// GlassPicker(
+///   columns: [
+///     GlassPickerColumn(
+///       titles: const ['Small', 'Medium', 'Large'],
+///       value: size,
+///       onChanged: (value) => setState(() => size = value),
+///     ),
+///   ],
+/// )
+/// ```
+///
+/// It is 216 points tall and as wide as it is let be, 320 where nothing
+/// bounds it. The rows are 32 points apart (24 in a picker under 216) on
+/// [GlassPickerCylinder]'s cylinder, 14 rows a turn. The band is the row
+/// and 2 points tall, 9 points in from either side, and the wheels share
+/// its width, 5 points apart. Titles are 21 points, the selected one 23.5
+/// in the band, the others at 0.447 of their opacity and fading toward the
+/// top and bottom; rows a column builds keep their own size. A column
+/// without `onChanged` does not turn and looks the same, as a picker that
+/// takes no touches does on iOS.
+///
+/// Fidelity. The geometry, the fonts, the opacity and the band are iOS
+/// 27's (picker passport: the simulator at rest and UIKit's code); the
+/// rows' perspective is nearly flat, as the date picker's wheels draw it,
+/// which holds their centers and leaves their heights a few percent from
+/// UIKit's.
+class GlassPicker extends StatelessWidget {
+  /// Creates a picker of [columns].
+  const GlassPicker({required this.columns, this.style, super.key});
+
+  /// The wheels, from the leading side.
+  final List<GlassPickerColumn> columns;
+
+  /// The look, merged over the theme's.
+  final GlassPickerStyle? style;
+
+  /// The picker's height.
+  static const double height = 216;
+
+  /// The width of a picker nothing bounds.
+  static const double defaultWidth = 320;
+
+  static const double _inset = 9;
+  static const double _gap = 5;
+  static const double _titleSize = 21;
+  static const double _selectedTitleSize = 23.5;
+  static const double _fadedOpacity = 0.447;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = (style ?? const GlassPickerStyle()).merge(
+      GlassPickerStyle.maybeOf(context),
+    );
+    final band = GlassDynamicColor.resolve(
+      look.bandColor ?? GlassColors.quaternarySystemFill,
+      context,
+    );
+    final scale = GlassTextScale.fixed(context);
+    final text = scale.resolve(
+      TextStyle(
+        fontSize: _titleSize,
+        color: GlassDynamicColor.resolve(GlassColors.label, context),
+      ).merge(look.textStyle),
+    );
+    final cylinder = GlassPickerCylinder.of(height);
+    final bandHeight = cylinder.row + 2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : defaultWidth;
+        final inner = width - 2 * _inset;
+        final column = (inner - _gap * (columns.length - 1)) / columns.length;
+        return SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
+            children: [
+              Positioned(
+                left: _inset,
+                right: _inset,
+                top: (height - bandHeight) / 2,
+                height: bandHeight,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: band,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: WheelFade.picker.shade,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _inset),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < columns.length; i++) ...[
+                          if (i > 0) const SizedBox(width: _gap),
+                          SizedBox(
+                            width: column,
+                            child: _wheel(columns[i], cylinder, text, scale),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _wheel(
+    GlassPickerColumn column,
+    GlassPickerCylinder cylinder,
+    TextStyle text,
+    GlassTextScale scale,
+  ) {
+    final titles = column.titles;
+    return RawGlassWheel(
+      count: column.count,
+      value: column.value,
+      onChanged: column.onChanged,
+      looping: column.looping,
+      itemExtent: cylinder.row,
+      diameterRatio: cylinder.diameterRatioIn(height),
+      squeeze: cylinder.squeezeIn(height),
+      perspective: 0.0001,
+      magnification: titles == null ? 1 : _selectedTitleSize / _titleSize,
+      overAndUnderCenterOpacity: _fadedOpacity,
+      rowsKey: titles == null ? null : (titles, text),
+      semanticLabel: column.semanticLabel,
+      rowLabel: titles == null ? column._rowLabel : (row) => titles[row],
+      rowBuilder: (context, row) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _inset),
+        child: Center(
+          child: titles == null
+              ? column._itemBuilder!(context, row)
+              : Text(
+                  titles[row],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: scale.scaler,
+                  style: text,
+                ),
+        ),
+      ),
+    );
+  }
+}

@@ -99,6 +99,7 @@ export 'src/motions/navigation_motion.dart'
 export 'src/motions/page_control_motion.dart'
     show PageControlEvent, PageControlMotion, PageControlPicked;
 export 'src/motions/part_presence.dart' show PartPresence;
+export 'src/motions/picker_cylinder.dart' show GlassPickerCylinder;
 export 'src/motions/popover_motion.dart'
     show PopoverArrowDirection, PopoverMotion, PopoverPlacement, placePopover;
 export 'src/motions/popover_shape.dart' show PopoverShape;

@@ -2615,6 +2615,59 @@ class GlassPageView extends StatefulWidget
   final String? semanticLabel
   static const double touchSlop
   overrides: createState
+class GlassPicker extends StatelessWidget
+  const GlassPicker({
+    required List<GlassPickerColumn> columns,
+    GlassPickerStyle? style,
+    Key? key,
+  })
+  final List<GlassPickerColumn> columns
+  static const double defaultWidth
+  static const double height
+  final GlassPickerStyle? style
+  overrides: build
+final class GlassPickerColumn
+  const GlassPickerColumn.builder({
+    required int count,
+    required Widget Function(BuildContext, int) itemBuilder,
+    required String Function(int) rowLabel,
+    required int value,
+    void Function(int)? onChanged,
+    bool looping = ...,
+    String? semanticLabel,
+  })
+  const GlassPickerColumn({
+    required List<String> titles,
+    required int value,
+    void Function(int)? onChanged,
+    bool looping = ...,
+    String? semanticLabel,
+  })
+  int get count
+  final bool looping
+  final void Function(int)? onChanged
+  final String? semanticLabel
+  final List<String>? titles
+  final int value
+final class GlassPickerCylinder
+  const GlassPickerCylinder({required double height, required double row})
+  factory GlassPickerCylinder.of(double height)
+  double diameterRatioIn(double extent)
+  final double height
+  double offsetOf(double distance)
+  double get radius
+  final double row
+  double get rowAngle
+  int get rowsPerTurn
+  double squeezeIn(double extent)
+  overrides: ==, hashCode
+class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
+  const GlassPickerStyle({Color? bandColor, TextStyle? textStyle})
+  final Color? bandColor
+  GlassPickerStyle copyWith({Color? bandColor, TextStyle? textStyle})
+  static GlassPickerStyle? maybeOf(BuildContext context)
+  final TextStyle? textStyle
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassPlainButtonStyle extends GlassButtonStyle
   factory GlassPlainButtonStyle.from(GlassButtonStyle style)
   const GlassPlainButtonStyle({
@@ -8050,7 +8103,6 @@ final class SheetLayout
     required double width,
     required double top,
     required double fullTop,
-    required double band,
   })
   static double recedeMargin(double width)
   ({List<bool> capsules, int? docked, List<double> heights, List<int> order, int? undimmed}) resolve()
@@ -9478,6 +9530,7 @@ class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9757,6 +9810,9 @@ class GlassPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPickerColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPlainButtonStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopUpButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

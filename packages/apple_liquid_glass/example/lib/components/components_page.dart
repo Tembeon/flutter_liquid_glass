@@ -88,6 +88,13 @@ class ComponentsPage extends StatelessWidget {
           PageControlPage.new,
         ),
         (
+          CupertinoIcons.slider_horizontal_below_rectangle,
+          Color(0xFF5856D6),
+          'Picker',
+          'GlassPicker',
+          PickerPage.new,
+        ),
+        (
           CupertinoIcons.rectangle_on_rectangle,
           Color(0xFF30B0C7),
           'Pages',
