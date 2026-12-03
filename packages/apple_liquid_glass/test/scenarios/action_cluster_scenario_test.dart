@@ -228,7 +228,8 @@ void main() {
 
   testWidgets('a container that wraps the cluster and grows upward as it '
       'opens: the actions grow out of where the main button stood in the '
-      "container's old frame, a cluster's height above it (F5)", (
+      "container's old frame, a cluster's height above it, and the main "
+      'button, which stays on screen, slides back down from there (F5)', (
     tester,
   ) async {
     await tester.pumpWidget(const ActionCluster(wraps: true));
@@ -239,5 +240,9 @@ void main() {
     final camera = islandBody(tester, 'camera')!;
     expect(tester.getRect(find.byKey(const ValueKey('main'))), main);
     expect(main.center.dy - camera.center.dy, moreOrLessEquals(168));
+    final drawn = islandBody(tester, 'main')!;
+    expect(main.center.dy - drawn.center.dy, moreOrLessEquals(168));
+    await tester.pumpAndSettle();
+    expect(islandBody(tester, 'main'), main);
   });
 }

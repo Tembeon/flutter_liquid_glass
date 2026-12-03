@@ -1718,6 +1718,7 @@ class GlassIsland extends StatefulWidget
     Key? key,
   })
   final Widget child
+  @visibleForTesting static int debugSnapshots
   final Glass glass
   final Object? id
   final bool interactive
@@ -1831,6 +1832,14 @@ final class GlassIslandMotion extends Motion
     double presence, {
     required bool materializing,
   })
+  void comeBack(
+    double t, {
+    required GlassIslandAppearance appearance,
+    Offset offset = ...,
+    RectSprings? springs,
+    double delay = ...,
+  })
+  GlassFrame get contentFrame
   void fadeIn(double t, Spring spring, {double delay = ...})
   void fadeInFrom(
     double t,
@@ -1838,9 +1847,22 @@ final class GlassIslandMotion extends Motion
     GlassIslandMomentum momentum, {
     double delay = ...,
   })
+  bool get flies
   GlassFrame get frame
   void growFrom(double t, Rect from, RectSprings springs, {double delay = ...})
+  void hideLeaveAtRest(double t)
   bool holdsAt(double t)
+  void leave(
+    double t, {
+    required Rect from,
+    required GlassIslandPlan plan,
+    required RectSprings springs,
+    required GlassIslandAppearance appearance,
+    Color? tint,
+    GlassIslandMomentum? momentum,
+    double delay = ...,
+  })
+  bool get leaves
   void materialize(
     double t,
     Spring spring, {
@@ -1849,6 +1871,7 @@ final class GlassIslandMotion extends Motion
   })
   GlassIslandMomentum? momentumAt(double t)
   void place(Rect? rect)
+  Rect? get placed
   late final GlassPress press
   void react(
     double t, {
@@ -1861,7 +1884,15 @@ final class GlassIslandMotion extends Motion
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size
+  void slide(
+    double t, {
+    required Rect from,
+    required Rect to,
+    RectSprings? springs,
+    double delay = ...,
+  })
   void tintTo(double t, Color? tint, {Spring? spring, double delay = ...})
+  void vanish()
 sealed class GlassIslandPlan
   const GlassIslandPlan()
 final class GlassIslandStays extends GlassIslandPlan
@@ -6404,6 +6435,7 @@ class MotionLayout extends StatefulWidget
   static void adoptItemOf(BuildContext context)
   final List<Widget> children
   final Widget Function(BuildContext, List<Widget>) layoutBuilder
+  static bool leavingOf(BuildContext context)
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context)
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout

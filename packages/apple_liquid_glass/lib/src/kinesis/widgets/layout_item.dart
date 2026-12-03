@@ -51,14 +51,23 @@ final class LayoutItemEntry {
 
 const Object _adoptsItem = #adopts;
 
-/// Hands an item's [entry] to the item's content.
+/// Hands an item's [entry] to the item's content, and whether it is
+/// [leaving].
 @internal
 class LayoutItemScope extends InheritedWidget {
   /// Scopes [child] to [entry].
-  const LayoutItemScope({required this.entry, required super.child, super.key});
+  const LayoutItemScope({
+    required this.entry,
+    required super.child,
+    this.leaving = false,
+    super.key,
+  });
 
   /// The item.
   final LayoutItemEntry entry;
+
+  /// Whether the item left the layout and is drawn leaving.
+  final bool leaving;
 
   /// The item around [context], or null; with [adopt] the dependent draws
   /// it itself.
@@ -72,9 +81,14 @@ class LayoutItemScope extends InheritedWidget {
       ?.entry
       .item;
 
+  /// Whether the item around [context] is leaving, false outside one.
+  static bool leavingOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayoutItemScope>()?.leaving ??
+      false;
+
   @override
   bool updateShouldNotify(LayoutItemScope oldWidget) =>
-      !identical(oldWidget.entry, entry);
+      !identical(oldWidget.entry, entry) || oldWidget.leaving != leaving;
 
   @override
   InheritedElement createElement() => _LayoutItemScopeElement(this);

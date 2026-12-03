@@ -38,6 +38,17 @@ Rect contentOf(WidgetTester tester, String id) =>
 bool showsContent(String id) =>
     find.byKey(ValueKey('content-$id')).evaluate().isNotEmpty;
 
+/// Whether the item's content, in the tree, is painted: every render object
+/// above it paints its child.
+bool paintsContent(WidgetTester tester, String id) {
+  var child = tester.renderObject(find.byKey(ValueKey('content-$id')));
+  for (var parent = child.parent; parent != null; parent = parent.parent) {
+    if (!parent.paintsChild(child)) return false;
+    child = parent;
+  }
+  return true;
+}
+
 /// The glass frame of island [id]'s own body, keyed by its id, while it
 /// draws one; its rect in the island's box, null where it fills the box.
 GlassFrame? islandFrame(WidgetTester tester, String id) {

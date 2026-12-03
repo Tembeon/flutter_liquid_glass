@@ -105,6 +105,12 @@ GlassFrame _frameOf(WidgetTester tester, String id) => tester
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
+/// Where island [id]'s body is drawn now, globally.
+Rect _drawnOf(WidgetTester tester, String id) {
+  final box = _boxOf(tester, id);
+  return _frameOf(tester, id).rect?.shift(box.topLeft) ?? box;
+}
+
 // The bodies the container draws itself now: unions and islands leaving.
 List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final element
@@ -235,7 +241,8 @@ List<double> _numbers(Rect? rect) =>
 /// Pumps a MotionLayout row of 'ab' and 'cdef' in a container of
 /// [variant], makes [change] put 'gh' before them, and checks over 40
 /// frames that 'gh' grows out of 'ab' holding for the stagger, that 'ab'
-/// swells, and that 'cdef', which layout moved, slides on [slide].
+/// swells, and that 'cdef', which layout moved, slides its body on [slide]:
+/// the island draws its MotionLayout item itself.
 Future<void> _slideIn(
   WidgetTester tester,
   void Function(VoidCallback change) change, {
@@ -262,7 +269,7 @@ Future<void> _slideIn(
     if (i == 6) {
       final p = _progress(slide, i * 0.016);
       expect(
-        _boxOf(tester, 'cdef').left,
+        _drawnOf(tester, 'cdef').left,
         moreOrLessEquals(
           before.left + (after.left - before.left) * p,
           epsilon: 0.5,
@@ -272,15 +279,15 @@ Future<void> _slideIn(
   }
   expect(swell, greaterThan(1.05));
   await tester.pumpAndSettle();
-  expect(_boxOf(tester, 'cdef'), after);
+  expect(_drawnOf(tester, 'cdef'), after);
 }
 
 void main() {
   setUp(MotionClock.debugReset);
 
   testWidgets('inside withGlassContainerAnimation an island grows out of its '
-      'neighbour and holds for the stagger, the neighbour swells, and a '
-      'MotionLayout slides the content layout moved on the same spring', (
+      'neighbour and holds for the stagger, the neighbour swells, and an '
+      'island a MotionLayout moved slides on the same spring', (
     tester,
   ) async {
     await _slideIn(

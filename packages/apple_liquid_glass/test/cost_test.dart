@@ -170,7 +170,7 @@ void main() {
   });
 
   testWidgets('glass islands cost what test/cost.txt says as they grow, '
-      'leave and materialize', (tester) async {
+      'leave, materialize and move', (tester) async {
     final worst = _Worst()..listen();
     try {
       usePhone(tester);
@@ -187,6 +187,22 @@ void main() {
       islands.show([0, 1, 2, 9]);
       await settle(tester);
       _measured['scene.islands materializing'] = worst.take();
+      islands.show([0, 1, 2]);
+      await settle(tester);
+      worst.take();
+      // Two islands trade places: each slides, a plain move.
+      islands.show([1, 0, 2]);
+      await settle(tester);
+      _measured['scene.islands moving'] = worst.take();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+      await tester.pumpWidget(const _Islands(united: true));
+      await settle(tester);
+      worst.take();
+      // Two members of a union trade places: their content slides.
+      tester.state<_IslandsState>(find.byType(_Islands)).show([1, 0, 2]);
+      await settle(tester);
+      _measured['scene.islands union moving'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
@@ -580,7 +596,10 @@ Widget _islandScene({required bool islands}) {
 }
 
 class _Islands extends StatefulWidget {
-  const _Islands();
+  const _Islands({this.united = false});
+
+  // Whether islands 0 and 1 are one union.
+  final bool united;
 
   @override
   State<_Islands> createState() => _IslandsState();
@@ -611,6 +630,7 @@ class _IslandsState extends State<_Islands> {
                   GlassIsland(
                     key: ValueKey(id),
                     id: id,
+                    union: widget.united && id < 2 ? 'pair' : null,
                     child: const SizedBox(width: 56, height: 44),
                   ),
                 ],

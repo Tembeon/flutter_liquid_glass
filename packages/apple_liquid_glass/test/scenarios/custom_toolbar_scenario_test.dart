@@ -173,8 +173,8 @@ void main() {
   });
 
   testWidgets('an item regrouped into the other capsule: both bodies move to '
-      'their new bounds on the container animation while the item content, '
-      'which layout moved, jumps there (F1)', (tester) async {
+      'their new bounds on the container animation, and the item content, '
+      'which layout moved, slides there from where it stood', (tester) async {
     await tester.pumpWidget(
       const CustomToolbar(
         capsules: [
@@ -190,13 +190,19 @@ void main() {
       ('trailing', ['share', 'plus']),
     ]);
     await tester.pump();
+    expect(contentOf(tester, 'share').left, moreOrLessEquals(shareBefore.left));
+    final first = _capsules(tester);
+    expect(first.first.width, moreOrLessEquals(2 * _itemWidth));
+    await pumpFrames(tester, 4);
+    expect(
+      contentOf(tester, 'share').left,
+      inExclusiveRange(shareBefore.left, shareBefore.left + _capsuleGap),
+    );
+    await tester.pumpAndSettle();
     expect(
       contentOf(tester, 'share').left,
       moreOrLessEquals(shareBefore.left + _capsuleGap),
     );
-    final first = _capsules(tester);
-    expect(first.first.width, moreOrLessEquals(2 * _itemWidth));
-    await tester.pumpAndSettle();
     final settled = _capsules(tester);
     expect(settled.first.width, moreOrLessEquals(_itemWidth));
     expect(settled.last.width, moreOrLessEquals(2 * _itemWidth));
@@ -282,12 +288,15 @@ void main() {
     }
   });
 
-  testWidgets('in a MotionLayout an item removed inside withSpring stays '
-      'built while the layout lets it go, so the container sees no leave: the '
-      'capsule keeps spanning it (F1)', (tester) async {
+  testWidgets('in a MotionLayout an item removed inside withSpring leaves '
+      'its capsule at once: the layout keeps it built while it goes, drawing '
+      'nothing of its own, and the capsule moves to its new bounds', (
+    tester,
+  ) async {
     await tester.pumpWidget(const CustomToolbar(slides: true, capsules: start));
     await tester.pump();
     final before = _capsules(tester).last;
+    final snapshots = GlassIsland.debugSnapshots;
     withSpring(Spring.smooth, () {
       _toolbar(tester).show([
         ('leading', ['back']),
@@ -297,7 +306,16 @@ void main() {
     await tester.pump();
     await pumpFrames(tester, 5);
     expect(showsContent('plus'), isTrue);
-    expect(_capsules(tester).last, before);
+    expect(paintsContent(tester, 'plus'), isFalse);
+    expect(paintsContent(tester, 'share'), isTrue);
+    final moving = _capsules(tester).last;
+    expect(moving.width, lessThan(before.width - 4));
+    expect(moving.width, greaterThan(_itemWidth));
+    expect(containerBodies(tester), hasLength(2));
+    await tester.pumpAndSettle();
+    expect(showsContent('plus'), isFalse);
+    expect(_capsules(tester).last.width, moreOrLessEquals(_itemWidth));
+    expect(GlassIsland.debugSnapshots, snapshots);
   });
 
   testWidgets('a push swaps the trailing items: the back capsule stays, the '

@@ -42,7 +42,8 @@ typedef MotionLayoutBuilder = Widget Function(
 /// children are hit where layout put them, drawn where they slide, and read
 /// by accessibility where they are drawn once they rest; a child that left
 /// is neither hit nor read. Nothing builds or lays out while children
-/// slide.
+/// slide. A descendant may draw its child's item itself ([adoptItemOf]),
+/// its leave included while [leavingOf] says the child left.
 ///
 /// See also:
 ///
@@ -94,6 +95,19 @@ class MotionLayout extends StatefulWidget {
   static void adoptItemOf(BuildContext context) {
     LayoutItemScope.of(context, adopt: true);
   }
+
+  /// Whether the nearest child of a [MotionLayout] around [context] has left
+  /// the layout and is drawn leaving: from the build that lets it go, which
+  /// builds [context] again, until it has gone. False outside a
+  /// [MotionLayout], and for a child that a change without animation takes
+  /// out at once.
+  ///
+  /// A descendant that adopts the item ([adoptItemOf]) draws its leave
+  /// itself while this is true, as a glass island does; the item stays built
+  /// until the layout's own leave of it ends, and a change that brings it
+  /// back makes this false again.
+  static bool leavingOf(BuildContext context) =>
+      LayoutItemScope.leavingOf(context);
 
   @override
   State<MotionLayout> createState() => _MotionLayoutState();
@@ -165,7 +179,7 @@ class _MotionLayoutState extends State<MotionLayout>
       motion: motion,
       entry: entry,
       ghost: ghost,
-      child: LayoutItemScope(entry: entry, child: child),
+      child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
     );
   }
 

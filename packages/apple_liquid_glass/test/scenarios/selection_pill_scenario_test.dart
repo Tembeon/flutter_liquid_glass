@@ -73,7 +73,7 @@ class ChipRowState extends State<ChipRow> {
 }
 
 /// One pill that layout places under the selected chip, in a plain Stack or
-/// in a MotionLayout, which slides it when the change is inside withSpring.
+/// in a MotionLayout, whose item the pill draws itself.
 class PlacedPill extends StatefulWidget {
   const PlacedPill({this.slides = true, super.key});
 
@@ -122,8 +122,8 @@ class PlacedPillState extends State<PlacedPill> {
   }
 }
 
-/// Where the pill's glass draws now: a flight moves it in its frame, a
-/// MotionLayout's slide by a transform.
+/// Where the pill's glass draws now: a flight or a move slides it in its
+/// frame.
 Rect _pill(WidgetTester tester) => islandBody(tester, 'pill')!;
 
 void main() {
@@ -167,34 +167,47 @@ void main() {
     expect(contentOf(tester, 'all').left, 0);
   });
 
-  testWidgets('one pill that layout places: under a bare setState it jumps, '
-      'as SwiftUI cuts a change with no animation, though islands that come '
-      'and go run the container animation then', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const PlacedPill());
-    await tester.pump();
-    tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
-    await tester.pump();
-    await tester.pump(scenarioFrame);
-    expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
+  testWidgets('one pill that layout places: under a bare setState it slides '
+      "on the container's own animation, as islands that come and go do then "
+      '(where SwiftUI cuts a change with no animation)', (tester) async {
+    for (final slides in [false, true]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(PlacedPill(slides: slides));
+      await tester.pump();
+      tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+      await tester.pump();
+      expect(_pill(tester).left, moreOrLessEquals(0), reason: '$slides');
+      await pumpFrames(tester, 8);
+      expect(_pill(tester).left, greaterThan(20), reason: '$slides');
+      expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
+      await tester.pumpAndSettle();
+      expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
+    }
   });
 
   testWidgets('one pill that layout places in a plain Stack, inside '
-      'withSpring: it jumps, where SwiftUI animates layout under a '
-      'transaction (F1)', (tester) async {
+      "withSpring: it slides from where it stood on the change's spring, as "
+      'SwiftUI layout does under a transaction', (
+    tester,
+  ) async {
     await tester.pumpWidget(const PlacedPill(slides: false));
     await tester.pump();
     withSpring(Spring.smooth, () {
       tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
     });
     await tester.pump();
-    await tester.pump(scenarioFrame);
+    expect(_pill(tester).left, moreOrLessEquals(0, epsilon: 0.5));
+    await pumpFrames(tester, 8);
+    final mid = _pill(tester).left;
+    expect(mid, greaterThan(20));
+    expect(mid, lessThan(2 * _chipWidth - 20));
+    await tester.pumpAndSettle();
     expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
   });
 
-  testWidgets('one pill that layout places, inside withSpring: the '
-      'MotionLayout slides it, glass and all', (tester) async {
+  testWidgets('one pill that layout places, inside withSpring: the pill '
+      'draws its MotionLayout item and slides, glass and all', (tester) async {
     await tester.pumpWidget(const PlacedPill());
     await tester.pump();
     withSpring(Spring.smooth, () {
@@ -209,19 +222,15 @@ void main() {
     expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
   });
 
-  testWidgets(
-    'native: a placed island moves on the change animation, as SwiftUI '
-    'layout does inside withAnimation',
-    (tester) async {
-      await tester.pumpWidget(const PlacedPill(slides: false));
-      await tester.pump();
-      withSpring(Spring.smooth, () {
-        tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
-      });
-      await tester.pump();
-      await pumpFrames(tester, 8);
-      expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
-    },
-    skip: true, // F1: a REUSE move follows layout, which jumps.
-  );
+  testWidgets('native: a placed island moves on the change animation, as '
+      'SwiftUI layout does inside withAnimation', (tester) async {
+    await tester.pumpWidget(const PlacedPill(slides: false));
+    await tester.pump();
+    withSpring(Spring.smooth, () {
+      tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
+    });
+    await tester.pump();
+    await pumpFrames(tester, 8);
+    expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
+  });
 }

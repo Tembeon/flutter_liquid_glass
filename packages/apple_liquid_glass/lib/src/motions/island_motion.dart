@@ -658,8 +658,9 @@ abstract final class GlassIslandLaw {
 }
 
 /// The glass of one island: where its body is drawn while its identity
-/// flies, its presence while it comes in, and the press of a touch on an
-/// interactive island.
+/// flies or layout moves it, its presence while it comes in, the body it
+/// leaves with while its presence owner keeps it built, and the press of a
+/// touch on an interactive island.
 final class GlassIslandMotion extends Motion {
   /// Creates the motion of an island of [shape], fully present.
   GlassIslandMotion(this._shape, {super.clock});
@@ -688,11 +689,16 @@ final class GlassIslandMotion extends Motion {
   // Until when a body growing out of a neighbour holds its appearance.
   double _holdUntil = double.negativeInfinity;
 
-  // Where the body grows from as it splits off a union.
+  // Where the body grows from as it splits off a union, or slides from as
+  // layout moves its box.
   late final MotionRect _grown = own(
     MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
   );
   bool _growing = false;
+
+  // The body it draws once it turned to leave, in place of its own.
+  late final GlassIslandLeaveMotion _leaving = own(GlassIslandLeaveMotion());
+  bool _left = false;
 
   Rect? get _placed {
     if (_flown != null || !_growing) return _flown;
@@ -728,8 +734,19 @@ final class GlassIslandMotion extends Motion {
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
   );
 
-  /// The body as it draws now, pressed.
-  GlassFrame get frame => press.pressing(_partner.reacting(_body));
+  /// The body as it draws now, pressed, or as it leaves once it turned to
+  /// leave ([leave]).
+  GlassFrame get frame =>
+      _left ? _leaving.frame : press.pressing(_partner.reacting(_body));
+
+  /// Where a member of a union draws its content, which has no body of its
+  /// own: where layout's move has it, unseen once it left.
+  GlassFrame get contentFrame => _left
+      ? const GlassFrame(rect: Rect.zero, opacity: 0)
+      : GlassFrame(shape: _shape, rect: _placed);
+
+  /// Whether the identity's flight draws the body now ([place]).
+  bool get flies => _flown != null;
 
   GlassFrame get _body {
     final t = now;
@@ -831,6 +848,7 @@ final class GlassIslandMotion extends Motion {
   /// null: where its identity's flight is.
   void place(Rect? rect) {
     if (rect == _flown) return;
+    if (rect != null) _growing = false;
     _flownBefore = _flown;
     _flownBeforeAt = _flownAt;
     _flown = rect;
@@ -845,6 +863,127 @@ final class GlassIslandMotion extends Motion {
     _growing = true;
     _grown.snap(t, from);
     _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
+  }
+
+  /// Slides the body at [t] as layout moved the island's box from [from] to
+  /// [to], both in one space: it starts where it was drawn in the box at
+  /// [from], its speed kept, and moves into the box on [springs] after
+  /// [delay] seconds, with no swell and no hold (islands passport: an
+  /// island present before and after a change just moves). With no
+  /// [springs] it stands in the box at once.
+  void slide(
+    double t, {
+    required Rect from,
+    required Rect to,
+    RectSprings? springs,
+    double delay = 0,
+  }) {
+    final moving = _growing && !_grown.settledAt(t);
+    final drawn = (moving ? _grown.valueAt(t) : Offset.zero & from.size).shift(
+      from.topLeft - to.topLeft,
+    );
+    size = to.size;
+    if (springs == null) {
+      _growing = false;
+      changed();
+      return;
+    }
+    _growing = true;
+    if (moving) {
+      _grown.setPresentation(t, drawn);
+    } else {
+      _grown.snap(t, drawn);
+    }
+    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
+  }
+
+  /// Where the body is drawn in the island's box before any swell, press or
+  /// materializing scale, or null where it fills the box.
+  Rect? get placed => _placed;
+
+  /// Turns the body to leave at [t] from [from], in the island's box, as
+  /// [plan] says, on [springs] after [delay] seconds, looking as
+  /// [appearance] has it, its tint [tint] and picking up [momentum] as
+  /// [GlassIslandLeaveMotion.leave] does: what [frame] draws from then on,
+  /// while the island's presence owner keeps it built, with its content
+  /// live on it.
+  void leave(
+    double t, {
+    required Rect from,
+    required GlassIslandPlan plan,
+    required RectSprings springs,
+    required GlassIslandAppearance appearance,
+    Color? tint,
+    GlassIslandMomentum? momentum,
+    double delay = 0,
+  }) {
+    _left = true;
+    _growing = false;
+    _leaving.leave(
+      t,
+      from: from,
+      plan: plan,
+      shape: _shape,
+      springs: springs,
+      appearance: appearance,
+      tint: tint,
+      momentum: momentum,
+      delay: delay,
+    );
+  }
+
+  /// Draws nothing from now on, as an island that leaves with no body of its
+  /// own does: a member of a union whose body takes the change.
+  void vanish() {
+    _left = true;
+    _growing = false;
+    _leaving.stop();
+    changed();
+  }
+
+  /// Whether the body turned to leave and still draws.
+  bool get leaves => _left && _leaving.isActive;
+
+  /// Hides the leaving body once it rests, as of [t].
+  void hideLeaveAtRest(double t) => _leaving.hideAtRest(t);
+
+  /// Comes back at [t] while it leaves, its box moved by [offset] since it
+  /// turned to leave, on [springs] after [delay] seconds: a body shrinking
+  /// into a neighbour grows again from where it is, keeping its presence and
+  /// its speed, with no hold; one materializing out materializes in from its
+  /// own start, as [appearance] has it (islands passport, interruption).
+  /// With no [springs], or once its leave has ended, it stands in its box
+  /// at once.
+  void comeBack(
+    double t, {
+    required GlassIslandAppearance appearance,
+    Offset offset = Offset.zero,
+    RectSprings? springs,
+    double delay = 0,
+  }) {
+    if (!_left) return;
+    _left = false;
+    final active = _leaving.isActive;
+    final momentum = _leaving.momentumAt(t);
+    final rect = _leaving.rectAt(t).shift(offset);
+    _leaving.stop();
+    _growing = false;
+    if (!active || springs == null) {
+      _materializing = null;
+      _apart = false;
+      _holdUntil = t;
+      _presence.snap(t, 1);
+      changed();
+      return;
+    }
+    if (momentum == null) {
+      materialize(t, springs.center, appearance: appearance, delay: delay);
+      return;
+    }
+    _growing = true;
+    _grown.snap(t, rect);
+    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
+    fadeInFrom(t, springs.center, momentum, delay: delay);
   }
 
   /// Materializes the body from nothing at [t] on [spring], [delay]

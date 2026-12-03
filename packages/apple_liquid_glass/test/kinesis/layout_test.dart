@@ -441,6 +441,56 @@ void main() {
     expect(_top(tester, 'd'), inExclusiveRange(40, 60));
   });
 
+  testWidgets('a child reads leavingOf from the build that lets it go until '
+      'it goes, and no longer once it comes back; a change without animation '
+      'takes it out at once', (tester) async {
+    final heard = <bool>[];
+    final ids = ValueNotifier(['a', 'b']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder(
+            valueListenable: ids,
+            builder: (context, ids, _) => MotionLayout(
+              layoutBuilder: (context, children) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: children,
+              ),
+              children: [
+                for (final id in ids)
+                  if (id == 'b')
+                    Builder(
+                      key: const ValueKey('b'),
+                      builder: (context) {
+                        heard.add(MotionLayout.leavingOf(context));
+                        return const SizedBox(width: 100, height: 20);
+                      },
+                    )
+                  else
+                    _row(id),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(heard, [false]);
+    withSpring(_spring, () => ids.value = ['a']);
+    await tester.pump(_frame);
+    expect(heard.last, isTrue);
+    expect(find.byKey(const ValueKey('b')), findsOneWidget);
+    withSpring(_spring, () => ids.value = ['a', 'b']);
+    await tester.pump(_frame);
+    expect(heard.last, isFalse);
+    ids.value = ['a'];
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsNothing);
+    expect(heard.last, isFalse);
+  });
+
   test('flip plans the transaction spring and the absent poses per phase', () {
     const planner = LayoutPlanner.flip(remove: MotionPose(scale: 0.5));
     final plans = planner.plan(
