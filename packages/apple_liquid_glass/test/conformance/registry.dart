@@ -910,6 +910,38 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'GlassPicker',
+    covers: const ['GlassPicker', 'GlassPickerColumn', 'GlassPickerStyle'],
+    kind: Kind.value,
+    wheel: true,
+    build: (probe, {required enabled}) => SizedBox(
+      width: 320,
+      child: Held<int>(
+        probe: probe,
+        initial: 4,
+        builder: (context, value, set) => GlassPicker(
+          columns: [
+            GlassPickerColumn(
+              titles: const [
+                'Zero',
+                'One',
+                'Two',
+                'Three',
+                'Four',
+                'Five',
+                'Six',
+                'Seven',
+              ],
+              value: value,
+              semanticLabel: 'Size',
+              onChanged: enabled ? set : null,
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+  Entry(
     'RawGlassWheel',
     covers: const ['RawGlassWheel'],
     look: Look.builder,

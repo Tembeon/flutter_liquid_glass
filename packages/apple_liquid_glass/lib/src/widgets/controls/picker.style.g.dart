@@ -12,15 +12,24 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     return GlassPickerStyle(
       bandColor: self.bandColor ?? other.bandColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
+      focusColor: self.focusColor ?? other.focusColor,
+      hoverColor: self.hoverColor ?? other.hoverColor,
     );
   }
 
   /// A copy of this style with the given fields replaced.
-  GlassPickerStyle copyWith({Color? bandColor, TextStyle? textStyle}) {
+  GlassPickerStyle copyWith({
+    Color? bandColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  }) {
     final self = _self;
     return GlassPickerStyle(
       bandColor: bandColor ?? self.bandColor,
       textStyle: textStyle ?? self.textStyle,
+      focusColor: focusColor ?? self.focusColor,
+      hoverColor: hoverColor ?? self.hoverColor,
     );
   }
 
@@ -35,6 +44,8 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
         other.textStyle,
         t,
       ),
+      focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
+      hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
     );
   }
 
@@ -45,13 +56,20 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     return other is GlassPickerStyle &&
         other.type == type &&
         other.bandColor == self.bandColor &&
-        other.textStyle == self.textStyle;
+        other.textStyle == self.textStyle &&
+        other.focusColor == self.focusColor &&
+        other.hoverColor == self.hoverColor;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.bandColor, self.textStyle);
+    return Object.hash(
+      self.bandColor,
+      self.textStyle,
+      self.focusColor,
+      self.hoverColor,
+    );
   }
 
   @override
@@ -69,6 +87,20 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
       DiagnosticsProperty<TextStyle>(
         'textStyle',
         self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'focusColor',
+        self.focusColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'hoverColor',
+        self.hoverColor,
         defaultValue: null,
       ),
     );

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_fade.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -13,7 +16,12 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
     with _$GlassPickerStyle {
   /// Creates a style.
-  const GlassPickerStyle({this.bandColor, this.textStyle});
+  const GlassPickerStyle({
+    this.bandColor,
+    this.textStyle,
+    this.focusColor,
+    this.hoverColor,
+  });
 
   /// The theme's [GlassPickerStyle] at [context], or null without one: the
   /// look between a widget's own style and its defaults.
@@ -26,6 +34,15 @@ class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   /// The titles' text, over 21 points in label; the selected title draws
   /// 23.5 points.
   final TextStyle? textStyle;
+
+  /// The ring inside the band of a wheel focused from the keyboard; null
+  /// derives it from the theme's primary color as the other controls do,
+  /// and a transparent color draws none.
+  final Color? focusColor;
+
+  /// What a mouse over a wheel washes its band with; null for the
+  /// controls' own wash, and a transparent color shows none.
+  final Color? hoverColor;
 }
 
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
@@ -151,6 +168,12 @@ class GlassPicker extends StatelessWidget {
         color: GlassDynamicColor.resolve(GlassColors.label, context),
       ).merge(look.textStyle),
     );
+    final highlights = GlassHighlightLook.of(
+      context,
+      focusColor: look.focusColor,
+      hoverColor: look.hoverColor,
+      base: GlassTheme.tintOf(context),
+    );
     final cylinder = GlassPickerCylinder.of(height);
     final bandHeight = cylinder.row + 2;
     return LayoutBuilder(
@@ -158,8 +181,13 @@ class GlassPicker extends StatelessWidget {
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : defaultWidth;
-        final inner = width - 2 * _inset;
-        final column = (inner - _gap * (columns.length - 1)) / columns.length;
+        final inner = math.max<double>(0, width - 2 * _inset);
+        final column = columns.isEmpty
+            ? inner
+            : math.max<double>(
+                0,
+                (inner - _gap * (columns.length - 1)) / columns.length,
+              );
         return SizedBox(
           width: width,
           height: height,
@@ -189,7 +217,13 @@ class GlassPicker extends StatelessWidget {
                           if (i > 0) const SizedBox(width: _gap),
                           SizedBox(
                             width: column,
-                            child: _wheel(columns[i], cylinder, text, scale),
+                            child: _wheel(
+                              columns[i],
+                              cylinder,
+                              text,
+                              scale,
+                              highlights,
+                            ),
                           ),
                         ],
                       ],
@@ -209,6 +243,7 @@ class GlassPicker extends StatelessWidget {
     GlassPickerCylinder cylinder,
     TextStyle text,
     GlassTextScale scale,
+    GlassHighlightLook highlights,
   ) {
     final titles = column.titles;
     return RawGlassWheel(
@@ -225,6 +260,13 @@ class GlassPicker extends StatelessWidget {
       rowsKey: titles == null ? null : (titles, text),
       semanticLabel: column.semanticLabel,
       rowLabel: titles == null ? column._rowLabel : (row) => titles[row],
+      selectionBuilder: (context, selection) => GlassHighlightPaint(
+        look: highlights,
+        states: selection.states,
+        inside: true,
+        wash: true,
+        child: const SizedBox.expand(),
+      ),
       rowBuilder: (context, row) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: _inset),
         child: Center(
