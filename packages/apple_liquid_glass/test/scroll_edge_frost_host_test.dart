@@ -5,6 +5,7 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -13,10 +14,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 const _key = ValueKey('page');
 
@@ -25,8 +27,14 @@ Widget _page(
   double dpr, {
   required bool hard,
   Widget bar = const SizedBox(height: 60),
+  EdgeInsets padding = EdgeInsets.zero,
 }) => MediaQuery(
-  data: MediaQueryData(size: const Size(300, 400), devicePixelRatio: dpr),
+  data: MediaQueryData(
+    size: const Size(300, 400),
+    devicePixelRatio: dpr,
+    padding: padding,
+    viewPadding: padding,
+  ),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: GlassScope(
@@ -149,15 +157,53 @@ void main() {
           filtered,
           frosted,
           width: width,
-          columns: hard ? width : (300 * dpr).floor(),
+          columns: (300 * dpr).floor(),
         ),
         lessThanOrEqualTo(near),
         reason:
-            'NEAR: the shader frost (PlanPolicy.shaderFrost); a soft band '
+            'NEAR: the shader frost (PlanPolicy.shaderFrost); a band '
             "dissolves in a layer that covers the view's last pixel column.",
       );
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
+
+  testWidgets('a hard band under the status bar keeps its frost whole down '
+      'to max(system, pocket - 64) of its pocket and dissolves it to a '
+      'quarter, its fade whole (bars passport, iOS 27.2 simulator)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _page(
+        controller,
+        3,
+        hard: true,
+        padding: const EdgeInsets.only(top: 62),
+      ),
+    );
+    await tester.pump();
+    controller.jumpTo(200);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final band = _band(tester);
+    final effect = band.effect as LiquidGlassHardFrostBand;
+    final pocket = band.clip.height;
+    expect(pocket, greaterThan(62));
+    expect(effect.frostStart, math.max(62, pocket - 64) / pocket);
+    expect(effect.frostFloor, 0.25);
+    expect(band.dissolve.isNone, isFalse);
+    expect(band.dissolve.floor, 0.25);
+    expect(
+      band.dissolve.whole - band.clip.top,
+      moreOrLessEquals(pocket * effect.frostStart),
+    );
+    expect(band.dissolve.gone, moreOrLessEquals(band.clip.bottom));
+  });
 
   // The view ends inside its last column of pixels at 2.625, which only the
   // frost drawn in the frame covers in part: a screen ends on a pixel. On

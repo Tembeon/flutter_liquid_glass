@@ -43,6 +43,35 @@ abstract final class ScrollEdgeTuning {
   /// a toolbar's 86 point band 2.3636.
   static double hardBlurOf(double bar) => (2 + (bar - 54) / 88).clamp(2.0, 2.5);
 
+  /// How far from its inner side a hard band's frost dissolves, in points.
+  static const double hardRamp = 64;
+
+  /// How much of a hard band's frost shows at its inner side: UIKit's mask
+  /// eases down to 63 / 255 there.
+  static const double hardFloor = 0.25;
+
+  /// Where the frost of a hard band [pocket] points long, over [system]
+  /// points of the system's own inset at its edge, starts to dissolve, as a
+  /// fraction of the band from its edge: whole down to
+  /// max(system, pocket - 64) / pocket, then down to [hardFloor] at the
+  /// inner side (bars passport, the scroll edge pocket measured layer by
+  /// layer, iOS 27.2 simulator: 0.5345 of an inline bar's 116 points, 0.5733
+  /// of a prompt bar's 150, and at the bottom over the inner 64 points, from
+  /// 0.744 of 250). A pocket no longer than the system's inset stays whole.
+  ///
+  /// NEAR: UIKit's mask eases in and out as Core Animation does; the frost
+  /// dissolves on the ease of the soft band's ([LiquidGlassFrostBand.soft]),
+  /// within 6.5 of 255. Approximations, not measured against UIKit: its mask
+  /// scales the blur's radius, where the frost here mixes with the sharp
+  /// content under it (a quarter of it frosted at the inner side, against
+  /// UIKit's quarter radius); and the saturation and the added brightness
+  /// dissolve with the frost, where the passport gives UIKit's colour matrix
+  /// on a line of its own, its mask not read.
+  static double hardFrostStart(double pocket, {required double system}) =>
+      pocket <= 0
+      ? 1
+      : math.min(1, math.max(system, pocket - hardRamp) / pocket);
+
   /// The saturation of the content under the hard band.
   static const double hardSaturation = 1.25;
 
@@ -232,9 +261,11 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
   /// the blur of the content under it (UIKit's hard or soft radius, as a
   /// Gaussian sigma), the saturation and added brightness under the hard
   /// band, the color the content fades toward (the background at UIKit's
-  /// fade for the brightness), the hard band's hairline and where along the
-  /// soft band the fade starts to dissolve. The flat effect paints its fade
-  /// and hairline; a renderer that blurs the band draws all of it.
+  /// fade for the brightness), the hard band's hairline, where along the
+  /// soft band the fade starts to dissolve and where the hard band's frost
+  /// starts to dissolve to its floor ([ScrollEdgeTuning.hardFrostStart]).
+  /// The flat effect paints its fade and hairline; a renderer that blurs the
+  /// band draws all of it.
   ///
   /// Under Reduce Transparency UIKit draws either effect as the hard band
   /// with no blur, the background whole over it and the hairline at its
@@ -261,6 +292,11 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
           line: ScrollEdgeTuning.hairline(_brightness),
           saturation: ScrollEdgeTuning.hardSaturation,
           lighten: ScrollEdgeTuning.hardLighten,
+          frostStart: ScrollEdgeTuning.hardFrostStart(
+            bandSize.height,
+            system: _details.systemExtent,
+          ),
+          frostFloor: ScrollEdgeTuning.hardFloor,
           presence: presence,
         )
       : _soft(presence);
