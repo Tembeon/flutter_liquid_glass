@@ -1550,8 +1550,10 @@ final class GlassFrame
     double opacity = ...,
     GlassOutline? outline,
     bool apart = ...,
+    double blur = ...,
   })
   final bool apart
+  final double blur
   GlassBody bodyIn(Size size)
   Rect? get bodyRect
   GlassFrame copyWith({
@@ -1566,6 +1568,7 @@ final class GlassFrame
     double? opacity,
     GlassOutline? outline,
     bool? apart,
+    double? blur,
   })
   double get drawnLift
   double get drawnOpacity
@@ -1702,10 +1705,13 @@ final class GlassIslandAppearance
     double growth = ...,
     double reach = ...,
     bool fadesMatches = ...,
+    double blur = ...,
   })
+  final double blur
   final bool fadesMatches
   Rect grownFrom(Rect rest, Rect partner)
   final double growth
+  double materializeBlur(double presence)
   double materializeScale(double extent, double presence)
   final double partnerScale
   final double reach

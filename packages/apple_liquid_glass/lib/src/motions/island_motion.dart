@@ -20,7 +20,9 @@ enum GlassIslandTransition {
   matched,
 
   /// Fades in with its glass and content while it settles from up to 16
-  /// points larger on each side, and fades out growing as it leaves.
+  /// points larger on each side and sharpens from a blur, apart from its
+  /// neighbours until it is fully there, and fades out growing and
+  /// blurring as it leaves.
   materialize,
 
   /// Appears and leaves at once.
@@ -37,6 +39,7 @@ final class GlassIslandAppearance {
     this.growth = 0.2,
     this.reach = 16,
     this.fadesMatches = true,
+    this.blur = 10,
   });
 
   /// The part of the smaller of its size and a neighbour's, on each axis,
@@ -55,19 +58,30 @@ final class GlassIslandAppearance {
   /// with it.
   final bool fadesMatches;
 
+  /// The blur over a materializing body and its content as it starts, in
+  /// points, falling to none as it comes fully in (islands passport,
+  /// materialize: gaussian blur 10 (1 - p) over glass and content, iOS 27.2
+  /// simulator). The radius stands as a sigma, as Core Animation's blur
+  /// radius acts as a standard deviation (menu-button passport, fusion:
+  /// the best fit 1.0 times).
+  final double blur;
+
   /// iOS 27's.
   static const standard = GlassIslandAppearance();
 
   /// iOS 27's under Reduce Motion: an island slides at full size and
-  /// opaque from its neighbour and materializes by its opacity alone.
+  /// opaque from its neighbour and materializes by its opacity alone, with
+  /// no scale and no blur.
   static const reduced = GlassIslandAppearance(
     partnerScale: 1,
     growth: 0,
     reach: 0,
     fadesMatches: false,
+    blur: 0,
   );
 
-  /// The appearance under [traits]: [reduced] under Reduce Motion.
+  /// The appearance under [traits]: [reduced] under Reduce Motion, which
+  /// Prefer Cross-Fade Transitions requires.
   GlassIslandAppearance under(MotionTraits traits) =>
       traits.reduceMotion ? reduced : this;
 
@@ -121,16 +135,23 @@ final class GlassIslandAppearance {
     return 1 + (1 - presence.clamp(0.0, 1.0)) * grown / extent;
   }
 
+  /// The blur over a materializing body at [presence]: [blur] at 0,
+  /// falling to none at 1.
+  double materializeBlur(double presence) =>
+      blur * (1 - presence.clamp(0.0, 1.0));
+
   @override
   bool operator ==(Object other) =>
       other is GlassIslandAppearance &&
       other.partnerScale == partnerScale &&
       other.growth == growth &&
       other.reach == reach &&
-      other.fadesMatches == fadesMatches;
+      other.fadesMatches == fadesMatches &&
+      other.blur == blur;
 
   @override
-  int get hashCode => Object.hash(partnerScale, growth, reach, fadesMatches);
+  int get hashCode =>
+      Object.hash(partnerScale, growth, reach, fadesMatches, blur);
 }
 
 /// The springs of iOS 27's glass container law, one per host variant.
@@ -704,6 +725,7 @@ final class GlassIslandMotion extends Motion {
       scaleX: appearance?.materializeScale(extent.width, p) ?? 1,
       scaleY: appearance?.materializeScale(extent.height, p) ?? 1,
       apart: _apart,
+      blur: _apart ? appearance?.materializeBlur(p) ?? 0 : 0,
     );
   }
 
@@ -902,6 +924,7 @@ final class GlassIslandLeaveMotion extends Motion {
       scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
       scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
       apart: appearance != null,
+      blur: appearance?.materializeBlur(p) ?? 0,
     );
   }
 

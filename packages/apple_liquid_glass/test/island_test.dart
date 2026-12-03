@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart'
+    show debugLiquidGlassReadsCopies;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
     show LiquidGlassLayer;
 
@@ -529,6 +532,117 @@ void main() {
     for (var i = 0; i < 40; i++) {
       await tester.pump(_frame);
       expect(layers(), 1);
+    }
+  });
+
+  testWidgets('a materializing island blurs with its content by 10 (1 - p) '
+      'as it comes in and as it leaves, on the liquid and the flat '
+      'renderers; under Reduce Motion, and with Prefer Cross-Fade '
+      'Transitions, it fades with no blur', (tester) async {
+    debugLiquidGlassReadsCopies = true;
+    // Whether a blur stands over the island's content, and so over its
+    // glass, which draws under the content.
+    bool contentBlurred() {
+      RenderObject? box = tester.renderObject(
+        find.descendant(
+          of: find.byKey(const ValueKey('cdef')),
+          matching: find.byType(SizedBox),
+        ),
+      );
+      while (box != null && !box.isRepaintBoundary) {
+        box = box.parent;
+      }
+      for (
+        Layer? layer = box?.debugLayer;
+        layer != null;
+        layer = layer.parent
+      ) {
+        if (layer is ImageFilterLayer) return true;
+      }
+      return false;
+    }
+
+    for (final renderer in [
+      const LiquidGlassRenderer(),
+      const FlatGlassRenderer(),
+    ]) {
+      final reason = '$renderer';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Bar(
+          ids: const ['ab'],
+          transition: GlassIslandTransition.materialize,
+          renderer: renderer,
+        ),
+      );
+      await tester.pump();
+      final bar = tester.state<_BarState>(find.byType(_Bar));
+      bar.change(['ab', 'cdef']);
+      await tester.pump();
+      expect(_frameOf(tester, 'cdef').blur, 10, reason: reason);
+      await tester.pump(_frame);
+      // On liquid glass its first frame on a layer of its own draws sharp,
+      // before a plan has its glass read a copy, at a few percent opacity.
+      expect(
+        _frameOf(tester, 'cdef').blur,
+        moreOrLessEquals(10 * (1 - _frameOf(tester, 'cdef').opacity)),
+        reason: reason,
+      );
+      await tester.pump(_frame);
+      var frames = 0;
+      while (_frameOf(tester, 'cdef').opacity < 1) {
+        final frame = _frameOf(tester, 'cdef');
+        expect(
+          frame.blur,
+          moreOrLessEquals(10 * (1 - frame.opacity)),
+          reason: reason,
+        );
+        expect(contentBlurred(), isTrue, reason: reason);
+        await tester.pump(_frame);
+        expect(++frames, lessThan(60));
+      }
+      expect(_frameOf(tester, 'cdef').blur, 0, reason: reason);
+      await tester.pumpAndSettle();
+      expect(contentBlurred(), isFalse, reason: reason);
+
+      bar.change(['ab']);
+      await tester.pump();
+      await tester.pump(_frame);
+      for (var i = 0; i < 8; i++) {
+        final ghost = _ghost(tester);
+        expect(
+          ghost.blur,
+          moreOrLessEquals(10 * (1 - ghost.opacity)),
+          reason: reason,
+        );
+        await tester.pump(_frame);
+      }
+      expect(tester.layers.whereType<ImageFilterLayer>(), isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
+    }
+
+    for (final prefersCrossFade in [false, true]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Bar(
+          ids: const ['ab'],
+          transition: GlassIslandTransition.materialize,
+          reduceMotion: true,
+          prefersCrossFade: prefersCrossFade,
+          renderer: const LiquidGlassRenderer(),
+        ),
+      );
+      await tester.pump();
+      tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
+      await tester.pump();
+      for (var i = 0; i < 20; i++) {
+        final frame = _frameOf(tester, 'cdef');
+        expect(frame.blur, 0);
+        expect(frame.scaleX, 1);
+        await tester.pump(_frame);
+      }
+      expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
     }
   });
 

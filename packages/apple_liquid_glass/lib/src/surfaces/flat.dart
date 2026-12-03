@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
@@ -246,7 +248,8 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
     required this._frame,
     required this._look,
     required bool following,
-  }) : _fading = _frame.value.opacity < 1 {
+  }) : _fading = _frame.value.opacity < 1,
+       _blurring = _frame.value.blur > 0 {
     this.following = following;
     _hear();
   }
@@ -273,19 +276,24 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
   bool _fading;
+  bool _blurring;
 
-  // A partly present body draws through an opacity layer of its own.
+  // A partly present body draws through an opacity layer of its own, and a
+  // blurred one through a blur.
   void _framed() {
-    final fading = _frame.value.opacity < 1;
-    if (fading != _fading) {
+    final frame = _frame.value;
+    final fading = frame.opacity < 1;
+    final blurring = frame.blur > 0;
+    if (fading != _fading || blurring != _blurring) {
       _fading = fading;
+      _blurring = blurring;
       markNeedsCompositingBitsUpdate();
     }
     markNeedsPaint();
   }
 
   @override
-  bool get alwaysNeedsCompositing => _fading;
+  bool get alwaysNeedsCompositing => _fading || _blurring;
 
   FlatGlassLook _look;
 
@@ -300,12 +308,14 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   final _clip = LayerHandle<ClipPathLayer>();
   final _transform = LayerHandle<TransformLayer>();
   final _opacity = LayerHandle<OpacityLayer>();
+  final _blur = LayerHandle<ImageFilterLayer>();
 
   @override
   void dispose() {
     _clip.layer = null;
     _transform.layer = null;
     _opacity.layer = null;
+    _blur.layer = null;
     super.dispose();
   }
 
@@ -317,6 +327,22 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    final blur = _frame.value.blur;
+    if (blur <= 0) {
+      _blur.layer = null;
+      _paintFaded(context, offset);
+      return;
+    }
+    final layer = _blur.layer ??= ImageFilterLayer();
+    layer.imageFilter = ui.ImageFilter.blur(
+      sigmaX: blur,
+      sigmaY: blur,
+      tileMode: TileMode.decal,
+    );
+    context.pushLayer(layer, _paintFaded, offset);
+  }
+
+  void _paintFaded(PaintingContext context, Offset offset) {
     final opacity = _frame.value.opacity;
     if (opacity >= 1) {
       _opacity.layer = null;

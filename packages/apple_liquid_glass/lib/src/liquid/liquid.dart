@@ -251,9 +251,11 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
   // Whether the body draws apart from its group, as it last built.
   bool _apart = false;
 
+  static bool _apartIn(GlassFrame frame) => frame.apart || frame.blur > 0;
+
   void _onFrame() {
     _shape.value = _shapeFrame;
-    if (_source.value.apart != _apart) {
+    if (_apartIn(_source.value) != _apart) {
       _runAfterBuild(this, () => setState(() {}));
     }
   }
@@ -270,9 +272,9 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
     _brightness = traits.brightness;
     _glowless = traits.reduceHighlighting;
     _shape.value = _shapeFrame;
-    _apart = _source.value.apart;
+    _apart = _apartIn(_source.value);
     return group.place(
-      widget.details.glass,
+      widget.details,
       apart: _apart,
       LiquidGlass.live(
         key: _glassKey,

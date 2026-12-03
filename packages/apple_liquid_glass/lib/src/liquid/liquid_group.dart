@@ -14,8 +14,8 @@ class _LiquidGroup extends StatefulWidget {
   /// The glass of a lone surface or lens, or null for a group.
   final Glass? glass;
 
-  /// The frame of a lone surface, whose outline's field the layer shades,
-  /// or null.
+  /// The frame of a lone surface, whose outline's field the layer shades
+  /// and whose blur it draws, or null.
   final ValueListenable<GlassFrame>? body;
 
   /// The lone lens or knob whose lift sets the layer's optics, or null.
@@ -91,10 +91,14 @@ class _LiquidGroupState extends State<_LiquidGroup> {
     };
   }
 
-  void _writeFrame() => _layer.value = LiquidGlassLayerFrame(
-    settings: _settings,
-    field: widget.body?.value.outline?.field,
-  );
+  void _writeFrame() {
+    final body = widget.body?.value;
+    _layer.value = LiquidGlassLayerFrame(
+      settings: _settings,
+      field: body?.outline?.field,
+      blur: body?.blur ?? 0,
+    );
+  }
 
   bool get _clear => widget.glass?.isClear ?? _groupClear;
 
@@ -105,15 +109,23 @@ class _LiquidGroupState extends State<_LiquidGroup> {
   bool get _membersMixed =>
       _clearMembers.containsValue(true) && _clearMembers.containsValue(false);
 
-  /// [member], a surface of [glass] in this group, drawn on the layer of
-  /// its kind: UIKit draws the clear and the regular glass of a container
-  /// as two groups, each fusing only with its own kind.
+  /// [member], a surface of [details] in this group, drawn on the layer of
+  /// its glass's kind: UIKit draws the clear and the regular glass of a
+  /// container as two groups, each fusing only with its own kind.
   ///
-  /// A member [apart] from the group, and one of a kind the group has not
-  /// built a layer for yet, draws on a layer of its own.
-  Widget place(Glass glass, Widget member, {bool apart = false}) {
+  /// A member that draws apart from the group (`GlassFrame.apart`, or
+  /// blurring), with its blur, and one of a kind the group has not built a
+  /// layer for yet, draws on a layer of its own.
+  Widget place(
+    GlassSurfaceDetails details,
+    Widget member, {
+    bool apart = false,
+  }) {
+    final glass = details.glass;
     if (!_grouped) return member;
-    if (apart) return _LiquidGroup(glass: glass, child: member);
+    if (apart) {
+      return _LiquidGroup(glass: glass, body: details.frame, child: member);
+    }
     if (_nests) {
       return glass.isClear ? member : _regularPlace!.wrap(member);
     }

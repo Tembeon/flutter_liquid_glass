@@ -351,10 +351,15 @@ const _glassBans = [
         r'\bpush(?:ImageFilter|BackdropFilter|ColorFilter|ShaderMask)\b',
     reason:
         'A layer the frame composer does not know is drawn past it; the '
-        "renderer's own layers are its business. The selector blurs the "
-        'items that dissolve as its bar collapses in its own paint, '
-        'with either renderer.',
-    allowedIn: {'lib/src/liquid/', 'lib/src/raw/selector_render.dart'},
+        "renderers' own layers are their business: the liquid renderer's, "
+        "and the flat renderer's blur of a body appearing in place. The "
+        'selector blurs the items that dissolve as its bar collapses in its '
+        'own paint, with either renderer.',
+    allowedIn: {
+      'lib/src/liquid/',
+      'lib/src/surfaces/flat.dart',
+      'lib/src/raw/selector_render.dart',
+    },
   ),
   Ban(
     'press-reach',

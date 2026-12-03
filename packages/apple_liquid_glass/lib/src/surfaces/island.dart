@@ -58,10 +58,17 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// grows out of the union, one merged in shrinks its glass into it, and a
 /// member that leaves the container leaves no glass of its own.
 ///
-/// Fidelity. The blur of iOS's materialize is not drawn. A materializing
-/// island draws as a group of its own, fused with none of its neighbours,
-/// until it is fully there; one materializing out draws apart from its second
-/// frame, a frame later than on iOS.
+/// A materializing island draws as a group of its own, fused with none of
+/// its neighbours, until it is fully there, and blurs with its content by
+/// iOS's 10 (1 - p) points, none under Reduce Motion.
+///
+/// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
+/// of what lies under it, as the composer this package installs has it do
+/// wherever full glass draws; glass that reads its backdrop, over a platform
+/// view or under `flutter test` by default, materializes sharp. An island
+/// materializing out draws apart, and blurs, from its second frame, a frame
+/// later than on iOS. A union member's content comes and goes without the
+/// materialize.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
   const GlassContainer({required this.child, this.spacing, super.key});
