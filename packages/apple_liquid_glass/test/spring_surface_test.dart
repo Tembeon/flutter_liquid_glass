@@ -16,6 +16,9 @@ const _allowed = {
   // which the identity layer hands on.
   'GlassIslandMotion.materialize',
   'GlassIslandMotion.fadeIn',
+  // The spring of the app's own `withSpring` around a change of an island's
+  // tint, which its container's resolve hands on.
+  'GlassIslandMotion.tintTo',
 };
 
 final _classHeader = RegExp(

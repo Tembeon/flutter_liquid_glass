@@ -72,6 +72,46 @@ class _BarState extends State<_Bar> {
   );
 }
 
+class _Tints extends StatefulWidget {
+  const _Tints({required this.islands, this.gap = 8});
+
+  final List<(String, Glass)> islands;
+  final double gap;
+
+  @override
+  State<_Tints> createState() => _TintsState();
+}
+
+class _TintsState extends State<_Tints> {
+  late List<(String, Glass)> islands = widget.islands;
+
+  void change(List<(String, Glass)> next) => setState(() => islands = next);
+
+  @override
+  Widget build(BuildContext context) => _app(
+    GlassContainer(
+      spacing: 12,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (id, glass) in islands) ...[
+            if (id != islands.first.$1) SizedBox(width: widget.gap),
+            GlassIsland(
+              key: ValueKey(id),
+              id: id,
+              glass: glass,
+              child: SizedBox(width: id.length * 20.0, height: 44),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+const _blue = Color(0xCC0088FF);
+const _red = Color(0xCCFF3B30);
+
 GlassFrame _frameOf(WidgetTester tester, String id) => tester
     .widget<GlassSurface>(
       find.descendant(
@@ -302,6 +342,99 @@ void main() {
         expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
       }
     }
+  });
+
+  testWidgets("an island's tint comes in by p^2 as it materializes, by p as "
+      'it grows out of a neighbour, and goes by (1 - p)^2 as it materializes '
+      'out (iOS 27.2 simulator)', (tester) async {
+    void expectTint(GlassFrame frame, double alpha) {
+      expect(frame.tint, isNotNull);
+      expect(frame.tint!.r, moreOrLessEquals(_blue.r));
+      expect(frame.tint!.a, moreOrLessEquals(alpha, epsilon: 1e-6));
+    }
+
+    for (final (gap, materializes) in [(100.0, true), (8.0, false)]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Tints(islands: const [('ab', Glass.regular())], gap: gap),
+      );
+      await tester.pump();
+      tester.state<_TintsState>(find.byType(_Tints)).change(const [
+        ('ab', Glass.regular()),
+        ('cdef', Glass.regular(tint: _blue)),
+      ]);
+      await tester.pump();
+      var seen = false;
+      for (var i = 0; i < 40 && !seen; i++) {
+        await tester.pump(_frame);
+        final frame = _frameOf(tester, 'cdef');
+        final p = frame.opacity;
+        if (p <= 0.05 || p >= 0.95) continue;
+        expectTint(frame, _blue.a * (materializes ? p * p : p));
+        seen = true;
+      }
+      expect(seen, isTrue, reason: 'gap $gap');
+      await tester.pumpAndSettle();
+      expect(_frameOf(tester, 'cdef').tint, isNull);
+    }
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      const _Tints(
+        islands: [
+          ('ab', Glass.regular()),
+          ('cdef', Glass.regular(tint: _blue)),
+        ],
+        gap: 100,
+      ),
+    );
+    await tester.pump();
+    tester.state<_TintsState>(find.byType(_Tints)).change(const [
+      ('ab', Glass.regular()),
+    ]);
+    await tester.pump();
+    var seen = false;
+    for (var i = 0; i < 40 && !seen; i++) {
+      await tester.pump(_frame);
+      final ghosts = _ghosts(tester);
+      if (ghosts.isEmpty) break;
+      final p = ghosts.single.opacity;
+      if (p <= 0.05 || p >= 0.95) continue;
+      expectTint(ghosts.single, _blue.a * p * p);
+      seen = true;
+    }
+    expect(seen, isTrue, reason: 'leaving');
+  });
+
+  testWidgets("an island's tint mixes to a new one frame by frame on the "
+      "change's spring; with the glass turning clear, or without "
+      'animation, it snaps', (tester) async {
+    await tester.pumpWidget(
+      const _Tints(islands: [('ab', Glass.regular(tint: _blue))]),
+    );
+    await tester.pump();
+    final tints = tester.state<_TintsState>(find.byType(_Tints));
+    tints.change(const [('ab', Glass.regular(tint: _red))]);
+    await tester.pump();
+    await _frames(tester, 5);
+    final mixed = _frameOf(tester, 'ab').tint!;
+    expect(mixed.r, inExclusiveRange(_blue.r, _red.r));
+    expect(mixed.b, inExclusiveRange(_red.b, _blue.b));
+    expect(_frameOf(tester, 'ab').opacity, 1);
+    await tester.pumpAndSettle();
+    expect(_frameOf(tester, 'ab').tint, isNull);
+
+    tints.change(const [('ab', Glass.clear(tint: _blue))]);
+    await tester.pump();
+    await _frames(tester, 2);
+    expect(_frameOf(tester, 'ab').tint, isNull);
+
+    withoutAnimation(
+      () => tints.change(const [('ab', Glass.clear(tint: _red))]),
+    );
+    await tester.pump();
+    await _frames(tester, 2);
+    expect(_frameOf(tester, 'ab').tint, isNull);
   });
 
   testWidgets('an island added far from any other materializes: it fades '

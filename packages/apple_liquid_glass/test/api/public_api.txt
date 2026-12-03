@@ -1750,6 +1750,7 @@ final class GlassIslandLeaveMotion extends Motion
     required LiquidShape shape,
     required RectSprings springs,
     required GlassIslandAppearance appearance,
+    Color? tint,
   })
   void stop()
 final class GlassIslandMatches extends GlassIslandPlan
@@ -1760,6 +1761,11 @@ final class GlassIslandMaterializes extends GlassIslandPlan
   const GlassIslandMaterializes()
 final class GlassIslandMotion extends Motion
   GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
+  static Color? appearingTint(
+    Color? tint,
+    double presence, {
+    required bool materializing,
+  })
   void fadeIn(double t, Spring spring, {double delay = ...})
   GlassFrame get frame
   void materialize(
@@ -1772,6 +1778,7 @@ final class GlassIslandMotion extends Motion
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size
+  void tintTo(double t, Color? tint, {Spring? spring})
 sealed class GlassIslandPlan
   const GlassIslandPlan()
 final class GlassIslandStays extends GlassIslandPlan

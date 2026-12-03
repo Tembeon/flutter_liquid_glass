@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/island_motion.dart'
+    show GlassContainerTuning;
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:flutter/foundation.dart';
@@ -137,6 +139,7 @@ final class _Departure {
     required this.shape,
     required this.hasId,
     required this.content,
+    required this.tint,
   });
 
   final _LeaveSlot slot;
@@ -146,6 +149,7 @@ final class _Departure {
   final GlassIslandTransition transition;
   final LiquidShape shape;
   final bool hasId;
+  final Color? tint;
 
   // An image of the content as it last drew, taken only for an island that
   // draws leaving: the content's layer lives until the frame ends.
@@ -347,6 +351,30 @@ class _GlassContainerState extends State<GlassContainer> {
     }
   }
 
+  // Islands whose tint changed alone in this frame, which mix to it on the
+  // change's spring in the frame's resolve phase.
+  final _retints = <_GlassIslandState>{};
+
+  void _retint(_GlassIslandState island) {
+    _retints.add(island);
+    _host?.scheduleResolve();
+  }
+
+  // In the frame's resolve phase: each tint that changed alone mixes on the
+  // change's spring, the container's where the change has none.
+  void _resolveTints() {
+    if (_retints.isEmpty) return;
+    final spring =
+        (MotionTransaction.layoutSpring ?? GlassContainerTuning.standard)
+            .resolve(reduceMotion: _traits.reduceMotion);
+    final now = _clock.now;
+    for (final island in _retints) {
+      if (!island.mounted) continue;
+      island._motion.tintTo(now, island._tint, spring: spring);
+    }
+    _retints.clear();
+  }
+
   void _depart(_Departure departure) {
     _departures.add(departure);
     if (departure.springs != null) {
@@ -413,6 +441,7 @@ class _GlassContainerState extends State<GlassContainer> {
           shape: departure.shape,
           springs: springs,
           appearance: GlassIslandAppearance.standard.under(_traits),
+          tint: departure.tint,
         );
     }
   }
@@ -531,6 +560,7 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
     _state
       .._resolve(this)
       .._resolveUnions(this)
+      .._resolveTints()
       .._settle();
   }
 }
@@ -692,6 +722,10 @@ class _GlassIslandState extends State<GlassIsland> {
   };
   final _content = _ContentHandle();
   double _pixelRatio = 1;
+  // The glass's tint as last built, resolved, and whether a change of it
+  // mixes, until the build that takes it.
+  Color? _tint;
+  bool _tintMixes = false;
 
   (MotionNamespace, Object) _identityNow() =>
       (widget.namespace ?? MotionNamespaceScope.of(context), widget.id ?? this);
@@ -734,6 +768,11 @@ class _GlassIslandState extends State<GlassIsland> {
   @override
   void didUpdateWidget(GlassIsland oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A tint that changes with the glass turning clear or regular snaps;
+    // alone it mixes on the change's spring, which the container reads.
+    _tintMixes =
+        oldWidget.glass.tint != widget.glass.tint &&
+        oldWidget.glass.isClear == widget.glass.isClear;
     _motion.shape = widget.shape;
     _identity = _identityNow();
     _reunite();
@@ -841,6 +880,7 @@ class _GlassIslandState extends State<GlassIsland> {
         shape: widget.shape,
         hasId: widget.id != null,
         content: _snapshot,
+        tint: _tint,
       ),
     );
   }
@@ -853,6 +893,15 @@ class _GlassIslandState extends State<GlassIsland> {
   @override
   Widget build(BuildContext context) {
     _pixelRatio = GlassTraits.of(context).viewPixelRatio;
+    final tint = widget.glass.tint;
+    _tint = tint is GlassDynamicColor ? tint.resolveFrom(context) : tint;
+    final container = _container;
+    if (_tintMixes && container != null) {
+      container._retint(this);
+    } else {
+      _motion.tintTo(_clock.now, _tint);
+    }
+    _tintMixes = false;
     final content = _IslandContent(handle: _content, child: widget.child);
     // A member of a union draws its content only once its container draws
     // the union's body.

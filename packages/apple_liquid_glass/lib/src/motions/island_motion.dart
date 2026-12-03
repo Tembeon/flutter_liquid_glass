@@ -387,22 +387,85 @@ final class GlassIslandMotion extends Motion {
   /// a host feeds it touches.
   late final GlassPress press = own(GlassPress());
 
+  // The resolved tint of the island's glass, and the two a change of it
+  // mixes between.
+  Color? _tint;
+  Color? _mixFrom;
+  Color? _mixTo;
+  late final MotionValue<double> _mix = own(
+    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+  );
+
   /// The body as it draws now, pressed.
   GlassFrame get frame => press.pressing(_body);
 
   GlassFrame get _body {
-    final p = _presence.valueAt(now);
-    if (p >= 1) return GlassFrame(shape: _shape, rect: _placed);
+    final t = now;
+    final p = _presence.valueAt(t);
+    final mixing = !_mix.restsAt(t);
+    final tint = mixing ? _mixedTint(t) : _tint;
+    if (p >= 1) {
+      return GlassFrame(
+        shape: _shape,
+        rect: _placed,
+        tint: mixing ? tint : null,
+      );
+    }
     final extent = _placed?.size ?? size;
     final appearance = _materializing;
     return GlassFrame(
       shape: _shape,
       rect: _placed,
       opacity: p,
+      tint: appearingTint(tint, p, materializing: appearance != null),
       scaleX: appearance?.materializeScale(extent.width, p) ?? 1,
       scaleY: appearance?.materializeScale(extent.height, p) ?? 1,
     );
   }
+
+  /// [tint] as a body [presence] of the way in draws it: by presence^2 of
+  /// its alpha where the body materializes, by presence where it grows out
+  /// of a neighbour, both under the body's own opacity (islands passport,
+  /// materialize, tint: a = p^2 in, (1 - p)^2 out, p on a match insert, iOS
+  /// 27.2 simulator).
+  static Color? appearingTint(
+    Color? tint,
+    double presence, {
+    required bool materializing,
+  }) {
+    if (tint == null) return null;
+    final p = presence.clamp(0.0, 1.0);
+    return tint.withValues(alpha: tint.a * (materializing ? p * p : p));
+  }
+
+  /// The island's glass has [tint], resolved for its context, as of [t]: on
+  /// [spring] the body mixes to it from the tint it draws, frame by frame,
+  /// a tint coming or going by its alpha alone (islands passport,
+  /// materialize, tint to tint); with no spring, or an immediate one, it
+  /// takes it at once, as when the glass turns clear or regular in the same
+  /// change.
+  ///
+  /// NEAR: the mix runs straight through the colors' channels, where iOS
+  /// mixes them in a perceptual space.
+  void tintTo(double t, Color? tint, {Spring? spring}) {
+    if (tint == _tint) return;
+    final from = _mix.restsAt(t) ? _tint : _mixedTint(t);
+    _tint = tint;
+    if (spring == null ||
+        spring.isImmediate ||
+        (from == null && tint == null)) {
+      _mix.snap(t, 1);
+      changed();
+      return;
+    }
+    _mixFrom = from ?? tint!.withValues(alpha: 0);
+    _mixTo = tint ?? from!.withValues(alpha: 0);
+    _mix.snap(t, 0);
+    _mix.retarget(t, 1, spring: spring);
+  }
+
+  Color? _mixedTint(double t) =>
+      Color.lerp(_mixFrom, _mixTo, _mix.valueAt(t).clamp(0.0, 1.0));
 
   /// Draws the body at [rect] in the island's box, or over the box when
   /// null: where its identity's flight is.
@@ -452,6 +515,7 @@ final class GlassIslandLeaveMotion extends Motion {
   );
 
   LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
+  Color? _tint;
   GlassIslandAppearance? _materializing;
   bool _active = false;
 
@@ -469,13 +533,20 @@ final class GlassIslandLeaveMotion extends Motion {
       shape: _shape,
       rect: rect,
       opacity: p,
+      tint: p >= 1
+          ? null
+          : GlassIslandMotion.appearingTint(
+              _tint,
+              p,
+              materializing: appearance != null,
+            ),
       scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
       scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
     );
   }
 
-  /// Starts a body of [shape] leaving at [t] from [from] as [plan] says, on
-  /// [springs], looking as [appearance] has it.
+  /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
+  /// [from] as [plan] says, on [springs], looking as [appearance] has it.
   void leave(
     double t, {
     required Rect from,
@@ -483,8 +554,10 @@ final class GlassIslandLeaveMotion extends Motion {
     required LiquidShape shape,
     required RectSprings springs,
     required GlassIslandAppearance appearance,
+    Color? tint,
   }) {
     _shape = shape;
+    _tint = tint;
     _rect.snap(t, from);
     _presence.snap(t, 1);
     switch (plan) {

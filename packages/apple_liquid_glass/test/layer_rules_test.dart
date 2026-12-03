@@ -206,8 +206,12 @@ const _glassBans = [
     r'\bMotionTransaction\.layoutSpring\b',
     reason:
         "kinesis's layout hosts read the frame's layout spring; the "
-        "selector's render object is the one host of apple's own.",
-    allowedIn: {'lib/src/raw/selector_render.dart'},
+        "selector's render object and the glass container's resolve are "
+        "apple's own hosts.",
+    allowedIn: {
+      'lib/src/raw/selector_render.dart',
+      'lib/src/surfaces/island.dart',
+    },
   ),
   Ban(
     'GestureDetector',
