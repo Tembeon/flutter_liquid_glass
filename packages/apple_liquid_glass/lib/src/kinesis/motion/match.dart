@@ -74,10 +74,15 @@ final class MatchFlight extends Motion {
   );
 
   /// Flies from where the flight is at [t], keeping its velocity, to [to]
-  /// on [springs].
-  void fly(double t, SourceGeometry to, RectSprings springs) {
-    _rect.retarget(t, to.rect, springs: springs);
-    _corners.retarget(t, to.borderRadius, spring: springs.center);
+  /// on [springs], keeping its course for [delay] seconds first.
+  void fly(
+    double t,
+    SourceGeometry to,
+    RectSprings springs, {
+    double delay = 0,
+  }) {
+    _rect.retarget(t, to.rect, springs: springs, delay: delay);
+    _corners.retarget(t, to.borderRadius, spring: springs.center, delay: delay);
   }
 
   /// Where the flight's rect is headed.

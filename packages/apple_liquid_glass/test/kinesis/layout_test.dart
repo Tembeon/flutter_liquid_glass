@@ -242,6 +242,21 @@ void main() {
     expect(rows.mounted, isFalse);
   });
 
+  testWidgets('a delayed withSpring slides the rows once its delay has '
+      'passed', (tester) async {
+    await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
+    final rows = tester.state<_RowsState>(find.byType(_Rows));
+    withSpring(_spring, () => rows.change(['c', 'b', 'a']), delay: 0.1);
+    await tester.pump();
+    expect(_top(tester, 'c'), 40);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(_top(tester, 'c'), 40);
+    await tester.pump(const Duration(milliseconds: 64));
+    expect(_top(tester, 'c'), inExclusiveRange(0, 40));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'c'), 0);
+  });
+
   testWidgets('outside a transaction a change jumps', (tester) async {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));

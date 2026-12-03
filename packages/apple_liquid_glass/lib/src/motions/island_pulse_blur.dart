@@ -42,14 +42,15 @@ final class GlassIslandPulseBlur extends Motion {
     return math.max(0, amount * (_lead.valueAt(t) - _trail.valueAt(t)));
   }
 
-  /// Pulses at [t]. The partner of several islands in one change pulses
-  /// once; a pulse in a later frame adds to one still running.
-  void pulse(double t) {
+  /// Pulses at [t], [delay] seconds later. The partner of several islands
+  /// in one change pulses once; a pulse in a later frame adds to one still
+  /// running.
+  void pulse(double t, {double delay = 0}) {
     if (t == _pulsedAt) return;
     _pulsedAt = t;
     _pulses++;
     final target = _pulses.toDouble();
-    _lead.retarget(t, target, spring: spring);
-    _trail.retarget(t, target, spring: spring, delay: lag);
+    _lead.retarget(t, target, spring: spring, delay: delay);
+    _trail.retarget(t, target, spring: spring, delay: lag + delay);
   }
 }

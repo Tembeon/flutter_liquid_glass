@@ -33,7 +33,12 @@ export 'src/surfaces/highlight.dart'
         GlassHighlightLook,
         GlassHighlightPaint,
         GlassHighlights;
-export 'src/surfaces/island.dart' show GlassContainer, GlassIsland;
+export 'src/surfaces/island.dart'
+    show
+        GlassContainer,
+        GlassContainerChange,
+        GlassIsland,
+        withGlassContainerAnimation;
 export 'src/surfaces/magnifier.dart'
     show FlatMagnifier, GlassMagnifier, GlassMagnifierDetails;
 export 'src/surfaces/material_context.dart'

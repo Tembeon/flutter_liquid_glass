@@ -182,6 +182,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
       rects,
       spring: _spring,
       arrived: arrived,
+      delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );
     if (change == null) return;
     onLayout?.call(change);

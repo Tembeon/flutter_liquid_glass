@@ -110,7 +110,7 @@ sealed class MotionClock {
     final clock = _instance;
     if (clock is _BindingClock) clock._stop();
     _instance = null;
-    clearLayoutSpring();
+    clearLayoutTransaction();
   }
 
   /// Whether nothing moves or waits on the clock: for tests that check a

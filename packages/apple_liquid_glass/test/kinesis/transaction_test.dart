@@ -125,6 +125,19 @@ void main() {
     expect(v.spring, preferred);
   });
 
+  test('withTransaction animates nothing of its own: a target written in '
+      'it jumps alone and moves on an enclosing spring', () {
+    final key = MotionTransactionKey<bool>(false);
+    final v = value();
+    withTransaction(key, true, () => v.target = 10);
+    expect(v.value, 10);
+    withSpring(spring, () => withTransaction(key, true, () => v.target = 0));
+    expect(v.value, 10);
+    expect(v.spring, spring);
+    clock.advanceTo(0.1);
+    expect(v.value, lessThan(10));
+  });
+
   test('writing the current target changes nothing', () {
     final v = value();
     withSpring(spring, () => v.target = 10);

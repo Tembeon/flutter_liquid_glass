@@ -188,41 +188,55 @@ abstract final class GlassContainerTuning {
   static const toolbarInteractive = Spring.response(0.2);
 }
 
-/// A host of iOS 27's glass container law: the default container apps
-/// take, and the variants glass bars and the search field run (islands
-/// passport, one API and timing; SwiftUI 27.2 code, the live values of an
-/// iOS 27.0.1 device alike): the spring a change moves on, how long an
-/// island growing out of a partner holds its appearance, and how the
-/// partner reacts.
-@internal
+/// The animation a glass container runs as its islands come, go and
+/// change: the default container an app takes, and the variants iOS 27
+/// runs for glass bars and the search field.
+///
+/// UIKit: the toolbar and search variants its bars' and search field's
+/// glass containers run. SwiftUI: the default animation of a
+/// `GlassEffectContainer` ([standard]).
+///
+/// A variant sets the spring the islands move on, critically damped at the
+/// same response under Reduce Motion, how long an island growing out of a
+/// partner holds its appearance, and how the partner swells and is pushed
+/// (islands passport, one API and timing; SwiftUI 27.2 code, the live
+/// values of an iOS 27.0.1 device alike).
+///
+/// ```dart
+/// GlassContainer(
+///   variant: GlassContainerVariant.toolbar,
+///   spacing: 12,
+///   child: Row(children: items),
+/// )
+/// ```
+///
+/// See also:
+///
+///  * `GlassContainer.variant`, the variant a container runs by default.
+///  * `GlassContainerChange.variant`, the variant one change asks for.
 @immutable
 final class GlassContainerVariant {
-  const GlassContainerVariant._({
-    required this.spring,
-    required this.minDelay,
-    required this.maxDelay,
-    required this.delayFactor,
-    required this.partner,
+  const GlassContainerVariant._(
+    this._name, {
+    required this._spring,
+    required this._minDelay,
+    required this._maxDelay,
+    required this._delayFactor,
+    required this._partner,
   });
 
-  /// The spring a change with no animation of its own moves on.
-  final Spring spring;
+  final String _name;
+  final Spring _spring;
+  final double _minDelay;
+  final double _maxDelay;
+  final double _delayFactor;
+  final GlassPartnerTuning _partner;
 
-  /// The shortest hold of an island growing out of a partner, in seconds.
-  final double minDelay;
-
-  /// The most the hold grows past [minDelay], in seconds.
-  final double maxDelay;
-
-  /// How fast the hold grows with the island's offset ([stagger]).
-  final double delayFactor;
-
-  /// How the partner of a match swells and is pushed.
-  final GlassPartnerTuning partner;
-
-  /// The default container's: [GlassContainerTuning.standard], a hold of
-  /// 0.1 + min(0.2, 0.4 r), [GlassPartnerTuning.standard].
+  /// The default container's, which app islands take: response 0.5,
+  /// damping 0.7, a hold of 0.1 + min(0.2, 0.4 r), r the island's offset
+  /// from its partner over the container's diagonal.
   static const standard = GlassContainerVariant._(
+    'standard',
     spring: GlassContainerTuning.standard,
     minDelay: 0.1,
     maxDelay: 0.2,
@@ -230,10 +244,11 @@ final class GlassContainerVariant {
     partner: GlassPartnerTuning.standard,
   );
 
-  /// The toolbar's, which glass bars and their items run:
-  /// [GlassContainerTuning.toolbar], a hold of 0.083 + min(0.166, 0.33 r),
-  /// [GlassPartnerTuning.toolbar].
+  /// The toolbar's, which glass bars and their items run: response 0.416,
+  /// damping 0.75, a hold of 0.083 + min(0.166, 0.33 r), and a quicker
+  /// swell and push of the partner.
   static const toolbar = GlassContainerVariant._(
+    'toolbar',
     spring: GlassContainerTuning.toolbar,
     minDelay: 0.083,
     maxDelay: 0.166,
@@ -241,10 +256,11 @@ final class GlassContainerVariant {
     partner: GlassPartnerTuning.toolbar,
   );
 
-  /// The search field's: [GlassContainerTuning.search],
-  /// [GlassPartnerTuning.search], and the default's hold, assumed: the
-  /// readings list no hold of the search variant's own (NEAR).
+  /// The search field's: response 0.25, damping 0.9, a swell of at most
+  /// 10 points, and the default's hold, assumed: the readings list no hold
+  /// of the search variant's own (NEAR).
   static const search = GlassContainerVariant._(
+    'search',
     spring: GlassContainerTuning.search,
     minDelay: 0.1,
     maxDelay: 0.2,
@@ -252,10 +268,11 @@ final class GlassContainerVariant {
     partner: GlassPartnerTuning.search,
   );
 
-  /// This variant for a change UIKit marks interactive: the toolbar's on
-  /// [GlassContainerTuning.toolbarInteractive], the others as they are.
+  /// This variant for a change UIKit marks interactive: the toolbar's on a
+  /// critically damped spring of response 0.2, the others as they are.
   GlassContainerVariant get interactive => identical(this, toolbar)
       ? const GlassContainerVariant._(
+          'toolbar.interactive',
           spring: GlassContainerTuning.toolbarInteractive,
           minDelay: 0.083,
           maxDelay: 0.166,
@@ -264,20 +281,44 @@ final class GlassContainerVariant {
         )
       : this;
 
+  @override
+  String toString() => 'GlassContainerVariant.$_name';
+}
+
+/// Package-internal members of [GlassContainerVariant]: the values of its
+/// law, which an app reaches through `withGlassContainerAnimation`.
+@internal
+extension GlassContainerVariantInternal on GlassContainerVariant {
+  /// The spring the islands move on: critically damped at the same
+  /// response under Reduce Motion.
+  Spring get spring => _spring;
+
+  /// How an island's identity flies to its new place under this variant:
+  /// on [spring], critically damped at the same response under Reduce
+  /// Motion.
+  MatchPolicy get matchPolicy => MatchPolicy(
+    springs: RectSprings.all(_spring),
+    reducedSprings: RectSprings.all(_spring.resolve(reduceMotion: true)),
+  );
+
   /// How long an island growing out of a partner under this variant's
   /// animation holds its appearance, in seconds, for its [offset] from the
   /// partner ([GlassIslandLaw.matchOffset]) in a [container] of that size:
-  /// [minDelay] + min([maxDelay], [delayFactor] r), r = |offset| /
-  /// |container| (islands passport, timing; iOS 27.2 simulator: 0.185 s at
-  /// an offset of 110 points, 0.267 s at (200, 300) on a 402 x 874 screen,
-  /// the formula's 0.146 / 0.249 and a frame or two of the timer).
+  /// minDelay + min(maxDelay, factor r), r = |offset| / |container|, with
+  /// the values each variant names (islands passport, timing; iOS 27.2
+  /// simulator: 0.185 s at an offset of 110 points, 0.267 s at (200, 300)
+  /// on a 402 x 874 screen, the formula's 0.146 / 0.249 and a frame or two
+  /// of the timer).
   double stagger(Offset offset, Size container) {
     final extent = math.sqrt(
       container.width * container.width + container.height * container.height,
     );
     final r = extent <= 0 ? 0.0 : offset.distance / extent;
-    return minDelay + math.min(maxDelay, delayFactor * r);
+    return _minDelay + math.min(_maxDelay, _delayFactor * r);
   }
+
+  /// How the partner of a match swells and is pushed.
+  GlassPartnerTuning get partner => _partner;
 }
 
 /// How a body growing out of a neighbour stands and moves when it turns to
@@ -380,16 +421,6 @@ abstract final class GlassIslandLaw {
   /// passport, partner rule; a big partner for a small island is fine).
   static const double partnerAreaRatio = 3;
 
-  /// How the islands of a container move where a change has no animation of
-  /// its own, iOS 27's default container animation: response 0.5, damping
-  /// 0.7, critically damped under Reduce Motion.
-  static final MatchPolicy matchPolicy = MatchPolicy(
-    springs: const RectSprings.all(GlassContainerTuning.standard),
-    reducedSprings: RectSprings.all(
-      GlassContainerTuning.standard.resolve(reduceMotion: true),
-    ),
-  );
-
   /// What an island laid out at [rest] does as it comes in, beside
   /// [others] in its container: the other islands where they stood before
   /// the change and the islands that left in it, as iOS reads a partner
@@ -398,11 +429,11 @@ abstract final class GlassIslandLaw {
   /// islands that come in with it, where they come to rest ([joining]),
   /// are never its partner, but it reaches one through them ([partnerOf]).
   ///
-  /// Where the change runs the default container's animation ([staggers]),
-  /// an island that grows out of a partner holds its appearance for
-  /// [GlassContainerVariant.stagger] of its offset from the partner
-  /// ([matchOffset]) in a [container] of that size, unless the partner left
-  /// in the same change (one of [changing]) or Reduce Motion is on.
+  /// Where the change runs the container's own animation ([staggers]), an
+  /// island that grows out of a partner holds its appearance for as long
+  /// as [variant] has it for its offset from the partner ([matchOffset]) in
+  /// a [container] of that size, unless the partner left in the same change
+  /// (one of [changing]) or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -415,6 +446,7 @@ abstract final class GlassIslandLaw {
     Iterable<Rect> changing = const [],
     bool staggers = false,
     Size container = Size.zero,
+    GlassContainerVariant variant = GlassContainerVariant.standard,
   }) {
     final plan = _plan(
       rest,
@@ -435,10 +467,7 @@ abstract final class GlassIslandLaw {
     return GlassIslandMatches(
       plan.partnerEnd,
       partner: plan.partner,
-      delay: GlassContainerVariant.standard.stagger(
-        matchOffset(rest, plan.partner!),
-        container,
-      ),
+      delay: variant.stagger(matchOffset(rest, plan.partner!), container),
     );
   }
 
@@ -570,7 +599,7 @@ abstract final class GlassIslandLaw {
   }
 
   /// The offset of an island at [rect] from its [partner] that its hold
-  /// grows with ([GlassContainerVariant.stagger]): from the partner's center
+  /// grows with under a [GlassContainerVariant]: from the partner's center
   /// to its own while the two lie apart, none once they overlap (islands
   /// passport, timing; SwiftUI 27.2 code: an insert's geometry is the
   /// difference of the centers for disjoint rects and zero for overlapping
@@ -668,7 +697,7 @@ final class GlassIslandMotion extends Motion {
   Rect? get _placed {
     if (_flown != null || !_growing) return _flown;
     final t = now;
-    if (_grown.restsAt(t)) return null;
+    if (_grown.settledAt(t)) return null;
     return _grown.valueAt(t);
   }
 
@@ -705,7 +734,7 @@ final class GlassIslandMotion extends Motion {
   GlassFrame get _body {
     final t = now;
     final p = _presence.valueAt(t);
-    final mixing = !_mix.restsAt(t);
+    final mixing = !_mix.settledAt(t);
     final tint = mixing ? _mixedTint(t) : _tint;
     if (p >= 1) {
       _apart = false;
@@ -751,11 +780,14 @@ final class GlassIslandMotion extends Motion {
   /// takes it at once, as when the glass turns clear or regular in the same
   /// change.
   ///
+  /// With a [delay] in seconds the body keeps the tint it draws that long
+  /// first.
+  ///
   /// NEAR: the mix runs straight through the colors' channels, where iOS
   /// mixes them in a perceptual space.
-  void tintTo(double t, Color? tint, {Spring? spring}) {
+  void tintTo(double t, Color? tint, {Spring? spring, double delay = 0}) {
     if (tint == _tint) return;
-    final from = _mix.restsAt(t) ? _tint : _mixedTint(t);
+    final from = _mix.settledAt(t) ? _tint : _mixedTint(t);
     _tint = tint;
     if (spring == null ||
         spring.isImmediate ||
@@ -767,7 +799,7 @@ final class GlassIslandMotion extends Motion {
     _mixFrom = from ?? tint!.withValues(alpha: 0);
     _mixTo = tint ?? from!.withValues(alpha: 0);
     _mix.snap(t, 0);
-    _mix.retarget(t, 1, spring: spring);
+    _mix.retarget(t, 1, spring: spring, delay: delay);
   }
 
   Color? _mixedTint(double t) =>
@@ -776,14 +808,24 @@ final class GlassIslandMotion extends Motion {
   /// Reacts at [t] as the partner of the islands that grew out of it or
   /// shrank into it in one change, its body laid out at [box]: it swells
   /// about [anchor] ([GlassIslandLaw.pulseAnchor]) and is pushed by [kick]
-  /// ([GlassIslandLaw.kickOf]) and back, on top of a reaction still under
-  /// way, drawn on its body ([frame]).
+  /// ([GlassIslandLaw.kickOf]) and back, as [variant] has it, [delay]
+  /// seconds later, on top of a reaction still under way, drawn on its body
+  /// ([frame]).
   void react(
     double t, {
     required Size box,
     required Offset anchor,
     Offset kick = Offset.zero,
-  }) => _partner.react(t, box: box, anchor: anchor, kick: kick);
+    GlassContainerVariant variant = GlassContainerVariant.standard,
+    double delay = 0,
+  }) => _partner.react(
+    t,
+    box: box,
+    anchor: anchor,
+    kick: kick,
+    tuning: variant.partner,
+    delay: delay,
+  );
 
   /// Draws the body at [rect] in the island's box, or over the box when
   /// null: where its identity's flight is.
@@ -797,26 +839,27 @@ final class GlassIslandMotion extends Motion {
   }
 
   /// Draws the body from [from] in its box at [t], growing into the box on
-  /// [springs]: an island split off a union grows out of it this way, with
-  /// no flight of its identity.
-  void growFrom(double t, Rect from, RectSprings springs) {
+  /// [springs] after [delay] seconds: an island split off a union grows out
+  /// of it this way, with no flight of its identity.
+  void growFrom(double t, Rect from, RectSprings springs, {double delay = 0}) {
     _growing = true;
     _grown.snap(t, from);
-    _grown.retarget(t, Offset.zero & size, springs: springs);
+    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
   }
 
-  /// Materializes the body from nothing at [t] on [spring], settling from
-  /// larger as [appearance] has it, apart from its neighbours until it is
-  /// fully there (islands passport, materialize: drawn as its own group
-  /// while p < 1, then joins).
+  /// Materializes the body from nothing at [t] on [spring], [delay]
+  /// seconds later, settling from larger as [appearance] has it, apart from
+  /// its neighbours until it is fully there (islands passport, materialize:
+  /// drawn as its own group while p < 1, then joins).
   void materialize(
     double t,
     Spring spring, {
     required GlassIslandAppearance appearance,
+    double delay = 0,
   }) {
     _materializing = appearance;
     _apart = true;
-    _appear(t, spring);
+    _appear(t, spring, delay: delay);
   }
 
   /// Fades the body in at [t] on [spring], at its size, after [delay]
@@ -865,9 +908,15 @@ final class GlassIslandMotion extends Motion {
   }
 
   /// Fades the body in at [t] on [spring] from where [momentum] has it,
-  /// with no hold: an island back while its body still shrank into a
-  /// neighbour grows again from there (islands passport, interruption).
-  void fadeInFrom(double t, Spring spring, GlassIslandMomentum momentum) {
+  /// with no hold but [delay] seconds: an island back while its body still
+  /// shrank into a neighbour grows again from there (islands passport,
+  /// interruption).
+  void fadeInFrom(
+    double t,
+    Spring spring,
+    GlassIslandMomentum momentum, {
+    double delay = 0,
+  }) {
     _materializing = null;
     _holdUntil = t;
     _presence.setPresentation(
@@ -875,7 +924,7 @@ final class GlassIslandMotion extends Motion {
       momentum.presence,
       velocity: momentum.presenceVelocity,
     );
-    _presence.retarget(t, 1, spring: spring);
+    _presence.retarget(t, 1, spring: spring, delay: delay);
   }
 }
 
@@ -929,9 +978,10 @@ final class GlassIslandLeaveMotion extends Motion {
   }
 
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
-  /// [from] as [plan] says, on [springs], looking as [appearance] has it.
-  /// A body that shrinks into a neighbour picks up the [momentum] of the
-  /// island that turned to leave, if any.
+  /// [from] as [plan] says, on [springs], looking as [appearance] has it,
+  /// standing at [from] for [delay] seconds first. A body that shrinks into
+  /// a neighbour picks up the [momentum] of the island that turned to leave,
+  /// if any.
   void leave(
     double t, {
     required Rect from,
@@ -941,6 +991,7 @@ final class GlassIslandLeaveMotion extends Motion {
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
+    double delay = 0,
   }) {
     _shape = shape;
     _tint = tint;
@@ -953,10 +1004,10 @@ final class GlassIslandLeaveMotion extends Motion {
         return;
       case GlassIslandMaterializes():
         _materializing = appearance;
-        _presence.retarget(t, 0, spring: springs.center);
+        _presence.retarget(t, 0, spring: springs.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
-        _rect.retarget(t, partnerEnd, springs: springs);
+        _rect.retarget(t, partnerEnd, springs: springs, delay: delay);
         if (momentum != null) {
           _rect.setVelocity(
             t,
@@ -970,7 +1021,7 @@ final class GlassIslandLeaveMotion extends Motion {
           );
         }
         if (appearance.fadesMatches) {
-          _presence.retarget(t, 0, spring: springs.center);
+          _presence.retarget(t, 0, spring: springs.center, delay: delay);
         }
     }
     _active = true;
@@ -993,7 +1044,7 @@ final class GlassIslandLeaveMotion extends Motion {
 
   /// Hides the body once it rests, as of [t].
   void hideAtRest(double t) {
-    if (!_active || !restsAt(t)) return;
+    if (!_active || !settledAt(t)) return;
     stop();
   }
 
@@ -1002,7 +1053,7 @@ final class GlassIslandLeaveMotion extends Motion {
     if (!_active) return;
     _active = false;
     final t = now;
-    if (!restsAt(t)) {
+    if (!settledAt(t)) {
       _rect.snap(t, _rect.valueAt(t));
       _presence.snap(t, _presence.valueAt(t));
     }
@@ -1162,17 +1213,20 @@ final class GlassPartnerMotion extends Motion {
   final _kicks = <_PartnerKick>[];
   Size _box = Size.zero;
 
-  /// Swells a body laid out at [box] from [t] about [anchor]
+  /// Swells a body laid out at [box] about [anchor]
   /// ([GlassIslandLaw.pulseAnchor]) and, unless [kick] is zero, pushes it
-  /// by [kick] and back, as [tuning] has it.
+  /// by [kick] and back, as [tuning] has it, from [delay] seconds after
+  /// [t].
   void react(
     double t, {
     required Size box,
     required Offset anchor,
     Offset kick = Offset.zero,
     GlassPartnerTuning tuning = GlassPartnerTuning.standard,
+    double delay = 0,
   }) {
     _box = box;
+    final start = t + delay;
     MotionValue<double> progress(double value) => own(
       MotionValue<double>(value, restDistance: () => MotionRest.opacity),
     );
@@ -1183,17 +1237,18 @@ final class GlassPartnerMotion extends Motion {
       anchor: anchor,
       tuning: tuning,
       settlesFrom:
-          t + math.max(tuning.pulseWidthDownDelay, tuning.pulseHeightDownDelay),
+          start +
+          math.max(tuning.pulseWidthDownDelay, tuning.pulseHeightDownDelay),
     );
-    pulse.up.retarget(t, 1, spring: tuning.pulseUp);
+    pulse.up.retarget(start, 1, spring: tuning.pulseUp);
     pulse.height.retarget(
-      t,
+      start,
       0,
       spring: tuning.pulseHeightDown,
       delay: tuning.pulseHeightDownDelay,
     );
     pulse.width.retarget(
-      t,
+      start,
       0,
       spring: tuning.pulseWidthDown,
       delay: tuning.pulseWidthDownDelay,
@@ -1204,16 +1259,16 @@ final class GlassPartnerMotion extends Motion {
       own(
         MotionValue<Offset>(Offset.zero, restDistance: () => MotionRest.length),
       ),
-      settlesFrom: t + tuning.kickBackDelay,
+      settlesFrom: start + tuning.kickBackDelay,
     );
     push.offset.retarget(
-      t,
+      start,
       kick,
       spring: tuning.kickOut,
       delay: tuning.kickOutDelay,
     );
     at(
-      t + tuning.kickBackDelay,
+      start + tuning.kickBackDelay,
       (t) => push.offset.retarget(t, Offset.zero, spring: tuning.kickBack),
     );
     _kicks.add(push);
@@ -1328,10 +1383,15 @@ final class GlassUnionMotion extends Motion {
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
 
-  /// Moves the bounds to [bounds] at [t]: on [springs] when given; without
-  /// them at once, unless they still move on the springs of a change, which
-  /// then turn toward [bounds].
-  void follow(double t, Rect bounds, {RectSprings? springs}) {
+  /// Moves the bounds to [bounds] at [t]: on [springs] when given, after
+  /// [delay] seconds; without them at once, unless they still move on the
+  /// springs of a change, which then turn toward [bounds].
+  void follow(
+    double t,
+    Rect bounds, {
+    RectSprings? springs,
+    double delay = 0,
+  }) {
     if (!_placed) {
       _placed = true;
       _bounds.snap(t, bounds);
@@ -1339,11 +1399,11 @@ final class GlassUnionMotion extends Motion {
     }
     if (springs != null) {
       _springs = springs;
-      _bounds.retarget(t, bounds, springs: springs);
+      _bounds.retarget(t, bounds, springs: springs, delay: delay);
       return;
     }
     if (_bounds.target == bounds) return;
-    if (_bounds.restsAt(t)) {
+    if (_bounds.settledAt(t)) {
       _bounds.snap(t, bounds);
     } else {
       _bounds.retarget(t, bounds, springs: _springs);
@@ -1351,13 +1411,23 @@ final class GlassUnionMotion extends Motion {
   }
 
   /// Reacts at [t] as the partner of the islands that joined or left the
-  /// union in one change ([GlassIslandMotion.react]).
+  /// union in one change ([GlassIslandMotion.react]), as [tuning] has it,
+  /// [delay] seconds later.
   void react(
     double t, {
     required Size box,
     required Offset anchor,
     Offset kick = Offset.zero,
-  }) => _partner.react(t, box: box, anchor: anchor, kick: kick);
+    GlassPartnerTuning tuning = GlassPartnerTuning.standard,
+    double delay = 0,
+  }) => _partner.react(
+    t,
+    box: box,
+    anchor: anchor,
+    kick: kick,
+    tuning: tuning,
+    delay: delay,
+  );
 
   /// The body as it draws at [t] in the shape of the union's first island
   /// ([GlassIslandLaw.unionRect]), swollen and pushed, or unseen before its

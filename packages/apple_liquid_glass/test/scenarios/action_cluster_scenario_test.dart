@@ -11,8 +11,8 @@ import 'scenario_support.dart';
 const double _button = 48;
 const _actions = ['camera', 'photo', 'file'];
 
-/// The container's default spring as an app can only spell it: the values
-/// are internal (GlassContainerTuning.standard).
+/// The container's default spring spelled out by hand: response 0.5,
+/// damping 0.7, critically damped under Reduce Motion.
 const _containerSpring = Spring.response(
   0.5,
   dampingRatio: 0.7,
@@ -124,22 +124,32 @@ void main() {
     }
   });
 
-  testWidgets('inside withSpring on the container spring spelled out by hand '
-      '(response 0.5, damping 0.7, critical under Reduce Motion) an insert '
-      'still pulses and holds: inserts tell the container animation by '
-      'spring equality (F2)', (tester) async {
-    await tester.pumpWidget(const ActionCluster());
-    await tester.pump();
-    withSpring(_containerSpring, () => _cluster(tester).toggle());
-    await tester.pump();
-    var swell = 1.0;
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
-      if (i == 8) expect(islandFrame(tester, 'file')!.opacity, 0);
-      final frame = islandFrame(tester, 'main')!;
-      if (swellOf(frame) > swell) swell = swellOf(frame);
+  testWidgets('inside withGlassContainerAnimation an insert holds for its '
+      'stagger and the main button swells; the container spring spelled out '
+      'in withSpring is an app spring, with neither', (tester) async {
+    for (final containers in [true, false]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const ActionCluster());
+      await tester.pump();
+      if (containers) {
+        withGlassContainerAnimation(() => _cluster(tester).toggle());
+      } else {
+        withSpring(_containerSpring, () => _cluster(tester).toggle());
+      }
+      await tester.pump();
+      var swell = 1.0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(scenarioFrame);
+        if (i == 8) {
+          final opacity = islandFrame(tester, 'file')!.opacity;
+          expect(opacity, containers ? 0 : greaterThan(0), reason: '$i');
+        }
+        final frame = islandFrame(tester, 'main')!;
+        if (swellOf(frame) > swell) swell = swellOf(frame);
+      }
+      expect(swell, containers ? greaterThan(1.05) : 1);
     }
-    expect(swell, greaterThan(1.05));
   });
 
   testWidgets('folding: every action shrinks into the main button, drawn by '

@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show GlassContainerTuning, GlassContainerVariant, GlassUnionMotion;
+    show GlassContainerVariantInternal, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motions/island_pulse_blur.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
@@ -32,13 +32,17 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// into in a change swells once, toward a single one and about its center
 /// for more, and is pushed toward those that came in.
 ///
-/// A change made inside `withSpring` moves the islands on that spring and
-/// one inside `withoutAnimation` cuts. Any other change moves them on iOS
-/// 27's default container animation, response 0.5 and damping 0.7: this
-/// package's reading of a change with no animation of its own, which
-/// SwiftUI cuts. Under Reduce Motion that spring is critically damped, an
-/// island slides from its neighbour at full size and materializes by its
-/// opacity alone.
+/// A change made inside [withGlassContainerAnimation] runs the container's
+/// own animation: the [variant]'s spring (iOS 27's default container
+/// animation, response 0.5 and damping 0.7, for
+/// [GlassContainerVariant.standard]), with the swell, the push and the
+/// stagger. So does a change with no animation of its own, a bare
+/// `setState`: this package's reading, where SwiftUI cuts. A change made
+/// inside `withSpring` moves the islands on that spring alone, with no
+/// swell and no stagger, and one inside `withoutAnimation` cuts. Under
+/// Reduce Motion the container's spring is critically damped, nothing
+/// swells, an island slides from its neighbour at full size and
+/// materializes by its opacity alone.
 ///
 /// ```dart
 /// GlassContainer(
@@ -50,6 +54,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///     ],
 ///   ),
 /// )
+///
+/// // Elsewhere, as the selection starts:
+/// withGlassContainerAnimation(() => setState(() => selecting = true));
 /// ```
 ///
 /// A leaving island's content leaves with its glass, faded and clipped
@@ -77,18 +84,186 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// materialize.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
-  const GlassContainer({required this.child, this.spacing, super.key});
+  const GlassContainer({
+    required this.child,
+    this.spacing,
+    this.variant = GlassContainerVariant.standard,
+    super.key,
+  });
 
   /// How close islands come before they fuse and how far an island looks
   /// for a neighbour to grow out of, in points; null fuses none and grows
   /// an island only out of one it touches.
   final double? spacing;
 
+  /// The animation the islands run where a change asks for the container's
+  /// own: a bare `setState`, or [withGlassContainerAnimation] with a change
+  /// that names no variant.
+  ///
+  /// UIKit: [GlassContainerVariant.toolbar] and
+  /// [GlassContainerVariant.search] are what its bars and search field
+  /// run; an app's container runs [GlassContainerVariant.standard].
+  final GlassContainerVariant variant;
+
   /// The subtree holding the islands.
   final Widget child;
 
   @override
   State<GlassContainer> createState() => _GlassContainerState();
+}
+
+/// What one change asks of the glass containers it reaches: which variant's
+/// animation runs, whether islands that come and go grow out of neighbours,
+/// and when it starts.
+///
+/// SwiftUI: the transaction of a change to a `GlassEffectContainer` that
+/// asks for the default animation; UIKit sets the toolbar and search
+/// variants on it for its bars and search field.
+///
+/// ```dart
+/// // A page that cross-fades: every island that comes or goes materializes.
+/// withGlassContainerAnimation(
+///   () => setState(() => page = next),
+///   change: const GlassContainerChange(matches: false),
+/// );
+/// ```
+///
+/// See also:
+///
+///  * [withGlassContainerAnimation], which runs changes with one.
+///  * [GlassContainerVariant], the animations a change can ask for.
+@immutable
+final class GlassContainerChange {
+  /// Creates a change; by default each container runs its own variant,
+  /// islands match their neighbours, and the change starts at once.
+  const GlassContainerChange({
+    this.variant,
+    this.matches = true,
+    this.cutsUnmatchedInserts = false,
+    this.delay = 0,
+  }) : assert(delay >= 0, 'A change starts now or later.');
+
+  /// The variant whose animation runs, or null for each container's own
+  /// ([GlassContainer.variant]).
+  ///
+  /// Its spring is also the one layout follows, a `MotionLayout`'s
+  /// children included; with none named that is the standard variant's, so
+  /// a host whose content must move with the glass of a container of
+  /// another variant, as a bar's does, names that variant here.
+  final GlassContainerVariant? variant;
+
+  /// Whether an island that comes or goes with no island handing it its
+  /// identity grows out of a neighbour or shrinks into one; false
+  /// materializes every one, as a page that cross-fades does. An identity
+  /// that one island hands another flies either way.
+  final bool matches;
+
+  /// Whether an island that comes in with no neighbour to grow out of
+  /// appears at once instead of materializing, as a toolbar's items do
+  /// when a pop brings them back; one that grows out of a neighbour still
+  /// does, and an island that leaves is not affected. With [matches] false
+  /// no island grows out of a neighbour, so every one that comes in
+  /// appears at once.
+  final bool cutsUnmatchedInserts;
+
+  /// Seconds from the call until the change starts: the islands, the
+  /// values the changes set and the layout they cause all keep their
+  /// course until then.
+  final double delay;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassContainerChange &&
+      other.variant == variant &&
+      other.matches == matches &&
+      other.cutsUnmatchedInserts == cutsUnmatchedInserts &&
+      other.delay == delay;
+
+  @override
+  int get hashCode =>
+      Object.hash(variant, matches, cutsUnmatchedInserts, delay);
+
+  @override
+  String toString() =>
+      'GlassContainerChange(variant: $variant, matches: $matches, '
+      'cutsUnmatchedInserts: $cutsUnmatchedInserts, delay: $delay)';
+}
+
+final _changeKey = MotionTransactionKey<GlassContainerChange?>(
+  null,
+  debugLabel: 'GlassContainerChange',
+);
+
+/// Runs [changes] on the glass containers' own animation, as [change] asks:
+/// the islands of every container they change move on its variant's
+/// spring, an island that grows out of a neighbour holds its appearance for
+/// the stagger, and the neighbour swells and is pushed.
+///
+/// SwiftUI: `withAnimation(.default)` around changes to a
+/// `GlassEffectContainer`.
+///
+/// It is also a `withSpring` on the variant's spring, after the change's
+/// [GlassContainerChange.delay]: the values the changes set, and the
+/// children a `MotionLayout` lays out, move with the glass. A container of
+/// a variant the change does not name moves its glass on its own
+/// variant's spring while layout follows the standard one, so name the
+/// variant where content must keep to the glass of such a container.
+///
+/// Inside an enclosing `withoutAnimation` everything cuts. Inside an
+/// enclosing `withSpring` the containers still run their own animation,
+/// while layout follows the enclosing spring.
+///
+/// ```dart
+/// withGlassContainerAnimation(() => setState(() => open = !open));
+/// ```
+///
+/// See also:
+///
+///  * [GlassContainer], whose islands it animates.
+///  * [GlassContainerChange], what one change can ask.
+///  * `withSpring`, which moves the islands on an app's spring instead.
+void withGlassContainerAnimation(
+  VoidCallback changes, {
+  GlassContainerChange change = const GlassContainerChange(),
+}) => withSpring(
+  (change.variant ?? GlassContainerVariant.standard).spring,
+  () => withTransaction(_changeKey, change, changes),
+  delay: change.delay,
+);
+
+/// What the frame's change asks of one container, read from the
+/// transaction it was made in.
+final class _FrameChange {
+  const _FrameChange({
+    required this.springs,
+    required this.variant,
+    this.byContainer = false,
+    this.matches = true,
+    this.cutsUnmatchedInserts = false,
+    this.wait = 0,
+  });
+
+  // The springs the glass moves on, or null for a cut.
+  final RectSprings? springs;
+
+  // The variant whose law runs: its stagger and its partner's swell.
+  final GlassContainerVariant variant;
+
+  // Whether the change runs the container's own animation, with its swell,
+  // push and stagger.
+  final bool byContainer;
+
+  final bool matches;
+  final bool cutsUnmatchedInserts;
+
+  // Seconds from now until the change starts.
+  final double wait;
+
+  // The transition an island takes in this change.
+  GlassIslandTransition transitionOf(GlassIslandTransition transition) =>
+      matches || transition != GlassIslandTransition.matched
+      ? transition
+      : GlassIslandTransition.materialize;
 }
 
 /// Where one island's glass is drawn as it leaves: a body the container
@@ -359,6 +534,8 @@ class _GlassContainerState extends State<GlassContainer> {
       (byPartner[match.partner] ??= []).add(match);
     }
     final now = _clock.now;
+    final change = _change();
+    final tuning = change.variant.partner;
     for (final MapEntry(key: partner, value: own) in byPartner.entries) {
       final rect = own.first.rect;
       final anchor = GlassIslandLaw.pulseAnchor(rect, [
@@ -367,15 +544,31 @@ class _GlassContainerState extends State<GlassContainer> {
       final kick = GlassIslandLaw.kickOf(rect, [
         for (final match in own)
           if (match.inserted) match.center,
-      ], GlassContainerVariant.standard.partner.kickFactor);
+      ], tuning.kickFactor);
       switch (partner) {
         case _UnionSlot(:final motion):
-          motion.react(now, box: rect.size, anchor: anchor, kick: kick);
+          motion.react(
+            now,
+            box: rect.size,
+            anchor: anchor,
+            kick: kick,
+            tuning: tuning,
+            delay: change.wait,
+          );
         case _GlassIslandState(:final mounted) when mounted:
           final box = partner.context.findRenderObject();
           if (box is! RenderBox || !box.hasSize) continue;
-          partner._motion.react(now, box: box.size, anchor: anchor, kick: kick);
-          if (!_traits.reduceMotion) partner._pulse.pulse(now);
+          partner._motion.react(
+            now,
+            box: box.size,
+            anchor: anchor,
+            kick: kick,
+            variant: change.variant,
+            delay: change.wait,
+          );
+          if (!_traits.reduceMotion) {
+            partner._pulse.pulse(now, delay: change.wait);
+          }
       }
     }
   }
@@ -412,22 +605,39 @@ class _GlassContainerState extends State<GlassContainer> {
     _host?.scheduleResolve();
   }
 
-  // The springs a change made now moves the container's glass on, null for
-  // a change without animation, and whether they are the container's own:
-  // the change runs no animation of its own and Reduce Motion is off.
-  ({RectSprings? springs, bool byContainer}) _changeSprings() {
-    final given = MotionTransaction.layoutSpring;
-    if (given != null) {
-      final spring = given.resolve(reduceMotion: _traits.reduceMotion);
-      return (
-        springs: spring.isImmediate ? null : RectSprings.all(spring),
-        byContainer: false,
+  // What the frame's change asks of the container: a change inside
+  // withGlassContainerAnimation, or with no animation of its own, runs the
+  // container's own animation on its variant, the one the change names
+  // first; one inside withSpring moves the glass on that spring alone; and
+  // one inside withoutAnimation cuts. Under Reduce Motion the container's
+  // own animation runs critically damped, with no swell and no stagger.
+  _FrameChange _change() {
+    final asked = MotionTransaction.layoutValue(_changeKey);
+    final given = MotionTransaction.layoutSpring?.resolve(
+      reduceMotion: _traits.reduceMotion,
+    );
+    if (given != null && given.isImmediate) {
+      return _FrameChange(springs: null, variant: widget.variant);
+    }
+    final wait = MotionTransaction.layoutWait(_clock);
+    if (asked == null && given != null) {
+      return _FrameChange(
+        springs: RectSprings.all(given),
+        variant: widget.variant,
+        wait: wait,
       );
     }
-    final policy = GlassIslandLaw.matchPolicy;
-    return _traits.reduceMotion
-        ? (springs: policy.reducedSprings, byContainer: false)
-        : (springs: policy.springs, byContainer: true);
+    final variant = asked?.variant ?? widget.variant;
+    return _FrameChange(
+      springs: RectSprings.all(
+        variant.spring.resolve(reduceMotion: _traits.reduceMotion),
+      ),
+      variant: variant,
+      byContainer: !_traits.reduceMotion,
+      matches: asked?.matches ?? true,
+      cutsUnmatchedInserts: asked?.cutsUnmatchedInserts ?? false,
+      wait: wait,
+    );
   }
 
   // Each union's body over its members' boxes, as they are laid out now.
@@ -476,23 +686,29 @@ class _GlassContainerState extends State<GlassContainer> {
       ];
       final change = before == null || (joined.isEmpty && left.isEmpty)
           ? null
-          : _changeSprings();
+          : _change();
       final springs = change?.springs;
-      slot.motion.follow(now, bounds, springs: springs);
+      slot.motion.follow(
+        now,
+        bounds,
+        springs: springs,
+        delay: change?.wait ?? 0,
+      );
       if (change != null && springs != null && before != null) {
         final split = [
           for (final island in left)
             if (_islands.contains(island) && island._union == null) island,
         ];
         for (final island in split) {
-          _splitOff(island, before, springs, change.byContainer, appearance);
+          _splitOff(island, before, springs, change, appearance);
         }
         for (final island in joined) {
           if (!wasInUnion.contains(island)) {
-            _mergeInto(island, bounds, springs, appearance);
+            _mergeInto(island, bounds, springs, change, appearance);
           }
         }
         if (change.byContainer) {
+          final tuning = change.variant.partner;
           slot.motion.react(
             now,
             box: before.size,
@@ -502,7 +718,9 @@ class _GlassContainerState extends State<GlassContainer> {
             ]),
             kick: GlassIslandLaw.kickOf(before, [
               for (final island in split) previous[island]!.center,
-            ], GlassContainerVariant.standard.partner.kickFactor),
+            ], tuning.kickFactor),
+            tuning: tuning,
+            delay: change.wait,
           );
         }
       }
@@ -518,7 +736,7 @@ class _GlassContainerState extends State<GlassContainer> {
     _GlassIslandState island,
     Rect union,
     RectSprings springs,
-    bool byContainer,
+    _FrameChange change,
     GlassIslandAppearance appearance,
   ) {
     final host = _host;
@@ -530,18 +748,20 @@ class _GlassContainerState extends State<GlassContainer> {
     final now = _clock.now;
     island._motion
       ..size = box.size
-      ..growFrom(now, start.shift(-rest.topLeft), springs);
-    if (appearance.fadesMatches) {
-      island._motion.fadeIn(
+      ..growFrom(
         now,
-        springs.center,
-        delay: byContainer
-            ? GlassContainerVariant.standard.stagger(
-                GlassIslandLaw.matchOffset(rest, union),
-                host.size,
-              )
-            : 0,
+        start.shift(-rest.topLeft),
+        springs,
+        delay: change.wait,
       );
+    if (appearance.fadesMatches) {
+      final hold = change.byContainer
+          ? change.variant.stagger(
+              GlassIslandLaw.matchOffset(rest, union),
+              host.size,
+            )
+          : 0.0;
+      island._motion.fadeIn(now, springs.center, delay: change.wait + hold);
     }
   }
 
@@ -552,6 +772,7 @@ class _GlassContainerState extends State<GlassContainer> {
     _GlassIslandState island,
     Rect union,
     RectSprings springs,
+    _FrameChange change,
     GlassIslandAppearance appearance,
   ) {
     final slot = island._slot;
@@ -570,6 +791,7 @@ class _GlassContainerState extends State<GlassContainer> {
         springs: springs,
         appearance: appearance,
         tint: island._tint,
+        delay: change.wait,
       );
   }
 
@@ -636,13 +858,16 @@ class _GlassContainerState extends State<GlassContainer> {
   // change's spring, the container's where the change has none.
   void _resolveTints() {
     if (_retints.isEmpty) return;
-    final spring =
-        (MotionTransaction.layoutSpring ?? GlassContainerTuning.standard)
-            .resolve(reduceMotion: _traits.reduceMotion);
+    final change = _change();
     final now = _clock.now;
     for (final island in _retints) {
       if (!island.mounted) continue;
-      island._motion.tintTo(now, island._tint, spring: spring);
+      island._motion.tintTo(
+        now,
+        island._tint,
+        spring: change.springs?.center,
+        delay: change.wait,
+      );
     }
     _retints.clear();
   }
@@ -693,6 +918,7 @@ class _GlassContainerState extends State<GlassContainer> {
     if (!_settled || inverse == null) return;
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
+    final change = _change();
     bool reused(_Departure departure) =>
         _islands.any((island) => island._identity == departure.identity);
     bool inUnion(_Departure departure) =>
@@ -723,7 +949,7 @@ class _GlassContainerState extends State<GlassContainer> {
       if (inUnion(departure)) continue;
       final plan = GlassIslandLaw.removal(
         departure.presented.rect,
-        transition: departure.transition,
+        transition: change.transitionOf(departure.transition),
         hasId: departure.hasId,
         others: survivors.keys,
         leaving: [
@@ -737,7 +963,7 @@ class _GlassContainerState extends State<GlassContainer> {
       );
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
       if (plan case GlassIslandMatches(:final partner?)
-          when springs == GlassIslandLaw.matchPolicy.springs) {
+          when change.byContainer) {
         if (survivors[partner] case final owner?) {
           _matched(
             _Match(
@@ -769,6 +995,7 @@ class _GlassContainerState extends State<GlassContainer> {
           appearance: GlassIslandAppearance.standard.under(_traits),
           tint: departure.tint,
           momentum: departure.momentum,
+          delay: change.wait,
         );
     }
   }
@@ -790,6 +1017,7 @@ class _GlassContainerState extends State<GlassContainer> {
         namespace: _namespace,
         child: _ContainerScope(
           state: this,
+          variant: widget.variant,
           child: _IslandHost(
             state: this,
             child: Stack(
@@ -844,13 +1072,20 @@ class _GlassContainerState extends State<GlassContainer> {
 }
 
 class _ContainerScope extends InheritedWidget {
-  const _ContainerScope({required this.state, required super.child});
+  const _ContainerScope({
+    required this.state,
+    required this.variant,
+    required super.child,
+  });
 
   final _GlassContainerState state;
 
+  // The islands fly their identities on its match policy.
+  final GlassContainerVariant variant;
+
   @override
   bool updateShouldNotify(_ContainerScope oldWidget) =>
-      !identical(state, oldWidget.state);
+      !identical(state, oldWidget.state) || variant != oldWidget.variant;
 }
 
 class _IslandHost extends SingleChildRenderObjectWidget {
@@ -1185,11 +1420,10 @@ class _GlassIslandState extends State<GlassIsland> {
     final appearance = GlassIslandAppearance.standard.under(traits);
     final partners = container._partnersOf(this);
     final host = container._host;
-    // A change with no animation of its own runs the container's.
-    final byContainer = springs == GlassIslandLaw.matchPolicy.springs;
+    final change = container._change();
     final plan = GlassIslandLaw.insertion(
       rest.rect,
-      transition: widget.transition,
+      transition: change.transitionOf(widget.transition),
       hasId: widget.id != null,
       others: partners.sources,
       joining: partners.joining,
@@ -1197,8 +1431,9 @@ class _GlassIslandState extends State<GlassIsland> {
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,
-      staggers: byContainer,
+      staggers: change.byContainer,
       container: host != null && host.hasSize ? host.size : Size.zero,
+      variant: change.variant,
     );
     final now = _clock.now;
     // The body of this identity still leaving: a match shrinking into a
@@ -1213,24 +1448,31 @@ class _GlassIslandState extends State<GlassIsland> {
       case GlassIslandStays() || GlassIslandCut():
         return null;
       case GlassIslandMaterializes():
-        _motion.materialize(now, springs.center, appearance: appearance);
+        if (change.cutsUnmatchedInserts) return null;
+        _motion.materialize(
+          now,
+          springs.center,
+          appearance: appearance,
+          delay: change.wait,
+        );
         return null;
       case GlassIslandMatches(:final partnerEnd, :final delay, :final partner):
-        if (partners.owners[partner] case final owner? when byContainer) {
+        if (partners.owners[partner] case final owner?
+            when change.byContainer) {
           container._matched(
             _Match(owner, partner!, rest.rect.center, inserted: true),
           );
         }
         final toGlobal = host?.getTransformTo(null);
         if (back != null && ghostRect != null && toGlobal != null) {
-          _motion.fadeInFrom(now, springs.center, back);
+          _motion.fadeInFrom(now, springs.center, back, delay: change.wait);
           return SourceGeometry(
             rect: MatrixUtils.transformRect(toGlobal, ghostRect),
             borderRadius: rest.borderRadius,
           );
         }
         if (appearance.fadesMatches) {
-          _motion.fadeIn(now, springs.center, delay: delay);
+          _motion.fadeIn(now, springs.center, delay: change.wait + delay);
         }
         return SourceGeometry(
           rect: partnerEnd,
@@ -1238,6 +1480,10 @@ class _GlassIslandState extends State<GlassIsland> {
         );
     }
   }
+
+  // An identity flies to this island on its container's animation, as the
+  // frame's change asks it.
+  RectSprings? _flightSprings() => _container?._change().springs;
 
   void _presented(SourceGeometry? local) => _motion.place(local?.rect);
 
@@ -1290,7 +1536,9 @@ class _GlassIslandState extends State<GlassIsland> {
     return Matched(
       id: _identity.$2,
       namespace: _identity.$1,
-      policy: GlassIslandLaw.matchPolicy,
+      policy: (container?.widget.variant ?? GlassContainerVariant.standard)
+          .matchPolicy,
+      flightSprings: container == null ? null : _flightSprings,
       onAppear: _appear,
       onPresented: _presented,
       onDeparted: _departed,

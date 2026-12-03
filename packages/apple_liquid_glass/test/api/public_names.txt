@@ -94,6 +94,8 @@ GlassColors
 GlassColumnDivider
 GlassCompactDatePicker
 GlassContainer
+GlassContainerChange
+GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize
@@ -488,6 +490,7 @@ MotionText
 MotionTraits
 MotionTraitsOverride
 MotionTransaction
+MotionTransactionKey
 MotionTransition
 MotionTransitionLayer
 MotionValue
@@ -667,5 +670,7 @@ showGlassSheet
 showGlassToast
 showPresentation
 withAnimation
+withGlassContainerAnimation
 withSpring
+withTransaction
 withoutAnimation

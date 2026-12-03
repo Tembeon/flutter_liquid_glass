@@ -307,6 +307,72 @@ void main() {
     withoutAnimation(() {});
     expect(MotionTransaction.layoutSpring, Spring.immediate);
   });
+
+  testWidgets('a value withTransaction gives the changes is read for the '
+      'frame they close before and forgotten after it', (tester) async {
+    await tester.pumpWidget(const _Probe('a'));
+    final key = MotionTransactionKey<String>('none');
+    expect(MotionTransaction.layoutValue(key), 'none');
+    withTransaction(key, 'push', () {});
+    expect(MotionTransaction.layoutValue(key), 'push');
+    expect(MotionTransaction.layoutSpring, isNull);
+    await tester.pump();
+    expect(MotionTransaction.layoutValue(key), 'none');
+  });
+
+  testWidgets('the innermost withTransaction of a key wins, a value set '
+      'around withSpring rides with its spring, and withoutAnimation keeps '
+      'the values around and inside it', (tester) async {
+    await tester.pumpWidget(const _Probe('a'));
+    final key = MotionTransactionKey<int>(0);
+    final other = MotionTransactionKey<int>(0);
+    withTransaction(key, 1, () => withTransaction(key, 2, () {}));
+    expect(MotionTransaction.layoutValue(key), 2);
+    withTransaction(key, 1, () => withSpring(Spring.snappy, () {}));
+    expect(MotionTransaction.layoutValue(key), 1);
+    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    withTransaction(
+      key,
+      3,
+      () => withoutAnimation(() => withTransaction(other, 4, () {})),
+    );
+    expect(MotionTransaction.layoutSpring, Spring.immediate);
+    expect(MotionTransaction.layoutValue(key), 3);
+    expect(MotionTransaction.layoutValue(other), 4);
+  });
+
+  testWidgets('a later outermost transaction replaces what an earlier one '
+      'gave the frame; a curve or a tracking one leaves it', (tester) async {
+    await tester.pumpWidget(const _Probe('a'));
+    final key = MotionTransactionKey<int>(0);
+    withSpring(Spring.snappy, () => withTransaction(key, 1, () {}));
+    withSpring(Spring.bouncy, () {});
+    expect(MotionTransaction.layoutSpring, Spring.bouncy);
+    expect(MotionTransaction.layoutValue(key), 0);
+    withSpring(Spring.snappy, () => withTransaction(key, 1, () {}));
+    withAnimation(const TimingCurve.easeInOut(), () {});
+    withSpring(Spring.bouncy, () {}, tracking: true);
+    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    expect(MotionTransaction.layoutValue(key), 1);
+  });
+
+  testWidgets("a delayed transaction starts the frame's layout its delay "
+      'after the time it ran at, which a host on another clock does not '
+      'wait for', (tester) async {
+    await tester.pumpWidget(const _Probe('a'));
+    final clock = MotionClock.instance;
+    expect(MotionTransaction.layoutStart, isNull);
+    expect(MotionTransaction.layoutWait(clock), 0);
+    final ran = clock.now;
+    withSpring(Spring.snappy, () {}, delay: 0.05);
+    expect(MotionTransaction.layoutStart, moreOrLessEquals(ran + 0.05));
+    expect(MotionTransaction.layoutWait(clock), moreOrLessEquals(0.05));
+    expect(MotionTransaction.layoutWait(ManualMotionClock()), 0);
+    withSpring(Spring.snappy, () {});
+    expect(MotionTransaction.layoutStart, moreOrLessEquals(ran));
+    await tester.pump();
+    expect(MotionTransaction.layoutStart, isNull);
+  });
 }
 
 class _ScreenPlaced extends LeafRenderObjectWidget {

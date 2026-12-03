@@ -35,8 +35,9 @@ import 'package:meta/meta.dart';
 /// ```
 ///
 /// A render object that animates its own layout reads the app's
-/// `withSpring` and `withoutAnimation` around a change through
-/// `MotionTransaction.layoutSpring`.
+/// `withSpring`, `withoutAnimation` and `withTransaction` around a change
+/// through `MotionTransaction.layoutSpring`, `MotionTransaction.layoutStart`
+/// and `MotionTransaction.layoutValue`.
 ///
 /// See also:
 ///
@@ -135,8 +136,8 @@ final class _ResolveOwner extends PipelineOwner {
     // After the frame: only its end comes after the last view's layout.
     scheduler.addPostFrameCallback((_) {
       _clearing = false;
-      clearLayoutSpring();
-    }, debugLabel: 'clearLayoutSpring');
+      clearLayoutTransaction();
+    }, debugLabel: 'clearLayoutTransaction');
     scheduler.scheduleFrame();
   }
 

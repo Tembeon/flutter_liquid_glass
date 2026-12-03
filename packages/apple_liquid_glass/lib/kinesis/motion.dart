@@ -7,7 +7,8 @@
 /// and `Projection` compute with) that replays a recorded gesture exactly,
 /// without a widget tree. `Spring` takes both UIKit forms and knows when it
 /// comes to rest; `MotionValue` moves on springs; `withSpring` and
-/// `withoutAnimation` say how the changes made inside them move;
+/// `withoutAnimation` say how the changes made inside them move, and
+/// `withTransaction` what else they carry to layout;
 /// `MotionSelection` derives values; the clock says when frames happen.
 ///
 /// It promises that motion is a function of its time-stamped inputs: every
@@ -92,7 +93,9 @@ export '../src/kinesis/motion/transaction.dart'
     show
         MotionTraits,
         MotionTransaction,
+        MotionTransactionKey,
         withAnimation,
         withSpring,
+        withTransaction,
         withoutAnimation;
 export '../src/kinesis/motion/value.dart' show MotionValue;

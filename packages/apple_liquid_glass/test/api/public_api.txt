@@ -1169,10 +1169,34 @@ class GlassCompactDatePicker extends StatefulWidget
   final DateTime value
   overrides: createState
 class GlassContainer extends StatefulWidget
-  const GlassContainer({required Widget child, double? spacing, Key? key})
+  const GlassContainer({
+    required Widget child,
+    double? spacing,
+    GlassContainerVariant variant = ...,
+    Key? key,
+  })
   final Widget child
   final double? spacing
+  final GlassContainerVariant variant
   overrides: createState
+final class GlassContainerChange
+  const GlassContainerChange({
+    GlassContainerVariant? variant,
+    bool matches = ...,
+    bool cutsUnmatchedInserts = ...,
+    double delay = ...,
+  })
+  final bool cutsUnmatchedInserts
+  final double delay
+  final bool matches
+  final GlassContainerVariant? variant
+  overrides: ==, hashCode, toString
+final class GlassContainerVariant
+  GlassContainerVariant get interactive
+  static const GlassContainerVariant search
+  static const GlassContainerVariant standard
+  static const GlassContainerVariant toolbar
+  overrides: toString
 class GlassContentScroll extends StatefulWidget
   const GlassContentScroll({
     required Widget child,
@@ -1738,10 +1762,10 @@ abstract final class GlassIslandLaw
     Iterable<Rect> changing = ...,
     bool staggers = ...,
     Size container = ...,
+    GlassContainerVariant variant = ...,
   })
   static Offset kickOf(Rect partner, List<Offset> centers, double factor)
   static Offset matchOffset(Rect rect, Rect partner)
-  static final MatchPolicy matchPolicy
   static const double partnerAreaRatio
   static Rect? partnerOf(
     Rect rect,
@@ -1776,6 +1800,7 @@ final class GlassIslandLeaveMotion extends Motion
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
+    double delay = ...,
   })
   GlassIslandMomentum? momentumAt(double t)
   Rect rectAt(double t)
@@ -1807,14 +1832,20 @@ final class GlassIslandMotion extends Motion
     required bool materializing,
   })
   void fadeIn(double t, Spring spring, {double delay = ...})
-  void fadeInFrom(double t, Spring spring, GlassIslandMomentum momentum)
+  void fadeInFrom(
+    double t,
+    Spring spring,
+    GlassIslandMomentum momentum, {
+    double delay = ...,
+  })
   GlassFrame get frame
-  void growFrom(double t, Rect from, RectSprings springs)
+  void growFrom(double t, Rect from, RectSprings springs, {double delay = ...})
   bool holdsAt(double t)
   void materialize(
     double t,
     Spring spring, {
     required GlassIslandAppearance appearance,
+    double delay = ...,
   })
   GlassIslandMomentum? momentumAt(double t)
   void place(Rect? rect)
@@ -1824,11 +1855,13 @@ final class GlassIslandMotion extends Motion
     required Size box,
     required Offset anchor,
     Offset kick = ...,
+    GlassContainerVariant variant = ...,
+    double delay = ...,
   })
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size
-  void tintTo(double t, Color? tint, {Spring? spring})
+  void tintTo(double t, Color? tint, {Spring? spring, double delay = ...})
 sealed class GlassIslandPlan
   const GlassIslandPlan()
 final class GlassIslandStays extends GlassIslandPlan
@@ -5447,6 +5480,7 @@ final class LayoutMotion extends Motion
     Map<Object, Rect> rects, {
     Spring? spring,
     Set<Object>? arrived,
+    double delay = ...,
   })
   void placeItem(double t, Object id, Rect rect, {bool snap = ...})
   LayoutPlanner planner
@@ -5677,6 +5711,7 @@ class Matched extends SingleChildRenderObjectWidget
     MatchRole role = ...,
     MatchPolicy policy = ...,
     BorderRadius borderRadius = ...,
+    RectSprings? Function()? flightSprings,
     SourceGeometry? Function(SourceGeometry, RectSprings?)? onAppear,
     void Function(SourceGeometry?)? onPresented,
     void Function(SourceGeometry, RectSprings?)? onDeparted,
@@ -5685,6 +5720,7 @@ class Matched extends SingleChildRenderObjectWidget
     Key? key,
   })
   final BorderRadius borderRadius
+  final RectSprings? Function()? flightSprings
   final Object id
   final MotionNamespace? namespace
   final SourceGeometry? Function(SourceGeometry, RectSprings?)? onAppear
@@ -6620,6 +6656,14 @@ class MotionTraitsOverride extends InheritedWidget
 abstract final class MotionTransaction
   MotionTransaction()
   static Spring? get layoutSpring
+  static double? get layoutStart
+  static T layoutValue<T>(MotionTransactionKey<T> key)
+  static double layoutWait(MotionClock clock)
+final class MotionTransactionKey<T>
+  MotionTransactionKey(T defaultValue, {String? debugLabel})
+  final String? debugLabel
+  final T defaultValue
+  overrides: toString
 class MotionTransition extends SingleChildRenderObjectWidget
   const MotionTransition({
     Key? key,
@@ -9056,12 +9100,21 @@ void withAnimation(
   bool tracking = ...,
   double delay = ...,
 })
+void withGlassContainerAnimation(
+  void Function() changes, {
+  GlassContainerChange change = ...,
+})
 void withSpring(
   Spring spring,
   void Function() changes, {
   bool tracking = ...,
   double delay = ...,
 })
+void withTransaction<T>(
+  MotionTransactionKey<T> key,
+  T value,
+  void Function() changes,
+)
 void withoutAnimation(void Function() changes)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassAvailableSupport
@@ -9236,6 +9289,7 @@ class MotionText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionTransactionKey (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransitionLayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9310,6 +9364,7 @@ function followsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showPresentation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function withTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withoutAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/kinesis/input.dart
@@ -9394,6 +9449,7 @@ class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSignal (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionTransactionKey (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PagingPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9432,6 +9488,7 @@ class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function withTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withoutAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/kinesis/presentation.dart
@@ -9557,6 +9614,7 @@ class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDimensionRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandAppearance (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9761,6 +9819,7 @@ class GlassBackdropFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackdropFillDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassClip (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassContainerChange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroupDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9783,6 +9842,7 @@ class GlassVibrancy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassVibrantFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrollEdgeBand (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/widgets.dart
 class GlassActivityIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)

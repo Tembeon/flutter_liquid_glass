@@ -159,6 +159,7 @@ class Matched extends SingleChildRenderObjectWidget {
     this.role = MatchRole.automatic,
     this.policy = const MatchPolicy(),
     this.borderRadius = BorderRadius.zero,
+    this.flightSprings,
     this.onAppear,
     this.onPresented,
     this.onDeparted,
@@ -181,6 +182,13 @@ class Matched extends SingleChildRenderObjectWidget {
 
   /// The corners of this participant, which a flight turns from and to.
   final BorderRadius borderRadius;
+
+  /// Decides the springs a flight to this participant takes in the frame's
+  /// change, or null for a cut, in place of the change's spring and the
+  /// [policy]'s: a glass island flies on its container's animation.
+  ///
+  /// Called in the frame's resolve phase, and as the participant leaves.
+  final ValueGetter<RectSprings?>? flightSprings;
 
   /// Called in the frame's resolve phase when this participant takes an
   /// identity no participant held, with where it is laid out, in global
@@ -218,6 +226,7 @@ class Matched extends SingleChildRenderObjectWidget {
     role: role,
     policy: policy,
     borderRadius: borderRadius,
+    flightSprings: flightSprings,
     onAppear: onAppear,
     onPresented: onPresented,
     onDeparted: onDeparted,
@@ -240,6 +249,7 @@ class Matched extends SingleChildRenderObjectWidget {
       ..role = role
       ..policy = policy
       ..borderRadius = borderRadius
+      ..flightSprings = flightSprings
       ..onAppear = onAppear
       ..onPresented = onPresented
       ..onDeparted = onDeparted
@@ -261,6 +271,7 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     required this._borderRadius,
     required this.traits,
     required this.clock,
+    this.flightSprings,
     this.onAppear,
     this._onPresented,
     this.onDeparted,
@@ -320,6 +331,10 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     if (!_onStage || _routeLeaving || !attached || !hasSize) return false;
     return Matrix4.tryInvert(getTransformTo(null)) != null;
   }
+
+  /// Decides the springs a flight to this participant takes, in place of
+  /// the change's and the [policy]'s.
+  ValueGetter<RectSprings?>? flightSprings;
 
   /// Answers where an identity no participant held flies in from.
   MatchAppear? onAppear;
@@ -898,6 +913,12 @@ final class _MatchedParticipant extends MatchParticipant {
 
   @override
   bool get changesWithRoute => box._route?.animation?.isAnimating ?? false;
+
+  @override
+  RectSprings? flightSprings() {
+    final decide = box.flightSprings;
+    return decide == null ? super.flightSprings() : decide();
+  }
 
   @override
   SourceGeometry restGeometry() => box.restGeometry();

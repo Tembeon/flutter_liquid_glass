@@ -2,7 +2,10 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show GlassContainerTuning, GlassContainerVariant, GlassPartnerTuning;
+    show
+        GlassContainerTuning,
+        GlassContainerVariantInternal,
+        GlassPartnerTuning;
 import 'package:apple_liquid_glass/src/motions/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
@@ -115,7 +118,7 @@ void main() {
       transition.resolve(reduceMotion: true),
       const Spring.response(0.5),
     );
-    final policy = GlassIslandLaw.matchPolicy;
+    final policy = GlassContainerVariant.standard.matchPolicy;
     expect(policy.springs, const RectSprings.all(transition));
     expect(
       policy.reducedSprings,

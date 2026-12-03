@@ -267,6 +267,65 @@ void main() {
     );
   });
 
+  testWidgets('a participant that decides its flight springs flies on '
+      "them, not on the change's: none cuts", (tester) async {
+    RectSprings? decided = const RectSprings.all(Spring.response(2));
+    Widget stage(int step) => Stack(
+      children: [
+        if (step.isEven)
+          _at(Offset.zero, Matched(id: #own, child: _box(_a, 40)))
+        else
+          _at(
+            const Offset(200, 200),
+            Matched(
+              id: #own,
+              flightSprings: () => decided,
+              child: _box(_b, 40),
+            ),
+          ),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(const Spring.response(0.1), () => swap.go(1));
+    await tester.pump();
+    await _frames(tester, 6);
+    final slow = _matched(tester, _b).debugPresented!.rect;
+    expect(slow.left, lessThan(100));
+    swap.go(2);
+    await tester.pumpAndSettle();
+    decided = null;
+    swap.go(3);
+    await tester.pump();
+    expect(_matched(tester, _b).debugPresented, isNull);
+  });
+
+  testWidgets('a delayed withSpring flies the identity once its delay has '
+      'passed', (tester) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #late, child: _box(_a, 40)))
+        else
+          _at(const Offset(200, 200), Matched(id: #late, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1), delay: 0.1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(
+      _matched(tester, _b).debugPresented!.rect,
+      const Rect.fromLTWH(0, 0, 40, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 64));
+    expect(
+      _matched(tester, _b).debugPresented!.rect.left,
+      inExclusiveRange(0, 200),
+    );
+  });
+
   testWidgets('a change inside withoutAnimation, or under Reduce Motion '
       'without Prefer Cross-Fade, cuts', (tester) async {
     Widget stage(int step) => Stack(

@@ -63,6 +63,7 @@ export 'src/motions/glass_press.dart'
 export 'src/motions/hold_repeat.dart' show HoldRepeat;
 export 'src/motions/island_motion.dart'
     show
+        GlassContainerVariant,
         GlassIslandAppearance,
         GlassIslandCut,
         GlassIslandLaw,

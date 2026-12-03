@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -54,6 +55,11 @@ final class MatchEntry {
   // Participants under different clocks read a flight on its own one.
   double _timeFor(MatchParticipant participant) =>
       _flight?.clock.now ?? participant.clock.now;
+
+  // A flight that the change starts waits as long as the frame's layout
+  // changes do.
+  double _waitFor(MatchFlight flight) =>
+      MotionTransaction.layoutWait(flight.clock);
 
   /// Joins [participant], and says whether it comes back from leaving in
   /// this frame.
@@ -202,7 +208,7 @@ final class MatchEntry {
       final flight = _flight ??= _resume() ?? _start(start, next);
       flight
         ..traits = next.traits
-        ..fly(t, next.restGeometry(), springs);
+        ..fly(t, next.restGeometry(), springs, delay: _waitFor(flight));
       return;
     }
     departed = null;
@@ -213,9 +219,14 @@ final class MatchEntry {
     final t = _timeFor(next);
     final to = next.restGeometry();
     if (flight.target != to.rect) {
-      flight.fly(t, to, next.flightSprings() ?? next.policy.springs);
+      flight.fly(
+        t,
+        to,
+        next.flightSprings() ?? next.policy.springs,
+        delay: _waitFor(flight),
+      );
     }
-    if (flight.restsAt(t)) _land();
+    if (flight.settledAt(t)) _land();
   }
 
   void _crossFade(
@@ -227,7 +238,8 @@ final class MatchEntry {
     final springs = next.flightSprings();
     final start = next.appearFrom(rest, springs);
     if (start != null && springs != null) {
-      _flight = _start(start, next)..fly(t, rest, springs);
+      final flight = _flight = _start(start, next);
+      flight.fly(t, rest, springs, delay: _waitFor(flight));
       return;
     }
     final stays =

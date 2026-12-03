@@ -22,6 +22,7 @@ class CustomToolbar extends StatefulWidget {
   const CustomToolbar({
     required this.capsules,
     this.slides = false,
+    this.variant = GlassContainerVariant.standard,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class CustomToolbar extends StatefulWidget {
   /// Whether the items sit in a MotionLayout, so a change made inside
   /// withSpring slides them; in a plain Row they jump.
   final bool slides;
+
+  /// The container's animation: GlassToolbar's is the toolbar's.
+  final GlassContainerVariant variant;
 
   @override
   State<CustomToolbar> createState() => CustomToolbarState();
@@ -64,6 +68,7 @@ class CustomToolbarState extends State<CustomToolbar> {
     return scenarioApp(
       GlassContainer(
         spacing: _capsuleGap,
+        variant: widget.variant,
         child: widget.slides
             ? MotionLayout(
                 layoutBuilder: (context, children) =>
@@ -197,12 +202,13 @@ void main() {
     expect(settled.last.width, moreOrLessEquals(2 * _itemWidth));
   });
 
-  testWidgets('in a MotionLayout under withSpring the regrouped content '
-      'slides with the bodies, but the change runs the app spring: no swell, '
-      'no stagger (F2)', (tester) async {
+  testWidgets('in a MotionLayout inside withGlassContainerAnimation that '
+      'names the toolbar variant the regrouped content slides with the '
+      'bodies, and both capsules swell', (tester) async {
     await tester.pumpWidget(
       const CustomToolbar(
         slides: true,
+        variant: GlassContainerVariant.toolbar,
         capsules: [
           ('leading', ['back', 'share']),
           ('trailing', ['plus']),
@@ -211,55 +217,69 @@ void main() {
     );
     await tester.pump();
     final shareBefore = contentOf(tester, 'share');
-    withSpring(const Spring.response(0.416, dampingRatio: 0.75), () {
-      _toolbar(tester).show([
+    withGlassContainerAnimation(
+      () => _toolbar(tester).show([
         ('leading', ['back']),
         ('trailing', ['share', 'plus']),
-      ]);
-    });
+      ]),
+      change: const GlassContainerChange(
+        variant: GlassContainerVariant.toolbar,
+      ),
+    );
     await tester.pump();
     expect(
       contentOf(tester, 'share').left,
       moreOrLessEquals(shareBefore.left, epsilon: 0.5),
     );
-    var swell = 1.0;
+    final swells = <double>[1, 1];
     for (var i = 0; i < 40; i++) {
       await tester.pump(scenarioFrame);
-      for (final body in containerBodies(tester)) {
-        if (swellOf(body) > swell) swell = swellOf(body);
+      final bodies = containerBodies(tester)
+        ..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
+      for (final (index, body) in bodies.indexed) {
+        if (swellOf(body) > swells[index]) swells[index] = swellOf(body);
       }
     }
-    expect(swell, 1);
+    expect(swells, everyElement(greaterThan(1.01)));
     expect(
       contentOf(tester, 'share').left,
       moreOrLessEquals(shareBefore.left + _capsuleGap, epsilon: 0.5),
     );
   });
 
-  testWidgets('inside withSpring on the container spring spelled out by hand '
-      'a capsule an item joins does not swell: unions tell the container '
-      'animation by the absence of a transaction (F2)', (tester) async {
-    await tester.pumpWidget(const CustomToolbar(capsules: start));
-    await tester.pump();
-    withSpring(
-      const Spring.response(
-        0.5,
-        dampingRatio: 0.7,
-        reduced: Spring.response(0.5),
-      ),
-      () => _toolbar(tester).show([
+  testWidgets('inside withGlassContainerAnimation a capsule an item joins '
+      'swells, as it does for an insert; the container spring spelled out in '
+      'withSpring is an app spring, with no swell', (tester) async {
+    for (final containers in [true, false]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const CustomToolbar(capsules: start));
+      await tester.pump();
+      void add() => _toolbar(tester).show([
         ('leading', ['back']),
         ('trailing', ['share', 'plus', 'edit']),
-      ]),
-    );
-    await tester.pump();
-    var swell = 1.0;
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
-      final (_, s) = _trailing(tester);
-      if (s > swell) swell = s;
+      ]);
+      if (containers) {
+        withGlassContainerAnimation(add);
+      } else {
+        withSpring(
+          const Spring.response(
+            0.5,
+            dampingRatio: 0.7,
+            reduced: Spring.response(0.5),
+          ),
+          add,
+        );
+      }
+      await tester.pump();
+      var swell = 1.0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(scenarioFrame);
+        final (_, s) = _trailing(tester);
+        if (s > swell) swell = s;
+      }
+      expect(swell, containers ? greaterThan(1.01) : 1);
     }
-    expect(swell, 1);
   });
 
   testWidgets('in a MotionLayout an item removed inside withSpring stays '

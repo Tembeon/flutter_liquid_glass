@@ -207,14 +207,22 @@ final class LayoutMotion extends Motion {
   /// again from where it is drawn. With [arrived], an entering item not in
   /// it came into view, not into the data, and is put in place at once.
   /// Under Reduce Motion an item enters and leaves with its absent pose's
-  /// opacity alone.
+  /// opacity alone. With a [delay] in seconds every item that moves keeps
+  /// its course that long first, on top of its plan's own delay.
   LayoutChange? layout(
     double t,
     Map<Object, Rect> rects, {
     Spring? spring,
     Set<Object>? arrived,
+    double delay = 0,
   }) {
-    final change = _layout(t, rects, spring: spring, arrived: arrived);
+    final change = _layout(
+      t,
+      rects,
+      spring: spring,
+      arrived: arrived,
+      delay: delay,
+    );
     if (kDebugMode) _debugCheckAsked();
     return change;
   }
@@ -224,6 +232,7 @@ final class LayoutMotion extends Motion {
     Map<Object, Rect> rects, {
     required Spring? spring,
     required Set<Object>? arrived,
+    required double delay,
   }) {
     advance(t);
     final jumps = _jumps(spring);
@@ -269,7 +278,7 @@ final class LayoutMotion extends Motion {
       final plan = scrolledIn
           ? const LayoutPlan()
           : plans[id] ?? LayoutPlan(spring: moving);
-      _place(id, entry, plan, t, jumps: jumps, carry: carry);
+      _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);
     }
     return change;
   }
@@ -291,6 +300,7 @@ final class LayoutMotion extends Motion {
     double t, {
     required bool jumps,
     required bool carry,
+    required double wait,
   }) {
     final curve = jumps ? null : plan.curve;
     final spring = jumps || curve != null ? null : plan.spring;
@@ -298,7 +308,7 @@ final class LayoutMotion extends Motion {
         ? null
         : plan.springs ?? RectSprings.all(spring);
     final moves = curve != null || springs != null;
-    final delay = plan.delay;
+    final delay = plan.delay + wait;
     void frameTo(_Slot slot, Rect to) => curve != null
         ? slot.frame.animate(t, to, animation: curve, delay: delay)
         : slot.frame.retarget(t, to, springs: springs, delay: delay);
@@ -336,7 +346,7 @@ final class LayoutMotion extends Motion {
         if (slot.held) return;
         if (moves) {
           frameTo(slot, to);
-        } else if (!carry || slot.frame.restsAt(t)) {
+        } else if (!carry || slot.frame.settledAt(t)) {
           slot.frame.snap(t, to);
         } else {
           slot.frame.shift(from, to);
