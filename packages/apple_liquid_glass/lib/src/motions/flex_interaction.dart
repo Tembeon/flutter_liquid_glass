@@ -112,11 +112,11 @@ abstract final class FlexInteraction {
     );
   }
 
-  /// [value] eased into [low] ..
+  /// [value] eased into the range from [low] to [high]: unchanged inside, and
+  /// beyond an end it approaches a third of the range further out, entering at
+  /// the slope [softness].
   ///
-  /// [high]: unchanged inside, and beyond an end it approaches a third of the
-  /// range further out, entering at the slope [softness]. The easing curve is a
-  /// hyperbolic tangent.
+  /// The easing curve is a hyperbolic tangent.
   static double softClamp(double value, double low, double high) {
     final margin = (high - low) / 3;
     if (margin <= 0) return value.clamp(low, high);
