@@ -13,9 +13,10 @@ import 'package:meta/meta.dart';
 /// SwiftUI: `GlassEffectTransition`.
 enum GlassIslandTransition {
   /// Grows out of the nearest island within its container's spacing, from
-  /// a fifth of its size at that island's center, and shrinks back into
-  /// one as it leaves, as iOS morphs glass by its id; an island with no id
-  /// or no neighbour that near materializes instead.
+  /// a fifth of its size at that island's center as it stood before the
+  /// change, an island leaving in the same change included, and shrinks
+  /// back into one as it leaves, as iOS morphs glass by its id; an island
+  /// with no id or no neighbour that near materializes instead.
   matched,
 
   /// Fades in with its glass and content while it settles from up to 16
@@ -176,7 +177,10 @@ abstract final class GlassIslandLaw {
   );
 
   /// What an island laid out at [rest] does as it comes in, beside
-  /// [others] in its container.
+  /// [others] in its container: the other islands where they stood before
+  /// the change and the islands that left in it, as iOS reads a partner
+  /// (islands passport: a partner as it was before the transaction; a
+  /// removed and an inserted island with different ids cross-morph).
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,

@@ -163,6 +163,15 @@ class _GlassContainerState extends State<GlassContainer> {
   _RenderIslandHost? _host;
   bool _settled = false;
   bool _rebuildScheduled = false;
+  // Where each island stood in the container as the last frame ended: an
+  // island coming in finds its neighbours where they were before the
+  // change, as iOS reads them. In the container's own coordinates, so a
+  // scroll that carries the container keeps them true.
+  Map<_GlassIslandState, Rect> _before = const {};
+  // Where the islands that left in this frame were last drawn, by
+  // identity: an island coming in grows out of one, as that one shrinks
+  // into it.
+  final _gone = <(MotionNamespace, Object), Rect>{};
 
   @override
   void initState() {
@@ -173,6 +182,48 @@ class _GlassContainerState extends State<GlassContainer> {
       (_) => _settled = true,
       debugLabel: 'GlassContainer.settled',
     );
+    _recordAfterFrame();
+  }
+
+  void _recordAfterFrame() {
+    // After the frame: once nothing lays out, where the islands stand, for
+    // the next frame's change to find them; nothing draws from it.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _gone.clear();
+      final host = _host;
+      _before = host == null || !host.attached
+          ? const {}
+          : {
+              for (final island in _islands)
+                if (island._rectIn(host) case final rect?) island: rect,
+            };
+      _recordAfterFrame();
+    }, debugLabel: 'GlassContainer.before');
+  }
+
+  // What an island coming in now may grow out of: the other islands where
+  // they stood before the change (where they are now for one that came in
+  // with it), and the islands that left in it with no island holding their
+  // identity.
+  Iterable<Rect> _partnersOf(_GlassIslandState island) sync* {
+    final host = _host;
+    final toGlobal = host == null || !host.attached
+        ? null
+        : host.getTransformTo(null);
+    for (final other in _islands) {
+      if (identical(other, island)) continue;
+      final before = _before[other];
+      if (before != null && toGlobal != null) {
+        yield MatrixUtils.transformRect(toGlobal, before);
+      } else if (other._restRect() case final rect?) {
+        yield rect;
+      }
+    }
+    for (final MapEntry(key: identity, value: rect) in _gone.entries) {
+      if (_islands.any((other) => other._identity == identity)) continue;
+      yield rect;
+    }
   }
 
   _LeaveSlot _join(_GlassIslandState island) {
@@ -283,15 +334,17 @@ class _GlassContainerState extends State<GlassContainer> {
     SchedulerBinding.instance.ensureVisualUpdate();
   }
 
-  Iterable<Rect> _restRects({_GlassIslandState? except}) sync* {
+  Iterable<Rect> _restRects() sync* {
     for (final island in _islands) {
-      if (identical(island, except)) continue;
       if (island._restRect() case final rect?) yield rect;
     }
   }
 
   void _depart(_Departure departure) {
     _departures.add(departure);
+    if (departure.springs != null) {
+      _gone[departure.identity] = departure.presented.rect;
+    }
     _host?.scheduleResolve();
   }
 
@@ -301,6 +354,7 @@ class _GlassContainerState extends State<GlassContainer> {
   // A body of the same identity from an earlier frame keeps leaving.
   void _taken((MotionNamespace, Object) identity) {
     _departures.removeWhere((departure) => departure.identity == identity);
+    _gone.remove(identity);
     for (final slot in _slots) {
       if (slot.identity == identity && slot.startedAt == _clock.now) {
         slot.motion.stop();
@@ -711,11 +765,15 @@ class _GlassIslandState extends State<GlassIsland> {
     _slot = null;
   }
 
-  Rect? _restRect() {
+  Rect? _restRect() => _rectIn(null);
+
+  // Where the island's box is laid out in [ancestor]'s coordinates, the
+  // screen's when null.
+  Rect? _rectIn(RenderObject? ancestor) {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
-      box.getTransformTo(null),
+      box.getTransformTo(ancestor),
       Offset.zero & box.size,
     );
   }
@@ -732,7 +790,7 @@ class _GlassIslandState extends State<GlassIsland> {
       rest.rect,
       transition: widget.transition,
       hasId: widget.id != null,
-      others: container._restRects(except: this),
+      others: container._partnersOf(this),
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,

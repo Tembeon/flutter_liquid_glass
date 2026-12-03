@@ -150,6 +150,113 @@ void main() {
     expect(_frameOf(tester, 'cdef').opacity, 1);
   });
 
+  testWidgets('an island added beside another grows out of it as it stood '
+      'before the change, though it moves in the same change (iOS 27.2 '
+      'simulator: the partner as it was before the transaction)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Bar(ids: ['cdef']));
+    await tester.pump();
+    final before = _boxOf(tester, 'cdef');
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
+    await tester.pump();
+    expect(_boxOf(tester, 'cdef').left, moreOrLessEquals(48));
+    final box = _boxOf(tester, 'ab');
+    final drawn = _frameOf(tester, 'ab').rect!.shift(box.topLeft);
+    expect(drawn.center.dx, moreOrLessEquals(before.center.dx));
+    expect(drawn.center.dy, moreOrLessEquals(before.center.dy));
+    expect(drawn.width, moreOrLessEquals(box.width / 5));
+  });
+
+  testWidgets('an island added as its container scrolls finds its neighbour '
+      'where it stood in the container, carried by the scroll', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final ids = ValueNotifier(['cdef']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          width: 300,
+          height: 300,
+          child: ListView(
+            controller: scroll,
+            children: [
+              const SizedBox(height: 200),
+              Align(
+                alignment: Alignment.topLeft,
+                child: ValueListenableBuilder(
+                  valueListenable: ids,
+                  builder: (context, ids, _) => GlassContainer(
+                    spacing: 12,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final id in ids) ...[
+                          if (id != ids.first) const SizedBox(width: 8),
+                          GlassIsland(
+                            key: ValueKey(id),
+                            id: id,
+                            child: SizedBox(
+                              width: id.length * 20.0,
+                              height: 44,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 400),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final before = _boxOf(tester, 'cdef');
+    scroll.jumpTo(50);
+    ids.value = ['ab', 'cdef'];
+    await tester.pump();
+    final box = _boxOf(tester, 'ab');
+    final drawn = _frameOf(tester, 'ab').rect!.shift(box.topLeft);
+    expect(drawn.center.dx, moreOrLessEquals(before.center.dx));
+    expect(drawn.center.dy, moreOrLessEquals(before.center.dy - 50));
+  });
+
+  testWidgets('an island added where one of another id leaves grows out of '
+      'it while that one shrinks into it: a cross-morph (iOS 27.2 '
+      'simulator)', (tester) async {
+    await tester.pumpWidget(const _Bar(ids: ['ab']));
+    await tester.pump();
+    final leaving = _boxOf(tester, 'ab');
+    final container = tester.getRect(find.byType(GlassContainer));
+    tester.state<_BarState>(find.byType(_Bar)).change(['cdef']);
+    await tester.pump();
+    final box = _boxOf(tester, 'cdef');
+    final drawn = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
+    expect(drawn.center.dx, moreOrLessEquals(leaving.center.dx));
+    expect(drawn.center.dy, moreOrLessEquals(leaving.center.dy));
+    expect(drawn.width, moreOrLessEquals(box.width / 5));
+    expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
+    expect(_ghost(tester).rect!.shift(container.topLeft), leaving);
+    await _frames(tester, 12);
+    final shrunk = _ghost(tester).rect!.shift(container.topLeft);
+    expect(shrunk.width, lessThan(leaving.width / 2));
+    expect(
+      (shrunk.center - box.center).distance,
+      lessThan((leaving.center - box.center).distance / 2),
+    );
+    final grown = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
+    expect(grown.width, greaterThan(box.width / 2));
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+    expect(_frameOf(tester, 'cdef').rect, isNull);
+  });
+
   testWidgets('an island added far from any other materializes: it fades '
       'in settling from a little larger', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab'], gap: 100));
