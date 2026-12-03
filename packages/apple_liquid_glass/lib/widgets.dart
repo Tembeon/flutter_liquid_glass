@@ -37,14 +37,9 @@ export 'src/widgets/controls/activity_indicator.dart'
     show GlassActivityIndicator, GlassActivityIndicatorSize;
 export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
-    show
-        GlassButton,
-        GlassButtonFill,
-        GlassButtonLabel,
-        GlassButtonStyle,
-        GlassControlSize,
-        GlassPlainButtonStyle,
-        GlassProminentButtonStyle;
+    show GlassButton, GlassButtonFill, GlassButtonLabel, GlassControlSize;
+export 'src/widgets/controls/button_style.dart'
+    show GlassButtonStyle, GlassPlainButtonStyle, GlassProminentButtonStyle;
 export 'src/widgets/controls/date_picker.dart'
     show
         GlassCountDownPicker,
@@ -123,8 +118,9 @@ export 'src/widgets/navigation/chrome_page_scaffold.dart'
 export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
 export 'src/widgets/navigation/column_divider.dart' show GlassColumnDivider;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
-export 'src/widgets/navigation/navigation_bar.dart'
-    show GlassNavigationBar, GlassNavigationBarStyle;
+export 'src/widgets/navigation/navigation_bar.dart' show GlassNavigationBar;
+export 'src/widgets/navigation/navigation_bar_style.dart'
+    show GlassNavigationBarStyle;
 export 'src/widgets/navigation/page_route.dart'
     show GlassPageRoute, GlassZoomSource;
 export 'src/widgets/navigation/page_scroll_physics.dart'

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'button.dart';
+part of 'button_style.dart';
 
 mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
   GlassButtonStyle get _self => this as GlassButtonStyle;

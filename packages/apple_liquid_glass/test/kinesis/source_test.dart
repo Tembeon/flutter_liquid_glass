@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart'
     show debugMatchedIdentities;
 import 'package:apple_liquid_glass/src/kinesis/widgets/source.dart'
     show MotionSourceInternal;

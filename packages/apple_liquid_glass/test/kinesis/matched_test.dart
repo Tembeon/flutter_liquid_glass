@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
-    show RenderMatched, debugMatchedIdentities;
+    show RenderMatched;
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart'
+    show debugMatchedIdentities;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

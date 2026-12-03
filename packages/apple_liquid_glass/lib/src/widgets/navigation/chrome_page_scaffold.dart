@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';

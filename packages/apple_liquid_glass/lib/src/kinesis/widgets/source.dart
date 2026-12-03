@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

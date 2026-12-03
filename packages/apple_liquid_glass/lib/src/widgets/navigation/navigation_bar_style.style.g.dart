@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'navigation_bar.dart';
+part of 'navigation_bar_style.dart';
 
 mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   GlassNavigationBarStyle get _self => this as GlassNavigationBarStyle;

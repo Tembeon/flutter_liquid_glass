@@ -11,6 +11,8 @@ import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 import 'package:meta/meta.dart';
 
+part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
+
 /// The motion of an iOS 27 sheet: its height between detents, its
 /// translation while presenting and dismissing, how far it docks to the
 /// screen edges and how much it dims what is behind it.
@@ -164,8 +166,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The gap around the floating sheet in pixels.
   final double inset;
 
-  double get _inset => _attached ? inset : 0;
-
   // Whether the sheet hangs from the container's bottom edge, and the
   // bottom safe area a sheet that does not stands on.
   bool _attached = true;
@@ -268,12 +268,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// Whether a drag holds the sheet.
   bool get isDragging => _dragFrom != null;
 
-  double get _floatingBelowDocked {
-    final docked = dockedIndex;
-    if (docked == null) return _heights.first;
-    return docked > 0 ? _heights[docked - 1] : _heights[docked];
-  }
-
   /// How much of the sheet's content, in its own unscaled points, a
   /// keyboard [keyboard] high over the bottom of the screen covers where
   /// the sheet rests or heads to: what lies below the keyboard's top once
@@ -306,17 +300,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     );
   }
 
-  double _keyboardOverAt(
-    int index,
-    double keyboard, {
-    required bool capsule,
-  }) {
-    final dock = _docksAt(index) ? 1.0 : 0.0;
-    final inset = capsule ? capsuleInset : _inset;
-    final gap = inset * (1 - dock) + _lift;
-    return math.max(0, (keyboard - gap) / _scaleFor(dock, inset));
-  }
-
   /// The translation that hides the sheet below the screen: its visible
   /// height and its gap to the bottom at the selected detent.
   double get hiddenOffset {
@@ -336,12 +319,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   @override
   bool get holds => _dragFrom != null;
 
-  double get _driftRest => _inset <= 0 ? 1 : MotionRest.scale(_inset);
-
-  double get _scaleRest => MotionRest.scale(
-    _heights.isEmpty ? width : math.max(width, _heights[_index]),
-  );
-
   /// The unscaled height.
   double get height => _height.valueAt(now);
 
@@ -360,8 +337,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
         ? 1.0
         : (1 - _offset.valueAt(now) / hidden).clamp(0.0, 1.0);
   }
-
-  double _dockAt(double t) => _dockFor(_height.valueAt(t));
 
   /// The opacity of the opaque fill, 0 to 1: 0 shows the
   /// glass of a floating sheet, 1 the fill of a docked one, which hides
@@ -428,77 +403,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     return radius + (_capsuleRadiusAt(t) - radius) * _capsuleAt(t);
   }
 
-  double _bottomRadiusAt(double t) {
-    final floating = floatingRadius;
-    final docked = dockedRadius;
-    final d = _dockAt(t);
-    final double radius;
-    if (_dragFrom != null) {
-      radius = docked - (docked - floating) * (1 - d) * (1 - d);
-    } else if (_toDocked) {
-      if (_height.restsAt(t)) {
-        radius = _squareAtRest && _offset.restsAt(t) ? 0 : docked;
-      } else {
-        final span = 1 - _dockStart;
-        final p = span <= 1e-9
-            ? 1.0
-            : ((d - _dockStart) / span).clamp(0.0, 1.0);
-        radius = _radiusStart + (docked - _radiusStart) * p;
-      }
-    } else if (_dockStart <= 1e-9) {
-      radius = floating;
-    } else {
-      radius =
-          floating +
-          (_radiusStart - floating) * (d / _dockStart).clamp(0.0, 1.0);
-    }
-    return math.max(0, radius);
-  }
-
-  double get _rubberRoom =>
-      (_fullHeight - _heights.last).clamp(0.0, SheetTuning.stretchLimit);
-
-  double _dockFor(double h) {
-    if (_fullScreen) return 1;
-    final docked = dockedIndex;
-    if (docked == null) return 0;
-    final top = _heights[docked];
-    if (_dragFrom != null) {
-      final ref = _floatingBelowDocked;
-      if (top <= ref) return 1;
-      // During a drag the docking runs to the large detent less the top
-      // offset (768 of 778 on a 402 x 874 phone in every simulator row); a
-      // settle docks over the whole way.
-      final shortened =
-          top - (_layout?.topOffset ?? SheetLayout.phoneTopOffset);
-      final end = shortened > ref ? shortened : top;
-      return ((h - ref) / (end - ref)).clamp(0.0, 1.0);
-    }
-    if (_toDocked) {
-      final span = top - _heightStart;
-      if (span <= 1e-6) return 1;
-      return (_dockStart + (1 - _dockStart) * (h - _heightStart) / span).clamp(
-        0.0,
-        1.0,
-      );
-    }
-    final span = _heightStart - _heights[_index];
-    if (span.abs() <= 1e-6) return 0;
-    return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
-  }
-
-  double _scaleFor(double dock, double inset) =>
-      1 - 2 * inset / width * (1 - dock);
-
-  // The translation that keeps the floating sheet's bottom gap the side
-  // inset: under a finger from the height the sheet has, as UIKit's does at
-  // every frame; in a settle that docks or undocks it from the floating
-  // height, whose rest frame the change runs from or to.
-  double _shiftFor(double h, double dock, double inset) {
-    final reference = dock > 0 && _dragFrom == null ? _floating : h;
-    return inset * (reference / width - 1) * (1 - dock);
-  }
-
   /// How much of a capsule the sheet is, 0 to 1: 1 resting at a capsule
   /// detent, 0 at another, and in between the share of the way between
   /// the two detents its height stands at.
@@ -507,38 +411,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The height of the capsule detent the sheet rests at or moves from, in
   /// unscaled points, or 0 without one.
   double get capsuleHeight => 2 * _capsuleRadiusAt(now);
-
-  double _capsuleAt(double t) {
-    if (!_capsules.contains(true)) return 0;
-    final h = _height.valueAt(t);
-    double of(int i) => _capsules[i] ? 1 : 0;
-    if (h <= _heights.first) return of(0);
-    for (var i = 1; i < _heights.length; i++) {
-      if (h > _heights[i]) continue;
-      final span = _heights[i] - _heights[i - 1];
-      final a = of(i - 1);
-      return span <= 0 ? of(i) : a + (of(i) - a) * (h - _heights[i - 1]) / span;
-    }
-    return of(_heights.length - 1);
-  }
-
-  double _insetAt(double t) => _inset + (capsuleInset - _inset) * _capsuleAt(t);
-
-  // The corners of the capsule the sheet rests at or moves from: half the
-  // height of that capsule detent, which every corner heads to in step
-  // with the capsule share, linearly, as iOS 27.2 turns them (70 to
-  // medium: bottom 35 to 54, top 35 to 38, 42.6 and 36.2 at 40 percent of
-  // the way), never half of the height the sheet passes through.
-  double _capsuleRadiusAt(double t) {
-    final h = _height.valueAt(t);
-    var radius = 0.0;
-    for (var i = 0; i < _heights.length; i++) {
-      if (!_capsules[i]) continue;
-      radius = _heights[i] / 2;
-      if (_heights[i] >= h) break;
-    }
-    return radius;
-  }
 
   /// The radius of the top corners, [base] turning to the capsule's as the
   /// sheet becomes a capsule ([_capsuleRadiusAt]); in full screen the
@@ -553,9 +425,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// included.
   double get scale => _scaleAt(now);
 
-  double _scaleAt(double t) =>
-      _scaleFor(_dockAt(t), _insetAt(t)) * _pressScaleAt(t);
-
   /// The ratio of the sheet's vertical to its horizontal scale: 1 at
   /// rest, above 1 while a drag stretches the sheet.
   ///
@@ -567,12 +436,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// as the sheet speeds up ([FlexInteraction.withMovement], the sheet's
   /// centre moving). The release lets it go on the press's spring.
   double get stretch => _stretchAt(now);
-
-  double _stretchAt(double t) => _flex.scaleYAt(t) / _flex.scaleXAt(t);
-
-  // The visible centre of the sheet, down positive, in unscaled points:
-  // what the flex's movement follows.
-  double _centreAt(double t) => _offset.valueAt(t) - _height.valueAt(t) / 2;
 
   FlexSpec get _flexSpec => _flexAt(now);
 
@@ -615,33 +478,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _previousCentre = centre;
   }
 
-  double _driftAt(double t) =>
-      _insetAt(t) * (1 - _dockAt(t)) * _drift.valueAt(t);
-
-  // Under a finger the shift follows the height's law; in a change between
-  // two floating detents it runs from the frame the change started from to
-  // the target's rest in step with the height, as iOS 27.2 runs the rest
-  // transforms on one spring: from a 70 point capsule to medium the bottom
-  // gap stands at 26.6 points where the height is 173.6, against the 22.8
-  // the height's law gives (simulator, within 1.1 points of the model).
-  double _shiftAt(double t) {
-    final h = _height.valueAt(t);
-    final d = _dockAt(t);
-    if (_dragFrom == null && !_toDocked && d <= 0) {
-      final target = _heights[_index];
-      final span = target - _heightStart;
-      if (span.abs() > 1e-6) {
-        final end = _shiftFor(
-          target,
-          0,
-          _capsules[_index] ? capsuleInset : _inset,
-        );
-        return _shiftStart + (end - _shiftStart) * (h - _heightStart) / span;
-      }
-    }
-    return _shiftFor(h, d, _insetAt(t));
-  }
-
   /// How strongly the sheet dims what is behind it, 0 to 1;
   /// multiply by the opacity of the black dimming behind a dimmed detent
   /// (0.2).
@@ -666,17 +502,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   // The velocity, down in pixels per second, of a back gesture that
   // committed: the leave that follows continues from it.
   double? _backVelocity;
-
-  bool _docksAt(int index) => _fullScreen || index == dockedIndex;
-
-  void _restAt(double t, int index) {
-    _toDocked = _docksAt(index);
-    _dockStart = _toDocked ? 1 : 0;
-    _radiusStart = _toDocked ? dockedRadius : floatingRadius;
-    _heightStart = _heights[index];
-    _floating = _toDocked ? _floatingBelowDocked : _heights[index];
-    _offset.snap(t, hiddenOffset);
-  }
 
   /// Whether a [layout] or the constructor gave the sheet its heights.
   bool get isLaidOut => _heights.isNotEmpty;
@@ -923,8 +748,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
   }
 
-  double get _top => _height.valueAt(now) - _offset.valueAt(now);
-
   void _fillToward(double t, double target) {
     if (_fill.target != target) _fill.retarget(t, target);
   }
@@ -949,16 +772,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _press.retarget(t, 0, spring: _flexAt(t).scaleSpring);
   }
 
-  // The flex of the sheet's unscaled size at time [t], the spec the glass
-  // press of any surface that size takes: its lift, and the springs the
-  // lift rides, the tracking one on a touch and the scale one on release.
-  FlexSpec _flexAt(double t) => FlexSpec.forSize(_unscaledAt(t));
-
-  Size _unscaledAt(double t) =>
-      Size(width, _heights.isEmpty ? width : _height.valueAt(t));
-
-  double _liftAt(double t) => _flexAt(t).liftScaleFor(_unscaledAt(t));
-
   /// A tap on the grabber band: cycles to the next detent, back to the
   /// smallest after the largest.
   void tapGrabber(double t) {
@@ -970,11 +783,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       }
     });
   }
-
-  // The swell: the lift of the sheet's size, on the share of it the touch
-  // has reached, fading as the sheet docks.
-  double _pressScaleAt(double t) =>
-      1 + (_liftAt(t) - 1) * _press.valueAt(t) * math.sqrt(1 - _dockAt(t));
 
   /// A finger started dragging the sheet at screen position [y].
   void dragStart(double t, double y) {
