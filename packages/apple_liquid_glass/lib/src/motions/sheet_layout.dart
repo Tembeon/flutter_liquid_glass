@@ -6,6 +6,12 @@ import 'package:flutter/painting.dart';
 
 /// What a sheet's host tells its law (`SheetMotion.layout`): the room the
 /// sheet has and the detents it rests at.
+///
+/// See also:
+///
+///  * `SheetMotion`, the law it is told to.
+///  * [GlassSheetDetent], the heights it lists.
+///  * [SheetPlacement], where a sheet stands in its window.
 @immutable
 final class SheetLayout {
   /// Creates a layout.
@@ -74,12 +80,16 @@ final class SheetLayout {
   final double topOffset;
 
   /// [topOffset] on a phone with a home indicator, compact in width.
+  ///
+  /// From UIKit's code.
   static const double phoneTopOffset = 10;
 
   /// UIKit's top offset for a window: [phoneTopOffset] on a phone with a
   /// home indicator ([homeIndicator]), compact in width; 8 where the window
   /// is compact in height; 20 elsewhere, on a tablet or a phone with a Home
   /// button.
+  ///
+  /// From UIKit's code.
   static double topOffsetFor({
     required bool phone,
     required bool homeIndicator,
@@ -91,23 +101,30 @@ final class SheetLayout {
   }
 
   /// The width of a detached sheet's content at the default text size, in
-  /// points: the sheet is this and a margin each side wide (936 with 20,
-  /// as every portrait iPad window measured and the 11 inch landscape ones
-  /// draw it; 928 with 16, as the 13 inch landscape ones draw it).
+  /// points: the sheet is this and a margin each side wide (936 with 20, 928
+  /// with 16).
+  ///
+  /// Measured on the iOS 27.2 simulator's iPad windows.
   static const double detachedContentWidth = 896;
 
   /// The least room, in points, a detached sheet leaves to each side of
   /// the window past its side safe areas: a window narrower than the sheet
   /// and twice this hangs the sheet from its bottom edge across it.
+  ///
+  /// Measured on the iOS 27.2 simulator (sheets passport, "Spec - laws from
+  /// UIKit's code").
   static const double detachedWindowMargin = 25;
 
   /// The radius of every corner of a detached sheet.
+  ///
+  /// Measured on the iOS 27.2 simulator (sheets passport, "Spec - laws from
+  /// UIKit's code").
   static const double detachedRadius = 32;
 
   /// How much lower, in points, a detached sheet's top stands in a window
-  /// wider than tall: 76 below the window's top under a 32 point safe area
-  /// on every landscape iPad window measured, the safe area's top in
-  /// portrait.
+  /// wider than tall, under the safe area's top it takes in portrait.
+  ///
+  /// Measured on the iOS 27.2 simulator's iPad windows.
   static const double detachedLandscapeDrop = 44;
 
   /// The frame, in a window of [size] with the safe area [padding], of a
@@ -116,17 +133,18 @@ final class SheetLayout {
   /// sheet hangs from the window's bottom edge across it instead.
   ///
   /// The sheet is [detachedContentWidth] and a margin each side wide: 16
-  /// in a window wider than tall and at least 1024 points tall (measured)
-  /// or with a safe area at both sides (unmeasured), 20 otherwise. It
-  /// stands clear where that width fits the window less its side safe
-  /// areas and [detachedWindowMargin] each side, centered in that room; so
-  /// the iPad Pro 11's 834 point window in portrait hangs its sheet across
-  /// (iOS 27.2 simulator: 820 and 834 attach, 1024 and wider float). Its
-  /// top is the safe area's, [detachedLandscapeDrop] lower in a window
-  /// wider than tall, and its bottom the safe area's, flush with the
-  /// window's bottom where it has none (unmeasured) (iOS 27.2 simulator:
-  /// 1210 x 834 [137, 76, 936, 738], 1024 x 1366 [44, 32, 936, 1314],
-  /// 1366 x 1024 [219, 76, 928, 928]).
+  /// in a window wider than tall and at least 1024 points tall, or with a
+  /// safe area at both sides, 20 otherwise. It stands clear where that
+  /// width fits the window less its side safe areas and
+  /// [detachedWindowMargin] each side, centered in that room; so the iPad
+  /// Pro 11's 834 point window in portrait hangs its sheet across. Its top
+  /// is the safe area's, [detachedLandscapeDrop] lower in a window wider
+  /// than tall, and its bottom the safe area's, flush with the window's
+  /// bottom where it has none.
+  ///
+  /// Measured on the iOS 27.2 simulator's iPad windows. A window with a
+  /// safe area at both sides and one with no bottom safe area were not
+  /// measured.
   static Rect? detachedFrame(Size size, EdgeInsets padding) {
     final landscape = size.width > size.height;
     final margin =
@@ -149,18 +167,26 @@ final class SheetLayout {
 
   /// The share of the page's dim a stacked sheet lays over the sheet it
   /// stacks on, in step with its own dim: 0.12 under the page's 0.2.
+  ///
+  /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// Motion").
   static const double stackCover = 0.6;
 
   /// The share of the page's dim over a sheet two levels below the top: as
   /// a third sheet comes in, the cover of the lowest one deepens from
   /// [stackCover] to this in step with the third one's dim, 0.16 under the
-  /// page's 0.2 (sheets passport, sheet on sheet: 0.2 / 0.16 / 0.12 with
-  /// three sheets, iOS 27.2 simulator, at the third sheet's progress).
+  /// page's 0.2.
+  ///
+  /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// Motion").
   static const double deepStackCover = 0.8;
 
   /// The side margin a docked sheet [width] wide recedes by on each side
   /// behind a sheet stacked on it that is all the way in: 16 points up to
   /// 402 wide, 20 on a wider phone.
+  ///
+  /// Measured: 16 on a 402 point phone (sheets passport, "Spec - sheet on
+  /// sheet, dimming, Reduce Motion"). The 20: Source not recorded.
   static double recedeMargin(double width) => width > 402 ? 20 : 16;
 
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at
@@ -168,9 +194,11 @@ final class SheetLayout {
   /// its way in, 0 to 1: a uniform scale about its horizontal center of
   /// 1 - 2 m depth / width, m its [recedeMargin], and a shift that keeps its
   /// top at [fullTop], so the stacked one shows a [topOffset] band of it.
-  /// The scale rides the stacked sheet's progress exactly (sheets passport,
-  /// iOS 27.2 simulator, sampled every frame: 0.92040 at 402 points, the
-  /// top at 62 throughout).
+  /// The scale rides the stacked sheet's progress exactly, and the top
+  /// stays where it was.
+  ///
+  /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// Motion").
   static ({double scale, Offset shift}) recede({
     required double depth,
     required double width,
@@ -184,13 +212,16 @@ final class SheetLayout {
   }
 
   /// The release speed down, in points per second, from which a drag on a
-  /// form sheet dismisses it, however short (iOS 27.2 simulator: releases
-  /// at 967 - 984 pt/s returned, 1032 pt/s and faster dismissed).
+  /// form sheet dismisses it, however short.
+  ///
+  /// Measured on the iOS 27.2 simulator: releases up to 984 points a second
+  /// returned, and from 1032 they dismissed.
   static const double formDismissVelocity = 1000;
 
   /// The travel down, in points past the drag's slop, from which a drag on a
-  /// form sheet dismisses it, however slow the release (iOS 27.2 simulator,
-  /// a 580 x 660 card: 429.5 points returned, 477.5 dismissed).
+  /// form sheet dismisses it, however slow the release.
+  ///
+  /// Measured on the iOS 27.2 simulator on a 580 x 660 card.
   static const double formDismissTravel = 450;
 
   /// Whether a drag on a form sheet, which never follows the finger,
@@ -229,12 +260,14 @@ final class SheetLayout {
 
   /// The tallest detent, in points, that draws as a capsule: no bottom
   /// safe area under it, floating 28 points from the sides and the bottom,
-  /// its corners half its height (sheets passport).
+  /// its corners half its height.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
   static const double capsuleHeight = 100;
 
   /// The detents resolved for this layout: their heights in pixels,
-  /// ascending, each raised by the keyboard up to the maximum (as UIKit's,
-  /// simulator capture), the bottom safe area included but under a
+  /// ascending, each raised by the keyboard up to the maximum as UIKit's
+  /// sheet raises it, the bottom safe area included but under a
   /// capsule or a sheet that is not [edgeAttached]; `order` maps each
   /// height to its detent's position in [detents], and `capsules` says
   /// which heights are capsules. In [fullScreen] every height is the
@@ -335,6 +368,11 @@ enum SheetMode {
 
 /// Where a sheet stands in its window, decided in one place from the window
 /// and what the sheet asks for, as UIKit's sheet presentation decides it.
+///
+/// See also:
+///
+///  * [SheetMode], the three ways a sheet stands.
+///  * [SheetLayout], what the sheet's law is told afterwards.
 @immutable
 final class SheetPlacement {
   const SheetPlacement._(this.mode, {this.frame, this.form = false});
@@ -395,9 +433,10 @@ final class SheetPlacement {
   final bool form;
 
   /// A form sheet's card on a screen whose longer side is [screen] points:
-  /// UIKit's table, which reads 540 x 600 up to 1024, 580 x 640 up to 1590
-  /// and 620 x 680 past it, each 20 points taller, as the 11 and 13 inch
-  /// iPads draw 580 x 660.
+  /// UIKit's table, 540 x 600 up to 1024, 580 x 640 up to 1590 and
+  /// 620 x 680 past it, each drawn 20 points taller.
+  ///
+  /// From UIKit's code.
   static Size formSize(double screen) => screen <= 1024
       ? const Size(540, 620)
       : screen < 1590

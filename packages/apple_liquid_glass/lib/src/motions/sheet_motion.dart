@@ -46,9 +46,8 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// A touch swells a floating sheet by the lift of the glass press of a
 /// surface its unscaled size ([FlexSpec.liftScaleFor]): 1.0331 for a 70
 /// point capsule on a 402 point screen, 1.0085 at the medium detent, on
-/// the spec's tracking spring, and lets it go on its scale spring (iOS
-/// 27.2 simulator: 346 to 357.46 and 386 to 389.29 points wide at rest).
-/// The swell holds through the drag the touch turns into. A drag moves
+/// the spec's tracking spring, and lets it go on its scale spring. The
+/// swell holds through the drag the touch turns into. A drag moves
 /// the sheet's top edge with the finger: between the smallest
 /// and the largest detent the height follows it point for point, above
 /// a floating largest detent it rubber-bands toward the maximum height
@@ -69,6 +68,18 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// ([SheetMotion.presented]) and learns its detents from [layout]: until
 /// then it holds no heights, is opening once opened, and a leave ends the
 /// presentation at once.
+///
+/// The docking, the press swell and drag stretch of a floating sheet and
+/// the release come from UIKit's code (sheets passport, "Spec - laws from
+/// UIKit's code" and "Spec - release, from UIKit's code checked on every
+/// drag recording").
+///
+/// See also:
+///
+///  * [SheetLayout], what a host tells the motion about the room it has.
+///  * `GlassSheetDetent`, the heights it rests at.
+///  * [SheetEvent], what the motion tells its host.
+///  * `GlassSheet`, the widget that runs it.
 final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// Creates a motion with the given detent [heights] (ascending), resting
   /// hidden below the screen until [present].
@@ -114,16 +125,22 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
        _restingFill = 0;
 
   /// The gap around a sheet resting below the large detent, in points:
-  /// it floats 8 points from the sides and the bottom of the screen.
+  /// it floats this far from the sides and the bottom of the screen.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
   static const double floatingInset = 8;
 
   /// The gap around a capsule, a detent [SheetLayout.capsuleHeight] tall
-  /// or less: 28 points from the sides and the bottom (sheets passport).
+  /// or less: this far, in points, from the sides and the bottom.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
   static const double capsuleInset = 28;
 
   /// The band at the top of the sheet, in unscaled points, where a tap
-  /// cycles the detents as a tap on the grabber does; a tap 25 points
-  /// below the top edge cycled them, 40 is not measured.
+  /// cycles the detents as a tap on the grabber does.
+  ///
+  /// iOS cycled them on a tap 25 points below the top edge; how far down it
+  /// reaches was not measured. Source not recorded.
   static const double grabberHitHeight = 40;
 
   @override
@@ -348,7 +365,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _fill.restsAt(now) ? _fill.target : _fill.valueAt(now).clamp(0.0, 1.0);
 
   /// The display corner radius a card or sheet assumes where the platform
-  /// reports none (62, the iPhone 16 Pro's).
+  /// reports none: the iPhone 16 Pro's.
+  ///
+  /// Measured (sheets passport, "Spec - corners").
   static const double fallbackDisplayRadius = SheetTuning.fallbackDisplayRadius;
 
   /// The radius of the bottom corners of a floating sheet, in unscaled
@@ -357,6 +376,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// never under [minimumBottomRadius]; [SheetLayout.detachedRadius] for a
   /// sheet clear of the window's edges; [preferredRadius] instead, where
   /// the app gives one.
+  ///
+  /// From UIKit's code (sheets passport, "Corner radii: which corners the
+  /// minimums apply to, from UIKit's code").
   double get floatingRadius =>
       preferredRadius ??
       (_attached
@@ -370,10 +392,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// (UIKit `preferredCornerRadius`), or null for the display's law.
   double? preferredRadius;
 
-  /// The least radius of a sheet's bottom corners: 20, the minimum iOS gives
-  /// the bottom corners of an edge-attached sheet, which every iPhone sheet is,
-  /// the inset medium one included (iPad and other floating sheets take 32 on
-  /// all four corners). A display of tighter corners than 28 points reaches it.
+  /// The least radius of a sheet's bottom corners: what iOS gives the bottom
+  /// corners of an edge-attached sheet, which every iPhone sheet is, the
+  /// inset medium one included (iPad and other floating sheets take 32 on
+  /// all four corners). A display of tighter corners than 28 points reaches
+  /// it.
+  ///
+  /// From UIKit's code (sheets passport, "Corner radii: which corners the
+  /// minimums apply to, from UIKit's code").
   static const double minimumBottomRadius = 20;
 
   /// The radius the bottom corners turn to as the sheet docks: the
@@ -383,20 +409,19 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The radius of the bottom corners now, in unscaled pixels; the top
   /// corners keep their own radius.
   ///
-  /// Device clip layer, every frame (test/fixtures/ios27-device/sheet):
-  /// a programmatic docking turns it from [floatingRadius] to
-  /// [dockedRadius] in step with the docking progress `p`, linear in `p`
-  /// (54 + 8 p), and once the sheet rests docked it is 0, square under the
-  /// display's own corner, which hides it. Undocking from there runs from
-  /// 0 to [floatingRadius] as `54 (1 - p)`. A transition that starts
-  /// anywhere else runs from the radius it starts at, in step with the
-  /// docking. A drag sets it from the docking progress as
-  /// `docked - (docked - floating) (1 - p)^2`, concentric with the
-  /// shrinking gap to the screen edge (simulator: 58.44 at `p` 0.333; UIKit
-  /// rounds the gap up to a third of a point, this curve is smooth: NEAR). A
-  /// sheet presented docked that can undock rests square too, and a
-  /// large-only sheet keeps [dockedRadius] (62 through its present and
-  /// dismissal).
+  /// A programmatic docking turns it from [floatingRadius] to [dockedRadius]
+  /// linearly in the docking progress `p`, and once the sheet rests docked
+  /// it is 0, square under the display's own corner, which hides it.
+  /// Undocking from there runs from 0 to [floatingRadius]. A transition that
+  /// starts anywhere else runs from the radius it starts at. A drag sets it
+  /// to `docked - (docked - floating) (1 - p)^2`, concentric with the
+  /// shrinking gap to the screen edge; UIKit rounds that gap up to a third
+  /// of a point and this curve is smooth (NEAR, under 0.2 points). A sheet
+  /// presented docked that can undock rests square too, and a large-only
+  /// sheet keeps [dockedRadius].
+  ///
+  /// From UIKit's code, checked against the device's clip layer (sheets
+  /// passport, "Spec - corners").
   double get bottomRadius {
     final t = now;
     final radius = _bottomRadiusAt(t);
@@ -435,6 +460,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// sheet's centre drifted along the drag; and it grows along its motion
   /// as the sheet speeds up ([FlexInteraction.withMovement], the sheet's
   /// centre moving). The release lets it go on the press's spring.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's
+  /// code").
   double get stretch => _stretchAt(now);
 
   FlexSpec get _flexSpec => _flexAt(now);
@@ -479,8 +507,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   }
 
   /// How strongly the sheet dims what is behind it, 0 to 1;
-  /// multiply by the opacity of the black dimming behind a dimmed detent
-  /// (0.2).
+  /// multiply by the opacity of the black dimming behind a dimmed detent,
+  /// 0.2.
+  ///
+  /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// Motion").
   double get dimming {
     final t = now;
     final shown = entry;
@@ -521,7 +552,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   ///
   /// The first rests the sheet hidden at the selected detent and presents
   /// it when it was opened and has not left. Each layout resolves the
-  /// detents with the keyboard (UIKit's, simulator capture): every detent
+  /// detents with the keyboard, as UIKit's sheet does: every detent
   /// grows by the keyboard's height up to the maximum, and the sheet moves
   /// to its largest detent while the keyboard shows and back to the
   /// selected one when it hides, neither reported as a [SheetDetentChanged].
@@ -637,7 +668,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   ///
   /// A floating sheet slides in with its frame at the container's leading
   /// edge and drifts sideways to its inset on the same spring, as UIKit's
-  /// does.
+  /// does. Measured (sheets passport, "Spec - motion").
   void present(double t) {
     advance(t);
     _dismissing = false;
@@ -863,8 +894,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// where it started goes one detent on in the velocity's direction, and
   /// settles on [SheetTuning.flingSpring]. The settle keeps the velocity
   /// of the release where it turns back or leaves the screen, and starts at
-  /// rest where it goes on into a detent ahead (fitted to the device's
-  /// flicks; UIKit's hand-off of the velocity was not read to the end).
+  /// rest where it goes on into a detent ahead.
+  ///
+  /// The velocity the settle keeps is fitted to the device's flicks:
+  /// UIKit's hand-off of it was not read to the end (sheets passport,
+  /// "Spec - release, from UIKit's code checked on every drag recording").
   void dragEnd(double t, double velocity) {
     advance(t);
     if (_dragFrom == null) return;
@@ -961,9 +995,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
 extension SheetMotionInternal on SheetMotion {
   /// The spring a shown sheet follows the keyboard on as it rises or falls:
   /// the keyboard's own, critically damped, response 0.2667 s (stiffness
-  /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
-  /// keyboard's animation. The bars that ride on the keyboard move on it
-  /// too; no bar has been measured on it.
+  /// 555, damping 47.1), the sheet laid out inside the keyboard's animation.
+  /// The bars that ride on the keyboard move on it too; no bar has been
+  /// measured on it.
+  ///
+  /// From UIKit's code, read on the iOS 27.2 simulator
+  /// (liquid-morph-transitions passport, "Spec").
   static const keyboardSpring = Spring.response(0.2667);
 }
 

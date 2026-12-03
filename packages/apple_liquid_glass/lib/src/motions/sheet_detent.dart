@@ -9,6 +9,11 @@ import 'package:meta/meta.dart';
 /// largest possible value, the "maximum", is the container height minus
 /// the top and bottom safe areas, the room UIKit hands a custom detent's
 /// resolver.
+///
+/// See also:
+///
+///  * `SheetLayout`, which lists a sheet's detents.
+///  * `GlassSheet`, the widget that rests at them.
 @immutable
 class GlassSheetDetent {
   const GlassSheetDetent._(this._kind, this._value)
