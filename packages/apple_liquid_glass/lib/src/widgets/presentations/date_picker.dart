@@ -279,6 +279,33 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
       ],
     };
     final look = GlassDatePickerStyle.resolve(context, widget.style);
+    // At the accessibility sizes the date stands above the time, even where
+    // both would fit in one row (iOS 27.2 simulator).
+    final stacked =
+        parts.length > 1 && GlassTextScale.of(context).isAccessibilitySize;
+    Widget label(int i) => _CompactLabel(
+      key: _labels[parts[i].$1],
+      text: parts[i].$2,
+      minHeight: parts[i].$1 == _Part.date && (parts.length == 1 || stacked)
+          ? _DatePickerLook.dateLabelHeight
+          : _DatePickerLook.timeLabelHeight,
+      open: _open == parts[i].$1,
+      enabled: _enabled,
+      look: look,
+      semanticLabel: widget.semanticLabel,
+      onOpen: (BuildContext anchor) => _show(parts[i].$1, anchor),
+    );
+    if (stacked) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          label(0),
+          const SizedBox(height: _DatePickerLook.labelGap),
+          label(1),
+        ],
+      );
+    }
     // The gap between the labels is the time's own padding: RenderWrap
     // leaves its spacing out of its intrinsic width, so a host that sizes
     // the labels by it would wrap them.
@@ -295,22 +322,7 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
               padding: EdgeInsetsDirectional.only(
                 start: i > 0 ? _DatePickerLook.labelGap : 0,
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: _CompactLabel(
-                  key: _labels[parts[i].$1],
-                  text: parts[i].$2,
-                  minHeight: widget.mode == GlassDatePickerMode.date
-                      ? _DatePickerLook.dateLabelHeight
-                      : _DatePickerLook.timeLabelHeight,
-                  open: _open == parts[i].$1,
-                  enabled: _enabled,
-                  look: look,
-                  semanticLabel: widget.semanticLabel,
-                  onOpen: (BuildContext anchor) => _show(parts[i].$1, anchor),
-                ),
-              ),
+              child: label(i),
             ),
         ],
       ),

@@ -94,6 +94,7 @@ class _CompactLabelState extends State<_CompactLabel> {
                   child: Text(
                     widget.text,
                     maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     textScaler: scale.scaler,
                     style: scale
                         .resolve(look.labelTextStyle!)

@@ -557,6 +557,44 @@ void main() {
       expect(find.text('9:41 AM'), findsOneWidget);
     });
 
+    testWidgets('at the accessibility sizes the date stands 4 points above '
+        'the time, both at the trailing side, even with room for a row', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        mode: GlassDatePickerMode.dateAndTime,
+        textScale: 28 / 17,
+        alignment: Alignment.centerRight,
+        onChanged: (_) {},
+      );
+      final date = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Oct 3, 2026'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final time = tester.getRect(
+        find
+            .ancestor(of: find.text('09:41'), matching: find.byType(Container))
+            .first,
+      );
+      expect(time.top - date.bottom, moreOrLessEquals(4, epsilon: 0.01));
+      expect(date.right, moreOrLessEquals(time.right, epsilon: 0.01));
+      await pump(
+        tester,
+        mode: GlassDatePickerMode.dateAndTime,
+        textScale: 23 / 17,
+        onChanged: (_) {},
+      );
+      expect(
+        tester.getCenter(find.text('Oct 3, 2026')).dy,
+        moreOrLessEquals(tester.getCenter(find.text('09:41')).dy),
+      );
+    });
+
     testWidgets('a disabled picker does not open', (tester) async {
       await pump(tester);
       await tester.tap(find.byType(GlassCompactDatePicker));
@@ -1505,15 +1543,17 @@ void main() {
       }
     });
 
-    testWidgets('a label that does not fit alone scales down instead of '
-        'overflowing', (tester) async {
+    testWidgets('a label that does not fit alone is cut short at its end, '
+        'never drawn smaller, as iOS 27.2 does', (tester) async {
       await pumpIn(tester, null, mode: GlassDatePickerMode.date);
-      final natural = label(tester, 'Oct 3, 2026');
+      final natural = tester.getSize(find.text('Oct 3, 2026')).height;
       await pumpIn(tester, 60, mode: GlassDatePickerMode.date);
       expect(tester.takeException(), isNull);
-      final narrow = tester.getRect(find.byType(FittedBox).first);
-      expect(narrow.right, lessThanOrEqualTo(60));
-      expect(narrow.width / natural.width, closeTo(60 / natural.width, 0.01));
+      final text = tester.widget<Text>(find.text('Oct 3, 2026'));
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(find.byType(FittedBox), findsNothing);
+      expect(label(tester, 'Oct 3, 2026').right, lessThanOrEqualTo(60));
+      expect(tester.getSize(find.text('Oct 3, 2026')).height, natural);
       await pumpIn(tester, 0);
       expect(tester.takeException(), isNull);
     });
