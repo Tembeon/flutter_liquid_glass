@@ -10,27 +10,31 @@ import 'package:flutter/painting.dart'
     show Axis, AxisDirection, axisDirectionToAxis;
 import 'package:meta/meta.dart';
 
-/// The measured motion of UIKit's zoom transition into a pushed page
+/// The motion of UIKit's zoom transition into a pushed page
 /// (`preferredTransition = .zoom` on a view controller pushed onto a
 /// navigation controller).
 ///
-/// Read from screen recordings of an iPhone 16 Pro on iOS 27.0.1 (four
-/// pushes from a 160 x 100 card, a pop by the back button, drags down,
-/// sideways and from the edge) and from drags on the iOS 27.2 simulator.
 /// The zooming container's center and width ride one spring and its height
 /// another on the way in; a back-button pop returns all of them on UIKit's
-/// `zoomOut` spring, a drag's dismissal on [ZoomPageTuning.dismissSpring]
+/// zoom-out spring, a drag's dismissal on [ZoomPageTuning.dismissSpring]
 /// and [ZoomPageTuning.dismissHeightSpring]. A finger holds the page where
 /// [ZoomPageMotion.dragFrame] says and the page follows it on
 /// [ZoomPageTuning.dragSpring]. The page's content is drawn
 /// at its own size scaled by the container's width, from the container's
 /// top; the source's look crossfades into it; the page underneath dims
 /// and the container casts a shadow on it.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Fitted to an iPhone 16 Pro: the push's springs and crossfades
+/// (navigation-pages passport, "Spec - push zoom"). From UIKit's code: the
+/// interactive dismiss's recognition, progress, scale and release
+/// (navigation-pages passport, "Zoom interactive dismiss: recognition,
+/// progress, scale, release, from UIKit's code").
 @internal
 abstract final class ZoomPageTuning {
   /// The spring the container's center and width travel on toward the
-  /// page (fitted to four device pushes with [openHeightSpring]: 0.98
-  /// points rms over the container's edges).
+  /// page.
   static const Spring openSpring = Spring.response(0.317);
 
   /// The spring the container's height grows on toward the page.
@@ -40,62 +44,74 @@ abstract final class ZoomPageTuning {
   );
 
   /// The spring the whole container travels on back into the source when the
-  /// page is popped without a finger: iOS's zoom-out spring (a pop by the back
-  /// button fits it to 0.54 points rms).
+  /// page is popped without a finger: iOS's zoom-out spring.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
   static const Spring closeSpring = _zoomOutSpring;
 
   /// The spring the container's center and width travel on back into the
-  /// source after a drag dismissed the page (two device drags: center
-  /// 0.47 / 0.82, width 0.43 / 0.80).
+  /// source after a drag dismissed the page.
+  ///
+  /// Fitted to device drags (navigation-pages passport, "Spec - push zoom").
   static const Spring dismissSpring = Spring.response(
     0.45,
     dampingRatio: 0.81,
   );
 
   /// The spring the container's height shrinks on after a drag dismissed
-  /// the page (two device drags: 0.33 / 0.98).
+  /// the page.
+  ///
+  /// Fitted to device drags (navigation-pages passport, "Spec - push zoom").
   static const Spring dismissHeightSpring = Spring.response(
     0.33,
     dampingRatio: 0.98,
   );
 
   /// The spring a page released short of a dismissal returns to full
-  /// screen on, center and size alike: UIKit's `cancelInteractive`,
-  /// critically damped, response 0.25.
+  /// screen on, center and size alike: critically damped, response 0.25.
+  ///
+  /// From UIKit's code.
   static const Spring returnSpring = Spring.response(0.25);
 
-  /// The spring the source's look crossfades into the page's content on
-  /// (device fit 0.156 s, critically damped, after [openFadeDelay]).
+  /// The spring the source's look crossfades into the page's content on,
+  /// critically damped, after [openFadeDelay].
   static const Spring openFadeSpring = Spring.response(0.156);
 
   /// Seconds the crossfade waits after the container starts to grow.
   static const double openFadeDelay = 0.01;
 
   /// The spring the page's content crossfades back into the source's look
-  /// on (device fit 0.191 s, critically damped).
+  /// on, critically damped.
   static const Spring closeFadeSpring = Spring.response(0.191);
 
-  /// The spring the dimming rises on: UIKit's `zoomIn` spring.
+  /// The spring the dimming rises on: UIKit's zoom-in spring.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
   static const Spring openDimmingSpring = _zoomInSpring;
 
-  /// The spring the dimming falls on: UIKit's `zoomOut` spring.
+  /// The spring the dimming falls on: UIKit's zoom-out spring.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
   static const Spring closeDimmingSpring = _zoomOutSpring;
 
   /// The spring the dimming falls on, and the page underneath comes back
   /// on, after a drag dismissed the page: critically damped, response 0.4.
+  ///
+  /// Source not recorded.
   static const Spring dismissDimmingSpring = Spring.response(0.4);
 
   /// The springs the page fades in and out on in place under Reduce Motion,
-  /// with no container, dimming or receding page underneath: UIKit's
-  /// `zoomIn` and `zoomOut` springs.
+  /// with no container, dimming or receding page underneath: UIKit's zoom-in
+  /// and zoom-out springs.
+  ///
+  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
   static const Spring reducedOpenSpring = _zoomInSpring;
   static const Spring reducedCloseSpring = _zoomOutSpring;
 
   /// How far, in radians, a drag may lean off straight down, or off level
   /// toward the trailing edge and down, and still move the page: 22.5
-  /// degrees, as on iOS (a device drag 31 degrees off down did not move the
-  /// page). Drags up, up and toward the trailing edge, or toward the leading
-  /// edge never do.
+  /// degrees, as on iOS. Drags up, up and toward the trailing edge, or toward
+  /// the leading edge never do.
   static const double dragAngle = math.pi / 8;
 
   /// How much farther than [panSlop], in points, a drag outside the
@@ -132,9 +148,7 @@ abstract final class ZoomPageTuning {
   /// The projected translation past which a released page zooms back into its
   /// source: the translation along the drag's axis, its slop taken out,
   /// projected on the release speed along it ([Projection.fast]), over 150
-  /// points (eight injected drags on the iOS 27.2 simulator ended as it says,
-  /// and the device drags do when their holds kept the drag's speed, as
-  /// synthesized holds do).
+  /// points.
   static const double dismissThreshold = 150;
 
   /// The projected translation past which a pan from the leading edge dismisses
@@ -177,28 +191,26 @@ abstract final class ZoomPageTuning {
 /// It rests within [MotionRest.length] for the frame and
 /// [MotionRest.opacity] for the crossfade and the dimming (NEAR).
 ///
-/// Fidelity: a drag holds the frame iOS 27.2 draws (to 0.01 points on the
-/// simulator, within 0.3 points of where the device films rest) and a slow
-/// simulator drag replays within 0.5 points rms. NEAR:
+/// Fidelity: a drag holds the frame iOS 27.2 draws, to 0.01 points on the
+/// simulator and 0.3 points of where it rests on the device. NEAR:
 /// - the springs move the drawn width and height, where iOS springs the
-///   scale and the cut height apart (the simulator drag replays at 0.47
-///   points rms either way);
+///   scale and the cut height apart;
 /// - where the finger stops, the simulator lands the scale within a frame
-///   and the position on the spring; here both settle on the spring (0.5
-///   points off for two frames);
-/// - the tracking spring's retarget impulse is unknown; 0 here, which the
-///   simulator drag fits best (0.47 points rms, 0.64 at 0.004 s);
+///   and the position on the spring; here both settle on the spring, 0.5
+///   points off for two frames;
+/// - the tracking spring's retarget impulse is unknown and 0 here;
 /// - a pan from the edge begins 15 points in and counts from the touch
 ///   before, as the navigation's edge pan does; its own rule is unknown;
 /// - a drag that began only after another gesture let the touch go counts
 ///   from where it began ([dragUpdate]'s `begin`); which gestures hold the
 ///   zoom's drag back on iOS is unknown, so the page's own drag never waits;
-/// - on four slow device drags the film runs ahead of its touches, which
-///   the recordings align by the push start (one page leaves its rest 42 ms
-///   before the recorded lift), and the page trails the film by up to 5.3
-///   points rms;
-/// - a release turns the page back from the frame shown, at rest (a device
-///   flick: 41.1 points rms against 41.5 keeping its speed).
+/// - on slow device drags the page trails the device by up to 5 points;
+/// - a release turns the page back from the frame shown, at rest.
+///
+/// See also:
+///
+///  * [ZoomPageTuning], the springs and thresholds it runs.
+///  * [PageSlideMotion], the sliding transition.
 final class ZoomPageMotion extends PageMotion with Sourced {
   /// Creates a motion for a page filling [page], in global coordinates.
   ZoomPageMotion({
@@ -209,13 +221,16 @@ final class ZoomPageMotion extends PageMotion with Sourced {
        _size = page.size;
 
   /// Whether the page grows out of a context menu's preview, as iOS commits a
-  /// tapped preview into the page it opens (iOS 27.2 simulator): the
+  /// tapped preview into the page it opens: the
   /// container's size and corners move on a spring of 0.5 s and damping 0.7
   /// that starts at 15 times its distance a second, its center and the page's
   /// fade on a critically damped 0.35 s spring; the preview fades out over the
   /// first 0.14 s, and the screen behind gives way to the page's background
   /// from 0.105 s to 0.245 s. Both the preview and the page fill the container,
   /// centered. Once the page is in, it leaves as a zooming page does.
+  ///
+  /// From UIKit's code (context-menu passport, "Preview commit animation,
+  /// from UIKit's code").
   final bool commits;
 
   static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
@@ -480,9 +495,8 @@ final class ZoomPageMotion extends PageMotion with Sourced {
   void didAdvance(double t) => _queueLeave();
 
   /// Zooms back into the source from time [t]. After a drag the container
-  /// starts from where the page is shown, at rest (a 100 point flick on
-  /// the device leaves without carrying the finger's speed), and
-  /// rides [ZoomPageTuning.dismissSpring] and
+  /// starts from where the page is shown, at rest, without the finger's
+  /// speed, and rides [ZoomPageTuning.dismissSpring] and
   /// [ZoomPageTuning.dismissHeightSpring]; otherwise
   /// [ZoomPageTuning.closeSpring].
   @override
@@ -872,7 +886,9 @@ final class ZoomPageMotion extends PageMotion with Sourced {
   }
 
   /// The container's corner radius, from the source's to [displayRadius]
-  /// by [reach] (device: 0.6 points off along four pushes).
+  /// by [reach].
+  ///
+  /// NEAR: 0.6 points off the device along its pushes.
   double get radius => lerpDouble(_sourceRadius, displayRadius, reach)!;
 
   /// Where the page's content is drawn in the container, as a uniform

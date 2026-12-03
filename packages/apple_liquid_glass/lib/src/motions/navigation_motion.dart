@@ -6,8 +6,13 @@ import 'package:flutter/foundation.dart';
 
 /// The tuning of a page sliding onto and off a navigation stack.
 ///
-/// As `UINavigationController`'s transition and its interactive pop run on iOS
-/// 27, checked against iPhone 16 Pro device recordings.
+/// As `UINavigationController`'s transition and its interactive pop run on
+/// iOS 27.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// From UIKit's code, checked on an iPhone 16 Pro: the springs and the push
+/// speed (navigation-pages passport, "Spec - push/pop and edge swipe").
 @internal
 abstract final class NavigationTuning {
   /// The spring a page slides in and out on without a finger: critically
@@ -15,36 +20,40 @@ abstract final class NavigationTuning {
   static const pushSpring = Spring.response(0.3);
 
   /// The spring a page settles on after a finger lets it go, popping or
-  /// returning: damping 0.85, response 0.3 (the recorded completion overshoots
-  /// by the 0.6 percent it predicts).
+  /// returning: damping 0.85, response 0.3.
   static const interactiveSpring = Spring.response(0.3, dampingRatio: 0.85);
 
   /// The speed a push or pop without a finger starts at, in page widths per
   /// second over a whole width: the page leaves its start at full speed. iOS
   /// gives the spring an impulse of 0.02 s, which makes 0.02 (2 pi / 0.3)^2 =
-  /// 8.77 (fits the device push rows within 0.9 pt). A pop that turns a push
-  /// around drops the push's speed and starts back at this times the share of
-  /// the width the page has left to go.
+  /// 8.77. A pop that turns a push around drops the push's speed and starts
+  /// back at this times the share of the width the page has left to go.
   static const double pushVelocity = 8.77;
 
   /// The drag progress, rubber banded past either end of its travel as UIKit
-  /// does: at most half the page's width past an end, with the coefficient 0.55
-  /// (a scroll view's, assumed for touch).
+  /// does: at most half the page's width past an end.
+  ///
+  /// NEAR: the coefficient 0.55 is a scroll view's, assumed for touch.
   static const RubberBand band = RubberBand(0, 1, dimension: 0.5);
 
   /// The seconds a push or pop without a finger cross-fades for under Prefer
   /// Cross-Fade Transitions (`MotionTraits.prefersCrossFade`), on
   /// [crossFadeCurve], instead of sliding; an edge swipe still slides.
+  ///
+  /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions: what
+  /// replaces glass matching").
   static const double crossFadeDuration = 0.5;
 
   /// The easing of the cross-fade: UIView's default animation curve.
+  ///
+  /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions: what
+  /// replaces glass matching").
   static const Curve crossFadeCurve = Curves.easeInOut;
 }
 
 /// Predicts whether an interactive back swipe completes.
 ///
-/// Replayed from iPhone 16 Pro, iOS 27.0.1 touches: pan speed mixes the last
-/// two movement speeds with weights 0.2 / 0.8. The last three normalized speeds
+/// Pan speed mixes the last two movement speeds with weights 0.2 / 0.8. The last three normalized speeds
 /// and accelerations predict progress after 0.35 s. The page pops past the
 /// smaller of
 /// 187.5 points and half its width. Holding a finger keeps its last pan
@@ -55,8 +64,14 @@ abstract final class NavigationTuning {
 /// Supply positions before recognition with [addPosition], call [begin]
 /// when the drag wins, then [update] after each page movement and at lift.
 /// Times are monotonic seconds; positions increase toward the popping side.
-/// The equations reproduce the recorded inputs; platform event timing and
-/// gesture admission can differ (NEAR).
+///
+/// From UIKit's code, checked on iPhone 16 Pro touches (navigation-pages
+/// passport, "Spec - push/pop and edge swipe"). NEAR: platform event timing
+/// and gesture admission can differ.
+///
+/// See also:
+///
+///  * [PageSlideMotion], whose released drag it decides.
 class NavigationPopMotion {
   /// Creates a predictor for a page [width] points wide.
   NavigationPopMotion(this.width) : assert(width > 0, 'a page has a width');
@@ -82,11 +97,17 @@ class NavigationPopMotion {
   /// The share of a phone's portrait width at the page's leading edge an
   /// interactive pop starts from: 10 percent, 9 on phones of the 16e and SE
   /// class, 390 points wide or less; fixed, whatever the page's width.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Spec - push/pop and edge
+  /// swipe").
   static double edgeShareFor(double portraitWidth) =>
       portraitWidth <= 390 ? 0.09 : 0.10;
 
   /// The width of the leading edge an interactive pop starts from off a phone,
   /// in points.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Spec - push/pop and edge
+  /// swipe").
   static const double edgeDefault = 13;
 
   /// The width of the leading edge an interactive pop starts from on a
@@ -96,23 +117,35 @@ class NavigationPopMotion {
       phone ? portraitWidth * edgeShareFor(portraitWidth) : edgeDefault;
 
   /// How far a finger on the edge moves before the pop begins, in points:
-  /// UIKit's edge hysteresis, 15. On an iPhone 16 Pro the pop began at 15.3 to
-  /// 16.3 points, 0.11 s into a swipe and after a 0.6 s rest on the edge alike,
-  /// so no time limit and no travel that falls with time holds it.
+  /// UIKit's edge hysteresis. Neither a time limit nor a travel that falls
+  /// with time holds it.
+  ///
+  /// From UIKit's code, confirmed on an iPhone 16 Pro (navigation-pages
+  /// passport, "Edge swipe recognition: the angle window and its decay, from
+  /// UIKit's code").
   static const double edgeHysteresis = 15;
 
   /// The window of directions about the inward one, in radians, that sets how
   /// far an edge swipe may drift along the edge ([edgeDrift]): 155 degrees.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Edge swipe recognition: the
+  /// angle window and its decay, from UIKit's code").
   static const double edgeAngleWindow = 2.705260340591211;
 
   /// The seconds over which [edgeDrift] narrows.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Edge swipe recognition: the
+  /// angle window and its decay, from UIKit's code").
   static const double edgeAngleDecay = 0.5;
 
   /// How far a finger on the edge may drift along it, [elapsed] seconds after
   /// it touched, before it has moved [edgeHysteresis] inward: as far as a swipe
   /// on the side of [edgeAngleWindow] drifts while it moves 10 points inward
   /// (45.2 points), narrowing over [edgeAngleDecay] to 20 points; a finger that
-  /// drifts farther first gives the pop up (the recorded swipes run straight).
+  /// drifts farther first gives the pop up.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Edge swipe recognition:
+  /// the angle window and its decay, from UIKit's code").
   static double edgeDrift(double elapsed) => math.max(
     10 /
         math.tan(math.pi / 2 - edgeAngleWindow / 2) *
@@ -123,13 +156,19 @@ class NavigationPopMotion {
   /// How far a finger away from the edge moves along the page before the pop
   /// begins, or the wrong way before it fails, in points (the content swipe of
   /// `UINavigationController`).
+  ///
+  /// From UIKit's code (navigation-pages passport, "Which recognizer drives the
+  /// interactive pop").
   static const double contentHysteresis = 30;
 
   /// The most a finger away from the edge may move across the page, in points,
   /// before the pop begins, for a move [along] the page: min(25, 0.8 |tx| +
   /// 10), which a straight drag passes up to about 40 degrees. On a vertical
-  /// list the list's own drag takes steeper ones first; the device cut-off
-  /// there is 29 to 30 degrees (device recordings).
+  /// list the list's own drag takes steeper ones first, near 29 to 30 degrees
+  /// on the device.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Which recognizer drives the
+  /// interactive pop").
   static double contentFunnel(double along) =>
       math.min(25, 0.8 * along.abs() + 10);
 
@@ -261,6 +300,11 @@ typedef PageFadeOpacity = ({double page, double below});
 
 /// The motion of a pushed page, which the navigator's shared bar and the
 /// page below follow through [progress].
+///
+/// See also:
+///
+///  * [PageSlideMotion], the sliding transition.
+///  * `ZoomPageMotion`, the zoom out of a source.
 abstract base class PageMotion extends Motion with Presented {
   /// Creates a page's motion on [clock].
   PageMotion({super.clock});
@@ -296,8 +340,11 @@ abstract base class PageMotion extends Motion with Presented {
   /// slide and the bar: the push or pop [call], unless the first frame
   /// after it came more than a display period later, in which case the
   /// motion starts one period before that frame, so a slow first frame
-  /// delays the motion and skips none of it (navigation pages passport).
-  /// Without a frame period yet, the call.
+  /// delays the motion and skips none of it. Without a frame period yet,
+  /// the call.
+  ///
+  /// Measured on an iPhone 16 Pro (navigation-pages passport, "Spec - a
+  /// push whose first frame is slow").
   static double transitionOrigin({
     required double call,
     required double firstFrame,
@@ -333,6 +380,11 @@ extension PageMotionInternal on PageMotion {
 /// Android's predictive back moves the page as the finger does, its
 /// progress the travel: a commit lets the page go toward the pop at the
 /// gesture's speed, a cancel sends it back as a refused pop does.
+///
+/// See also:
+///
+///  * [PageMotion], what a navigator reads of it.
+///  * [NavigationPopMotion], whether a released drag pops.
 final class PageSlideMotion extends PageMotion with PredictiveBack {
   /// Creates the slide of a page that is not shown yet, on [clock].
   PageSlideMotion({super.clock});
