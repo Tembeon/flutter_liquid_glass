@@ -38,6 +38,10 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.da
 /// [GlassContextMenu] from code.
 ///
 /// Flutter: `MenuController`.
+///
+/// See also:
+///
+///  * [GlassMenuAnchor] and [GlassContextMenu], which it opens.
 class GlassMenuController {
   _MenuHost<StatefulWidget>? _host;
 

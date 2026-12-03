@@ -25,8 +25,9 @@ MotionDriven menuDriven<T>(
   child: child,
 );
 
-/// Lays its child out at [rect]'s size and draws it at [rect]'s corner,
-/// taking all the room it is given: a move repaints, a resize lays out.
+/// Lays its child out at [rect]'s size and draws it at [rect]'s corner, taking
+/// all the room it is given: a move repaints, a resize lays out.
+///
 /// [inner] continues the chain inside it.
 @internal
 SingleChildRenderObjectWidget menuPlacement(

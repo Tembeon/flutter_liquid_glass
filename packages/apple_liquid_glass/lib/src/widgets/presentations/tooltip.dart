@@ -47,6 +47,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// Fidelity. Not measured on iOS: the wait, the place, the type and the
 /// panel are stand-ins, and the hint shows and leaves without a fade.
+///
+/// See also:
+///
+///  * `GlassButton`, whose glyph it can name.
+///  * `Tooltip`, Flutter's hint.
 class GlassTooltip extends StatefulWidget {
   /// Names [child] with [message].
   const GlassTooltip({

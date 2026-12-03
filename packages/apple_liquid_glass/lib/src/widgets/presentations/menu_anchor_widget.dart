@@ -78,16 +78,25 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// control fades as the menu's glass appears over it, and comes back as
 /// the glass goes.
 ///
-/// Under Reduce Motion nothing grows or moves: the menu fades in at its
-/// frame while the control fades out where it stands, on a critically
-/// damped spring of response 0.49 s, and the other way as it closes, on one
-/// of response 0.43 s and damping 0.96, as the iOS 27.2 simulator draws a
-/// button's and a bar item's menu.
+/// Under Reduce Motion nothing grows or moves: the menu fades in at its frame
+/// while the control fades out where it stands, on a critically damped spring
+/// of response 0.49 s, and the other way as it closes, on one of response 0.43
+/// s and damping 0.96, for a button's and a bar item's menu.
 ///
-/// Fidelity. The press is measured on iOS 27, and the morph's springs are
-/// checked against recordings of an iPhone 16 Pro. Under Reduce Motion the
-/// open starts at once, where iOS starts it about 0.15 s after the call
-/// (NEAR).
+/// Fidelity. Measured on iOS 27: the press (menu button passport, "Placement
+/// and triggers"). From UIKit's code, checked on iPhone 16 Pro frames: the
+/// morph's springs (menu button passport, "Progress and shapes"). Fitted to iOS
+/// 27.2 simulator frames: the fade under Reduce Motion (context menu passport,
+/// "Reduce Motion and large Dynamic Type, button menu"). NEAR: under Reduce
+/// Motion the open starts at once, where iOS starts it about 0.15 s after the
+/// call.
+///
+/// See also:
+///
+///  * [GlassContextMenu], a menu beside a lifted preview.
+///  * `GlassPopUpButton`, a button that shows its chosen item.
+///  * [GlassMenuController], which opens and closes it from code.
+///  * `MenuAnchor`, Flutter's menu on a control.
 class GlassMenuAnchor extends StatefulWidget {
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
   /// around [child] without one.

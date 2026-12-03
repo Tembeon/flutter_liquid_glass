@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The scrolling of an open menu's root list: its offset, which the motion
-/// hears, the rows the keys reveal, and the lock while a submenu card
-/// covers it. A drag on the list scrolls it: the rows and the motion only
-/// hear a touch until the scroll view takes it.
+/// hears, the rows the keys reveal, and the lock while a submenu card covers
+/// it.
+///
+/// A drag on the list scrolls it: the rows and the motion only hear a touch
+/// until the scroll view takes it.
 @internal
 class MenuLayerScroll {
   /// Creates the scrolling of the root list of the layer it is given.

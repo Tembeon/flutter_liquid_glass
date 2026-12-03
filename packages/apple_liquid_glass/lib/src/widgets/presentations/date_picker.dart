@@ -52,20 +52,18 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 /// UIKit: `UIDatePicker` with `.compact`. SwiftUI: `DatePicker` with
 /// `.compact`. Flutter: `showDatePicker` and `showTimePicker`.
 ///
-/// The label is a tinted capsule showing [value]; a touch dims its text,
-/// and a tap opens the overlay out of it: a [GlassDatePicker] for a date,
-/// the hour and minute wheels for a time. The overlay grows out of the
-/// label's center on a spring while it fades in and reveals its content
-/// from the label's side, hangs below the label (above it when there is no
-/// room), and extends toward the leading side, on springs fitted to
-/// UIKit's frames (replayed on an iPhone 16 Pro).
-/// While it is open the label's text takes the accent color. Choosing a day
-/// calls [onChanged] at once, a time wheel when it comes to rest, and the
-/// overlay stays open; a tap outside or Escape closes it, turning an
-/// overlay that still opens around. A tap on the label while the overlay
+/// The label is a tinted capsule showing [value]; a touch dims its text, and a
+/// tap opens the overlay out of it: a [GlassDatePicker] for a date, the hour
+/// and minute wheels for a time. The overlay grows out of the label's center on
+/// a spring while it fades in and reveals its content from the label's side,
+/// hangs below the label (above it when there is no room), and extends toward
+/// the leading side. While it is open the label's text takes the accent color.
+/// Choosing a day calls [onChanged] at once, a time wheel when it comes to
+/// rest, and the overlay stays open; a tap outside or Escape closes it, turning
+/// an overlay that still opens around. A tap on the label while the overlay
 /// closes opens a new one after a shorter delay than a first open, as UIKit
-/// does, while the old one finishes its close. With both labels, a tap on
-/// the other label turns the open overlay into its picker.
+/// does, while the old one finishes its close. With both labels, a tap on the
+/// other label turns the open overlay into its picker.
 ///
 /// The labels follow the text size up to AX3. With both, they stand in one
 /// row, the time at its own width and the date in what is left, and the
@@ -87,15 +85,20 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 /// hover does (an approximation, not measured). A disabled picker draws
 /// its labels as text without their capsules and does not open.
 ///
-/// The content fades inside the overlay's clip: NEAR (the clip's
-/// anti-aliased edge row differs by up to 23 of 255 in the first frames
-/// of the opening). The day grid (the time wheels) mounts on the frame
-/// after the overlay's, while the overlay is still transparent, so the
-/// open's layout spreads over two frames (IDENTICAL). A label dims under
-/// the finger through the alpha of its text color instead of an opacity
-/// layer: NEAR (one rounding instead of two, at most 1 of 255 per
-/// channel, except where the anti-aliased edges of two glyphs share a
-/// pixel, which a layer would cover once and the color covers twice).
+/// Fidelity. Fitted to iPhone 16 Pro frames: the springs and delays of the
+/// overlay (date picker passport, "Overlay"). NEAR: the content fades inside
+/// the overlay's clip, so the clip's anti-aliased edge row differs by up to 23
+/// of 255 in the first frames of the opening. NEAR: a label dims under the
+/// finger through the alpha of its text color instead of an opacity layer, one
+/// rounding instead of two, at most 1 of 255 per channel, except where the
+/// anti-aliased edges of two glyphs share a pixel, which a layer would cover
+/// once and the color covers twice.
+///
+/// See also:
+///
+///  * [GlassDatePicker], the calendar it opens.
+///  * [GlassTimePicker], the wheels of a time.
+///  * [GlassCountDownPicker], a picker of a duration.
 class GlassCompactDatePicker extends StatefulWidget {
   /// Creates a picker.
   const GlassCompactDatePicker({
@@ -123,18 +126,25 @@ class GlassCompactDatePicker extends StatefulWidget {
   final GlassDatePickerStyle? style;
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to 30
-  /// (UIKit `minuteInterval`). As UIKit's `roundsToMinuteInterval` does, a time
-  /// between two multiples is rounded DOWN to the earlier one with its seconds
-  /// dropped, in the label and on the wheel alike, and the picker reports only
-  /// such times.
+  /// (UIKit `minuteInterval`).
+  ///
+  /// As UIKit's `roundsToMinuteInterval` does, a time between two multiples is
+  /// rounded DOWN to the earlier one with its seconds dropped, in the label and
+  /// on the wheel alike, and the picker reports only such times.
+  ///
+  /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
+  /// layout, rounding off").
   final int minuteInterval;
 
-  /// Whether a time between two multiples of [minuteInterval] shows
-  /// floored in the label (UIKit `roundsToMinuteInterval`, true by
-  /// default). False shows it as it is; the wheels still stand on the
-  /// earlier multiple and a turn reports multiples, as UIKit's wheels show
-  /// 12:00 for 12:07 with an interval of 15 while `date` keeps 12:07 (iOS
-  /// 27.2 simulator).
+  /// Whether a time between two multiples of [minuteInterval] shows floored in
+  /// the label (UIKit `roundsToMinuteInterval`, true by default).
+  ///
+  /// False shows it as it is; the wheels still stand on the earlier multiple
+  /// and a turn reports multiples, as UIKit's wheels show 12:00 for 12:07 with
+  /// an interval of 15 while `date` keeps 12:07.
+  ///
+  /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
+  /// layout, rounding off").
   final bool roundsToMinuteInterval;
 
   /// The picked moment.
@@ -147,14 +157,16 @@ class GlassCompactDatePicker extends StatefulWidget {
   /// What the picker picks.
   final GlassDatePickerMode mode;
 
-  /// The earliest moment that can be picked; null for no limit. The
-  /// calendar disables earlier days and the time wheels honor the time
-  /// on the boundary day. Later than [maximumDate], both are ignored, as
-  /// UIKit ignores them.
+  /// The earliest moment that can be picked; null for no limit.
+  ///
+  /// The calendar disables earlier days and the time wheels honor the time on
+  /// the boundary day. Later than [maximumDate], both are ignored, as UIKit
+  /// ignores them.
   final DateTime? minimumDate;
 
-  /// The latest moment that can be picked; null for no limit. The time
-  /// wheels honor its time on the boundary day.
+  /// The latest moment that can be picked; null for no limit.
+  ///
+  /// The time wheels honor its time on the boundary day.
   final DateTime? maximumDate;
 
   /// Whether times use 24 hours; null follows the platform's

@@ -10,23 +10,19 @@ part of 'menu_anchor.dart';
 /// 0.184 s, then 32 points a second to 8 points, then 20 a second to 15 points
 /// along its longest side); a finger that moves drops it back, and so does one
 /// that lifts before 0.42 s. From then on the hold takes the touch, so a
-/// control in [child] does not run on the release, which opens the menu.
-/// Held for 0.78 s, the page dims (20 percent light,
-/// 48 percent dark), the preview lifts to 1.15 times its size (26 points at
-/// most), fitted into the safe area, and the menu grows out of a blob at its
-/// center beside it, on one spring of response 0.284 s (iPhone 16 Pro, iOS 27).
-/// The finger then slides onto a row and chooses it on release; let go on the
-/// preview, it leaves the menu open. A tap outside, Escape and Back close it.
-/// [previewBuilder] draws the open preview in place of a copy of [child],
-/// fading in as it lifts.
+/// control in [child] does not run on the release, which opens the menu. Held
+/// for 0.78 s, the page dims (20 percent light, 48 percent dark), the preview
+/// lifts to 1.15 times its size (26 points at most), fitted into the safe area,
+/// and the menu grows out of a blob at its center beside it, on one spring of
+/// response 0.284 s. The finger then slides onto a row and chooses it on
+/// release; let go on the preview, it leaves the menu open. A tap outside,
+/// Escape and Back close it. [previewBuilder] draws the open preview in place
+/// of a copy of [child], fading in as it lifts.
 ///
-/// Under Reduce Motion the held view keeps its size and stays in place
-/// under the preview, the menu still grows out of it, and the menu closes
-/// at its size, fading and sliding 23.4 points toward the preview on a
-/// critically damped spring of response 0.35 s, as the iOS 27.2 simulator
-/// draws it. NEAR: the dim rises without its overshoot on iOS, its spring
-/// unmeasured, and keeps it here; the preview's way back is unmeasured and
-/// rides the menu's close.
+/// Under Reduce Motion the held view keeps its size and stays in place under
+/// the preview, the menu still grows out of it, and the menu closes at its
+/// size, fading and sliding 23.4 points toward the preview on a critically
+/// damped spring of response 0.35 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
@@ -47,6 +43,21 @@ part of 'menu_anchor.dart';
 /// menu's node, which [child] merges into when it is not a node of its own,
 /// and a `GlassListRow` under the menu carries them, and the long press that
 /// opens the menu, on its own node.
+///
+/// Fidelity. Fitted to iOS 27 frames: the growth under the finger, the
+/// preview's lift and the spring of the preview and the menu (context menu
+/// passport, "Spec"). Measured on an iPhone 16 Pro: the hold and the dim
+/// (context menu passport, "Spec"). Fitted to iOS 27.2 simulator frames: the
+/// close under Reduce Motion (context menu passport, "Reduce Motion and large
+/// Dynamic Type, button menu"). NEAR: under Reduce Motion the dim keeps its
+/// overshoot, where iOS's rises without it on a spring not measured; the
+/// preview's way back is not measured and rides the menu's close.
+///
+/// See also:
+///
+///  * [GlassMenuAnchor], a menu a control opens.
+///  * `GlassListContextMenu`, a context menu of a list row.
+///  * `CupertinoContextMenu`, Flutter's context menu.
 class GlassContextMenu extends StatefulWidget {
   /// Creates a context menu of [menuChildren] for [child].
   const GlassContextMenu({
@@ -82,8 +93,8 @@ class GlassContextMenu extends StatefulWidget {
   /// UIKit commits a tapped preview into the page it opens (`.pop`): the menu
   /// and its dim go at once, the preview fills the growing page and fades out
   /// over its first 0.14 s, the page fades in and the screen behind gives way
-  /// to the page's background (iOS 27.2 simulator). Popped, the page zooms back
-  /// into [child]. Pushing nothing closes the menu as usual (`.dismiss`).
+  /// to the page's background. Popped, the page zooms back into [child].
+  /// Pushing nothing closes the menu as usual (`.dismiss`).
   ///
   /// ```dart
   /// onPreviewPressed: (preview) => Navigator.of(context).push(
@@ -95,6 +106,9 @@ class GlassContextMenu extends StatefulWidget {
   /// and whole behind the fading screen; here it draws once, in the preview,
   /// over the page's background color. UIKit's "popped" haptic at the tap is
   /// not played (its kind is not measured).
+  ///
+  /// From UIKit's code, checked on the iOS 27.2 simulator: the preview's commit
+  /// (context menu passport, "Preview commit animation").
   final ValueChanged<MotionSource>? onPreviewPressed;
 
   /// Opens and closes the menu from code.

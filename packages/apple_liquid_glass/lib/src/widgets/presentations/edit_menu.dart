@@ -22,6 +22,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// The package draws no edit menu of its own: where the system's cannot
 /// show (off iOS, before iOS 16, or on a read-only input) nothing does.
+///
+/// See also:
+///
+///  * `GlassTextField`, which takes it as its context menu.
+///  * [SystemContextMenu], Flutter's menu it shows.
 class GlassEditMenu extends StatelessWidget {
   /// The edit menu of [editableTextState], with [buttonItems] or, when
   /// null, the input's own items.
@@ -34,10 +39,12 @@ class GlassEditMenu extends StatelessWidget {
   /// The input whose selection the menu points at.
   final EditableTextState editableTextState;
 
-  /// The actions, in order: Cut, Copy, Paste, Select All, Look Up, Search
-  /// Web, Share and Live Text as the system's own, any other with a label
-  /// as an item of the app's; one without an action is left out, as the
-  /// system menu shows no disabled item. Null shows the input's own items.
+  /// The actions, in order: Cut, Copy, Paste, Select All, Look Up, Search Web,
+  /// Share and Live Text as the system's own, any other with a label as an item
+  /// of the app's; one without an action is left out, as the system menu shows
+  /// no disabled item.
+  ///
+  /// Null shows the input's own items.
   final List<ContextMenuButtonItem>? buttonItems;
 
   /// Whether the system's edit menu can show for [editableTextState].

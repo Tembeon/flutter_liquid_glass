@@ -23,8 +23,15 @@ part 'package:apple_liquid_glass/src/widgets/presentations/alert_view.dart';
 
 enum _Role { normal, cancel, destructive }
 
-/// The look of alerts and action sheets; a null field leaves it to the
-/// theme's style, then the default (iPhone 16 Pro, iOS 27).
+/// The look of alerts and action sheets; a null field leaves it to the theme's
+/// style, then the default.
+///
+/// Fidelity. Measured on an iPhone 16 Pro, iOS 27: the defaults (alerts
+/// passport, "Alert").
+///
+/// See also:
+///
+///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
 class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
     with _$GlassAlertStyle {
@@ -82,6 +89,10 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
 ///
 /// UIKit: `UIAlertAction`. SwiftUI: a `Button` in `alert` or
 /// `confirmationDialog`. Flutter: `CupertinoDialogAction`.
+///
+/// See also:
+///
+///  * [showGlassAlert] and [showGlassActionSheet], which take them.
 @immutable
 class GlassAlertAction {
   /// Creates an action showing [child].
@@ -125,9 +136,12 @@ class GlassAlertAction {
   /// alert opens, so Return chooses it.
   final bool isDefaultAction;
 
-  /// Whether the button takes taps; a disabled one keeps its fill and draws
-  /// its label in tertiary label color, and a disabled default one loses
-  /// its accent fill (iPhone 16 Pro, iOS 27.0.1).
+  /// Whether the button takes taps; a disabled one keeps its fill and draws its
+  /// label in tertiary label color, and a disabled default one loses its accent
+  /// fill.
+  ///
+  /// Measured on an iPhone 16 Pro, iOS 27.0.1 (alerts passport, "Disabled
+  /// actions").
   final bool enabled;
 
   /// Whether the button takes taps as it changes while the alert shows, in
@@ -152,6 +166,11 @@ class GlassAlertAction {
 ///
 /// UIKit: `UIAlertController.addTextField(configurationHandler:)`.
 /// SwiftUI: a `TextField` or `SecureField` in `alert`. Flutter: none.
+///
+/// See also:
+///
+///  * [showGlassAlert], which shows the fields.
+///  * `GlassTextField`, a text field outside an alert.
 @immutable
 class GlassAlertTextField {
   /// Creates a field.
@@ -281,9 +300,19 @@ class GlassAlertTextField {
 /// halfway in and out as it is halfway out, as iOS dims a window's tint
 /// under an alert; the alert's own colors stay.
 ///
-/// Fidelity. The presenting spring is checked on an iPhone 16 Pro. The default
-/// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert.
+/// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the presenting
+/// spring and the 1.199 scale (alerts passport, "Alert"). Measured: the
+/// platter's size, layout and dimming (alerts passport, "Alert") and, on the
+/// iOS 27.2 simulator, the grey tint under the alert (colors passport, "Tint
+/// dimming"). NEAR: the default action's label on a light accent takes the
+/// prominent glass button's white or black, not measured on an alert.
+///
+/// See also:
+///
+///  * [showGlassActionSheet], for a choice that comes from a control.
+///  * [glassAlertRoute], the route it pushes.
+///  * [GlassAlertAction], its buttons.
+///  * `showCupertinoDialog`, Flutter's way to the same.
 Future<GlassAlertAction?> showGlassAlert(
   BuildContext context, {
   Widget? title,
@@ -336,6 +365,11 @@ Future<GlassAlertAction?> showGlassAlert(
 /// the navigator it is pushed on; the actions' handlers and the text fields'
 /// controllers given in the static builder come back with it, not what was
 /// typed into a field before the restart.
+///
+/// See also:
+///
+///  * [showGlassAlert], which pushes it.
+///  * [glassActionSheetRoute], the route of an action sheet.
 PresentationRoute<GlassAlertAction> glassAlertRoute(
   BuildContext context, {
   Widget? title,
@@ -388,6 +422,15 @@ PresentationRoute<GlassAlertAction> glassAlertRoute(
 /// `onDismissed` runs once it has gone, after the chosen action's
 /// `onPressed`, as [showGlassAlert]'s does. [glassActionSheetRoute] is the
 /// route it pushes.
+///
+/// Fidelity. Measured on iOS 27: the popover's 240 points (alerts passport,
+/// "Action sheet popover").
+///
+/// See also:
+///
+///  * [showGlassAlert], for a message the user answers.
+///  * [glassActionSheetRoute], the route it pushes.
+///  * [showGlassPopover], a popover of any content.
 Future<GlassAlertAction?> showGlassActionSheet(
   BuildContext context, {
   Widget? title,
@@ -430,6 +473,11 @@ Future<GlassAlertAction?> showGlassActionSheet(
 /// the navigator's context, so a restored action sheet with a source points
 /// at an [anchorRect] passed in its arguments rather than at an [anchor], as
 /// [glassPopoverRoute] shows.
+///
+/// See also:
+///
+///  * [showGlassActionSheet], which pushes it.
+///  * [glassAlertRoute], the route of an alert.
 PresentationRoute<GlassAlertAction> glassActionSheetRoute(
   BuildContext context, {
   Widget? title,

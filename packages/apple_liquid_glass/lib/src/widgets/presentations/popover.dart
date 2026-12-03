@@ -14,14 +14,23 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 
-/// The corner radius of a popover's content, measured on an action sheet
-/// presented from a source view on iOS 27.
+/// The corner radius of a popover's content.
+///
+/// From UIKit's code, and measured on an action sheet presented from a source
+/// view on iOS 27 (popover passport, "Shape").
 @internal
 const double popoverCornerRadius = 34;
 
-/// The look of popovers; a null field leaves it to the theme's style,
-/// then the default. A popover that adapts to a sheet draws in the
-/// sheet's style with this style's text.
+/// The look of popovers; a null field leaves it to the theme's style, then the
+/// default.
+///
+/// A popover that adapts to a sheet draws in the sheet's style with this
+/// style's text.
+///
+/// See also:
+///
+///  * [showGlassPopover], which wears it.
+///  * [GlassSheetStyle], the style of the sheet a popover adapts to.
 @immutable
 class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
     with _$GlassPopoverStyle {
@@ -34,6 +43,9 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
       GlassTheme.styleOf<GlassPopoverStyle>(context);
 
   /// The default text of the content, over 17 points in label.
+  ///
+  /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size
+  /// (typography passport, "Text styles and Dynamic Type").
   final TextStyle? textStyle;
 
   /// The tint of the popover's glass, or null for clear glass
@@ -41,10 +53,13 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   /// the popover presents as a sheet, the sheet's background.
   final Color? backgroundColor;
 
-  /// How much further in from the screen's sides the popover keeps, past
-  /// the 10 points it always keeps and the safe area, as UIKit's
-  /// `popoverLayoutMargins` does; none by default. A popover that adapts
-  /// to a sheet takes none: the sheet spans the screen.
+  /// How much further in from the screen's sides the popover keeps, past the 10
+  /// points it always keeps and the safe area, as UIKit's
+  /// `popoverLayoutMargins` does; none by default.
+  ///
+  /// A popover that adapts to a sheet takes none: the sheet spans the screen.
+  ///
+  /// From UIKit's code: the 10 points (popover passport, "Sizes").
   final EdgeInsets? margin;
 }
 
@@ -66,13 +81,12 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// keeps most of itself and is squeezed into the room beside or below the
 /// source, or with `canOverlapAnchor` keeps its size and covers the source
 /// (UIKit `canOverlapSourceViewRect`, false by default; [placePopover]). It
-/// grows out of the arrow's tip on a spring of response 0.345 and shrinks
-/// back into it on one of 0.373 (replayed on the iPhone 16 Pro); under
-/// Reduce Motion it only fades. A tap outside, Escape,
-/// Back (Android's predictive back shrinking it with the gesture) and a screen
-/// reader's dismiss close it, and so does a scroll of what it was shown from.
-/// Screen readers hear a dialog, named by [semanticLabel] when given, and find
-/// the dimming as [GlassLocalizations.popoverDismissLabel].
+/// grows out of the arrow's tip on a spring of response 0.345 and shrinks back
+/// into it on one of 0.373; under Reduce Motion it only fades. A tap outside,
+/// Escape, Back (Android's predictive back shrinking it with the gesture) and a
+/// screen reader's dismiss close it, and so does a scroll of what it was shown
+/// from. Screen readers hear a dialog, named by [semanticLabel] when given, and
+/// find the dimming as [GlassLocalizations.popoverDismissLabel].
 ///
 /// With `isDismissible` false only Back and `Navigator.pop` close it, as
 /// UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up
@@ -104,15 +118,22 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// narrower than [GlassEnvironment.regularWidthFrom], or from a form sheet,
 /// whose content is compact across, the popover adapts too.
 ///
-/// Fidelity. A popover adapts on the iPhone in portrait (presentation
-/// passport); that the horizontal size class alone decides, so a phone
+/// Fidelity. From UIKit's code: the default size, the 1024 point cap and the 10
+/// point margins (popover passport, "Sizes"); at runtime UIKit takes its larger
+/// default, 375 by 667, only in a window at least 1024 tall, so an iPhone
+/// always takes 320 by 480. From UIKit's code, replayed on an iPhone 16 Pro:
+/// the springs (alerts passport, "Action sheet popover"). Measured on an iPhone
+/// in portrait: a popover adapts there (presentation passport, "Popover on
+/// iPhone"). NEAR: that the horizontal size class alone decides, so a phone
 /// regular across and compact in height keeps the popover, is UIKit's
-/// documented adaptation, not measured, and so is the adaptation of a
-/// popover shown from a compact column or a form sheet in a regular window.
-/// The default size and the 1024 point cap are UIKit's (popover passport,
-/// read from its code); UIKit's larger default, 375 by 667, is for a window
-/// at least 1024 tall, so an iPhone always takes 320 by 480 (popover
-/// passport, runtime check).
+/// documented adaptation, not measured, and so is the adaptation of a popover
+/// shown from a compact column or a form sheet in a regular window.
+///
+/// See also:
+///
+///  * [glassPopoverRoute], the route it pushes.
+///  * [showGlassSheet], what it adapts to in a compact window.
+///  * `GlassMenuAnchor`, a menu on a control.
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -183,6 +204,11 @@ Future<T?> showGlassPopover<T>(
 /// sheet by the size class at [context]. Pushed by `Navigator.restorablePush`
 /// it does not close on a scroll of what it was shown from, which only
 /// [showPresentation] tells a route.
+///
+/// See also:
+///
+///  * [showGlassPopover], which pushes it.
+///  * [glassSheetRoute], the route of a sheet.
 PresentationRoute<T> glassPopoverRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,

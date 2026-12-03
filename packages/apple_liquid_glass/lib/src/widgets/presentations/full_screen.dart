@@ -42,9 +42,16 @@ import 'package:flutter/widgets.dart';
 ///     );
 /// ```
 ///
-/// Fidelity. The slide is UIKit 27.2's on the simulator, presentation and
-/// dismissal (presentation passport); UIKit cuts it at 0.5 s, about a
-/// point short of its end, which this one rests through instead.
+/// Fidelity. Fitted to iOS 27.2 simulator frames: the slide, presented and
+/// dismissed (presentation passport, "Full-screen slide, frame by frame").
+/// NEAR: UIKit cuts it at 0.5 s, about a point short of its end, which this one
+/// rests through instead.
+///
+/// See also:
+///
+///  * [glassFullScreenRoute], the route it pushes.
+///  * `showGlassSheet`, a sheet that leaves the page below in sight.
+///  * `GlassPageRoute`, a page that slides in from the side.
 Future<T?> showGlassFullScreen<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -83,6 +90,11 @@ Future<T?> showGlassFullScreen<T>(
 /// builder come back with it, and the page is presented from the navigator
 /// it is pushed on. It is a [PageRoute] to `RouteAware` observers and to its
 /// neighbours, as [PresentationPageRoute] is.
+///
+/// See also:
+///
+///  * [showGlassFullScreen], which pushes it.
+///  * `glassSheetRoute`, the route of a sheet.
 PresentationPageRoute<T> glassFullScreenRoute<T>({
   required WidgetBuilder builder,
   String? semanticLabel,

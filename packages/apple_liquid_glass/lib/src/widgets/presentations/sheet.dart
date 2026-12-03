@@ -24,6 +24,11 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_view.dart';
 
 /// The look of sheets, and of popovers that adapt to one; a null field
 /// leaves it to the theme's style, then the default.
+///
+/// See also:
+///
+///  * [showGlassSheet], which wears it.
+///  * `GlassPopoverStyle`, the style of popovers.
 @immutable
 class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     with _$GlassSheetStyle {
@@ -41,36 +46,50 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   static GlassSheetStyle? maybeOf(BuildContext context) =>
       GlassTheme.styleOf<GlassSheetStyle>(context);
 
-  /// The opaque fill of a sheet that fills the screen or sits under
-  /// another; white in light and 0x1C1C1E in dark by default (simulator).
+  /// The opaque fill of a sheet that fills the screen or sits under another;
+  /// white in light and 0x1C1C1E in dark by default.
+  ///
+  /// Measured on the iOS simulator (sheets passport, "Background").
   final Color? backgroundColor;
 
   /// The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30
-  /// percent in dark (tertiaryLabel's color, simulator) by default.
+  /// percent in dark, tertiaryLabel's color, by default.
+  ///
+  /// Measured on the iOS 27.2 simulator (colors passport, "Labels and
+  /// separators").
   final Color? dragHandleColor;
 
   /// The default text of the content, over 17 points in label.
+  ///
+  /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size
+  /// (typography passport, "Text styles and Dynamic Type").
   final TextStyle? textStyle;
 
-  /// The radius of the sheet's corners, or null for UIKit's: 38 at the
-  /// top and, below the large detent, the display's less 8 at the bottom
-  /// (UIKit `preferredCornerRadius`, SwiftUI `presentationCornerRadius`).
-  /// A floating sheet takes it at all four corners, a docked one at its
-  /// top two, its bottom resting square (sheet passport; the effective
-  /// radii of the iOS 27.2 simulator's sheet at 20 and 50). A sheet clear
-  /// of the window's edges on a tablet takes it at all four, 32 by
-  /// default.
+  /// The radius of the sheet's corners, or null for UIKit's: 38 at the top and,
+  /// below the large detent, the display's less 8 at the bottom (UIKit
+  /// `preferredCornerRadius`, SwiftUI `presentationCornerRadius`).
+  ///
+  /// A floating sheet takes it at all four corners, a docked one at its top
+  /// two, its bottom resting square. A sheet clear of the window's edges on a
+  /// tablet takes it at all four, 32 by default.
+  ///
+  /// From UIKit's code, checked on the iOS 27.2 simulator (sheets passport,
+  /// "Corner radii").
   final double? cornerRadius;
 
-  /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's
-  /// window regular in width and height, as UIKit's form sheet takes the
-  /// `preferredContentSize` of what it presents; null for the measured
-  /// card, which follows the screen: 540 x 620 on a screen up to 1024 points
-  /// long, 580 x 660 on the 11 and 13 inch iPads and 620 x 700 past 1590.
-  /// The card stays inside the window's safe area, centered, as UIKit's
-  /// does. A form sheet with detents below the large one takes its width
-  /// alone and stands from the safe area's top to its bottom. A form sheet
-  /// of a size of its own follows UIKit's documentation, not a measurement.
+  /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's window
+  /// regular in width and height, as UIKit's form sheet takes the
+  /// `preferredContentSize` of what it presents; null for the measured card,
+  /// which follows the screen: 540 x 620 on a screen up to 1024 points long,
+  /// 580 x 660 on the 11 and 13 inch iPads and 620 x 700 past 1590.
+  ///
+  /// The card stays inside the window's safe area, centered, as UIKit's does. A
+  /// form sheet with detents below the large one takes its width alone and
+  /// stands from the safe area's top to its bottom. A form sheet of a size of
+  /// its own follows UIKit's documentation, not a measurement.
+  ///
+  /// From UIKit's code: its table of sizes, taken 20 points taller as the 11
+  /// and 13 inch iPads draw it on the iOS 27.2 simulator.
   final Size? formSize;
 }
 
@@ -210,32 +229,40 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
 /// points down from where the drag started, dismisses it. Its content reads
 /// a compact width, as UIKit's does.
 ///
-/// Fidelity. The spring between detents is checked against recordings of an
-/// iPhone 16 Pro. The floating glass is one outline, the top corners' radius
-/// above and the display's corners below, so its rim runs unbroken round the
-/// bottom corners as UIKit's does. On the iPhone Duo half open
-/// a floating sheet stands where UIKit's page sheet does (fold passport: [8, 8,
-/// 459.5, 661], 8 short of the crease at 475.5); docked it fills the part up to
-/// the crease, where UIKit's page sheet, never docking on that display, floats.
-/// A form sheet's size at the screen sizes other than the 11 and 13 inch
-/// iPads' is UIKit's table taken 20 points taller, as those measure; its
-/// release speed and travel lie inside measured bands (984 - 1032 pt/s,
-/// 429.5 - 477.5 points on a 660 point card), and whether the travel follows
-/// a card of another height is unread (NEAR); its glass is the floating
-/// page sheet's, the material of
-/// UIKit's not read; UIKit cuts it to its detents, which this
-/// one does not. A sheet clear of the window's edges stands at the frames
-/// measured with the detents medium and large on the iPad Pro 11, Air 11
-/// and Air 13 in both orientations (iOS 27.2 simulator). Unmeasured, NEAR:
-/// its width at text sizes past the default (896 points of content kept),
-/// where 936 turns to 928 between landscape windows 834 and 1024 points
-/// tall, why its top stands lower in landscape, and the frame of a sheet
-/// with one detent, which takes the frame measured with two; the 16 point
-/// margins of a window with a safe area at both sides, and a window with
-/// no safe area, as a desktop's, where the sheet meets the window's bottom
-/// edge; it stays on glass and slides up from below the window, and its
-/// swell and stretch under a finger, a keyboard and a sheet stacked on it
-/// keep the phone's law.
+/// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
+/// detents and the release (sheets passport, "Motion" and "Release"). Measured:
+/// the corners, with the floating glass one outline whose rim runs unbroken
+/// round the bottom corners as UIKit's does (sheets passport, "Corners"), and a
+/// sheet stacked on another (sheets passport, "Sheet on sheet"). Measured on
+/// the iOS 27.2 simulator: the frames of a sheet clear of the window's edges,
+/// with the detents medium and large, on the iPad Pro 11, Air 11 and Air 13 in
+/// both orientations, and a form sheet's release. From UIKit's code: a form
+/// sheet's size at screen sizes other than the 11 and 13 inch iPads', its table
+/// taken 20 points taller as those measure. NEAR: on the iPhone Duo half open a
+/// floating sheet stands where UIKit's page sheet does, 8 points short of the
+/// crease (fold passport, "Presentations and the crease"); docked it fills the
+/// part up to the crease, where UIKit's page sheet, never docking on that
+/// display, floats. NEAR: a form sheet's release speed and travel lie inside
+/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
+/// 660 point card), and whether the travel follows a card of another height is
+/// not read. NEAR: its glass is the floating page sheet's, the material of
+/// UIKit's not read. NEAR, not measured: a sheet's width at text sizes past the
+/// default (896 points of content kept); where 936 turns to 928 between
+/// landscape windows 834 and 1024 points tall; why its top stands lower in
+/// landscape; the frame of a sheet with one detent, which takes the frame
+/// measured with two; the 16 point margins of a window with a safe area at both
+/// sides; and a window with no safe area, as a desktop's, where the sheet meets
+/// the window's bottom edge, stays on glass, slides up from below the window
+/// and keeps the phone's law for its swell and stretch under a finger, a
+/// keyboard and a sheet stacked on it. Not ported: UIKit's form sheet cuts
+/// itself to its detents.
+///
+/// See also:
+///
+///  * [glassSheetRoute], the route it pushes.
+///  * [GlassSheetController], which reads and moves it from outside.
+///  * `showGlassPopover`, content beside its source.
+///  * `showGlassFullScreen`, a page over the whole screen.
 Future<T?> showGlassSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -301,11 +328,16 @@ Future<T?> showGlassSheet<T>(
 /// Navigator.restorablePush(context, _filters);
 /// ```
 ///
-/// Its parameters are [showGlassSheet]'s; a [controller], callbacks and a
-/// given in the static builder come back with it, and the
-/// sheet is presented from the navigator it is pushed on. [restorationId]
-/// restores the detent only where the route itself is restored; a sheet
-/// pushed without restoration keeps nothing.
+/// Its parameters are [showGlassSheet]'s; a [controller] and callbacks given in
+/// the static builder come back with it, and the sheet is presented from the
+/// navigator it is pushed on. [restorationId] restores the detent only where
+/// the route itself is restored; a sheet pushed without restoration keeps
+/// nothing.
+///
+/// See also:
+///
+///  * [showGlassSheet], which pushes it.
+///  * `glassPopoverRoute`, the route of a popover.
 PresentationRoute<T> glassSheetRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -445,6 +477,11 @@ class _SheetSpec {
 }
 
 /// What a sheet's content can do with its sheet.
+///
+/// See also:
+///
+///  * [showGlassSheet], which shows one.
+///  * [GlassSheetController], the same from the code that showed it.
 abstract interface class GlassSheet {
   /// The detent the sheet rests at or heads to.
   GlassSheetDetent get detent;
@@ -455,10 +492,10 @@ abstract interface class GlassSheet {
   /// Moves the sheet to [detent] on the sheet's spring.
   void animateTo(GlassSheetDetent detent);
 
-  /// Resolves the custom detents again, as UIKit's `invalidateDetents`:
-  /// for a [GlassSheetDetent.custom] whose resolver reads something that
-  /// changed. The sheet moves to the new height of its detent on its
-  /// spring.
+  /// Resolves the custom detents again, as UIKit's `invalidateDetents`: for a
+  /// [GlassSheetDetent.custom] whose resolver reads something that changed.
+  ///
+  /// The sheet moves to the new height of its detent on its spring.
   void invalidateDetents();
 
   /// The sheet around [context]; [context] rebuilds when its detent
@@ -523,6 +560,11 @@ extension GlassSheetInternal on GlassSheet {
 /// sheet is up and tells its listeners each time the sheet's detent
 /// changes, whether a drag, a tap or [animateTo] changed it. A controller
 /// serves one sheet at a time.
+///
+/// See also:
+///
+///  * [GlassSheet.of], the same from inside the sheet.
+///  * [showGlassSheet], which takes it.
 class GlassSheetController extends ChangeNotifier {
   _SheetHost? _sheet;
 

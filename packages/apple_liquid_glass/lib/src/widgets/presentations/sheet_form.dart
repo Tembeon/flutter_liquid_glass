@@ -12,12 +12,14 @@ enum GlassSheetSizing {
   /// points wide in a tablet's wider window.
   page,
 
-  /// A card centered in the window, sized by the screen, that slides up
-  /// from below it (UIKit's form sheet, the style of a view controller
-  /// UIKit presents without one set). With a detent other than the large
-  /// one, in a tablet's window regular across and down, it is a column the
-  /// card's width that floats on the window's bottom safe area at its
-  /// detents, where [GlassSheetPlacement] puts it.
+  /// A card centered in the window, sized by the screen, that slides up from
+  /// below it (UIKit's form sheet, the style of a view controller UIKit
+  /// presents without one set).
+  ///
+  /// With a detent other than the large one, in a tablet's window regular
+  /// across and down, it is a column the card's width that floats on the
+  /// window's bottom safe area at its detents, where [GlassSheetPlacement] puts
+  /// it.
   form,
 }
 
@@ -26,11 +28,12 @@ enum GlassSheetSizing {
 /// UIKit: `UISheetPresentationController.preferredPlacement`. SwiftUI:
 /// `presentationPlacement(_:)`.
 ///
-/// On a phone and in a narrow window every sheet hangs across the bottom
-/// and the placement does nothing; in a wide one a form sheet with detents
-/// stands 25 points in from the window's leading or trailing side, or in
-/// its middle (iOS 27.2 simulator, iPad Pro 11 inch: x 25, 229 and 127 for
-/// a 580 point column in an 834 point window).
+/// On a phone and in a narrow window every sheet hangs across the bottom and
+/// the placement does nothing; in a wide one a form sheet with detents stands
+/// 25 points in from the window's leading or trailing side, or in its middle.
+///
+/// Measured on the iOS 27.2 simulator, on an iPad Pro 11 inch (sheets passport,
+/// "Laws from UIKit's code").
 enum GlassSheetPlacement {
   /// The system's choice: the middle.
   automatic,

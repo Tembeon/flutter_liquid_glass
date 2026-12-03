@@ -44,12 +44,13 @@ class MenuLayerKeys {
   String _typed = '';
   double? _typedAt;
 
-  /// A letter typed while the menu has the keyboard moves the focus to the
-  /// next enabled row whose title starts with what was typed within the
-  /// last second, as UIKit's type select does (`allowsTypeSelect`): one
-  /// letter again steps on to the next such row, more letters narrow the
-  /// match from the focused row. Called by the zones for a printable key
-  /// that no `Shortcuts` binds.
+  /// A letter typed while the menu has the keyboard moves the focus to the next
+  /// enabled row whose title starts with what was typed within the last second,
+  /// as UIKit's type select does (`allowsTypeSelect`): one letter again steps
+  /// on to the next such row, more letters narrow the match from the focused
+  /// row.
+  ///
+  /// Called by the zones for a printable key that no `Shortcuts` binds.
   bool typeSelect(int zone, String character, double time) {
     if (!_layer.current) return false;
     final last = _typedAt;

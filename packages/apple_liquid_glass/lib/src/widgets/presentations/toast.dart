@@ -14,6 +14,11 @@ typedef GlassToastBuilder = Widget Function(
 );
 
 /// A toast [showGlassToast] showed.
+///
+/// See also:
+///
+///  * [showGlassToast], which gives it.
+///  * [GlassToaster], where the toast shows.
 final class GlassToastEntry {
   GlassToastEntry._(this._host, this._builder, this._duration);
 
@@ -26,9 +31,10 @@ final class GlassToastEntry {
   /// it leaves.
   bool get isShown => _host != null;
 
-  /// Dismisses the toast, which leaves on its spring. A toast already
-  /// dismissed stays so: it is safe to call more than once, and after the
-  /// toast timed out.
+  /// Dismisses the toast, which leaves on its spring.
+  ///
+  /// A toast already dismissed stays so: it is safe to call more than once, and
+  /// after the toast timed out.
   void dismiss() {
     final host = _host;
     _host = null;
@@ -58,6 +64,12 @@ final class GlassToastEntry {
 /// Any context under the toaster works, a page's or its navigator's: the
 /// toast belongs to the toaster and outlives the page that showed it. It
 /// throws without a toaster.
+///
+/// See also:
+///
+///  * [GlassToaster], where its toasts show.
+///  * [GlassToast], what they usually are.
+///  * `ScaffoldMessenger.showSnackBar`, Flutter's way to the same.
 GlassToastEntry showGlassToast({
   required BuildContext context,
   required GlassToastBuilder builder,
@@ -101,6 +113,11 @@ GlassToastEntry showGlassToast({
 /// Fidelity. Nothing is measured: iOS shows its own notices, such as a
 /// paste's, as glass capsules at the top, and the toast follows that look;
 /// the sizes, springs and durations are this package's.
+///
+/// See also:
+///
+///  * [showGlassToast], which shows toasts on it.
+///  * [GlassToast], the usual toast.
 class GlassToaster extends StatefulWidget {
   /// Creates a toaster over [child].
   const GlassToaster({required this.child, super.key});
@@ -397,6 +414,11 @@ class _ToastScope extends InheritedWidget {
 /// glass button on glass reads as a second toast.
 ///
 /// A toast with an [action] stays while a screen reader navigates.
+///
+/// See also:
+///
+///  * [GlassToaster], which stacks toasts.
+///  * [showGlassToast], which shows one.
 class GlassToast extends StatelessWidget {
   /// Creates the look of a toast.
   const GlassToast({

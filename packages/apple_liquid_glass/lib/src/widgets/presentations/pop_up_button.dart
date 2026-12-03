@@ -5,6 +5,11 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/widgets.dart';
 
 /// One choice of a [GlassPopUpButton].
+///
+/// See also:
+///
+///  * [GlassPopUpButton], which shows items.
+///  * [GlassMenuItem], a row of any menu.
 @immutable
 class GlassPopUpItem<T> {
   /// Creates a choice of [value], shown as [title].
@@ -36,6 +41,11 @@ typedef GlassPopUpButtonBuilder = Widget Function(
 );
 
 /// What a [GlassPopUpButtonBuilder] builds the button from.
+///
+/// See also:
+///
+///  * [GlassPopUpButtonBuilder], which gets them.
+///  * [GlassPopUpButton], which fills them in.
 @immutable
 final class GlassPopUpButtonDetails {
   /// Describes a button showing [label] that [onPressed] opens.
@@ -73,9 +83,15 @@ final class GlassPopUpButtonDetails {
 /// `(context, onPressed, label) => GlassButton.gray(onPressed: onPressed,
 /// child: label)` for UIKit's gray one. A null [onChanged] disables it.
 ///
-/// Fidelity. The chevrons' box, ink and place are measured on the iOS 27.2
-/// simulator (button passport, a tree dump and a screenshot of gray and
-/// glass pop-up buttons titled "One", 72 by 34.33).
+/// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
+/// place, on gray and glass pop-up buttons (button passport, "Pop-up
+/// chevrons").
+///
+/// See also:
+///
+///  * [GlassMenuAnchor], which opens its menu.
+///  * `GlassPicker`, wheels that pick a value in place.
+///  * `DropdownButton`, Flutter's button with a menu of values.
 class GlassPopUpButton<T> extends StatelessWidget {
   /// Creates a pop-up button showing the item of [value].
   const GlassPopUpButton({

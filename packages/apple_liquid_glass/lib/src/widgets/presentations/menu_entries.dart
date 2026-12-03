@@ -7,6 +7,10 @@ import 'package:flutter/widgets.dart';
 /// `UIDeferredMenuElement`) and SwiftUI's `Menu` content (`Button`,
 /// `Section`, `Divider`, nested `Menu`); [GlassMenuWidget] is this package's
 /// own extension with no native twin.
+///
+/// See also:
+///
+///  * `GlassMenuAnchor` and `GlassContextMenu`, which show entries.
 sealed class GlassMenuEntry {
   /// Creates an entry.
   const GlassMenuEntry();
@@ -70,6 +74,12 @@ enum GlassMenuOrder {
 }
 
 /// A row that runs an action: `UIAction` or a SwiftUI `Button`.
+///
+/// See also:
+///
+///  * [GlassSubmenu], a row that opens more rows.
+///  * [GlassMenuWidget], a row an app builds.
+///  * [GlassMenuSection], a group of rows.
 class GlassMenuItem extends GlassMenuEntry {
   /// Creates a menu row.
   const GlassMenuItem({
@@ -93,6 +103,9 @@ class GlassMenuItem extends GlassMenuEntry {
 
   /// A second line under the title in the secondary color; the row is
   /// 60 pt tall with one.
+  ///
+  /// Measured on an iPhone 16 Pro: the height of the row (menu API passport,
+  /// "Measured").
   final String? subtitle;
 
   /// The leading glyph, usually an [Icon], if any; drawn at the menu's
@@ -144,6 +157,14 @@ class GlassMenuItem extends GlassMenuEntry {
 /// A group of rows is set apart from the next by a 21 pt gap with a
 /// hairline; small and medium cells by a hairline alone; a palette by
 /// nothing.
+///
+/// Measured on the iOS 27.2 simulator: the gap between groups (menu API
+/// passport, "Recheck").
+///
+/// See also:
+///
+///  * [GlassSubmenu], a group behind a row of its own.
+///  * [GlassMenuDivider], a break between rows.
 class GlassMenuSection extends GlassMenuEntry {
   /// Creates a section.
   const GlassMenuSection({
@@ -174,11 +195,19 @@ class GlassMenuSection extends GlassMenuEntry {
 
   /// The most lines a row title, and separately its subtitle, wraps to;
   /// three when null, as iOS 27 menus wrap.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu API passport, "Element size,
+  /// title lines, image visibility, order, highlight handler").
   final int? maxTitleLines;
 }
 
 /// A row that opens a nested menu as a card stacked over this one: a
 /// nested `UIMenu` or SwiftUI `Menu`.
+///
+/// See also:
+///
+///  * [GlassMenuSection], a group shown inline.
+///  * [GlassMenuItem], a row that runs an action.
 class GlassSubmenu extends GlassMenuEntry {
   /// Creates a submenu.
   const GlassSubmenu({
@@ -223,6 +252,10 @@ class GlassSubmenu extends GlassMenuEntry {
 }
 
 /// A break between two groups of rows: a SwiftUI `Divider`.
+///
+/// See also:
+///
+///  * [GlassMenuSection], a group that divides itself from the next.
 class GlassMenuDivider extends GlassMenuEntry {
   /// Creates a divider.
   const GlassMenuDivider();
@@ -233,6 +266,14 @@ class GlassMenuDivider extends GlassMenuEntry {
 /// Until [load] answers the menu shows a 42 pt loading row with a
 /// spinner; the answer replaces it and the menu grows on the measured
 /// resize spring.
+///
+/// Fitted to iPhone 16 Pro frames: the resize spring and the 42 point row (menu
+/// API passport, "Measured").
+///
+/// See also:
+///
+///  * [GlassMenuItem], what it loads into.
+///  * `GlassMenuAnchor`, whose menu loads it as it opens.
 class GlassMenuDeferred extends GlassMenuEntry {
   /// Creates a deferred group.
   const GlassMenuDeferred(
@@ -273,6 +314,11 @@ class GlassMenuDeferred extends GlassMenuEntry {
 /// tall as [builder]'s widget, measured after its first layout unless
 /// [height] is given. Touches go to the widget; the menu neither
 /// highlights nor closes on them.
+///
+/// See also:
+///
+///  * [GlassMenuItem], a row the menu draws.
+///  * [GlassMenuSection], a group of rows.
 class GlassMenuWidget extends GlassMenuEntry {
   /// Creates a free-form row.
   const GlassMenuWidget({required this.builder, this.height, this.id});

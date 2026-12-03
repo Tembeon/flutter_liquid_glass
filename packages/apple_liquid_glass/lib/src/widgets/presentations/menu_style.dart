@@ -6,8 +6,15 @@ import 'package:flutter/widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
 
 /// The look of a glass menu's rows; a null field leaves it to the theme's
-/// style, then the default, which follows the brightness (iPhone 16 Pro,
-/// iOS 27).
+/// style, then the default, which follows the brightness.
+///
+/// Fidelity. Measured on an iPhone 16 Pro, iOS 27: the defaults (menu API
+/// passport, "Measured").
+///
+/// See also:
+///
+///  * `GlassMenuAnchor` and `GlassContextMenu`, which wear it.
+///  * [MenuMetrics], the layout of the inside of a menu.
 @immutable
 class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// Creates a style.
@@ -27,9 +34,10 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   static GlassMenuStyle? maybeOf(BuildContext context) =>
       GlassTheme.styleOf<GlassMenuStyle>(context);
 
-  /// The row titles, whose color also draws row glyphs, over the default
-  /// 17 points in label at 96 percent. The menu measures its titles in it
-  /// to lay out the rows.
+  /// The row titles, whose color also draws row glyphs, over the default 17
+  /// points in label at 96 percent.
+  ///
+  /// The menu measures its titles in it to lay out the rows.
   final TextStyle? textStyle;
 
   /// The titles and glyphs of destructive rows; systemRed by default.
@@ -52,9 +60,11 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
 
   /// The layout of the menu's inside: its width, its rows, its header, its
   /// separators and its cells; [MenuMetrics.standard], the measured iOS 27
-  /// menu, by default. The menu grows it with the text size as it grows the
-  /// standard one ([MenuMetrics.scaled]). UIKit gives an app no say over
-  /// these, so a menu laid out by other metrics no longer matches iOS's.
+  /// menu, by default.
+  ///
+  /// The menu grows it with the text size as it grows the standard one
+  /// ([MenuMetrics.scaled]). UIKit gives an app no say over these, so a menu
+  /// laid out by other metrics no longer matches iOS's.
   final MenuMetrics? metrics;
 }
 
@@ -103,7 +113,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   }
 }
 
-/// The measured look of a glass menu's rows (iPhone 16 Pro, iOS 27).
+/// The measured look of a glass menu's rows.
+///
+/// Fidelity. Measured on an iPhone 16 Pro, iOS 27, unless a value says
+/// otherwise (menu API passport, "Measured").
 @internal
 abstract final class MenuLook {
   /// The style of a row's subtitle and of a section header: 13 points.
@@ -119,38 +132,50 @@ abstract final class MenuLook {
   static const double titleSize = 17;
 
   /// The fill of the pill under the highlighted row.
+  ///
+  /// Source not recorded.
   static const highlightColor = GlassDynamicColor.withBrightness(
     color: Color(0x1F000000),
     darkColor: Color(0x29FFFFFF),
   );
 
-  /// The hairline between groups of rows (rendered 229 on the 249 light
-  /// platter, 50 on the 32 dark one).
+  /// The hairline between groups of rows, which renders 229 on the 249 light
+  /// platter and 50 on the 32 dark one.
+  ///
+  /// Measured on iOS 27.0 (menu API passport, "Recheck").
   static const separatorColor = GlassDynamicColor.withBrightness(
     color: Color(0x14000000),
     darkColor: Color(0x14FFFFFF),
   );
 
-  /// The platter under the selected palette cell (sampled: 233 on 249
-  /// light, 53 on 32 dark).
+  /// The platter under the selected palette cell, which renders 233 on the 249
+  /// light platter and 53 on the 32 dark one.
+  ///
+  /// Measured off iOS 27 stills.
   static const paletteSelectionColor = GlassDynamicColor.withBrightness(
     color: Color(0x10000000),
     darkColor: Color(0x18FFFFFF),
   );
 
-  /// The row glyph size from the iOS 27 menu view tree, in points.
+  /// The row glyph size, in points.
+  ///
+  /// Measured on the view tree of an iOS 27 menu.
   static const double rowIconSize = 20;
 
-  /// The gap below a row title, from the 60-point subtitle row view tree.
+  /// The gap below a row title.
+  ///
+  /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
   static const double subtitleGap = 2.67;
 
-  /// The checkmark bounds from the iOS 27 menu view tree.
+  /// The checkmark bounds.
   static const Size checkSize = Size(13.33, 12.33);
 
-  /// The mixed-state dash bounds from the iOS 27 menu view tree.
+  /// The mixed-state dash bounds.
   static const Size mixedSize = Size(12.67, 3.67);
 
-  /// The submenu chevron bounds from the iOS 27 menu view tree.
+  /// The submenu chevron bounds.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu API passport, "Recheck").
   static const Size chevronSize = Size(9.33, 12.67);
 
   /// The selection glyph slot; a layout default, not measured.
@@ -159,11 +184,17 @@ abstract final class MenuLook {
   /// The row image slot; a layout default, not measured.
   static const double imageSlot = 30;
 
-  /// The width of the 17 point title a small cell shows in place of its
-  /// hidden glyph (menu-api passport, iOS 27.2 simulator).
+  /// The width of the 17 point title a small cell shows in place of its hidden
+  /// glyph.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu API passport, "Element size,
+  /// title lines, image visibility, order, highlight handler").
   static const double smallTitleWidth = 38;
 
   /// The horizontal inset of the highlight pill from the menu's sides.
+  ///
+  /// Measured on the iOS simulator (menu button passport, "How UIKit renders
+  /// it").
   static const double highlightInset = 10;
 
   /// The cell highlight radius; a rendering default, not measured.

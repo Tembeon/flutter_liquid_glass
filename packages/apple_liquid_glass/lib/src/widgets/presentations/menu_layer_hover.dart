@@ -5,9 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The mouse over an open menu: the row it rests on takes the focus, and
-/// leaving an open submenu card for the menu beside it sends the card
-/// back. A submenu row opens on a click, as it does on a tap: resting on
-/// it opens nothing.
+/// leaving an open submenu card for the menu beside it sends the card back.
+///
+/// A submenu row opens on a click, as it does on a tap: resting on it opens
+/// nothing.
 @internal
 class MenuLayerHover {
   /// Creates the mouse of the layer it is given, which focuses and chooses
