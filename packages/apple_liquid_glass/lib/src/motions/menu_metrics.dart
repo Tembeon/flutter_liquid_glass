@@ -4,9 +4,17 @@ import 'package:flutter/foundation.dart';
 
 /// The measured layout of the inside of an iOS 27 menu.
 ///
-/// Measured on `UIButton` menus on the iPhone 16 Pro (iOS 27.0.1, light and
-/// dark, 2026-10-03): the list, its cells, its header, its separators and its
-/// submenu titles. Lengths are points from the menu's leading edge or top.
+/// Lengths are points from the menu's leading edge or top.
+///
+/// Fidelity: measured on `UIButton` menus on an iPhone 16 Pro, light and
+/// dark: the list, its cells, its header, its separators and its submenu
+/// titles (menu-api passport, "Measured"). A value from another source
+/// says so on itself.
+///
+/// See also:
+///
+///  * `MenuLayout`, the layout these metrics give a menu's content.
+///  * `MenuTuning`, the springs and delays of the same menu.
 @immutable
 class MenuMetrics {
   /// Creates metrics from explicit values.
@@ -71,11 +79,17 @@ class MenuMetrics {
   final double subtitleRowHeight;
 
   /// The height a row gains per extra title line: 42, 62 and 82 for one
-  /// to three lines (iOS 27.2 simulator).
+  /// to three lines.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu-api passport, "Element size,
+  /// title lines, image visibility, order, highlight handler").
   final double extraLineHeight;
 
   /// The height a row gains per extra subtitle line: with a subtitle 60,
-  /// 98 and 136 for one to three lines of each (iOS 27.2 simulator).
+  /// 98 and 136 for one to three lines of each.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu-api passport, "Element size,
+  /// title lines, image visibility, order, highlight handler").
   final double extraSubtitleLineHeight;
 
   /// The center of a row's glyph.
@@ -94,7 +108,9 @@ class MenuMetrics {
   final double selectionTitleStart;
 
   /// The start of a row's title in a menu with a selection column and no
-  /// glyphs, checked or not (menu-api passport, iOS 27.2 simulator).
+  /// glyphs, checked or not.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu-api passport, "Recheck").
   final double selectionOnlyTitleStart;
 
   /// The start of a row's title in a menu without glyphs.
@@ -102,7 +118,10 @@ class MenuMetrics {
 
   /// The most lines a row's title, and separately its subtitle, wraps to
   /// where its section sets none: three, and as many as it takes at the
-  /// accessibility text sizes (context menu passport, iOS 27.2 simulator).
+  /// accessibility text sizes.
+  ///
+  /// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
+  /// Motion and large Dynamic Type, button menu").
   final int titleLines;
 
   /// The end of a row's title, before the trailing chevron.
@@ -162,6 +181,8 @@ class MenuMetrics {
   final double palettePlatter;
 
   /// The corner radius of the palette platter; not measured.
+  ///
+  /// Source not recorded.
   final double palettePlatterRadius;
 
   /// The inset of small and medium cells from the menu's sides.
@@ -198,13 +219,15 @@ class MenuMetrics {
   /// These metrics for a menu whose row titles are drawn [titleSize] tall,
   /// in a space [availableWidth] wide.
   ///
-  /// Fitted to one reading beside the default one (iPhone 16 Pro simulator,
-  /// iOS 27.2, 402 wide): at the third accessibility text size, where a
-  /// title of 17 is drawn at 40, the menu is 370 wide, 16 from the screen's
-  /// sides, a plain row is 96.67 tall, and its title still starts at 28 and
-  /// ends 28 from the trailing edge. So a row grows along the line through
-  /// the two readings, what ends at the trailing edge follows the width,
-  /// and what starts at the leading edge stays.
+  /// A row grows along the line through the default metrics and the reading
+  /// at the third accessibility text size, where a title of 17 is drawn at
+  /// 40, the menu is 370 wide, 16 from the screen's sides, and a plain row
+  /// is 96.67 tall with its title still at 28 from both edges. What ends at
+  /// the trailing edge follows the width and what starts at the leading
+  /// edge stays.
+  ///
+  /// Fitted to that reading and the default one (context-menu passport,
+  /// "Reduce Motion and large Dynamic Type, button menu").
   ///
   /// The width does not grow with the text below the accessibility sizes:
   /// UIKit keeps 250 there, and at every accessibility size takes the

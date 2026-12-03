@@ -15,10 +15,11 @@ import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 /// shape ratios 0.25 growing and 0.9 shrinking, genie scale 0.4, and the
 /// blur out on 0.45 / 0.8, which blurs a shape's content by a radius of 4
 /// and scales it by lerp(1.65, 1.2, clamp((h - 215) / 305, 0, 1)) for a
-/// shape h points tall: 1.65 up to 215, 1.2 from 520 (liquid morph
-/// passport and UIKit's code). A button's look here blurs by the same
-/// radius ([MenuTuning.crossfadeBlur]) but widens as the device's films
-/// show it ([MenuTuning.lookStretch]).
+/// shape h points tall: 1.65 up to 215, 1.2 from 520. A button's look
+/// here blurs by the same radius ([MenuTuning.crossfadeBlur]) but widens
+/// as the device shows it ([MenuTuning.lookStretch]).
+///
+/// From UIKit's code (liquid-morph-transitions passport, "Spec").
 ///
 /// A menu's presentation runs beside the morph, on springs of its own
 /// ([MenuDim]): it moves the menu between its frame and its dismissed
@@ -49,7 +50,7 @@ class MenuMorphSpec {
   /// Whether the menu and source shapes ring with their measured kicks:
   /// the menu shape's open kick and close strike and the source shape's
   /// kick. A context menu has no source shape and its menu follows the
-  /// plain spring (0.6 percent rms of travel on the device morph).
+  /// plain spring.
   final bool kicks;
 
   /// Whether the menu and source shapes fuse into one silhouette while they
@@ -65,16 +66,18 @@ class MenuMorphSpec {
   );
 
   /// UIKit's `liquidMorph` tuning.
+  ///
+  /// From UIKit's code (liquid-morph-transitions passport, "Spec").
   static const standard = MenuMorphSpec();
 
   static const _contextSpring = Spring.response(0.284, dampingRatio: 0.81);
 
-  /// The morph of UIKit's context menu, measured on an iPhone 16 Pro (iOS
-  /// 27, `ios27-device/context_menu/morph.json`): the menu grows out of
-  /// its blob and retracts into it on one spring both ways, response
-  /// 0.284 s and damping ratio 0.81, the spring the preview resizes on
-  /// (0.4 - 0.6 percent rms of travel), without kicks and without fusing
-  /// with the preview.
+  /// The morph of UIKit's context menu: the menu grows out of its blob and
+  /// retracts into it on one spring both ways, response 0.284 s and damping
+  /// ratio 0.81, the spring the preview resizes on, without kicks and
+  /// without fusing with the preview.
+  ///
+  /// Fitted to an iPhone 16 Pro (context-menu passport, "Spec").
   static const context = MenuMorphSpec(
     eject: _contextSpring,
     absorb: _contextSpring,

@@ -7,6 +7,12 @@ import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
 
 /// The laid out content of one menu card: its height, what it draws and
 /// where it reacts to touches.
+///
+/// See also:
+///
+///  * [MenuMetrics], the sizes it is laid out with.
+///  * [MenuSpec], what [MenuLayout.build] lays out.
+///  * [MenuTarget] and [MenuPlaced], its touch places and elements.
 class MenuLayout {
   /// Creates a layout.
   const MenuLayout({

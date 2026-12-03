@@ -16,6 +16,10 @@ enum MenuTargetKind {
 }
 
 /// A place in a menu that reacts to a touch.
+///
+/// See also:
+///
+///  * [MenuPlaced], an element the menu draws.
 class MenuTarget {
   /// Creates a target.
   const MenuTarget({
@@ -74,6 +78,10 @@ enum MenuPlacedKind {
 }
 
 /// One element of a laid out menu.
+///
+/// See also:
+///
+///  * [MenuTarget], where the element reacts to a touch.
 class MenuPlaced {
   /// Creates an element.
   const MenuPlaced({

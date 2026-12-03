@@ -3,22 +3,28 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
 /// A finger resting on a context menu's view before its menu opens, as
-/// UIKit's `UIContextMenuInteraction` runs it (measured on iPhone 16 Pro,
-/// iOS 27, context-menu.md): the view grows by [growthAfter] while the
-/// finger rests, and keeps its size under Reduce Motion, as UIKit does.
+/// UIKit's `UIContextMenuInteraction` runs it: the view grows by
+/// [growthAfter] while the finger rests, and keeps its size under Reduce
+/// Motion, as UIKit does.
 ///
 /// The hold itself is a long press its host recognizes, staged by
 /// [commitAfter] and [openAfter] and dropped beyond the touch's slop of
 /// travel; the host starts the growth at the touch ([down]) and ends it
 /// when the hold opens the menu or drops ([release]).
+///
+/// See also:
+///
+///  * `MenuMotion.context`, the menu the hold opens.
+///  * `GlassContextMenu`, the widget that runs both.
 final class ContextHold extends Motion {
   /// Creates a hold no finger rests on.
   ContextHold({super.clock});
 
   /// UIKit's growth of a held view before its menu opens, in points along
   /// its longest side, after [held] seconds: nothing for 0.184 s, then 32
-  /// points a second to 8 points, then 20 a second to 15 points (within
-  /// 0.21 points of every frame).
+  /// points a second to 8 points, then 20 a second to 15 points.
+  ///
+  /// Fitted to an iPhone 16 Pro (context-menu passport, "Spec").
   static double growthAfter(double held) {
     if (held <= _growthStart) return 0;
     if (held <= _growthKnee) return _growthFastRate * (held - _growthStart);
@@ -37,12 +43,15 @@ final class ContextHold extends Motion {
       _growthFastRate * (_growthKnee - _growthStart);
 
   /// The hold time past which a release opens the menu anyway, and the
-  /// view's own controls no longer get the touch (0.400 s cancelled and
-  /// 0.433 s opened).
+  /// view's own controls no longer get the touch.
+  ///
+  /// Measured on an iPhone 16 Pro, where a release at 0.400 s cancelled and
+  /// one at 0.433 s opened (context-menu passport, "Spec").
   static const double commitAfter = 0.42;
 
-  /// The hold time at which the menu opens under the finger (measured
-  /// 0.768 - 0.797 s).
+  /// The hold time at which the menu opens under the finger.
+  ///
+  /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
   static const double openAfter = 0.78;
 
   double? _since;

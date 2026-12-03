@@ -3,10 +3,11 @@ import 'package:meta/meta.dart';
 
 /// iOS 27's liquid morph: the one engine UIKit runs between glass shapes it
 /// owns, the tab bar minimizing into its circle, its sidebar and floating
-/// bar, a search tab turning into its field and a control's menu (liquid
-/// morph passport, read from UIKit's code). Callers choose their own
-/// fallbacks; a component that measured more than these keeps its own
-/// values on top of them.
+/// bar, a search tab turning into its field and a control's menu. Callers
+/// choose their own fallbacks; a component that measured more than these
+/// keeps its own values on top of them.
+///
+/// From UIKit's code (liquid-morph-transitions passport, "Spec").
 @internal
 abstract final class LiquidMorphTuning {
   /// Every channel of a morph, size, position, transform and content,

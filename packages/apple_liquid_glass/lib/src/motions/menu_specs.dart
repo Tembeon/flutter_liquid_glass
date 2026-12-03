@@ -21,6 +21,11 @@ enum MenuSpecSize {
 /// The presenter builds the specs from its entries and keeps each entry in
 /// [entry], which the layout hands back on the elements and targets it
 /// places for it without reading it.
+///
+/// See also:
+///
+///  * `MenuLayout.build`, which lays the specs out.
+///  * `GlassMenuEntry`, the widgets' entries the specs describe.
 @immutable
 sealed class MenuSpec {
   const MenuSpec({this.entry});

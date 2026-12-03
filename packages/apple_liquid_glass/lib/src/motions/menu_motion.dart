@@ -46,15 +46,14 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// dismissed layout is a fifth of its size, scaled about the press brought
 /// inside its frame, which moves into the held view's frame.
 ///
-/// Fidelity of a context menu's content: the close is the iOS 27.2
-/// simulator's (the menu view's frames on three menus, a context menu's,
-/// a button's and a bar item's, within 0.05 points; alpha and scale on one
-/// 0.35 / 0.85 spring, 0.001 rms), the press taken at the held view's
-/// center, where that capture pressed. UIKit's code also caps the
-/// dismissed layout at 110 points of the menu's height, which those frames
-/// do not show (the 188 point menus end 37.6 tall) and which is not drawn.
-/// The open from the dismissed layout is UIKit's code alone: no sampler
-/// caught its first frames.
+/// Fidelity of a context menu's content: the presentation is UIKit's code,
+/// and the close matches the iOS 27.2 simulator (context-menu passport,
+/// "Dismiss without Reduce Motion, preview tap, accessory"). The press is
+/// taken at the held view's center, where the simulator was pressed. NEAR:
+/// UIKit's code also caps the dismissed layout at 110 points of the menu's
+/// height, which no capture shows (a 188 point menu ends 37.6 tall) and
+/// which is not drawn. The open from the dismissed layout is UIKit's code
+/// alone.
 ///
 /// The kicks are a second degree of freedom per shape, driven by the
 /// progress spring: while the menu opens, the menu shape's kick chases
@@ -101,14 +100,22 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// menu closed before its open morph has run in full closes by the same
 /// morph, so it never jumps to the faded frame.
 ///
-/// Fidelity under Reduce Motion: the open of a bar item's menu fits a
-/// slower spring than its close (0.46 - 0.50 s against 0.4 s) with its
-/// first frames unsampled, and the menu fades on the close's (NEAR). The
-/// dim of a context menu rises without its overshoot on iOS, its spring
-/// unmeasured; it keeps the dim's. Not measured under Reduce Motion and
+/// Fidelity under Reduce Motion (context-menu passport, "Reduce Motion and
+/// large Dynamic Type, button menu"). NEAR: the open of a bar item's menu
+/// fits a slower spring than its close (0.46 - 0.50 s against 0.4 s) with
+/// its first frames unsampled, and the menu fades on the close's; the dim
+/// of a context menu rises without its overshoot on iOS, its spring
+/// unmeasured, and keeps the dim's. Not measured under Reduce Motion and
 /// kept as without it: the context menu's preview, the submenu cards, the
 /// flex and glow under a finger. A hold's menu lands on a bar capsule's
 /// edges as a tap's does, unmeasured.
+///
+/// See also:
+///
+///  * [MenuTuning], the springs and delays it runs on.
+///  * [MenuLayout], the content it lays its rows out with.
+///  * [MenuEvent], what a host acts on.
+///  * `GlassMenuAnchor` and `GlassContextMenu`, the widgets that run it.
 final class MenuMotion extends Motion with Presented {
   /// Creates the motion of the source `source` whose menu is `layout`
   /// (uniform rows of `itemCount` when null), inside `bounds` minus the
@@ -537,8 +544,7 @@ final class MenuMotion extends Motion with Presented {
 
   /// Whether closing cards use the carrier's matched glass copy: from the
   /// close's kick on, the card's own glass leaves and its rows and the
-  /// matched copy shrink with the carrier (captured 12 ms after the close
-  /// in mm-sub-tap).
+  /// matched copy shrink with the carrier.
   bool get cardGlassTransferred =>
       !_fading &&
       isClosing &&
@@ -546,9 +552,8 @@ final class MenuMotion extends Motion with Presented {
       now >= _closeStart + _tuning.closeKickDelay;
 
   /// Visibility of the matched card material during a whole-stack close:
-  /// it follows the carrier spring (mm-sub-tap's copied key-fill layer,
-  /// opacity (window width - 50) / 200 at 120 Hz). A menu that
-  /// [fadesInPlace] fades its cards' glass with its own.
+  /// it follows the carrier spring. A menu that [fadesInPlace] fades its
+  /// cards' glass with its own.
   double get cardMaterialOpacity {
     if (fadesInPlace) return glassOpacity;
     return cardGlassTransferred

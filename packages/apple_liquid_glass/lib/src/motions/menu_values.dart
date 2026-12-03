@@ -35,11 +35,13 @@ class MenuDim {
   /// Seconds from the menu's close to the dim's.
   final double closeDelay;
 
-  /// The dim of an iOS 27 context menu: the springs UIKit's code presents
-  /// and dismisses a menu on, 0.32 s at damping 0.8 in and 0.35 s at 0.85
-  /// out (context menu passport, "Dismiss without Reduce Motion"; the
-  /// iPhone 16 Pro's dim fits the same), the delays measured on that
-  /// phone (context-menu.md).
+  /// The dim of an iOS 27 context menu: in on a response of 0.32 s at damping
+  /// 0.8, out on 0.35 s at 0.85.
+  ///
+  /// From UIKit's code: the springs, which UIKit presents and dismisses a
+  /// menu on (context-menu passport, "Dismiss without Reduce Motion, preview
+  /// tap, accessory"). Measured on an iPhone 16 Pro: the delays
+  /// (context-menu passport, "Spec").
   static const context = MenuDim(
     openSpring: Spring.response(0.32, dampingRatio: 0.8),
     openDelay: 0.0145,
@@ -73,31 +75,25 @@ class MenuReducedMotion {
 
   /// A menu out of a bar item or a button: the menu and its source
   /// cross-fade in place, no frame moving, both ways on one critically
-  /// damped spring of response 0.4 s, the spring UIKit's code gives every
-  /// menu presentation under Reduce Motion (context menu passport,
-  /// "Dismiss without Reduce Motion"). The source fades on the menu's
-  /// spring.
+  /// damped spring of response 0.4 s, which the source fades on too.
   ///
-  /// Fidelity. The iOS 27.2 simulator's fades fit it on the close (0.41 s)
-  /// and on the source (0.39 s); its open, sampled every frame, fits a
-  /// critically damped 0.49 s spring starting about 0.15 s after the call
-  /// and its close 0.43 s at damping 0.96 (context menu passport, "Reduce
-  /// Motion and large Dynamic Type"), frame fits the code's spring stands
-  /// in for.
+  /// From UIKit's code, which gives every menu presentation this spring
+  /// under Reduce Motion (context-menu passport, "Dismiss without Reduce
+  /// Motion, preview tap, accessory"). NEAR: the iOS 27.2 simulator's open
+  /// fits a critically damped 0.49 s spring starting about 0.15 s after the
+  /// call, and its close 0.43 s at damping 0.96.
   static const tap = MenuReducedMotion(
     open: Spring.response(0.4),
     close: Spring.response(0.4),
   );
 
-  /// A context menu, as the iOS 27.2 simulator runs it: its open keeps the
-  /// morph out of the held view (the body's overshoot peaks 0.24 s in, as
-  /// without Reduce Motion), and its close fades the menu and slides it
-  /// 23.4 points toward its preview on one critically damped spring of
-  /// response 0.35 s (fits 0.345 - 0.357 s), no scale.
+  /// A context menu: its open keeps the morph out of the held view, and its
+  /// close fades the menu and slides it 23.4 points toward its preview on one
+  /// critically damped spring of response 0.35 s, with no scale.
   ///
-  /// NEAR: the slide is one capture, a 188-point menu above its preview,
-  /// where toward the preview is also down; whether it follows the menu's
-  /// height (188 / 8 is 23.5) is unknown.
+  /// Fitted to the iOS 27.2 simulator. NEAR: the slide was read on one
+  /// 188 point menu above its preview, where toward the preview is also
+  /// down; whether it follows the menu's height is unknown.
   static const context = MenuReducedMotion(
     close: Spring.response(0.35),
     closeSlide: 23.4,
@@ -158,6 +154,11 @@ class FusionTurns {
 ///
 /// [MenuMotion.placeAttached] places the menu beside [preview], and
 /// [MenuMotion.previewShift] is how far the preview moves to fit.
+///
+/// See also:
+///
+///  * [MenuSource], what a button's menu grows out of instead.
+///  * `GlassContextMenu`, the widget that holds the preview.
 @immutable
 class MenuAttachment {
   /// Creates an attachment to the lifted [preview] of the view [held].
@@ -187,8 +188,10 @@ class MenuAttachment {
   /// The distance the preview and the menu keep from the safe area's edges.
   final double margin;
 
-  /// Fits the preferred preview uniformly inside the safe area's margins
-  /// (iOS 27 fit captures).
+  /// Fits the preferred preview uniformly inside the safe area's margins.
+  ///
+  /// Measured on the iOS 27 simulator (context-menu passport, "Viewport
+  /// fitting").
   static Size fitPreview({
     required Size preferred,
     required Size bounds,
@@ -212,23 +215,25 @@ class MenuAttachment {
     return preferred * scale;
   }
 
-  /// Space UIKit leaves between an open preview and its menu, in points
-  /// (iPhone 16 Pro, iOS 27).
+  /// The space UIKit leaves between an open preview and its menu, in points.
+  ///
+  /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
   static const double measuredGap = 16;
 
   /// The share of the held view a context menu grows out of.
+  ///
+  /// Fitted to the menu morph on an iPhone 16 Pro (context-menu passport,
+  /// "Spec").
   static const double measuredBlobScale = 0.4;
 
   /// The blob a context menu of [menuHeight] grows out of and retracts into
-  /// for a held view of [held] size, centered on the held view: 0.4 of the
-  /// held view's shorter side tall and 0.4 of its width, at most 0.4 of the
-  /// menu's height, wide.
+  /// for a held view of [held] size, centered on the held view:
+  /// [measuredBlobScale] of the held view's shorter side tall and of its
+  /// width, at most that share of the menu's height, wide.
   ///
-  /// Fitted to the menu morph layer at its smallest on an iPhone 16 Pro
-  /// (iOS 27, `context_menu/growth.json`, within 0.3 pt): 60 x 40 -> 24 x
-  /// 16, 120 x 80 -> 48 x 32, 80 x 160 -> 32 x 32 and 300 x 200 -> 83.2 x
-  /// 80 under a 208-point menu (the only menu height recorded, so the
-  /// width cap is the measured one for that height).
+  /// Fitted to an iPhone 16 Pro's menu morph at its smallest (context-menu
+  /// passport, "Spec"); the width cap was measured under a 208 point menu,
+  /// the only menu height recorded.
   static Size blobSize(Size held, double menuHeight) => Size(
     measuredBlobScale * math.min(held.width, menuHeight),
     measuredBlobScale * held.shortestSide,
@@ -389,6 +394,11 @@ class MenuCard {
 }
 
 /// What a menu grows out of, in an overlay's coordinates.
+///
+/// See also:
+///
+///  * [MenuCapsuleSource], a whole capsule of a bar as the source.
+///  * [MenuAttachment], the lifted preview a context menu grows beside.
 class MenuSource {
   /// A button: [rect] morphs, takes the touches, and places the menu, which
   /// grows from its center.
@@ -428,7 +438,10 @@ class MenuSource {
 
 /// A capsule of a bar: all of it morphs and shrinks to a square, while the
 /// menu grows out of the tapped item and lands where the capsule says, not
-/// where the item does (menu passport).
+/// where the item does.
+///
+/// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
+/// where it lands").
 final class MenuCapsuleSource extends MenuSource {
   /// The capsule's [capsule] rect with its tapped [item]'s slot in it.
   ///
