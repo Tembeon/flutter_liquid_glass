@@ -233,6 +233,7 @@ GlassSearchFieldHost
 GlassSearchFieldStyle
 GlassSearchIcon
 GlassSearchScope
+GlassSectionIndex
 GlassSegment
 GlassSegmentedControl
 GlassSegmentedMetrics

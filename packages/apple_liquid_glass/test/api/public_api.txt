@@ -3099,6 +3099,22 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
     required Widget child,
     Key? key,
   })
+class GlassSectionIndex extends StatefulWidget
+  const GlassSectionIndex({
+    required List<String> titles,
+    required void Function(int) onSelected,
+    required Widget child,
+    Color? color,
+    Key? key,
+  })
+  final Widget child
+  final Color? color
+  final void Function(int) onSelected
+  static const double titlePitch
+  final List<String> titles
+  static const double touchPitch
+  static const double width
+  overrides: createState
 final class GlassSegment<T>
   const GlassSegment({
     required T value,
@@ -9938,6 +9954,7 @@ class GlassScrollEdgeEffects (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

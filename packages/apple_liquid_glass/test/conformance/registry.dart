@@ -1308,6 +1308,10 @@ const Map<String, String> nonInteractive = {
   'GlassEnvironmentOverride':
       'gives its subtree what the app knows about the window',
   'GlassGroup': 'merges the glass of its children',
+  'GlassSectionIndex':
+      "a touch strip beside a list, as UIKit's index: no keyboard focus or "
+      "screen reader stop of its own (the list's headers are); "
+      'list_section_index_test holds its touches',
   'GlassSelectorLens':
       "a part of a selector's look, drawn from the raw selector's details; "
       'the selector takes the input',
