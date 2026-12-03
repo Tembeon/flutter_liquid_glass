@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 
 /// The tuning of UIKit's morph between a control and the surface it opens,
 /// such as a button turning into its menu.
@@ -9,9 +11,18 @@ import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 /// main shape on their own springs. iOS divides time by [speed], so the
 /// effective response of every spring is its response times [speed]. The
 /// rest of the morph's tuning drives nothing here: kick 0.35 / 0.8, settle
-/// 0.5 / 0.8, blur in 0.3 / 1 and out 0.45 / 0.8 at scales 1.2 - 1.65, a
-/// second step 0.03 s late, intermediate shape ratios 0.25 growing and 0.9
-/// shrinking, genie scale 0.4.
+/// 0.5 / 0.8, blur in 0.3 / 1, a second step 0.03 s late, intermediate
+/// shape ratios 0.25 growing and 0.9 shrinking, genie scale 0.4, and the
+/// blur out on 0.45 / 0.8, which blurs a shape's content by a radius of 4
+/// and scales it by lerp(1.65, 1.2, clamp((h - 215) / 305, 0, 1)) for a
+/// shape h points tall: 1.65 up to 215, 1.2 from 520 (liquid morph
+/// passport and UIKit's code). A button's look here blurs by the same
+/// radius ([MenuTuning.crossfadeBlur]) but widens as the device's films
+/// show it ([MenuTuning.lookStretch]).
+///
+/// A menu's presentation runs beside the morph, on springs of its own
+/// ([MenuDim]): it moves the menu between its frame and its dismissed
+/// layout, which a glass button's menu shows only through the morph.
 ///
 /// [context] is the morph of a context menu, which grows out of a blob at
 /// the held view's center beside the lifted preview instead of out of a

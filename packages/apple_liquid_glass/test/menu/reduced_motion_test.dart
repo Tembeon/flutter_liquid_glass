@@ -20,16 +20,6 @@ double _critical(double response, double t) {
   return 1 - (1 + w * t) * math.exp(-w * t);
 }
 
-/// An underdamped spring of [response] seconds and [damping] from 0 toward
-/// 1, [t] seconds after it started at rest.
-double _underdamped(double response, double damping, double t) {
-  final w = 2 * math.pi / response;
-  final wd = w * math.sqrt(1 - damping * damping);
-  return 1 -
-      math.exp(-damping * w * t) *
-          (math.cos(wd * t) + damping * w / wd * math.sin(wd * t));
-}
-
 MenuMotion _buttonMenu({bool? reduceMotion}) {
   final motion = MenuMotion(
     source: MenuSource(_button),
@@ -87,9 +77,8 @@ void _expectRect(Rect actual, Rect expected, {String? reason}) {
 }
 
 void main() {
-  test('under Reduce Motion a button and its menu cross-fade in place, in '
-      'on a critically damped 0.49 s spring, out on 0.43 s at damping '
-      '0.96', () {
+  test('under Reduce Motion a button and its menu cross-fade in place on '
+      "UIKit's presentation spring, critically damped at 0.4 s both ways", () {
     final motion = _buttonMenu(reduceMotion: true);
     motion.advance(0);
     motion.open(0);
@@ -100,7 +89,7 @@ void main() {
       motion.advance(t);
       final p = motion.progress;
       final reason = 'open, t $t';
-      expect(p, closeTo(_critical(0.49, t), 1e-6), reason: reason);
+      expect(p, closeTo(_critical(0.4, t), 1e-6), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       expect(motion.menuBlob.scale, 1, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
@@ -122,11 +111,7 @@ void main() {
       motion.advance(2 + dt);
       final p = motion.progress;
       final reason = 'close, dt $dt';
-      expect(
-        p,
-        closeTo(1 - _underdamped(0.43, 0.96, dt), 2e-3),
-        reason: reason,
-      );
+      expect(p, closeTo(1 - _critical(0.4, dt), 2e-3), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
       expect(motion.glassOpacity, closeTo(p.clamp(0, 1), 1e-9));

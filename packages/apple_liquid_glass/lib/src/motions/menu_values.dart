@@ -32,7 +32,11 @@ class MenuDim {
   /// Seconds from the menu's close to the dim's.
   final double closeDelay;
 
-  /// The dim of an iOS 27 context menu (iPhone 16 Pro, context-menu.md).
+  /// The dim of an iOS 27 context menu: the springs UIKit's code presents
+  /// and dismisses a menu on, 0.32 s at damping 0.8 in and 0.35 s at 0.85
+  /// out (context menu passport, "Dismiss without Reduce Motion"; the
+  /// iPhone 16 Pro's dim fits the same), the delays measured on that
+  /// phone (context-menu.md).
   static const context = MenuDim(
     openSpring: Spring.response(0.32, dampingRatio: 0.8),
     openDelay: 0.0145,
@@ -64,18 +68,22 @@ class MenuReducedMotion {
   /// closes: its frame moves by this times how far it has faded.
   final double closeSlide;
 
-  /// A menu out of a bar item or a button, as the iOS 27.2 simulator runs
-  /// it: the menu and its source cross-fade in place, no frame moving, in
-  /// on a critically damped spring of response 0.49 s and out on one of
-  /// response 0.43 s and damping 0.96 (context menu passport, sampled every
-  /// frame). The source fades on the menu's spring.
+  /// A menu out of a bar item or a button: the menu and its source
+  /// cross-fade in place, no frame moving, both ways on one critically
+  /// damped spring of response 0.4 s, the spring UIKit's code gives every
+  /// menu presentation under Reduce Motion (context menu passport,
+  /// "Dismiss without Reduce Motion"). The source fades on the menu's
+  /// spring.
   ///
-  /// NEAR: an older fit of the source's own fade-out gave 0.39 s; the
-  /// measured start of the open about 0.15 s after the call is not drawn,
-  /// the run's own latency being unknown.
+  /// Fidelity. The iOS 27.2 simulator's fades fit it on the close (0.41 s)
+  /// and on the source (0.39 s); its open, sampled every frame, fits a
+  /// critically damped 0.49 s spring starting about 0.15 s after the call
+  /// and its close 0.43 s at damping 0.96 (context menu passport, "Reduce
+  /// Motion and large Dynamic Type"), frame fits the code's spring stands
+  /// in for.
   static const tap = MenuReducedMotion(
-    open: Spring.response(0.49),
-    close: Spring.response(0.43, dampingRatio: 0.96),
+    open: Spring.response(0.4),
+    close: Spring.response(0.4),
   );
 
   /// A context menu, as the iOS 27.2 simulator runs it: its open keeps the
