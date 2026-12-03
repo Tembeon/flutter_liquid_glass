@@ -26,6 +26,7 @@ final class GlassFrame {
     this.rect,
     this.scaleX = 1,
     this.scaleY = 1,
+    this.restingSize,
     this.tint,
     this.tintAmount = 1,
     this.lift = 0,
@@ -59,6 +60,17 @@ final class GlassFrame {
   /// The vertical scale of the body and its content about the center of
   /// [rect].
   final double scaleY;
+
+  /// The size the body rests at while [rect] and the scale carry it there
+  /// or away, or null for the size of the box the surface was laid out in:
+  /// an island growing out of a neighbour or shrinking into one rests at its
+  /// laid out size throughout. A body drawn in a box that is not its own, as
+  /// a leaving island's is, says the size it rests at.
+  ///
+  /// Its container sizes the lens and blur of all its glass by the bodies'
+  /// resting sizes, as iOS 27 sizes a container's recipe by its elements'
+  /// frames, so a body that grows into place or leaves moves no other glass.
+  final Size? restingSize;
 
   /// A color, already resolved for the context, that the body draws in
   /// place of its glass's tint in this frame, or null to keep it: a
@@ -144,6 +156,7 @@ final class GlassFrame {
     Rect? rect,
     double? scaleX,
     double? scaleY,
+    Size? restingSize,
     Color? tint,
     double? tintAmount,
     double? lift,
@@ -158,6 +171,7 @@ final class GlassFrame {
     rect: rect ?? this.rect,
     scaleX: scaleX ?? this.scaleX,
     scaleY: scaleY ?? this.scaleY,
+    restingSize: restingSize ?? this.restingSize,
     tint: tint ?? this.tint,
     tintAmount: tintAmount ?? this.tintAmount,
     lift: lift ?? this.lift,
@@ -183,6 +197,7 @@ final class GlassFrame {
       other.rect == rect &&
       other.scaleX == scaleX &&
       other.scaleY == scaleY &&
+      other.restingSize == restingSize &&
       other.tint == tint &&
       other.tintAmount == tintAmount &&
       other.lift == lift &&
@@ -199,6 +214,7 @@ final class GlassFrame {
     rect,
     scaleX,
     scaleY,
+    restingSize,
     tint,
     tintAmount,
     lift,

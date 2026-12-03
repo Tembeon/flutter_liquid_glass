@@ -1570,6 +1570,7 @@ final class GlassFrame
     Rect? rect,
     double scaleX = ...,
     double scaleY = ...,
+    Size? restingSize,
     Color? tint,
     double tintAmount = ...,
     double lift = ...,
@@ -1590,6 +1591,7 @@ final class GlassFrame
     Rect? rect,
     double? scaleX,
     double? scaleY,
+    Size? restingSize,
     Color? tint,
     double? tintAmount,
     double? lift,
@@ -1611,6 +1613,7 @@ final class GlassFrame
   final GlassOutline? outline
   final Rect? rect
   static const double restingLift
+  final Size? restingSize
   final double scaleX
   final double scaleY
   final LiquidShape shape

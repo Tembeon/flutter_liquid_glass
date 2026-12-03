@@ -1157,6 +1157,8 @@ final class GlassIslandLeaveMotion extends Motion {
   RectSprings? _springs;
   bool _active = false;
   bool _faded = false;
+  // The size the body rested at as it turned to leave.
+  Size _resting = Size.zero;
 
   /// Whether a leaving body draws now.
   bool get isActive => _active;
@@ -1177,6 +1179,7 @@ final class GlassIslandLeaveMotion extends Motion {
     return GlassFrame(
       shape: _shape,
       rect: rect,
+      restingSize: _resting,
       opacity: _faded ? 0 : p,
       tint: p >= 1
           ? null
@@ -1212,6 +1215,7 @@ final class GlassIslandLeaveMotion extends Motion {
     _tint = tint;
     _springs = springs;
     _faded = false;
+    _resting = from.size;
     _rect.snap(t, from);
     _presence.snap(t, 1);
     switch (plan) {
@@ -2026,10 +2030,11 @@ final class GlassUnionMotion extends Motion {
     if (p >= 1 && !_leaving) _apart = false;
     final appearance = _materializing;
     final body = p >= 1 && !_apart
-        ? GlassFrame(shape: shape, rect: rect)
+        ? GlassFrame(shape: shape, rect: rect, restingSize: rect.size)
         : GlassFrame(
             shape: shape,
             rect: rect,
+            restingSize: rect.size,
             opacity: p,
             scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
             scaleY: appearance?.materializeScale(rect.height, p) ?? 1,

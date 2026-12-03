@@ -228,6 +228,7 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
       rect: frame.bodyRect,
       scaleX: frame.scaleX,
       scaleY: frame.scaleY,
+      restingSize: frame.restingSize,
       glow: switch (frame.glow) {
         _ when _glowless => null,
         final glow? => LiquidGlassGlow(
