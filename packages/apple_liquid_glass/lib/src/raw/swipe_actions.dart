@@ -112,6 +112,8 @@ class RawGlassSwipeActions extends StatefulWidget {
     this.onLeadingAction,
     this.fullSwipe = true,
     this.leadingFullSwipe = true,
+    this.destructive = false,
+    this.leadingDestructive = false,
     this.swipedColor,
     this.revealColor,
     this.statesController,
@@ -144,6 +146,14 @@ class RawGlassSwipeActions extends StatefulWidget {
 
   /// Whether a full swipe performs the first leading action.
   final bool leadingFullSwipe;
+
+  /// Whether the first trailing action destroys, as a delete does: a full
+  /// swipe of it commits nearer the row's far edge
+  /// (`SwipeActionsMotion.commitDistance`).
+  final bool destructive;
+
+  /// Whether the first leading action destroys.
+  final bool leadingDestructive;
 
   /// What the moved row is drawn on, or null for nothing.
   final Color? swipedColor;
@@ -396,6 +406,8 @@ class _RawGlassSwipeActionsState extends State<RawGlassSwipeActions> {
     _motion
       ..fullSwipe = widget.fullSwipe
       ..leadingFullSwipe = widget.leadingFullSwipe
+      ..trailingDestructive = widget.destructive
+      ..leadingDestructive = widget.leadingDestructive
       ..trailingCount = widget.actionLabels.length
       ..leadingCount = _leadingLabels.length;
     final trailing = widget.actionLabels;

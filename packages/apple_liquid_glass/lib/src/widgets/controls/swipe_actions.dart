@@ -210,6 +210,8 @@ class GlassSwipeActions extends StatelessWidget {
     onLeadingAction: leading.isEmpty ? null : (i) => leading[i].onPressed(),
     fullSwipe: fullSwipe,
     leadingFullSwipe: leadingFullSwipe,
+    destructive: trailing.isNotEmpty && trailing.first.destructive,
+    leadingDestructive: leading.isNotEmpty && leading.first.destructive,
     openOn: openOn,
     swipedColor: GlassDynamicColor.resolve(GlassColors.systemGray5, context),
     revealColor: GlassDynamicColor.resolve(

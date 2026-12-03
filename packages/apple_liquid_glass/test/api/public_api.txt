@@ -7419,6 +7419,8 @@ class RawGlassSwipeActions extends StatefulWidget
     void Function(int)? onLeadingAction,
     bool fullSwipe = ...,
     bool leadingFullSwipe = ...,
+    bool destructive = ...,
+    bool leadingDestructive = ...,
     Color? swipedColor,
     Color? revealColor,
     WidgetStatesController? statesController,
@@ -7428,8 +7430,10 @@ class RawGlassSwipeActions extends StatefulWidget
   final Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder
   final List<String> actionLabels
   final Widget child
+  final bool destructive
   final bool fullSwipe
   final List<String> leadingActionLabels
+  final bool leadingDestructive
   final bool leadingFullSwipe
   final void Function(int) onAction
   final void Function(int)? onLeadingAction
@@ -8288,10 +8292,14 @@ final class SwipeActionsMotion extends Motion
   SwipeActionsMotion({MotionClock? clock})
   late final MotionValue<double> appear
   double buttonWidth(int index, {required bool leading, required double pull})
+  double commitDistance({required bool leading})
+  static const double commitPastStrip
+  static const double commitShare
   static const double commitStep
+  static const double destructiveLeadingReserve
+  static const double destructiveTrailingReserve
   void drag(double t, double translation)
   bool fullSwipe
-  static const double fullSwipeShare
   bool get fullSwipeStretches
   static const double gap
   double gapAt({required bool leading, required double pull})
@@ -8302,8 +8310,8 @@ final class SwipeActionsMotion extends Motion
   static const double leadingCommitResistance
   bool get leadingCommitted
   int leadingCount
+  bool leadingDestructive
   bool leadingFullSwipe
-  static const double leadingFullSwipeShare
   void moveTo(double t, double value, {double velocity = ...})
   late final MotionValue<double> offset
   void open(double t)
@@ -8317,6 +8325,7 @@ final class SwipeActionsMotion extends Motion
   double stripWidth({required bool leading})
   List<double> trailingButtons
   int trailingCount
+  bool trailingDestructive
   double wholeWidth(int index, {required bool leading})
 class SwipeGroup extends StatefulWidget
   const SwipeGroup({required Widget child, Key? key})

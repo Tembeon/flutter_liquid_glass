@@ -23,10 +23,10 @@ enum SwipeRelease {
 /// - The row moves once the finger has gone [slop] points, then 1:1.
 /// - With a full swipe on a side the row follows the finger past that
 ///   side's actions with no resistance, and the swipe commits only where
-///   the row has moved a share of its width, whatever the speed: 284.33 of
-///   370 on the trailing side ([fullSwipeShare]), where the row also moves
-///   [commitStep] further and keeps that step for the rest of the touch,
-///   and 195.96 of 370 on the leading side ([leadingFullSwipeShare]), past
+///   the row has moved its commit distance ([commitDistance]), whatever
+///   the speed: 284.33 of 370 for a destructive trailing action, where the
+///   row also moves [commitStep] further and keeps that step for the rest
+///   of the touch, and 195.96 of 370 for the leading action measured, past
 ///   which the row follows the finger at [leadingCommitResistance] of its
 ///   travel. A 200 point flick at 2000 points a second opens a row.
 /// - A release past the commit performs the first action; a release after
@@ -42,8 +42,13 @@ enum SwipeRelease {
 ///   pull for a 63 point button); after a release they stand whole and
 ///   scale in from where they were on the row's spring at damping 0.71
 ///   ([appear]), and scale out on it when the row closes.
-/// - Past the strip of a row without a full swipe the content resists on
-///   a band that saturates near 31 points (iOS 27.2 simulator).
+/// - Past the strip of a side without a full swipe the content resists as
+///   UIKit's swipe handler has it, the strip plus the excess to the power
+///   0.7: 11.1, 19.6, 26.0 and 30.6 points past it for 31.3, 70.3, 105.3
+///   and 133.3 points of finger, where the simulator measured 11.7, 20,
+///   26.3 and 31.
+/// - A full swipe commits as UIKit's handler sets it
+///   ([commitDistance]), by whether the side's first action destroys.
 ///
 /// NEAR: UIKit's strip trails the row by a few points under the finger and
 /// at a commit, and the buttons' fade runs on the critical spring; here
@@ -59,13 +64,33 @@ final class SwipeActionsMotion extends Motion {
   /// the travel less 25 points.
   static const double slop = 25;
 
-  /// The share of the row's width the row must move toward its trailing
-  /// edge for a full swipe to commit.
-  static const double fullSwipeShare = 284.33 / 370;
+  /// How far short of the row's width a destructive first trailing action
+  /// commits, past the row's insets ([commitDistance]).
+  static const double destructiveTrailingReserve = 64;
 
-  /// The share of the row's width the row must move toward its leading
-  /// edge for a full swipe of its leading actions to commit.
-  static const double leadingFullSwipeShare = 195.96 / 370;
+  /// How far short of the row's width a destructive first leading action
+  /// commits, past the row's insets ([commitDistance]).
+  static const double destructiveLeadingReserve = 29;
+
+  /// The row's insets a destructive commit also keeps clear of: 21.67,
+  /// fitted to the 284.33 point commit measured on a 370 point row (the
+  /// insets themselves are not read).
+  static const double _commitInsets = 21.67;
+
+  /// The share of the row's width a first action that does not destroy
+  /// commits at.
+  static const double commitShare = 0.525;
+
+  /// How far past the open strip such an action commits at the least.
+  static const double commitPastStrip = 20;
+
+  /// The power the row resists by past the strip of a side without a full
+  /// swipe.
+  static const double _bandPower = 0.7;
+
+  /// The most speed, in widths of the remaining distance a second, a row
+  /// that opens on release starts with.
+  static const double _openVelocityLimit = 200;
 
   /// How much further the row moves at a trailing commit.
   static const double commitStep = 50.33;
@@ -115,6 +140,34 @@ final class SwipeActionsMotion extends Motion {
   /// Whether a full swipe performs the first leading action.
   bool leadingFullSwipe = true;
 
+  /// Whether the first trailing action destroys, as a delete does.
+  bool trailingDestructive = false;
+
+  /// Whether the first leading action destroys.
+  bool leadingDestructive = false;
+
+  /// How far the row moves toward a side's edge, the leading one where
+  /// [leading], for a full swipe of its first action to commit, as UIKit's
+  /// swipe handler sets it: a destructive action short of the row's width
+  /// by its insets and [destructiveTrailingReserve] or
+  /// [destructiveLeadingReserve]; another at [commitShare] of the row, at
+  /// least [commitPastStrip] past the open strip, at most the row.
+  double commitDistance({required bool leading}) {
+    if (leading ? leadingDestructive : trailingDestructive) {
+      final reserve = leading
+          ? destructiveLeadingReserve
+          : destructiveTrailingReserve;
+      return rowWidth - _commitInsets - reserve;
+    }
+    return math.min(
+      rowWidth,
+      math.max(
+        commitShare * rowWidth,
+        stripWidth(leading: leading) + commitPastStrip,
+      ),
+    );
+  }
+
   double _grab = 0;
   bool _stepped = false;
   bool _leadingCommitted = false;
@@ -148,32 +201,40 @@ final class SwipeActionsMotion extends Motion {
   /// Whether a finger holds the row.
   bool get held => _held;
 
-  // Past the strip of a row without a full swipe the content saturates
-  // near 31 points: 11.7, 20, 26.3, 31 past it for 31.3, 70.3, 105.3, 133.3
-  // points of finger (swipe actions passport, elastic stretch); this band,
-  // fitted to the five points, follows them within 0.61 points.
-  static const double _stripBandDimension = 64.7;
-  static const double _stripBandCoefficient = 0.43;
+  // Past its limit the row resists, on each side apart: with a full swipe
+  // on the scroll view's band past the row's width, without one on UIKit's
+  // swipe law past the strip.
+  double _bandApply(double raw) => raw < 0
+      ? -_sideApply(-raw, leading: false)
+      : _sideApply(raw, leading: true);
 
-  RubberBand get _band => RubberBand(
-    trailingCount == 0
-        ? 0
-        : fullSwipe
-        ? -rowWidth
-        : -stripWidth(leading: false),
-    leadingCount == 0
-        ? 0
-        : leadingFullSwipe
-        ? rowWidth
-        : stripWidth(leading: true),
-    dimension: fullSwipe ? rowWidth : _stripBandDimension,
-    coefficient: fullSwipe
-        ? RubberBand.defaultCoefficient
-        : _stripBandCoefficient,
-  );
+  double _bandInvert(double value) => value < 0
+      ? -_sideInvert(-value, leading: false)
+      : _sideInvert(value, leading: true);
 
-  double get _commitAt => -fullSwipeShare * rowWidth;
-  double get _leadingCommitAt => leadingFullSwipeShare * rowWidth;
+  RubberBand get _rowBand =>
+      RubberBand(-rowWidth, rowWidth, dimension: math.max(rowWidth, 1));
+
+  double _sideApply(double reach, {required bool leading}) {
+    if (leading ? leadingFullSwipe : fullSwipe) return _rowBand.apply(reach);
+    final strip = stripWidth(leading: leading);
+    return reach <= strip
+        ? reach
+        : strip + math.pow(reach - strip, _bandPower).toDouble();
+  }
+
+  double _sideInvert(double shown, {required bool leading}) {
+    if (leading ? leadingFullSwipe : fullSwipe) {
+      return _rowBand.invert(shown);
+    }
+    final strip = stripWidth(leading: leading);
+    return shown <= strip
+        ? shown
+        : strip + math.pow(shown - strip, 1 / _bandPower).toDouble();
+  }
+
+  double get _commitAt => -commitDistance(leading: false);
+  double get _leadingCommitAt => commitDistance(leading: true);
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
@@ -199,7 +260,7 @@ final class SwipeActionsMotion extends Motion {
   /// A finger takes the row where it is shown at time [t].
   void grab(double t) {
     advance(t);
-    _grab = _band.invert(offset.valueAt(t));
+    _grab = _bandInvert(offset.valueAt(t));
     _stepped = false;
     _leadingCommitted = false;
     _performing = false;
@@ -214,10 +275,10 @@ final class SwipeActionsMotion extends Motion {
     advance(t);
     final previous = offset.valueAt(t);
     final raw = _grab + translation;
-    var value = _band.apply(raw - (_stepped ? commitStep : 0));
+    var value = _bandApply(raw - (_stepped ? commitStep : 0));
     if (fullSwipe && trailingCount > 0 && !_stepped && value <= _commitAt) {
       _stepped = true;
-      value = _band.apply(raw - commitStep);
+      value = _bandApply(raw - commitStep);
     }
     if (leadingFullSwipe && leadingCount > 0) {
       final at = _leadingCommitAt;
@@ -272,11 +333,22 @@ final class SwipeActionsMotion extends Motion {
         _performing = true;
       case SwipeRelease.opens:
         _show(t, (value.abs() / math.max(strip, 1)).clamp(0.0, 1.0));
-        moveTo(t, leading ? strip : -strip, velocity: velocity);
+        final target = leading ? strip : -strip;
+        moveTo(t, target, velocity: _openingVelocity(velocity, value, target));
       case SwipeRelease.closes:
         moveTo(t, 0, velocity: velocity);
     }
     return (release: release, leading: leading);
+  }
+
+  // UIKit starts the opening spring at the release velocity over the
+  // distance left, between 0 and 200 of it a second: a finger moving back
+  // gives it none.
+  static double _openingVelocity(double velocity, double from, double to) {
+    final distance = (to - from).abs();
+    if (distance < 1e-6) return 0;
+    final toward = velocity * (to - from).sign;
+    return toward.clamp(0, _openVelocityLimit * distance) * (to - from).sign;
   }
 
   /// Opens the row on its trailing actions from time [t], as the edit

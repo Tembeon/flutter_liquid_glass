@@ -544,7 +544,7 @@ void main() {
     });
 
     testWidgets('a swipe toward the leading edge opens the leading actions '
-        'there, the first outermost; past 0.53 of the row it commits and '
+        'there, the first outermost; past 0.525 of the row it commits and '
         'the row resists, and a release performs it', (tester) async {
       final log = <String>[];
       await tester.pumpWidget(both(log));
@@ -570,7 +570,7 @@ void main() {
       );
       await finger.moveBy(const Offset(25 + 300, 0));
       await tester.pump(_frame);
-      const commit = 195.96 / 370 * 402;
+      const commit = SwipeActionsMotion.commitShare * 402;
       final at = tester.getTopLeft(find.text('Message')).dx - rest;
       expect(at, moreOrLessEquals(commit + (300 - commit) * 0.45 / 2.3));
       expect(find.text('Read'), findsNothing);
@@ -667,10 +667,12 @@ void main() {
       icon: SizedBox(key: Key(title)),
       onPressed: () {},
     );
+    // Short of a full swipe's commit, 0.525 of the row for actions that
+    // do not destroy.
     Future<void> open(WidgetTester tester) async {
       await tester.drag(
         find.text('Message'),
-        const Offset(-300, 0),
+        const Offset(-200, 0),
         touchSlopX: 0,
       );
       await _settle(tester);
