@@ -1,17 +1,56 @@
 /// iOS 27 Liquid Glass controls, bars and presentations for Flutter, with
 /// UIKit's measured motion.
 ///
-/// An app puts a `GlassScope` at its root: the theme, and liquid glass
-/// where the device draws it well. A `GlassRendererScope` picks another
-/// renderer: `LiquidGlassRenderer`, `FakeGlassRenderer`,
-/// `FlatGlassRenderer`, `AdaptiveGlassRenderer` or the app's own. Without
-/// a scope, controls draw flat. Exports the six libraries of the package,
-/// kinesis, the motion the controls run on, and the glass renderer's
-/// shapes and fields, which the controls take: one import for an app, as
-/// Flutter's `material.dart` is. A package that builds on one layer imports
-/// that layer's library alone: `kinesis.dart` (or one of `kinesis/`),
-/// `motions.dart` for the measured laws a component of its own may reuse,
-/// `surfaces.dart`, `raw.dart`.
+/// This library is the one import for an app, as Flutter's `material.dart`
+/// is: it exports every library below and the glass renderer's shapes and
+/// fields, which the controls take.
+///
+/// ## Where to start
+///
+/// Put a `GlassScope` at the root of the app, then use the widgets:
+///
+/// ```dart
+/// WidgetsApp(
+///   color: const Color(0xFF007AFF),
+///   pageRouteBuilder: <T>(settings, builder) =>
+///       GlassPageRoute<T>(settings: settings, builder: builder),
+///   builder: (context, child) => GlassScope(child: child!),
+///   home: const HomePage(),
+/// )
+/// ```
+///
+/// The scope holds the theme and the renderer, which by default draws liquid
+/// glass where the device draws it well and fake glass elsewhere and on the
+/// web. A `GlassRendererScope` picks another one: `LiquidGlassRenderer`,
+/// `FakeGlassRenderer`, `FlatGlassRenderer`, `AdaptiveGlassRenderer` or the
+/// app's own. Without a scope, controls draw flat.
+///
+/// A page is a `GlassPageScaffold` with its bars, an app of tabs a
+/// `GlassTabScaffold`, and a sheet, an alert or a popover comes from its
+/// `showGlass*` function.
+///
+/// ## The libraries
+///
+/// Lowest first: none depends on one listed after it. A package that builds
+/// on one layer imports that layer's library alone.
+///
+///  * `kinesis.dart`, with its parts under `kinesis/`: the motion, input and
+///    overlay engine everything runs on, which stands on Flutter alone.
+///  * `foundation.dart`: the iOS design language as values: colours, type,
+///    the theme, the traits and the environment, and the values that
+///    describe a body of glass.
+///  * `motions.dart`: the measured laws of iOS motion as pure classes, for a
+///    component of your own that moves as iOS does.
+///  * `surfaces.dart`: `GlassSurface`, a body of glass of your own, and
+///    `GlassRenderer`, the seam a renderer implements.
+///  * `liquid.dart`: the glass renderers and `GlassScope`, the only layer
+///    that draws with `liquid_glass_renderer`.
+///  * `raw.dart`: the behaviour of the controls with no look, for a design
+///    system of your own.
+///  * `widgets.dart`: the finished iOS controls, bars and presentations.
+///
+/// An app's tests take `WidgetTester` actions on these widgets from the
+/// `apple_liquid_glass_test` package.
 library;
 
 export 'package:liquid_glass_renderer/painting.dart'
