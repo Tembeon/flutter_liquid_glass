@@ -1551,11 +1551,13 @@ final class GlassFrame
     GlassOutline? outline,
     bool apart = ...,
     double blur = ...,
+    double contentBlur = ...,
   })
   final bool apart
   final double blur
   GlassBody bodyIn(Size size)
   Rect? get bodyRect
+  final double contentBlur
   GlassFrame copyWith({
     LiquidShape? shape,
     Rect? rect,
@@ -1569,6 +1571,7 @@ final class GlassFrame
     GlassOutline? outline,
     bool? apart,
     double? blur,
+    double? contentBlur,
   })
   double get drawnLift
   double get drawnOpacity

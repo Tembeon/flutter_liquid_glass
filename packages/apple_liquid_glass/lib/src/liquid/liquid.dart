@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
@@ -9,6 +11,7 @@ import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
@@ -279,8 +282,96 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
       LiquidGlass.live(
         key: _glassKey,
         frame: _shape,
-        child: _LiquidGroupScope.outside(child: widget.details.child),
+        child: _LiquidGroupScope.outside(
+          child: _ContentBlur(frame: _source, child: widget.details.child),
+        ),
       ),
     );
+  }
+}
+
+/// Blurs a surface's content by its frame's content blur, inside its glass,
+/// and composites nothing while there is none.
+class _ContentBlur extends SingleChildRenderObjectWidget {
+  const _ContentBlur({required this.frame, required super.child});
+
+  final ValueListenable<GlassFrame> frame;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderContentBlur(frame);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderContentBlur renderObject,
+  ) {
+    renderObject.frame = frame;
+  }
+}
+
+class _RenderContentBlur extends RenderProxyBox {
+  _RenderContentBlur(this._frame) : _sigma = _frame.value.contentBlur;
+
+  ValueListenable<GlassFrame> _frame;
+  ValueListenable<GlassFrame> get frame => _frame;
+  set frame(ValueListenable<GlassFrame> value) {
+    if (identical(value, _frame)) return;
+    if (attached) {
+      _frame.removeListener(_onFrame);
+      value.addListener(_onFrame);
+    }
+    _frame = value;
+    _onFrame();
+  }
+
+  double _sigma;
+  final _blur = LayerHandle<ImageFilterLayer>();
+
+  void _onFrame() {
+    final sigma = _frame.value.contentBlur;
+    if (sigma == _sigma) return;
+    final composites = (sigma > 0) != (_sigma > 0);
+    _sigma = sigma;
+    if (composites) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _frame.addListener(_onFrame);
+    _onFrame();
+  }
+
+  @override
+  void detach() {
+    _frame.removeListener(_onFrame);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _blur.layer = null;
+    super.dispose();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => _sigma > 0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_sigma <= 0) {
+      _blur.layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    final layer = (_blur.layer ??= ImageFilterLayer())
+      ..imageFilter = ImageFilter.blur(
+        sigmaX: _sigma,
+        sigmaY: _sigma,
+        tileMode: TileMode.decal,
+      );
+    context.pushLayer(layer, super.paint, offset);
   }
 }

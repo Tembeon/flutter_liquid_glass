@@ -646,6 +646,115 @@ void main() {
     }
   });
 
+  testWidgets('the island another grows out of or shrinks into blurs its '
+      'content by 10 [S(t) - S(t - 0.16)] as it pulses, its glass staying '
+      'in its group; several islands in one change pulse it once; none '
+      'under Reduce Motion', (tester) async {
+    // The partner's content blur, frame by frame, from the change on.
+    Future<List<double>> sample() async {
+      await tester.pump();
+      final blurs = <double>[];
+      for (var i = 0; i < 45; i++) {
+        blurs.add(_frameOf(tester, 'ab').contentBlur);
+        await tester.pump(_frame);
+      }
+      return blurs;
+    }
+
+    Future<List<double>> pulse(List<String> next) {
+      tester.state<_BarState>(find.byType(_Bar)).change(next);
+      return sample();
+    }
+
+    // Islands that stand where they stand whichever others show: one on
+    // each side of 'ab', within the spacing.
+    Widget fixed(List<String> ids, GlassRenderer renderer) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: SizedBox(
+          width: 136,
+          height: 44,
+          child: Stack(
+            children: [
+              for (final id in ids)
+                Positioned(
+                  key: ValueKey(id),
+                  left: const {'x': 0.0, 'ab': 48.0, 'cd': 96.0}[id],
+                  top: 0,
+                  width: 40,
+                  height: 44,
+                  child: GlassIsland(
+                    id: id,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      renderer: renderer,
+    );
+
+    void expectPulse(List<double> blurs, String reason) {
+      final peak = blurs.reduce(math.max);
+      final at = blurs.indexOf(peak) * _frame.inMicroseconds / 1e6;
+      expect(peak, inInclusiveRange(7, 8), reason: reason);
+      expect(at, inInclusiveRange(0.17, 0.26), reason: reason);
+      expect(blurs[1], greaterThan(0), reason: reason);
+      // Gone by about 0.47 s.
+      expect(
+        blurs.skip(32).every((blur) => blur < 0.05),
+        isTrue,
+        reason: reason,
+      );
+    }
+
+    for (final renderer in [
+      const LiquidGlassRenderer(),
+      const FlatGlassRenderer(),
+    ]) {
+      final reason = '$renderer';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_Bar(ids: const ['ab'], renderer: renderer));
+      await tester.pump();
+      final bar = tester.state<_BarState>(find.byType(_Bar));
+      bar.change(['ab', 'cdef']);
+      await tester.pump();
+      final blurs = <double>[];
+      for (var i = 0; i < 45; i++) {
+        final blur = _frameOf(tester, 'ab').contentBlur;
+        blurs.add(blur);
+        expect(_frameOf(tester, 'cdef').contentBlur, 0, reason: reason);
+        if (blur > 1) {
+          expect(
+            tester.layers.whereType<ImageFilterLayer>(),
+            isNotEmpty,
+            reason: reason,
+          );
+          if (renderer is LiquidGlassRenderer) {
+            expect(find.byType(LiquidGlassLayer), findsOneWidget);
+          }
+        }
+        await tester.pump(_frame);
+      }
+      expectPulse(blurs, reason);
+      await tester.pumpAndSettle();
+      expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
+      expectPulse(await pulse(['ab']), '$reason, removal');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(fixed(['ab'], renderer));
+      await tester.pump();
+      await tester.pumpWidget(fixed(['x', 'ab', 'cd'], renderer));
+      expectPulse(await sample(), '$reason, two islands');
+    }
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const _Bar(ids: ['ab'], reduceMotion: true));
+    await tester.pump();
+    final reduced = await pulse(['ab', 'cdef']);
+    expect(reduced.every((blur) => blur == 0), isTrue);
+  });
+
   testWidgets('an identity transition, or a change without animation, '
       'shows and removes an island at once', (tester) async {
     await tester.pumpWidget(

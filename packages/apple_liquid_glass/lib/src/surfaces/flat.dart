@@ -249,7 +249,7 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
     required this._look,
     required bool following,
   }) : _fading = _frame.value.opacity < 1,
-       _blurring = _frame.value.blur > 0 {
+       _blurring = _blursIn(_frame.value) {
     this.following = following;
     _hear();
   }
@@ -278,12 +278,15 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   bool _fading;
   bool _blurring;
 
+  static bool _blursIn(GlassFrame frame) =>
+      frame.blur > 0 || frame.contentBlur > 0;
+
   // A partly present body draws through an opacity layer of its own, and a
-  // blurred one through a blur.
+  // blurred one, or one whose content blurs, through a blur.
   void _framed() {
     final frame = _frame.value;
     final fading = frame.opacity < 1;
-    final blurring = frame.blur > 0;
+    final blurring = _blursIn(frame);
     if (fading != _fading || blurring != _blurring) {
       _fading = fading;
       _blurring = blurring;
@@ -309,6 +312,7 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   final _transform = LayerHandle<TransformLayer>();
   final _opacity = LayerHandle<OpacityLayer>();
   final _blur = LayerHandle<ImageFilterLayer>();
+  final _contentBlur = LayerHandle<ImageFilterLayer>();
 
   @override
   void dispose() {
@@ -316,8 +320,15 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
     _transform.layer = null;
     _opacity.layer = null;
     _blur.layer = null;
+    _contentBlur.layer = null;
     super.dispose();
   }
+
+  static ui.ImageFilter _blurOf(double sigma) => ui.ImageFilter.blur(
+    sigmaX: sigma,
+    sigmaY: sigma,
+    tileMode: TileMode.decal,
+  );
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
@@ -333,12 +344,8 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
       _paintFaded(context, offset);
       return;
     }
-    final layer = _blur.layer ??= ImageFilterLayer();
-    layer.imageFilter = ui.ImageFilter.blur(
-      sigmaX: blur,
-      sigmaY: blur,
-      tileMode: TileMode.decal,
-    );
+    final layer = (_blur.layer ??= ImageFilterLayer())
+      ..imageFilter = _blurOf(blur);
     context.pushLayer(layer, _paintFaded, offset);
   }
 
@@ -472,15 +479,31 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
     final transform = body.childToBox;
     if (transform == null) {
       _transform.layer = null;
-      context.paintChild(child!, offset);
+      _paintChild(context, offset);
       return;
     }
     _transform.layer = context.pushTransform(
       needsCompositing,
       offset,
       transform,
-      (context, offset) => context.paintChild(child!, offset),
+      _paintChild,
       oldLayer: _transform.layer,
+    );
+  }
+
+  void _paintChild(PaintingContext context, Offset offset) {
+    final blur = _frame.value.contentBlur;
+    if (blur <= 0) {
+      _contentBlur.layer = null;
+      context.paintChild(child!, offset);
+      return;
+    }
+    final layer = (_contentBlur.layer ??= ImageFilterLayer())
+      ..imageFilter = _blurOf(blur);
+    context.pushLayer(
+      layer,
+      (context, offset) => context.paintChild(child!, offset),
+      offset,
     );
   }
 }

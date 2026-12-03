@@ -34,11 +34,13 @@ final class GlassFrame {
     this.outline,
     this.apart = false,
     this.blur = 0,
+    this.contentBlur = 0,
   }) : assert(
          outline == null || (rect == null && scaleX == 1 && scaleY == 1),
          'An outline body is drawn where its path is.',
        ),
-       assert(blur >= 0, 'A blur has no negative sigma.');
+       assert(blur >= 0, 'A blur has no negative sigma.'),
+       assert(contentBlur >= 0, 'A blur has no negative sigma.');
 
   /// The outline of the body.
   final LiquidShape shape;
@@ -102,6 +104,11 @@ final class GlassFrame {
   /// one blur covers one group's glass.
   final double blur;
 
+  /// The sigma, in logical pixels, of a Gaussian blur over the body's
+  /// content alone, 0 for none: the glass stays as it is, in its group, as
+  /// the content of an island blurs while it pulses for a neighbour.
+  final double contentBlur;
+
   /// Below this [lift] a lens or knob draws no glass.
   ///
   /// Above it the glass appears over the first quarter of the lift.
@@ -145,6 +152,7 @@ final class GlassFrame {
     GlassOutline? outline,
     bool? apart,
     double? blur,
+    double? contentBlur,
   }) => GlassFrame(
     shape: shape ?? this.shape,
     rect: rect ?? this.rect,
@@ -158,6 +166,7 @@ final class GlassFrame {
     outline: outline ?? this.outline,
     apart: apart ?? this.apart,
     blur: blur ?? this.blur,
+    contentBlur: contentBlur ?? this.contentBlur,
   );
 
   /// The body before its scale, in the box the surface was laid out in, or
@@ -181,7 +190,8 @@ final class GlassFrame {
       other.opacity == opacity &&
       other.outline == outline &&
       other.apart == apart &&
-      other.blur == blur;
+      other.blur == blur &&
+      other.contentBlur == contentBlur;
 
   @override
   int get hashCode => Object.hash(
@@ -197,5 +207,6 @@ final class GlassFrame {
     outline,
     apart,
     blur,
+    contentBlur,
   );
 }

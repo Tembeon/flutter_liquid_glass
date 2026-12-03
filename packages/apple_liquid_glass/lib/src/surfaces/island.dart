@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
     show GlassContainerTuning, GlassContainerVariant, GlassUnionMotion;
+import 'package:apple_liquid_glass/src/motions/island_pulse_blur.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:flutter/foundation.dart';
@@ -60,14 +61,19 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// A materializing island draws as a group of its own, fused with none of
 /// its neighbours, until it is fully there, and blurs with its content by
-/// iOS's 10 (1 - p) points, none under Reduce Motion.
+/// iOS's 10 (1 - p) points, none under Reduce Motion. Under the container's
+/// own animation, the island another grows out of or shrinks into blurs its
+/// content for about half a second as it pulses, its glass fused in its
+/// group, none under Reduce Motion.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
 /// wherever full glass draws; glass that reads its backdrop, over a platform
 /// view or under `flutter test` by default, materializes sharp. An island
 /// materializing out draws apart, and blurs, from its second frame, a frame
-/// later than on iOS. A union member's content comes and goes without the
+/// later than on iOS. The pulse blurs the partner's content; whether iOS
+/// also blurs its glass is not separated in the captures. A union member's
+/// content comes and goes without the
 /// materialize.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
@@ -369,6 +375,7 @@ class _GlassContainerState extends State<GlassContainer> {
           final box = partner.context.findRenderObject();
           if (box is! RenderBox || !box.hasSize) continue;
           partner._motion.react(now, box: box.size, anchor: anchor, kick: kick);
+          if (!_traits.reduceMotion) partner._pulse.pulse(now);
       }
     }
   }
@@ -1034,6 +1041,17 @@ class _GlassIslandState extends State<GlassIsland> {
   late final MotionSelection<GlassFrame> _frame = _motion.select(
     (motion) => motion.frame,
   );
+  // The blur over the content while the island pulses for a neighbour that
+  // grows out of it or shrinks into it, and the frame it draws with.
+  late final _pulse = GlassIslandPulseBlur(clock: _clock);
+  late final MotionSelection<double> _pulseBlur = _pulse.select(
+    (pulse) => pulse.blur,
+  );
+  late final MotionSelection<GlassFrame> _drawn = MotionSelection(() {
+    final frame = _frame.value;
+    final blur = _pulseBlur.value;
+    return blur > 0 ? frame.copyWith(contentBlur: blur) : frame;
+  }, clock: _clock);
   late final _follow = [FollowInteraction(_motion.press)];
   _GlassContainerState? _container;
   _LeaveSlot? _slot;
@@ -1268,7 +1286,7 @@ class _GlassIslandState extends State<GlassIsland> {
     // the union's body.
     final surface = _unionSlot?.built.value ?? false
         ? content
-        : GlassSurface.live(frame: _frame, glass: widget.glass, child: content);
+        : GlassSurface.live(frame: _drawn, glass: widget.glass, child: content);
     return Matched(
       id: _identity.$2,
       namespace: _identity.$1,
