@@ -477,28 +477,6 @@ final class _Match {
   final bool inserted;
 }
 
-/// How far the scroll views above [node], up to [ancestor] or the view
-/// when null, have scrolled from their start: added to where [node] is laid
-/// out, it gives where it stands in their content.
-Offset _scrolledBetween(RenderObject node, RenderObject? ancestor) {
-  var scrolled = Offset.zero;
-  var above = node.parent;
-  while (above != null && !identical(above, ancestor)) {
-    if (above is RenderViewportBase) {
-      final offset = above.offset;
-      final pixels = offset.hasPixels ? offset.pixels : 0.0;
-      scrolled += switch (above.axisDirection) {
-        AxisDirection.down => Offset(0, pixels),
-        AxisDirection.up => Offset(0, -pixels),
-        AxisDirection.right => Offset(pixels, 0),
-        AxisDirection.left => Offset(-pixels, 0),
-      };
-    }
-    above = above.parent;
-  }
-  return scrolled;
-}
-
 class _GlassContainerState extends State<GlassContainer> {
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
@@ -607,7 +585,7 @@ class _GlassContainerState extends State<GlassContainer> {
   static Rect _standing(RenderBox host) => MatrixUtils.transformRect(
     host.getTransformTo(null),
     Offset.zero & host.size,
-  ).shift(_scrolledBetween(host, null));
+  ).shift(scrollOffsetOf(host));
 
   // Whether two rects are one place, as far as anything draws.
   static bool _sameRect(Rect a, Rect b) =>
@@ -2455,7 +2433,9 @@ class _GlassIslandState extends State<GlassIsland> {
   Rect? _laidOutIn(RenderObject host) {
     final rect = _rectIn(host);
     if (rect == null) return null;
-    return rect.shift(_scrolledBetween(context.findRenderObject()!, host));
+    return rect.shift(
+      scrollOffsetOf(context.findRenderObject()!, ancestor: host),
+    );
   }
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the

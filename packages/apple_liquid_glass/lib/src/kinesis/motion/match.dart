@@ -50,8 +50,8 @@ final class MatchPolicy {
 }
 
 /// The flight of one matched identity from the geometry it was presented
-/// at to its new owner's, in global coordinates: a rect on springs per
-/// axis and its four corners on the center's.
+/// at to its new owner's, in the space its entry flies it in: a rect on
+/// springs per axis and its four corners on the center's.
 @internal
 final class MatchFlight extends Motion {
   /// Starts a flight at rest at `from`.

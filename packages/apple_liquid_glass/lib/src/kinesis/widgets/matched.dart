@@ -132,7 +132,10 @@ enum MatchRole {
 /// accessibility. A [Matched] costs nothing in a frame it does not fly in.
 ///
 /// The flight stays inside the tree the owner paints in: an owner on a
-/// page that slides in flies within that page.
+/// page that slides in flies within that page. A scroll during the flight
+/// carries it as far as it carries the owner, in the scroll views
+/// `scrollOffsetOf` counts: with the content of a list, not at all in a
+/// header the scroll view pins.
 ///
 /// Under Prefer Cross-Fade Transitions ([MotionTraits.prefersCrossFade],
 /// which Reduce Motion brings unless the platform reports it off) the new
@@ -756,6 +759,11 @@ abstract class MatchParticipant {
   /// the bar's own law.
   Object? get handOverGroup => null;
 
+  /// The render object a flight to it rides with: a scroll of the innermost
+  /// scroll view this is in carries the flight as far as it carries this,
+  /// in the frame it scrolls. Null for one whose flights move on screen.
+  RenderObject? get carrier => null;
+
   /// Where it is laid out, in global coordinates.
   SourceGeometry restGeometry();
 
@@ -913,6 +921,9 @@ final class _MatchedParticipant extends MatchParticipant {
 
   @override
   bool get changesWithRoute => box._route?.animation?.isAnimating ?? false;
+
+  @override
+  RenderObject get carrier => box;
 
   @override
   RectSprings? flightSprings() {

@@ -75,7 +75,7 @@ export '../src/kinesis/widgets/scope.dart'
         MotionScope,
         MotionTraitsOverride;
 export '../src/kinesis/widgets/scroll.dart'
-    show MotionScroll, MotionScrollPhase;
+    show MotionScroll, MotionScrollPhase, scrollOffsetOf;
 export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/kinesis/widgets/source.dart' show MotionSource, MotionSourceBox;
 export '../src/kinesis/widgets/transition.dart'

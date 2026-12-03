@@ -5730,6 +5730,7 @@ final class MatchMembership
 abstract class MatchParticipant
   MatchParticipant()
   SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs)
+  RenderObject? get carrier
   bool get changesWithRoute
   abstract MotionClock get clock
   void departed(SourceGeometry presented, RectSprings? springs)
@@ -9051,6 +9052,7 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
   bool rtl = ...,
   double Function(GlassArrangementPlacement, Axis)? intrinsic,
 })
+Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
 SearchBarGeometry searchBarLayout({
   required double width,
   required double bottom,
@@ -9418,6 +9420,7 @@ class TouchInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function scrollOffsetOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showPresentation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9622,6 +9625,7 @@ class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.d
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function scrollOffsetOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/liquid.dart
 class AdaptiveGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)

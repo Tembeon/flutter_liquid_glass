@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -38,6 +39,21 @@ final class MatchEntry {
   SourceGeometry? departed;
 
   MatchFlight? _flight;
+
+  // How far the content of the scroll view the owner is in has scrolled
+  // during the flight while the owner moved with it: added to a place on
+  // screen, it gives the place in the space the flight moves in. A scroll
+  // the owner does not move with, as one pinned in a header does not, is
+  // left out, and its flight stays on screen.
+  Offset _carried = Offset.zero;
+
+  // The innermost scroll view the owner is in, how far it had scrolled and
+  // where the owner rested when last read, and whether the owner moved with
+  // the scroll then.
+  RenderViewportBase? _scrollView;
+  Offset _scrolled = Offset.zero;
+  Offset? _restedAt;
+  bool _follows = true;
 
   // The flight of an owner that left with no participant behind it, off the
   // clock until the frame ends: an owner arriving in the same build takes
@@ -135,11 +151,74 @@ final class MatchEntry {
     if (participant.role == MatchRole.follower) {
       final owner = this.owner;
       if (owner == null || !owner.isLaidOut) return null;
-      return _flight?.geometryAt(t) ?? owner.restGeometry();
+      return _flownAt(t) ?? owner.restGeometry();
     }
     if (!identical(participant, owner)) return null;
-    return _flight?.geometryAt(t);
+    return _flownAt(t);
   }
+
+  // Where the flight is at [t], in global coordinates; [judges] as [_carry]
+  // has it.
+  SourceGeometry? _flownAt(double t, {bool judges = true}) {
+    final flight = _flight;
+    if (flight == null) return null;
+    return _shifted(flight.geometryAt(t), -_carry(judges: judges));
+  }
+
+  // [geometry], in global coordinates, in the space the flight moves in.
+  SourceGeometry _inContent(SourceGeometry geometry) =>
+      _shifted(geometry, _carry());
+
+  // Counts the scroll since the last read where the owner moved with it.
+  // Only after layout ([judges]) is where the owner rests as far scrolled as
+  // the scroll view: a read in the build, as the owner leaves, keeps the
+  // last answer.
+  Offset _carry({bool judges = true}) {
+    final view = _scrollView;
+    if (view == null || !view.attached) return _carried;
+    final scrolled = scrollOffsetOf(view);
+    final by = scrolled - _scrolled;
+    _scrolled = scrolled;
+    final owner = this.owner;
+    final rest =
+        judges && owner != null && owner.isLaidOut && !_away.contains(owner)
+        ? owner.restGeometry().rect.topLeft
+        : null;
+    final was = _restedAt;
+    if (by != Offset.zero && rest != null && was != null) {
+      _follows = (rest - was + by).distance < 1e-4;
+    }
+    if (rest != null) _restedAt = rest;
+    if (_follows) _carried += by;
+    return _carried;
+  }
+
+  static SourceGeometry _shifted(SourceGeometry geometry, Offset by) =>
+      by == Offset.zero
+      ? geometry
+      : SourceGeometry(
+          rect: geometry.rect.shift(by),
+          borderRadius: geometry.borderRadius,
+        );
+
+  // The flight follows the scroll view [owner] is in from now on: a scroll
+  // carries it as far as it carries the owner.
+  void _carryWith(MatchParticipant owner) {
+    var node = owner.carrier?.parent;
+    while (node != null && node is! RenderViewportBase) {
+      node = node.parent;
+    }
+    final view = _scrollView = node as RenderViewportBase?;
+    _scrolled = view == null ? Offset.zero : scrollOffsetOf(view);
+    _restedAt = owner.restGeometry().rect.topLeft;
+    _follows = true;
+  }
+
+  static bool _sameRect(Rect a, Rect b) =>
+      (a.left - b.left).abs() < 1e-6 &&
+      (a.top - b.top).abs() < 1e-6 &&
+      (a.right - b.right).abs() < 1e-6 &&
+      (a.bottom - b.bottom).abs() < 1e-6;
 
   /// Something about the participants changed: each resolves this frame.
   void stir() {
@@ -205,10 +284,16 @@ final class MatchEntry {
         _land();
         return;
       }
-      final flight = _flight ??= _resume() ?? _start(start, next);
+      _carryWith(next);
+      final flight = _flight ??= _resume() ?? _start(_inContent(start), next);
       flight
         ..traits = next.traits
-        ..fly(t, next.restGeometry(), springs, delay: _waitFor(flight));
+        ..fly(
+          t,
+          _inContent(next.restGeometry()),
+          springs,
+          delay: _waitFor(flight),
+        );
       return;
     }
     departed = null;
@@ -217,8 +302,8 @@ final class MatchEntry {
     final flight = _flight ??= _resume();
     if (flight == null || next == null) return;
     final t = _timeFor(next);
-    final to = next.restGeometry();
-    if (flight.target != to.rect) {
+    final to = _inContent(next.restGeometry());
+    if (!_sameRect(flight.target, to.rect)) {
       flight.fly(
         t,
         to,
@@ -238,8 +323,9 @@ final class MatchEntry {
     final springs = next.flightSprings();
     final start = next.appearFrom(rest, springs);
     if (start != null && springs != null) {
-      final flight = _flight = _start(start, next);
-      flight.fly(t, rest, springs, delay: _waitFor(flight));
+      _carryWith(next);
+      final flight = _flight = _start(_inContent(start), next);
+      flight.fly(t, _inContent(rest), springs, delay: _waitFor(flight));
       return;
     }
     final stays =
@@ -287,8 +373,8 @@ final class MatchEntry {
 
   SourceGeometry? _presentedOf(MatchParticipant? participant, double t) {
     if (participant == null) return null;
-    final flight = _flight;
-    if (flight != null) return flight.geometryAt(t);
+    final flown = _flownAt(t);
+    if (flown != null) return flown;
     if (_away.contains(participant) || !participant.isLaidOut) return null;
     return participant.restGeometry();
   }
@@ -308,6 +394,9 @@ final class MatchEntry {
     final flight = _flight;
     if (flight == null) return;
     _flight = null;
+    _scrollView = null;
+    _restedAt = null;
+    _carried = Offset.zero;
     flight.unretain();
     owner?.ownerChanged();
     registry.sweepAfterFrame();
@@ -316,7 +405,7 @@ final class MatchEntry {
   void leave(MatchParticipant participant) {
     if (identical(participant, owner)) {
       final presented =
-          _flight?.geometryAt(_timeFor(participant)) ??
+          _flownAt(_timeFor(participant), judges: false) ??
           participant.lastPresented();
       departed = presented;
       if (presented != null) {

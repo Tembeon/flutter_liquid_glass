@@ -182,6 +182,9 @@ final class _CapsuleParticipant extends MatchParticipant {
   @override
   Object get handOverGroup => bar.host;
 
+  @override
+  RenderObject? get carrier => bar.items;
+
   Matrix4 _toGlobal() => bar.items!.getTransformTo(null);
 
   SourceGeometry _global(Rect rect) => SourceGeometry(

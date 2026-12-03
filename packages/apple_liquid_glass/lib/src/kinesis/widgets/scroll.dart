@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -165,4 +166,36 @@ final class MotionScroll extends Motion {
       (!a.hasViewportDimension ||
           !b.hasViewportDimension ||
           a.viewportDimension == b.viewportDimension);
+}
+
+/// How far the scroll views [node] is in have scrolled their content from
+/// its start, [node] itself included where it is one, up to [ancestor]
+/// (left out) or the view when null.
+///
+/// Added to a point under [node] in global coordinates, or in [ancestor]'s,
+/// it gives the point in the content of those scroll views, which a scroll
+/// does not move: a motion that keeps its place there moves with the content
+/// in the frame it scrolls, as a `Matched` flight does.
+///
+/// Counts the scroll views built on [RenderViewportBase], such as
+/// [ListView], [GridView], [PageView] and [CustomScrollView], and takes no
+/// rotation or scale between them into account.
+Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
+  var scrolled = Offset.zero;
+  for (
+    RenderObject? above = node;
+    above != null && !identical(above, ancestor);
+    above = above.parent
+  ) {
+    if (above is! RenderViewportBase) continue;
+    final offset = above.offset;
+    final pixels = offset.hasPixels ? offset.pixels : 0.0;
+    scrolled += switch (above.axisDirection) {
+      AxisDirection.down => Offset(0, pixels),
+      AxisDirection.up => Offset(0, -pixels),
+      AxisDirection.right => Offset(pixels, 0),
+      AxisDirection.left => Offset(-pixels, 0),
+    };
+  }
+  return scrolled;
 }
