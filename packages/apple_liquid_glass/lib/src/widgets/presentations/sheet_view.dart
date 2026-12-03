@@ -143,9 +143,15 @@ class _SheetViewState extends State<_SheetView>
   double _keyboard = 0;
   double _restKeyboard = 0;
   // A sheet stacked on this one, and what of it this one follows.
-  SheetMotion? _child;
+  _SheetViewState? _child;
   MotionSelection<Object?>? _childFrames;
   double _coverOpacity = 0;
+  // What a sheet stacked on [_child] adds to this one's cover, all the way
+  // in.
+  double _deepCover = 0;
+  // How far a sheet stacked on this one has dimmed it, which deepens the
+  // cover of the sheet this one stacks on.
+  final ValueNotifier<double> _stackedDimming = ValueNotifier<double>(0);
   double? _fitted;
   double _dragY = 0;
   // The stamp of the latest event of a touch on the sheet, which a drag
@@ -201,20 +207,23 @@ class _SheetViewState extends State<_SheetView>
     );
     _frames.addListener(_stepped);
     _spec.controller?._attach(this);
-    widget.parent?._stack(widget.motion);
+    widget.parent?._stack(this);
   }
 
-  void _stack(SheetMotion child) {
+  void _stack(_SheetViewState child) {
     _unstack(_child);
     _child = child;
-    _childFrames = child.select((m) => (m.entry, m.dock, m.presence))
-      ..addListener(_publish);
+    _childFrames = child.widget.motion.select(
+      (m) => (m.entry, m.dock, m.presence),
+    )..addListener(_publish);
+    child._stackedDimming.addListener(_publish);
     _publish();
   }
 
-  void _unstack(SheetMotion? child) {
+  void _unstack(_SheetViewState? child) {
     if (child == null || !identical(child, _child)) return;
     _childFrames?.removeListener(_publish);
+    child._stackedDimming.removeListener(_publish);
     _childFrames = null;
     _child = null;
     if (mounted) _publish();
@@ -256,9 +265,11 @@ class _SheetViewState extends State<_SheetView>
             top: _fullScreen ? 0 : padding.top + band,
             bottom: padding.bottom,
           );
-    _coverOpacity =
-        SheetLayout.stackCover *
-        GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness);
+    final dim = GlassColors.dimmingOpacityOf(
+      GlassTraits.of(context).brightness,
+    );
+    _coverOpacity = SheetLayout.stackCover * dim;
+    _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
     _keyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
     (_exterior ??= InputCapture(
@@ -283,8 +294,9 @@ class _SheetViewState extends State<_SheetView>
 
   @override
   void dispose() {
-    widget.parent?._unstack(widget.motion);
+    widget.parent?._unstack(this);
     _unstack(_child);
+    _stackedDimming.dispose();
     _spec.controller?._detach(this);
     _exterior?.dispose();
     _frames.removeListener(_stepped);
@@ -388,6 +400,8 @@ class _SheetViewState extends State<_SheetView>
   }
 
   void _publish() {
+    final stacked = _child;
+    _stackedDimming.value = stacked?.widget.motion.dimming ?? 0;
     final motion = _motion;
     if (motion == null) return;
     final size = motion.lastLayout!.size;
@@ -399,11 +413,13 @@ class _SheetViewState extends State<_SheetView>
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
     final bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadiusFor(_topRadius));
-    final child = _child;
+    final child = stacked?.widget.motion;
     var hidden = false;
     var cover = 0.0;
     if (child != null) {
-      cover = _coverOpacity * child.dimming;
+      cover =
+          child.dimming *
+          (_coverOpacity + _deepCover * stacked!._stackedDimming.value);
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round

@@ -257,6 +257,69 @@ void main() {
     expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
   });
 
+  testWidgets('a third sheet deepens the cover over the lowest from 0.12 to '
+      '0.16 in step with its own dim, the middle one under 0.12 (iOS 27.2 '
+      'simulator: 0.2 / 0.16 / 0.12)', (tester) async {
+    _phone(tester);
+    late BuildContext lower;
+    late BuildContext middle;
+    await _present(
+      tester,
+      (context) {
+        lower = context;
+        return _content(context);
+      },
+      detents: const [GlassSheetDetent.large],
+    );
+    unawaited(
+      showGlassSheet<void>(
+        lower,
+        builder: (context) {
+          middle = context;
+          return const SizedBox.expand(key: Key('middle'));
+        },
+      ),
+    );
+    await _settle(tester);
+    RenderObject sheet(Finder content) {
+      var node = tester.renderObject(content);
+      while (node.runtimeType.toString() != '_RenderSheetBox') {
+        node = node.parent!;
+      }
+      return node;
+    }
+
+    PaintPattern covers(double alpha) => paints
+      ..something((method, arguments) {
+        if (method != #drawRect) return false;
+        final color = (arguments[1] as Paint).color;
+        return color.r == 0 && (color.a - alpha).abs() < 1e-6;
+      });
+    expect(sheet(find.byKey(_contentKey)), covers(0.12));
+
+    unawaited(
+      showGlassSheet<void>(
+        middle,
+        builder: (context) => const SizedBox.expand(key: Key('top')),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(_frame);
+    }
+    expect(
+      sheet(find.byKey(_contentKey)),
+      isNot(covers(0.16)),
+      reason: 'the cover deepens with the third sheet, not at once',
+    );
+    await _settle(tester);
+    expect(sheet(find.byKey(_contentKey)), covers(0.16));
+    expect(sheet(find.byKey(const Key('middle'))), covers(0.12));
+
+    Navigator.of(middle).pop();
+    await _settle(tester);
+    expect(sheet(find.byKey(_contentKey)), covers(0.12));
+  });
+
   testWidgets('on a phone with a Home button a stacked sheet docks 20 points '
       'below the one it stacks on, the top offset there', (tester) async {
     _homeButtonPhone(tester);

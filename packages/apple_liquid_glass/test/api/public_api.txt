@@ -8016,6 +8016,7 @@ final class SheetLayout
   })
   static const double capsuleHeight
   SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
+  static const double deepStackCover
   static const double detachedContentWidth
   static Rect? detachedFrame(Size size, EdgeInsets padding)
   static const double detachedLandscapeDrop

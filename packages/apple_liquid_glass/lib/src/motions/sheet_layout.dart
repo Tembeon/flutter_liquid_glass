@@ -148,8 +148,15 @@ final class SheetLayout {
   }
 
   /// The share of the page's dim a stacked sheet lays over the sheet it
-  /// stacks on, in step with its own dim.
+  /// stacks on, in step with its own dim: 0.12 under the page's 0.2.
   static const double stackCover = 0.6;
+
+  /// The share of the page's dim over a sheet two levels below the top: as
+  /// a third sheet comes in, the cover of the lowest one deepens from
+  /// [stackCover] to this in step with the third one's dim, 0.16 under the
+  /// page's 0.2 (sheets passport, sheet on sheet: 0.2 / 0.16 / 0.12 with
+  /// three sheets, iOS 27.2 simulator, at the third sheet's progress).
+  static const double deepStackCover = 0.8;
 
   /// The side margin a docked sheet [width] wide recedes by on each side
   /// behind a sheet stacked on it that is all the way in: 16 points up to
