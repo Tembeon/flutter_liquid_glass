@@ -38,21 +38,26 @@ import 'package:flutter/painting.dart';
 /// [radiusAt], [opacityAt]) over the caret's line magnified [zoomAt] times
 /// about [focus], which shows at [focusShownAt].
 ///
-/// Fidelity. The sizes, the lift, the magnifications, the margins, the
-/// springs, the per-frame goal and the flex are UIKit's (text loupe
-/// passport: read from UIKit and measured on the iOS 27.2 simulator); the
-/// open's opacity replays the simulator's frames to 0.01. UIKit keeps the
-/// finger's distance from the caret only when the finger grabs the caret
-/// itself, a gesture Flutter's text fields do not have (they move the caret
-/// under the finger), so the loupe follows the finger. Not ported: the
-/// loupe hiding once the finger drags 33 points below where it opened,
-/// which belongs with UIKit's rule of the line a finger's caret goes to,
-/// not ported either. NEAR: as it opens, UIKit's body shows the magnified
+/// Fidelity. UIKit keeps the finger's distance from the caret only when the
+/// finger grabs the caret itself, a gesture Flutter's text fields do not
+/// have (they move the caret under the finger), so the loupe follows the
+/// finger. Not ported: the loupe hiding once the finger drags 33 points
+/// below where it opened, which belongs with UIKit's rule of the line a
+/// finger's caret goes to, not ported either; a close that began about
+/// 0.05 seconds after the lift and the half second a loupe left without
+/// moving lingered. NEAR: as it opens, UIKit's body shows the magnified
 /// text through a clear border that thins from 42.5 to 2 points, where here
 /// the magnified text rises with the body; the flex reads the body at its
-/// open size while it grows out of the caret; the close that began about
-/// 0.05 seconds after the lift and the half second a loupe left without
-/// moving lingered, each seen in one recording, are not ported.
+/// open size while it grows out of the caret.
+///
+/// From UIKit's code, confirmed on the iOS 27.2 simulator: the sizes, the
+/// lift, the magnifications, the margins, the springs, the per-frame goal
+/// and the flex (text-loupe passport, "Spec").
+///
+/// See also:
+///
+///  * `GlassTextLoupeBuilder`, which draws the loupe it moves.
+///  * [FlexSpec.loupeForSize], the spec of its flex.
 final class TextLoupeMotion extends Motion {
   /// Creates a closed loupe, stepped by [clock] ([MotionClock.instance]
   /// when null) when it is a root on screen.
