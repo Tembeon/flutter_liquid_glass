@@ -33,6 +33,8 @@ GlassPageControl pressed 0 0 0 0 0
 GlassPageControl rest 0 0 0 0 0
 GlassPageRoute rest 0 0 0 0 0
 GlassPageRoute shown 3 1 3 1 5
+GlassPicker pressed 0 0 0 0 0
+GlassPicker rest 0 0 0 0 0
 GlassPopUpButton rest 3 1 3 2 1
 GlassPopUpButton shown 3 1 3 2 1
 GlassSearchField pressed 3 1 3 2 1
