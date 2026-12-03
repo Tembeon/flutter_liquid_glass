@@ -23,6 +23,14 @@ abstract final class SliderTuning {
   /// 300 pt track for jumps of 0.01 to 0.8. The duration does not depend on the
   /// distance, whatever UISlider.h's "fixed velocity" says.
   static const programmaticSpring = Spring.response(0.4, dampingRatio: 0.8);
+
+  /// The spring a thumbless slider's track grows on under a finger and
+  /// shrinks back on (iOS 27.2 simulator, slider passport): response 0.39,
+  /// damping 0.82.
+  static const thumblessPressSpring = Spring.response(
+    0.39,
+    dampingRatio: 0.82,
+  );
 }
 
 /// The geometry of a slider: its box, its track, the thumb at rest and
@@ -42,6 +50,7 @@ final class GlassSliderMetrics {
     required this.height,
     required this.trackHeight,
     required this.thumblessTrackHeight,
+    required this.pressedThumblessTrackHeight,
     required this.thumbSize,
     required this.liftedThumbSize,
     required this.tickSize,
@@ -49,7 +58,8 @@ final class GlassSliderMetrics {
   });
 
   /// iOS 27's `UISlider`: a 34 point box (not measured), a 6 point track
-  /// (7 without a thumb, radius 3.5; iOS 27.2 simulator), a 37 x 24 thumb
+  /// (7 without a thumb, radius 3.5, 16.8 while pressed; iOS 27.2
+  /// simulator), a 37 x 24 thumb
   /// lifted to 57.35 x 37.2 (device and simulator thumb rows; the lift
   /// replay holds the size within 0.25 pt) and 3 point ticks 8.5 below the
   /// track's center (slider passport; the device ticks replay exactly).
@@ -57,6 +67,7 @@ final class GlassSliderMetrics {
     height: 34,
     trackHeight: 6,
     thumblessTrackHeight: 7,
+    pressedThumblessTrackHeight: 16.8,
     thumbSize: Size(37, 24),
     liftedThumbSize: Size(57.35, 37.2),
     tickSize: 3,
@@ -71,6 +82,10 @@ final class GlassSliderMetrics {
 
   /// The height of the track of a slider that draws no thumb.
   final double thumblessTrackHeight;
+
+  /// The height the track of a slider that draws no thumb grows to under a
+  /// finger.
+  final double pressedThumblessTrackHeight;
 
   /// The resting thumb.
   final Size thumbSize;
@@ -109,6 +124,7 @@ final class GlassSliderMetrics {
     double? height,
     double? trackHeight,
     double? thumblessTrackHeight,
+    double? pressedThumblessTrackHeight,
     Size? thumbSize,
     Size? liftedThumbSize,
     double? tickSize,
@@ -117,6 +133,8 @@ final class GlassSliderMetrics {
     height: height ?? this.height,
     trackHeight: trackHeight ?? this.trackHeight,
     thumblessTrackHeight: thumblessTrackHeight ?? this.thumblessTrackHeight,
+    pressedThumblessTrackHeight:
+        pressedThumblessTrackHeight ?? this.pressedThumblessTrackHeight,
     thumbSize: thumbSize ?? this.thumbSize,
     liftedThumbSize: liftedThumbSize ?? this.liftedThumbSize,
     tickSize: tickSize ?? this.tickSize,
@@ -140,6 +158,11 @@ final class GlassSliderMetrics {
         b.thumblessTrackHeight,
         t,
       )!,
+      pressedThumblessTrackHeight: lerpDouble(
+        a.pressedThumblessTrackHeight,
+        b.pressedThumblessTrackHeight,
+        t,
+      )!,
       thumbSize: Size.lerp(a.thumbSize, b.thumbSize, t)!,
       liftedThumbSize: Size.lerp(a.liftedThumbSize, b.liftedThumbSize, t)!,
       tickSize: lerpDouble(a.tickSize, b.tickSize, t)!,
@@ -153,6 +176,7 @@ final class GlassSliderMetrics {
       other.height == height &&
       other.trackHeight == trackHeight &&
       other.thumblessTrackHeight == thumblessTrackHeight &&
+      other.pressedThumblessTrackHeight == pressedThumblessTrackHeight &&
       other.thumbSize == thumbSize &&
       other.liftedThumbSize == liftedThumbSize &&
       other.tickSize == tickSize &&
@@ -163,6 +187,7 @@ final class GlassSliderMetrics {
     height,
     trackHeight,
     thumblessTrackHeight,
+    pressedThumblessTrackHeight,
     thumbSize,
     liftedThumbSize,
     tickSize,
@@ -173,7 +198,8 @@ final class GlassSliderMetrics {
 /// The motion of an iOS 27 slider: value, thumb lens and track stretch.
 ///
 /// Only the thumb is a handle: a press on it lifts the thumb lens, a tap
-/// or a drag that starts on the track does nothing. A drag begins once
+/// or a drag that starts on the track does nothing, except on a [thumbless]
+/// slider, whose whole track is the handle. A drag begins once
 /// the finger has moved [panSlop] pixels and maps its travel beyond that
 /// distance onto the value by the full track width, as UIKit's pan
 /// removes its hysteresis from the translation (a drag whose start had to
@@ -486,18 +512,32 @@ final class SliderMotion extends Motion {
         : (left: n, right: width + far);
   }
 
-  /// Whether the slider draws no thumb, so its track is the metrics'
-  /// thumbless height; it still drags by the hidden thumb, as an iOS slider
-  /// tracks whatever its style (not checked with a touch).
+  /// Whether the slider draws no thumb: its track is the metrics' thumbless
+  /// height, a touch anywhere on it grabs it and drags the value from where
+  /// it stands, and the track grows to the pressed thumbless height under
+  /// the finger (iOS 27.2 simulator, slider passport).
   bool thumbless = false;
 
-  /// The track height, thinner while stretched.
-  double get currentTrackHeight =>
-      (thumbless ? metrics.thumblessTrackHeight : metrics.trackHeight) -
-      squish * stretch.abs();
+  late final MotionValue<double> _pressed = own(
+    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+  );
 
-  /// Whether a press at [x] grabs the thumb.
+  /// The track height: a thumbless track grown under a finger, and thinner
+  /// while stretched.
+  double get currentTrackHeight {
+    final rest = thumbless
+        ? lerpDouble(
+            metrics.thumblessTrackHeight,
+            metrics.pressedThumblessTrackHeight,
+            _pressed.valueAt(now),
+          )!
+        : metrics.trackHeight;
+    return rest - squish * stretch.abs();
+  }
+
+  /// Whether a press at [x] grabs the thumb: anywhere on a thumbless track.
   bool hitsThumb(double x) =>
+      thumbless ||
       (x - thumbCenter).abs() <= metrics.thumbSize.width / 2 + thumbSlop;
 
   /// A finger touched the slider at [x]; only the thumb responds.
@@ -513,6 +553,9 @@ final class SliderMotion extends Motion {
     _stopProgrammatic(t);
     _press = _Press(t, x);
     lens.lift(t);
+    if (thumbless) {
+      _pressed.retarget(t, 1, spring: SliderTuning.thumblessPressSpring);
+    }
   }
 
   /// The finger moved to [x].
@@ -566,6 +609,7 @@ final class SliderMotion extends Motion {
     final velocity = press._release.at(t, x);
     _press = null;
     lens.unlift(t);
+    _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return;
     final stretched = _stretch.target != 0;
     _releaseStretch(t);
@@ -591,6 +635,7 @@ final class SliderMotion extends Motion {
     if (press == null) return;
     _press = null;
     lens.unlift(t);
+    _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return;
     if (revert) {
       _stretch.snap(t, 0);

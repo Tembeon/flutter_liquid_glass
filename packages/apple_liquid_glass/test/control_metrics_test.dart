@@ -59,6 +59,7 @@ const _bigSlider = GlassSliderMetrics(
   height: 68,
   trackHeight: 12,
   thumblessTrackHeight: 14,
+  pressedThumblessTrackHeight: 33.6,
   thumbSize: Size(74, 48),
   liftedThumbSize: Size(114.7, 74.4),
   tickSize: 6,

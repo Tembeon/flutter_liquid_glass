@@ -481,6 +481,7 @@ class _SliderPageState extends State<SliderPage> {
     height: 52,
     trackHeight: 12,
     thumblessTrackHeight: 14,
+    pressedThumblessTrackHeight: 33.6,
     thumbSize: Size(56, 36),
     liftedThumbSize: Size(86.8, 55.8),
     tickSize: 5,

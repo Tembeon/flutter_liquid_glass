@@ -3302,6 +3302,7 @@ final class GlassSliderMetrics
     required double height,
     required double trackHeight,
     required double thumblessTrackHeight,
+    required double pressedThumblessTrackHeight,
     required Size thumbSize,
     required Size liftedThumbSize,
     required double tickSize,
@@ -3311,6 +3312,7 @@ final class GlassSliderMetrics
     double? height,
     double? trackHeight,
     double? thumblessTrackHeight,
+    double? pressedThumblessTrackHeight,
     Size? thumbSize,
     Size? liftedThumbSize,
     double? tickSize,
@@ -3324,6 +3326,7 @@ final class GlassSliderMetrics
     double t,
   )
   final Size liftedThumbSize
+  final double pressedThumblessTrackHeight
   double get scale
   final Size thumbSize
   final double thumblessTrackHeight

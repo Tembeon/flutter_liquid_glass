@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/foundation.dart';
@@ -367,6 +369,61 @@ void main() {
           .where((surface) => surface.role == GlassRole.lens),
       isEmpty,
     );
+  });
+
+  testWidgets('without its thumb a touch anywhere on the track takes it: a '
+      'tap leaves the value, a drag moves it from where it stands by the '
+      'track width, and the track grows to 16.8 points under the finger and '
+      'back to 7 (iOS 27.2 simulator)', (tester) async {
+    GlassSliderDetails? seen;
+    final values = <double>[];
+    var value = 0.5;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => RawGlassSlider(
+            value: value,
+            onChanged: (next) {
+              values.add(next);
+              setState(() => value = next);
+            },
+            showsThumb: false,
+            builder: (context, details) {
+              seen = details;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final box = tester.getRect(find.byType(RawGlassSlider));
+    await tester.tapAt(Offset(box.left + 75, box.center.dy));
+    await _settle(tester);
+    expect(values, isEmpty);
+
+    final gesture = await tester.startGesture(
+      Offset(box.left + 75, box.center.dy),
+    );
+    var tallest = 0.0;
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(_frame);
+      tallest = math.max(tallest, seen!.track.value.rect!.height);
+    }
+    expect(tallest, greaterThan(16.8));
+    expect(
+      seen!.track.value.rect!.height,
+      moreOrLessEquals(16.8, epsilon: 0.1),
+    );
+    for (var i = 1; i <= 10; i++) {
+      await gesture.moveTo(Offset(box.left + 75 + i * 9, box.center.dy));
+      await tester.pump(_frame);
+    }
+    expect(value, greaterThan(0.5));
+    expect(value, lessThan(0.5 + 90 / 300 + 1e-6));
+    await gesture.up();
+    await _settle(tester);
+    expect(seen!.track.value.rect!.height, moreOrLessEquals(7, epsilon: 0.01));
   });
 
   testWidgets('a tap on the track does nothing', (tester) async {
@@ -963,6 +1020,7 @@ void main() {
       height: 68,
       trackHeight: 12,
       thumblessTrackHeight: 14,
+      pressedThumblessTrackHeight: 33.6,
       thumbSize: Size(74, 48),
       liftedThumbSize: Size(114.7, 74.4),
       tickSize: 6,
@@ -1022,6 +1080,7 @@ void main() {
       height: 68,
       trackHeight: 12,
       thumblessTrackHeight: 14,
+      pressedThumblessTrackHeight: 33.6,
       thumbSize: Size(74, 48),
       liftedThumbSize: Size(114.7, 74.4),
       tickSize: 6,
