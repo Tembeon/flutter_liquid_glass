@@ -12,6 +12,11 @@ import 'package:flutter/widgets.dart';
 /// with its [GlassFrame.drawnOpacity].
 ///
 /// UIKit: the content of a text loupe.
+///
+/// See also:
+///
+///  * [GlassMagnifier], the widget that asks a renderer for it.
+///  * `GlassRenderer.buildMagnifier`, where a renderer draws it.
 @immutable
 final class GlassMagnifierDetails {
   /// Describes a magnifier over the body of [frame] that shows what [lens]
@@ -65,6 +70,12 @@ final class GlassMagnifierDetails {
 
 /// What lies under [frame]'s body magnified as [lens] maps it, drawn by the
 /// renderer above (`GlassRenderer.buildMagnifier`).
+///
+/// See also:
+///
+///  * [GlassMagnifierDetails], what it hands the renderer.
+///  * [FlatMagnifier], the flat renderer's.
+///  * [RawMagnifier], Flutter's magnifier, which draws no glass.
 class GlassMagnifier extends StatelessWidget {
   /// A magnifier over the body of [frame].
   const GlassMagnifier({required this.frame, required this.lens, super.key});
@@ -84,6 +95,11 @@ class GlassMagnifier extends StatelessWidget {
 /// The flat renderer's magnifier: a backdrop filter of its own, which
 /// places the magnification in the view's coordinates while no layer of an
 /// offset, such as a moved `RepaintBoundary`, lies between the view and it.
+///
+/// See also:
+///
+///  * [GlassMagnifier], which asks the renderer above.
+///  * [GlassMagnifierDetails], what it draws.
 class FlatMagnifier extends StatelessWidget {
   /// The magnifier [details] describes.
   const FlatMagnifier({required this.details, super.key});

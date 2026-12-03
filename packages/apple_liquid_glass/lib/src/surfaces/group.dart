@@ -3,6 +3,11 @@ import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/widgets.dart';
 
 /// How the surfaces of a [GlassGroup] fuse.
+///
+/// See also:
+///
+///  * [GlassGroup], the group whose members it fuses.
+///  * `GlassContainer`, whose islands fuse within its spacing.
 @immutable
 final class GlassMerge {
   /// The members never fuse.
@@ -32,6 +37,12 @@ final class GlassMerge {
 /// renderer's: the liquid renderer draws them on one glass layer, so they
 /// read what lies behind them once, and fuses them as [merge] says. The
 /// subtree keeps its state when the renderer changes.
+///
+/// See also:
+///
+///  * `GlassSurface`, the bodies it groups.
+///  * `GlassContainer`, which also morphs its islands into each other by id.
+///  * [GlassRenderer.buildGroup], where a renderer draws a group.
 class GlassGroup extends StatefulWidget {
   /// Groups the surfaces in [child].
   const GlassGroup({

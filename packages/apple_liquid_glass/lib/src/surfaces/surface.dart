@@ -28,6 +28,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///   ),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * [GlassRendererScope], which picks how it is drawn.
+///  * `GlassGroup`, for surfaces that belong together.
+///  * `GlassIsland`, a body that morphs by an identity.
 class GlassSurface extends StatefulWidget {
   /// Creates a still body whose outline is `shape`, a capsule by default.
   const GlassSurface({
@@ -73,12 +79,13 @@ class GlassSurface extends StatefulWidget {
        lensContent = null,
        interactive = true;
 
-  /// Creates a body that follows [frame]: moved, scaled, lifted, tinted and
-  /// lit frame by frame without a rebuild. Pass a selection of the motion
-  /// that moves the body (`Motion.select`): the renderer hears it in the
-  /// frame's publish phase, before build, or in its resolve phase after a
-  /// layout commanded the motion, so the glass shows each step in the frame
-  /// the motion takes it.
+  /// Creates a body that follows [frame]: moved, scaled, lifted, tinted and lit
+  /// frame by frame without a rebuild.
+  ///
+  /// Pass a selection of the motion that moves the body (`Motion.select`): the
+  /// renderer hears it in the frame's publish phase, before build, or in its
+  /// resolve phase after a layout commanded the motion, so the glass shows each
+  /// step in the frame the motion takes it.
   const GlassSurface.live({
     required MotionSelection<GlassFrame> this.frame,
     required this.child,

@@ -4,6 +4,11 @@ import 'package:flutter/widgets.dart';
 
 /// What a renderer needs to fill a box with what lies under it seen through
 /// a colour matrix, as iOS 27 draws a cell over a floating sheet's glass.
+///
+/// See also:
+///
+///  * [GlassBackdropFill], the widget that asks a renderer for the fill.
+///  * `GlassRenderer.buildBackdropFill`, where a renderer draws it.
 @immutable
 final class GlassBackdropFillDetails {
   /// Describes a fill of what lies under the box through [matrix], or of
@@ -21,11 +26,12 @@ final class GlassBackdropFillDetails {
   /// The colour a renderer that reads no backdrop fills the box with.
   final Color fallback;
 
-  /// How much of the fill shows, 0 to 1, or null for all of it: at 0 the
-  /// box is left as it is and reads nothing, in between the matrix is that
-  /// share of the way from the identity and the fallback that share of its
-  /// opacity. Read it in a motion template (`MotionDriven`): a motion value
-  /// keeps the fill following with no build.
+  /// How much of the fill shows, 0 to 1, or null for all of it: at 0 the box is
+  /// left as it is and reads nothing, in between the matrix is that share of
+  /// the way from the identity and the fallback that share of its opacity.
+  ///
+  /// Read it in a motion template (`MotionDriven`): a motion value keeps the
+  /// fill following with no build.
   final ValueListenable<double>? strength;
 
   /// [matrix] [share] of the way from the identity.
@@ -60,6 +66,12 @@ final class GlassBackdropFillDetails {
 /// A box filled with what lies under it seen through [matrix], drawn by the
 /// renderer above (`GlassRenderer.buildBackdropFill`); a renderer that reads
 /// no backdrop fills it with [fallback].
+///
+/// See also:
+///
+///  * [GlassBackdropFillDetails], what it hands the renderer.
+///  * `GlassVibrantFill`, which fills so where the content sits on glass.
+///  * [ColorFilter.matrix], the form of its colour matrix.
 class GlassBackdropFill extends StatelessWidget {
   /// A fill of what lies under the box through [matrix].
   const GlassBackdropFill({

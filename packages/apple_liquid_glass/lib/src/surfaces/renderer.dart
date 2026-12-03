@@ -26,6 +26,12 @@ import 'package:flutter/widgets.dart';
 /// reach what it built through [GlassSurfaceDetails.frame], followed below
 /// build, so a moving control rebuilds nothing per frame. Controls above
 /// the surfaces keep their state across a switch, even mid-press.
+///
+/// See also:
+///
+///  * `GlassRendererScope`, which sets the renderer of a subtree.
+///  * [GlassSurfaceDetails], what a surface asks of it.
+///  * `FlatGlassRenderer`, the renderer without a scope above.
 @immutable
 abstract class GlassRenderer {
   /// Creates a renderer.
@@ -88,6 +94,11 @@ abstract class GlassRenderer {
 }
 
 /// What a renderer needs to build one surface.
+///
+/// See also:
+///
+///  * [GlassRenderer.buildSurface], which draws what they describe.
+///  * `GlassSurface`, the widget that describes it.
 @immutable
 final class GlassSurfaceDetails {
   /// Describes a surface whose body follows [frame].
@@ -140,13 +151,16 @@ final class GlassSurfaceDetails {
   /// Flutter's Cupertino ring and a pressed body's wash at half strength.
   final ValueListenable<Set<WidgetState>>? states;
 
-  /// The color of the focus ring, resolved, or null for the renderer's:
-  /// the package's derive it from the glass's tint, as Cupertino does. A
-  /// transparent color draws no ring.
+  /// The color of the focus ring, resolved, or null for the renderer's: the
+  /// package's derive it from the glass's tint, as Cupertino does.
+  ///
+  /// A transparent color draws no ring.
   final Color? focusColor;
 
-  /// The color the hover response adds to the body, resolved, or null for
-  /// the renderer's. A transparent color shows no hover response.
+  /// The color the hover response adds to the body, resolved, or null for the
+  /// renderer's.
+  ///
+  /// A transparent color shows no hover response.
   final Color? hoverColor;
 
   /// Where a renderer that draws a [GlassRole.lens] body writes how its
@@ -160,6 +174,11 @@ final class GlassSurfaceDetails {
 }
 
 /// What a renderer needs to build a group of surfaces.
+///
+/// See also:
+///
+///  * [GlassRenderer.buildGroup], which draws the group.
+///  * [GlassGroup], the widget that describes it.
 @immutable
 final class GlassGroupDetails {
   /// Describes a group.
@@ -176,6 +195,12 @@ final class GlassGroupDetails {
 /// scroll view's content passes under a bar.
 ///
 /// UIKit: `UIScrollEdgeEffect`. SwiftUI: `scrollEdgeEffectStyle`.
+///
+/// See also:
+///
+///  * [GlassRenderer.buildScrollEdge], which draws what they describe.
+///  * [ScrollEdgeBand], the band they lie in.
+///  * [RenderScrollEdge], the fade and hairline a renderer extends.
 @immutable
 final class GlassScrollEdgeDetails {
   /// Describes an edge effect.
@@ -196,22 +221,27 @@ final class GlassScrollEdgeDetails {
   /// [AxisDirection.down] over a toolbar.
   final AxisDirection edge;
 
-  /// Whether the effect is UIKit's hard one, the thin film of a navigation
-  /// bar: a blur with raised saturation and brightness over the bar's own
-  /// band, a uniform fade toward [background] and a hairline at the bar's
-  /// edge. Otherwise it is the soft one: a light blur over a band that
-  /// reaches [ScrollEdgeBand.softReach] past the bar, with a fade that
-  /// dissolves along it.
+  /// Whether the effect is UIKit's hard one, the thin film of a navigation bar:
+  /// a blur with raised saturation and brightness over the bar's own band, a
+  /// uniform fade toward [background] and a hairline at the bar's edge.
+  ///
+  /// Otherwise it is the soft one: a light blur over a band that reaches
+  /// [ScrollEdgeBand.softReach] past the bar, with a fade that dissolves along
+  /// it.
   final bool hard;
 
   /// The distance from the scroll view's edge to the band's far edge: the
   /// bar's, or 10 points past a floating bar's for a hard band at the
   /// bottom.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 10 points past a floating bar
+  /// (bars passport, "Edge effect recheck").
   final double extent;
 
-  /// How much of [extent] the system's own bar takes at the edge: the
-  /// status bar's height at the top of a full-screen scroll view, 0
-  /// elsewhere. UIKit sizes the hard band's blur by the bar past it.
+  /// How much of [extent] the system's own bar takes at the edge: the status
+  /// bar's height at the top of a full-screen scroll view, 0 elsewhere.
+  ///
+  /// UIKit sizes the hard band's blur by the bar past it.
   final double systemExtent;
 
   /// How present the effect is, 0 to 1; a renderer follows it below build.

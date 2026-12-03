@@ -11,10 +11,15 @@ import 'package:flutter/widgets.dart';
 /// a `trailing` control over a picture of its own.
 ///
 /// NEAR: what is painted between the color and the glass does not show
-/// through the glass, such as a separator its rim would bend. A button on a
-/// plain card is 0.02 levels of 255 off the read on average and 16 at most, at
-/// its rim (host test, 3 dpr). Thumbs and other lifted lenses keep reading,
-/// because what they magnify is the point.
+/// through the glass, such as a separator its rim would bend, and a button on
+/// a plain card is 0.02 levels of 255 off the read on average and 16 at most,
+/// at its rim, at 3 device pixels per point. Thumbs and other lifted lenses
+/// keep reading, because what they magnify is the point.
+///
+/// See also:
+///
+///  * `GlassSurface`, the glass it saves a read for.
+///  * `GlassMaterialScope.opaque`, which says what content sits on.
 class GlassSolidBackdrop extends InheritedWidget {
   /// Creates the scope.
   const GlassSolidBackdrop({

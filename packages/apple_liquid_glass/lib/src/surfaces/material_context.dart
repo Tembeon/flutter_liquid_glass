@@ -23,6 +23,11 @@ import 'package:flutter/widgets.dart';
 /// Fidelity. Only the sheet says its content sits on glass: vibrancy over
 /// other materials, such as a menu's or a popover's glass, is not
 /// measured, so content anywhere else counts as on an opaque fill.
+///
+/// See also:
+///
+///  * [GlassMaterialScope], which says it for a subtree.
+///  * [GlassVibrantFill], a fill that follows it.
 @immutable
 final class GlassMaterialContext {
   const GlassMaterialContext._(this.glass, this.isGlass, this._opaqueShare);
@@ -35,15 +40,17 @@ final class GlassMaterialContext {
     AlwaysStoppedAnimation<double>(1),
   );
 
-  /// How much of what the content sits on is glass: 1 on glass, 0 on an
-  /// opaque fill, and between while a fill fades in over glass. It moves
-  /// every frame of a sheet's docking with no build: read it where a motion
-  /// value is read, as a `MotionTransition` does.
+  /// How much of what the content sits on is glass: 1 on glass, 0 on an opaque
+  /// fill, and between while a fill fades in over glass.
+  ///
+  /// It moves every frame of a sheet's docking with no build: read it where a
+  /// motion value is read, as a `MotionTransition` does.
   final ValueListenable<double> glass;
 
-  /// Whether the content counts as on glass: more than half of what it
-  /// sits on is. What cannot fade with [glass] switches here, as a list
-  /// row's press does.
+  /// Whether the content counts as on glass: more than half of what it sits on
+  /// is.
+  ///
+  /// What cannot fade with [glass] switches here, as a list row's press does.
   final bool isGlass;
 
   final ValueListenable<double> _opaqueShare;
@@ -76,6 +83,11 @@ final class GlassMaterialContext {
 /// over the glass at times, puts one around its content, as the sheet
 /// does. Content below rebuilds only when it stops or starts counting as
 /// on glass ([GlassMaterialContext.isGlass]).
+///
+/// See also:
+///
+///  * [GlassMaterialContext], what content below reads.
+///  * [GlassVibrantFill], a fill that follows it.
 class GlassMaterialScope extends StatefulWidget {
   /// Content on what is [glass] glass, from 0 on an opaque fill to 1 on
   /// glass.
@@ -198,6 +210,11 @@ final class _OpaqueShare implements ValueListenable<double> {
 /// How a [GlassVibrantFill] shifts the glass under it: every colour
 /// channel moved by [light] levels of 255 in the light appearance and by
 /// [dark] in the dark one, negative toward black.
+///
+/// See also:
+///
+///  * [GlassVibrantFill], the fill that shifts the glass by it.
+///  * [ColorFilter.matrix], the form it takes.
 @immutable
 final class GlassVibrancy {
   /// A shift of [light] levels in light and [dark] in dark.
@@ -249,6 +266,12 @@ final class GlassVibrancy {
 /// Outside a [GlassMaterialScope], or in [GlassMaterialScope.opaque], it is
 /// [color]. A renderer that reads no backdrop fills the shifted glass with
 /// [color] ([GlassBackdropFill]).
+///
+/// See also:
+///
+///  * [GlassVibrancy], how it shifts the glass.
+///  * [GlassMaterialScope], which says what it sits on.
+///  * [GlassBackdropFill], the fill it asks the renderer for.
 class GlassVibrantFill extends StatelessWidget {
   /// A fill of [color] that shows the glass under it on glass.
   const GlassVibrantFill({
@@ -265,9 +288,10 @@ class GlassVibrantFill extends StatelessWidget {
   /// How the fill shifts the glass under it, or null to leave it as it is.
   final GlassVibrancy? vibrancy;
 
-  /// How much of the fill shows, 0 to 1, or null for all of it. Read it in
-  /// a motion template: a motion value keeps the fill following with no
-  /// build.
+  /// How much of the fill shows, 0 to 1, or null for all of it.
+  ///
+  /// Read it in a motion template: a motion value keeps the fill following with
+  /// no build.
   final ValueListenable<double>? strength;
 
   /// The content, laid out as the fill.

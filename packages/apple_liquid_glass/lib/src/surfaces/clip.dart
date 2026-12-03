@@ -6,14 +6,21 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 /// Clips its child to a glass body, so content laid over the glass ends
 /// where the renderer draws the glass's edge.
+///
+/// See also:
+///
+///  * [GlassFrame.bodyIn], the body each frame draws.
+///  * `GlassSurface`, which clips its content so by itself.
+///  * [ClipPath], Flutter's clip to a path.
 class GlassClip extends StatelessWidget {
   /// Clips [child] to a body of [shape] that fills the child's box.
   const GlassClip({required LiquidShape this.shape, super.key, this.child})
     : frame = null;
 
-  /// Clips [child] to the body each of [frame]'s frames draws in the
-  /// child's box: its outline, or its shape where it is drawn. The clip
-  /// follows the frames without a rebuild.
+  /// Clips [child] to the body each of [frame]'s frames draws in the child's
+  /// box: its outline, or its shape where it is drawn.
+  ///
+  /// The clip follows the frames without a rebuild.
   const GlassClip.live({
     required MotionSelection<GlassFrame> this.frame,
     super.key,

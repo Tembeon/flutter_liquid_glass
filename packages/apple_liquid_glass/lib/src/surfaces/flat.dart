@@ -6,11 +6,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-/// The flat renderer: a fill per role and glass, a hairline rim on all but
-/// a track and a resting lens or knob, a soft shadow under floating roles;
-/// no backdrop reads, no glow. A lens or knob is an opaque platter that
-/// rests on the shadow its control gives it ([GlassLens.restingShadow]),
-/// and fades and gains a rim as it lifts.
+/// The flat renderer: a fill per role and glass, a hairline rim on all but a
+/// track and a resting lens or knob, a soft shadow under floating roles; no
+/// backdrop reads, no glow.
+///
+/// A lens or knob is an opaque platter that rests on the shadow its control
+/// gives it ([GlassLens.restingShadow]), and fades and gains a rim as it lifts.
 ///
 /// The fills, rims and shadows are an approximation of the glass's average
 /// look, not a measurement. A track is a plain fill on every renderer;
@@ -29,6 +30,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// It is the renderer of glass with no `GlassRendererScope` above, and it
 /// draws without liquid glass: no shader, no backdrop read.
+///
+/// See also:
+///
+///  * [GlassRenderer], the seam it fills.
+///  * `LiquidGlassRenderer`, which draws liquid glass.
+///  * `FakeGlassRenderer`, which blurs and lights without bending.
 final class FlatGlassRenderer extends GlassRenderer {
   /// Creates the flat renderer.
   const FlatGlassRenderer();
@@ -87,7 +94,9 @@ final class FlatGlassLook {
 
   /// The look of a surface of [role] made of [glass] under [traits]: the
   /// glass's tint, else the [scheme]'s surface for the role, else the
-  /// renderer's own fill. A lens rests on the shadow of its [lens].
+  /// renderer's own fill.
+  ///
+  /// A lens rests on the shadow of its [lens].
   factory FlatGlassLook.of(
     GlassRole role,
     Glass glass,
@@ -166,9 +175,10 @@ final class FlatGlassLook {
   /// none.
   final Color? shadow;
 
-  /// The shadow under a lifting body at rest, or null for none. As the
-  /// body lifts its shadow darkens by a tenth and spreads, from this one or
-  /// from none.
+  /// The shadow under a lifting body at rest, or null for none.
+  ///
+  /// As the body lifts its shadow darkens by a tenth and spreads, from this one
+  /// or from none.
   final BoxShadow? restingShadow;
 
   /// The rim of a fully lifted lens or knob, or null for a surface that

@@ -37,6 +37,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// approximations, not measured on macOS. Under Reduce Motion the response
 /// switches without motion. Only a mouse reports hover, so touch shows
 /// none.
+///
+/// See also:
+///
+///  * [GlassHighlightLook], the colors of the rule at a context.
+///  * [GlassHighlightPaint], which draws it on a part that is not glass.
+///  * [GlassHighlight], which follows a part's states.
 abstract final class GlassHighlights {
   /// The share of its pressed response a hovered part shows.
   static const double hoverGain = 0.5;
@@ -72,6 +78,11 @@ extension GlassHighlightsInternal on GlassHighlights {
 /// The colors a part shows the keyboard focus and the pointer over it in,
 /// resolved at a context by the rule of [GlassHighlights], and whether its
 /// hover moves.
+///
+/// See also:
+///
+///  * [GlassHighlights], the rule it resolves.
+///  * [GlassHighlightPaint], which paints a part in it.
 @immutable
 final class GlassHighlightLook {
   const GlassHighlightLook._(
@@ -83,8 +94,9 @@ final class GlassHighlightLook {
   /// The look at [context]: the ring in [focusColor], or else the ring
   /// Cupertino derives from [base] (systemBlue by default, and for a base
   /// without a hue), opaque under Increase Contrast; the hover adds
-  /// [hoverColor], by default [GlassHighlights.hoverColor]. Dynamic colors
-  /// resolve at [context].
+  /// [hoverColor], by default [GlassHighlights.hoverColor].
+  ///
+  /// Dynamic colors resolve at [context].
   factory GlassHighlightLook.of(
     BuildContext context, {
     Color? focusColor,
@@ -168,6 +180,11 @@ final class GlassHighlightLook {
 /// A listener hears every change of either and of the [look], the hover
 /// strength also in the frame's resolve phase; while nobody listens it
 /// follows nothing.
+///
+/// See also:
+///
+///  * [GlassHighlights], the rule it follows.
+///  * [GlassHighlightPaint], the widget that paints one.
 final class GlassHighlight implements Listenable {
   /// Follows [states], or else the states [held], in [look], easing the
   /// hover on [clock] ([MotionClock.instance] when null).
@@ -272,11 +289,12 @@ final class GlassHighlight implements Listenable {
     }
   }
 
-  /// Paints the part's highlights over a part of [shape] at [body]: the
-  /// hover's wash, then the ring outside the part, or inside it when
-  /// [inside]; an [outline] gives the part's edge in place of the shape.
-  /// Both fade by [opacity]. Without [wash] the hover is the caller's, a
-  /// fill under the part.
+  /// Paints the part's highlights over a part of [shape] at [body]: the hover's
+  /// wash, then the ring outside the part, or inside it when [inside]; an
+  /// [outline] gives the part's edge in place of the shape.
+  ///
+  /// Both fade by [opacity]. Without [wash] the hover is the caller's, a fill
+  /// under the part.
   void paint(
     Canvas canvas, {
     required LiquidShape shape,
@@ -343,9 +361,10 @@ final class GlassHighlight implements Listenable {
 }
 
 /// Draws the focus ring and hover response of the glass body [child] that
-/// follows [frame]: the hover over the body, the ring outside it, both
-/// where the frame draws the body and faded with it. Plain painting after
-/// the body's own, so it reads nothing behind the glass.
+/// follows [frame]: the hover over the body, the ring outside it, both where
+/// the frame draws the body and faded with it.
+///
+/// Plain painting after the body's own, so it reads nothing behind the glass.
 @internal
 class GlassHighlightBox extends SingleChildRenderObjectWidget {
   /// Draws the highlights of the body [child].
@@ -497,6 +516,11 @@ class RenderGlassHighlight extends RenderProxyBox with RenderMotionFollowMixin {
 /// part's [WidgetState.pressed], which switches it at once, as a
 /// `RawGlassButton` reports it. A hover under a pressed part gives way to
 /// the press.
+///
+/// See also:
+///
+///  * [GlassHighlights], the rule it draws by.
+///  * [GlassHighlightLook], the colors it takes.
 class GlassHighlightPaint extends SingleChildRenderObjectWidget {
   /// Draws the highlights of the part [child] in [look].
   const GlassHighlightPaint({
@@ -515,11 +539,13 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
          'Either the states or the held states.',
        );
 
-  /// Draws the highlights of [child] in [GlassHighlightLook.of] the
-  /// colors given and [base]. The part's states are [states], or
-  /// [heldStates] when its owner builds it again as they change. Without a
-  /// [hoverColor], a part that is not washed and fills with [pressColor]
-  /// fills with [GlassHighlights.hoverGain] of it under the pointer.
+  /// Draws the highlights of [child] in [GlassHighlightLook.of] the colors
+  /// given and [base].
+  ///
+  /// The part's states are [states], or [heldStates] when its owner builds it
+  /// again as they change. Without a [hoverColor], a part that is not washed
+  /// and fills with [pressColor] fills with [GlassHighlights.hoverGain] of it
+  /// under the pointer.
   static Widget of(
     BuildContext context, {
     required Widget child,

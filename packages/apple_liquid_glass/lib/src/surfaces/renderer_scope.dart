@@ -12,6 +12,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// A surface depends on the renderer only: changing it rebuilds the
 /// surfaces, which keep their content and its state.
+///
+/// See also:
+///
+///  * [GlassRenderer], what it sets.
+///  * `GlassScope`, an app's root, which sets one with the theme.
 class GlassRendererScope extends InheritedWidget {
   /// Draws the glass in [child] with [renderer].
   const GlassRendererScope({

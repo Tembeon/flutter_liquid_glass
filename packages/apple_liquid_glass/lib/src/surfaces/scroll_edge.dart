@@ -8,9 +8,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-/// The numbers of iOS 27's scroll edge effect (the hard band replayed against
-/// an iPhone 16 Pro capture that is not among this package's fixtures). Radii
-/// are taken as Gaussian sigmas.
+/// The numbers of iOS 27's scroll edge effect.
+///
+/// Radii are taken as Gaussian sigmas.
+///
+/// From UIKit's code, confirmed layer by layer on the iOS 27.2 simulator (bars
+/// passport, "Scroll edge pocket: how UIKit's pocket settings produce the
+/// measured bands" and "Scroll edge pocket, measured layer by layer").
 @internal
 abstract final class ScrollEdgeTuning {
   /// The longest the soft band dissolves over past the system's own inset
@@ -19,11 +23,10 @@ abstract final class ScrollEdgeTuning {
 
   /// Where a soft band [frame] points long, over [system] points of the
   /// system's own inset at its edge, starts to dissolve and is gone, as
-  /// fractions of the band from its edge: it dissolves over a pocket of
-  /// min(system + 120, frame), whole for system / (system + 120) of it, on
-  /// the ease its frost dissolves by (bars passport, iOS 27.2 simulator: 0.3407
-  /// of 156 points under an inline bar, 182 of a prompt bar's 190, and from
-  /// the edge over 120 points at the bottom, where the system has none).
+  /// fractions of the band from its edge.
+  ///
+  /// It dissolves over a pocket of min(system + 120, frame), whole for system /
+  /// (system + 120) of it, on the ease its frost dissolves by.
   static ({double start, double end}) softFade(
     double frame, {
     required double system,
@@ -39,8 +42,7 @@ abstract final class ScrollEdgeTuning {
 
   /// The blur of a hard band whose bar, past the system's own (the status bar
   /// at a full-screen top), is [bar] long: 2 + (b - 54) / 88, from 2 to 2.5, at
-  /// either edge: a standard navigation bar's 54 under the status bar gives 2,
-  /// a toolbar's 86 point band 2.3636.
+  /// either edge.
   static double hardBlurOf(double bar) => (2 + (bar - 54) / 88).clamp(2.0, 2.5);
 
   /// How far from its inner side a hard band's frost dissolves, in points.
@@ -50,14 +52,12 @@ abstract final class ScrollEdgeTuning {
   /// eases down to 63 / 255 there.
   static const double hardFloor = 0.25;
 
-  /// Where the frost of a hard band [pocket] points long, over [system]
-  /// points of the system's own inset at its edge, starts to dissolve, as a
-  /// fraction of the band from its edge: whole down to
-  /// max(system, pocket - 64) / pocket, then down to [hardFloor] at the
-  /// inner side (bars passport, the scroll edge pocket measured layer by
-  /// layer, iOS 27.2 simulator: 0.5345 of an inline bar's 116 points, 0.5733
-  /// of a prompt bar's 150, and at the bottom over the inner 64 points, from
-  /// 0.744 of 250). A pocket no longer than the system's inset stays whole.
+  /// Where the frost of a hard band [pocket] points long, over [system] points
+  /// of the system's own inset at its edge, starts to dissolve, as a fraction
+  /// of the band from its edge: whole down to max(system, pocket - 64) /
+  /// pocket, then down to [hardFloor] at the inner side.
+  ///
+  /// A pocket no longer than the system's inset stays whole.
   ///
   /// NEAR: UIKit's mask eases in and out as Core Animation does; the frost
   /// dissolves on the ease of the soft band's ([LiquidGlassFrostBand.soft]),
@@ -65,8 +65,8 @@ abstract final class ScrollEdgeTuning {
   /// scales the blur's radius, where the frost here mixes with the sharp
   /// content under it (a quarter of it frosted at the inner side, against
   /// UIKit's quarter radius); and the saturation and the added brightness
-  /// dissolve with the frost, where the passport gives UIKit's colour matrix
-  /// on a line of its own, its mask not read.
+  /// dissolve with the frost, where UIKit's colour matrix has a mask of its own
+  /// that was not read.
   static double hardFrostStart(double pocket, {required double system}) =>
       pocket <= 0
       ? 1
@@ -90,10 +90,17 @@ abstract final class ScrollEdgeTuning {
       : const Color(0x1A000000);
 }
 
-/// The band of a scroll edge effect as [details] describe it, laid out at
-/// its edge of the scroll view: the bar's extent, and for the soft effect
-/// [softReach] past it but under Reduce Transparency, where both effects
-/// cover the bar alone. [paint] draws the band.
+/// The band of a scroll edge effect as [details] describe it, laid out at its
+/// edge of the scroll view: the bar's extent, and for the soft effect
+/// [softReach] past it but under Reduce Transparency, where both effects cover
+/// the bar alone.
+///
+/// [paint] draws the band.
+///
+/// See also:
+///
+///  * [GlassScrollEdgeDetails], the effect it lays out.
+///  * [RenderScrollEdge], the render object that draws its fade.
 class ScrollEdgeBand extends StatelessWidget {
   /// Lays [paint] out where the band of [details] lies.
   const ScrollEdgeBand({required this.details, required this.paint, super.key});
@@ -101,6 +108,9 @@ class ScrollEdgeBand extends StatelessWidget {
   /// How far the soft band reaches past its bar, as on iOS 27, for content
   /// that must stand clear of it, such as a banner scrolled into view below
   /// the status bar.
+  ///
+  /// Measured on the iOS 27.2 simulator (bars passport, "Scroll edge pocket,
+  /// measured layer by layer").
   static const double softReach = 40;
 
   /// What to draw.
@@ -127,11 +137,12 @@ class ScrollEdgeBand extends StatelessWidget {
   }
 }
 
-/// The flat scroll edge effect: the content under the band dissolves
-/// toward the background, and the hard effect draws its hairline, with no
-/// blur; under Reduce Transparency the background covers the band whole
-/// over its hairline, as UIKit draws both effects there. Every renderer
-/// draws it unless it draws its own.
+/// The flat scroll edge effect: the content under the band dissolves toward the
+/// background, and the hard effect draws its hairline, with no blur; under
+/// Reduce Transparency the background covers the band whole over its hairline,
+/// as UIKit draws both effects there.
+///
+/// Every renderer draws it unless it draws its own.
 @internal
 class FlatScrollEdge extends StatelessWidget {
   /// Creates the effect [details] describe.
@@ -187,11 +198,16 @@ class _FlatEdgePaint extends LeafRenderObjectWidget {
   }
 }
 
-/// The fade toward the background and the hairline of a scroll edge
-/// effect, faded as one by its presence through an opacity layer. A
-/// renderer that blurs the band extends it, drawing the fade inside its
-/// blur ([paintBand]) and updating its own layers in place
-/// ([updateBand]).
+/// The fade toward the background and the hairline of a scroll edge effect,
+/// faded as one by its presence through an opacity layer.
+///
+/// A renderer that blurs the band extends it, drawing the fade inside its blur
+/// ([paintBand]) and updating its own layers in place ([updateBand]).
+///
+/// See also:
+///
+///  * [ScrollEdgeBand], the widget that lays its band out.
+///  * [GlassScrollEdgeDetails], what it draws.
 class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
   /// Creates the band.
   RenderScrollEdge({
@@ -257,20 +273,22 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
     size.height + math.max(0, _details.reach?.value ?? 0),
   );
 
-  /// The band at [presence] as the glass renderer's values describe it:
-  /// the blur of the content under it (UIKit's hard or soft radius, as a
-  /// Gaussian sigma), the saturation and added brightness under the hard
-  /// band, the color the content fades toward (the background at UIKit's
-  /// fade for the brightness), the hard band's hairline, where along the
-  /// soft band the fade starts to dissolve and where the hard band's frost
-  /// starts to dissolve to its floor ([ScrollEdgeTuning.hardFrostStart]).
+  /// The band at [presence] as the glass renderer's values describe it: the
+  /// blur of the content under it (UIKit's hard or soft radius, as a Gaussian
+  /// sigma), the saturation and added brightness under the hard band, the color
+  /// the content fades toward (the background at UIKit's fade for the
+  /// brightness), the hard band's hairline, where along the soft band the fade
+  /// starts to dissolve and where the hard band's frost starts to dissolve to
+  /// its floor ([ScrollEdgeTuning.hardFrostStart]).
+  ///
   /// The flat effect paints its fade and hairline; a renderer that blurs the
   /// band draws all of it.
   ///
-  /// Under Reduce Transparency UIKit draws either effect as the hard band
-  /// with no blur, the background whole over it and the hairline at its
-  /// side (iOS 27.2 simulator: white or black to the bar's edge, then one
-  /// pixel at 230 or 25).
+  /// Under Reduce Transparency UIKit draws either effect as the hard band with
+  /// no blur, the background whole over it and the hairline at its side.
+  ///
+  /// Measured on the iOS 27.2 simulator under Reduce Transparency: white or
+  /// black to the bar's edge, then one pixel at 230 or 25.
   @protected
   LiquidGlassFrostBand bandAt(double presence) => _reduceTransparency
       ? LiquidGlassFrostBand.hard(
