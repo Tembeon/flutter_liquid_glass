@@ -865,6 +865,12 @@ extension GlassSemanticsFinders on CommonSemanticsFinders {
 ///
 /// The widgets' layout, motion and colors are those of any scope; only
 /// liquid glass, whose pixels depend on the GPU, is drawn flat.
+///
+/// See also:
+///
+///  * [GlassScope], the app scope it stands in for.
+///  * [FlatGlassRenderer], the renderer it draws with.
+///  * [GlassTester], the actions a test takes on what it draws.
 class GlassTestScope extends StatelessWidget {
   /// Puts [child] under a scope of [data].
   const GlassTestScope({
