@@ -244,7 +244,7 @@ class DragInteraction extends Interaction
   void Function(DragInteractionDetails)? onUpdate
   static const double panHysteresis
   double slop
-  overrides: contendsWithControls, dragged, handle
+  overrides: contendsWithControls, dragAxes, dragged, handle
 final class DragInteractionDetails
   const DragInteractionDetails({
     required double time,
@@ -5326,6 +5326,7 @@ abstract class Interaction
   bool accepts(PointerDownInput down)
   InteractionUpdate advance(double time)
   bool get contendsWithControls
+  Set<Axis> get dragAxes
   bool get dragged
   Interaction exclusively(Interaction other)
   abstract InteractionUpdate handle(InteractionInput input)

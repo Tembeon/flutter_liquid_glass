@@ -29,6 +29,9 @@ final class _Exclusive extends Interaction {
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
+
+  @override
   bool get pressed => a.pressed || b.pressed;
 
   @override
@@ -101,6 +104,9 @@ final class _Sequenced extends Interaction {
   @override
   bool get contendsWithControls =>
       a.contendsWithControls || b.contendsWithControls;
+
+  @override
+  Set<Axis> get dragAxes => a.dragAxes;
 
   @override
   bool get pressed => a.pressed || b.pressed;

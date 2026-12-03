@@ -71,9 +71,9 @@ Future<void> _swipe(
   WidgetTester tester,
   Duration Function() now,
   Offset from,
-  Offset by,
-) async {
-  const steps = 12;
+  Offset by, {
+  int steps = 12,
+}) async {
   final gesture = await tester.createGesture();
   await gesture.down(from, timeStamp: now());
   for (var i = 0; i < steps; i++) {
@@ -82,6 +82,104 @@ Future<void> _swipe(
   }
   await gesture.up(timeStamp: now());
 }
+
+// A page that scrolls, with [control] 300 points down, [inset] from its
+// leading edge, and a list's worth of room below it.
+Widget _scrolling(
+  Widget control, {
+  double inset = 40,
+  ScrollController? scroll,
+}) => ColoredBox(
+  color: const Color(0xFFEEEEEE),
+  child: CustomScrollView(
+    controller: scroll,
+    slivers: [
+      const SliverToBoxAdapter(child: SizedBox(height: 300)),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(start: inset),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: control,
+          ),
+        ),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+    ],
+  ),
+);
+
+/// A control that follows a sideways drag: how it is built around its value,
+/// where a finger takes it, how far a rightward drag goes and the value the
+/// drag leaves.
+final class _Tracking {
+  const _Tracking(
+    this.name, {
+    required this.initial,
+    required this.dragged,
+    required this.build,
+    required this.grab,
+    required this.travel,
+  });
+
+  final String name;
+  final Object? initial;
+  final Object? dragged;
+  final Widget Function(Object? value, ValueChanged<Object?> changed) build;
+  final Offset Function(Rect box) grab;
+  final double Function(Rect box) travel;
+}
+
+final _tracking = [
+  _Tracking(
+    'slider thumb',
+    initial: 0.5,
+    dragged: 1.0,
+    build: (value, changed) => SizedBox(
+      width: 300,
+      child: GlassSlider(value: value! as double, onChanged: changed),
+    ),
+    grab: (box) => box.center,
+    travel: (box) => 200,
+  ),
+  _Tracking(
+    'switch knob',
+    initial: false,
+    dragged: true,
+    build: (value, changed) =>
+        GlassSwitch(value: value! as bool, onChanged: changed),
+    grab: (box) => box.centerLeft + Offset(box.height / 2, 0),
+    travel: (box) => box.width,
+  ),
+  _Tracking(
+    'segmented control lens',
+    initial: 'A',
+    dragged: 'C',
+    build: (value, changed) => SizedBox(
+      width: 300,
+      child: GlassSegmentedControl<String>(
+        segments: const [
+          GlassSegment(value: 'A', label: Text('A')),
+          GlassSegment(value: 'B', label: Text('B')),
+          GlassSegment(value: 'C', label: Text('C')),
+        ],
+        groupValue: value! as String,
+        onChanged: changed,
+      ),
+    ),
+    grab: (box) => box.centerLeft + Offset(box.width / 6, 0),
+    travel: (box) => box.width * 2 / 3,
+  ),
+  _Tracking(
+    'stepper',
+    initial: 5.0,
+    dragged: 6.0,
+    build: (value, changed) =>
+        GlassStepper(value: value! as double, onChanged: changed),
+    grab: (box) => box.centerLeft + Offset(box.width / 4, 0),
+    travel: (box) => box.width / 2,
+  ),
+];
 
 double _x(WidgetTester tester, String text) =>
     tester.getCenter(find.text(text)).dx;
@@ -573,5 +671,154 @@ void main() {
     expect(_x(tester, 'Home'), greaterThan(201));
     await _settle(tester);
     expect(_x(tester, 'Next'), 201);
+  });
+
+  group('on a page that scrolls', () {
+    final key = GlobalKey();
+
+    // Pushes a scrolling page holding [control] and pins the clocks to the
+    // test's once it stands.
+    Future<Duration Function()> push(
+      WidgetTester tester,
+      Widget control, {
+      double inset = 40,
+      ScrollController? scroll,
+    }) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(navigator));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => _scrolling(
+              KeyedSubtree(key: key, child: control),
+              inset: inset,
+              scroll: scroll,
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      return _deviceTime(tester);
+    }
+
+    Widget holding(_Tracking control, ValueNotifier<Object?> value) =>
+        ValueListenableBuilder<Object?>(
+          valueListenable: value,
+          builder: (context, current, _) =>
+              control.build(current, (next) => value.value = next),
+        );
+
+    for (final control in _tracking) {
+      for (final step in [20, 5]) {
+        testWidgets('a ${control.name} keeps a quick rightward drag that '
+            'starts on it, in $step point moves, and the page stays', (
+          tester,
+        ) async {
+          final value = ValueNotifier<Object?>(control.initial);
+          addTearDown(value.dispose);
+          final now = await push(tester, holding(control, value));
+          final box = tester.getRect(find.byKey(key));
+          final travel = control.travel(box);
+          await _swipe(
+            tester,
+            now,
+            control.grab(box),
+            Offset(travel, 0),
+            steps: (travel / step).ceil(),
+          );
+          await _settle(tester);
+          expect(find.text('Home'), findsNothing);
+          expect(value.value, control.dragged);
+        });
+      }
+    }
+
+    testWidgets('a slider keeps a drag whose first move passes both its '
+        "own pan's and the content swipe's hysteresis", (tester) async {
+      final value = ValueNotifier<Object?>(0.5);
+      addTearDown(value.dispose);
+      final now = await push(tester, holding(_tracking.first, value));
+      final thumb = tester.getCenter(find.byKey(key));
+      final gesture = await tester.createGesture();
+      await gesture.down(thumb, timeStamp: now());
+      await tester.pump(_frame);
+      await gesture.moveBy(const Offset(40, 0), timeStamp: now());
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(_frame);
+        await gesture.moveBy(const Offset(20, 0), timeStamp: now());
+      }
+      await gesture.up(timeStamp: now());
+      await _settle(tester);
+      expect(find.text('Home'), findsNothing);
+      expect(value.value, 1.0);
+    });
+
+    testWidgets('a slider thumb in the leading edge strip keeps a drag the '
+        'edge swipe would take at 15 points', (tester) async {
+      final value = ValueNotifier<Object?>(0.0);
+      addTearDown(value.dispose);
+      final now = await push(tester, holding(_tracking.first, value), inset: 0);
+      final box = tester.getRect(find.byKey(key));
+      final thumb = box.centerLeft + const Offset(37 / 2, 0);
+      expect(
+        thumb.dx,
+        lessThan(NavigationPopMotion.edgeWidth(402, phone: true)),
+      );
+      await _swipe(tester, now, thumb, const Offset(60, 0));
+      await _settle(tester);
+      expect(find.text('Home'), findsNothing);
+      expect(value.value! as double, greaterThan(0));
+    });
+
+    testWidgets('a vertical drag that starts on a slider thumb scrolls the '
+        'page and leaves the value', (tester) async {
+      final value = ValueNotifier<Object?>(0.5);
+      addTearDown(value.dispose);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final now = await push(
+        tester,
+        holding(_tracking.first, value),
+        scroll: scroll,
+      );
+      final thumb = tester.getCenter(find.byKey(key));
+      await _swipe(tester, now, thumb, const Offset(0, -150));
+      await _settle(tester);
+      expect(scroll.offset, greaterThan(0));
+      expect(value.value, 0.5);
+      expect(find.text('Home'), findsNothing);
+    });
+
+    for (final (from, label) in [
+      ('its empty room', null),
+      ('a list row', 'Row'),
+      ('a button', 'Button'),
+    ]) {
+      testWidgets('a swipe from $from pops the page', (tester) async {
+        final now = await push(
+          tester,
+          SizedBox(
+            width: 320,
+            child: Column(
+              children: [
+                GlassListSection(
+                  children: [
+                    GlassListRow(title: const Text('Row'), onPressed: () {}),
+                  ],
+                ),
+                GlassButton(onPressed: () {}, child: const Text('Button')),
+              ],
+            ),
+          ),
+        );
+        final start = label == null
+            ? const Offset(200, 700)
+            : tester.getCenter(find.text(label));
+        await _swipe(tester, now, start, const Offset(150, 0));
+        await _settle(tester);
+        expect(find.text('Home'), findsOneWidget);
+      });
+    }
   });
 }

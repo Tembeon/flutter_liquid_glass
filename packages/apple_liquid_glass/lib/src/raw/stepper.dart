@@ -629,6 +629,9 @@ final class _StepperInput extends Interaction {
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
 
   @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
   double? get nextDue => _repeat.due;
 
   GlassStepperHalf? _halfIn(Rect box) {

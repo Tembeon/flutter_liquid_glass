@@ -1,9 +1,11 @@
+import 'package:apple_liquid_glass/src/kinesis/input/drag_interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
 /// What a session made of an input: whether the region holds or gives up
@@ -38,14 +40,16 @@ final class SessionOutput {
 /// arena, without its timers.
 ///
 /// A control or content hears a touch at once outside a scroll view and
-/// [scrollDelay] after contact inside one; a gesture hears it at contact.
-/// A touch released while held back is delivered with its release, so a
-/// quick tap still activates. A touch that a scroll takes while held back
-/// never reaches content; one already delivered is cancelled. When an
-/// interaction recognizes its gesture, the others are cancelled for the
-/// rest of the touch. Claims of content are ignored. A second pointer
-/// during a touch is rejected. Timed deliveries come due at [nextDue] and
-/// run in [advance], so scroll timing replays from recorded input.
+/// [scrollDelay] after contact inside one, or sooner once the finger drags
+/// along one of its [Interaction.dragAxes] that no scroll view around
+/// scrolls; a gesture hears it at contact. A touch released while held back
+/// is delivered with its release, so a quick tap still activates. A touch
+/// that a scroll takes while held back never reaches content; one already
+/// delivered is cancelled. When an interaction recognizes its gesture, the
+/// others are cancelled for the rest of the touch. Claims of content are
+/// ignored. A second pointer during a touch is rejected. Timed deliveries
+/// come due at [nextDue] and run in [advance], so scroll timing replays from
+/// recorded input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
 /// at once, beside all of this, and are not cancelled when the touch is
 /// [lost].
@@ -215,7 +219,7 @@ class InteractionSession {
       case PointerMoveInput():
         if (_down?.pointer != input.pointer) return SessionOutput.none;
         _latest = input;
-        return _deliver(advance(input.time), input);
+        return _deliver(_dragging(advance(input.time), input), input);
       case PointerUpInput():
         final down = _down;
         if (down == null || down.pointer != input.pointer) {
@@ -304,6 +308,37 @@ class InteractionSession {
       if (due != null && due <= time) {
         output = _apply(output, interaction, interaction.advance(time));
       }
+    }
+    return output;
+  }
+
+  // No scroll view takes a drag along an axis it does not scroll, so an
+  // interaction that follows that drag has nothing left to wait for.
+  SessionOutput _dragging(SessionOutput before, PointerMoveInput move) {
+    final down = _down;
+    if (down == null || _held.isEmpty) return before;
+    final travel = move.position - down.position;
+    bool dragsAlong(Axis axis) {
+      if (down.scrollAxes.contains(axis)) return false;
+      final (along, across) = switch (axis) {
+        Axis.horizontal => (travel.dx.abs(), travel.dy.abs()),
+        Axis.vertical => (travel.dy.abs(), travel.dx.abs()),
+      };
+      return along >= DragInteraction.panHysteresis && along > across;
+    }
+
+    var output = before;
+    for (final interaction in _held.keys.toList()) {
+      if (!_held.containsKey(interaction) ||
+          !interaction.dragAxes.any(dragsAlong)) {
+        continue;
+      }
+      _held.remove(interaction);
+      output = _apply(
+        output,
+        interaction,
+        interaction.handle(down.continued(time: move.time)),
+      );
     }
     return output;
   }

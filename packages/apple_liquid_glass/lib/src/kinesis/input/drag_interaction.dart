@@ -130,6 +130,12 @@ class DragInteraction extends Interaction {
   @override
   bool get contendsWithControls => contends;
 
+  @override
+  Set<Axis> get dragAxes => switch (axis) {
+    final axis? => {axis},
+    null => const {Axis.horizontal, Axis.vertical},
+  };
+
   // The slop the drag started past: winning the arena later does not
   // shorten a travel that is already under way.
   double? _startSlop;

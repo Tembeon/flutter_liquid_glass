@@ -634,6 +634,9 @@ final class _SliderInput extends Interaction {
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
 
   @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
   bool get pressed => _touching;
 
   @override

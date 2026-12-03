@@ -164,6 +164,9 @@ final class _IndexInput extends Interaction {
   @override
   Set<InputKind> get takes => const {InputKind.pointer};
 
+  @override
+  Set<Axis> get dragAxes => const {Axis.vertical};
+
   InteractionUpdate _pick(double time, double y, InteractionUpdate update) {
     final index = state._titleAt(y);
     if (index == _picked) return update;

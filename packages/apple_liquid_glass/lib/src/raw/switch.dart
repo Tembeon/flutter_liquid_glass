@@ -310,6 +310,9 @@ final class _SwitchInput extends PressInteraction {
   double _width = 0;
 
   @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case ActivateInput():

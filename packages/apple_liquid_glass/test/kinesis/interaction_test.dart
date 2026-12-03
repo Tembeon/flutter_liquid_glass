@@ -65,6 +65,14 @@ final class _Value extends Interaction {
   }
 }
 
+/// A press whose finger the region follows sideways, as a switch's knob.
+final class _Knob extends PressInteraction {
+  _Knob({super.onHighlightChanged});
+
+  @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+}
+
 final class _Wheel extends Interaction {
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.wheel};
@@ -469,6 +477,50 @@ void main() {
       expect(highlights, [true]);
     });
 
+    test('a control that follows a sideways drag hears the touch in a '
+        'vertical scroll view once the finger drags 10 points sideways, '
+        'and claims then', () {
+      final highlights = <double>[];
+      final session = InteractionSession([
+        _Knob(
+          onHighlightChanged: (t, {required highlighted}) {
+            if (highlighted) highlights.add(t);
+          },
+        ),
+      ]);
+      session.handle(_down(0, scroll: {Axis.vertical}));
+      expect(
+        session.handle(_move(0.02, const Offset(59, 24))).disposition,
+        isNull,
+      );
+      expect(highlights, isEmpty);
+      expect(
+        session.handle(_move(0.03, const Offset(60, 26))).disposition,
+        GestureDisposition.accepted,
+      );
+      expect(highlights, [0.03]);
+      expect(session.nextDue, isNull);
+    });
+
+    test('a steeper drag, a drag along the scroll, or a control that follows '
+        'no drag stays held until 0.15 s after contact', () {
+      for (final (scroll, interaction, to) in [
+        ({Axis.vertical}, _Knob(), const Offset(62, 34)),
+        ({Axis.horizontal}, _Knob(), const Offset(80, 20)),
+        ({Axis.vertical}, PressInteraction(), const Offset(80, 20)),
+      ]) {
+        final session = InteractionSession([interaction]);
+        session.handle(_down(0, scroll: scroll));
+        expect(
+          session.handle(_move(0.05, to)).disposition,
+          isNull,
+          reason: '$scroll ${interaction.runtimeType} $to',
+        );
+        expect(interaction.pressed, isFalse);
+        expect(session.advance(0.15).disposition, GestureDisposition.accepted);
+      }
+    });
+
     test('a quick tap held back is delivered with its release', () {
       final heard = <String>[];
       final session = InteractionSession([
@@ -828,6 +880,21 @@ void main() {
   });
 
   group('relations', () {
+    test('a drag follows its axis, or both when free; sequenced, the first '
+        "interaction's axes count, and exclusive, either's", () {
+      expect(PressInteraction().dragAxes, isEmpty);
+      expect(DragInteraction(axis: Axis.vertical).dragAxes, {Axis.vertical});
+      expect(DragInteraction().dragAxes, {Axis.horizontal, Axis.vertical});
+      expect(
+        _Knob().sequenced(DragInteraction(axis: Axis.vertical)).dragAxes,
+        {Axis.horizontal},
+      );
+      expect(
+        PressInteraction().exclusively(_Knob()).dragAxes,
+        {Axis.horizontal},
+      );
+    });
+
     test('activates when a press or a tap is in it', () {
       bool activates(Interaction i) => i.takes.contains(InputKind.activation);
       expect(activates(PressInteraction()), isTrue);

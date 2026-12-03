@@ -38,6 +38,9 @@ final class _SelectorInput extends Interaction {
       _owner.widget.itemCount > 0 && super.accepts(down);
 
   @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
   bool get pressed => _pointer != null;
 
   @override

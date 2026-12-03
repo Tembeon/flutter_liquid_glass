@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/painting.dart';
 
 part 'package:apple_liquid_glass/src/kinesis/input/interaction_relations.dart';
 
@@ -91,6 +92,32 @@ abstract class Interaction {
   ///
   /// A [DragInteraction] that [DragInteraction.contends] does.
   bool get contendsWithControls => false;
+
+  /// The axes along which the interaction follows a dragging finger from its
+  /// first move, as a slider's thumb, a switch's knob or a segmented
+  /// control's lens does; none by default.
+  ///
+  /// A control or content held back for a scroll view
+  /// (`InteractionSession.scrollDelay`) hears the touch as soon as the finger
+  /// has travelled [DragInteraction.panHysteresis] along one of them that no
+  /// scroll view around scrolls, and farther along it than across: no scroll
+  /// view can take that drag, so nothing waits on one. A gesture around the
+  /// scroll view that takes a longer drag, such as the content swipe back of
+  /// a page, then finds the touch held.
+  ///
+  /// UIKit: a slider's pan along its track begins at its 10 point
+  /// hysteresis, before the 30 points of the navigation controller's content
+  /// swipe (from UIKit's code: slider passport, "Spec"; navigation pages
+  /// passport, "Which recognizer drives the interactive pop"), and a scroll
+  /// view holds its content's touches back only until its own pan fails
+  /// (scroll API passport, "Gesture recognizers"), as a segmented control
+  /// owns a touch after 0.15 s or once it drags across the list past the
+  /// slop (segmented control passport, "morph"). That the drag must go
+  /// farther along than across is not measured.
+  ///
+  /// A [DragInteraction] follows its [DragInteraction.axis], or both axes
+  /// when it is free.
+  Set<Axis> get dragAxes => const {};
 
   /// Answers [input].
   InteractionUpdate handle(InteractionInput input);

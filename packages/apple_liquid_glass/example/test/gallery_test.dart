@@ -730,13 +730,13 @@ void galleryTests({bool onDevice = false}) {
         of: find.widgetWithText(GlassListRow, 'Spacing'),
         matching: find.byType(GlassSlider),
       );
-      Future<void> slideDown() async {
+      Future<void> slide(double by) async {
         await _bring(tester, spacing, page);
         final track = tester.getRect(spacing);
         final at = tester.widget<GlassSlider>(spacing).value / 40;
         await tester.timedDragFrom(
           Offset(track.left + 19 + (track.width - 38) * at, track.center.dy),
-          const Offset(-400, 0),
+          Offset(by, 0),
           const Duration(milliseconds: 300),
         );
         await _frames(tester, 30);
@@ -750,7 +750,7 @@ void galleryTests({bool onDevice = false}) {
           container.spacing,
       ];
 
-      await slideDown();
+      await slide(-400);
       expect(spacings(), List<double>.filled(8, 0));
       await press(find.widgetWithText(GlassButton, 'Remove'));
       final alone = await appearing(
@@ -760,10 +760,7 @@ void galleryTests({bool onDevice = false}) {
       expect(alone.rect, isNull);
       expect(alone.opacity, lessThan(1));
       await _frames(tester, 90);
-      // Set without a drag: in this host test a drag to the right on this
-      // slider goes to the page's swipe back.
-      tester.widget<GlassSlider>(spacing).onChanged!(40);
-      await _frames(tester, 30);
+      await slide(400);
       expect(spacings(), List<double>.filled(8, 40));
       await press(find.widgetWithText(GlassButton, 'Add'));
       await press(find.widgetWithText(GlassButton, 'Add'));
