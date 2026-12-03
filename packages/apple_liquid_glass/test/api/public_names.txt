@@ -90,6 +90,7 @@ GlassColors
 GlassColumnDivider
 GlassCompactDatePicker
 GlassContainer
+GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize
@@ -125,9 +126,15 @@ GlassHighlightPaint
 GlassHighlights
 GlassInterfaceLevel
 GlassIsland
+GlassIslandAppearance
+GlassIslandCut
+GlassIslandLaw
 GlassIslandLeaveMotion
-GlassIslandMorph
+GlassIslandMatches
+GlassIslandMaterializes
 GlassIslandMotion
+GlassIslandPlan
+GlassIslandStays
 GlassIslandTransition
 GlassKeyboard
 GlassKeyboardBar

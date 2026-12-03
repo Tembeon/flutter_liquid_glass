@@ -4,10 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-Widget _app(Widget child, {bool reduceMotion = false}) => Directionality(
+Widget _app(
+  Widget child, {
+  bool reduceMotion = false,
+  bool? prefersCrossFade,
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
-    traits: MotionTraits(reduceMotion: reduceMotion),
+    traits: MotionTraits(
+      reduceMotion: reduceMotion,
+      prefersCrossFade: prefersCrossFade,
+    ),
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
       child: Align(alignment: Alignment.topLeft, child: child),
@@ -21,12 +28,14 @@ class _Bar extends StatefulWidget {
     this.transition = GlassIslandTransition.matched,
     this.gap = 8,
     this.reduceMotion = false,
+    this.prefersCrossFade,
   });
 
   final List<String> ids;
   final GlassIslandTransition transition;
   final double gap;
   final bool reduceMotion;
+  final bool? prefersCrossFade;
 
   @override
   State<_Bar> createState() => _BarState();
@@ -57,6 +66,7 @@ class _BarState extends State<_Bar> {
       ),
     ),
     reduceMotion: widget.reduceMotion,
+    prefersCrossFade: widget.prefersCrossFade,
   );
 }
 
@@ -73,8 +83,8 @@ GlassFrame _frameOf(WidgetTester tester, String id) => tester
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
-GlassFrame _ghost(WidgetTester tester) => tester
-    .widget<GlassSurface>(
+Iterable<GlassSurface> _slots(WidgetTester tester) => tester
+    .widgetList<GlassSurface>(
       find.descendant(
         of: find.byType(GlassContainer),
         matching: find.byWidgetPredicate(
@@ -84,9 +94,15 @@ GlassFrame _ghost(WidgetTester tester) => tester
               (widget.child as SizedBox).width == double.infinity,
         ),
       ),
-    )
-    .frame!
-    .value;
+    );
+
+// The bodies the container draws leaving now.
+List<GlassFrame> _ghosts(WidgetTester tester) => [
+  for (final slot in _slots(tester))
+    if (slot.frame!.value.opacity > 0) slot.frame!.value,
+];
+
+GlassFrame _ghost(WidgetTester tester) => _ghosts(tester).single;
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
@@ -106,11 +122,12 @@ void main() {
       expect(frame.rect, isNull);
       expect(frame.opacity, 1);
     }
-    expect(_ghost(tester).opacity, 0);
+    expect(_ghosts(tester), isEmpty);
   });
 
   testWidgets('an island added beside another grows out of it, from a '
-      "fifth of its size at the neighbour's center", (tester) async {
+      "fifth of its size at the neighbour's center, fading in, on the "
+      'default container spring, which overshoots', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
     tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
@@ -121,12 +138,17 @@ void main() {
     expect(drawn.center.dx, moreOrLessEquals(neighbour.center.dx));
     expect(drawn.center.dy, moreOrLessEquals(neighbour.center.dy));
     expect(drawn.width, moreOrLessEquals(box.width / 5));
-    expect(_frameOf(tester, 'cdef').opacity, 1);
-    await _frames(tester, 6);
-    final growing = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
-    expect(growing.width, inExclusiveRange(box.width / 5, box.width + 8));
+    expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
+    var widest = 0.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(_frame);
+      final rect = _frameOf(tester, 'cdef').rect;
+      if (rect != null && rect.width > widest) widest = rect.width;
+    }
+    expect(widest, greaterThan(box.width + 1));
     await tester.pumpAndSettle();
     expect(_frameOf(tester, 'cdef').rect, isNull);
+    expect(_frameOf(tester, 'cdef').opacity, 1);
   });
 
   testWidgets('an island added far from any other materializes: it fades '
@@ -144,8 +166,8 @@ void main() {
     expect(_frameOf(tester, 'cdef').scaleX, 1);
   });
 
-  testWidgets('an identity transition, or Reduce Motion, shows and removes '
-      'an island at once', (tester) async {
+  testWidgets('an identity transition, or a change without animation, '
+      'shows and removes an island at once', (tester) async {
     await tester.pumpWidget(
       const _Bar(ids: ['ab'], transition: GlassIslandTransition.identity),
     );
@@ -157,15 +179,63 @@ void main() {
     expect(_frameOf(tester, 'cdef').opacity, 1);
     bar.change(['ab']);
     await tester.pump();
-    expect(_ghost(tester).opacity, 0);
+    expect(_ghosts(tester), isEmpty);
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(const _Bar(ids: ['ab'], reduceMotion: true));
+    await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
-    tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
+    final plain = tester.state<_BarState>(find.byType(_Bar));
+    withoutAnimation(() => plain.change(['ab', 'cdef']));
     await tester.pump();
     expect(_frameOf(tester, 'cdef').rect, isNull);
     expect(_frameOf(tester, 'cdef').opacity, 1);
+    withoutAnimation(() => plain.change(['ab']));
+    await tester.pump();
+    expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets('under Reduce Motion with Prefer Cross-Fade Transitions off '
+      'an island slides out of its neighbour at full size and opaque, '
+      'critically damped, and slides back as it leaves', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(ids: ['ab'], reduceMotion: true, prefersCrossFade: false),
+    );
+    await tester.pump();
+    final bar = tester.state<_BarState>(find.byType(_Bar));
+    bar.change(['ab', 'cdef']);
+    await tester.pump();
+    final neighbour = _boxOf(tester, 'ab');
+    final box = _boxOf(tester, 'cdef');
+    final start = _frameOf(tester, 'cdef');
+    final drawn = start.rect!.shift(box.topLeft);
+    expect(drawn.size, box.size);
+    expect(drawn.center.dx, moreOrLessEquals(neighbour.center.dx));
+    expect(start.opacity, 1);
+    var furthest = 0.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(_frame);
+      final rect = _frameOf(tester, 'cdef').rect;
+      if (rect != null) {
+        final left = rect.shift(box.topLeft).left;
+        if (left > furthest) furthest = left;
+      }
+    }
+    expect(furthest, lessThanOrEqualTo(box.left + 0.01));
+    await tester.pumpAndSettle();
+    expect(_frameOf(tester, 'cdef').rect, isNull);
+
+    final container = tester.getRect(find.byType(GlassContainer));
+    bar.change(['ab']);
+    await tester.pump();
+    final leaving = _ghost(tester);
+    expect(leaving.opacity, 1);
+    expect(leaving.scaleX, 1);
+    await _frames(tester, 10);
+    final sliding = _ghost(tester).rect!.shift(container.topLeft);
+    expect(sliding.size, box.size);
+    expect(sliding.left, lessThan(box.left));
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
   });
 
   testWidgets('an island that leaves shrinks into its neighbour, drawn by '
@@ -180,7 +250,9 @@ void main() {
     final ghost = _ghost(tester);
     expect(ghost.opacity, 1);
     expect(ghost.rect!.shift(container.topLeft), leaving);
-    await _frames(tester, 30);
+    await _frames(tester, 6);
+    expect(_ghost(tester).opacity, inExclusiveRange(0, 1));
+    await _frames(tester, 6);
     final shrunk = _ghost(tester).rect!.shift(container.topLeft);
     expect(shrunk.width, lessThan(leaving.width / 2));
     expect(
@@ -188,7 +260,49 @@ void main() {
       lessThan((leaving.center - neighbour.center).distance / 2),
     );
     await tester.pumpAndSettle();
-    expect(_ghost(tester).opacity, 0);
+    expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets('islands leaving in one frame, or while another leaves, each '
+      'leave on their own, in their own glass', (tester) async {
+    await tester.pumpWidget(const _Bar(ids: ['a', 'bb', 'ccc', 'dddd']));
+    await tester.pump();
+    await tester.pump();
+    final bar = tester.state<_BarState>(find.byType(_Bar));
+    bar.change(['a']);
+    await tester.pump();
+    expect(_ghosts(tester), hasLength(3));
+    await _frames(tester, 3);
+    expect(_ghosts(tester), hasLength(3));
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+
+    bar.change(['a', 'bb', 'ccc']);
+    await tester.pumpAndSettle();
+    bar.change(['a', 'bb']);
+    await _frames(tester, 3);
+    bar.change(['a']);
+    await tester.pump();
+    expect(_ghosts(tester), hasLength(2));
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets('a clear island leaves in clear glass', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const _ClearPair(both: true),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    tester.state<_ClearPairState>(find.byType(_ClearPair)).drop();
+    await tester.pump();
+    final leaving = _slots(
+      tester,
+    ).where((slot) => slot.frame!.value.opacity > 0).single;
+    expect(leaving.glass, const Glass.clear());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('an island whose id another island takes in the same build '
@@ -209,18 +323,19 @@ void main() {
         .frame!
         .value;
     expect(frame.rect!.shift(box.topLeft), rectMoreOrLessEquals(from));
-    expect(_ghost(tester).opacity, 0);
+    expect(_ghosts(tester), isEmpty);
     await tester.pumpAndSettle();
   });
 
   testWidgets('under Reduce Motion an island whose id another island takes '
-      'in the same build refuses the match: it shows in its own place at '
-      'once and the old one leaves no ghost', (tester) async {
+      'in the same build refuses the match: it fades in at its own place '
+      'and the old one fades out at its own, neither growing', (tester) async {
     await tester.pumpWidget(_app(const _Swap(), reduceMotion: true));
+    await tester.pump();
     await tester.pump();
     tester.state<_SwapState>(find.byType(_Swap)).swap();
     await tester.pump();
-    final frame = tester
+    GlassFrame arriving() => tester
         .widget<GlassSurface>(
           find.descendant(
             of: find.byKey(const ValueKey('right')),
@@ -229,12 +344,58 @@ void main() {
         )
         .frame!
         .value;
-    expect(frame.rect, isNull);
-    expect(frame.opacity, 1);
-    expect(_ghost(tester).opacity, 0);
+    await _frames(tester, 3);
+    expect(arriving().rect, isNull);
+    expect(arriving().opacity, inExclusiveRange(0, 1));
+    expect(arriving().scaleX, 1);
+    final leaving = _ghost(tester);
+    expect(leaving.opacity, inExclusiveRange(0, 1));
+    expect(leaving.scaleX, 1);
+    expect(leaving.rect!.left, 0);
     await tester.pumpAndSettle();
+    expect(arriving().opacity, 1);
+    expect(_ghosts(tester), isEmpty);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+}
+
+class _ClearPair extends StatefulWidget {
+  const _ClearPair({required this.both});
+
+  final bool both;
+
+  @override
+  State<_ClearPair> createState() => _ClearPairState();
+}
+
+class _ClearPairState extends State<_ClearPair> {
+  late bool both = widget.both;
+
+  void drop() => setState(() => both = false);
+
+  @override
+  Widget build(BuildContext context) => GlassContainer(
+    spacing: 12,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const GlassIsland(
+          key: ValueKey('stays'),
+          id: #stays,
+          child: SizedBox(width: 44, height: 44),
+        ),
+        if (both) ...[
+          const SizedBox(width: 100),
+          const GlassIsland(
+            key: ValueKey('clear'),
+            id: #clear,
+            glass: Glass.clear(),
+            child: SizedBox(width: 44, height: 44),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _Swap extends StatefulWidget {

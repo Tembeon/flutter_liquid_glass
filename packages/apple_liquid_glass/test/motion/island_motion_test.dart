@@ -4,25 +4,162 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+const _rest = Rect.fromLTWH(100, 0, 80, 40);
+const _neighbour = Rect.fromLTWH(0, 0, 80, 40);
+
+GlassIslandPlan _insert({
+  GlassIslandTransition transition = GlassIslandTransition.matched,
+  bool hasId = true,
+  Iterable<Rect> others = const [_neighbour],
+  double spacing = 20,
+  bool animates = true,
+  MotionTraits traits = const MotionTraits(),
+}) => GlassIslandLaw.insertion(
+  _rest,
+  transition: transition,
+  hasId: hasId,
+  others: others,
+  spacing: spacing,
+  animates: animates,
+  traits: traits,
+);
+
 void main() {
   test('a materializing body starts larger by a fifth of its extent, at most '
       '16 points a side, and settles to its size', () {
-    expect(GlassIslandMorph.materializeScale(40, 0), 1.2);
-    expect(GlassIslandMorph.materializeScale(200, 0), 1 + 16 / 200);
-    expect(GlassIslandMorph.materializeScale(200, 0.5), 1 + 8 / 200);
-    expect(GlassIslandMorph.materializeScale(200, 1), 1);
+    const appearance = GlassIslandAppearance.standard;
+    expect(appearance.materializeScale(40, 0), 1.2);
+    expect(appearance.materializeScale(200, 0), 1 + 16 / 200);
+    expect(appearance.materializeScale(200, 0.5), 1 + 8 / 200);
+    expect(appearance.materializeScale(200, 1), 1);
   });
 
   test("an island grows out of a fifth of its size at its neighbour's "
-      'center', () {
-    final from = GlassIslandMorph.grownFrom(
-      const Rect.fromLTWH(100, 0, 80, 40),
-      const Rect.fromLTWH(0, 0, 40, 40),
-    );
+      'center; under Reduce Motion it slides at full size', () {
     expect(
-      from,
+      GlassIslandAppearance.standard.grownFrom(
+        _rest,
+        const Rect.fromLTWH(0, 0, 40, 40),
+      ),
       Rect.fromCenter(center: const Offset(20, 20), width: 16, height: 8),
     );
+    final reduced = GlassIslandAppearance.standard.under(
+      const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+    );
+    expect(reduced, GlassIslandAppearance.reduced);
+    expect(
+      reduced.grownFrom(_rest, const Rect.fromLTWH(0, 0, 40, 40)),
+      Rect.fromCenter(center: const Offset(20, 20), width: 80, height: 40),
+    );
+    expect(reduced.materializeScale(40, 0), 1);
+    expect(reduced.fadesMatches, isFalse);
+  });
+
+  test('the default container springs at response 0.5 and damping 0.7, '
+      'critically damped under Reduce Motion, and flies identities so', () {
+    final transition = GlassContainerVariant.standard.transition;
+    expect(
+      transition,
+      const Spring.response(
+        0.5,
+        dampingRatio: 0.7,
+        reduced: Spring.response(0.5),
+      ),
+    );
+    expect(
+      transition.resolve(reduceMotion: true),
+      const Spring.response(0.5),
+    );
+    final policy = GlassContainerVariant.standard.matchPolicy;
+    expect(policy.springs, RectSprings.all(transition));
+    expect(
+      policy.reducedSprings,
+      const RectSprings.all(Spring.response(0.5)),
+    );
+  });
+
+  group('the law decides each island in order', () {
+    test('a change without animation and an identity transition cut', () {
+      expect(_insert(animates: false), isA<GlassIslandCut>());
+      expect(
+        _insert(transition: GlassIslandTransition.identity),
+        isA<GlassIslandCut>(),
+      );
+    });
+
+    test('no id, or materialize asked, materializes', () {
+      expect(_insert(hasId: false), isA<GlassIslandMaterializes>());
+      expect(
+        _insert(transition: GlassIslandTransition.materialize),
+        isA<GlassIslandMaterializes>(),
+      );
+    });
+
+    test('Prefer Cross-Fade Transitions refuses the match', () {
+      expect(
+        _insert(
+          traits: const MotionTraits(
+            reduceMotion: true,
+            prefersCrossFade: true,
+          ),
+        ),
+        isA<GlassIslandMaterializes>(),
+      );
+    });
+
+    test('otherwise the nearest island within the spacing, the gap '
+        'included, is the partner; none that near materializes', () {
+      final plan = _insert();
+      expect(plan, isA<GlassIslandMatches>());
+      expect(
+        (plan as GlassIslandMatches).partnerEnd,
+        Rect.fromCenter(center: const Offset(40, 20), width: 16, height: 8),
+      );
+      expect(_insert(spacing: 19.9), isA<GlassIslandMaterializes>());
+      final nearer = _insert(
+        others: const [_neighbour, Rect.fromLTWH(185, 0, 40, 40)],
+      );
+      expect(
+        (nearer as GlassIslandMatches).partnerEnd.center,
+        const Offset(205, 20),
+      );
+    });
+
+    test('a leaving island whose identity another island holds stays in '
+        'it, unless Prefer Cross-Fade Transitions refused the match', () {
+      GlassIslandPlan leave({required bool prefersCrossFade}) =>
+          GlassIslandLaw.removal(
+            _rest,
+            transition: GlassIslandTransition.matched,
+            hasId: true,
+            others: const [_neighbour],
+            spacing: 20,
+            animates: true,
+            reused: true,
+            traits: MotionTraits(
+              reduceMotion: true,
+              prefersCrossFade: prefersCrossFade,
+            ),
+          );
+      expect(leave(prefersCrossFade: false), isA<GlassIslandStays>());
+      expect(leave(prefersCrossFade: true), isA<GlassIslandMaterializes>());
+    });
+
+    test('a removal follows the same order into its neighbour', () {
+      final plan = GlassIslandLaw.removal(
+        _rest,
+        transition: GlassIslandTransition.matched,
+        hasId: true,
+        others: const [_neighbour],
+        spacing: 20,
+        animates: true,
+        traits: const MotionTraits(),
+      );
+      expect(
+        (plan as GlassIslandMatches).partnerEnd,
+        Rect.fromCenter(center: const Offset(40, 20), width: 16, height: 8),
+      );
+    });
   });
 
   test('a body leaving without a neighbour fades out growing and is unseen '
@@ -32,10 +169,10 @@ void main() {
     motion.leave(
       0,
       from: const Rect.fromLTWH(0, 0, 100, 40),
-      into: null,
+      plan: const GlassIslandMaterializes(),
       shape: LiquidRoundedSuperellipse.capsule,
-      tint: null,
       springs: const RectSprings.all(Spring.smooth),
+      appearance: GlassIslandAppearance.standard,
     );
     motion.advance(0.1);
     final fading = motion.frame;
@@ -45,5 +182,28 @@ void main() {
     motion.hideAtRest(3);
     expect(motion.isActive, isFalse);
     expect(motion.frame.opacity, 0);
+  });
+
+  test('a body shrinking into its neighbour fades with it; under Reduce '
+      'Motion it slides opaque', () {
+    for (final (appearance, fades) in [
+      (GlassIslandAppearance.standard, true),
+      (GlassIslandAppearance.reduced, false),
+    ]) {
+      final motion = GlassIslandLeaveMotion();
+      motion.leave(
+        0,
+        from: const Rect.fromLTWH(0, 0, 100, 40),
+        plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
+        shape: LiquidRoundedSuperellipse.capsule,
+        springs: const RectSprings.all(Spring.smooth),
+        appearance: appearance,
+      );
+      motion.advance(0.1);
+      final frame = motion.frame;
+      expect(frame.rect!.left, greaterThan(0));
+      expect(frame.scaleX, 1);
+      expect(frame.opacity < 1, fades);
+    }
   });
 }

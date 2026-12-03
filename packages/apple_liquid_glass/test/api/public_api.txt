@@ -1192,6 +1192,16 @@ class GlassContainer extends StatefulWidget
   final Widget child
   final double? spacing
   overrides: createState
+final class GlassContainerVariant
+  const GlassContainerVariant({
+    required Spring transition,
+    GlassIslandAppearance appearance = ...,
+  })
+  final GlassIslandAppearance appearance
+  MatchPolicy get matchPolicy
+  static const GlassContainerVariant standard
+  final Spring transition
+  overrides: ==, hashCode
 class GlassContentScroll extends StatefulWidget
   const GlassContentScroll({
     required Widget child,
@@ -1699,6 +1709,53 @@ class GlassIsland extends StatefulWidget
   final LiquidShape shape
   final GlassIslandTransition transition
   overrides: createState
+final class GlassIslandAppearance
+  const GlassIslandAppearance({
+    double partnerScale = ...,
+    double growth = ...,
+    double reach = ...,
+    bool fadesMatches = ...,
+  })
+  final bool fadesMatches
+  Rect grownFrom(Rect rest, Rect partner)
+  final double growth
+  double materializeScale(double extent, double presence)
+  final double partnerScale
+  final double reach
+  static const GlassIslandAppearance reduced
+  static const GlassIslandAppearance standard
+  GlassIslandAppearance under(MotionTraits traits)
+  overrides: ==, hashCode
+final class GlassIslandCut extends GlassIslandPlan
+  const GlassIslandCut()
+abstract final class GlassIslandLaw
+  GlassIslandLaw()
+  static GlassIslandPlan insertion(
+    Rect rest, {
+    required GlassIslandTransition transition,
+    required bool hasId,
+    required Iterable<Rect> others,
+    required double spacing,
+    required bool animates,
+    required MotionTraits traits,
+    GlassIslandAppearance appearance = ...,
+  })
+  static Rect? partnerOf(
+    Rect rect,
+    Iterable<Rect> others, {
+    required double spacing,
+  })
+  static GlassIslandPlan removal(
+    Rect presented, {
+    required GlassIslandTransition transition,
+    required bool hasId,
+    required Iterable<Rect> others,
+    required double spacing,
+    required bool animates,
+    required MotionTraits traits,
+    bool reused = ...,
+    GlassIslandAppearance appearance = ...,
+  })
 final class GlassIslandLeaveMotion extends Motion
   GlassIslandLeaveMotion({MotionClock? clock})
   GlassFrame get frame
@@ -1707,28 +1764,35 @@ final class GlassIslandLeaveMotion extends Motion
   void leave(
     double t, {
     required Rect from,
-    required Rect? into,
+    required GlassIslandPlan plan,
     required LiquidShape shape,
-    required Color? tint,
     required RectSprings springs,
+    required GlassIslandAppearance appearance,
   })
   void stop()
-abstract final class GlassIslandMorph
-  GlassIslandMorph()
-  static Rect grownFrom(Rect rest, Rect partner)
-  static const double materializeGrowth
-  static const double materializeReach
-  static double materializeScale(double extent, double presence)
-  static const double partnerScale
+final class GlassIslandMatches extends GlassIslandPlan
+  const GlassIslandMatches(Rect partnerEnd)
+  final Rect partnerEnd
+final class GlassIslandMaterializes extends GlassIslandPlan
+  const GlassIslandMaterializes()
 final class GlassIslandMotion extends Motion
   GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
+  void fadeIn(double t, Spring spring)
   GlassFrame get frame
-  void materialize(double t, Spring spring)
+  void materialize(
+    double t,
+    Spring spring, {
+    required GlassIslandAppearance appearance,
+  })
   void place(Rect? rect)
   late final GlassPress press
   LiquidShape get shape
   set shape(LiquidShape value)
   Size size
+sealed class GlassIslandPlan
+  const GlassIslandPlan()
+final class GlassIslandStays extends GlassIslandPlan
+  const GlassIslandStays()
 enum GlassIslandTransition
   matched,
   materialize,
@@ -5479,7 +5543,8 @@ abstract class MatchParticipant
   void taken()
   MotionTraits get traits
 final class MatchPolicy
-  const MatchPolicy({RectSprings springs = ...})
+  const MatchPolicy({RectSprings springs = ..., RectSprings? reducedSprings})
+  final RectSprings? reducedSprings
   final RectSprings springs
   overrides: ==, hashCode
 enum MatchRole
@@ -9410,9 +9475,17 @@ class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandAppearance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandCut (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandLeaveMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassIslandMorph (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandMatches (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandMaterializes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9605,7 +9678,6 @@ class GlassHighlightLook (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassHighlightPaint (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassHighlights (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIsland (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifierDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)

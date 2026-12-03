@@ -134,7 +134,8 @@ enum MatchRole {
 /// spring, else the [policy]'s; iOS's timing was not read. Where a route
 /// comes or goes with the change, its own transition carries both views
 /// instead, each drawn whole on its page. Under Reduce Motion with the
-/// setting off, the identity flies on its springs' reduced forms, or jumps.
+/// setting off, the identity flies on the change's spring in its reduced
+/// form, else on the [policy]'s reduced springs, or jumps without them.
 class Matched extends SingleChildRenderObjectWidget {
   /// Gives [child] the identity [id].
   const Matched({
@@ -687,8 +688,9 @@ abstract class MatchParticipant {
   /// The clock its flights step on.
   MotionClock get clock;
 
-  /// The motion preferences flights to it honor: Reduce Motion cuts them,
-  /// and Prefer Cross-Fade Transitions refuses the match.
+  /// The motion preferences flights to it honor: Reduce Motion cuts them
+  /// unless the [policy] has reduced springs, and Prefer Cross-Fade
+  /// Transitions refuses the match.
   MotionTraits get traits => const MotionTraits();
 
   /// Whether it draws [MatchMembership.opacity], so the identity can
@@ -749,14 +751,14 @@ abstract class MatchParticipant {
 
   /// The springs a flight to it takes now, or null for a cut: a change made
   /// inside `withSpring` flies on that spring, one inside `withoutAnimation`
-  /// cuts, Reduce Motion cuts, else the [policy]'s.
+  /// cuts, else the [policy]'s, under Reduce Motion its reduced springs.
   RectSprings? flightSprings() {
     final given = MotionTransaction.layoutSpring;
     if (given != null) {
       final spring = given.resolve(reduceMotion: traits.reduceMotion);
       return spring.isImmediate ? null : RectSprings.all(spring);
     }
-    if (traits.reduceMotion) return null;
+    if (traits.reduceMotion) return policy.reducedSprings;
     return policy.springs;
   }
 

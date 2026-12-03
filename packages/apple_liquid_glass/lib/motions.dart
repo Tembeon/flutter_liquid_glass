@@ -47,7 +47,18 @@ export 'src/motions/glass_press.dart'
     show FlexLaw, GlassPress, GlassPressContent, GlassPressing;
 export 'src/motions/hold_repeat.dart' show HoldRepeat;
 export 'src/motions/island_motion.dart'
-    show GlassIslandLeaveMotion, GlassIslandMorph, GlassIslandMotion;
+    show
+        GlassContainerVariant,
+        GlassIslandAppearance,
+        GlassIslandCut,
+        GlassIslandLaw,
+        GlassIslandLeaveMotion,
+        GlassIslandMatches,
+        GlassIslandMaterializes,
+        GlassIslandMotion,
+        GlassIslandPlan,
+        GlassIslandStays,
+        GlassIslandTransition;
 export 'src/motions/large_title_snap.dart' show LargeTitleSnap;
 export 'src/motions/lens_motion.dart' show LensMotion;
 export 'src/motions/lens_values.dart' show LensEvent, LensSelected, LensSlot;

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
@@ -12,25 +10,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-/// How a [GlassIsland] comes and goes when no island hands it its
-/// identity.
-///
-/// SwiftUI: `GlassEffectTransition`.
-enum GlassIslandTransition {
-  /// Grows out of the nearest island within its container's spacing, from
-  /// a fifth of its size at that island's center, and shrinks back into
-  /// one as it leaves, as iOS morphs glass by its id; an island with no id
-  /// or no neighbour that near materializes instead.
-  matched,
-
-  /// Fades in with its glass and content while it settles from up to 16
-  /// points larger on each side, and fades out growing as it leaves.
-  materialize,
-
-  /// Appears and leaves at once.
-  identity,
-}
-
 /// Glass islands that belong together: they read what lies behind them
 /// once, fuse where they come within [spacing] of each other, and morph
 /// into each other by id.
@@ -41,7 +20,16 @@ enum GlassIslandTransition {
 /// container's own unless the island names a namespace: an island never
 /// morphs into one of another container under the same id, as on iOS.
 /// The islands a container shows in its first frame stand in place; later
-/// ones come and go by their transition.
+/// ones come and go by their transition, each on its own, as
+/// [GlassIslandLaw] decides, however many come or go at once.
+///
+/// A change made inside `withSpring` moves the islands on that spring and
+/// one inside `withoutAnimation` cuts. Any other change moves them on iOS
+/// 27's default container animation, response 0.5 and damping 0.7
+/// ([GlassContainerVariant.standard]): this package's reading of a change
+/// with no animation of its own, which SwiftUI cuts. Under Reduce Motion
+/// that spring is critically damped, an island slides from its neighbour
+/// at full size and materializes by its opacity alone.
 ///
 /// ```dart
 /// GlassContainer(
@@ -55,10 +43,10 @@ enum GlassIslandTransition {
 /// )
 /// ```
 ///
-/// Fidelity. A leaving island's glass is drawn as regular glass with its
-/// tint, so a clear island leaves as regular glass; two islands leaving in
-/// one frame shrink one into its neighbour and cut the other. The blur of
-/// iOS's materialize is not drawn.
+/// Fidelity. A leaving island's content is not drawn: its glass leaves
+/// alone. The blur of iOS's materialize is not drawn, and a materializing
+/// island fuses with its neighbours. An island that leaves in the frame
+/// right after it came cuts.
 class GlassContainer extends StatefulWidget {
   /// Groups the islands in [child].
   const GlassContainer({required this.child, this.spacing, super.key});
@@ -75,39 +63,63 @@ class GlassContainer extends StatefulWidget {
   State<GlassContainer> createState() => _GlassContainerState();
 }
 
+/// Where one island's glass is drawn as it leaves: a body the container
+/// builds hidden for each island, in the island's glass, so any number of
+/// islands leave in the frame they go.
+final class _LeaveSlot {
+  _LeaveSlot(MotionClock clock, this.glass)
+    : motion = GlassIslandLeaveMotion(clock: clock);
+
+  final GlassIslandLeaveMotion motion;
+  late final MotionSelection<GlassFrame> frame = motion.select(
+    (motion) => motion.frame,
+  );
+  Glass glass;
+
+  // The identity it draws leaving and the time it started, so an identity
+  // taken in that frame stops it.
+  (MotionNamespace, Object)? identity;
+  double startedAt = double.nan;
+
+  // Its island has gone: it goes once it rests.
+  bool retired = false;
+}
+
 /// An island leaving while it owned its identity, as its container sees it
 /// until the frame's resolve phase decides what to draw.
 final class _Departure {
   const _Departure({
+    required this.slot,
     required this.identity,
     required this.presented,
     required this.springs,
     required this.transition,
     required this.shape,
-    required this.tint,
     required this.hasId,
   });
 
+  final _LeaveSlot slot;
   final (MotionNamespace, Object) identity;
   final SourceGeometry presented;
   final RectSprings? springs;
   final GlassIslandTransition transition;
   final LiquidShape shape;
-  final Color? tint;
   final bool hasId;
 }
 
 class _GlassContainerState extends State<GlassContainer> {
+  static const _variant = GlassContainerVariant.standard;
+  static final _policy = _variant.matchPolicy;
+
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
+  final _slots = <_LeaveSlot>[];
   final _departures = <_Departure>[];
   late final MotionClock _clock = MotionClockScope.of(context);
-  late final _leaving = GlassIslandLeaveMotion(clock: _clock);
-  late final MotionSelection<GlassFrame> _leavingFrame = _leaving.select(
-    (motion) => motion.frame,
-  );
+  MotionTraits _traits = const MotionTraits();
   _RenderIslandHost? _host;
   bool _settled = false;
+  bool _rebuildScheduled = false;
 
   @override
   void initState() {
@@ -120,29 +132,50 @@ class _GlassContainerState extends State<GlassContainer> {
     );
   }
 
-  Rect? _partnerOf(_GlassIslandState? self, Rect global) {
-    final reach = widget.spacing ?? 0;
-    Rect? best;
-    var nearest = double.infinity;
+  _LeaveSlot _join(_GlassIslandState island) {
+    _islands.add(island);
+    final slot = _LeaveSlot(_clock, island.widget.glass);
+    _slots.add(slot);
+    _rebuildSlots();
+    return slot;
+  }
+
+  void _restyle(_LeaveSlot slot, Glass glass) {
+    if (slot.glass == glass) return;
+    slot.glass = glass;
+    _rebuildSlots();
+  }
+
+  // An island has gone for good: its slot goes once nothing leaves in it.
+  void _release(_LeaveSlot slot) {
+    slot.retired = true;
+    _dropRetired();
+  }
+
+  void _dropRetired() {
+    final before = _slots.length;
+    _slots.removeWhere((slot) => slot.retired && !slot.motion.isActive);
+    if (_slots.length != before) _rebuildSlots();
+  }
+
+  void _rebuildSlots() {
+    if (_rebuildScheduled) return;
+    _rebuildScheduled = true;
+    // After the frame: an island joins in a build after its container's,
+    // and a slot draws nothing until its island leaves. Only an island that
+    // leaves in the frame after it joined finds no slot, and cuts.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _rebuildScheduled = false;
+      if (mounted) setState(() {});
+    }, debugLabel: 'GlassContainer.slots');
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  Iterable<Rect> _restRects({_GlassIslandState? except}) sync* {
     for (final island in _islands) {
-      if (identical(island, self)) continue;
-      final other = island._restRect();
-      if (other == null) continue;
-      final dx = math.max(
-        0,
-        math.max(other.left - global.right, global.left - other.right),
-      );
-      final dy = math.max(
-        0,
-        math.max(other.top - global.bottom, global.top - other.bottom),
-      );
-      final gap = math.sqrt(dx * dx + dy * dy);
-      if (gap <= reach + 1e-6 && gap < nearest) {
-        nearest = gap;
-        best = other;
-      }
+      if (identical(island, except)) continue;
+      if (island._restRect() case final rect?) yield rect;
     }
-    return best;
   }
 
   void _depart(_Departure departure) {
@@ -150,66 +183,68 @@ class _GlassContainerState extends State<GlassContainer> {
     _host?.scheduleResolve();
   }
 
-  // The identity whose glass the container started drawing leaving, and
-  // the time of that frame.
-  (MotionNamespace, Object)? _ghost;
-  double _ghostAt = double.nan;
-
   // A participant elsewhere, such as a bar's capsule, took the identity of
   // an island that left in this frame: the glass flies there, so the
   // container draws none of it leaving, whichever of the two resolved first.
-  // A ghost of the same identity from an earlier frame keeps leaving.
+  // A body of the same identity from an earlier frame keeps leaving.
   void _taken((MotionNamespace, Object) identity) {
     _departures.removeWhere((departure) => departure.identity == identity);
-    if (_ghost != identity || _ghostAt != _clock.now) return;
-    _ghost = null;
-    _leaving.stop();
+    for (final slot in _slots) {
+      if (slot.identity == identity && slot.startedAt == _clock.now) {
+        slot.motion.stop();
+      }
+    }
   }
 
   // In the frame's resolve phase: an island that left with no island of
-  // the container taking its identity shrinks into its neighbour, or
-  // fades, drawn by the container.
+  // the container taking its identity leaves as the law says, in its slot.
   void _resolve(_RenderIslandHost host) {
     if (_departures.isEmpty) return;
     final departures = List.of(_departures);
     _departures.clear();
+    final inverse = Matrix4.tryInvert(host.getTransformTo(null));
+    if (!_settled || inverse == null) return;
+    Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
+    final now = _clock.now;
     for (final departure in departures) {
-      if (_islands.any((island) => island._identity == departure.identity)) {
-        continue;
-      }
       final springs = departure.springs;
-      if (!_settled ||
-          springs == null ||
-          departure.transition == GlassIslandTransition.identity ||
-          _leaving.isActive) {
-        continue;
-      }
-      final inverse = Matrix4.tryInvert(host.getTransformTo(null));
-      if (inverse == null) continue;
-      Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
-      final from = local(departure.presented.rect);
-      final partner =
-          departure.transition == GlassIslandTransition.matched &&
-              departure.hasId
-          ? _partnerOf(null, departure.presented.rect)
-          : null;
-      _ghost = departure.identity;
-      _ghostAt = _clock.now;
-      _leaving.leave(
-        _clock.now,
-        from: from,
-        into: partner == null
-            ? null
-            : GlassIslandMorph.grownFrom(from, local(partner)),
-        shape: departure.shape,
-        tint: departure.tint,
-        springs: springs,
+      final plan = GlassIslandLaw.removal(
+        departure.presented.rect,
+        transition: departure.transition,
+        hasId: departure.hasId,
+        others: _restRects(),
+        spacing: widget.spacing ?? 0,
+        animates: springs != null,
+        traits: _traits,
+        reused: _islands.any(
+          (island) => island._identity == departure.identity,
+        ),
+        appearance: _variant.appearance,
       );
+      if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
+      if (springs == null) continue;
+      departure.slot
+        ..identity = departure.identity
+        ..startedAt = now
+        ..motion.leave(
+          now,
+          from: local(departure.presented.rect),
+          plan: switch (plan) {
+            GlassIslandMatches(:final partnerEnd) => GlassIslandMatches(
+              local(partnerEnd),
+            ),
+            _ => plan,
+          },
+          shape: departure.shape,
+          springs: springs,
+          appearance: _variant.appearance.under(_traits),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    _traits = MotionTraitsOverride.of(context);
     final spacing = widget.spacing;
     return GlassGroup(
       merge: spacing == null
@@ -227,9 +262,18 @@ class _GlassContainerState extends State<GlassContainer> {
                 widget.child,
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: GlassSurface.live(
-                      frame: _leavingFrame,
-                      child: const SizedBox.expand(),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      fit: StackFit.expand,
+                      children: [
+                        for (final slot in _slots)
+                          GlassSurface.live(
+                            key: ObjectKey(slot),
+                            frame: slot.frame,
+                            glass: slot.glass,
+                            child: const SizedBox.expand(),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -280,12 +324,17 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
   }
 
   @override
-  bool get resolvesEveryFrame => _state._leaving.isActive;
+  bool get resolvesEveryFrame =>
+      _state._slots.any((slot) => slot.motion.isActive);
 
   @override
   void resolve() {
     _state._resolve(this);
-    _state._leaving.hideAtRest(_state._clock.now);
+    final now = _state._clock.now;
+    for (final slot in _state._slots) {
+      slot.motion.hideAtRest(now);
+    }
+    _state._dropRetired();
   }
 }
 
@@ -358,6 +407,7 @@ class _GlassIslandState extends State<GlassIsland> {
   );
   late final _follow = [FollowInteraction(_motion.press)];
   _GlassContainerState? _container;
+  _LeaveSlot? _slot;
   late (MotionNamespace, Object) _identity;
 
   (MotionNamespace, Object) _identityNow() =>
@@ -370,8 +420,9 @@ class _GlassIslandState extends State<GlassIsland> {
         .dependOnInheritedWidgetOfExactType<_ContainerScope>()
         ?.state;
     if (!identical(container, _container)) {
-      _container?._islands.remove(this);
-      _container = container?.._islands.add(this);
+      _leaveContainer();
+      _container = container;
+      _slot = container?._join(this);
     }
     _identity = _identityNow();
   }
@@ -381,6 +432,7 @@ class _GlassIslandState extends State<GlassIsland> {
     super.didUpdateWidget(oldWidget);
     _motion.shape = widget.shape;
     _identity = _identityNow();
+    if (_slot case final slot?) _container?._restyle(slot, widget.glass);
   }
 
   // An island taken out of the tree leaves its container's islands in that
@@ -398,6 +450,20 @@ class _GlassIslandState extends State<GlassIsland> {
     _container?._islands.add(this);
   }
 
+  @override
+  void dispose() {
+    _leaveContainer();
+    super.dispose();
+  }
+
+  void _leaveContainer() {
+    final container = _container;
+    if (container == null) return;
+    container._islands.remove(this);
+    if (_slot case final slot?) container._release(slot);
+    _slot = null;
+  }
+
   Rect? _restRect() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
@@ -410,37 +476,56 @@ class _GlassIslandState extends State<GlassIsland> {
   SourceGeometry? _appear(SourceGeometry rest, RectSprings? springs) {
     _motion.size = (context.findRenderObject()! as RenderBox).size;
     final container = _container;
-    if (container == null ||
-        !container._settled ||
-        springs == null ||
-        widget.transition == GlassIslandTransition.identity) {
+    if (container == null || !container._settled || springs == null) {
       return null;
     }
-    if (widget.transition == GlassIslandTransition.matched &&
-        widget.id != null) {
-      final partner = container._partnerOf(this, rest.rect);
-      if (partner != null) {
+    final traits = container._traits;
+    final appearance = _GlassContainerState._variant.appearance;
+    final plan = GlassIslandLaw.insertion(
+      rest.rect,
+      transition: widget.transition,
+      hasId: widget.id != null,
+      others: container._restRects(except: this),
+      spacing: container.widget.spacing ?? 0,
+      animates: true,
+      traits: traits,
+      appearance: appearance,
+    );
+    final now = _clock.now;
+    switch (plan) {
+      case GlassIslandStays() || GlassIslandCut():
+        return null;
+      case GlassIslandMaterializes():
+        _motion.materialize(
+          now,
+          springs.center,
+          appearance: appearance.under(traits),
+        );
+        return null;
+      case GlassIslandMatches(:final partnerEnd):
+        if (appearance.under(traits).fadesMatches) {
+          _motion.fadeIn(now, springs.center);
+        }
         return SourceGeometry(
-          rect: GlassIslandMorph.grownFrom(rest.rect, partner),
+          rect: partnerEnd,
           borderRadius: rest.borderRadius,
         );
-      }
     }
-    _motion.materialize(_clock.now, springs.center);
-    return null;
   }
 
   void _presented(SourceGeometry? local) => _motion.place(local?.rect);
 
   void _departed(SourceGeometry presented, RectSprings? springs) {
+    final slot = _slot;
+    if (slot == null) return;
     _container?._depart(
       _Departure(
+        slot: slot,
         identity: _identity,
         presented: presented,
         springs: springs,
         transition: widget.transition,
         shape: widget.shape,
-        tint: widget.glass.tint,
         hasId: widget.id != null,
       ),
     );
@@ -459,6 +544,7 @@ class _GlassIslandState extends State<GlassIsland> {
     return Matched(
       id: _identity.$2,
       namespace: _identity.$1,
+      policy: _GlassContainerState._policy,
       onAppear: _appear,
       onPresented: _presented,
       onDeparted: _departed,
