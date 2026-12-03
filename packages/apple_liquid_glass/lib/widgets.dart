@@ -2,32 +2,41 @@
 ///
 /// Controls: `GlassButton` (glass, and plain without glass), `GlassSwitch`,
 /// `GlassSlider`, `GlassStepper`, `GlassSegmentedControl`, `GlassPageControl`,
-/// `GlassSearchField` with its glyphs `GlassSearchIcon` and `GlassCloseIcon`,
-/// `GlassTextField`, `GlassListRow` and its sections and `GlassListBackground`,
-/// `GlassSwipeActions`, `GlassDatePicker`, `GlassTimePicker` and `GlassBadge`.
+/// `GlassPicker`, `GlassDatePicker`, `GlassTimePicker`,
+/// `GlassCountDownPicker`, `GlassMonthYearPicker`, `GlassProgressView`,
+/// `GlassActivityIndicator` and `GlassBadge`.
+///
+/// Text: `GlassTextField`, `GlassTextView` and `GlassSearchField` with its
+/// glyphs `GlassSearchIcon` and `GlassCloseIcon`.
+///
+/// Lists: `GlassListRow` and its sections, `GlassListBackground`,
+/// `GlassSectionIndex`, `GlassListContextMenu`, `GlassSwipeActions` and
+/// `GlassSliverRefreshControl`.
 ///
 /// Bars and pages: `GlassNavigationBar`, `GlassToolbar`, `GlassTabBar` with
-/// its action circle (`GlassTabBarAction`), `GlassTabScaffold`, which
-/// `GlassFloatingTabBar` takes apart for an app that keeps its tabs' pages,
-/// `GlassPageScaffold` with what scrolls under the bars
-/// (large titles, scroll edge effects), `GlassPageRoute` with its zoom
-/// transition, `GlassSplitView`, a sidebar beside its content, with its
-/// `GlassSplitViewController`, and the bar items they hold (`GlassBarItem`:
-/// `GlassBarButton`, `GlassBarProminentButton`, `GlassBarCustomItem`;
-/// `GlassBarSpacer`).
+/// its action circle (`GlassTabBarAction`), `GlassTabScaffold` with its
+/// `GlassTabSidebar`, which `GlassFloatingTabBar` takes apart for an app that
+/// keeps its tabs' pages, `GlassPageScaffold` with what scrolls under the
+/// bars (large titles, scroll edge effects), the bars of an app's own
+/// (`GlassSafeAreaBar`, `GlassKeyboardBar`), `GlassPageRoute` with its zoom
+/// transition, `GlassPageView`, `GlassSplitView`, a sidebar beside its
+/// content, with its `GlassSplitViewController`, `GlassArrangement`, and the
+/// bar items the bars hold (`GlassBarItem`: `GlassBarButton`,
+/// `GlassBarProminentButton`, `GlassBarCustomItem`; `GlassBarSpacer`).
 ///
 /// Presentations: `GlassMenuAnchor`, which grows a menu out of any control,
-/// and `GlassContextMenu`, with their entries; `showGlassAlert`,
-/// `showGlassActionSheet`, `showGlassSheet`, `showGlassPopover`,
-/// `GlassCompactDatePicker`, `GlassTooltip`, a mouse's hint, and
-/// `showGlassToast`, which shows a `GlassToast` on a `GlassToaster`.
+/// `GlassPopUpButton` and `GlassContextMenu`, with their entries;
+/// `showGlassAlert`, `showGlassActionSheet`, `showGlassSheet`,
+/// `showGlassPopover`, `showGlassFullScreen`, `GlassCompactDatePicker`,
+/// `GlassEditMenu`, `GlassTooltip`, a mouse's hint, and `showGlassToast`,
+/// which shows a `GlassToast` on a `GlassToaster`.
 ///
-/// For the app developer: put one in and it works. Each widget has a
-/// `*Style` beside it, shaped like Flutter's `ButtonStyle`, and looks a
-/// field up in its own style, then in the theme's style of that type
-/// (`GlassSwitchStyle.maybeOf`), then in its defaults. The prominent
-/// buttons' theme style is a `GlassProminentButtonStyle`, the plain
-/// button's a `GlassPlainButtonStyle`.
+/// For the app developer: put one in and it works. A widget with a look of its
+/// own has a `*Style` beside it, shaped like Flutter's `ButtonStyle`, and
+/// looks a field up in its own style, then in the theme's style of that type
+/// (`GlassSwitchStyle.maybeOf`), then in its defaults. The prominent buttons'
+/// theme style is a `GlassProminentButtonStyle`, the plain button's a
+/// `GlassPlainButtonStyle`.
 ///
 /// It promises that every widget moves by the measured laws of `motions`
 /// and works with every renderer: no widget asks which renderer draws it.
