@@ -452,6 +452,8 @@ BandUniforms _bandUniformsOf(
       BandLane.presence: [band.presence],
       BandLane.saturation: [band.drawnSaturation],
       BandLane.hairlineColor: [line.r, line.g, line.b],
+      BandLane.frostFloor: [dissolve.floor],
+      BandLane.fadeFloor: [if (band.fadeDissolves) 0 else 1],
     }),
   );
 }

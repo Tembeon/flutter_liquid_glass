@@ -6,12 +6,13 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:meta/meta.dart';
 
 /// The rows between which a frost dissolves into what lies under it: whole
-/// at [whole], gone at [gone], smoothly between them.
+/// at [whole], down to [floor] of itself at [gone], smoothly between them.
 @internal
 @immutable
 final class FrostDissolve {
   /// Creates the rows.
-  const FrostDissolve(this.whole, this.gone);
+  const FrostDissolve(this.whole, this.gone, {this.floor = 0})
+    : assert(floor >= 0 && floor < 1, 'A frost keeps less than all of itself.');
 
   /// The rows of a frost that is whole everywhere.
   static const none = FrostDissolve(-99999, -100000);
@@ -19,8 +20,12 @@ final class FrostDissolve {
   /// The row where the frost is whole.
   final double whole;
 
-  /// The row where the frost is gone.
+  /// The row where the frost is gone, but for its [floor].
   final double gone;
+
+  /// How much of the frost shows at [gone] and past it: 0 for a frost that
+  /// is gone there.
+  final double floor;
 
   /// Whether the frost is whole everywhere.
   bool get isNone => whole == none.whole && gone == none.gone;
@@ -28,17 +33,22 @@ final class FrostDissolve {
   /// The rows moved by [offset] and then scaled by [factor].
   FrostDissolve mapped(double offset, double factor) => isNone
       ? this
-      : FrostDissolve((whole + offset) * factor, (gone + offset) * factor);
+      : FrostDissolve(
+          (whole + offset) * factor,
+          (gone + offset) * factor,
+          floor: floor,
+        );
 
   /// How much of the frost shows at [row].
   double at(double row) {
     final t = ((row - gone) / (whole - gone)).clamp(0.0, 1.0);
     final (cubic, quartic, quintic) = frostEase;
-    return t * t * t * (t * (t * quintic + quartic) + cubic);
+    final eased = t * t * t * (t * (t * quintic + quartic) + cubic);
+    return floor + (1 - floor) * eased;
   }
 
-  /// [color] dissolving as the frost does: whole at [whole], gone at
-  /// [gone], on its ease.
+  /// [color] dissolving as the frost does: whole at [whole], [floor] of it
+  /// at [gone], on its ease.
   ui.Gradient gradient(Color color) {
     // A gradient is straight between its stops: enough of them that no
     // change of slope shows as a line.
@@ -58,18 +68,25 @@ final class FrostDissolve {
 
   @override
   bool operator ==(Object other) =>
-      other is FrostDissolve && other.whole == whole && other.gone == gone;
+      other is FrostDissolve &&
+      other.whole == whole &&
+      other.gone == gone &&
+      other.floor == floor;
 
   @override
-  int get hashCode => Object.hash(whole, gone);
+  int get hashCode => Object.hash(whole, gone, floor);
 }
 
 /// Where the frost of [band], drawn over [clip], dissolves into what lies
 /// under it, in the rows of [clip]'s coordinates.
 @internal
 FrostDissolve frostDissolveOf(LiquidGlassFrostBand band, Rect clip) =>
-    switch (band.fadeRows(clip)) {
-      (:final whole, :final gone) => FrostDissolve(whole, gone),
+    switch (band.dissolveRows(clip)) {
+      (:final whole, :final gone, :final floor) => FrostDissolve(
+        whole,
+        gone,
+        floor: floor,
+      ),
       null => FrostDissolve.none,
     };
 

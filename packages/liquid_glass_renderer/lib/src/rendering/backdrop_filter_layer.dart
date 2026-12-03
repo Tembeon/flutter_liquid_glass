@@ -77,7 +77,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   /// How the filtered backdrop composites over the backdrop, as
   /// [BackdropFilterLayer.blendMode] does.
   ///
-  /// A soft band dissolves only with [BlendMode.srcOver]. Where the frame's
+  /// A band's frost dissolves only with [BlendMode.srcOver]. Where the frame's
   /// composer is installed, glass draws a band in its own filter only with
   /// it too, and a copy drawn in the filter's place holds the backdrop's own
   /// alpha and composites as [BlendMode.srcOver]: under a fractional
@@ -149,7 +149,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   };
 
   // Where the frost dissolves into what lies under it, in this layer's rows:
-  // where the fade over it does.
+  // where a soft band's fade over it does, and down to a hard band's floor.
   FrostDissolve get _dissolve => switch (_band) {
     final band? when _blendMode == BlendMode.srcOver => frostDissolveOf(
       band,

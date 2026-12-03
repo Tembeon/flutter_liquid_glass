@@ -387,7 +387,10 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   /// blurred by [sigma] logical pixels, saturated by [saturation] and
   /// lightened by [lighten], all of it faded toward [fade], and a
   /// hairline of [line], one device pixel wide, along its side away from
-  /// [edge]. [presence] is how much of the band shows.
+  /// [edge]. The frost is whole from [edge] to [frostStart] of the way
+  /// across the band, then dissolves into what lies under it, down to
+  /// [frostFloor] of itself at the far side; the fade stays whole. [presence]
+  /// is how much of the band shows.
   const factory LiquidGlassFrostBand.hard({
     required double sigma,
     required AxisDirection edge,
@@ -395,6 +398,8 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required Color line,
     required double saturation,
     required double lighten,
+    double frostStart,
+    double frostFloor,
     double presence,
   }) = LiquidGlassHardFrostBand._;
 
@@ -454,11 +459,29 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     required this.line,
     required this.saturation,
     required this.lighten,
+    this.frostStart = 1,
+    this.frostFloor = 1,
     super.presence = 1,
-  }) : super._();
+  }) : assert(
+         frostStart >= 0 && frostStart <= 1,
+         'A frost starts to dissolve within its band.',
+       ),
+       assert(
+         frostFloor >= 0 && frostFloor <= 1,
+         'A frost keeps between none and all of itself.',
+       ),
+       super._();
 
   /// The hairline along the band's side away from [edge], straight.
   final Color line;
+
+  /// Where the frost starts to dissolve, as a fraction of the way across the
+  /// band from [edge]: it is whole up to it.
+  final double frostStart;
+
+  /// How much of the frost shows at the band's side away from [edge], where
+  /// it has dissolved from [frostStart] on: 1 for a frost whole all across.
+  final double frostFloor;
 
   /// The saturation of what lies under the band.
   final double saturation;
@@ -496,17 +519,29 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       other.line == line &&
       other.saturation == saturation &&
       other.lighten == lighten &&
+      other.frostStart == frostStart &&
+      other.frostFloor == frostFloor &&
       other.presence == presence;
 
   @override
-  int get hashCode =>
-      Object.hash(sigma, edge, fade, line, saturation, lighten, presence);
+  int get hashCode => Object.hash(
+    sigma,
+    edge,
+    fade,
+    line,
+    saturation,
+    lighten,
+    frostStart,
+    frostFloor,
+    presence,
+  );
 
   @override
   String toString() =>
       'LiquidGlassFrostBand.hard(sigma: $sigma, edge: $edge, '
       'fade: $fade, line: $line, saturation: $saturation, '
-      'lighten: $lighten, presence: $presence)';
+      'lighten: $lighten, frostStart: $frostStart, '
+      'frostFloor: $frostFloor, presence: $presence)';
 }
 
 /// The soft [LiquidGlassFrostBand], which dissolves into what lies under it
@@ -600,18 +635,34 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
     return saturationMatrix(saturation, bias: lighten, alpha: presence);
   }
 
-  /// The rows, in the coordinates of [clip], where the fade and the frost
-  /// of a band over [clip] are whole and gone; null for a band that is
-  /// whole all over.
-  ({double whole, double gone})? fadeRows(Rect clip) {
-    final band = this;
-    if (band is! LiquidGlassSoftFrostBand) return null;
-    final start = clip.height * band.fadeStart;
-    final end = clip.height * band.fadeEnd;
+  /// The rows, in the coordinates of [clip], where the frost of a band over
+  /// [clip] is whole and where it has dissolved to its floor, and the
+  /// floor: 0 for a soft band, whose fade dissolves with it; null for a
+  /// band whose frost is whole all over.
+  ({double whole, double gone, double floor})? dissolveRows(Rect clip) {
+    final (start, end, floor) = switch (this) {
+      LiquidGlassSoftFrostBand(:final fadeStart, :final fadeEnd) => (
+        fadeStart,
+        fadeEnd,
+        0.0,
+      ),
+      LiquidGlassHardFrostBand(:final frostStart, :final frostFloor) => (
+        frostStart,
+        1.0,
+        frostFloor,
+      ),
+    };
+    if (floor >= 1 || start >= 1) return null;
+    final whole = clip.height * start;
+    final gone = clip.height * end;
     return _top
-        ? (whole: clip.top + start, gone: clip.top + end)
-        : (whole: clip.bottom - start, gone: clip.bottom - end);
+        ? (whole: clip.top + whole, gone: clip.top + gone, floor: floor)
+        : (whole: clip.bottom - whole, gone: clip.bottom - gone, floor: floor);
   }
+
+  /// Whether the fade dissolves with the frost: a soft band's does, a hard
+  /// band's stays whole.
+  bool get fadeDissolves => this is LiquidGlassSoftFrostBand;
 
   /// The rows, in the coordinates of [clip], of the hairline of a band over
   /// [clip] at [devicePixelRatio]; both the same row where there is none.

@@ -892,7 +892,8 @@ enum BandLane implements UniformLane {
   /// The fragment row where the fade and the frost are whole.
   fadeWhole,
 
-  /// The fragment row where the fade and the frost are gone.
+  /// The fragment row where the fade and the frost are down to their
+  /// floors.
   fadeGone,
 
   /// How much lighter the color is drawn.
@@ -908,7 +909,12 @@ enum BandLane implements UniformLane {
   /// How much of the band is shown.
   presence,
   saturation,
-  hairlineColor(3);
+  hairlineColor(3),
+
+  /// How much of the frost, and of the fade, shows past the row where they
+  /// dissolve: a hard band's frost keeps a floor and its fade stays whole.
+  frostFloor,
+  fadeFloor;
 
   const BandLane([this.width = 1]);
 

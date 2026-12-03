@@ -92,7 +92,7 @@ uniform highp vec4 uCopy[6];
 #define uFillOffset uCopy[5].zw
 
 #if FROST_BAND
-uniform highp vec4 uBand[5];
+uniform highp vec4 uBand[6];
 #define uBandRect uBand[0]
 #define uBandFrost uBand[1].x
 #define uBandFadeWhole uBand[1].y
@@ -104,6 +104,8 @@ uniform highp vec4 uBand[5];
 #define uBandPresence uBand[3].w
 #define uBandSaturation uBand[4].x
 #define uBandHairlineColor uBand[4].yzw
+#define uBandFrostFloor uBand[5].x
+#define uBandFadeFloor uBand[5].y
 #endif
 
 #if !COMPUTED_SHAPE

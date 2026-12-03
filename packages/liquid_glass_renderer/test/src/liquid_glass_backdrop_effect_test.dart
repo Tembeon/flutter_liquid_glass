@@ -172,12 +172,12 @@ void main() {
   group('a soft band', () {
     test('is whole from its edge to fadeStart and gone at its far side', () {
       expect(
-        _soft(AxisDirection.up).fadeRows(_clip),
-        (whole: 120.0, gone: 180.0),
+        _soft(AxisDirection.up).dissolveRows(_clip),
+        (whole: 120.0, gone: 180.0, floor: 0.0),
       );
       expect(
-        _soft(AxisDirection.down).fadeRows(_clip),
-        (whole: 160.0, gone: 100.0),
+        _soft(AxisDirection.down).dissolveRows(_clip),
+        (whole: 160.0, gone: 100.0, floor: 0.0),
       );
     });
 
@@ -189,7 +189,10 @@ void main() {
         fadeStart: 0.25,
         fadeEnd: 0.75,
       );
-      expect(band.fadeRows(_clip), (whole: 120.0, gone: 160.0));
+      expect(
+        band.dissolveRows(_clip),
+        (whole: 120.0, gone: 160.0, floor: 0.0),
+      );
       const bottom = LiquidGlassFrostBand.soft(
         sigma: 1.5,
         edge: AxisDirection.down,
@@ -197,7 +200,10 @@ void main() {
         fadeStart: 0,
         fadeEnd: 0.75,
       );
-      expect(bottom.fadeRows(_clip), (whole: 180.0, gone: 120.0));
+      expect(
+        bottom.dissolveRows(_clip),
+        (whole: 180.0, gone: 120.0, floor: 0.0),
+      );
     });
 
     test('dissolves its fade on the ease its frost dissolves by', () async {
@@ -249,8 +255,57 @@ void main() {
   });
 
   group('a hard band', () {
-    test('is whole all over', () {
-      expect(_hard(AxisDirection.up).fadeRows(_clip), isNull);
+    test('is whole all over by default', () {
+      expect(_hard(AxisDirection.up).dissolveRows(_clip), isNull);
+      expect(_hard(AxisDirection.up).fadeDissolves, isFalse);
+    });
+
+    test('dissolves its frost from frostStart down to frostFloor at its far '
+        'side, its fade whole', () async {
+      const band = LiquidGlassFrostBand.hard(
+        sigma: 2,
+        edge: AxisDirection.up,
+        fade: Color(0xFF000000),
+        line: Color(0x00000000),
+        saturation: 1,
+        lighten: 0,
+        frostStart: 0.5,
+        frostFloor: 0.25,
+      );
+      expect(band.dissolveRows(_clip), (
+        whole: 140.0,
+        gone: 180.0,
+        floor: 0.25,
+      ));
+      const bottom = LiquidGlassFrostBand.hard(
+        sigma: 2,
+        edge: AxisDirection.down,
+        fade: Color(0xFF000000),
+        line: Color(0x00000000),
+        saturation: 1,
+        lighten: 0,
+        frostStart: 0.25,
+        frostFloor: 0.25,
+      );
+      expect(
+        bottom.dissolveRows(_clip),
+        (whole: 160.0, gone: 100.0, floor: 0.25),
+      );
+      final dissolve = frostDissolveOf(band, _clip);
+      expect(dissolve.at(100), 1);
+      expect(dissolve.at(140), 1);
+      expect(dissolve.at(160), inExclusiveRange(0.25, 1));
+      expect(dissolve.at(180), 0.25);
+      expect(dissolve.at(200), 0.25);
+      const rect = Rect.fromLTWH(0, 0, 4, 200);
+      final recorder = ui.PictureRecorder();
+      band.paintOver(Canvas(recorder), rect, devicePixelRatio: 1);
+      final image = recorder.endRecording().toImageSync(4, 200);
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      for (final row in [10, 120, 190]) {
+        expect(bytes.getUint8((row * 4 + 1) * 4 + 3), 255, reason: 'row $row');
+      }
     });
 
     test('keeps a hairline one device pixel wide away from its edge', () {

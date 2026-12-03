@@ -488,5 +488,9 @@ void _setFrost(
   putFloats(shader, layout.offset, [
     for (var row = 0; row < 4; row++) m[row * 5 + 4] / 255,
   ]);
-  putFloats(shader, layout.dissolve, [dissolve.whole, dissolve.gone]);
+  putFloats(shader, layout.dissolve, [
+    dissolve.whole,
+    dissolve.gone,
+    dissolve.floor,
+  ]);
 }

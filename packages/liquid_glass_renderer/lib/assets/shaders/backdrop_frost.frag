@@ -25,9 +25,9 @@ uniform vec4 uShown;
 // share of full intensity.
 uniform mat4 uMatrix;
 uniform vec4 uOffset;
-// The fragment rows where the frost is whole and where it is gone: between
-// them it dissolves into what lies under it.
-uniform vec2 uDissolve;
+// The fragment rows where the frost is whole and where it is down to its
+// floor, and the floor: between them it dissolves into what lies under it.
+uniform vec3 uDissolve;
 
 uniform sampler2D uCopy;
 
@@ -41,7 +41,7 @@ void main() {
         1.0
     );
     float coverage = inside.x * inside.y *
-        frostDissolve(fragment.y, uDissolve.x, uDissolve.y);
+        frostDissolve(fragment.y, uDissolve.x, uDissolve.y, uDissolve.z);
     if (coverage <= 0.0) {
         fragColor = vec4(0.0);
         return;
