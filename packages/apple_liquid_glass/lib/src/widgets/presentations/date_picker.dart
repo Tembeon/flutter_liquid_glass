@@ -67,10 +67,12 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 /// does, while the old one finishes its close. With both labels, a tap on
 /// the other label turns the open overlay into its picker.
 ///
-/// The labels follow the text size up to AX3. With both, the time wraps
-/// under the date, at the trailing side, where they do not fit side by
-/// side, and stands under it at every accessibility size, as UIKit's do; a
-/// label that does not fit alone ends in an ellipsis at its own size.
+/// The labels follow the text size up to AX3. With both, they stand in one
+/// row, the time at its own width and the date in what is left, and the
+/// time stands under the date, at the trailing side, at every accessibility
+/// size, as UIKit's do. A date that does not fit shows its numeric form
+/// ([GlassLocalizations.compactNumericDate]), and a label that still does
+/// not fit ends in an ellipsis at its own size: the text never wraps.
 ///
 /// In 12-hour time the wheels are the hour (1 to 12), the minute and AM/PM,
 /// as UIKit lays them out; the hour wheel turning past 11 and 12 switches
@@ -273,6 +275,7 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
         ? _floorToMinuteInterval(widget.value, widget.minuteInterval)
         : widget.value;
     final date = loc.compactDate(value);
+    final numericDate = loc.compactNumericDate(value);
     final time = loc.compactTime(value, use24HourFormat: _twentyFour);
     final parts = switch (widget.mode) {
       GlassDatePickerMode.date => [(_Part.date, date)],
@@ -290,6 +293,7 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
     Widget label(int i) => _CompactLabel(
       key: _labels[parts[i].$1],
       text: parts[i].$2,
+      fallback: parts[i].$1 == _Part.date ? numericDate : null,
       minHeight: parts[i].$1 == _Part.date && (parts.length == 1 || stacked)
           ? _DatePickerLook.dateLabelHeight
           : _DatePickerLook.timeLabelHeight,
@@ -310,26 +314,13 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
         ],
       );
     }
-    // The gap between the labels is the time's own padding: RenderWrap
-    // leaves its spacing out of its intrinsic width, so a host that sizes
-    // the labels by it would wrap them.
     return Align(
       alignment: AlignmentDirectional.centerStart,
       widthFactor: 1,
       heightFactor: 1,
-      child: Wrap(
-        runSpacing: _DatePickerLook.labelGap,
-        alignment: WrapAlignment.end,
-        children: [
-          for (var i = 0; i < parts.length; i++)
-            Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: i > 0 ? _DatePickerLook.labelGap : 0,
-              ),
-              child: label(i),
-            ),
-        ],
-      ),
+      child: parts.length > 1
+          ? _LabelRow(children: [label(0), label(1)])
+          : label(0),
     );
   }
 }

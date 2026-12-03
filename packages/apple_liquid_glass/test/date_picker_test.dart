@@ -1549,13 +1549,51 @@ void main() {
       final natural = tester.getSize(find.text('Oct 3, 2026')).height;
       await pumpIn(tester, 60, mode: GlassDatePickerMode.date);
       expect(tester.takeException(), isNull);
-      final text = tester.widget<Text>(find.text('Oct 3, 2026'));
+      final text = tester.widget<Text>(find.text('10/3/2026'));
       expect(text.overflow, TextOverflow.ellipsis);
+      expect(find.text('10/3/2026').hitTestable(), findsOneWidget);
       expect(find.byType(FittedBox), findsNothing);
-      expect(label(tester, 'Oct 3, 2026').right, lessThanOrEqualTo(60));
-      expect(tester.getSize(find.text('Oct 3, 2026')).height, natural);
+      expect(label(tester, '10/3/2026').right, lessThanOrEqualTo(60));
+      expect(tester.getSize(find.text('10/3/2026')).height, natural);
       await pumpIn(tester, 0);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('beside the time, a date that does not fit shows its numeric '
+        'form, then is cut at its end, and the time never wraps under it '
+        '(iOS 27.2 simulator: "Nov 14, 2026", then "14/11/2026", then cut)', (
+      tester,
+    ) async {
+      await pumpIn(tester, null);
+      final medium = label(tester, 'Oct 3, 2026').width;
+      final time = label(tester, '09:41').width;
+      expect(find.text('Oct 3, 2026').hitTestable(), findsOneWidget);
+
+      Future<(Rect, Rect)> row(double width) async {
+        await pumpIn(tester, width);
+        expect(tester.takeException(), isNull);
+        final date = label(tester, '10/3/2026');
+        final clock = label(tester, '09:41');
+        expect(clock.top, date.top, reason: 'one row at $width');
+        expect(clock.left - date.right, closeTo(4, 0.01));
+        expect(clock.width, time);
+        return (date, clock);
+      }
+
+      await pumpIn(tester, time + 4 + medium);
+      expect(find.text('Oct 3, 2026').hitTestable(), findsOneWidget);
+
+      final (numeric, _) = await row(time + 4 + medium - 1);
+      expect(find.text('Oct 3, 2026').hitTestable(), findsNothing);
+      expect(find.text('10/3/2026').hitTestable(), findsOneWidget);
+      expect(numeric.width, lessThan(medium - 1));
+      final whole = tester.getSize(find.text('10/3/2026')).width;
+
+      final (cut, clock) = await row(time + 4 + 40);
+      expect(find.text('10/3/2026').hitTestable(), findsOneWidget);
+      expect(cut.width, closeTo(40, 0.01));
+      expect(tester.getSize(find.text('10/3/2026')).width, lessThan(whole));
+      expect(clock.right, closeTo(time + 4 + 40, 0.01));
     });
   });
 
