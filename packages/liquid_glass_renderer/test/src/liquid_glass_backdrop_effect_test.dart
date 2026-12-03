@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
@@ -178,6 +179,50 @@ void main() {
         _soft(AxisDirection.down).fadeRows(_clip),
         (whole: 160.0, gone: 100.0),
       );
+    });
+
+    test('is gone from fadeEnd on', () {
+      const band = LiquidGlassFrostBand.soft(
+        sigma: 1.5,
+        edge: AxisDirection.up,
+        fade: _fade,
+        fadeStart: 0.25,
+        fadeEnd: 0.75,
+      );
+      expect(band.fadeRows(_clip), (whole: 120.0, gone: 160.0));
+      const bottom = LiquidGlassFrostBand.soft(
+        sigma: 1.5,
+        edge: AxisDirection.down,
+        fade: _fade,
+        fadeStart: 0,
+        fadeEnd: 0.75,
+      );
+      expect(bottom.fadeRows(_clip), (whole: 180.0, gone: 120.0));
+    });
+
+    test('dissolves its fade on the ease its frost dissolves by', () async {
+      const band = LiquidGlassFrostBand.soft(
+        sigma: 1.5,
+        edge: AxisDirection.up,
+        fade: Color(0xFF000000),
+        fadeStart: 0.25,
+        fadeEnd: 1,
+      );
+      const rect = Rect.fromLTWH(0, 0, 4, 200);
+      final recorder = ui.PictureRecorder();
+      band.paintOver(Canvas(recorder), rect, devicePixelRatio: 1);
+      final image = recorder.endRecording().toImageSync(4, 200);
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      final dissolve = frostDissolveOf(band, rect);
+      for (final row in [10, 50, 60, 90, 120, 150, 180, 199]) {
+        final alpha = bytes.getUint8((row * 4 + 1) * 4 + 3) / 255;
+        expect(
+          alpha,
+          moreOrLessEquals(dissolve.at(row + 0.5), epsilon: 2 / 255),
+          reason: 'row $row',
+        );
+      }
     });
 
     test('has no hairline and leaves the color under it', () {

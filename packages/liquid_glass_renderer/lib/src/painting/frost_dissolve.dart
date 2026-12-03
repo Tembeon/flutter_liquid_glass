@@ -60,29 +60,34 @@ FrostDissolve frostDissolveOf(LiquidGlassFrostBand band, Rect clip) =>
 /// drew.
 @internal
 void paintFrostDissolve(Canvas canvas, Rect rect, FrostDissolve dissolve) {
-  // A gradient is straight between its stops: enough of them that no change
-  // of slope shows as a line.
-  const steps = 32;
   canvas.drawRect(
     rect,
     Paint()
       ..blendMode = BlendMode.dstIn
       ..isAntiAlias = false
-      ..shader = ui.Gradient.linear(
-        Offset(0, dissolve.gone),
-        Offset(0, dissolve.whole),
-        [
-          for (var i = 0; i <= steps; i++)
-            Color.fromRGBO(
-              0,
-              0,
-              0,
-              dissolve.at(
-                dissolve.gone + (dissolve.whole - dissolve.gone) * i / steps,
-              ),
-            ),
-        ],
-        [for (var i = 0; i <= steps; i++) i / steps],
-      ),
+      ..shader = dissolve.gradient(const Color(0xFF000000)),
   );
+}
+
+/// What a frost's dissolve draws.
+@internal
+extension FrostDissolveGradient on FrostDissolve {
+  /// [color] dissolving as the frost does: whole at [FrostDissolve.whole],
+  /// gone at [FrostDissolve.gone], on its ease.
+  ui.Gradient gradient(Color color) {
+    // A gradient is straight between its stops: enough of them that no
+    // change of slope shows as a line.
+    const steps = 32;
+    return ui.Gradient.linear(
+      Offset(0, gone),
+      Offset(0, whole),
+      [
+        for (var i = 0; i <= steps; i++)
+          color.withValues(
+            alpha: color.a * at(gone + (whole - gone) * i / steps),
+          ),
+      ],
+      [for (var i = 0; i <= steps; i++) i / steps],
+    );
+  }
 }

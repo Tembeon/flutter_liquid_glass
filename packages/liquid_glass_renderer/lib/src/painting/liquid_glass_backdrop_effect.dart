@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
@@ -400,13 +401,15 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   /// A soft band along the [edge] of the screen ([AxisDirection.up] or
   /// [AxisDirection.down]): what lies under it blurred by [sigma] logical
   /// pixels and faded toward [fade], whole from [edge] to [fadeStart] of
-  /// the way across the band and gone at its far side, its frost dissolving
-  /// with the fade. [presence] is how much of the band shows.
+  /// the way across the band and gone from [fadeEnd] of the way on, the
+  /// fade and the frost dissolving together on one ease. [presence] is how
+  /// much of the band shows.
   const factory LiquidGlassFrostBand.soft({
     required double sigma,
     required AxisDirection edge,
     required Color fade,
     required double fadeStart,
+    double fadeEnd,
     double presence,
   }) = LiquidGlassSoftFrostBand._;
 
@@ -514,13 +517,21 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     required super.edge,
     required super.fade,
     required this.fadeStart,
+    this.fadeEnd = 1,
     super.presence = 1,
-  }) : super._();
+  }) : assert(
+         fadeStart <= fadeEnd,
+         'A band dissolves after it starts to.',
+       ),
+       super._();
 
   /// Where the fade starts to dissolve, as a fraction of the way across the
-  /// band from [edge]: the fade and the frost are whole up to it and gone
-  /// at the band's far side.
+  /// band from [edge]: the fade and the frost are whole up to it.
   final double fadeStart;
+
+  /// Where the fade and the frost are gone, as a fraction of the way across
+  /// the band from [edge].
+  final double fadeEnd;
 
   @override
   void paintOver(
@@ -528,14 +539,10 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     Rect rect, {
     required double devicePixelRatio,
   }) {
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: _top ? Alignment.topCenter : Alignment.bottomCenter,
-        end: _top ? Alignment.bottomCenter : Alignment.topCenter,
-        colors: [fade, fade, fade.withValues(alpha: 0)],
-        stops: [0, fadeStart, 1],
-      ).createShader(rect);
-    canvas.drawRect(rect, paint);
+    canvas.drawRect(
+      rect,
+      Paint()..shader = frostDissolveOf(this, rect).gradient(fade),
+    );
   }
 
   @override
@@ -545,15 +552,18 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
       other.edge == edge &&
       other.fade == fade &&
       other.fadeStart == fadeStart &&
+      other.fadeEnd == fadeEnd &&
       other.presence == presence;
 
   @override
-  int get hashCode => Object.hash(sigma, edge, fade, fadeStart, presence);
+  int get hashCode =>
+      Object.hash(sigma, edge, fade, fadeStart, fadeEnd, presence);
 
   @override
   String toString() =>
       'LiquidGlassFrostBand.soft(sigma: $sigma, edge: $edge, '
-      'fade: $fade, fadeStart: $fadeStart, presence: $presence)';
+      'fade: $fade, fadeStart: $fadeStart, fadeEnd: $fadeEnd, '
+      'presence: $presence)';
 }
 
 /// What the renderer draws of a band.
@@ -597,9 +607,10 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
     final band = this;
     if (band is! LiquidGlassSoftFrostBand) return null;
     final start = clip.height * band.fadeStart;
+    final end = clip.height * band.fadeEnd;
     return _top
-        ? (whole: clip.top + start, gone: clip.bottom)
-        : (whole: clip.bottom - start, gone: clip.top);
+        ? (whole: clip.top + start, gone: clip.top + end)
+        : (whole: clip.bottom - start, gone: clip.bottom - end);
   }
 
   /// The rows, in the coordinates of [clip], of the hairline of a band over

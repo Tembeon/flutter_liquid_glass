@@ -316,7 +316,7 @@ void main() {
           radius: r,
           center: const ui.Offset(cx, cy),
         ),
-        boxes: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2],
+        boxes: const [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2],
       ),
       width: width,
       height: height,

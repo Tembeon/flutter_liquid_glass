@@ -246,6 +246,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
     required AxisDirection edge,
     required Color fade,
     required double fadeStart,
+    double fadeEnd,
     double presence,
   })
   final AxisDirection edge
@@ -425,6 +426,7 @@ sealed class LiquidGlassSilhouette
     double visibility = ...,
   })
 final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand
+  final double fadeEnd
   final double fadeStart
   overrides: ==, hashCode, paintOver, toString
 final class LiquidGlassSolidBackdrop extends LiquidGlassBackdrop
