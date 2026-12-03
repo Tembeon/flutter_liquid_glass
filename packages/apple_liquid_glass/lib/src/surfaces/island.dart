@@ -157,6 +157,8 @@ final class _Departure {
     required this.content,
     required this.tint,
     required this.union,
+    required this.rest,
+    required this.momentum,
   });
 
   final _LeaveSlot slot;
@@ -171,6 +173,14 @@ final class _Departure {
   // The union whose body drew the island's glass, if any: while the union
   // keeps another member, the island leaves no glass of its own.
   final _UnionSlot? union;
+
+  // Where the island was laid out in the container as the last frame ended,
+  // which a body turned inside its hold leaves from, or null to leave from
+  // where it was presented.
+  final Rect? rest;
+
+  // How the island came in as it turned to leave, if a leave picks it up.
+  final GlassIslandMomentum? momentum;
 
   // An image of the content as it last drew, taken only for an island that
   // draws leaving: the content's layer lives until the frame ends.
@@ -591,6 +601,20 @@ class _GlassContainerState extends State<GlassContainer> {
     _retints.clear();
   }
 
+  // The slot whose body still leaves as [identity] from an earlier change,
+  // if any: one that left in this change leaves beside the island.
+  _LeaveSlot? _leavingAs((MotionNamespace, Object) identity) {
+    final now = _clock.now;
+    for (final slot in _slots) {
+      if (slot.identity == identity &&
+          slot.startedAt < now &&
+          slot.motion.isActive) {
+        return slot;
+      }
+    }
+    return null;
+  }
+
   void _depart(_Departure departure) {
     _departures.add(departure);
     if (departure.springs != null) {
@@ -670,7 +694,7 @@ class _GlassContainerState extends State<GlassContainer> {
           );
         }
       }
-      final from = local(departure.presented.rect);
+      final from = departure.rest ?? local(departure.presented.rect);
       final image = departure.content();
       departure.slot
         ..identity = departure.identity
@@ -689,6 +713,7 @@ class _GlassContainerState extends State<GlassContainer> {
           springs: springs,
           appearance: GlassIslandAppearance.standard.under(_traits),
           tint: departure.tint,
+          momentum: departure.momentum,
         );
     }
   }
@@ -1107,6 +1132,14 @@ class _GlassIslandState extends State<GlassIsland> {
       container: host != null && host.hasSize ? host.size : Size.zero,
     );
     final now = _clock.now;
+    // The body of this identity still leaving: a match shrinking into a
+    // neighbour turns back from where it stands, with no hold; a
+    // materialize does not turn back, its body dropped as this one starts
+    // over (islands passport, interruption).
+    final ghost = container._leavingAs(_identity);
+    final back = ghost?.motion.momentumAt(now);
+    final ghostRect = ghost?.motion.rectAt(now);
+    ghost?.motion.stop();
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
         return null;
@@ -1117,6 +1150,14 @@ class _GlassIslandState extends State<GlassIsland> {
         if (partners.owners[partner] case final owner? when byContainer) {
           container._matched(
             _Match(owner, partner!, rest.rect.center, inserted: true),
+          );
+        }
+        final toGlobal = host?.getTransformTo(null);
+        if (back != null && ghostRect != null && toGlobal != null) {
+          _motion.fadeInFrom(now, springs.center, back);
+          return SourceGeometry(
+            rect: MatrixUtils.transformRect(toGlobal, ghostRect),
+            borderRadius: rest.borderRadius,
           );
         }
         if (appearance.fadesMatches) {
@@ -1134,6 +1175,8 @@ class _GlassIslandState extends State<GlassIsland> {
   void _departed(SourceGeometry presented, RectSprings? springs) {
     final slot = _slot;
     if (slot == null) return;
+    final now = _clock.now;
+    final holds = _motion.holdsAt(now);
     _container?._depart(
       _Departure(
         slot: slot,
@@ -1146,6 +1189,8 @@ class _GlassIslandState extends State<GlassIsland> {
         content: _snapshot,
         tint: _tint,
         union: _unionSlot,
+        rest: holds ? _container?._before[this] : null,
+        momentum: _motion.momentumAt(now),
       ),
     );
   }

@@ -69,6 +69,7 @@ export 'src/motions/island_motion.dart'
         GlassIslandLeaveMotion,
         GlassIslandMatches,
         GlassIslandMaterializes,
+        GlassIslandMomentum,
         GlassIslandMotion,
         GlassIslandPlan,
         GlassIslandStays,

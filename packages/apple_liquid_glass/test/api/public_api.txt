@@ -1763,7 +1763,10 @@ final class GlassIslandLeaveMotion extends Motion
     required RectSprings springs,
     required GlassIslandAppearance appearance,
     Color? tint,
+    GlassIslandMomentum? momentum,
   })
+  GlassIslandMomentum? momentumAt(double t)
+  Rect rectAt(double t)
   void stop()
 final class GlassIslandMatches extends GlassIslandPlan
   const GlassIslandMatches(Rect partnerEnd, {Rect? partner, double delay = ...})
@@ -1772,6 +1775,18 @@ final class GlassIslandMatches extends GlassIslandPlan
   final Rect partnerEnd
 final class GlassIslandMaterializes extends GlassIslandPlan
   const GlassIslandMaterializes()
+final class GlassIslandMomentum
+  const GlassIslandMomentum({
+    required double presence,
+    double presenceVelocity = ...,
+    Offset centerVelocity = ...,
+    Size sizeVelocity = ...,
+  })
+  final Offset centerVelocity
+  final double presence
+  final double presenceVelocity
+  final Size sizeVelocity
+  overrides: ==, hashCode
 final class GlassIslandMotion extends Motion
   GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
   static Color? appearingTint(
@@ -1780,13 +1795,16 @@ final class GlassIslandMotion extends Motion
     required bool materializing,
   })
   void fadeIn(double t, Spring spring, {double delay = ...})
+  void fadeInFrom(double t, Spring spring, GlassIslandMomentum momentum)
   GlassFrame get frame
   void growFrom(double t, Rect from, RectSprings springs)
+  bool holdsAt(double t)
   void materialize(
     double t,
     Spring spring, {
     required GlassIslandAppearance appearance,
   })
+  GlassIslandMomentum? momentumAt(double t)
   void place(Rect? rect)
   late final GlassPress press
   void react(
@@ -6461,6 +6479,7 @@ final class MotionRect extends MotionPart
     double delay = ...,
   })
   void setPresentation(double t, Rect value)
+  void setVelocity(double t, {Offset center = ..., Size size = ...})
   void snap(double t, Rect value)
   final RectSprings springs
   Rect get target
@@ -9533,6 +9552,7 @@ class GlassIslandLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandLeaveMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandMatches (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandMaterializes (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandMomentum (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)

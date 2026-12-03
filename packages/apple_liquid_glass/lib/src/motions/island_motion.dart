@@ -259,6 +259,46 @@ final class GlassContainerVariant {
   }
 }
 
+/// How a body growing out of a neighbour stands and moves when it turns to
+/// leave, or a body shrinking into one when its island comes back: the
+/// turn picks it up from there with its velocity (islands passport,
+/// interruption, iOS 27.2 simulator: a match turned after its hold keeps
+/// the velocity of its center and its opacity).
+@immutable
+final class GlassIslandMomentum {
+  /// Creates a momentum.
+  const GlassIslandMomentum({
+    required this.presence,
+    this.presenceVelocity = 0,
+    this.centerVelocity = Offset.zero,
+    this.sizeVelocity = Size.zero,
+  });
+
+  /// How present the body is, 0 gone to 1 fully there.
+  final double presence;
+
+  /// How fast [presence] changes, per second.
+  final double presenceVelocity;
+
+  /// How fast the body's center moves, in points per second.
+  final Offset centerVelocity;
+
+  /// How fast the body's size changes, in points per second.
+  final Size sizeVelocity;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassIslandMomentum &&
+      other.presence == presence &&
+      other.presenceVelocity == presenceVelocity &&
+      other.centerVelocity == centerVelocity &&
+      other.sizeVelocity == sizeVelocity;
+
+  @override
+  int get hashCode =>
+      Object.hash(presence, presenceVelocity, centerVelocity, sizeVelocity);
+}
+
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
 /// decides it.
 sealed class GlassIslandPlan {
@@ -587,8 +627,16 @@ final class GlassIslandMotion extends Motion {
   /// The island's laid out size, which a materializing body grows from.
   Size size = Size.zero;
 
-  // Where the identity's flight draws the body, or null at rest.
+  // Where the identity's flight draws the body, or null at rest, the place
+  // before it and when each was drawn: how fast the flight moves as the
+  // island turns to leave.
   Rect? _flown;
+  Rect? _flownBefore;
+  double _flownAt = double.nan;
+  double _flownBeforeAt = double.nan;
+
+  // Until when a body growing out of a neighbour holds its appearance.
+  double _holdUntil = double.negativeInfinity;
 
   // Where the body grows from as it splits off a union.
   late final MotionRect _grown = own(
@@ -712,7 +760,10 @@ final class GlassIslandMotion extends Motion {
   /// null: where its identity's flight is.
   void place(Rect? rect) {
     if (rect == _flown) return;
+    _flownBefore = _flown;
+    _flownBeforeAt = _flownAt;
     _flown = rect;
+    _flownAt = now;
     changed();
   }
 
@@ -744,8 +795,54 @@ final class GlassIslandMotion extends Motion {
   }
 
   void _appear(double t, Spring spring, {double delay = 0}) {
+    _holdUntil = t + delay;
     _presence.snap(t, 0);
     _presence.retarget(t, 1, spring: spring, delay: delay);
+  }
+
+  /// Whether a body growing out of a neighbour still holds its appearance
+  /// at [t]: turned to leave now, it leaves from its full size and
+  /// presence (islands passport, interruption, iOS 27.2 simulator: a match
+  /// turned inside its hold snaps to its full target state, then shrinks
+  /// back).
+  bool holdsAt(double t) => t < _holdUntil;
+
+  /// How the body comes in at [t], as a leave picks it up, or null where
+  /// its leave starts over: while it holds its appearance ([holdsAt]) or
+  /// materializes, a materialize turning back from its own start (islands
+  /// passport, interruption). The flight's velocity is read from its last
+  /// two frames.
+  GlassIslandMomentum? momentumAt(double t) {
+    if (holdsAt(t) || _materializing != null) return null;
+    final flown = _flown;
+    final before = _flownBefore;
+    final dt = _flownAt - _flownBeforeAt;
+    final moves = flown != null && before != null && dt > 0;
+    return GlassIslandMomentum(
+      presence: _presence.valueAt(t),
+      presenceVelocity: _presence.velocityAt(t),
+      centerVelocity: moves ? (flown.center - before.center) / dt : Offset.zero,
+      sizeVelocity: moves
+          ? Size(
+              (flown.width - before.width) / dt,
+              (flown.height - before.height) / dt,
+            )
+          : Size.zero,
+    );
+  }
+
+  /// Fades the body in at [t] on [spring] from where [momentum] has it,
+  /// with no hold: an island back while its body still shrank into a
+  /// neighbour grows again from there (islands passport, interruption).
+  void fadeInFrom(double t, Spring spring, GlassIslandMomentum momentum) {
+    _materializing = null;
+    _holdUntil = t;
+    _presence.setPresentation(
+      t,
+      momentum.presence,
+      velocity: momentum.presenceVelocity,
+    );
+    _presence.retarget(t, 1, spring: spring);
   }
 }
 
@@ -797,6 +894,8 @@ final class GlassIslandLeaveMotion extends Motion {
 
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
   /// [from] as [plan] says, on [springs], looking as [appearance] has it.
+  /// A body that shrinks into a neighbour picks up the [momentum] of the
+  /// island that turned to leave, if any.
   void leave(
     double t, {
     required Rect from,
@@ -805,6 +904,7 @@ final class GlassIslandLeaveMotion extends Motion {
     required RectSprings springs,
     required GlassIslandAppearance appearance,
     Color? tint,
+    GlassIslandMomentum? momentum,
   }) {
     _shape = shape;
     _tint = tint;
@@ -821,6 +921,18 @@ final class GlassIslandLeaveMotion extends Motion {
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
         _rect.retarget(t, partnerEnd, springs: springs);
+        if (momentum != null) {
+          _rect.setVelocity(
+            t,
+            center: momentum.centerVelocity,
+            size: momentum.sizeVelocity,
+          );
+          _presence.setPresentation(
+            t,
+            momentum.presence,
+            velocity: momentum.presenceVelocity,
+          );
+        }
         if (appearance.fadesMatches) {
           _presence.retarget(t, 0, spring: springs.center);
         }
@@ -828,6 +940,20 @@ final class GlassIslandLeaveMotion extends Motion {
     _active = true;
     changed();
   }
+
+  /// How the body shrinks into a neighbour at [t], as its island coming
+  /// back picks it up, or null where it materializes out or draws nothing:
+  /// a materialize does not turn back (islands passport, interruption).
+  GlassIslandMomentum? momentumAt(double t) =>
+      !_active || _materializing != null
+      ? null
+      : GlassIslandMomentum(
+          presence: _presence.valueAt(t),
+          presenceVelocity: _presence.velocityAt(t),
+        );
+
+  /// Where the body is drawn at [t], before any scale.
+  Rect rectAt(double t) => _rect.valueAt(t);
 
   /// Hides the body once it rests, as of [t].
   void hideAtRest(double t) {

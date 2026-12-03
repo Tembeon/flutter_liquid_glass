@@ -50,6 +50,32 @@ void main() {
     expect(a.height, moreOrLessEquals(b.height, epsilon: 1e-9));
   });
 
+  test('setVelocity gives the center and the size a velocity where they '
+      "stand, keeping the target, as each axis's MotionValue does", () {
+    final m = _Frame(const RectSprings.all(_spring));
+    final center = MotionValue<Offset>(const Offset(10, 20), spring: _spring);
+    final width = MotionValue<double>(20, spring: _spring);
+    const from = Rect.fromLTWH(0, 10, 20, 20);
+    const to = Rect.fromLTWH(100, 40, 60, 40);
+    m.rect
+      ..snap(0, from)
+      ..retarget(0, to)
+      ..setVelocity(0, center: const Offset(300, -50), size: const Size(80, 0));
+    center
+      ..retarget(0, to.center)
+      ..setVelocity(0, const Offset(300, -50));
+    width
+      ..retarget(0, to.width)
+      ..setVelocity(0, 80);
+    for (final t in [0.0, 0.05, 0.2]) {
+      final rect = m.rect.valueAt(t);
+      expect(rect.center.dx, moreOrLessEquals(center.valueAt(t).dx));
+      expect(rect.center.dy, moreOrLessEquals(center.valueAt(t).dy));
+      expect(rect.width, moreOrLessEquals(width.valueAt(t)));
+    }
+    expect(m.rect.target, to);
+  });
+
   test('each axis moves on its own spring', () {
     final m = _Frame(const RectSprings(center: _spring, height: _tall));
     final height = MotionValue<double>(0, spring: _tall);

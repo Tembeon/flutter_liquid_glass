@@ -493,4 +493,114 @@ void main() {
       expect(reduced[i * 3], a.rect);
     }
   });
+
+  testWidgets('a match turned inside its hold leaves from its full size and '
+      'presence; turned after it, its body keeps moving and fading as it '
+      'did (islands passport, interruption, iOS 27.2 simulator)', (
+    tester,
+  ) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a]));
+    await tester.pump();
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    await _frames(tester, 3);
+    expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    final held = _ghosts(tester).single;
+    expect(held.rect, b.rect);
+    expect(held.opacity, 1);
+    await tester.pumpAndSettle();
+
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    await _frames(tester, 12);
+    final coming = _frameOf(tester, 'b');
+    expect(coming.opacity, inExclusiveRange(0.01, 0.5));
+    final moving = _drawn(tester, 'b').center.dx;
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    final turned = _ghosts(tester).single;
+    expect(turned.opacity, lessThan(0.6));
+    expect(turned.rect!.center.dx, greaterThanOrEqualTo(moving));
+    await tester.pump(_frame);
+    expect(
+      _ghosts(tester).single.rect!.center.dx,
+      greaterThan(turned.rect!.center.dx),
+    );
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets('an island back while its body shrinks into its partner grows '
+      'again from where that body stands, as present as it was, with no '
+      'hold, and its partner swells and is pushed again; one back while its '
+      'body materializes out starts over and drops that body (islands '
+      'passport, interruption, iOS 27.2 simulator)', (tester) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    await _frames(tester, 6);
+    final ghost = _ghosts(tester).single;
+    expect(ghost.opacity, inExclusiveRange(0.2, 0.9));
+    await tester.pumpAndSettle();
+    expect(_drawn(tester, 'a'), a.rect);
+
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    await _frames(tester, 30);
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    await _frames(tester, 6);
+    final shrinking = _ghosts(tester).single;
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    expect(_ghosts(tester), isEmpty);
+    final back = _drawn(tester, 'b');
+    expect(
+      (back.center - shrinking.rect!.center).distance,
+      lessThan(20),
+    );
+    expect(
+      _frameOf(tester, 'b').opacity,
+      moreOrLessEquals(shrinking.opacity, epsilon: 0.1),
+    );
+    var faintest = 1.0;
+    var pushed = 0.0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      final opacity = _frameOf(tester, 'b').opacity;
+      if (opacity < faintest) faintest = opacity;
+      final shift = _drawn(tester, 'a').center.dx - a.rect.center.dx;
+      if (shift > pushed) pushed = shift;
+    }
+    expect(faintest, greaterThan(0.2));
+    expect(_frameOf(tester, 'b').opacity, greaterThan(0.9));
+    expect(pushed, greaterThan(2));
+    await tester.pumpAndSettle();
+
+    const far = _Island('far', Rect.fromLTWH(450, 300, 80, 50));
+    _scene(tester).change(const [a, b, far]);
+    await tester.pump();
+    await _frames(tester, 3);
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    final out = _ghosts(tester).single;
+    expect(out.opacity, 1);
+    expect(out.scaleX, 1);
+    await _frames(tester, 6);
+    expect(_ghosts(tester).single.opacity, lessThan(1));
+    _scene(tester).change(const [a, b, far]);
+    await tester.pump();
+    expect(_ghosts(tester), isEmpty);
+    expect(_frameOf(tester, 'far').opacity, lessThan(0.05));
+    expect(_frameOf(tester, 'far').scaleX, greaterThan(1.15));
+    await tester.pumpAndSettle();
+  });
 }

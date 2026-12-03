@@ -137,6 +137,7 @@ GlassIslandLaw
 GlassIslandLeaveMotion
 GlassIslandMatches
 GlassIslandMaterializes
+GlassIslandMomentum
 GlassIslandMotion
 GlassIslandPlan
 GlassIslandStays

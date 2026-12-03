@@ -174,6 +174,19 @@ final class MotionRect extends MotionPart {
     changed();
   }
 
+  /// Gives the rect at [t] the velocity of its [center] moving and its
+  /// [size] changing, per second, keeping where it is and where it heads.
+  void setVelocity(
+    double t, {
+    Offset center = Offset.zero,
+    Size size = Size.zero,
+  }) {
+    _center.setVelocity(t, center);
+    _width.setVelocity(t, size.width);
+    _height.setVelocity(t, size.height);
+    changed();
+  }
+
   /// Puts the rect at rest on [value] at [t].
   void snap(double t, Rect value) {
     _center.snap(t, value.center);
