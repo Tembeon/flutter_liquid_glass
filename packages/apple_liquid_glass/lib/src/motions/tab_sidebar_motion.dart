@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 
 /// How a tab scaffold's chrome on a regular width moves: the glass of the
 /// sidebar's button becoming the tab sidebar and back, and the side folding
@@ -12,7 +13,9 @@ abstract final class TabSidebarMotion {
   /// frames): to the sidebar
   /// it widens across first and grows down 0.105 s later, back to the bar
   /// it shrinks up first and narrows 0.13 s later. A change before a stage
-  /// starts drops that stage.
+  /// starts drops that stage. Under Reduce Motion each stage runs on the
+  /// liquid morph's reduced form, critically damped at 0.15 s (liquid
+  /// morph passport).
   static void morph(
     MotionValue<double> across,
     MotionValue<double> down, {
@@ -38,9 +41,27 @@ abstract final class TabSidebarMotion {
 
 const Spring _fold = Spring.response(0.2, dampingRatio: 1);
 
-const Spring _showAcross = Spring.response(0.198, dampingRatio: 1);
-const Spring _showDown = Spring.response(0.4, dampingRatio: 0.9);
+// The sidebar's stages, measured on the 27.2 simulator; under Reduce Motion
+// each takes the liquid morph's reduced form.
+const Spring _showAcross = Spring.response(
+  0.198,
+  dampingRatio: 1,
+  reduced: LiquidMorphTuning.reduced,
+);
+const Spring _showDown = Spring.response(
+  0.4,
+  dampingRatio: 0.9,
+  reduced: LiquidMorphTuning.reduced,
+);
 const double _showDelay = 0.105;
-const Spring _hideDown = Spring.response(0.287, dampingRatio: 0.83);
-const Spring _hideAcross = Spring.response(0.447, dampingRatio: 1);
+const Spring _hideDown = Spring.response(
+  0.287,
+  dampingRatio: 0.83,
+  reduced: LiquidMorphTuning.reduced,
+);
+const Spring _hideAcross = Spring.response(
+  0.447,
+  dampingRatio: 1,
+  reduced: LiquidMorphTuning.reduced,
+);
 const double _hideDelay = 0.13;

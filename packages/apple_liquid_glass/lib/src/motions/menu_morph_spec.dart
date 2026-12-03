@@ -1,16 +1,17 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 
 /// The tuning of UIKit's morph between a control and the surface it opens,
 /// such as a button turning into its menu.
 ///
-/// The defaults are iOS 27's, as a glass button's menu runs them: the opening
-/// ([eject]) and closing ([absorb]) of the main shape on their own springs. iOS
-/// divides time by [speed], so the effective response of every spring is its
-/// response times [speed]. The rest of the morph's tuning drives nothing here:
-/// position, size, transform and content on 0.3 / 0.8, kick 0.35 / 0.8, settle
-/// 0.5 / 0.8, blur in 0.3 / 1 and out 0.45 / 0.8 at scales 1.2 - 1.65, a second
-/// step 0.03 s late, intermediate shape ratios 0.25 growing and 0.9 shrinking,
-/// genie scale 0.4.
+/// The defaults are iOS 27's liquid morph ([LiquidMorphTuning]), as a glass
+/// button's menu runs it: the opening ([eject]) and closing ([absorb]) of the
+/// main shape on their own springs. iOS divides time by [speed], so the
+/// effective response of every spring is its response times [speed]. The
+/// rest of the morph's tuning drives nothing here: kick 0.35 / 0.8, settle
+/// 0.5 / 0.8, blur in 0.3 / 1 and out 0.45 / 0.8 at scales 1.2 - 1.65, a
+/// second step 0.03 s late, intermediate shape ratios 0.25 growing and 0.9
+/// shrinking, genie scale 0.4.
 ///
 /// [context] is the morph of a context menu, which grows out of a blob at
 /// the held view's center beside the lifted preview instead of out of a
@@ -18,9 +19,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 class MenuMorphSpec {
   /// Creates a morph spec from explicit values.
   const MenuMorphSpec({
-    this.eject = const Spring.response(0.5, dampingRatio: 0.75),
-    this.absorb = const Spring.response(0.7, dampingRatio: 0.8),
-    this.speed = 0.7,
+    this.eject = LiquidMorphTuning.eject,
+    this.absorb = LiquidMorphTuning.absorb,
+    this.speed = LiquidMorphTuning.speed,
     this.kicks = true,
     this.fuses = true,
   });

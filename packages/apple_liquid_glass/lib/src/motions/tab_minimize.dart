@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:meta/meta.dart';
 
@@ -82,15 +83,10 @@ abstract final class TabBarMinimizeTuning {
   /// `scrollAwayHintResetSpring`: damping 0.8, response 0.3).
   static const hintResetSpring = Spring.response(0.3, dampingRatio: 0.8);
 
-  /// The spring of the liquid morph between the bar and the circle: every
-  /// channel of the shapes (size, position, transform) and the morph of their
-  /// content, both ways, without a delay (damping 0.8, response 0.3); under
-  /// Reduce Motion critically damped, response 0.15.
-  static const morphSpring = Spring.response(
-    0.3,
-    dampingRatio: 0.8,
-    reduced: Spring.response(0.15),
-  );
+  /// The spring of the liquid morph between the bar and the circle, every
+  /// channel of the shapes and their content, both ways, without a delay:
+  /// [LiquidMorphTuning.morph].
+  static const morphSpring = LiquidMorphTuning.morph;
 
   /// The spring the bottom accessory's horizontal position and width move
   /// on as the bar minimizes (UIKit `collapseIntermediateSpring`: damping
