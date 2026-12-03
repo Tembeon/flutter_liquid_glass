@@ -37,6 +37,25 @@ final class FrostDissolve {
     return t * t * t * (t * (t * quintic + quartic) + cubic);
   }
 
+  /// [color] dissolving as the frost does: whole at [whole], gone at
+  /// [gone], on its ease.
+  ui.Gradient gradient(Color color) {
+    // A gradient is straight between its stops: enough of them that no
+    // change of slope shows as a line.
+    const steps = 32;
+    return ui.Gradient.linear(
+      Offset(0, gone),
+      Offset(0, whole),
+      [
+        for (var i = 0; i <= steps; i++)
+          color.withValues(
+            alpha: color.a * at(gone + (whole - gone) * i / steps),
+          ),
+      ],
+      [for (var i = 0; i <= steps; i++) i / steps],
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is FrostDissolve && other.whole == whole && other.gone == gone;
@@ -67,27 +86,4 @@ void paintFrostDissolve(Canvas canvas, Rect rect, FrostDissolve dissolve) {
       ..isAntiAlias = false
       ..shader = dissolve.gradient(const Color(0xFF000000)),
   );
-}
-
-/// What a frost's dissolve draws.
-@internal
-extension FrostDissolveGradient on FrostDissolve {
-  /// [color] dissolving as the frost does: whole at [FrostDissolve.whole],
-  /// gone at [FrostDissolve.gone], on its ease.
-  ui.Gradient gradient(Color color) {
-    // A gradient is straight between its stops: enough of them that no
-    // change of slope shows as a line.
-    const steps = 32;
-    return ui.Gradient.linear(
-      Offset(0, gone),
-      Offset(0, whole),
-      [
-        for (var i = 0; i <= steps; i++)
-          color.withValues(
-            alpha: color.a * at(gone + (whole - gone) * i / steps),
-          ),
-      ],
-      [for (var i = 0; i <= steps; i++) i / steps],
-    );
-  }
 }
