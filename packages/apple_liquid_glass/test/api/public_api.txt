@@ -1717,6 +1717,9 @@ abstract final class GlassIslandLaw
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    Iterable<Rect> changing = ...,
+    bool staggers = ...,
+    Size container = ...,
   })
   static final MatchPolicy matchPolicy
   static const double partnerAreaRatio
@@ -1750,13 +1753,14 @@ final class GlassIslandLeaveMotion extends Motion
   })
   void stop()
 final class GlassIslandMatches extends GlassIslandPlan
-  const GlassIslandMatches(Rect partnerEnd)
+  const GlassIslandMatches(Rect partnerEnd, {double delay = ...})
+  final double delay
   final Rect partnerEnd
 final class GlassIslandMaterializes extends GlassIslandPlan
   const GlassIslandMaterializes()
 final class GlassIslandMotion extends Motion
   GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
-  void fadeIn(double t, Spring spring)
+  void fadeIn(double t, Spring spring, {double delay = ...})
   GlassFrame get frame
   void materialize(
     double t,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -257,6 +259,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
     expect(_frameOf(tester, 'cdef').rect, isNull);
+  });
+
+  testWidgets('an island growing out of a neighbour under the container '
+      "animation holds its opacity for the stagger while its shape moves; "
+      'under a spring of its own it does not', (tester) async {
+    for (final spring in [null, Spring.smooth]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const _Bar(ids: ['ab']));
+      await tester.pump();
+      final bar = tester.state<_BarState>(find.byType(_Bar));
+      if (spring == null) {
+        bar.change(['ab', 'cdef']);
+      } else {
+        withSpring(spring, () => bar.change(['ab', 'cdef']));
+      }
+      await tester.pump();
+      final start = _frameOf(tester, 'cdef').rect!;
+      final box = _boxOf(tester, 'cdef');
+      final container = tester.getSize(find.byType(GlassContainer));
+      final hold =
+          0.1 +
+          math.min(
+            0.2,
+            0.4 *
+                (box.center - start.shift(box.topLeft).center).distance /
+                math.sqrt(
+                  container.width * container.width +
+                      container.height * container.height,
+                ),
+          );
+      await _frames(tester, 6);
+      final moved = _frameOf(tester, 'cdef').rect!;
+      expect(moved.width, greaterThan(start.width + 1), reason: '$spring');
+      if (spring == null) {
+        expect(hold, greaterThan(0.1));
+        expect(_frameOf(tester, 'cdef').opacity, lessThan(0.01));
+        await _frames(tester, (hold / 0.016).ceil() - 6 + 8);
+        expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
+      } else {
+        expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
+      }
+    }
   });
 
   testWidgets('an island added far from any other materializes: it fades '

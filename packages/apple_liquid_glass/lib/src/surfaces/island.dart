@@ -205,8 +205,12 @@ class _GlassContainerState extends State<GlassContainer> {
   // What an island coming in now may grow out of: the other islands where
   // they stood before the change (where they are now for one that came in
   // with it), and the islands that left in it with no island holding their
-  // identity.
-  Iterable<Rect> _partnersOf(_GlassIslandState island) sync* {
+  // identity; and of those, the ones that came in or left in the change.
+  ({List<Rect> all, List<Rect> changing}) _partnersOf(
+    _GlassIslandState island,
+  ) {
+    final all = <Rect>[];
+    final changing = <Rect>[];
     final host = _host;
     final toGlobal = host == null || !host.attached
         ? null
@@ -215,15 +219,18 @@ class _GlassContainerState extends State<GlassContainer> {
       if (identical(other, island)) continue;
       final before = _before[other];
       if (before != null && toGlobal != null) {
-        yield MatrixUtils.transformRect(toGlobal, before);
+        all.add(MatrixUtils.transformRect(toGlobal, before));
       } else if (other._restRect() case final rect?) {
-        yield rect;
+        all.add(rect);
+        changing.add(rect);
       }
     }
     for (final MapEntry(key: identity, value: rect) in _gone.entries) {
       if (_islands.any((other) => other._identity == identity)) continue;
-      yield rect;
+      all.add(rect);
+      changing.add(rect);
     }
+    return (all: all, changing: changing);
   }
 
   _LeaveSlot _join(_GlassIslandState island) {
@@ -786,14 +793,20 @@ class _GlassIslandState extends State<GlassIsland> {
     }
     final traits = container._traits;
     final appearance = GlassIslandAppearance.standard.under(traits);
+    final partners = container._partnersOf(this);
+    final host = container._host;
     final plan = GlassIslandLaw.insertion(
       rest.rect,
       transition: widget.transition,
       hasId: widget.id != null,
-      others: container._partnersOf(this),
+      others: partners.all,
+      changing: partners.changing,
       spacing: container.widget.spacing ?? 0,
       animates: true,
       traits: traits,
+      // A change with no animation of its own runs the container's.
+      staggers: springs == GlassIslandLaw.matchPolicy.springs,
+      container: host != null && host.hasSize ? host.size : Size.zero,
     );
     final now = _clock.now;
     switch (plan) {
@@ -802,9 +815,9 @@ class _GlassIslandState extends State<GlassIsland> {
       case GlassIslandMaterializes():
         _motion.materialize(now, springs.center, appearance: appearance);
         return null;
-      case GlassIslandMatches(:final partnerEnd):
+      case GlassIslandMatches(:final partnerEnd, :final delay):
         if (appearance.fadesMatches) {
-          _motion.fadeIn(now, springs.center);
+          _motion.fadeIn(now, springs.center, delay: delay);
         }
         return SourceGeometry(
           rect: partnerEnd,

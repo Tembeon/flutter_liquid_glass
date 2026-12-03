@@ -141,6 +141,21 @@ abstract final class GlassContainerTuning {
     dampingRatio: 0.75,
     reduced: Spring.response(0.416),
   );
+
+  /// How long an island growing out of a neighbour under the default
+  /// container's animation holds its appearance, in seconds, for an
+  /// [offset] from where it starts to where it rests in a [container] of
+  /// that size: 0.1 + min(0.2, 0.4 r), r = |offset| / |container| (islands
+  /// passport, timing; iOS 27.2 simulator: 0.185 s at an offset of 110
+  /// points, 0.267 s at (200, 300) on a 402 x 874 screen, the formula's
+  /// 0.146 / 0.249 and a frame or two of the timer).
+  static double standardStagger(Offset offset, Size container) {
+    final extent = math.sqrt(
+      container.width * container.width + container.height * container.height,
+    );
+    final r = extent <= 0 ? 0.0 : offset.distance / extent;
+    return 0.1 + math.min(0.2, 0.4 * r);
+  }
 }
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
@@ -171,10 +186,14 @@ final class GlassIslandMaterializes extends GlassIslandPlan {
 /// The island grows out of a neighbour, or shrinks into one.
 final class GlassIslandMatches extends GlassIslandPlan {
   /// Creates the plan with the rect at the neighbour's end.
-  const GlassIslandMatches(this.partnerEnd);
+  const GlassIslandMatches(this.partnerEnd, {this.delay = 0});
 
   /// Where the body starts as it comes in, or ends as it leaves.
   final Rect partnerEnd;
+
+  /// How long an island coming in holds its appearance (its opacity and
+  /// its tint) while its shape already moves, in seconds.
+  final double delay;
 }
 
 /// How iOS 27 decides, for each island on its own, what it does as it
@@ -210,6 +229,12 @@ abstract final class GlassIslandLaw {
   /// the change and the islands that left in it, as iOS reads a partner
   /// (islands passport: a partner as it was before the transaction; a
   /// removed and an inserted island with different ids cross-morph).
+  ///
+  /// Where the change runs the default container's animation ([staggers]),
+  /// an island that grows out of a partner holds its appearance for
+  /// [GlassContainerTuning.standardStagger] of its offset in a [container]
+  /// of that size, unless the partner comes in or leaves in the same change
+  /// (one of [changing]) or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -218,15 +243,32 @@ abstract final class GlassIslandLaw {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
-  }) => _plan(
-    rest,
-    transition: transition,
-    hasId: hasId,
-    others: others,
-    spacing: spacing,
-    animates: animates,
-    traits: traits,
-  );
+    Iterable<Rect> changing = const [],
+    bool staggers = false,
+    Size container = Size.zero,
+  }) {
+    final plan = _plan(
+      rest,
+      transition: transition,
+      hasId: hasId,
+      others: others,
+      spacing: spacing,
+      animates: animates,
+      traits: traits,
+    );
+    if (plan is! GlassIslandMatches || !staggers || traits.reduceMotion) {
+      return plan;
+    }
+    final partner = partnerOf(rest, others, spacing: spacing);
+    if (partner == null || changing.contains(partner)) return plan;
+    return GlassIslandMatches(
+      plan.partnerEnd,
+      delay: GlassContainerTuning.standardStagger(
+        rest.center - plan.partnerEnd.center,
+        container,
+      ),
+    );
+  }
 
   /// What an island last presented at [presented] does as it leaves,
   /// beside [others] in its container; [reused] when another island of the
@@ -381,16 +423,16 @@ final class GlassIslandMotion extends Motion {
     _appear(t, spring);
   }
 
-  /// Fades the body in at [t] on [spring], at its size: while its flight
-  /// grows it out of a neighbour.
-  void fadeIn(double t, Spring spring) {
+  /// Fades the body in at [t] on [spring], at its size, after [delay]
+  /// seconds: while its flight grows it out of a neighbour.
+  void fadeIn(double t, Spring spring, {double delay = 0}) {
     _materializing = null;
-    _appear(t, spring);
+    _appear(t, spring, delay: delay);
   }
 
-  void _appear(double t, Spring spring) {
+  void _appear(double t, Spring spring, {double delay = 0}) {
     _presence.snap(t, 0);
-    _presence.retarget(t, 1, spring: spring);
+    _presence.retarget(t, 1, spring: spring, delay: delay);
   }
 }
 

@@ -120,6 +120,58 @@ void main() {
     );
   });
 
+  test('an island growing out of a partner under the default container '
+      "animation holds its appearance 0.1 + min(0.2, 0.4 r): not beside a "
+      'partner that changes too, not under Reduce Motion (iOS 27.2 '
+      'simulator)', () {
+    const screen = Size(402, 874);
+    expect(
+      GlassContainerTuning.standardStagger(const Offset(110, 0), screen),
+      moreOrLessEquals(0.1 + 0.4 * 110 / 961.99, epsilon: 1e-4),
+    );
+    expect(
+      GlassContainerTuning.standardStagger(const Offset(200, 300), screen),
+      moreOrLessEquals(0.2499, epsilon: 1e-4),
+    );
+    expect(
+      GlassContainerTuning.standardStagger(const Offset(900, 0), screen),
+      moreOrLessEquals(0.3),
+    );
+    double delay({
+      bool staggers = true,
+      Iterable<Rect> changing = const [],
+      MotionTraits traits = const MotionTraits(),
+    }) => switch (GlassIslandLaw.insertion(
+      _rest,
+      transition: GlassIslandTransition.matched,
+      hasId: true,
+      others: const [_neighbour],
+      changing: changing,
+      spacing: 20,
+      animates: true,
+      traits: traits,
+      staggers: staggers,
+      container: screen,
+    )) {
+      GlassIslandMatches(:final delay) => delay,
+      _ => -1,
+    };
+    expect(
+      delay(),
+      moreOrLessEquals(
+        GlassContainerTuning.standardStagger(const Offset(100, 0), screen),
+      ),
+    );
+    expect(delay(staggers: false), 0);
+    expect(delay(changing: const [_neighbour]), 0);
+    expect(
+      delay(
+        traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+      ),
+      0,
+    );
+  });
+
   group('the law decides each island in order', () {
     test('a change without animation and an identity transition cut', () {
       expect(_insert(animates: false), isA<GlassIslandCut>());
