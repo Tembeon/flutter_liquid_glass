@@ -289,9 +289,10 @@ void main() {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b'], swipe: true));
     final list = tester.state<_NotesState>(find.byType(_Notes));
     final a = _top(tester, 'a');
+    final width = tester.getSize(find.byKey(const ValueKey('a'))).width;
     await tester.drag(
       find.byKey(const ValueKey('a')),
-      const Offset(-700, 0),
+      Offset(-width, 0),
       touchSlopX: 0,
     );
     await _settle(tester);
