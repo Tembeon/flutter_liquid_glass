@@ -901,6 +901,72 @@ void main() {
     expect(unionBody.glass, const Glass.clear());
   });
 
+  testWidgets('clear and regular islands of one union draw a body each, '
+      'each over its own islands', (tester) async {
+    Widget union({required Glass middle}) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const GlassIsland(
+              key: ValueKey('a'),
+              union: #pair,
+              child: SizedBox(width: 60, height: 44),
+            ),
+            const SizedBox(width: 20),
+            GlassIsland(
+              key: const ValueKey('b'),
+              union: #pair,
+              glass: middle,
+              child: const SizedBox(width: 80, height: 44),
+            ),
+            const SizedBox(width: 20),
+            const GlassIsland(
+              key: ValueKey('c'),
+              union: #pair,
+              child: SizedBox(width: 40, height: 44),
+            ),
+          ],
+        ),
+      ),
+    );
+    List<GlassSurface> bodies() => tester
+        .widgetList<GlassSurface>(
+          find.descendant(
+            of: find.byType(GlassContainer),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is GlassSurface &&
+                  widget.frame is! MotionSelection<GlassFrame>,
+            ),
+          ),
+        )
+        .toList();
+    Rect box(String id) => tester.getRect(find.byKey(ValueKey(id)));
+
+    await tester.pumpWidget(union(middle: const Glass.clear()));
+    await tester.pump();
+    await tester.pump();
+    final container = tester.getRect(find.byType(GlassContainer));
+    final drawn = {
+      for (final body in bodies())
+        body.glass.isClear: body.frame!.value.rect!.shift(container.topLeft),
+    };
+    expect(bodies(), hasLength(2));
+    expect(drawn[false], box('a').expandToInclude(box('c')));
+    expect(drawn[true], box('b'));
+
+    await tester.pumpWidget(union(middle: const Glass.regular()));
+    await tester.pump();
+    await tester.pump();
+    expect(bodies(), hasLength(1));
+    expect(
+      bodies().single.frame!.value.rect!.shift(container.topLeft),
+      box('a').expandToInclude(box('c')),
+    );
+  });
+
   testWidgets('an island whose id another island takes in the same build '
       'flies there, and no ghost is drawn', (tester) async {
     await tester.pumpWidget(_app(const _Swap()));
