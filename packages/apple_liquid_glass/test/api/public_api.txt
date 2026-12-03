@@ -1789,6 +1789,7 @@ abstract final class GlassIslandLaw
   static Rect unionRect(LiquidShape shape, Rect bounds)
 final class GlassIslandLeaveMotion extends Motion
   GlassIslandLeaveMotion({MotionClock? clock})
+  void carry(Offset offset)
   GlassFrame get frame
   void hideAtRest(double t)
   bool get isActive

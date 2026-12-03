@@ -54,10 +54,16 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// Layout that moves an island frame after frame with no transaction, as an
 /// implicit animation does, carries it along after the first frame rather
 /// than sliding it again, and a scroll view inside the container moves no
-/// island by its scroll. The container's own coordinates are where a move
-/// is read, so an island that stays on screen while the container grows
-/// around it, as a cluster bottom-aligned in a container that wraps it
-/// does, slides from where it stood in the container's old frame.
+/// island by its scroll. A container moved whole carries its islands, and
+/// slides none of them: by a scroll view it is in, a parent's layout or a
+/// keyboard inset. One that grows or shrinks around its islands, as a
+/// container wrapping a column bottom-aligned in it grows upward as the
+/// column does, reads them where they stood on screen, or in the content of
+/// a scroll view it is in: an island that stays where it stood does not
+/// move, one coming in grows out of a neighbour where that one stands, and
+/// one the change moves slides from where it stood. Where such a container
+/// is also moved whole in the same change, the part of the move its two
+/// edges share carries it.
 ///
 /// ```dart
 /// GlassContainer(
@@ -392,7 +398,7 @@ final class _Departure {
     required this.content,
     required this.tint,
     required this.union,
-    required this.rest,
+    required this.holds,
     required this.momentum,
     this.live,
   });
@@ -411,10 +417,10 @@ final class _Departure {
   // keeps another member, the island leaves no glass of its own.
   final _UnionSlot? union;
 
-  // Where the island was laid out in the container as the last frame ended,
-  // which a body turned inside its hold leaves from, or null to leave from
-  // where it was presented.
-  final Rect? rest;
+  // Whether the island still held its appearance as it turned to leave: it
+  // leaves from where it stood as the last frame ended, at its full size and
+  // presence, not from where it was presented.
+  final bool holds;
 
   // How the island came in as it turned to leave, if a leave picks it up.
   final GlassIslandMomentum? momentum;
@@ -441,6 +447,28 @@ final class _Match {
   final bool inserted;
 }
 
+/// How far the scroll views above [node], up to [ancestor] or the view
+/// when null, have scrolled from their start: added to where [node] is laid
+/// out, it gives where it stands in their content.
+Offset _scrolledBetween(RenderObject node, RenderObject? ancestor) {
+  var scrolled = Offset.zero;
+  var above = node.parent;
+  while (above != null && !identical(above, ancestor)) {
+    if (above is RenderViewportBase) {
+      final offset = above.offset;
+      final pixels = offset.hasPixels ? offset.pixels : 0.0;
+      scrolled += switch (above.axisDirection) {
+        AxisDirection.down => Offset(0, pixels),
+        AxisDirection.up => Offset(0, -pixels),
+        AxisDirection.right => Offset(pixels, 0),
+        AxisDirection.left => Offset(-pixels, 0),
+      };
+    }
+    above = above.parent;
+  }
+  return scrolled;
+}
+
 class _GlassContainerState extends State<GlassContainer> {
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
@@ -455,8 +483,14 @@ class _GlassContainerState extends State<GlassContainer> {
   // Where each island stood in the container as the last frame ended: an
   // island coming in finds its neighbours where they were before the
   // change, as iOS reads them. In the container's own coordinates, so a
-  // scroll that carries the container keeps them true.
+  // move that carries the container whole keeps them true, re-anchored
+  // where it grew or shrank around them ([_anchor]).
   Map<_GlassIslandState, Rect> _before = const {};
+  // Where the container stood as the last frame ended, in the content of
+  // the scroll views above it, and the size it was laid out at; and whether
+  // this frame re-anchored what the last one recorded.
+  ({Rect rect, Size size})? _stood;
+  bool _anchored = false;
   // Where the islands that left in this frame were last drawn, by
   // identity: an island coming in grows out of one, as that one shrinks
   // into it.
@@ -509,13 +543,16 @@ class _GlassContainerState extends State<GlassContainer> {
     // the next frame's change to find them; nothing draws from it.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _anchor();
+      _anchored = false;
       _gone.clear();
       _slid.clear();
       final moving = {..._movedNow};
       _movedNow.clear();
       final host = _host;
-      if (host == null || !host.attached) {
+      if (host == null || !host.attached || !host.hasSize) {
         _before = const {};
+        _stood = null;
       } else {
         _before = {
           for (final island in _islands)
@@ -525,13 +562,95 @@ class _GlassContainerState extends State<GlassContainer> {
           final laidOut = island._laidOutIn(host);
           if (laidOut == null) continue;
           final was = _laidOut[island];
-          if (was != null && was != laidOut) moving.add(island);
+          if (was != null && !_sameRect(was, laidOut)) moving.add(island);
           _laidOut[island] = laidOut;
         }
+        _stood = (rect: _standing(host), size: host.size);
       }
       _moving = moving;
       _recordAfterFrame();
     }, debugLabel: 'GlassContainer.before');
+  }
+
+  // Where [host] stands in the content of the scroll views above it, the
+  // view's where there are none.
+  static Rect _standing(RenderBox host) => MatrixUtils.transformRect(
+    host.getTransformTo(null),
+    Offset.zero & host.size,
+  ).shift(_scrolledBetween(host, null));
+
+  // Whether two rects are one place, as far as anything draws.
+  static bool _sameRect(Rect a, Rect b) =>
+      (a.left - b.left).abs() < 1e-6 &&
+      (a.top - b.top).abs() < 1e-6 &&
+      (a.right - b.right).abs() < 1e-6 &&
+      (a.bottom - b.bottom).abs() < 1e-6;
+
+  // Once a frame, after its layout and before anything the last frame
+  // recorded is read: a container laid out at another size than in the
+  // last frame grew or shrank around its islands, which stand where they
+  // stood in the content of the scroll views above it, or on screen, not
+  // where they stood in the container, as a column bottom-aligned in a
+  // container that wraps it stays put while the container grows upward.
+  // What it keeps in its own coordinates moves back by as far as its edge
+  // moved on each axis whose extent changed, less what its two edges moved
+  // alike, which carries it whole, as a scroll, a parent's layout or a
+  // keyboard inset does.
+  void _anchor() {
+    if (_anchored) return;
+    _anchored = true;
+    final host = _host;
+    final stood = _stood;
+    if (host == null ||
+        stood == null ||
+        !host.attached ||
+        !host.hasSize ||
+        host.size == stood.size) {
+      return;
+    }
+    final toView = host.getTransformTo(null);
+    final inverse = Matrix4.tryInvert(toView);
+    if (inverse == null) return;
+    final now = _standing(host);
+    double own(double near, double far) {
+      if (near.sign != far.sign) return near;
+      return near.abs() > far.abs() ? near - far : 0;
+    }
+
+    final moved = Offset(
+      host.size.width == stood.size.width
+          ? 0
+          : own(now.left - stood.rect.left, now.right - stood.rect.right),
+      host.size.height == stood.size.height
+          ? 0
+          : own(now.top - stood.rect.top, now.bottom - stood.rect.bottom),
+    );
+    final shift =
+        MatrixUtils.transformPoint(inverse, -moved) -
+        MatrixUtils.transformPoint(inverse, Offset.zero);
+    if (shift.distanceSquared < 1e-12) return;
+    _before = {
+      for (final MapEntry(key: island, value: rect) in _before.entries)
+        island: rect.shift(shift),
+    };
+    _laidOut.updateAll((_, rect) => rect.shift(shift));
+    for (final slot in _unions.values) {
+      slot.shown = {
+        for (final MapEntry(key: member, value: rect) in slot.shown.entries)
+          member: rect.shift(shift),
+      };
+      slot.motion.carry(shift);
+    }
+    for (final slot in _slots) {
+      slot.motion.carry(shift);
+      if (slot.content.value case final content?) {
+        slot.content.value = _LeavingContent(
+          content.image,
+          content.rect.shift(shift),
+        );
+      }
+    }
+    _leavingMembers.carry(shift);
   }
 
   // The union whose body drew [island]'s glass in the last frame, if any:
@@ -574,6 +693,7 @@ class _GlassContainerState extends State<GlassContainer> {
     Map<Rect, Object> owners,
   })
   _partnersBeside(Set<_GlassIslandState> own, {_UnionSlot? union}) {
+    _anchor();
     final sources = <Rect>[];
     final owners = <Rect, Object>{};
     final joining = <Rect>[];
@@ -1282,7 +1402,7 @@ class _GlassContainerState extends State<GlassContainer> {
       if (laidOut == null) continue;
       final was = _laidOut[island];
       _laidOut[island] = laidOut;
-      if (was == null || was == laidOut) continue;
+      if (was == null || _sameRect(was, laidOut)) continue;
       _movedNow.add(island);
       if (island._motion.flies) continue;
       if (!transaction && _moving.contains(island)) continue;
@@ -1530,7 +1650,8 @@ class _GlassContainerState extends State<GlassContainer> {
         continue;
       }
       react(plan, departure.presented.rect);
-      final from = departure.rest ?? local(departure.presented.rect);
+      final rest = departure.holds ? _before[departure.island] : null;
+      final from = rest ?? local(departure.presented.rect);
       final localPlan = inside(plan);
       final box = live?._rectIn(host);
       if (live != null && box != null) {
@@ -1833,6 +1954,7 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
   void resolve() {
     final matches = _state._takeMatches();
     _state
+      .._anchor()
       .._resolveReturns(this)
       .._resolve(this)
       .._resolveMoves(this)
@@ -2294,22 +2416,7 @@ class _GlassIslandState extends State<GlassIsland> {
   Rect? _laidOutIn(RenderObject host) {
     final rect = _rectIn(host);
     if (rect == null) return null;
-    var scrolled = Offset.zero;
-    var node = context.findRenderObject()?.parent;
-    while (node != null && !identical(node, host)) {
-      if (node is RenderViewportBase) {
-        final offset = node.offset;
-        final pixels = offset.hasPixels ? offset.pixels : 0.0;
-        scrolled += switch (node.axisDirection) {
-          AxisDirection.down => Offset(0, pixels),
-          AxisDirection.up => Offset(0, -pixels),
-          AxisDirection.right => Offset(pixels, 0),
-          AxisDirection.left => Offset(-pixels, 0),
-        };
-      }
-      node = node.parent;
-    }
-    return rect.shift(scrolled);
+    return rect.shift(_scrolledBetween(context.findRenderObject()!, host));
   }
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the
@@ -2421,7 +2528,7 @@ class _GlassIslandState extends State<GlassIsland> {
         content: _snapshot,
         tint: _tint,
         union: _unionSlot,
-        rest: holds ? _container?._before[this] : null,
+        holds: holds,
         momentum: _motion.momentumAt(now),
       ),
     );
@@ -2455,7 +2562,7 @@ class _GlassIslandState extends State<GlassIsland> {
       content: _snapshot,
       tint: _tint,
       union: _unionSlot,
-      rest: holds ? box : null,
+      holds: holds,
       momentum: _motion.momentumAt(now),
       live: this,
     );

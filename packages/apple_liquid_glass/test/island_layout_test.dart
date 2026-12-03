@@ -84,6 +84,25 @@ Widget _app(Widget child) => Directionality(
   ),
 );
 
+/// Islands in a row as [_Row] lays them out, in a container with a spacing
+/// of 12.
+Widget _islands(List<String> ids) => GlassContainer(
+  spacing: 12,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final id in ids) ...[
+        if (id != ids.first) const SizedBox(width: 8),
+        GlassIsland(
+          key: ValueKey(id),
+          id: id,
+          child: SizedBox(width: id.length * _width, height: 44),
+        ),
+      ],
+    ],
+  ),
+);
+
 _RowState _row(WidgetTester tester) =>
     tester.state<_RowState>(find.byType(_Row));
 
@@ -431,6 +450,218 @@ void main() {
       await tester.pumpAndSettle();
       expect(_frameOf(tester, 'cdef').opacity, 1);
     }
+  });
+
+  testWidgets('a keyboard inset that lifts the container frame by frame '
+      'carries its islands: none slides, and one that comes in as it rises, '
+      'inside withSpring, grows out of its neighbour where the inset has it '
+      'now', (tester) async {
+    final inset = ValueNotifier<double>(0);
+    addTearDown(inset.dispose);
+    final ids = ValueNotifier(['cdef']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          width: 400,
+          height: 600,
+          child: ValueListenableBuilder(
+            valueListenable: inset,
+            builder: (context, inset, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(viewInsets: EdgeInsets.only(bottom: inset)),
+              child: child!,
+            ),
+            child: Builder(
+              builder: (context) => Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: ValueListenableBuilder(
+                    valueListenable: ids,
+                    builder: (context, ids, _) => _islands(ids),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var i = 1; i <= 12; i++) {
+      inset.value = i * 20.0;
+      if (i == 4) {
+        withSpring(Spring.smooth, () => ids.value = ['cdef', 'ab']);
+      }
+      await tester.pump(_frame);
+      expect(_frameOf(tester, 'cdef').rect, isNull, reason: 'frame $i');
+      if (i != 4) continue;
+      final partner = _boxOf(tester, 'cdef');
+      final box = _boxOf(tester, 'ab');
+      final drawn = _frameOf(tester, 'ab').rect!.shift(box.topLeft);
+      expect(drawn.center.dx, moreOrLessEquals(partner.right - box.width / 2));
+      expect(drawn.center.dy, moreOrLessEquals(partner.center.dy));
+    }
+  });
+
+  testWidgets('a parent that moves the container carries its islands, in '
+      'a bare change and inside withSpring: they draw as they do where it '
+      'stays, and one that comes in with the move grows out of its neighbour '
+      'where it stands now', (tester) async {
+    final top = ValueNotifier<double>(0);
+    addTearDown(top.dispose);
+    final ids = ValueNotifier(['cdef']);
+    addTearDown(ids.dispose);
+    // Each frame, both islands' bodies in their neighbour's box.
+    Future<List<(Rect?, Rect)>> run(
+      void Function(VoidCallback) change, {
+      required double move,
+    }) async {
+      MotionClock.debugReset();
+      top.value = 0;
+      ids.value = ['cdef'];
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder(
+            valueListenable: top,
+            builder: (context, top, child) => Padding(
+              padding: EdgeInsets.only(top: top, left: top / 2),
+              child: child,
+            ),
+            child: ValueListenableBuilder(
+              valueListenable: ids,
+              builder: (context, ids, _) => _islands(ids),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      change(() {
+        top.value = move;
+        ids.value = ['cdef', 'ab'];
+      });
+      final frames = <(Rect?, Rect)>[];
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(i == 0 ? Duration.zero : _frame);
+        final partner = _boxOf(tester, 'cdef');
+        final box = _boxOf(tester, 'ab');
+        final drawn = _frameOf(tester, 'ab').rect ?? Offset.zero & box.size;
+        frames.add((
+          _frameOf(tester, 'cdef').rect,
+          drawn.shift(box.topLeft - partner.topLeft),
+        ));
+      }
+      await tester.pumpAndSettle();
+      return frames;
+    }
+
+    for (final change in <void Function(VoidCallback)>[
+      (change) => change(),
+      (change) => withSpring(Spring.smooth, change),
+    ]) {
+      final stays = await run(change, move: 0);
+      final moves = await run(change, move: 80);
+      final (_, start) = moves.first;
+      expect(start.center.dx, moreOrLessEquals(80 - 40 / 2));
+      expect(start.center.dy, moreOrLessEquals(22));
+      for (var i = 0; i < stays.length; i++) {
+        final (partner, island) = moves[i];
+        final (stayingPartner, stayingIsland) = stays[i];
+        expect(
+          partner,
+          stayingPartner == null
+              ? isNull
+              : rectMoreOrLessEquals(stayingPartner, epsilon: 1e-6),
+          reason: 'frame $i',
+        );
+        expect(
+          island,
+          rectMoreOrLessEquals(stayingIsland, epsilon: 1e-6),
+          reason: 'frame $i',
+        );
+      }
+    }
+  });
+
+  testWidgets('a container that grows around its islands, right-aligned as '
+      "a bar's trailing side: a capsule an item joins at its start grows "
+      'leftward from where its body stood, and an island the growth leaves '
+      'in place does not slide', (tester) async {
+    final ids = ValueNotifier(['b', 'c']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          width: 400,
+          height: 100,
+          child: Align(
+            alignment: Alignment.topRight,
+            child: ValueListenableBuilder(
+              valueListenable: ids,
+              builder: (context, ids, _) => GlassContainer(
+                spacing: 12,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final id in ids)
+                      GlassIsland(
+                        key: ValueKey(id),
+                        id: id,
+                        union: id == 'z' ? null : 'capsule',
+                        child: const SizedBox(width: 44, height: 44),
+                      ),
+                    const SizedBox(width: 12),
+                    const GlassIsland(
+                      key: ValueKey('z'),
+                      id: 'z',
+                      child: SizedBox(width: 44, height: 44),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // The capsule's body as it draws now, swell included, globally.
+    Rect body() {
+      final frame = _bodies(tester).single;
+      final rect = frame.rect!.shift(
+        tester.getRect(find.byType(GlassContainer)).topLeft,
+      );
+      return Rect.fromCenter(
+        center: rect.center,
+        width: rect.width * frame.scaleX,
+        height: rect.height * frame.scaleY,
+      );
+    }
+
+    final stood = body();
+    final z = _boxOf(tester, 'z');
+    ids.value = ['a', 'b', 'c'];
+    await tester.pump();
+    expect(body(), stood);
+    expect(_boxOf(tester, 'z'), z);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      expect(_frameOf(tester, 'z').rect, isNull, reason: 'frame $i');
+      final now = body();
+      expect(
+        now.right,
+        moreOrLessEquals(stood.right, epsilon: 1e-6),
+        reason: 'frame $i',
+      );
+      expect(now.left, lessThan(stood.left), reason: 'frame $i');
+    }
+    await tester.pumpAndSettle();
+    expect(body(), _boxOf(tester, 'a').expandToInclude(_boxOf(tester, 'c')));
   });
 
   testWidgets('an island whose MotionLayout takes it back while it leaves '

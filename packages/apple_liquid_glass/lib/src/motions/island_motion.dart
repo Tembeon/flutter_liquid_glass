@@ -1154,10 +1154,16 @@ final class GlassIslandLeaveMotion extends Motion {
   LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
   Color? _tint;
   GlassIslandAppearance? _materializing;
+  RectSprings? _springs;
   bool _active = false;
 
   /// Whether a leaving body draws now.
   bool get isActive => _active;
+
+  /// Moves the body by [offset] at once, where it heads included, keeping
+  /// its speed, as the space its rect is kept in moves under it: a glass
+  /// container that grew or shrank around it.
+  void carry(Offset offset) => _carryRect(_rect, now, offset, _springs);
 
   /// The body as it draws now: unseen while nothing leaves, and apart from
   /// its neighbours while it materializes out.
@@ -1203,6 +1209,7 @@ final class GlassIslandLeaveMotion extends Motion {
   }) {
     _shape = shape;
     _tint = tint;
+    _springs = springs;
     _rect.snap(t, from);
     _presence.snap(t, 1);
     switch (plan) {
@@ -1267,6 +1274,24 @@ final class GlassIslandLeaveMotion extends Motion {
     }
     changed();
   }
+}
+
+// Moves [rect] by [offset] at [t], where it heads included: at once where
+// it rests, keeping its speed on [springs] where it still moves.
+void _carryRect(
+  MotionRect rect,
+  double t,
+  Offset offset,
+  RectSprings? springs,
+) {
+  final target = rect.target.shift(offset);
+  if (springs == null || rect.settledAt(t)) {
+    rect.snap(t, target);
+    return;
+  }
+  rect
+    ..setPresentation(t, rect.valueAt(t).shift(offset))
+    ..retarget(t, target, springs: springs);
 }
 
 /// The content of a member of a union of islands, which has no glass of its
@@ -1412,6 +1437,17 @@ final class GlassMemberLeavesMotion<T extends Object> extends Motion {
 
   /// Whether any content still leaves.
   bool get isActive => _leaves.isNotEmpty;
+
+  /// Moves each box by [offset], as the space they are kept in moves under
+  /// them.
+  void carry(Offset offset) {
+    if (_leaves.isEmpty) return;
+    for (var i = 0; i < _leaves.length; i++) {
+      final (content, box, motion) = _leaves[i];
+      _leaves[i] = (content, box.shift(offset), motion);
+    }
+    changed();
+  }
 
   /// Each content leaving now, the box it was laid out in, and how it draws
   /// in that box.
@@ -1806,6 +1842,12 @@ final class GlassUnionMotion extends Motion {
 
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
+
+  /// Moves the bounds by [offset] at once, where they head included,
+  /// keeping their speed, as the space they are kept in moves under them.
+  void carry(Offset offset) {
+    if (_placed) _carryRect(_bounds, now, offset, _springs);
+  }
 
   /// Whether the union left its container whole and its body still draws.
   bool get leaves => _leaving && !isSettled;

@@ -226,23 +226,65 @@ void main() {
     expect(islandFrame(tester, 'camera')!.opacity, lessThan(0.2));
   });
 
-  testWidgets('a container that wraps the cluster and grows upward as it '
-      'opens: the actions grow out of where the main button stood in the '
-      "container's old frame, a cluster's height above it, and the main "
-      'button, which stays on screen, slides back down from there (F5)', (
+  testWidgets('a container that wraps the cluster, growing upward as it '
+      'opens and shrinking as it folds, draws its glass where one that fills '
+      'the room does: the actions grow out of the main button where it '
+      'stands and shrink back into it, turning back where they are drawn, '
+      'and the main button, which stays on screen, does not slide', (
     tester,
   ) async {
-    await tester.pumpWidget(const ActionCluster(wraps: true));
-    await tester.pump();
-    final main = tester.getRect(find.byKey(const ValueKey('main')));
-    _cluster(tester).toggle();
-    await tester.pump();
-    final camera = islandBody(tester, 'camera')!;
-    expect(tester.getRect(find.byKey(const ValueKey('main'))), main);
-    expect(main.center.dy - camera.center.dy, moreOrLessEquals(168));
-    final drawn = islandBody(tester, 'main')!;
-    expect(main.center.dy - drawn.center.dy, moreOrLessEquals(168));
-    await tester.pumpAndSettle();
-    expect(islandBody(tester, 'main'), main);
+    // Each frame's drawn bodies, globally: the islands' own, then the
+    // container's, top to bottom.
+    Future<List<List<Rect?>>> run({required bool wraps}) async {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(ActionCluster(wraps: wraps));
+      await tester.pump();
+      final frames = <List<Rect?>>[];
+      void record() => frames.add([
+        for (final id in ['main', ..._actions])
+          if (find.byKey(ValueKey(id)).evaluate().isNotEmpty)
+            islandBody(tester, id),
+        ...<Rect>[
+          for (final body in containerBodies(tester)) bodyRect(tester, body),
+        ]..sort((a, b) => a.top.compareTo(b.top)),
+      ]);
+      // Open, fold, open again, then fold and open once more while the
+      // actions still shrink.
+      for (final (frameCount, settles) in [
+        (30, true),
+        (30, true),
+        (0, true),
+        (8, false),
+        (30, true),
+      ]) {
+        _cluster(tester).toggle();
+        await tester.pump();
+        record();
+        for (var i = 0; i < frameCount; i++) {
+          await tester.pump(scenarioFrame);
+          record();
+        }
+        if (settles) await tester.pumpAndSettle();
+      }
+      return frames;
+    }
+
+    final fills = await run(wraps: false);
+    final wraps = await run(wraps: true);
+    expect(wraps, hasLength(fills.length));
+    for (var i = 0; i < fills.length; i++) {
+      expect(wraps[i], hasLength(fills[i].length), reason: 'frame $i');
+      for (var j = 0; j < fills[i].length; j++) {
+        final (a, b) = (wraps[i][j]!, fills[i][j]!);
+        expect(
+          (a.center - b.center).distance +
+              (a.width - b.width).abs() +
+              (a.height - b.height).abs(),
+          lessThan(0.01),
+          reason: 'frame $i, body $j: $a, filling $b',
+        );
+      }
+    }
   });
 }
