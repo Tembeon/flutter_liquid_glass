@@ -566,6 +566,207 @@ void galleryTests({bool onDevice = false}) {
     await _back(tester);
   });
 
+  for (final renderer in [GalleryRenderer.liquid, GalleryRenderer.flat]) {
+    testWidgets('the island page, ${renderer.name}: each partner row grows its '
+        'island out of the neighbour its caption names, and every control '
+        'runs', (tester) async {
+      await _launch(tester, renderer: renderer);
+      await _open(tester, 'Island');
+      final page = _scrollOf(ComponentPage).first;
+
+      Finder island(Object id) => find.byWidgetPredicate(
+        (widget) => widget is GlassIsland && widget.id == id,
+      );
+      Finder bodiesIn(Finder of) =>
+          find.descendant(of: of, matching: find.byType(GlassSurface));
+      GlassFrame frameOf(Object id) =>
+          tester.widget<GlassSurface>(bodiesIn(island(id))).frame!.value;
+      Glass glassOf(Object id) => tester.widget<GlassIsland>(island(id)).glass;
+      Finder knob(String label) => find.descendant(
+        of: find.widgetWithText(GlassListRow, label),
+        matching: find.byType(GlassSwitch),
+      );
+      Finder choice(String name) => find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is GlassSegmentedControl),
+        matching: find.text(name),
+      );
+
+      Future<void> press(Finder control) async {
+        await _bring(tester, control, page);
+        await tester.tap(control);
+        await _frames(tester, 90);
+        expect(tester.takeException(), isNull, reason: '$control');
+      }
+
+      // Presses [control] and reads where the island it adds is first drawn.
+      Future<GlassFrame> appearing(Finder control, Object id) async {
+        await _bring(tester, control, page);
+        expect(island(id), findsNothing);
+        await tester.tap(control);
+        for (var i = 0; i < 10 && island(id).evaluate().isEmpty; i++) {
+          await tester.pump(_frame);
+        }
+        return frameOf(id);
+      }
+
+      Future<void> growsFrom(Finder control, Object id, Object partner) async {
+        final frame = await appearing(control, id);
+        // A device's frames come on its own clock: only the host reads the
+        // first one.
+        if (!onDevice) {
+          final start = frame.rect!.shift(tester.getRect(island(id)).topLeft);
+          final from = tester.getCenter(island(partner));
+          expect(
+            (start.center - from).distance,
+            lessThan(1),
+            reason: '$partner',
+          );
+        }
+        await _frames(tester, 90);
+        expect(frameOf(id).rect, isNull);
+        expect(tester.takeException(), isNull);
+      }
+
+      await growsFrom(
+        find.widgetWithText(GlassButton, 'Add'),
+        (#grown, 3),
+        (#grown, 2),
+      );
+      await press(find.widgetWithText(GlassButton, 'Remove'));
+      expect(island((#grown, 3)), findsNothing);
+
+      await press(knob('Move it across'));
+      expect(find.byKey(const ValueKey(#liked)), findsOneWidget);
+      await press(knob('Move it across'));
+
+      await growsFrom(knob('Insert between the two'), #between, #leading);
+      await press(knob('Insert between the two'));
+
+      await growsFrom(knob('Insert beside the drop'), #wide, #big);
+      await press(knob('Insert beside the drop'));
+      await press(knob('A drop over a third'));
+      await growsFrom(knob('Insert beside the drop'), #wide, #small);
+      await press(knob('Insert beside the drop'));
+
+      final removeTwo = find.widgetWithText(GlassButton, 'Remove two');
+      await _bring(tester, removeTwo, page);
+      await tester.tap(removeTwo);
+      await _frames(tester, 3);
+      final container = find.ancestor(
+        of: island(#play),
+        matching: find.byType(GlassContainer),
+      );
+      final leaving = bodiesIn(container)
+          .evaluate()
+          .toSet()
+          .difference(
+            bodiesIn(
+              find.descendant(
+                of: container,
+                matching: find.byType(GlassIsland),
+              ),
+            ).evaluate().toSet(),
+          )
+          .map((element) => (element.widget as GlassSurface).frame!.value)
+          .where((frame) => frame.opacity > 0);
+      expect(leaving, hasLength(2));
+      await _frames(tester, 90);
+      await press(find.widgetWithText(GlassButton, 'Bring them back'));
+      expect(island(#previous), findsOneWidget);
+      expect(island(#next), findsOneWidget);
+
+      await press(choice('Mint'));
+      expect(glassOf(#tinted).tint, Brand.mint.color!.withValues(alpha: 0.7));
+      await press(choice('None'));
+      expect(glassOf(#tinted).tint, isNull);
+      await press(choice('Coral'));
+      await press(knob('The tinted island'));
+      await press(knob('The tinted island'));
+
+      await press(knob('Turn the third one clear'));
+      expect(glassOf(#turns).isClear, isTrue);
+      await press(knob('The outer two'));
+      expect(island(#clearEnd), findsNothing);
+      await press(knob('The outer two'));
+      await press(knob('Turn the third one clear'));
+      expect(glassOf(#turns).isClear, isFalse);
+
+      expect(bodiesIn(island((#format, 3))), findsOneWidget);
+      await press(knob('A fourth member'));
+      expect(bodiesIn(island((#format, 3))), findsNothing);
+      await press(knob('A fourth member'));
+      expect(bodiesIn(island((#format, 3))), findsOneWidget);
+
+      await press(choice('Materialize'));
+      final materializing = await appearing(
+        find.widgetWithText(GlassButton, 'Add'),
+        (#grown, 3),
+      );
+      expect(materializing.rect, isNull);
+      expect(materializing.opacity, lessThan(1));
+      await _frames(tester, 90);
+      await press(knob('Insert between the two'));
+      await press(knob('The outer two'));
+      await press(find.widgetWithText(GlassButton, 'Remove two'));
+
+      await press(choice('Cut'));
+      await press(find.widgetWithText(GlassButton, 'Remove'));
+      final cut = await appearing(
+        find.widgetWithText(GlassButton, 'Add'),
+        (#grown, 3),
+      );
+      expect(cut.rect, isNull);
+      expect(cut.opacity, 1);
+      await _frames(tester, 90);
+      await press(find.widgetWithText(GlassButton, 'Bring them back'));
+
+      await press(choice('Matched'));
+      final spacing = find.descendant(
+        of: find.widgetWithText(GlassListRow, 'Spacing'),
+        matching: find.byType(GlassSlider),
+      );
+      Future<void> slideDown() async {
+        await _bring(tester, spacing, page);
+        final track = tester.getRect(spacing);
+        final at = tester.widget<GlassSlider>(spacing).value / 40;
+        await tester.timedDragFrom(
+          Offset(track.left + 19 + (track.width - 38) * at, track.center.dy),
+          const Offset(-400, 0),
+          const Duration(milliseconds: 300),
+        );
+        await _frames(tester, 30);
+        expect(tester.takeException(), isNull);
+      }
+
+      List<double?> spacings() => [
+        for (final container in tester.widgetList<GlassContainer>(
+          find.byType(GlassContainer, skipOffstage: false),
+        ))
+          container.spacing,
+      ];
+
+      await slideDown();
+      expect(spacings(), List<double>.filled(8, 0));
+      await press(find.widgetWithText(GlassButton, 'Remove'));
+      final alone = await appearing(
+        find.widgetWithText(GlassButton, 'Add'),
+        (#grown, 3),
+      );
+      expect(alone.rect, isNull);
+      expect(alone.opacity, lessThan(1));
+      await _frames(tester, 90);
+      // Set without a drag: in this host test a drag to the right on this
+      // slider goes to the page's swipe back.
+      tester.widget<GlassSlider>(spacing).onChanged!(40);
+      await _frames(tester, 30);
+      expect(spacings(), List<double>.filled(8, 40));
+      await press(find.widgetWithText(GlassButton, 'Add'));
+      await press(find.widgetWithText(GlassButton, 'Add'));
+      await press(knob('Insert between the two'));
+      await press(knob('A fourth member'));
+    });
+  }
+
   testWidgets('a knob changes the component on its stage', (tester) async {
     await _launch(tester);
     await _open(tester, 'Button');
