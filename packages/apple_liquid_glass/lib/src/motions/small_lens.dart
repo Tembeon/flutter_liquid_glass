@@ -10,20 +10,27 @@ import 'package:meta/meta.dart';
 @internal
 abstract final class SmallLensTuning {
   /// The spring that lifts the lens: UIKit's small lens lift tuning, which
-  /// with [SmallLens.liftVelocity] fits the device knob and thumb
-  /// recordings (peak 1.12).
+  /// grows it past its lifted size (peak 1.12) with
+  /// [SmallLens.liftVelocity].
+  ///
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   static const liftSpring = Spring.response(0.27, dampingRatio: 0.625);
 
-  /// The spring that fades the glass back to solid on landing, fitted to
-  /// device recordings.
+  /// The spring that fades the glass back to solid on landing.
+  ///
+  /// Fitted to device recordings (lens-and-flex passport, "Spec").
   static const unliftSpring = Spring.response(0.4);
 
-  /// The spring that shrinks the lens on landing, fitted to device
-  /// recordings: underdamped, so the lens dips under its rest size.
+  /// The spring that shrinks the lens on landing, underdamped, so the lens
+  /// dips under its rest size.
+  ///
+  /// Fitted to device recordings (lens-and-flex passport, "Spec").
   static const sizeUnliftSpring = Spring.response(0.48, dampingRatio: 0.7);
 
   /// The spring the stretch follows its target on: [FlexSpec.smallLoupe]'s
   /// tracking spring.
+  ///
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   static final stretchSpring = FlexSpec.smallLoupe.trackingSpring;
 }
 
@@ -36,9 +43,7 @@ abstract final class SmallLensTuning {
 /// settles. While it moves, the lens deforms by UIKit's flex movement law for a
 /// loupe of its size ([FlexSpec.loupeForSize]): speeding up it stretches along
 /// its motion, squashes across it and its trailing edge lags ([shift]), each
-/// eased into the loupe's movement bounds. Fed the filtered motion recorded on
-/// iOS 27, the law reproduces the deformation recorded on switch knobs and
-/// slider thumbs to 1e-4 - 4e-3 rms (device recordings).
+/// eased into the loupe's movement bounds.
 ///
 /// The owner gives the lens position as a function of time and calls
 /// [follow] whenever that course changes; the stretch filter steps once
@@ -54,6 +59,15 @@ abstract final class SmallLensTuning {
 /// The lift and size rest within a visible step; the deformation rests
 /// once its filter is still, and comes to rest undeformed with the filter
 /// primed at the position.
+///
+/// From UIKit's code, checked on switch knobs and slider thumbs on a
+/// device (lens-and-flex passport, "Spec").
+///
+/// See also:
+///
+///  * [SmallLensTuning], its springs.
+///  * `LensMotion`, the selection lens of a segmented control or tab bar.
+///  * `SwitchMotion` and `SliderMotion`, which run it.
 final class SmallLens extends Motion {
   /// Creates a lens that rests at [restSize] and lifts to [liftedSize] at
   /// [position], stepped by [clock] ([MotionClock.instance] when null) when
@@ -75,12 +89,15 @@ final class SmallLens extends Motion {
   /// The size of the fully lifted lens; a new one takes effect at once.
   Size liftedSize;
 
-  /// The lift's starting speed, in progress per second, fitted to device
-  /// recordings; it applies only to a lens at rest.
+  /// The lift's starting speed, in progress per second; it applies only to a
+  /// lens at rest.
+  ///
+  /// Fitted to device recordings (lens-and-flex passport, "Spec").
   static const double liftVelocity = 18;
 
-  /// The shortest time, in seconds, a lifted lens stays lifted: UIKit's lens
-  /// tuning.
+  /// The shortest time, in seconds, a lifted lens stays lifted.
+  ///
+  /// From UIKit's code (lens-and-flex passport, "Spec").
   static const double hangTime = 0.22;
 
   late final _progress = own(

@@ -37,6 +37,15 @@ import 'package:meta/meta.dart';
 /// still. A finger held still counts: the lens rests lifted under it until
 /// the finger moves or lifts. Each selection goes to [onEvent] as the
 /// command that makes it runs.
+///
+/// From UIKit's code: the deformation loop and the flex (lens-and-flex
+/// passport, "Spec").
+///
+/// See also:
+///
+///  * [LensTuning], the springs and delays it runs.
+///  * [LensEvent], what it tells its host.
+///  * `SmallLens`, the lens of a switch knob or slider thumb.
 final class LensMotion extends Motion {
   LensMotion._({
     required this._tuning,
@@ -219,9 +228,9 @@ final class LensMotion extends Motion {
   /// selectable.
   ///
   /// A touch landing on a slot that cannot be selected neither selects
-  /// nor lifts the lens, but still swells the control (a disabled
-  /// UITabBarItem on an iPhone 16 Pro, iOS 27.0.1: the bar grows under
-  /// the finger, the lens stays). A drag released over such a slot
+  /// nor lifts the lens, but still swells the control, as a disabled
+  /// UITabBarItem does: the bar grows under the finger and the lens
+  /// stays. A drag released over such a slot
   /// returns to the selected one; with [LensTuning.stopsAtUnselectable] the
   /// dragged lens stops at it, and a release beyond it returns too.
   bool Function(int index)? isSelectable;
@@ -334,9 +343,8 @@ final class LensMotion extends Motion {
   /// The visible center along the track, drift included.
   ///
   /// The lens shows its drift as it is, not times its scale as a pressed
-  /// surface and the small lens do: shown times the scale, the replays of
-  /// the recorded segmented control taps miss the lens's center by 2.59 pt
-  /// rms instead of 2.43 (60 and 120 Hz).
+  /// surface and the small lens do, which fits the recorded segmented
+  /// control taps better.
   double get center => _visible(now);
 
   double _visible(double t) =>
@@ -378,9 +386,8 @@ final class LensMotion extends Motion {
   bool get isDragging => _pointer?.dragging ?? false;
 
   /// The index of the slot under [x]: where slots overlap, as a tab bar's
-  /// buttons do, the selected one if it is among them, else the first (as on
-  /// iOS 27; a lift 47 points from one tab and 38 from the next selected the
-  /// first on an iPhone 16 Pro). Off every slot, the nearest.
+  /// buttons do, the selected one if it is among them, else the first, as on
+  /// iOS 27. Off every slot, the nearest.
   int slotAt(double x) {
     bool under(LensSlot slot) => (slot.center - x).abs() <= slot.width / 2;
     if (_selected >= 0 &&

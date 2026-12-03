@@ -3,12 +3,16 @@ import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:meta/meta.dart';
 
-/// The tuning of a selection lens, as measured on a UIKit control.
+/// The tuning of a selection lens, after a UIKit control.
 ///
-/// [segmented] and [tabBar] are fitted to frame-by-frame recordings of
-/// UISegmentedControl and UITabBar on iOS 27; the two controls share the
-/// travel and lift springs and differ in when they react, how far the lens
-/// lifts and how strongly it deforms.
+/// [segmented] and [tabBar] share the travel and lift springs and differ in
+/// when they react, how far the lens lifts and how strongly it deforms.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Fitted to frame-by-frame recordings of `UISegmentedControl` and
+/// `UITabBar` on iOS 27: [segmented] and [tabBar] (lens-and-flex passport,
+/// "Spec").
 @internal
 class LensTuning {
   /// Creates a tuning from explicit values.
@@ -47,22 +51,20 @@ class LensTuning {
   /// How many pixels the lens grows taller while lifted.
   final double liftHeight;
 
-  /// The spring that carries the lens between slots after a tap:
-  /// 0.401/0.856 fitted to test/fixtures/ios27{,-device}/lens;
-  /// lens_test.dart and lens_scrub_test.dart replay it.
+  /// The spring that carries the lens between slots after a tap.
   ///
   /// Its [Spring.reduced] form carries the lens under Reduce Motion; a lens
   /// whose travel spring has none does not travel then, its selection
-  /// appearing on the new slot.
+  /// appearing on the new slot. UITabBar keeps moving its selection under
+  /// Reduce Motion on dampingRatio 0.9, response 0.2, for taps and scrubs
+  /// alike. UISegmentedControl disables its sliding selection: each segment
+  /// shows its own, so the selection appears on the new segment and a press on
+  /// the selected one neither lifts nor drags it. Whether the segment's
+  /// selection fades in is not recorded (it appears at once here).
   ///
-  /// UITabBar keeps moving its selection under Reduce Motion on dampingRatio
-  /// 0.9, response 0.2 for taps and scrubs alike (its own springs are 0.85
-  /// over 0.4 for a tap, which this spring fits, and 0.85 over 0.2 while
-  /// scrubbing). UISegmentedControl disables its sliding selection: each
-  /// segment shows its own, so the selection appears on the new segment and a
-  /// press on the selected one neither lifts nor drags it. Whether the
-  /// segment's selection fades in is not recorded yet (it appears at once
-  /// here).
+  /// Fitted to an iPhone 16 Pro and the simulator: 0.401 / 0.856
+  /// (lens-and-flex passport, "Spec"). From UIKit's code: the Reduce Motion
+  /// springs (states passport, "Reduce Motion").
   final Spring travelSpring;
 
   /// The spring that lifts and lands the lens and resizes it between
@@ -70,21 +72,14 @@ class LensTuning {
   final Spring liftSpring;
 
   /// Seconds between a tap's selection and the start of the motion,
-  /// counted from the touch's own time stamp.
+  /// counted from the touch's own time stamp. UIKit delivers the touch 10 to
+  /// 25 ms after its stamp, then sets the lift up on the main thread, and the
+  /// lens moves from the frame after that; a touch on the selected item shows
+  /// the same setup before its [pressDelay]. The segmented control counts
+  /// from the release that selects.
   ///
-  /// The tab bar's 0.045 is the median of 79 device taps (iPhone 16 Pro,
-  /// `ios27-device/lens/tabbar*`, lift start fitted to the lift progress,
-  /// 39 - 57 ms): UIKit delivers the touch 10 - 25 ms after its stamp,
-  /// then sets up the lift on the main thread (the next display frame
-  /// comes 26 - 39 ms after the one before instead of 8.3), and the lens
-  /// moves from the frame after that. A touch on the selected tab shows
-  /// the same setup before its [pressDelay].
-  ///
-  /// The segmented control's 0.04 is the median of 35 device taps on
-  /// another segment, counted from the release that selects
-  /// (`ios27-device/lens/segmented-*`, 31.5 - 56 ms): the same delivery and
-  /// setup after the release (the next display frame comes 19.5 - 36 ms
-  /// after the one before).
+  /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion";
+  /// segmented-control passport, "Spec").
   final double startDelay;
 
   /// Seconds by which the deformation switches to its lifted response
@@ -111,10 +106,10 @@ class LensTuning {
   ///
   /// The targets follow the movement law of iOS 27 for a loupe of the lens's
   /// size ([FlexSpec.loupeForSize] of the resting lens, or of the fully lifted
-  /// one while it is lifted). Fed the filtered motion recorded on iOS 27, the
-  /// law reproduces the recorded targets on an iPhone 16 Pro
-  /// (`ios27-device/lens`): scale x to 0.0053 / 0.0003 rms on the segmented
-  /// control resting / lifted and 0.0028 / 0.00003 on the tab bar.
+  /// one while it is lifted).
+  ///
+  /// From UIKit's code, checked on an iPhone 16 Pro (lens-and-flex passport,
+  /// "Spec").
   final Spring presentationSpring;
 
   /// The spring that makes a dragged lens follow the finger, and under
@@ -130,13 +125,11 @@ class LensTuning {
   final ({double dimension, double coefficient}) rubberBand;
 
   /// Seconds between a touch on the selected item and the start of its
-  /// lift, counted from the touch's own time stamp.
+  /// lift, counted from the touch's own time stamp: delivery, then UIKit
+  /// setting the lift up on the main thread.
   ///
-  /// The segmented control's 0.047 is the median of 8 device presses on
-  /// the selected segment (lift start fitted to the lift progress, 33 -
-  /// 80 ms: delivery, then UIKit setting the lift up on the main thread,
-  /// the next display frame 21 - 65 ms after the one before). The tab
-  /// bar's 0.05 is measured on its device taps on the selected tab.
+  /// Fitted to an iPhone 16 Pro's presses on the selected item (tab-bar
+  /// passport, "Spec - motion"; segmented-control passport, "Spec").
   final double pressDelay;
 
   /// The shortest time, in seconds from the touch, a pressed selected
@@ -145,12 +138,12 @@ class LensTuning {
 
   /// Seconds between the release of a held lens and the start of its
   /// travel to the chosen slot and of its landing, counted from the
-  /// release's own time stamp.
+  /// release's own time stamp: a release sets nothing up, so the travel
+  /// follows UIKit's delivery and begin frame, as the glass button's return
+  /// does 26 ms after the release.
   ///
-  /// The segmented control's 0.024 minimizes the release travel rms of its
-  /// four device drags together (0.130 pt; 0.030 left 0.496): a release
-  /// sets nothing up, so the travel follows UIKit's delivery and begin
-  /// frame, as the glass button's return does 26 ms after the release.
+  /// Fitted to the segmented control's device drags (segmented-control
+  /// passport, "Spec").
   final double releaseDelay;
 
   /// Whether the whole control flexes under a finger: UIKit's dynamic flex
@@ -164,54 +157,42 @@ class LensTuning {
   /// finger on the spec's tracking spring and returns on its scale spring.
   ///
   /// The floating UITabBar flexes so (62 pt tall: 14.14 pt of growth, a
-  /// stretch threshold of 8793, springs 0.314/0.625 and 0.36/0.6). On an
-  /// iPhone 16 Pro (iOS 27.0.1, `ios27-device/lens/tabbar*`) a still
-  /// finger holds the bar 14.06 - 14.14 pt wider (five holds), every still
-  /// hold of the six scrubs (16 holds, 30 - 330 pt from the touch and up
-  /// to 55 pt past the bar's end, bars of three and five tabs) sits within
-  /// 0.04 pt of the law in width and 1e-4 in the scale across, and the
-  /// scrubs replay at their stamps to 0.08 - 0.2 pt rms in width (a fixed
-  /// growth of 14.6 left 0.49 - 2.06). The lens shows the bar's shift, so
-  /// it follows the finger one to one.
+  /// stretch threshold of 8793, springs 0.314 / 0.625 and 0.36 / 0.6). The
+  /// lens shows the bar's shift, so it follows the finger one to one.
+  ///
+  /// From UIKit's code, confirmed on an iPhone 16 Pro (lens-and-flex
+  /// passport, "Spec").
   final bool chromeFlexes;
 
   /// Seconds between a touch and the start of the control's flex
-  /// ([chromeFlexes]), counted from the touch's own time stamp.
+  /// ([chromeFlexes]), counted from the touch's own time stamp: the bar
+  /// swells on the frame its lens starts, after UIKit's delivery and its
+  /// main-thread setup of the lift ([startDelay]).
   ///
-  /// The tab bar's 0.0465 is the median of 34 device touches (iPhone 16
-  /// Pro, `ios27-device/lens/tabbar{2,3,4,5}-taps` and `-tap-selected`: 29
-  /// taps and 5 holds, the flex's steps on its tracking spring to and on
-  /// its scale spring from the growth fitted to the bar's swell, 41.5 -
-  /// 56.75 ms): the bar swells on the frame its lens starts (each touch 1.5
-  /// ms before to 4 ms after its lens's lift start), after UIKit's delivery
-  /// and its main-thread setup of the lift ([startDelay]).
+  /// Fitted to an iPhone 16 Pro's touches (tab-bar passport, "Spec -
+  /// motion").
   final double chromeLag;
 
   /// Seconds between the release of a touch and the return of the
   /// control's flex, counted from the release's own time stamp, when the
   /// release does not land a held lens ([chromeLandingLag]); the flex
-  /// never returns before it starts.
+  /// never returns before it starts. A release that leaves the lens to its
+  /// hang sets nothing up, so the bar follows UIKit's delivery and begin
+  /// frame, as the segmented control's travel does ([releaseDelay]). A touch
+  /// shorter than the two lags apart does not swell the bar (unmeasured).
   ///
-  /// The tab bar's 0.0185 is the median of the 29 taps (12.75 - 32.75 ms):
-  /// a release that leaves the lens to its hang sets nothing up, so the
-  /// bar follows UIKit's delivery and begin frame, as the segmented
-  /// control's travel does ([releaseDelay]). A touch shorter than the two
-  /// lags apart does not swell the bar (unmeasured).
+  /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion").
   final double chromeReleaseLag;
 
   /// Seconds between a release that lands a held lens and the return of
-  /// the control's flex, counted from the release's own time stamp.
+  /// the control's flex, counted from the release's own time stamp: such a
+  /// release sets the lens's landing up on the main thread, and the bar
+  /// returns on the frame the lens starts landing, as it swells on the frame
+  /// the lens lifts ([chromeLag]). A release during a tap's hang
+  /// ([hangTime], [pressHang]) sets nothing up ([chromeReleaseLag]).
   ///
-  /// The tab bar's 0.035 is the median of 11 device releases of a lens
-  /// held 0.3 - 5 s (iPhone 16 Pro, `ios27-device/lens/tabbar*`: five
-  /// holds and six scrubs, 25.25 - 41.5 ms, the return on the flex's scale
-  /// spring fitted to the bar's swell): such a release sets the lens's
-  /// landing up on the main thread (the display link's next frame comes
-  /// 19 - 33 ms after the one before instead of 8.3), and the bar returns
-  /// on the frame the lens starts landing (one of the 11 a frame later),
-  /// as it swells on the frame the lens lifts ([chromeLag]). A release
-  /// during a tap's hang ([hangTime], [pressHang]) sets nothing up
-  /// ([chromeReleaseLag]).
+  /// Fitted to an iPhone 16 Pro's releases (tab-bar passport, "Spec -
+  /// motion").
   final double chromeLandingLag;
 
   /// Whether a dragged lens stops at a slot it cannot select, and a release
@@ -219,8 +200,11 @@ class LensTuning {
   ///
   /// UISegmentedControl's lifted lens stops with its center on the boundary
   /// of a disabled segment while the finger goes on, and a release across
-  /// the disabled segment selects nothing (simulator, iOS 27.2, segmented
-  /// passport). The tab bar's lens was not dragged across a disabled tab.
+  /// the disabled segment selects nothing. The tab bar's lens was not
+  /// dragged across a disabled tab.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented-control passport,
+  /// "Disabled").
   final bool stopsAtUnselectable;
 
   /// The lens of a UISegmentedControl.
