@@ -6,6 +6,6 @@ import 'package:flutter/widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(precacheGlass());
+  unawaited(precacheGlass(warmUp: true));
   runApp(const GalleryApp());
 }
