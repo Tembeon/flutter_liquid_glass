@@ -12,7 +12,7 @@
 ///
 /// It promises that motion is a function of its time-stamped inputs: every
 /// command takes the time it happens at and every read answers at the
-/// motion's time. A retarget keeps position and velocity, so an
+/// motion's time. A retarget on a spring keeps position and velocity, so an
 /// interruption never jumps. At rest it asks for no frames. Reduce Motion
 /// reaches every motion through one channel, `Motion.traits`; a value no
 /// motion owns and `MotionAnimator` read `MotionTraits.platform`.

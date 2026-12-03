@@ -1,8 +1,10 @@
 /// Everything that appears above the screen: the presentation engine
 /// (`Presentation`) and its shells (`PresentationRoute`,
 /// `PresentationPageRoute`, a modal route of one's own with
-/// `PresentationRouteMixin`, and `PresentationPortal`). What an overlay grows
-/// out of is a `MotionSource` from `package:apple_liquid_glass/kinesis/widgets.dart`.
+/// `PresentationRouteMixin`, and `PresentationPortal`).
+///
+/// What an overlay grows out of is a `MotionSource` from
+/// `package:apple_liquid_glass/kinesis/widgets.dart`.
 ///
 /// For the author of any overlay: a menu, a sheet, an alert or a panel of
 /// one's own.
