@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
+    show LiquidGlassLayer;
 
 const _frame = Duration(milliseconds: 16);
 
@@ -10,6 +12,7 @@ Widget _app(
   Widget child, {
   bool reduceMotion = false,
   bool? prefersCrossFade,
+  GlassRenderer renderer = const FlatGlassRenderer(),
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
@@ -18,7 +21,7 @@ Widget _app(
       prefersCrossFade: prefersCrossFade,
     ),
     child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+      renderer: renderer,
       child: Align(alignment: Alignment.topLeft, child: child),
     ),
   ),
@@ -31,6 +34,7 @@ class _Bar extends StatefulWidget {
     this.gap = 8,
     this.reduceMotion = false,
     this.prefersCrossFade,
+    this.renderer = const FlatGlassRenderer(),
   });
 
   final List<String> ids;
@@ -38,6 +42,7 @@ class _Bar extends StatefulWidget {
   final double gap;
   final bool reduceMotion;
   final bool? prefersCrossFade;
+  final GlassRenderer renderer;
 
   @override
   State<_Bar> createState() => _BarState();
@@ -69,6 +74,7 @@ class _BarState extends State<_Bar> {
     ),
     reduceMotion: widget.reduceMotion,
     prefersCrossFade: widget.prefersCrossFade,
+    renderer: widget.renderer,
   );
 }
 
@@ -450,6 +456,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(_frameOf(tester, 'cdef').opacity, 1);
     expect(_frameOf(tester, 'cdef').scaleX, 1);
+  });
+
+  testWidgets('a materializing island draws as a group of its own until it '
+      'is fully there, then fuses with its neighbours; one materializing out '
+      'draws apart as it leaves, and one growing out of a neighbour fuses '
+      'with it throughout', (tester) async {
+    int layers() => find.byType(LiquidGlassLayer).evaluate().length;
+    RenderObject content() => tester.renderObject(
+      find.descendant(
+        of: find.byKey(const ValueKey('cdef')),
+        matching: find.byType(SizedBox),
+      ),
+    );
+    await tester.pumpWidget(
+      const _Bar(
+        ids: ['ab'],
+        transition: GlassIslandTransition.materialize,
+        renderer: LiquidGlassRenderer(),
+      ),
+    );
+    await tester.pump();
+    expect(layers(), 1);
+    final bar = tester.state<_BarState>(find.byType(_Bar));
+    bar.change(['ab', 'cdef']);
+    await tester.pump();
+    // Its first frame shows nothing, so it bends no neighbour on the
+    // group's layer before it moves onto one of its own.
+    expect(_frameOf(tester, 'cdef').apart, isTrue);
+    expect(_frameOf(tester, 'cdef').opacity, 0);
+    await tester.pump(_frame);
+    expect(layers(), 2);
+    final kept = content();
+    var frames = 0;
+    while (_frameOf(tester, 'cdef').opacity < 1) {
+      expect(layers(), 2);
+      expect(_frameOf(tester, 'cdef').apart, isTrue);
+      await tester.pump(_frame);
+      expect(++frames, lessThan(60));
+    }
+    // It joins in the frame it is fully there, and stays joined through
+    // the spring's settle.
+    expect(_frameOf(tester, 'cdef').apart, isFalse);
+    expect(layers(), 1);
+    await tester.pumpAndSettle();
+    expect(layers(), 1);
+    expect(content(), same(kept));
+
+    bar.change(['ab']);
+    await tester.pump();
+    expect(_ghost(tester).apart, isTrue);
+    await tester.pump(_frame);
+    expect(layers(), 2);
+    await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+    expect(layers(), 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      const _Bar(ids: ['ab'], renderer: LiquidGlassRenderer()),
+    );
+    await tester.pump();
+    final matched = tester.state<_BarState>(find.byType(_Bar));
+    matched.change(['ab', 'cdef']);
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      expect(_frameOf(tester, 'cdef').apart, isFalse);
+      expect(layers(), 1);
+      await tester.pump(_frame);
+    }
+    matched.change(['ab']);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      expect(layers(), 1);
+    }
   });
 
   testWidgets('an identity transition, or a change without animation, '

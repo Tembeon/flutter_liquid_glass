@@ -658,6 +658,11 @@ final class GlassIslandMotion extends Motion {
   // How a materializing body grows, or null for a body that only fades.
   GlassIslandAppearance? _materializing;
 
+  // Whether a materializing body draws apart, until it first comes fully
+  // in: a spring that overshoots dips under full presence once more, and
+  // the body stays fused through it.
+  bool _apart = false;
+
   /// The press of a touch on the island, drawn on its body ([frame]) once
   /// a host feeds it touches.
   late final GlassPress press = own(GlassPress());
@@ -682,6 +687,7 @@ final class GlassIslandMotion extends Motion {
     final mixing = !_mix.restsAt(t);
     final tint = mixing ? _mixedTint(t) : _tint;
     if (p >= 1) {
+      _apart = false;
       return GlassFrame(
         shape: _shape,
         rect: _placed,
@@ -697,6 +703,7 @@ final class GlassIslandMotion extends Motion {
       tint: appearingTint(tint, p, materializing: appearance != null),
       scaleX: appearance?.materializeScale(extent.width, p) ?? 1,
       scaleY: appearance?.materializeScale(extent.height, p) ?? 1,
+      apart: _apart,
     );
   }
 
@@ -777,20 +784,24 @@ final class GlassIslandMotion extends Motion {
   }
 
   /// Materializes the body from nothing at [t] on [spring], settling from
-  /// larger as [appearance] has it.
+  /// larger as [appearance] has it, apart from its neighbours until it is
+  /// fully there (islands passport, materialize: drawn as its own group
+  /// while p < 1, then joins).
   void materialize(
     double t,
     Spring spring, {
     required GlassIslandAppearance appearance,
   }) {
     _materializing = appearance;
+    _apart = true;
     _appear(t, spring);
   }
 
   /// Fades the body in at [t] on [spring], at its size, after [delay]
-  /// seconds: while its flight grows it out of a neighbour.
+  /// seconds: while its flight grows it out of a neighbour, fused with it.
   void fadeIn(double t, Spring spring, {double delay = 0}) {
     _materializing = null;
+    _apart = false;
     _appear(t, spring, delay: delay);
   }
 
@@ -869,7 +880,8 @@ final class GlassIslandLeaveMotion extends Motion {
   /// Whether a leaving body draws now.
   bool get isActive => _active;
 
-  /// The body as it draws now: unseen while nothing leaves.
+  /// The body as it draws now: unseen while nothing leaves, and apart from
+  /// its neighbours while it materializes out.
   GlassFrame get frame {
     if (!_active) return const GlassFrame(rect: Rect.zero, opacity: 0);
     final t = now;
@@ -889,6 +901,7 @@ final class GlassIslandLeaveMotion extends Motion {
             ),
       scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
       scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
+      apart: appearance != null,
     );
   }
 

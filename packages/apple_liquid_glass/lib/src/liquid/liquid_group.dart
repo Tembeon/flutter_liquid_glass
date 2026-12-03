@@ -109,10 +109,11 @@ class _LiquidGroupState extends State<_LiquidGroup> {
   /// its kind: UIKit draws the clear and the regular glass of a container
   /// as two groups, each fusing only with its own kind.
   ///
-  /// Until the group has built a layer of that kind, the member draws on a
-  /// layer of its own.
-  Widget place(Glass glass, Widget member) {
+  /// A member [apart] from the group, and one of a kind the group has not
+  /// built a layer for yet, draws on a layer of its own.
+  Widget place(Glass glass, Widget member, {bool apart = false}) {
     if (!_grouped) return member;
+    if (apart) return _LiquidGroup(glass: glass, child: member);
     if (_nests) {
       return glass.isClear ? member : _regularPlace!.wrap(member);
     }

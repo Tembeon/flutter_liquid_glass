@@ -1549,7 +1549,9 @@ final class GlassFrame
     GlassTouchGlow? glow,
     double opacity = ...,
     GlassOutline? outline,
+    bool apart = ...,
   })
+  final bool apart
   GlassBody bodyIn(Size size)
   Rect? get bodyRect
   GlassFrame copyWith({
@@ -1563,6 +1565,7 @@ final class GlassFrame
     GlassTouchGlow? glow,
     double? opacity,
     GlassOutline? outline,
+    bool? apart,
   })
   double get drawnLift
   double get drawnOpacity

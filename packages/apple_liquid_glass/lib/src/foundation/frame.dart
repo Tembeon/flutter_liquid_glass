@@ -32,6 +32,7 @@ final class GlassFrame {
     this.glow,
     this.opacity = 1,
     this.outline,
+    this.apart = false,
   }) : assert(
          outline == null || (rect == null && scaleX == 1 && scaleY == 1),
          'An outline body is drawn where its path is.',
@@ -88,6 +89,11 @@ final class GlassFrame {
   /// [scaleX] and [scaleY] keep their defaults.
   final GlassOutline? outline;
 
+  /// Whether the body draws as a group of its own: it fuses with no other
+  /// body of its group, as an island fuses with none while it materializes
+  /// in or out.
+  final bool apart;
+
   /// Below this [lift] a lens or knob draws no glass.
   ///
   /// Above it the glass appears over the first quarter of the lift.
@@ -129,6 +135,7 @@ final class GlassFrame {
     GlassTouchGlow? glow,
     double? opacity,
     GlassOutline? outline,
+    bool? apart,
   }) => GlassFrame(
     shape: shape ?? this.shape,
     rect: rect ?? this.rect,
@@ -140,6 +147,7 @@ final class GlassFrame {
     glow: glow ?? this.glow,
     opacity: opacity ?? this.opacity,
     outline: outline ?? this.outline,
+    apart: apart ?? this.apart,
   );
 
   /// The body before its scale, in the box the surface was laid out in, or
@@ -161,7 +169,8 @@ final class GlassFrame {
       other.lift == lift &&
       other.glow == glow &&
       other.opacity == opacity &&
-      other.outline == outline;
+      other.outline == outline &&
+      other.apart == apart;
 
   @override
   int get hashCode => Object.hash(
@@ -175,5 +184,6 @@ final class GlassFrame {
     glow,
     opacity,
     outline,
+    apart,
   );
 }
