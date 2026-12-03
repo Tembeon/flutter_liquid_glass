@@ -14,6 +14,13 @@ import 'package:flutter/foundation.dart';
 ///
 /// SwiftUI: what the `offset`, `scaleEffect`, `rotationEffect`, `opacity`
 /// and `blur` modifiers of a transition's modifier add up to.
+///
+/// See also:
+///
+///  * `MotionTransition`, which shows a pose on its child.
+///  * `ContentTransition`, which answers poses for content that comes and
+///    goes.
+///  * `SymbolEffectMotion`, which composes one from effects.
 @immutable
 final class MotionPose {
   /// Creates a pose; every field defaults to identity.

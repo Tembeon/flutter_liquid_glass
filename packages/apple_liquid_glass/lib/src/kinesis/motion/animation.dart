@@ -11,6 +11,12 @@ part 'package:apple_liquid_glass/src/kinesis/motion/timing.dart';
 ///
 /// UIKit: `UITimingCurveProvider` (`UISpringTimingParameters` and
 /// `UICubicTimingParameters`). SwiftUI: `Animation`.
+///
+/// See also:
+///
+///  * [Spring], the physical kind.
+///  * [TimingCurve], the timed kind.
+///  * `withAnimation`, which animates changes with one.
 @immutable
 sealed class MotionAnimation {
   /// Creates an animation.

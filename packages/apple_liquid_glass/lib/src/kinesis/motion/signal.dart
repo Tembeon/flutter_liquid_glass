@@ -10,6 +10,12 @@ import 'package:flutter/foundation.dart';
 /// Implements [ValueListenable] and tracks reads inside `MotionSelection`:
 /// a write wakes the owning motion or publishes on [clock], so a large title
 /// or a tab bar's minimize follows the scroll without a wrapper motion.
+///
+/// See also:
+///
+///  * `MotionValue`, which moves to its target.
+///  * `MotionSelection`, which derives from signals and values.
+///  * `MotionScroll`, which writes a scroll view into signals.
 final class MotionSignal<T> extends MotionPart
     implements ValueListenable<T>, RenderListenable {
   /// Creates a signal holding [value] from the start, published on [clock]

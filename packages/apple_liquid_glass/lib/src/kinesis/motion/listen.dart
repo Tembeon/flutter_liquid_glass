@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart';
 /// A listenable that a render object also hears in the frame's resolve
 /// phase, after layout and before paint, so what draws it shows this
 /// frame's presentation.
+///
+/// See also:
+///
+///  * [ValueListenable], which hears the publish phase alone.
+///  * `MotionFollow`, what a host hears of its motion.
 abstract interface class RenderListenable implements Listenable {
   /// The clock that publishes it.
   MotionClock get clock;
@@ -18,6 +23,11 @@ abstract interface class RenderListenable implements Listenable {
 }
 
 /// Listening to any [Listenable] as a render object does.
+///
+/// See also:
+///
+///  * [RenderListenable], what hears the resolve phase.
+///  * `MotionFollow`, which attaches and detaches a host's listeners.
 extension RenderListening on Listenable {
   /// Listens as a render object does: a [RenderListenable] is heard also in
   /// the frame's resolve phase, any other listenable as usual.

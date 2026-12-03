@@ -10,6 +10,12 @@ import 'package:flutter/foundation.dart';
 /// the dismissal's, completes the push once [presence] is
 /// [PresenceStatus.shown] and ends once it is [PresenceStatus.hidden]
 /// after a leave. The motion keeps no lifecycle flag of its own.
+///
+/// See also:
+///
+///  * [PresentedProgress], a ready implementation.
+///  * [PredictiveBack], for a motion Android's back gesture drives.
+///  * `Presentation`, which holds the motion.
 base mixin Presented on Motion {
   /// Where the presentation stands at [now].
   PresenceStatus get presence;
@@ -39,6 +45,12 @@ base mixin Presented on Motion {
 /// While the gesture moves it, the motion's [presence] stays toward shown:
 /// a presence that turns to [PresenceStatus.leaving] is the motion leaving
 /// on its own, which dismisses the presentation at once.
+///
+/// See also:
+///
+///  * [Presented], the contract it adds to.
+///  * `PresentationRouteMixin.popGestureEnabled`, which decides when the
+///    gesture starts.
 base mixin PredictiveBack on Presented {
   /// A back gesture starts at [t]: until [backEnded] the presentation
   /// follows [backMoved] instead of its own course.
@@ -64,6 +76,11 @@ base mixin PredictiveBack on Presented {
 /// Android's predictive back holds the progress at 1 minus the gesture's
 /// progress; a commit leaves from there with the gesture's velocity, a
 /// cancel springs back on the open spring.
+///
+/// See also:
+///
+///  * [Presented], the contract it implements.
+///  * [Presence], a progress of the same kind for any part.
 abstract base class PresentedProgress extends Motion
     with Presented, PredictiveBack {
   /// Creates a hidden presentation that opens on [openSpring], leaves on

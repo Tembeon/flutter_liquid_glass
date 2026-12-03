@@ -11,6 +11,12 @@ import 'package:meta/meta.dart';
 /// from when nothing visible moves, and [restFrom] declares it, so a
 /// command stamped before that time still starts from the course at its own
 /// time.
+///
+/// See also:
+///
+///  * [Motion], which owns parts.
+///  * `MotionValue`, a value on a spring or a curve.
+///  * `MotionLoop`, a part that steps frames.
 abstract base class MotionPart {
   Motion? _owner;
 
@@ -24,9 +30,11 @@ abstract base class MotionPart {
   @protected
   Iterable<MotionPart> get subparts => const [];
 
-  /// The earliest time from which every component stays within [tolerance]
-  /// of where it comes to rest, or null while a change of the part's own
-  /// is pending ([dueAfter]). A null [tolerance] is the part's own rest.
+  /// The earliest time from which every component stays within [tolerance] of
+  /// where it comes to rest, or null while a change of the part's own is
+  /// pending ([dueAfter]).
+  ///
+  /// A null [tolerance] is the part's own rest.
   double? restTime([double? tolerance]);
 
   /// Whether nothing visible moves at [t] until [dueAfter]: the part is
@@ -34,11 +42,12 @@ abstract base class MotionPart {
   /// later.
   bool restsAt(double t, [double? tolerance]);
 
-  /// Declares the part at rest from [t], which is no earlier than
-  /// [restTime]: reads at or after [t] answer where it comes to rest, with
-  /// no velocity. The course is kept, so a later command stamped before [t]
-  /// starts from the course at its own time; the declaration only rounds
-  /// what is drawn, by less than the part's rest.
+  /// Declares the part at rest from [t], which is no earlier than [restTime]:
+  /// reads at or after [t] answer where it comes to rest, with no velocity.
+  ///
+  /// The course is kept, so a later command stamped before [t] starts from the
+  /// course at its own time; the declaration only rounds what is drawn, by less
+  /// than the part's rest.
   void restFrom(double t);
 
   /// The time of the part's next change of its own after [t] (a delayed

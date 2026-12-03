@@ -19,10 +19,11 @@ import 'package:flutter/physics.dart';
 /// [target] is the model: setting it inside `withAnimation` or `withSpring`
 /// sends the value there on the transaction's animation, and setting it
 /// anywhere else makes it jump. [value] is the presentation, what is drawn
-/// now. A new target mid-flight continues from the current value and velocity,
-/// so an interrupted motion never jumps in position, nor in speed unless its
-/// spring gives a retarget [Spring.impulse]. Additive [TimingCurve]s sum on
-/// top of running curves just as Core Animation's `isAdditive` animations do.
+/// now. A new target mid-flight on a spring continues from the current value
+/// and velocity, so an interrupted spring never jumps in position, nor in speed
+/// unless it gives a retarget [Spring.impulse]. A plain [TimingCurve] starts
+/// from the current value; additive ones sum on top of running curves just as
+/// Core Animation's `isAdditive` animations do.
 ///
 /// Every operation also has a form with an explicit time in seconds
 /// ([retarget], [animate], [snap], [setVelocity], [valueAt], ...): a motion
@@ -43,6 +44,12 @@ import 'package:flutter/physics.dart';
 /// the clock at all; its owner reads it at the times it needs.
 ///
 /// Every component of the value moves on the same animation ([converter]).
+///
+/// See also:
+///
+///  * [withSpring], which animates the targets set inside it.
+///  * `Motion`, which owns values and moves them together.
+///  * `AnimationController`, the Flutter value of a progress on a ticker.
 final class MotionValue<T> extends MotionPart
     implements ValueListenable<T>, RenderListenable {
   /// Creates a value resting at [value].
@@ -94,9 +101,10 @@ final class MotionValue<T> extends MotionPart
 
   final ValueGetter<double>? _givenRest;
 
-  /// How far a component may still swing before it counts as at rest: the
-  /// rest given at construction, asked now, else the converter's for the
-  /// largest swing since the value last rested ([MotionConverter.restFor]).
+  /// How far a component may still swing before it counts as at rest: the rest
+  /// given at construction, asked now, else the converter's for the largest
+  /// swing since the value last rested ([MotionConverter.restFor]).
+  ///
   /// The swing is kept across retargets, so a value aimed again every frame
   /// rests when its first move would.
   double get restDistance => _givenRest?.call() ?? converter.restFor(_swing);
@@ -139,14 +147,16 @@ final class MotionValue<T> extends MotionPart
   List<_CurveSegment>? _curves;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
-  /// change switches to its spring when it starts. A tracking change moves
-  /// the value on its [Spring.trackingSpring].
+  /// change switches to its spring when it starts.
+  ///
+  /// A tracking change moves the value on its [Spring.trackingSpring].
   Spring get spring => _spring;
 
   Spring get _motion => _tracking ? _spring.trackingSpring : _spring;
 
-  /// Where the value is heading: the model. A delayed change reads its new
-  /// target at once.
+  /// Where the value is heading: the model.
+  ///
+  /// A delayed change reads its new target at once.
   T get target {
     ReadTracker.read(this);
     return converter.read(_pendingTarget ?? _target);
@@ -154,8 +164,9 @@ final class MotionValue<T> extends MotionPart
 
   /// Sends the value to [next] at the clock's time, on the animation of the
   /// enclosing `withAnimation` or `withSpring`, or makes it jump there outside
-  /// one. Writing the target it already has changes nothing, not even the
-  /// animation.
+  /// one.
+  ///
+  /// Writing the target it already has changes nothing, not even the animation.
   set target(T next) {
     final components = _components(next);
     if (_same(components, _pendingTarget ?? _target)) return;
@@ -693,12 +704,14 @@ final class MotionValue<T> extends MotionPart
     return converter.read(_memoV);
   }
 
-  /// Sends the value toward [target] from its state at time [t], on
-  /// [spring] when one is given and otherwise on the spring the last change
-  /// named (the one given at construction before any); on that spring's
-  /// tracking spring when [tracking]. Under Reduce Motion (the owning
-  /// motion's [MotionTraits.reduceMotion]) the value moves on the spring's
-  /// [Spring.reduced] form, as a change inside `withSpring` does.
+  /// Sends the value toward [target] from its state at time [t], on [spring]
+  /// when one is given and otherwise on the spring the last change named (the
+  /// one given at construction before any); on that spring's tracking spring
+  /// when [tracking].
+  ///
+  /// Under Reduce Motion (the owning motion's [MotionTraits.reduceMotion]) the
+  /// value moves on the spring's [Spring.reduced] form, as a change inside
+  /// `withSpring` does.
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then; the `target` getter reads the new
@@ -746,8 +759,9 @@ final class MotionValue<T> extends MotionPart
     );
   }
 
-  /// Puts the value at rest on [value] at time [t]. A value already
-  /// resting there at [t] stays as it is, unheard.
+  /// Puts the value at rest on [value] at time [t].
+  ///
+  /// A value already resting there at [t] stays as it is, unheard.
   void snap(double t, T value) {
     final components = _components(value);
     if (_restsOn(t, components)) return;
@@ -783,8 +797,9 @@ final class MotionValue<T> extends MotionPart
   }
 
   /// Declares the value at rest from [t] ([restFrom]): the course is kept,
-  /// reads from [t] on answer its target and its listeners hear it. [t] is
-  /// no earlier than [restTime]; an earlier one jumps to the target.
+  /// reads from [t] on answer its target and its listeners hear it.
+  ///
+  /// [t] is no earlier than [restTime]; an earlier one jumps to the target.
   void settle(double t) {
     restFrom(t);
     _follow();

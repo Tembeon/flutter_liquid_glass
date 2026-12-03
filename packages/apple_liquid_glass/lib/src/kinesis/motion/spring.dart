@@ -40,6 +40,19 @@ double _settlingPhase(double z) => isUnderdamped(z)
 /// Besides the physics a spring carries what iOS pairs with it: the [tracking]
 /// spring used while a finger drives the value, the retarget [impulse] and a
 /// [reduced] alternative for Reduce Motion.
+///
+/// Fidelity: [smooth], [snappy], [bouncy], [interactive] and the default
+/// [Spring.new] keep SwiftUI's nominal duration and bounce.
+///
+/// Fitted to the iOS 27.2 simulator's frames, which read them within 5 % in
+/// duration and 0.04 in damping ratio (animation API passport,
+/// "SwiftUI `Animation` through `UIView.animate`").
+///
+/// See also:
+///
+///  * [TimingCurve], for motion over a fixed duration.
+///  * `withSpring`, which animates changes on a spring.
+///  * `SpringSimulation`, which a value evaluates a spring with.
 @immutable
 final class Spring extends MotionAnimation {
   /// Creates a spring from SwiftUI's perceptual [duration], in seconds, and
@@ -105,6 +118,9 @@ final class Spring extends MotionAnimation {
   /// For underdamped ratios (`0 < dampingRatio < 1`) it approximates with the
   /// analytic 0.001 envelope `omega = ln(1000 / sqrt(1 - z^2)) / (z *
   /// duration)`, as the underdamped settling of iOS is unmeasured.
+  ///
+  /// Measured on the iOS 27.2 simulator: the relation at and above critical
+  /// damping (animation API passport, "Springs").
   factory Spring.settling({
     required double duration,
     required double dampingRatio,
@@ -164,6 +180,8 @@ final class Spring extends MotionAnimation {
   /// UIKit's default `UISpringTimingParameters()` and keyboard curve (curve 7):
   /// mass 3, stiffness 1000, damping 500 (`dampingRatio` 4.564, settling
   /// duration 0.5058 s).
+  ///
+  /// Measured on the iOS 27.2 simulator (animation API passport, "Springs").
   static const Spring keyboard = Spring.mass(
     mass: 3,
     stiffness: 1000,
@@ -184,11 +202,12 @@ final class Spring extends MotionAnimation {
   /// this spring.
   final Spring? tracking;
 
-  /// The duration, in seconds, of the push a changed target gives the
-  /// value: its velocity grows by this times the change of target times
-  /// the stiffness of the spring it moves on, the [tracking] spring while a
-  /// finger drives it. UIKit's retarget impulse; 0 for none. A tracking
-  /// spring's own impulse is not used.
+  /// The duration, in seconds, of the push a changed target gives the value:
+  /// its velocity grows by this times the change of target times the stiffness
+  /// of the spring it moves on, the [tracking] spring while a finger drives it.
+  ///
+  /// UIKit's retarget impulse; 0 for none. A tracking spring's own impulse is
+  /// not used.
   final double impulse;
 
   @override
@@ -243,6 +262,9 @@ final class Spring extends MotionAnimation {
   /// For `0 < dampingRatio < 1` it approximates with the 0.001 envelope
   /// `ln(1000 / sqrt(1 - z^2)) / (z * omega)`. Returns [double.infinity] for
   /// undamped springs (`dampingRatio <= 0`) and 0 for [Spring.immediate].
+  ///
+  /// Measured on the iOS 27.2 simulator: the formula at and above critical
+  /// damping (animation API passport, "Springs").
   double get settlingDuration {
     if (isImmediate) return 0;
     final z = dampingRatio;

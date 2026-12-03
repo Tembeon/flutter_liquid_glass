@@ -4,12 +4,19 @@ import 'package:flutter/foundation.dart';
 
 /// The blink of the iOS text cursor.
 ///
-/// Replays the measured iOS 27 stepped opacity timeline, [blinkKeyframes],
-/// forever: solid, a stepped fade out, off, a stepped fade back in.
+/// Replays the iOS 27 stepped opacity timeline, [blinkKeyframes], forever:
+/// solid, a stepped fade out, off, a stepped fade back in.
 ///
 /// Call [reset] on focus, text insertion, or selection changes to restart the
 /// cycle at its solid start. Call [hide] while a non-collapsed
 /// range is selected or unfocused so the clock sleeps with zero idle frames.
+///
+/// Measured on the iOS 27.2 simulator (text field passport, "Caret").
+///
+/// See also:
+///
+///  * [KeyframeValue], which plays its timeline.
+///  * [Motion], the base of every motion.
 final class CaretBlinkMotion extends Motion {
   /// Creates a caret blink motion starting [visible] (hidden by default).
   CaretBlinkMotion({bool visible = false, super.clock}) : _visible = visible {
@@ -19,7 +26,7 @@ final class CaretBlinkMotion extends Motion {
   /// Duration of one full blink cycle, in seconds.
   static const double cycleDuration = 1;
 
-  /// The measured iOS 27 discrete keyframe sequence.
+  /// The discrete keyframe sequence of one blink cycle.
   static const MotionKeyframes<double> blinkKeyframes = MotionKeyframes<double>(
     duration: cycleDuration,
     mode: KeyframeMode.discrete,

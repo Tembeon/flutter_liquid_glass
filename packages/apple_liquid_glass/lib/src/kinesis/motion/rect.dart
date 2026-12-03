@@ -10,6 +10,11 @@ import 'package:flutter/foundation.dart';
 /// The springs of a rect, per axis: the center on one, the width and the
 /// height on their own (a bar's capsule pulse, a zoomed page's measured
 /// height spring).
+///
+/// See also:
+///
+///  * [MotionRect], the rect that moves on them.
+///  * `MatchPolicy`, which flies a matched rect on them.
 @immutable
 final class RectSprings {
   /// Creates springs for the [center], the [width] and the [height]; an
@@ -47,13 +52,19 @@ final class RectSprings {
 }
 
 /// A rect on [RectSprings]: its center, width and height each on their own
-/// spring. With one spring for all three it moves as a `MotionValue<Rect>`
-/// would.
+/// spring.
+///
+/// With one spring for all three it moves as a `MotionValue<Rect>` would.
 ///
 /// ```dart
 /// late final frame = own(MotionRect(Rect.zero, springs: .all(.snappy)));
 /// frame.retarget(t, measured);
 /// ```
+///
+/// See also:
+///
+///  * [RectSprings], its springs.
+///  * [MotionValue], which moves a [Rect] on one spring.
 final class MotionRect extends MotionPart {
   /// Creates a rect resting at [value] on [springs].
   ///

@@ -23,11 +23,17 @@ import 'package:flutter/scheduler.dart';
 ///
 /// Fidelity: NEAR. iOS picks a scroll's rate from its speed in device pixels:
 /// 48 Hz up to about 180 - 240 px/s, 60 up to 400 - 480, 80 up to 720 - 960,
-/// 120 up to 4560 - 4800 and 80 above, and its spring-driven channels, sheet
-/// bodies included, publish at 60 Hz (iPhone 16 Pro, iOS 27.0.1). Skipping
-/// vsyncs reaches only 120 and 60: slow motion runs at 60 rather than 48, and
-/// the two bands at 80 run at 60 or 120, split at [fullSpeed] and left at 120
-/// above 4800 px/s.
+/// 120 up to 4560 - 4800 and 80 above. Skipping vsyncs reaches only 120 and 60:
+/// slow motion runs at 60 rather than 48, and the two bands at 80 run at 60 or
+/// 120, split at [fullSpeed] and left at 120 above 4800 px/s. Its spring-driven
+/// channels, sheet bodies included, publish at 60 Hz.
+///
+/// From UIKit's code, read in iOS 27 (no passport records the speed bands).
+///
+/// Measured on an iPhone 16 Pro (lens and flex passport, "Spec"): the 60 Hz of
+/// the channels a finger tracks.
+///
+/// Source not recorded: the 60 Hz of sheet bodies.
 final class FrameCadence {
   FrameCadence._();
 

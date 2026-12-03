@@ -24,6 +24,11 @@ enum KeyframeMode {
 }
 
 /// A single stop in a [MotionKeyframes] sequence.
+///
+/// See also:
+///
+///  * [MotionKeyframes], the sequence it belongs to.
+///  * [KeyframeValue], which plays the sequence.
 @immutable
 final class KeyframeStop<T> {
   /// Creates a stop at normalized [time] in `0..1` with [value].
@@ -63,6 +68,11 @@ final class KeyframeStop<T> {
 ///
 /// UIKit: `CAKeyframeAnimation` / `UIView.animateKeyframes`.
 /// SwiftUI: `KeyframeTrack`.
+///
+/// See also:
+///
+///  * [KeyframeStop], one of its stops.
+///  * [KeyframeValue], which plays it on a clock.
 @immutable
 final class MotionKeyframes<T> {
   /// Creates a keyframe sequence over [duration] seconds per cycle.
@@ -254,6 +264,11 @@ final class MotionKeyframes<T> {
 
 /// A live [MotionPart] and [ValueListenable] playing a [MotionKeyframes]
 /// sequence on a [MotionClock] or owning `Motion`.
+///
+/// See also:
+///
+///  * [MotionKeyframes], the timeline it plays.
+///  * `MotionValue`, a value that moves to a target instead.
 final class KeyframeValue<T> extends MotionPart
     implements ValueListenable<T>, RenderListenable {
   /// Creates a keyframe player for [keyframes].

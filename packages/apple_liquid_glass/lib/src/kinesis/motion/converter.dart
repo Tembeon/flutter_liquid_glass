@@ -11,12 +11,19 @@ import 'package:flutter/painting.dart'
 /// Every component moves on the same animation. [restFor] is how far a
 /// component may still swing from its target before the swing is
 /// invisible.
+///
+/// See also:
+///
+///  * `MotionValue.converter`, which a value moves through.
+///  * [TextStyleMotionConverter], the one for text styles.
+///  * `Tween`, the Flutter way to say how a type interpolates.
 abstract class MotionConverter<T> {
   /// Creates a converter.
   const MotionConverter();
 
-  /// A plain double. Its unit is unknown, so it rests by its swing
-  /// ([MotionRest.unitless]).
+  /// A plain double.
+  ///
+  /// Its unit is unknown, so it rests by its swing ([MotionRest.unitless]).
   static const MotionConverter<double> single = _SingleConverter();
 
   /// An [Offset] as dx and dy, at rest within [MotionRest.length].
@@ -291,6 +298,11 @@ class _AlignmentConverter extends MotionConverter<Alignment> {
 /// A metric or color that neither the style nor [base] sets stays unset, so
 /// a style merged over `DefaultTextStyle` still inherits it. One set on only
 /// one side of a change switches halfway through, straight to its own value.
+///
+/// See also:
+///
+///  * [MotionConverter], the base of every converter.
+///  * `MotionText`, which draws such a value without rebuilding.
 final class TextStyleMotionConverter extends MotionConverter<TextStyle> {
   /// Creates a [TextStyle] converter grounded on [base].
   const TextStyleMotionConverter(

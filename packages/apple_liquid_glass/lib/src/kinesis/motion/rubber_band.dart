@@ -14,6 +14,11 @@ import 'package:flutter/foundation.dart';
 /// final band = RubberBand(0, travel, dimension: 12);
 /// knob.retarget(t, band.apply(grab + finger), tracking: true);
 /// ```
+///
+/// See also:
+///
+///  * `Projection`, for where a release lands.
+///  * `ScrollDeceleration`, the scroll view's own bounce.
 @immutable
 final class RubberBand {
   /// Creates a band from [min] to [max] that resists over [dimension]
@@ -26,6 +31,8 @@ final class RubberBand {
   }) : assert(min <= max, 'a band runs from min to max');
 
   /// UIKit's standard rubber-band slope at the edge.
+  ///
+  /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss").
   static const double defaultCoefficient = 0.55;
 
   /// The lower end; `double.negativeInfinity` for none.
@@ -56,10 +63,11 @@ final class RubberBand {
     return 0;
   }
 
-  /// The raw position that [apply] maps to [shown]: the inverse, for a
-  /// finger that grabs a value already out on the band. A shown value at or
-  /// past the asymptote maps to the raw position that shows 0.1% short of
-  /// it.
+  /// The raw position that [apply] maps to [shown]: the inverse, for a finger
+  /// that grabs a value already out on the band.
+  ///
+  /// A shown value at or past the asymptote maps to the raw position that shows
+  /// 0.1% short of it.
   double invert(double shown) {
     if (shown < min) return min - _unresist(min - shown);
     if (shown > max) return max + _unresist(shown - max);

@@ -6,6 +6,11 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 
 /// Result of a single [ScrollDeceleration.step].
+///
+/// See also:
+///
+///  * [ScrollDeceleration.step], which answers it.
+///  * [ScrollDeceleration], the law stepped.
 @immutable
 final class ScrollStep {
   /// Creates a scroll step result.
@@ -47,6 +52,14 @@ final class ScrollStep {
 /// [stopSpeed]. Past either edge, overscroll decays at the [fast] rate while
 /// remaining velocity decays at both rates, snapping to the edge once within
 /// [edgeSnapDistance].
+///
+/// From UIKit's code (scroll API passport, "Bounce at an edge").
+///
+/// See also:
+///
+///  * [Projection], the landing of a flick in one step.
+///  * [PagingPhysics], for a scroll that settles on pages.
+///  * `BouncingScrollSimulation`, the Flutter counterpart.
 @immutable
 final class ScrollDeceleration {
   /// Creates a deceleration law with per-millisecond [rate] in `(0, 1)`.
@@ -55,15 +68,24 @@ final class ScrollDeceleration {
 
   /// `UIScrollView.DecelerationRate.normal`; [Projection.normal] lands
   /// [projectionTime] ahead.
+  ///
+  /// Measured on the iOS 27.2 simulator (scroll API passport,
+  /// "Enum raw values").
   static const ScrollDeceleration normal = ScrollDeceleration(
     normalDecelerationRate,
   );
 
   /// `UIScrollView.DecelerationRate.fast`.
+  ///
+  /// Measured on the iOS 27.2 simulator (scroll API passport,
+  /// "Enum raw values").
   static const ScrollDeceleration fast = ScrollDeceleration(0.99);
 
   /// Speed below which free deceleration stops, in logical pixels per
   /// second.
+  ///
+  /// Measured on the iOS 27.2 simulator (scroll API passport,
+  /// "Flings: deceleration").
   static const double stopSpeed = 10;
 
   /// Distance from the boundary within which an edge bounce snaps to rest,
@@ -186,6 +208,9 @@ final class ScrollDeceleration {
 
   /// UIKit's animated zoom duration for `setZoomScale(_:animated:)`:
   /// `min(0.1 + 0.3 * ln(max(s1, s0) / min(s1, s0)), 0.4)` seconds.
+  ///
+  /// Fitted to the iOS 27.2 simulator's animations (scroll API passport,
+  /// "Zoom").
   static double zoomDuration(double fromScale, double toScale) {
     assert(fromScale > 0 && toScale > 0, 'zoom scales must be positive');
     final ratio = fromScale > toScale
@@ -210,6 +235,11 @@ final class ScrollDeceleration {
 ///
 /// A release faster than [velocityThreshold] flips one page in the gesture
 /// direction; otherwise it settles to the nearest page. Settles on [spring].
+///
+/// See also:
+///
+///  * [ScrollDeceleration], for a free scroll.
+///  * `PageScrollPhysics`, the Flutter counterpart.
 @immutable
 final class PagingPhysics {
   /// Creates paging physics.
@@ -218,12 +248,16 @@ final class PagingPhysics {
     this.spring = defaultSpring,
   }) : assert(velocityThreshold >= 0, 'velocityThreshold must be non-negative');
 
-  /// Measured UIKit pan velocity threshold to flip a page, in logical pixels
-  /// per second (`0.3 pt/ms`).
+  /// UIKit's pan velocity threshold to flip a page, in logical pixels per
+  /// second (`0.3 pt/ms`).
+  ///
+  /// From UIKit's code (scroll API passport, "Paging").
   static const double defaultVelocityThreshold = 300;
 
-  /// Measured UIKit paging settle spring, from its natural frequency in
-  /// radians a second.
+  /// UIKit's paging settle spring, from its natural frequency in radians a
+  /// second.
+  ///
+  /// Fitted to the iOS 27.2 simulator's frames (scroll API passport, "Paging").
   static const Spring defaultSpring = Spring.response(
     2 * math.pi / 15.9,
     dampingRatio: 0.88,
@@ -290,9 +324,17 @@ final class PagingPhysics {
 
 /// UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 ///
-/// Runs over [duration] as a critically damped spring evaluated through a
-/// cubic Bezier timing function, both measured: it reaches about half the
-/// distance at 0.07 s and nine tenths at 0.24 s, whatever the distance.
+/// Runs over [duration] as a critically damped spring evaluated through a cubic
+/// Bezier timing function: it reaches about half the distance at 0.07 s and
+/// nine tenths at 0.24 s, whatever the distance.
+///
+/// Measured on the iOS 27.2 simulator (scroll API passport,
+/// "Animated scrolls").
+///
+/// See also:
+///
+///  * [ScrollDeceleration], the law of a flick.
+///  * [TimingCurve.sineInOut], the curve of an animated scroll.
 final class ScrollToTopCurve extends Curve {
   /// Creates the scroll-to-top curve.
   const ScrollToTopCurve();

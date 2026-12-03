@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-/// A piecewise-linear map of a progress: [from] up to [start], [to] from
-/// [end] on, a straight line between. A fade that runs over part of a
-/// presentation's progress.
+/// A piecewise-linear map of a progress: [from] up to [start], [to] from [end]
+/// on, a straight line between.
+///
+/// A fade that runs over part of a presentation's progress.
 ///
 /// ```dart
 /// const rows = Ramp(from: 0, to: 1, start: 0.4, end: 0.9);
@@ -10,10 +11,16 @@ import 'package:flutter/foundation.dart';
 /// ```
 ///
 /// Flutter: an `Interval` curve under a `Tween` from [from] to [to].
+///
+/// See also:
+///
+///  * `RubberBand`, a map that resists past a range.
+///  * `Interval`, the curve it resembles.
 @immutable
 final class Ramp {
-  /// Creates a ramp from [from] at [start] to [to] at [end]. [start] may be
-  /// past [end]: the ramp then runs backwards in progress.
+  /// Creates a ramp from [from] at [start] to [to] at [end].
+  ///
+  /// [start] may be past [end]: the ramp then runs backwards in progress.
   const Ramp({this.from = 0, this.to = 1, this.start = 0, this.end = 1});
 
   /// The value at and before [start].

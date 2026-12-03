@@ -48,6 +48,12 @@ typedef MotionCancel = void Function();
 /// `UIViewPropertyAnimator` holds its blocks. Flutter: an
 /// `AnimationController` with the animations made from it, stepped by the
 /// clock instead of a ticker.
+///
+/// See also:
+///
+///  * [MotionPart], what a motion is made of.
+///  * `MotionValue`, the part most motions are made of.
+///  * `MotionScope`, which keeps a motion on the clock.
 abstract base class Motion extends MotionPart {
   /// Creates a motion stepped by [clock] when it is a root on screen
   /// ([MotionClock.instance] when null).
@@ -71,8 +77,10 @@ abstract base class Motion extends MotionPart {
     }
   }
 
-  /// The clock that steps the root on screen; the ambient forms of its
-  /// values read it too. Explicit-time commands never do.
+  /// The clock that steps the root on screen; the ambient forms of its values
+  /// read it too.
+  ///
+  /// Explicit-time commands never do.
   ///
   /// A widget that owns the motion takes the time of its commands from
   /// here (`clock.now`), not from [MotionClock.instance], so a motion made
@@ -108,8 +116,10 @@ abstract base class Motion extends MotionPart {
     if (_attached) clock.follow(_follower);
   }
 
-  /// The latest time the motion was advanced or commanded to; it never
-  /// moves backwards. A smaller motion owned by another shares its cursor.
+  /// The latest time the motion was advanced or commanded to; it never moves
+  /// backwards.
+  ///
+  /// A smaller motion owned by another shares its cursor.
   double get now => _root._now;
 
   /// Registers [part] and returns it: `late final x = own(MotionValue(0.0))`.
@@ -131,9 +141,10 @@ abstract base class Motion extends MotionPart {
     return part;
   }
 
-  /// Lets go of [part], which [own] registered: it no longer counts for
-  /// rest or wakes the root, and a smaller motion's pending reactions are
-  /// dropped. The place is [didAdvance], once a part has finished leaving.
+  /// Lets go of [part], which [own] registered: it no longer counts for rest or
+  /// wakes the root, and a smaller motion's pending reactions are dropped.
+  ///
+  /// The place is [didAdvance], once a part has finished leaving.
   @protected
   void disown(MotionPart part) {
     final i = _parts.indexOf(part);
@@ -200,8 +211,10 @@ abstract base class Motion extends MotionPart {
   bool isScheduled(Object slot) =>
       _root._reactions.any((reaction) => reaction.fills(this, slot));
 
-  /// Moves to [t]: runs every reaction due by [t] at its own time, then
-  /// moves [now] to [t]. A [t] before [now] runs nothing and keeps [now].
+  /// Moves to [t]: runs every reaction due by [t] at its own time, then moves
+  /// [now] to [t].
+  ///
+  /// A [t] before [now] runs nothing and keeps [now].
   ///
   /// A command a reaction gives at the reaction's own time, which advances
   /// to that time first, runs nothing: the reactions due at the same time
@@ -255,10 +268,13 @@ abstract base class Motion extends MotionPart {
   @protected
   void didAdvance(double t) {}
 
-  /// Whether this motion needs every vsync of a fast display while it
-  /// moves; otherwise such a display may draw every second one. UIKit asks
-  /// 80 Hz or more of the motions it drives, which skipping vsyncs reaches
-  /// only at the full rate. Asked of a root motion alone.
+  /// Whether this motion needs every vsync of a fast display while it moves;
+  /// otherwise such a display may draw every second one.
+  ///
+  /// UIKit asks 80 Hz or more of the motions it drives, which skipping vsyncs
+  /// reaches only at the full rate. Asked of a root motion alone.
+  ///
+  /// From UIKit's code, read in iOS 27 (no passport records it).
   @protected
   bool get needsFullFrameRate => false;
 
@@ -348,13 +364,20 @@ final class _Reaction {
 }
 
 /// What a renderer, a transition or a widget reads of a motion.
+///
+/// See also:
+///
+///  * [MotionSelection], the value it makes.
+///  * [Motion], what it reads.
 extension MotionSelect<M extends Motion> on M {
-  /// [read] of this motion, recomputed after each frame that stepped its
-  /// root or a command that moved it, and heard only when the result
-  /// changes (`equals`, `==` by default). A read right after a command,
-  /// such as a paint in the frame whose layout commanded it, answers the
-  /// change; its followers hear it in the next publish phase. It tracks no
-  /// reads: it depends on the root alone. Bind it once, in a State field.
+  /// [read] of this motion, recomputed after each frame that stepped its root
+  /// or a command that moved it, and heard only when the result changes
+  /// (`equals`, `==` by default).
+  ///
+  /// A read right after a command, such as a paint in the frame whose layout
+  /// commanded it, answers the change; its followers hear it in the next
+  /// publish phase. It tracks no reads: it depends on the root alone. Bind it
+  /// once, in a State field.
   MotionSelection<T> select<T>(
     T Function(M motion) read, {
     bool Function(T a, T b)? equals,

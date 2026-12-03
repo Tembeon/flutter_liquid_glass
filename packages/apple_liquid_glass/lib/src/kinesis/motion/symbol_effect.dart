@@ -9,6 +9,11 @@ import 'package:flutter/foundation.dart';
 /// Playback options for a [SymbolEffect] added to [SymbolEffectMotion].
 ///
 /// UIKit: `SymbolEffectOptions`.
+///
+/// See also:
+///
+///  * [SymbolEffectMotion.add], which takes them.
+///  * [SymbolEffectRepeat], how many times to play.
 @immutable
 final class SymbolEffectOptions {
   /// Creates symbol effect options.
@@ -21,9 +26,10 @@ final class SymbolEffectOptions {
   /// Playback speed multiplier (`speed = 2` plays in half the time).
   final double speed;
 
-  /// How many times a discrete or cyclic effect plays, or null for the
-  /// effect's own: a discrete effect once, a cyclic one until removed. An
-  /// effect that holds a state ([ScaleSymbolEffect],
+  /// How many times a discrete or cyclic effect plays, or null for the effect's
+  /// own: a discrete effect once, a cyclic one until removed.
+  ///
+  /// An effect that holds a state ([ScaleSymbolEffect],
   /// [DisappearSymbolEffect]) does not repeat.
   final SymbolEffectRepeat? repeat;
 
@@ -52,6 +58,11 @@ final class SymbolEffectOptions {
 /// How many times a discrete or cyclic [SymbolEffect] plays.
 ///
 /// SwiftUI: `SymbolEffectOptions.RepeatBehavior`.
+///
+/// See also:
+///
+///  * [SymbolEffectOptions.repeat], where it is given.
+///  * [SymbolEffect], what repeats.
 @immutable
 sealed class SymbolEffectRepeat {
   const SymbolEffectRepeat._();
@@ -90,10 +101,19 @@ final class _Forever extends SymbolEffectRepeat {
 /// An SF Symbol-style animation effect played by [SymbolEffectMotion] and
 /// `MotionSymbol`.
 ///
-/// Durations, peak amplitudes, and queueing/stacking/removal completion
-/// semantics match iOS 27 `UIImageView.addSymbolEffect(_:options:animated:)`.
-/// Between the measured peaks the curves are approximated with cubic and
-/// eased keyframes.
+/// Fidelity: NEAR. Durations, peak amplitudes, and the queueing, stacking,
+/// removal and completion rules match iOS 27
+/// `UIImageView.addSymbolEffect(_:options:animated:)`. Between the peaks the
+/// curves are approximated with cubic and eased keyframes.
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [SymbolEffectMotion], which plays effects.
+///  * `MotionSymbol`, which shows them on a child.
+///  * [SymbolEffectOptions], how an effect plays.
 @immutable
 sealed class SymbolEffect {
   /// Creates a symbol effect.
@@ -140,10 +160,18 @@ enum SymbolEffectDirection {
 
 /// Discrete elastic bounce effect (`BounceSymbolEffect`).
 ///
-/// Measured iOS 27 timing and peaks, [cycleDuration] long: `up` grows,
-/// undershoots and settles; `down` shrinks, overshoots and settles.
-/// Between the measured peaks it moves on smooth cubic keyframes, an
-/// approximation.
+/// The timing and peaks of iOS 27, [cycleDuration] long: `up` grows,
+/// undershoots and settles; `down` shrinks, overshoots and settles. Between the
+/// peaks it moves on smooth cubic keyframes, an approximation.
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects").
+///
+/// See also:
+///
+///  * [WiggleSymbolEffect], another discrete effect.
+///  * [ScaleSymbolEffect], a scale that holds.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class BounceSymbolEffect extends SymbolEffect {
   /// Creates a bounce effect scaling [direction] (up by default).
@@ -203,9 +231,18 @@ final class BounceSymbolEffect extends SymbolEffect {
 
 /// Discrete wiggle effect (`WiggleSymbolEffect`).
 ///
-/// Measured iOS 27 timing and peaks, [cycleDuration] long: a sideways
-/// oscillation that dies down to rest, through the measured peaks on smooth
-/// cubic keyframes (an approximation).
+/// The timing and peaks of iOS 27, [cycleDuration] long: a sideways oscillation
+/// that dies down to rest, through the peaks on smooth cubic keyframes (an
+/// approximation).
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects").
+///
+/// See also:
+///
+///  * [BounceSymbolEffect], another discrete effect.
+///  * [RotateSymbolEffect], a full turn.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class WiggleSymbolEffect extends SymbolEffect {
   /// Creates a wiggle effect (horizontal by default; vertical when
@@ -257,10 +294,20 @@ final class WiggleSymbolEffect extends SymbolEffect {
 
 /// Discrete full-turn rotation effect (`RotateSymbolEffect`).
 ///
-/// One full turn over [cycleDuration] on [turn], which passes the 72
-/// degree marks iOS 27 draws at 0.32, 0.56, 0.86 and 1.2 s within 3
-/// degrees, and the last, read at about 1.72 s, within a hundredth of a
-/// turn more (image symbols passport).
+/// One full turn over [cycleDuration] on [turn].
+///
+/// Fidelity: NEAR. It is within 3 degrees of the first four 72 degree marks iOS
+/// 27 draws, and about 10 degrees short of the full turn where iOS completes
+/// it.
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [WiggleSymbolEffect], another discrete effect.
+///  * [BounceSymbolEffect], a bounce in scale.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class RotateSymbolEffect extends SymbolEffect {
   /// Creates a rotation effect (clockwise by default).
@@ -297,10 +344,19 @@ final class RotateSymbolEffect extends SymbolEffect {
 }
 
 /// Indefinite scale effect (`ScaleSymbolEffect`) that grows or shrinks to
-/// [targetScale] over [cycleDuration], holds while active, and returns to
-/// full size when removed, as measured on iOS 27.
+/// [targetScale] over [cycleDuration], holds while active, and returns to full
+/// size when removed, as on iOS 27.
 ///
 /// The ease-in-out to and from the held scale is an approximation.
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [BounceSymbolEffect], a scale that comes back by itself.
+///  * [BreatheSymbolEffect], a scale that repeats.
+///  * [SymbolEffectMotion.remove], which ends it.
 @immutable
 final class ScaleSymbolEffect extends SymbolEffect {
   /// Creates an indefinite scale effect.
@@ -309,7 +365,7 @@ final class ScaleSymbolEffect extends SymbolEffect {
   /// Whether the symbol scales up or down.
   final SymbolEffectDirection direction;
 
-  /// The scale held while the effect is active, measured on iOS 27.
+  /// The scale held while the effect is active.
   double get targetScale =>
       direction == SymbolEffectDirection.up ? 1.246 : 0.503;
 
@@ -341,8 +397,16 @@ final class ScaleSymbolEffect extends SymbolEffect {
 
 /// Indefinite repeating breathe effect (`BreatheSymbolEffect`).
 ///
-/// Measured iOS 27 cycle, [cycleDuration] long: grows, holds, and eases back
-/// to full size, on approximated ease curves.
+/// The cycle of iOS 27, [cycleDuration] long: grows, holds, and eases back to
+/// full size, on approximated ease curves.
+///
+/// Fitted to the iOS 27.2 simulator's frames (image symbols passport,
+/// "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [PulseSymbolEffect], a repeating pulse of opacity.
+///  * [ScaleSymbolEffect], a scale that holds.
 @immutable
 final class BreatheSymbolEffect extends SymbolEffect {
   /// Creates a repeating breathe effect.
@@ -382,8 +446,16 @@ final class BreatheSymbolEffect extends SymbolEffect {
 
 /// Indefinite repeating opacity pulse effect (`PulseSymbolEffect`).
 ///
-/// Measured iOS 27 cycle, [cycleDuration] long. The opacity dips to
-/// [minOpacity] and returns smoothly, an approximation.
+/// The cycle of iOS 27, [cycleDuration] long. The opacity dips to [minOpacity]
+/// and returns smoothly, an approximation.
+///
+/// Measured on the iOS 27.2 simulator: the length of the cycle (image symbols
+/// passport, "Completion and removal").
+///
+/// See also:
+///
+///  * [BreatheSymbolEffect], a repeating pulse of scale.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class PulseSymbolEffect extends SymbolEffect {
   /// Creates a repeating pulse effect.
@@ -424,9 +496,16 @@ const double _hiddenScale = 0.78;
 
 /// Transition effect hiding a symbol (`DisappearSymbolEffect`).
 ///
-/// Measured iOS 27 timing ([cycleDuration]): shrinks to the hidden symbol's
-/// scale while fading out.
-/// It eases in and out, an approximation.
+/// The timing of iOS 27 ([cycleDuration]): shrinks to the hidden symbol's scale
+/// while fading out. It eases in and out, an approximation.
+///
+/// Measured on the iOS 27.2 simulator: the duration and the scale (image
+/// symbols passport, "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [AppearSymbolEffect], the way back.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class DisappearSymbolEffect extends SymbolEffect {
   /// Creates a disappear effect.
@@ -459,9 +538,16 @@ final class DisappearSymbolEffect extends SymbolEffect {
 
 /// Transition effect revealing a hidden symbol (`AppearSymbolEffect`).
 ///
-/// Measured iOS 27 timing ([cycleDuration]): grows from the hidden symbol's
-/// scale to full size while fading in, easing in and out (an
-/// approximation).
+/// The timing of iOS 27 ([cycleDuration]): grows from the hidden symbol's scale
+/// to full size while fading in, easing in and out (an approximation).
+///
+/// Measured on the iOS 27.2 simulator: the duration and the scale (image
+/// symbols passport, "Motion: symbol effects" and "Completion and removal").
+///
+/// See also:
+///
+///  * [DisappearSymbolEffect], the way out.
+///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class AppearSymbolEffect extends SymbolEffect {
   /// Creates an appear effect.
@@ -512,6 +598,12 @@ final class AppearSymbolEffect extends SymbolEffect {
 ///   discrete effects.
 /// - An effect replaced or cut short before its completion fires it with
 ///   `isFinished = false`.
+///
+/// See also:
+///
+///  * `MotionSymbol`, which puts its pose on a child.
+///  * [SymbolEffect], what it plays.
+///  * [MotionPose], what it composes.
 final class SymbolEffectMotion extends Motion {
   /// Creates a symbol effect scheduler.
   SymbolEffectMotion({super.clock});
@@ -628,8 +720,10 @@ final class SymbolEffectMotion extends Motion {
 
   /// Removes all indefinite and disappear effects at [t], animating them back
   /// when [animated] is true, and ends repeating discrete effects at their
-  /// cycle end. Other in-flight discrete effects continue to completion,
-  /// matching UIKit's `removeAllSymbolEffects`.
+  /// cycle end.
+  ///
+  /// Other in-flight discrete effects continue to completion, matching UIKit's
+  /// `removeAllSymbolEffects`.
   void removeAll(double t, {bool animated = true}) {
     advance(t);
     for (final type in _queues.keys) {

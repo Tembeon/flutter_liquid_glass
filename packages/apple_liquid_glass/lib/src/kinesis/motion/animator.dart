@@ -53,6 +53,12 @@ enum MotionAnimatorPosition {
 /// Under Reduce Motion ([MotionTraits.platform]) a run takes the
 /// animation's [MotionAnimation.reduced] alternative, as a value that no
 /// motion owns does.
+///
+/// See also:
+///
+///  * [withAnimation], for changes that need no pausing or scrubbing.
+///  * [MotionValue], what it drives.
+///  * `Motion`, for a motion of many parts written as one class.
 final class MotionAnimator {
   /// Creates an animator driven by [animation] on [clock] (defaults to
   /// [MotionClock.instance]).

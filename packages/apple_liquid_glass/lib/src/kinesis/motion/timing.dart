@@ -8,6 +8,12 @@ part of 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 /// to the new target and adds an offset curve from the previous target to 0,
 /// so overlapping curves sum without discontinuity (Core Animation's
 /// `isAdditive = YES`).
+///
+/// See also:
+///
+///  * [Spring], for motion that keeps its velocity when it turns.
+///  * `withAnimation`, which animates changes on a curve.
+///  * [Curve], the Flutter function of progress it wraps.
 @immutable
 final class TimingCurve extends MotionAnimation {
   /// Creates a timed curve of [duration] seconds using [curve].
@@ -85,6 +91,9 @@ final class TimingCurve extends MotionAnimation {
   /// A half-cosine ease-in-out `(1 - cos(pi * t)) / 2`, matching
   /// `UIScrollView.setContentOffset(_:animated:)` (0.3 s default) and
   /// `UIDatePicker` month paging.
+  ///
+  /// Fitted to the iOS 27.2 simulator's frames (scroll API passport,
+  /// "Animated scrolls").
   const TimingCurve.sineInOut({
     double duration = 0.3,
     bool additive = false,
@@ -98,12 +107,20 @@ final class TimingCurve extends MotionAnimation {
 
   /// SwiftUI's duration of a timed animation, in seconds, which the named
   /// curves default to.
+  ///
+  /// Fitted to the iOS 27.2 simulator's frames (animation API passport,
+  /// "SwiftUI `Animation` through `UIView.animate`").
   static const double defaultDuration = 0.35;
 
   /// UIKit animation curve 4 (`(0.66, 0) -> (0.33, 1)`).
+  ///
+  /// Measured on the iOS 27.2 simulator (animation API passport, "Curves").
   static const Curve uikitSharpEaseInOut = Cubic(0.66, 0, 0.33, 1);
 
   /// Half-cosine ease-in-out: `(1 - cos(pi * t)) / 2`.
+  ///
+  /// Fitted to the iOS 27.2 simulator's frames (scroll API passport,
+  /// "Animated scrolls").
   static const Curve uikitSineInOut = _SineInOutCurve();
 
   /// The duration of the curve, in seconds.

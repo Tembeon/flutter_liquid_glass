@@ -8,16 +8,23 @@ import 'package:flutter/foundation.dart';
 /// `MotionScope` that holds it, which reads `MotionTraitsOverride` or the
 /// platform, with what a `MotionPlatformTraits` reports; a value outside a
 /// scope reads [MotionTraits.platform].
+///
+/// See also:
+///
+///  * [Spring.reduced], what a spring moves as under Reduce Motion.
+///  * `MotionTraitsOverride`, which gives a subtree its preferences.
+///  * `MotionScope`, which hands them to a motion.
 @immutable
 final class MotionTraits {
   /// Creates motion preferences; [prefersCrossFade] unset follows
   /// [reduceMotion].
   const MotionTraits({this.reduceMotion = false, this._prefersCrossFade});
 
-  /// The platform's preferences: Reduce Motion, which animations the
-  /// platform disables count as, and so do [disableAnimations] (a
-  /// `MediaQuery`'s). Flutter does not report Prefer Cross-Fade
-  /// Transitions, so it follows Reduce Motion.
+  /// The platform's preferences: Reduce Motion, which animations the platform
+  /// disables count as, and so do [disableAnimations] (a `MediaQuery`'s).
+  ///
+  /// Flutter does not report Prefer Cross-Fade Transitions, so it follows
+  /// Reduce Motion.
   factory MotionTraits.platform({bool disableAnimations = false}) {
     final features = PlatformDispatcher.instance.accessibilityFeatures;
     final platform =
@@ -82,18 +89,24 @@ extension MotionTraitsSettings on MotionTraits {
 /// frame's layout changes, to slide what it lays out on the app's spring.
 ///
 /// SwiftUI: `Transaction`.
+///
+/// See also:
+///
+///  * [withSpring], which opens one.
+///  * `MotionLayout`, which slides on the spring left for layout.
 abstract final class MotionTransaction {
   static final List<OpenTransaction> _stack = [];
 
   static Spring? _layoutSpring;
 
   /// The spring of the frame's layout changes: that of the latest outermost
-  /// `withSpring` or `withoutAnimation` ([Spring.immediate]) that closed
-  /// after the previous frame drew, or null. Layout follows springs only: a
-  /// `withAnimation` on a [TimingCurve] leaves it as it was, unless the
-  /// curve takes no time and so jumps. A tracking transaction never sets
-  /// it, so a finger moving one value does not slide unrelated layout. A
-  /// delayed `withSpring` slides layout at once.
+  /// `withSpring` or `withoutAnimation` ([Spring.immediate]) that closed after
+  /// the previous frame drew, or null.
+  ///
+  /// Layout follows springs only: a `withAnimation` on a [TimingCurve] leaves
+  /// it as it was, unless the curve takes no time and so jumps. A tracking
+  /// transaction never sets it, so a finger moving one value does not slide
+  /// unrelated layout. A delayed `withSpring` slides layout at once.
   ///
   /// It is kept only while a `MotionResolveHost` is attached, and forgotten
   /// once the frame it belongs to has drawn. A host jumps while it is null
@@ -179,6 +192,12 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// [tracking] a finger drives the changes,
 /// which takes a [Spring]; a tracking change that jumps is
 /// `withSpring(Spring.immediate, tracking: true)`.
+///
+/// See also:
+///
+///  * [withSpring], for a spring.
+///  * [withoutAnimation], which makes the changes jump.
+///  * `MotionValue.animate`, the same change with an explicit time.
 void withAnimation(
   MotionAnimation animation,
   VoidCallback changes, {
@@ -211,6 +230,12 @@ void withAnimation(
 ///
 /// It also animates what layout does in the frame it closes before: a
 /// `MotionLayout` slides its children on [spring].
+///
+/// See also:
+///
+///  * [withAnimation], which takes a curve as well.
+///  * [withoutAnimation], which makes the changes jump.
+///  * `MotionValue.retarget`, the same change with an explicit time.
 void withSpring(
   Spring spring,
   VoidCallback changes, {
@@ -224,6 +249,11 @@ void withSpring(
 /// UIKit: `UIView.performWithoutAnimation`.
 ///
 /// A `MotionLayout` changed in the frame it closes before jumps too.
+///
+/// See also:
+///
+///  * [withSpring], which animates the changes.
+///  * `MotionValue.snap`, which makes one value jump at an explicit time.
 void withoutAnimation(VoidCallback changes) => MotionTransaction._run(
   const OpenTransaction(animation: Spring.immediate),
   changes,

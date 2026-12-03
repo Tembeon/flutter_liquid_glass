@@ -45,6 +45,12 @@ enum PresenceStatus {
 /// SwiftUI: the progress of a view's `transition` as it is inserted and
 /// removed. Flutter: an `AnimationController` run forward and in reverse,
 /// on two springs.
+///
+/// See also:
+///
+///  * `PresentedProgress`, a presentation built on such a progress.
+///  * [MotionValue], which moves between any two targets.
+///  * `AnimationController`, the Flutter counterpart.
 final class Presence extends Motion {
   /// Creates a presence starting hidden (or shown when `shown` is true) that
   /// opens on [openSpring], leaves on [leaveSpring] ([openSpring] when null)
@@ -104,9 +110,10 @@ final class Presence extends Motion {
     );
   }
 
-  /// Shows or hides the presence at [t]. When already heading to [shown] (and
-  /// [animated] is true) this does nothing; with [animated] false it snaps at
-  /// once.
+  /// Shows or hides the presence at [t].
+  ///
+  /// When already heading to [shown] (and [animated] is true) this does
+  /// nothing; with [animated] false it snaps at once.
   void turn(
     double t, {
     required bool shown,

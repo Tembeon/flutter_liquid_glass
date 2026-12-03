@@ -20,6 +20,12 @@ import 'package:flutter/foundation.dart';
 /// leave, then go. Each item's rect rests within its plan's
 /// [LayoutPlan.restDistance] ([MotionRest.length] by default) and its presence
 /// within [MotionRest.opacity].
+///
+/// See also:
+///
+///  * `MotionLayout`, its host for the children of a widget.
+///  * `SliverMotionList`, its host for a lazy list.
+///  * [LayoutPlanner], which says how each change animates.
 final class LayoutMotion extends Motion {
   /// Creates a layout motion that plans its changes with [planner], on
   /// [clock] (`MotionClock.instance` when null).
@@ -91,9 +97,10 @@ final class LayoutMotion extends Motion {
     return hostLaidOut(id);
   }
 
-  /// Where [id] is drawn now: its springs' rect and the pose its presence
-  /// gives it; a rect of zero before its first layout. An unknown [id] is
-  /// reported as for [laidOut].
+  /// Where [id] is drawn now: its springs' rect and the pose its presence gives
+  /// it; a rect of zero before its first layout.
+  ///
+  /// An unknown [id] is reported as for [laidOut].
   LayoutItem itemAt(Object id) {
     if (kDebugMode) _debugAsk(id);
     return hostItemAt(id);
@@ -125,10 +132,11 @@ final class LayoutMotion extends Motion {
     changed();
   }
 
-  /// Draws [id] at [rect] from [t] until [releaseItem], whatever the
-  /// layouts in between do: they move where it belongs, not where it is
-  /// drawn, as a row held under a finger while the rows around it make
-  /// room. Call it again to move the held item.
+  /// Draws [id] at [rect] from [t] until [releaseItem], whatever the layouts in
+  /// between do: they move where it belongs, not where it is drawn, as a row
+  /// held under a finger while the rows around it make room.
+  ///
+  /// Call it again to move the held item.
   void holdItem(double t, Object id, Rect rect) {
     advance(t);
     final slot = _slots[id];
@@ -434,7 +442,15 @@ extension LayoutMotionHosting on LayoutMotion {
   }
 }
 
-/// Plans how a change of layout animates. Pure.
+/// Plans how a change of layout animates.
+///
+/// A planner is pure.
+///
+/// See also:
+///
+///  * [LayoutMotion], which asks it about every change.
+///  * [LayoutChange], what it is asked about.
+///  * [LayoutPlan], what it answers for an item.
 abstract class LayoutPlanner {
   /// Creates a planner.
   const LayoutPlanner();
@@ -453,8 +469,10 @@ abstract class LayoutPlanner {
   /// (a transaction's).
   Spring? get spring => null;
 
-  /// The plan of each item of [change], by key. An item without a plan
-  /// moves on the change's spring and wears no pose while absent.
+  /// The plan of each item of [change], by key.
+  ///
+  /// An item without a plan moves on the change's spring and wears no pose
+  /// while absent.
   Map<Object, LayoutPlan> plan(LayoutChange change);
 }
 
@@ -490,12 +508,22 @@ final class _FlipPlanner extends LayoutPlanner {
 
 /// One item of a [LayoutChange]: it arrived ([LayoutEntering]), stayed
 /// ([LayoutStaying]) or left ([LayoutLeaving]).
+///
+/// See also:
+///
+///  * [LayoutChange], which lists the entries of one layout.
+///  * [LayoutPlanner], which plans each of them.
 @immutable
 sealed class LayoutEntry {
   const LayoutEntry();
 }
 
 /// An item that arrived in a change, or came back while it left.
+///
+/// See also:
+///
+///  * [LayoutStaying], an item that stayed.
+///  * [LayoutLeaving], an item that left.
 final class LayoutEntering extends LayoutEntry {
   /// Describes an item that arrived.
   const LayoutEntering({required this.to, this.shown});
@@ -510,6 +538,11 @@ final class LayoutEntering extends LayoutEntry {
 }
 
 /// An item that was there before and is still there.
+///
+/// See also:
+///
+///  * [LayoutEntering], an item that arrived.
+///  * [LayoutLeaving], an item that left.
 final class LayoutStaying extends LayoutEntry {
   /// Describes an item that stayed.
   const LayoutStaying({
@@ -529,6 +562,11 @@ final class LayoutStaying extends LayoutEntry {
 }
 
 /// An item that left in a change.
+///
+/// See also:
+///
+///  * [LayoutEntering], an item that arrived.
+///  * [LayoutStaying], an item that stayed.
 final class LayoutLeaving extends LayoutEntry {
   /// Describes an item that left.
   const LayoutLeaving({required this.from, required this.shown});
@@ -541,6 +579,11 @@ final class LayoutLeaving extends LayoutEntry {
 }
 
 /// What one layout did to the items of a [LayoutMotion].
+///
+/// See also:
+///
+///  * [LayoutEntry], one item of it.
+///  * [LayoutPlanner.plan], which reads it.
 @immutable
 final class LayoutChange {
   /// Describes a change of layout.
@@ -564,6 +607,11 @@ final class LayoutChange {
 }
 
 /// How one item of a change animates.
+///
+/// See also:
+///
+///  * [LayoutPlanner], which makes the plans.
+///  * [MotionPose], what an absent item wears.
 @immutable
 final class LayoutPlan {
   /// Describes how an item animates.
@@ -619,6 +667,11 @@ final class LayoutPlan {
 
 /// Where an item of a [LayoutMotion] is drawn: the rect its springs have
 /// in the layout's coordinates, and the pose its presence gives it.
+///
+/// See also:
+///
+///  * [LayoutMotion.itemAt], which answers one.
+///  * [MotionPose], the look it carries.
 @immutable
 final class LayoutItem {
   /// Describes where an item is drawn.

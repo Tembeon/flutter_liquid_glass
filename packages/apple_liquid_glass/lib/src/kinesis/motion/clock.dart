@@ -78,6 +78,12 @@ void guardMotion(VoidCallback body, String context) {
 /// UIKit: Core Animation's media time (`CACurrentMediaTime`) with a
 /// `CADisplayLink`. Flutter: `SchedulerBinding`'s frame callbacks and the
 /// tickers they drive.
+///
+/// See also:
+///
+///  * [ManualMotionClock], a clock that moves only when told to.
+///  * `MotionClockScope`, which gives a subtree its clock.
+///  * [SchedulerBinding], whose frames the default clock rides.
 sealed class MotionClock {
   static MotionClock? _instance;
 
@@ -558,10 +564,17 @@ final class _PublishCallback implements MotionDerived {
   }
 }
 
-/// A clock that moves only when told to: for tests, replays and apps that
-/// drive time themselves. [advanceTo] runs a frame's phases at once.
+/// A clock that moves only when told to: for tests, replays and apps that drive
+/// time themselves.
+///
+/// [advanceTo] runs a frame's phases at once.
 ///
 /// Flutter: what `WidgetTester.pump` does for tickers.
+///
+/// See also:
+///
+///  * [MotionClock], the contract and the frame it runs.
+///  * `MotionClockScope`, which puts a clock over a subtree.
 base class ManualMotionClock extends MotionClock {
   /// Creates a clock at [start] seconds for a display at [frameRate].
   ManualMotionClock({

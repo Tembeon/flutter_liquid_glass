@@ -32,6 +32,12 @@ enum ProjectionDirection {
 /// UIKit: the `project(initialVelocity:decelerationRate:)` of Apple's
 /// fluid interfaces talk at a `UIScrollView.DecelerationRate`. Flutter: a
 /// `FrictionSimulation`'s `finalX`.
+///
+/// See also:
+///
+///  * [ProjectionChoice], what it picks.
+///  * `ScrollDeceleration`, which plays the deceleration frame by frame.
+///  * `RubberBand`, for a drag past the ends.
 @immutable
 final class Projection {
   /// Creates a projection [rate] seconds ahead; a release slower than
@@ -45,6 +51,9 @@ final class Projection {
 
   /// Where a flick slowing at `UIScrollView.DecelerationRate.normal`
   /// comes to rest: about 0.499 s of its velocity ahead.
+  ///
+  /// Measured on the iOS 27.2 simulator (scroll API passport,
+  /// "Flings: deceleration").
   static const Projection normal = Projection(
     rate: normalDecelerationRate / (1000 * (1 - normalDecelerationRate)),
   );
@@ -55,6 +64,9 @@ final class Projection {
   ///
   /// UIKit projects a sheet's release to its detent this far, a zoomed
   /// page's dismissal and a stepped slider's stop.
+  ///
+  /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss";
+  /// sheets passport, "Spec - release").
   static const Projection fast = Projection(rate: 0.099);
 
   /// How many seconds of the release velocity the landing adds.
@@ -140,6 +152,11 @@ final class Projection {
 
 /// A way out of a release: a landing past [threshold] in [direction], or a
 /// flick that way faster than [flickVelocity].
+///
+/// See also:
+///
+///  * [Projection.choose], which takes exits.
+///  * [ProjectionExited], the choice that took one.
 @immutable
 final class ProjectionExit {
   /// Creates an exit past [threshold] in [direction] (defaults to
@@ -188,12 +205,23 @@ final class ProjectionExit {
 }
 
 /// What [Projection.choose] picks.
+///
+/// See also:
+///
+///  * [Projection.choose], which answers one.
+///  * [ProjectionStop], a settle on a stop.
+///  * [ProjectionExited], a way out.
 @immutable
 sealed class ProjectionChoice {
   const ProjectionChoice();
 }
 
 /// The release settles on stop [index], at [value].
+///
+/// See also:
+///
+///  * [ProjectionExited], the other choice.
+///  * [Projection.choose], which answers it.
 @immutable
 final class ProjectionStop extends ProjectionChoice {
   /// Creates the choice of stop [index].
@@ -217,6 +245,11 @@ final class ProjectionStop extends ProjectionChoice {
 }
 
 /// The release takes [exit].
+///
+/// See also:
+///
+///  * [ProjectionStop], the other choice.
+///  * [ProjectionExit], the exit taken.
 @immutable
 final class ProjectionExited extends ProjectionChoice {
   /// Creates the choice of [exit].

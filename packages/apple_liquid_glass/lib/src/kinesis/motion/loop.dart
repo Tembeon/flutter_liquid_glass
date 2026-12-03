@@ -24,6 +24,12 @@ import 'package:flutter/foundation.dart';
 ///   }
 /// }
 /// ```
+///
+/// See also:
+///
+///  * `MotionValue`, for motion with a closed form.
+///  * [Motion.own], which makes a loop step with its motion.
+///  * `Ticker`, which calls back once per frame drawn.
 abstract base class MotionLoop extends MotionPart {
   /// Creates a loop that steps [rate] times per second of motion time, or
   /// at the frame rate of the clock that steps its motion when [rate] is
@@ -47,9 +53,11 @@ abstract base class MotionLoop extends MotionPart {
   /// The length of one frame, in seconds.
   double get frame => 1 / rate;
 
-  /// The most frames one advance steps through; earlier frames of a
-  /// longer gap are skipped. A loop that must reach its rest after any gap
-  /// allows the frames it takes to rest.
+  /// The most frames one advance steps through; earlier frames of a longer gap
+  /// are skipped.
+  ///
+  /// A loop that must reach its rest after any gap allows the frames it takes
+  /// to rest.
   final int maxFrames;
 
   int _last = 0;
@@ -109,9 +117,10 @@ abstract base class MotionLoop extends MotionPart {
   @override
   bool restsAt(double t, [double? tolerance]) => !_moving;
 
-  /// Declares the loop at rest from [t]. A loop with something to put in
-  /// place once it rests (a filter to re-prime, a deformation to snap off)
-  /// does it here, and calls super.
+  /// Declares the loop at rest from [t].
+  ///
+  /// A loop with something to put in place once it rests (a filter to re-prime,
+  /// a deformation to snap off) does it here, and calls super.
   @override
   @mustCallSuper
   void restFrom(double t) {}

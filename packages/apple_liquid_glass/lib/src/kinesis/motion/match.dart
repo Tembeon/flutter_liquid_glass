@@ -16,11 +16,17 @@ import 'package:meta/meta.dart';
 /// A change made inside `withSpring` flies on that spring instead, in its
 /// reduced form under Reduce Motion, and one made inside
 /// `withoutAnimation` cuts.
+///
+/// See also:
+///
+///  * `Matched`, the widget whose flights it shapes.
+///  * [RectSprings], the springs of the rect.
 @immutable
 final class MatchPolicy {
-  /// Flies on [springs], [Spring.smooth] on every axis by default; the
-  /// corners move on the center's spring. Under Reduce Motion it flies on
-  /// [reducedSprings], and cuts without them.
+  /// Flies on [springs], [Spring.smooth] on every axis by default; the corners
+  /// move on the center's spring.
+  ///
+  /// Under Reduce Motion it flies on [reducedSprings], and cuts without them.
   const MatchPolicy({
     this.springs = const RectSprings.all(Spring.smooth),
     this.reducedSprings,
