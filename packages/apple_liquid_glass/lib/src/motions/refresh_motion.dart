@@ -4,8 +4,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/animation.dart';
 import 'package:meta/meta.dart';
 
-/// UIKit's refresh control as the content is pulled, refreshes and ends
-/// (refresh control passport, iOS 27.2 simulator, real drags).
+/// UIKit's refresh control as the content is pulled, refreshes and ends.
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock: the
 /// control's [opacity] follows the pull alone ([revealOf], an ease in and out
@@ -16,6 +15,16 @@ import 'package:meta/meta.dart';
 /// clockwise every 0.125 s, a turn a second, over a wind-up of half a turn on
 /// the same spring. At the end the jumps stop and the ticks turn smoothly on to
 /// the next half turn in 0.3 s.
+///
+/// From UIKit's code: the trigger distance, the reveal and the wind-up
+/// (refresh-control passport, "Trigger distance, reveal and wind-up from
+/// UIKit's code"). Fitted to real drags on the iOS 27.2 simulator: the spin
+/// and the end (the same passport, "The reveal and the spin: the
+/// animations").
+///
+/// See also:
+///
+///  * `GlassRefreshControl`, the widget that runs it.
 final class RefreshMotion extends Motion {
   /// Creates the motion of a control at rest, stepped by [clock] or the
   /// ambient one.
@@ -143,6 +152,9 @@ final class RefreshMotion extends Motion {
 extension RefreshMotionInternal on RefreshMotion {
   /// The spring of the tail and the wind-up: stiffness 78.49, critically
   /// damped.
+  ///
+  /// From UIKit's code (refresh-control passport, "Trigger distance, reveal
+  /// and wind-up from UIKit's code").
   static const tailSpring = Spring.response(
     2 * math.pi / 8.86,
     dampingRatio: 1,

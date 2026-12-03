@@ -4,7 +4,13 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:meta/meta.dart';
 
-/// The measured geometry and motion of iOS 27's UIPageControl.
+/// The geometry and motion of iOS 27's `UIPageControl`.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Measured on the iOS 27.2 simulator: the geometry (page-control passport,
+/// "Spec"). From UIKit's code: the interaction constants (page-control
+/// passport, "How the interaction constants are used, from UIKit's code").
 @internal
 abstract final class PageControlTuning {
   /// The box of one page's indicator at the default text size (Large).
@@ -28,33 +34,41 @@ abstract final class PageControlTuning {
   static const double padding = 14;
 
   /// The spring an indicator's width changes on when the current page of
-  /// a control showing progress changes (fitted to the simulator's
-  /// frames, 0.08 point rms).
+  /// a control showing progress changes.
+  ///
+  /// Fitted to the iOS 27.2 simulator (page-control passport, "Spec").
   static const widthSpring = Spring.response(0.398, dampingRatio: 0.927);
 
-  /// The spring the finished progress fades out on (0.002 rms).
+  /// The spring the finished progress fades out on.
+  ///
+  /// Fitted to the iOS 27.2 simulator (page-control passport, "Spec").
   static const fadeSpring = Spring.response(0.381, dampingRatio: 0.963);
 
   /// Seconds a touch rests on the control before its platter shows (and
   /// the dots take the platter's colors) under
-  /// `GlassPageControlBackground.automatic`: 0.19 - 0.2 s on an iPhone 16
-  /// Pro at 120 Hz (the 60 Hz simulator read 0.2).
+  /// `GlassPageControlBackground.automatic`.
+  ///
+  /// Fitted to an iPhone 16 Pro (page-control passport, "Spec").
   static const double platterDelay = 0.193;
 
-  /// The spring the platter fades in on (critically damped 0.100 s on the
-  /// device, 0.001 rms; 0.106 / 0.973 on the simulator's coarser frames).
+  /// The spring the platter fades in on, critically damped.
+  ///
+  /// Fitted to an iPhone 16 Pro (page-control passport, "Spec").
   static const platterInSpring = Spring.response(0.100);
 
-  /// The spring the platter fades out on (0.001 rms).
+  /// The spring the platter fades out on.
+  ///
+  /// Fitted to an iPhone 16 Pro (page-control passport, "Spec").
   static const platterOutSpring = Spring.response(0.100);
 
-  /// Seconds between the lift of the touch and the platter's fade out
-  /// (0.03 - 0.035 s on the device; 0.02 on the simulator).
+  /// Seconds between the lift of the touch and the platter's fade out.
+  ///
+  /// Fitted to an iPhone 16 Pro (page-control passport, "Spec").
   static const double platterOutDelay = 0.032;
 
   /// Seconds a finger rests on the control before it scrubs, moved or not:
   /// UIKit's scrub is a long press of this minimum duration with no limit on
-  /// movement, and a finger lifted sooner taps (iOS 27.2 simulator).
+  /// movement, and a finger lifted sooner taps.
   static const double scrubDelay = 0.15;
 
   /// Seconds a tap is remembered: a tap this soon after the last, within
@@ -68,18 +82,25 @@ abstract final class PageControlTuning {
   static const pageSpring = Spring.response(0.15);
 
   /// How far past the midpoint between two dots a scrubbing finger goes
-  /// before the page changes, either way (1 - 2 points measured, a frame
-  /// of latency included).
+  /// before the page changes, either way.
+  ///
+  /// Measured: 1 - 2 points, a frame of latency included (page-control
+  /// passport, "Spec").
   static const double scrubHysteresis = 1.5;
 
   /// The most indicators a control shows: more pages scroll through a
-  /// window of this many slots, 161.33 points wide with the platter (12
-  /// pages, iOS 27.2 simulator).
+  /// window of this many slots, 161.33 points wide with the platter at 12
+  /// pages.
+  ///
+  /// Measured on the iOS 27.2 simulator (page-control passport, "Recheck: the
+  /// 8-slot window").
   static const int windowSlots = 8;
 
   /// The scale of the indicator in the second and the outermost slot at an
-  /// end of the window that more pages lie beyond (tree dumps of the iOS
-  /// 27.2 simulator's control of 12 pages at pages 0, 3, 5, 6, 9 and 11).
+  /// end of the window that more pages lie beyond.
+  ///
+  /// Measured on the iOS 27.2 simulator (page-control passport, "Recheck: the
+  /// 8-slot window").
   static const double windowNearScale = 0.7588;
   static const double windowFarScale = 0.4461;
 }
@@ -99,6 +120,12 @@ abstract final class PageControlTuning {
 /// widths within [MotionRest.length]: invisible, NEAR. A resting finger
 /// holds nothing: its moves and lift arrive as stamped commands. Each pick
 /// goes to [onEvent] as the command that makes it runs.
+///
+/// See also:
+///
+///  * [PageControlEvent], what it tells its host.
+///  * [PageControlTuning], its geometry and springs.
+///  * `GlassPageControl`, the widget that runs it.
 final class PageControlMotion extends Motion {
   /// Creates a motion of [count] pages showing [page].
   PageControlMotion({
@@ -198,7 +225,9 @@ final class PageControlMotion extends Motion {
 
   /// The box of one page's indicator where footnotes are [footnote] points:
   /// 8.67 up to Medium, 9.67 at Large, 11 at Extra Large, 12 from Extra
-  /// Extra Large on (iOS 27.2 simulator).
+  /// Extra Large on.
+  ///
+  /// Measured on the iOS 27.2 simulator.
   static double indicatorSizeFor(double footnote) => footnote < 12.5
       ? 8.67
       : footnote < 14
@@ -287,8 +316,10 @@ final class PageControlMotion extends Motion {
   void Function(double t)? onTimerEnd;
 
   /// How far a timer has run through the current page, 0 to 1: a linear
-  /// course of the page's duration (page control API passport: every page
-  /// lasted its duration within a frame).
+  /// course of the page's duration.
+  ///
+  /// Measured on the iOS 27.2 simulator (page-control-api passport, "The end
+  /// of the last page, refusal, attached durations").
   double get timerProgress => _timer.valueAt(now).clamp(0.0, 1.0);
 
   /// Whether a timer runs through the pages.

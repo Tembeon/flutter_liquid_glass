@@ -1,10 +1,16 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
-/// UIKit's activity indicator turning (activity indicator passport, iOS 27,
-/// device confirmed): [images] images a [turn] of 0.8 s, each a step of half a
-/// spoke for the brightest one, so it stands on a spoke and between two in
-/// turn. A restart turns on from the image a stop left, as on iOS; a stopped
-/// indicator keeps its image.
+/// UIKit's activity indicator turning: [images] images a [turn] of 0.8 s,
+/// each a step of half a spoke for the brightest one, so it stands on a
+/// spoke and between two in turn. A restart turns on from the image a stop
+/// left, as on iOS; a stopped indicator keeps its image.
+///
+/// From UIKit's code, confirmed on a device (activity-indicator passport,
+/// "Spoke cycle from UIKit's code").
+///
+/// See also:
+///
+///  * `GlassActivityIndicator`, the widget that runs it.
 final class ActivityMotion extends Motion {
   /// Creates the motion, stepped by [clock] or the ambient one.
   ActivityMotion({super.clock});
@@ -15,15 +21,20 @@ final class ActivityMotion extends Motion {
   /// The images of one turn.
   static const images = 16;
 
-  /// The seconds of one turn (`fullLoopDuration`).
+  /// The seconds of one turn.
   static const double turn = 0.8;
 
   /// How bright the brightest spoke draws, of the indicator's color: the
   /// spoke image's head alpha.
+  ///
+  /// Measured (activity-indicator passport, "Spec").
   static const double head = 0.84;
 
   /// How bright the spokes past the four-spoke tail draw, of the head's
-  /// brightness (99 against 32 levels from the page, light and dark).
+  /// brightness.
+  ///
+  /// Measured on screenshots, light and dark (activity-indicator passport,
+  /// "Spec").
   static const double tail = 0.32;
 
   late final _loop = own(_ActivityLoop());

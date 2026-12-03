@@ -7,13 +7,16 @@ import 'package:meta/meta.dart';
 abstract final class AlertTuning {
   /// The spring of every alert animation: the dimming, the alert's opacity
   /// and its scale, presenting and dismissing. UIKit runs a
-  /// CASpringAnimation of stiffness 522.35 and damping 45.71, mass 1:
+  /// `CASpringAnimation` of stiffness 522.35 and damping 45.71, mass 1:
   /// response 0.275 s, critically damped.
+  ///
+  /// From UIKit's code (alerts passport, "Spec - alert").
   static const spring = Spring.response(0.2749);
 
   /// The scale an alert presents from: it shrinks from this size to its
-  /// own while it fades in (fitted 1.199 on an iPhone 16 Pro, 0.02
-  /// percent rms; 1.196 on the simulator). A dismissing alert only fades.
+  /// own while it fades in. A dismissing alert only fades.
+  ///
+  /// Fitted to an iPhone 16 Pro (alerts passport, "Spec - alert").
   static const double presentScale = 1.199;
 }
 
@@ -30,6 +33,9 @@ abstract final class AlertTuning {
 /// shrink: it fades in at its size on the same spring. UIAlertController starts
 /// the presentation at scale 1 instead of 1.2 under Reduce Motion and keeps the
 /// timing.
+///
+/// Measured on the iOS 27.2 simulator and an iPhone 16 Pro under Reduce
+/// Motion (alerts passport, "Reduce Motion, measured").
 ///
 /// Times are seconds on the motion's timeline.
 ///

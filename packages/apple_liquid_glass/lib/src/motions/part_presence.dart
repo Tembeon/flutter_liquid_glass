@@ -13,20 +13,27 @@ abstract final class PartPresence {
   /// The inline title of a navigation bar with a large title: it rises in
   /// once the large title has scrolled under the bar, and leaves when the
   /// large title comes back.
+  ///
+  /// Fitted to a device (bars passport, "Spec - inline title, large title,
+  /// edge effect").
   static Presence inlineTitle({required bool shown, MotionClock? clock}) =>
       Presence(
-        // Fitted 0.45 - 0.48 s, damping 0.98 - 1.0.
         openSpring: const Spring.response(0.45, reduced: Spring.immediate),
-        // Fitted 0.68 s, damping 0.98.
         leaveSpring: const Spring.response(0.7, reduced: Spring.immediate),
         shown: shown,
         clock: clock,
       );
 
   /// How far below its place the hidden inline title sits.
+  ///
+  /// Measured on a device (bars passport, "Spec - inline title, large title,
+  /// edge effect").
   static const double inlineTitleDrop = 15;
 
   /// The blur of the hidden inline title.
+  ///
+  /// Measured on a device (bars passport, "Spec - inline title, large title,
+  /// edge effect").
   static const double inlineTitleBlur = 4;
 
   /// The look of an inline title [progress] of the way in: it rises by
@@ -43,8 +50,10 @@ abstract final class PartPresence {
 
   /// The effect at one edge of a scroll view under a bar: it fades in once
   /// content lies beyond the edge and out when none does.
+  ///
+  /// Fitted to a device (bars passport, "Spec - inline title, large title,
+  /// edge effect").
   static Presence scrollEdge({MotionClock? clock}) => Presence(
-    // Fitted on the device: 0.34 - 0.35 s, critically damped.
     openSpring: const Spring.response(0.35, reduced: Spring.immediate),
     clock: clock,
   );

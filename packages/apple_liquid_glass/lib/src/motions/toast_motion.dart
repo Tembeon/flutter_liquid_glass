@@ -1,9 +1,15 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/painting.dart';
 
-/// How a toast moves. UIKit has no toast: every number here is this
-/// package's own, chosen to read like the system's notices at the top of
-/// the screen, and none is measured.
+/// How a toast moves.
+///
+/// UIKit has no toast: every number here is this package's own, chosen to
+/// read like the system's notices at the top of the screen, and none is
+/// measured.
+///
+/// See also:
+///
+///  * `GlassToaster`, the widget that runs it.
 abstract final class ToastMotion {
   /// How the toasts of a toaster come, go and make room: a toast drops in
   /// from half its height above at nine tenths of its size, and leaves the
