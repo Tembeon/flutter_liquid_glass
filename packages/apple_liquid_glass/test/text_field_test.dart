@@ -1,3 +1,5 @@
+import 'dart:ui' show ColorSpace;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:flutter/foundation.dart';
@@ -288,6 +290,42 @@ void main() {
         (0xFF5CB8FF, 0xFF5CB8FF, 0x595CB8FF),
         reason: name,
       );
+    }
+  });
+
+  testWidgets('the caret takes a Display P3 accent as it is, and the default '
+      'caret holds through every frame of a switch to dark', (tester) async {
+    const p3 = Color.from(
+      alpha: 1,
+      red: 1,
+      green: 0.2,
+      blue: 0.1,
+      colorSpace: ColorSpace.displayP3,
+    );
+    Widget app(Brightness brightness, {Color? tint}) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) => GlassScope(
+        renderer: const FlatGlassRenderer(),
+        data: GlassThemeData(brightness: brightness, primaryColor: tint),
+        child: child!,
+      ),
+      home: const Center(child: SizedBox(width: 300, child: GlassTextField())),
+    );
+    Color cursor() =>
+        tester.widget<EditableText>(find.byType(EditableText)).cursorColor;
+    await tester.pumpWidget(app(Brightness.light, tint: p3));
+    expect(cursor(), p3);
+    await tester.pumpWidget(app(Brightness.light));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(cursor().toARGB32(), 0xFF426BF2);
+    await tester.pumpWidget(app(Brightness.dark));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cursor().toARGB32(), 0xFF426BF2);
     }
   });
 

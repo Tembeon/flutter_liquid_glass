@@ -420,11 +420,12 @@ class GlassTheme extends StatelessWidget {
     final tint = GlassDynamicColor.resolve(
       primaryColorOf(context) ?? GlassColors.systemBlue,
       context,
-    ).toARGB32();
+    );
     const blue = GlassColors.systemBlue;
-    return tint == blue.color.toARGB32() || tint == blue.darkColor.toARGB32()
+    final argb = tint.toARGB32();
+    return argb == blue.color.toARGB32() || argb == blue.darkColor.toARGB32()
         ? GlassColors.caret
-        : Color(tint);
+        : tint;
   }
 
   /// Registers the [progress], 0 to 1, of an alert, an action sheet or a
