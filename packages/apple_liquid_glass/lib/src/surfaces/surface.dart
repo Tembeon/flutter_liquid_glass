@@ -100,10 +100,10 @@ class GlassSurface extends StatefulWidget {
   const GlassSurface.written({
     required ValueListenable<GlassFrame> this.frame,
     required this.child,
+    this.glass = const Glass.regular(),
     super.key,
   }) : _shape = null,
        role = GlassRole.control,
-       glass = const Glass.regular(),
        lens = const GlassLens.selection(),
        states = null,
        focusColor = null,

@@ -332,6 +332,76 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('islands of one union draw one body over their bounding box, '
+      "in the first one's shape, and only their content", (tester) async {
+    Widget union({required bool joins}) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const GlassIsland(
+              key: ValueKey('a'),
+              union: #pair,
+              shape: LiquidRoundedSuperellipse(radius: 10),
+              child: SizedBox(width: 60, height: 44),
+            ),
+            const SizedBox(width: 20),
+            GlassIsland(
+              key: const ValueKey('b'),
+              union: joins ? #pair : null,
+              child: const SizedBox(width: 80, height: 44),
+            ),
+            const SizedBox(width: 20),
+            const GlassIsland(
+              key: ValueKey('c'),
+              child: SizedBox(width: 40, height: 44),
+            ),
+          ],
+        ),
+      ),
+    );
+    GlassFrame body() => tester
+        .widget<GlassSurface>(
+          find.descendant(
+            of: find.byType(GlassContainer),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is GlassSurface &&
+                  widget.frame is! MotionSelection<GlassFrame>,
+            ),
+          ),
+        )
+        .frame!
+        .value;
+    bool ownGlass(String id) => find
+        .descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(GlassSurface),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    await tester.pumpWidget(union(joins: true));
+    await tester.pump();
+    await tester.pump();
+    final container = tester.getRect(find.byType(GlassContainer));
+    final a = tester.getRect(find.byKey(const ValueKey('a')));
+    final b = tester.getRect(find.byKey(const ValueKey('b')));
+    final drawn = body();
+    expect(drawn.rect!.shift(container.topLeft), a.expandToInclude(b));
+    expect(drawn.shape, const LiquidRoundedSuperellipse(radius: 10));
+    expect(drawn.opacity, 1);
+    expect(ownGlass('a'), isFalse);
+    expect(ownGlass('b'), isFalse);
+    expect(ownGlass('c'), isTrue);
+
+    await tester.pumpWidget(union(joins: false));
+    await tester.pump();
+    expect(body().rect!.shift(container.topLeft), a);
+    expect(ownGlass('b'), isTrue);
+  });
+
   testWidgets('an island whose id another island takes in the same build '
       'flies there, and no ghost is drawn', (tester) async {
     await tester.pumpWidget(_app(const _Swap()));

@@ -1724,6 +1724,7 @@ class GlassIsland extends StatefulWidget
     required Widget child,
     Object? id,
     MotionNamespace? namespace,
+    Object? union,
     LiquidShape shape = ...,
     Glass glass = ...,
     GlassIslandTransition transition = ...,
@@ -1737,6 +1738,7 @@ class GlassIsland extends StatefulWidget
   final MotionNamespace? namespace
   final LiquidShape shape
   final GlassIslandTransition transition
+  final Object? union
   overrides: createState
 final class GlassIslandAppearance
   const GlassIslandAppearance({
@@ -3908,6 +3910,7 @@ class GlassSurface extends StatefulWidget
   @internal const GlassSurface.written({
     required ValueListenable<GlassFrame> frame,
     required Widget child,
+    Glass glass = ...,
     Key? key,
   })
   final Widget child
