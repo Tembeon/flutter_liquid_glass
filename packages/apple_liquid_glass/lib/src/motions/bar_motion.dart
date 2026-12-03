@@ -72,6 +72,16 @@ final class _Planner extends LayoutPlanner {
 /// them.
 ///
 /// Times are seconds, positions logical pixels in the bar's own space.
+///
+/// Fidelity: the springs and the swell are [GlassBarTransitionSpec]'s, and
+/// the birth and death law is measured on an iPhone 16 Pro (bars passport,
+/// "Spec - the birth and death law").
+///
+/// See also:
+///
+///  * [GlassBarTransitionSpec], the values it runs on.
+///  * [GlassBarCapsuleLayout], the layout it is fed.
+///  * [GlassBarCapsuleFrame] and [GlassBarItemFrame], what it reads out.
 final class GlassBarMotion extends Motion {
   /// Creates the motion with [spec].
   GlassBarMotion({this.spec = GlassBarTransitionSpec.standard, super.clock});
