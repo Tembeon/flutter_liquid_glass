@@ -252,7 +252,7 @@ List<Rect> Function() _rows(WidgetTester tester) =>
 void main() {
   setUp(MotionClock.debugReset);
 
-  for (final early in [false]) {
+  for (final early in [false, true]) {
     final when = early
         ? 'a scroll already moving in the change'
         : 'a scroll that starts after the change';
