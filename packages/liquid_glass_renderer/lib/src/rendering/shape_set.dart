@@ -252,6 +252,7 @@ final class ShapeSet {
     required List<double> boxes,
     List<double>? superellipses,
     List<double>? superellipsesLower,
+    List<WornAppearance>? appearances,
   }) {
     final count = shapes.length ~/ rowFloats;
     return ShapeSet._(
@@ -264,7 +265,9 @@ final class ShapeSet {
       ),
       boxes: List.unmodifiable(boxes),
       turns: List.filled(count, 0),
-      appearances: List.filled(count, WornAppearance.unlit),
+      appearances: List.unmodifiable(
+        appearances ?? List.filled(count, WornAppearance.unlit),
+      ),
     );
   }
 
@@ -391,26 +394,41 @@ final class ShapeSet {
   bool get leans => turns.any((turn) => turn > 0);
 
   /// Half the short side that sizes the lens of shape [index], in device
-  /// pixels of the matte: the smallest of the shapes of its blend group.
+  /// pixels of the matte: the smallest of the shapes of its blend group,
+  /// each by as much as it shows.
   ///
   /// iOS 27 gives the glass of a container one lens, sized by its smallest
   /// element: a large shape that merges with a small one bends the backdrop
-  /// no further than the small one does, all around its rim.
+  /// no further than the small one does, all around its rim. A shape that
+  /// shows less than the group's most visible one moves the lens toward its
+  /// own by that share, from the largest shape's down through the smaller
+  /// ones: glass that barely shows barely moves the lens of the glass around
+  /// it, and a shape that comes or goes unseen leaves it as it was. Where
+  /// the shapes show alike, as a group fading as one does, the lens is the
+  /// smallest one's.
   double lensOf(int index) {
     var first = index;
     while (first > 0 && !startsGroupAt(first)) {
       first--;
     }
-    var least = double.infinity;
+    final members = <(double, double)>[];
+    var most = 0.0;
     for (var i = first; i < count; i++) {
       if (i > first && startsGroupAt(i)) break;
       final half =
           min(at(i, ShapeLane.width), at(i, ShapeLane.height)) /
           2 *
           at(i, ShapeLane.distanceScale);
-      if (half < least) least = half;
+      final visibility = appearances[i].visibility.clamp(0.0, 1.0);
+      members.add((half, visibility));
+      most = max(most, visibility);
     }
-    return least;
+    members.sort((a, b) => b.$1.compareTo(a.$1));
+    var lens = members.first.$1;
+    for (final (half, visibility) in members.skip(1)) {
+      lens += (half - lens) * (most > 0 ? visibility / most : 1);
+    }
+    return lens;
   }
 
   /// The first [most] shapes.

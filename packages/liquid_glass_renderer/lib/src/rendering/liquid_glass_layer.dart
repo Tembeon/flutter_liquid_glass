@@ -546,9 +546,11 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       for (final drawn in frameShapes.drawn) drawn.shape.appearance,
     ]);
     final now = _appearances;
-    if (now is! OneAppearance &&
+    if ((now is! OneAppearance || before is! OneAppearance) &&
         (now.kind != before.kind || !listEquals(now.all, before.all))) {
-      // The atlas pass writes the looks beside the geometry.
+      // The atlas pass writes the looks beside the geometry, and the lens of
+      // a blend group, which follows how much its shapes show
+      // (ShapeSet.lensOf).
       needsGeometryUpdate = true;
     }
     effectPaintBounds = expandEffectBounds(boundingBox);
