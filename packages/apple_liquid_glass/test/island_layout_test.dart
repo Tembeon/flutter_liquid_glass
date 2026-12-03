@@ -387,6 +387,52 @@ void main() {
     expect(last, lessThan(0.02));
   });
 
+  testWidgets('inside withGlassContainerAnimation an island its MotionLayout '
+      'takes back while it shrinks into its neighbour grows again, and the '
+      "neighbour is pushed toward it once more, also once the layout's own "
+      'leave of it has ended (islands passport, interruption: the partner '
+      'pulses and pushes again)', (tester) async {
+    final count = ValueNotifier(0);
+    addTearDown(count.dispose);
+    for (final layout in <Spring?>[null, const Spring.response(0.15)]) {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+      );
+      await tester.pump();
+      final neighbour = _boxOf(tester, 'ab');
+      void change(List<String> next) {
+        void run() =>
+            withGlassContainerAnimation(() => _row(tester).change(next));
+        if (layout == null) {
+          run();
+        } else {
+          withSpring(layout, run);
+        }
+      }
+
+      change(['ab']);
+      await tester.pump();
+      await _frames(tester, layout == null ? 6 : 30);
+      expect(find.byKey(const ValueKey('cdef')), findsOneWidget);
+      expect(_frameOf(tester, 'cdef').opacity, lessThan(0.9));
+      change(['ab', 'cdef']);
+      await tester.pump();
+      var pushed = 0.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(_frame);
+        final frame = _frameOf(tester, 'ab');
+        final drawn = _drawnOf(tester, 'ab');
+        final left = drawn.center.dx - drawn.width * frame.scaleX / 2;
+        if (left - neighbour.left > pushed) pushed = left - neighbour.left;
+      }
+      expect(pushed, greaterThan(2), reason: '$layout');
+      await tester.pumpAndSettle();
+      expect(_frameOf(tester, 'cdef').opacity, 1);
+    }
+  });
+
   testWidgets('an island whose MotionLayout takes it back while it leaves '
       'turns back from where it is drawn, with no jump', (tester) async {
     final count = ValueNotifier(0);

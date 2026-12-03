@@ -939,7 +939,10 @@ class _GlassContainerState extends State<GlassContainer> {
   }
 
   // In the frame's resolve phase: each island that came back while it left
-  // turns back from where its leave has it, as its box now stands.
+  // turns back from where its leave has it, as its box now stands. One
+  // that grows again out of the neighbour it shrank into under the
+  // container's own animation makes that neighbour swell and push once
+  // more (islands passport, interruption).
   void _resolveReturns(_RenderIslandHost host) {
     if (_toReturn.isEmpty) return;
     final returning = List.of(_toReturn);
@@ -952,7 +955,7 @@ class _GlassContainerState extends State<GlassContainer> {
       final was = _laidOut[island];
       final laidOut = island._laidOutIn(host);
       if (laidOut != null) _laidOut[island] = laidOut;
-      island._motion.comeBack(
+      final regrows = island._motion.comeBack(
         now,
         appearance: appearance,
         offset: was == null || laidOut == null
@@ -961,6 +964,31 @@ class _GlassContainerState extends State<GlassContainer> {
         springs: change.springs,
         delay: change.wait,
       );
+      if (regrows && change.byContainer) _rematch(island, change);
+    }
+  }
+
+  // [island] grows again out of the neighbour the law gives it now: that
+  // neighbour reacts as to an island coming in.
+  void _rematch(_GlassIslandState island, _FrameChange change) {
+    final rest = island._restRect();
+    if (rest == null) return;
+    final partners = _partnersOf(island);
+    final plan = GlassIslandLaw.insertion(
+      rest,
+      transition: change.transitionOf(island.widget.transition),
+      hasId: island.widget.id != null,
+      others: partners.sources,
+      joining: partners.joining,
+      changing: partners.gone,
+      spacing: widget.spacing ?? 0,
+      animates: true,
+      traits: _traits,
+    );
+    if (plan case GlassIslandMatches(:final partner?)) {
+      if (partners.owners[partner] case final owner?) {
+        _matched(_Match(owner, partner, rest.center, inserted: true));
+      }
     }
   }
 

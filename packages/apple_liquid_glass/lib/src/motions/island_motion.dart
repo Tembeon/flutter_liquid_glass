@@ -954,14 +954,17 @@ final class GlassIslandMotion extends Motion {
   /// own start, as [appearance] has it (islands passport, interruption).
   /// With no [springs], or once its leave has ended, it stands in its box
   /// at once.
-  void comeBack(
+  ///
+  /// Returns whether the body grows again out of the neighbour it shrank
+  /// into, which then reacts as to an island coming in.
+  bool comeBack(
     double t, {
     required GlassIslandAppearance appearance,
     Offset offset = Offset.zero,
     RectSprings? springs,
     double delay = 0,
   }) {
-    if (!_left) return;
+    if (!_left) return false;
     _left = false;
     final active = _leaving.isActive;
     final momentum = _leaving.momentumAt(t);
@@ -974,16 +977,17 @@ final class GlassIslandMotion extends Motion {
       _holdUntil = t;
       _presence.snap(t, 1);
       changed();
-      return;
+      return false;
     }
     if (momentum == null) {
       materialize(t, springs.center, appearance: appearance, delay: delay);
-      return;
+      return false;
     }
     _growing = true;
     _grown.snap(t, rect);
     _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
     fadeInFrom(t, springs.center, momentum, delay: delay);
+    return true;
   }
 
   /// Materializes the body from nothing at [t] on [spring], [delay]

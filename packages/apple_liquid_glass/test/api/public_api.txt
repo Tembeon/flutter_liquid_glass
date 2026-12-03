@@ -1832,7 +1832,7 @@ final class GlassIslandMotion extends Motion
     double presence, {
     required bool materializing,
   })
-  void comeBack(
+  bool comeBack(
     double t, {
     required GlassIslandAppearance appearance,
     Offset offset = ...,
