@@ -790,8 +790,19 @@ abstract final class _Metrics {
   /// detail starts 67.5 down, under a title line 48 tall and 15.5 down.
   static const double stackedDetailGap = 4;
 
-  /// The height of a single-line row.
+  /// The height of a single-line row at the default text size.
   static const double minRowHeight = 53;
+
+  /// The least height of a row at [scaler]: [minRowHeight] at the default
+  /// text size, growing with the body line height, point for point, up to
+  /// the XXXL size (lists passport, UIKit's code: the body line height read
+  /// at most at XXXL, plus 30; the measured 53 at the default size sets
+  /// where it starts).
+  static double minRowHeightFor(TextScaler scaler) {
+    const body = GlassTextRole.body;
+    final line = math.min(body.lineHeightFor(scaler), body.lineHeights[6]);
+    return minRowHeight + line - body.lineHeights[3];
+  }
 
   /// The space above and below a row's text.
   static const double rowPadding = 15.5;

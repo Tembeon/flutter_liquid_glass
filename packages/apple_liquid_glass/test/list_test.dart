@@ -519,6 +519,46 @@ void main() {
     expect(card.right - chevron.right, closeTo(20, 1e-9));
   });
 
+  testWidgets('a single-line row is 53 at the default size and grows with '
+      'the body line height up to XXXL, then only with its text', (
+    tester,
+  ) async {
+    Future<double> rowAt(double body) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            devicePixelRatio: 3,
+            textScaler: TextScaler.linear(body / 17),
+          ),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: FlatGlassRenderer(),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 402,
+                  child: GlassListSection(
+                    children: [GlassListRow(title: Text('Row'))],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(GlassListRow)).height;
+    }
+
+    expect(await rowAt(17), moreOrLessEquals(53, epsilon: 0.01));
+    expect(await rowAt(19), moreOrLessEquals(53 + 23 - 20.33, epsilon: 0.01));
+    expect(
+      await rowAt(23),
+      moreOrLessEquals(53 + 27.67 - 20.33, epsilon: 0.01),
+    );
+    expect(await rowAt(40), greaterThan(53 + 27.67 - 20.33 + 1));
+  });
+
   testWidgets('the checkmark and the chevron grow with the text size; at '
       'accessibility sizes the checkmark stands on the 20 point inset', (
     tester,
