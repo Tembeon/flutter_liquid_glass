@@ -1862,6 +1862,14 @@ final class GlassIslandMotion extends Motion
     GlassIslandMomentum? momentum,
     double delay = ...,
   })
+  void leaveContent(
+    double t, {
+    required Rect to,
+    required Spring spring,
+    bool fades = ...,
+    double blur = ...,
+    double delay = ...,
+  })
   bool get leaves
   void materialize(
     double t,
@@ -1883,6 +1891,14 @@ final class GlassIslandMotion extends Motion
   })
   LiquidShape get shape
   set shape(LiquidShape value)
+  void showContent(
+    double t, {
+    required Rect from,
+    required Spring spring,
+    bool fades = ...,
+    double blur = ...,
+    double delay = ...,
+  })
   Size size
   void slide(
     double t, {

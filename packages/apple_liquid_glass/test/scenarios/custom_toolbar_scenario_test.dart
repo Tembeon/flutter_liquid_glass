@@ -89,6 +89,22 @@ List<Rect> _capsules(WidgetTester tester) =>
     [for (final body in containerBodies(tester)) bodyRect(tester, body)]
       ..sort((a, b) => a.left.compareTo(b.left));
 
+/// The bodies the container builds that do not show now, as a union held
+/// for its stagger: what [containerBodies] leaves out.
+List<GlassFrame> _hiddenBodies(WidgetTester tester) => [
+  for (final element
+      in find
+          .descendant(
+            of: find.byType(GlassContainer),
+            matching: find.byType(GlassSurface),
+          )
+          .evaluate())
+    if (element.findAncestorWidgetOfExactType<GlassIsland>() == null)
+      if ((element.widget as GlassSurface).frame?.value case final frame?
+          when frame.opacity <= 0 && frame.rect != Rect.zero)
+        frame,
+];
+
 /// The trailing capsule's body as it draws now, and how much it swells.
 (Rect, double) _trailing(WidgetTester tester) {
   final bodies = containerBodies(tester)
@@ -121,8 +137,11 @@ void main() {
   });
 
   testWidgets('an item added to a capsule: the capsule grows to take it in '
-      'and swells on the default container animation; the new item shows its '
-      'content in place at once', (tester) async {
+      'and swells on the default container animation; the new item has no '
+      'glass of its own, and its content grows from a fifth of its size at '
+      "the capsule's end, held for the stagger, sharpening as it comes", (
+    tester,
+  ) async {
     await tester.pumpWidget(const CustomToolbar(capsules: start));
     await tester.pump();
     final before = _capsules(tester).last;
@@ -132,34 +151,43 @@ void main() {
     ]);
     await tester.pump();
     expect(_trailing(tester).$1.width, moreOrLessEquals(before.width));
-    // F4: GlassToolbar's B20 grows an item that joins from the old capsule's
-    // center at 0.2, blurred; a union member's content just appears.
-    expect(showsContent('edit'), isTrue);
-    expect(
-      contentOf(tester, 'edit').left,
-      moreOrLessEquals(before.right),
-    );
+    expect(islandFrame(tester, 'edit'), isNull);
+    final grows = contentOf(tester, 'edit');
+    expect(grows.width, moreOrLessEquals(_itemWidth / 5));
+    expect(grows.center.dx, lessThan(before.right));
+    expect(paintsContent(tester, 'edit'), isFalse, reason: 'held');
     var swell = 1.0;
+    var shown = 0;
     for (var i = 0; i < 40; i++) {
       await tester.pump(scenarioFrame);
       final (_, s) = _trailing(tester);
       if (s > swell) swell = s;
+      if (shown == 0 && paintsContent(tester, 'edit')) shown = i + 1;
     }
     expect(swell, greaterThan(1.01));
+    expect(shown * 0.016, greaterThan(0.1), reason: 'the stagger holds it');
     await tester.pumpAndSettle();
     expect(_trailing(tester).$1.width, moreOrLessEquals(3 * _itemWidth));
+    expect(contentOf(tester, 'edit').left, moreOrLessEquals(before.right));
+    expect(contentOf(tester, 'edit').width, moreOrLessEquals(_itemWidth));
   });
 
   testWidgets('an item removed from a capsule: the capsule shrinks to its '
-      'new bounds and swells; the item content goes at once', (tester) async {
+      'new bounds and swells; the item leaves the tree at once, its content '
+      'shrinking into the capsule as an image, with no glass of its own', (
+    tester,
+  ) async {
     await tester.pumpWidget(const CustomToolbar(capsules: start));
     await tester.pump();
+    final snapshots = GlassIsland.debugSnapshots;
     _toolbar(tester).show([
       ('leading', ['back']),
       ('trailing', ['share']),
     ]);
     await tester.pump();
     expect(showsContent('plus'), isFalse);
+    expect(GlassIsland.debugSnapshots, snapshots + 1);
+    expect(containerBodies(tester), hasLength(2));
     expect(_trailing(tester).$1.width, moreOrLessEquals(2 * _itemWidth));
     var swell = 1.0;
     for (var i = 0; i < 40; i++) {
@@ -289,13 +317,13 @@ void main() {
   });
 
   testWidgets('in a MotionLayout an item removed inside withSpring leaves '
-      'its capsule at once: the layout keeps it built while it goes, drawing '
-      'nothing of its own, and the capsule moves to its new bounds', (
-    tester,
-  ) async {
+      'its capsule at once: the layout keeps it built while its live content '
+      'shrinks into the capsule, with no glass of its own, and the capsule '
+      'moves to its new bounds', (tester) async {
     await tester.pumpWidget(const CustomToolbar(slides: true, capsules: start));
     await tester.pump();
     final before = _capsules(tester).last;
+    final plus = contentOf(tester, 'plus');
     final snapshots = GlassIsland.debugSnapshots;
     withSpring(Spring.smooth, () {
       _toolbar(tester).show([
@@ -306,7 +334,10 @@ void main() {
     await tester.pump();
     await pumpFrames(tester, 5);
     expect(showsContent('plus'), isTrue);
-    expect(paintsContent(tester, 'plus'), isFalse);
+    expect(paintsContent(tester, 'plus'), isTrue);
+    final shrinking = contentOf(tester, 'plus');
+    expect(shrinking.width, inExclusiveRange(_itemWidth / 5, _itemWidth));
+    expect(shrinking.center.dx, lessThan(plus.center.dx));
     expect(paintsContent(tester, 'share'), isTrue);
     final moving = _capsules(tester).last;
     expect(moving.width, lessThan(before.width - 4));
@@ -319,12 +350,14 @@ void main() {
   });
 
   testWidgets('a push swaps the trailing items: the back capsule stays, the '
-      "trailing capsule's body morphs to the new set, the old items' content "
-      'cuts and the new content appears at once (F4)', (tester) async {
+      "trailing capsule's body morphs to the new set with no glass of the "
+      "items' own, the old items' content shrinks into it as images and the "
+      'new content grows from a fifth of its size', (tester) async {
     await tester.pumpWidget(const CustomToolbar(capsules: start));
     await tester.pump();
     final back = contentOf(tester, 'back');
     final before = _capsules(tester).last;
+    final snapshots = GlassIsland.debugSnapshots;
     _toolbar(tester).show([
       ('leading', ['back']),
       ('trailing', ['edit']),
@@ -332,16 +365,20 @@ void main() {
     await tester.pump();
     expect(contentOf(tester, 'back'), back);
     expect(showsContent('share'), isFalse);
-    expect(showsContent('edit'), isTrue);
+    expect(GlassIsland.debugSnapshots, snapshots + 2);
+    expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
     final bodies = containerBodies(tester);
     expect(bodies, hasLength(2), reason: 'no leaving glass of its own');
     expect(_trailing(tester).$1, before);
     await tester.pumpAndSettle();
     expect(_trailing(tester).$1.width, moreOrLessEquals(_itemWidth));
+    expect(contentOf(tester, 'edit').width, moreOrLessEquals(_itemWidth));
   });
 
-  testWidgets('a new capsule of two items appears whole: no growth out of '
-      'the capsule beside it, no materialize, no swell (F4)', (tester) async {
+  testWidgets('a new capsule of two items comes in as one body: it grows out '
+      'of the capsule beside it from a fifth of their smaller size, held for '
+      'the stagger, while that capsule swells and is pushed toward it, and '
+      "the items' own glass never shows", (tester) async {
     await tester.pumpWidget(
       const CustomToolbar(
         capsules: [
@@ -350,21 +387,44 @@ void main() {
       ),
     );
     await tester.pump();
+    final leading = _capsules(tester).single;
     _toolbar(tester).show(start);
     await tester.pump();
+    for (final id in ['share', 'plus']) {
+      expect(islandFrame(tester, id)?.opacity ?? 0, lessThan(0.01));
+    }
     await tester.pump(scenarioFrame);
+    expect(containerBodies(tester), hasLength(1), reason: 'held unseen');
+    final born = _hiddenBodies(tester).single;
+    expect(born.rect!.width, lessThan(2 * _itemWidth / 3));
+    expect(bodyRect(tester, born).center.dx, lessThan(leading.right + 12));
+    var widest = 1.0;
+    var pushed = 0.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(scenarioFrame);
+      final frames = containerBodies(tester)
+        ..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
+      final first = frames.first;
+      if (first.scaleX > widest) widest = first.scaleX;
+      final left =
+          bodyRect(tester, first).center.dx -
+          first.rect!.width * first.scaleX / 2;
+      if (left - leading.left > pushed) pushed = left - leading.left;
+    }
+    expect(widest, greaterThan(1.01));
+    expect(pushed, greaterThan(1));
+    await tester.pumpAndSettle();
     final (body, swell) = _trailing(tester);
     expect(
       body,
       contentOf(tester, 'share').expandToInclude(contentOf(tester, 'plus')),
     );
     expect(swell, 1);
-    expect(containerBodies(tester).every((body) => body.opacity == 1), isTrue);
   });
 
-  testWidgets('pressing an interactive item of a capsule lifts nothing: the '
-      "item draws no glass of its own and the capsule's body does not follow "
-      'the finger (F8)', (tester) async {
+  testWidgets('pressing an interactive item of a capsule lifts the whole '
+      "capsule by the press of a body its size, the items' content with it; "
+      'the item draws no glass of its own (GlassToolbar B22)', (tester) async {
     await tester.pumpWidget(
       scenarioApp(
         GlassContainer(
@@ -391,47 +451,68 @@ void main() {
     );
     await tester.pump();
     final before = _capsules(tester).single;
+    final content = contentOf(tester, 'plus');
     final finger = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('share'))),
     );
-    await pumpFrames(tester, 12);
+    await pumpFrames(tester, 60);
     expect(islandFrame(tester, 'share'), isNull);
     final (pressed, swell) = _trailing(tester);
-    expect(pressed, before);
-    expect(swell, 1);
+    final lifted = GlassPress(size: before.size).liftedScale;
+    expect(swell, moreOrLessEquals(lifted, epsilon: 0.005));
+    expect(pressed.center, before.center);
+    final riding = contentOf(tester, 'plus');
+    expect(riding.width, moreOrLessEquals(content.width * swell, epsilon: 0.5));
+    expect(
+      riding.center.dx - before.center.dx,
+      moreOrLessEquals(
+        (content.center.dx - before.center.dx) * swell,
+        epsilon: 0.5,
+      ),
+    );
     await finger.up();
     await tester.pumpAndSettle();
+    expect(_trailing(tester).$2, 1);
+    expect(contentOf(tester, 'plus'), content);
   });
 
-  testWidgets(
-    'native: on a push the old items leave drawn, shrinking into their '
-    'survivor, while the new ones grow',
-    (tester) async {
-      await tester.pumpWidget(const CustomToolbar(capsules: start));
-      await tester.pump();
-      _toolbar(tester).show([
+  testWidgets('native: on a push the old items leave drawn, shrinking into '
+      'their survivor, while the new ones grow', (tester) async {
+    await tester.pumpWidget(const CustomToolbar(slides: true, capsules: start));
+    await tester.pump();
+    withGlassContainerAnimation(
+      () => _toolbar(tester).show([
         ('leading', ['back']),
         ('trailing', ['edit']),
-      ]);
-      await tester.pump();
-      await pumpFrames(tester, 2);
-      expect(containerBodies(tester).length, greaterThan(2));
-    },
-    skip: true, // F4: a union member leaves no glass and no content.
-  );
+      ]),
+    );
+    await tester.pump();
+    await pumpFrames(tester, 2);
+    for (final id in ['share', 'plus']) {
+      expect(paintsContent(tester, id), isTrue, reason: id);
+      expect(
+        contentOf(tester, id).width,
+        inExclusiveRange(_itemWidth / 5, _itemWidth),
+        reason: id,
+      );
+    }
+    expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
+    expect(containerBodies(tester), hasLength(2));
+    await tester.pumpAndSettle();
+    expect(showsContent('share'), isFalse);
+    expect(contentOf(tester, 'edit').width, moreOrLessEquals(_itemWidth));
+  });
 
-  testWidgets(
-    'native: an item that joins a capsule grows out of it from 0.2',
-    (tester) async {
-      await tester.pumpWidget(const CustomToolbar(capsules: start));
-      await tester.pump();
-      _toolbar(tester).show([
-        ('leading', ['back']),
-        ('trailing', ['share', 'plus', 'edit']),
-      ]);
-      await tester.pump();
-      expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
-    },
-    skip: true, // F4: a union member's content has no entry of its own.
-  );
+  testWidgets('native: an item that joins a capsule grows out of it from 0.2', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const CustomToolbar(capsules: start));
+    await tester.pump();
+    _toolbar(tester).show([
+      ('leading', ['back']),
+      ('trailing', ['share', 'plus', 'edit']),
+    ]);
+    await tester.pump();
+    expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
+  });
 }

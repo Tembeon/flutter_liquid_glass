@@ -20,6 +20,10 @@ const _allowed = {
   // The spring of the app's own `withSpring` around a change of an island's
   // tint, which its container's resolve hands on.
   'GlassIslandMotion.tintTo',
+  // The spring of the app's own `withSpring` around a union member's arrival
+  // or leave, which its container's resolve hands on.
+  'GlassIslandMotion.showContent',
+  'GlassIslandMotion.leaveContent',
 };
 
 final _classHeader = RegExp(

@@ -739,11 +739,73 @@ final class GlassIslandMotion extends Motion {
   GlassFrame get frame =>
       _left ? _leaving.frame : press.pressing(_partner.reacting(_body));
 
+  // The content of a member of a union as it joins or leaves the union.
+  late final GlassMemberContentMotion _content = own(
+    GlassMemberContentMotion(),
+  );
+
   /// Where a member of a union draws its content, which has no body of its
-  /// own: where layout's move has it, unseen once it left.
-  GlassFrame get contentFrame => _left
-      ? const GlassFrame(rect: Rect.zero, opacity: 0)
-      : GlassFrame(shape: _shape, rect: _placed);
+  /// own: where layout's move has it, as it joins or leaves the union
+  /// ([showContent], [leaveContent]), unseen once it left with nothing to
+  /// draw.
+  GlassFrame get contentFrame {
+    if (_left && !_content.leaves) {
+      return const GlassFrame(rect: Rect.zero, opacity: 0);
+    }
+    final placed = _placed;
+    if (_content.isIdle) return GlassFrame(shape: _shape, rect: placed);
+    return _content.frameIn(placed ?? Offset.zero & size, shape: _shape);
+  }
+
+  /// Shows the content of a member of a union at [t] from [from], in its
+  /// box, as it joins the union: it grows from there into its box on
+  /// [spring] after [delay] seconds, fading in when [fades] and sharpening
+  /// from a blur of [blur] points (islands passport, timing: what a match
+  /// holds is its appearance, opacity, blur 10 to 0 and content scale 0.2
+  /// to 1). Content still leaving turns back from where it stands, its
+  /// speed kept, with no delay.
+  void showContent(
+    double t, {
+    required Rect from,
+    required Spring spring,
+    bool fades = true,
+    double blur = 0,
+    double delay = 0,
+  }) {
+    _content.show(
+      t,
+      from: from,
+      spring: spring,
+      fades: fades,
+      blur: blur,
+      delay: delay,
+    );
+  }
+
+  /// Takes the content of a member of a union away at [t] as the island
+  /// leaves, its body drawn by the union: it shrinks from its box into [to]
+  /// on [spring] after [delay] seconds, fading out when [fades] and blurring
+  /// to [blur] points, while the island's presence owner keeps it built
+  /// ([leaves]).
+  void leaveContent(
+    double t, {
+    required Rect to,
+    required Spring spring,
+    bool fades = true,
+    double blur = 0,
+    double delay = 0,
+  }) {
+    _left = true;
+    _leaving.stop();
+    _content.leave(
+      t,
+      to: to,
+      spring: spring,
+      fades: fades,
+      blur: blur,
+      delay: delay,
+    );
+  }
 
   /// Whether the identity's flight draws the body now ([place]).
   bool get flies => _flown != null;
@@ -938,11 +1000,13 @@ final class GlassIslandMotion extends Motion {
     _left = true;
     _growing = false;
     _leaving.stop();
+    _content.cut();
     changed();
   }
 
-  /// Whether the body turned to leave and still draws.
-  bool get leaves => _left && _leaving.isActive;
+  /// Whether the body turned to leave and still draws, or the content of a
+  /// member of a union still leaves ([leaveContent]).
+  bool get leaves => _left && (_leaving.isActive || _content.leaves);
 
   /// Hides the leaving body once it rests, as of [t].
   void hideLeaveAtRest(double t) => _leaving.hideAtRest(t);
@@ -966,6 +1030,7 @@ final class GlassIslandMotion extends Motion {
   }) {
     if (!_left) return false;
     _left = false;
+    _content.comeBack(t, springs?.center, delay: delay);
     final active = _leaving.isActive;
     final momentum = _leaving.momentumAt(t);
     final rect = _leaving.rectAt(t).shift(offset);
@@ -1201,6 +1266,207 @@ final class GlassIslandLeaveMotion extends Motion {
       _presence.snap(t, _presence.valueAt(t));
     }
     changed();
+  }
+}
+
+/// The content of a member of a union of islands, which has no glass of its
+/// own, as it joins the union or leaves it: from a rect in its box it grows
+/// into the box, fading in and sharpening, or shrinks back into the rect.
+@internal
+final class GlassMemberContentMotion extends Motion {
+  /// Creates the motion, its content in place.
+  GlassMemberContentMotion({super.clock});
+
+  late final MotionValue<double> _presence = own(
+    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+  );
+
+  // Where the content stands at no presence, in its box, or null while it
+  // stays in place.
+  Rect? _from;
+  bool _fades = true;
+  double _blur = 0;
+  bool _leaving = false;
+
+  /// Whether the content leaves and still draws.
+  bool get leaves => _leaving && !_presence.settledAt(now);
+
+  /// Whether the content stands in place: it neither comes nor goes.
+  bool get isIdle => _from == null;
+
+  /// Grows the content at [t] from [from] into its box on [spring] after
+  /// [delay] seconds, fading in when [fades], sharpening from [blur]
+  /// points. Content still on its way turns back from where it stands, its
+  /// speed kept, with no delay.
+  void show(
+    double t, {
+    required Rect from,
+    required Spring spring,
+    bool fades = true,
+    double blur = 0,
+    double delay = 0,
+  }) {
+    if (_leaving || !_presence.settledAt(t)) {
+      _leaving = false;
+      _presence.retarget(t, 1, spring: spring);
+      changed();
+      return;
+    }
+    _from = from;
+    _fades = fades;
+    _blur = blur;
+    _presence.snap(t, 0);
+    _presence.retarget(t, 1, spring: spring, delay: delay);
+    changed();
+  }
+
+  /// Shrinks the content at [t] from where it stands into [to] on [spring]
+  /// after [delay] seconds, fading out when [fades], blurring to [blur]
+  /// points.
+  void leave(
+    double t, {
+    required Rect to,
+    required Spring spring,
+    bool fades = true,
+    double blur = 0,
+    double delay = 0,
+  }) {
+    _from = to;
+    _fades = fades;
+    _blur = blur;
+    _leaving = true;
+    _presence.retarget(t, 0, spring: spring, delay: delay);
+    changed();
+  }
+
+  /// Turns content that leaves back at [t] on [spring], from where it
+  /// stands, its speed kept, after [delay] seconds; with no [spring] it
+  /// stands in place at once.
+  void comeBack(double t, Spring? spring, {double delay = 0}) {
+    if (!_leaving) return;
+    _leaving = false;
+    if (spring == null) {
+      _from = null;
+      _presence.snap(t, 1);
+    } else {
+      _presence.retarget(t, 1, spring: spring, delay: delay);
+    }
+    changed();
+  }
+
+  /// Stops a leave where it is: the content draws nothing from now on.
+  void cut() {
+    if (!_leaving) return;
+    _presence.snap(now, 0);
+    changed();
+  }
+
+  /// The content as it draws now in a box laid out at [box], its rect in
+  /// the box's own coordinates, as an island of [shape] draws it.
+  GlassFrame frameIn(Rect box, {required LiquidShape shape}) {
+    final from = _from;
+    if (from == null) return GlassFrame(shape: shape, rect: box);
+    final p = _presence.valueAt(now);
+    final q = p.clamp(0.0, 1.0);
+    final drawn = Rect.lerp(from.shift(box.topLeft), box, q)!;
+    return GlassFrame(
+      shape: shape,
+      rect: Rect.fromCenter(
+        center: drawn.center,
+        width: box.width,
+        height: box.height,
+      ),
+      scaleX: box.width > 0 ? drawn.width / box.width : 1,
+      scaleY: box.height > 0 ? drawn.height / box.height : 1,
+      opacity: _fades ? p : (_leaving && q <= 0 ? 0 : 1),
+      contentBlur: _blur * (1 - q),
+    );
+  }
+
+  @override
+  void didAdvance(double t) {
+    if (_from == null ||
+        _leaving ||
+        _presence.target != 1 ||
+        !_presence.settledAt(t)) {
+      return;
+    }
+    _from = null;
+  }
+}
+
+/// The contents of union members whose islands left with nothing to keep
+/// them built, each shrinking from the box it was laid out in as a
+/// [GlassMemberContentMotion] does: [T] is what the host draws of each, as
+/// an image of how it last drew.
+@internal
+final class GlassMemberLeavesMotion<T extends Object> extends Motion {
+  /// Creates the motion, with nothing leaving; [onGone] hears each content
+  /// once it has gone, for its host to let it go.
+  GlassMemberLeavesMotion({required this.onGone, super.clock});
+
+  /// Hears each content that has gone.
+  final void Function(T content) onGone;
+
+  final _leaves = <(T, Rect, GlassMemberContentMotion)>[];
+
+  /// Whether any content still leaves.
+  bool get isActive => _leaves.isNotEmpty;
+
+  /// Each content leaving now, the box it was laid out in, and how it draws
+  /// in that box.
+  List<(T, Rect, GlassFrame)> get drawn => [
+    for (final (content, box, motion) in _leaves)
+      (
+        content,
+        box,
+        motion.frameIn(
+          Offset.zero & box.size,
+          shape: LiquidRoundedSuperellipse.capsule,
+        ),
+      ),
+  ];
+
+  /// Takes [content], laid out at [box], away at [t] as
+  /// [GlassMemberContentMotion.leave] does, into [to] in the box.
+  void leave(
+    T content,
+    Rect box,
+    double t, {
+    required Rect to,
+    required Spring spring,
+    bool fades = true,
+    double blur = 0,
+    double delay = 0,
+  }) {
+    final motion = own(
+      GlassMemberContentMotion(),
+    )..leave(t, to: to, spring: spring, fades: fades, blur: blur, delay: delay);
+    _leaves.add((content, box, motion));
+    changed();
+  }
+
+  /// Lets every content go at once.
+  void clear() {
+    for (final (content, _, motion) in _leaves) {
+      disown(motion);
+      onGone(content);
+    }
+    _leaves.clear();
+    changed();
+  }
+
+  @override
+  void didAdvance(double t) {
+    final gone = [
+      for (final leave in _leaves)
+        if (!leave.$3.leaves) leave,
+    ];
+    for (final leave in gone) {
+      _leaves.remove(leave);
+      disown(leave.$3);
+      onGone(leave.$1);
+    }
   }
 }
 
@@ -1509,8 +1775,10 @@ final class _PartnerKick {
 }
 
 /// The one body of a union of islands: its bounds, which move on a change's
-/// springs as islands join or leave it, and its swell and push as their
-/// partner ([GlassPartnerMotion]).
+/// springs as islands join or leave it, how present it is as the union
+/// comes into its container whole or leaves it whole, its swell and push as
+/// their partner ([GlassPartnerMotion]), and the press of a touch on an
+/// interactive member.
 @internal
 final class GlassUnionMotion extends Motion {
   /// Creates the motion, its bounds not placed yet.
@@ -1520,11 +1788,27 @@ final class GlassUnionMotion extends Motion {
     MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
   );
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
+  late final MotionValue<double> _presence = own(
+    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+  );
   RectSprings? _springs;
   bool _placed = false;
 
+  // How a materializing body grows, or null for one that only fades, and
+  // whether it draws apart from its neighbours, until it is fully there.
+  GlassIslandAppearance? _materializing;
+  bool _apart = false;
+  bool _leaving = false;
+
+  /// The press of a touch on an interactive member, which lifts the whole
+  /// body ([frameAt]) once a member feeds it touches, its size the body's.
+  late final GlassPress press = own(GlassPress());
+
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
+
+  /// Whether the union left its container whole and its body still draws.
+  bool get leaves => _leaving && !isSettled;
 
   /// Moves the bounds to [bounds] at [t]: on [springs] when given, after
   /// [delay] seconds; without them at once, unless they still move on the
@@ -1553,6 +1837,113 @@ final class GlassUnionMotion extends Motion {
     }
   }
 
+  /// Brings the body of a union that came into its container whole in at
+  /// [t] over [bounds], as [plan] has it for its bounds: grown out of a
+  /// neighbour from the plan's start on [springs], its appearance held for
+  /// the plan's stagger, or materialized as [appearance] has it, each
+  /// [delay] seconds later (islands passport, per-change resolution: a
+  /// union is one element). A plan that cuts places it at once.
+  void appear(
+    double t,
+    Rect bounds, {
+    required GlassIslandPlan plan,
+    required RectSprings springs,
+    required GlassIslandAppearance appearance,
+    double delay = 0,
+  }) {
+    _placed = true;
+    _springs = springs;
+    _leaving = false;
+    switch (plan) {
+      case GlassIslandStays() || GlassIslandCut():
+        _bounds.snap(t, bounds);
+        _presence.snap(t, 1);
+      case GlassIslandMaterializes():
+        _bounds.snap(t, bounds);
+        _materializing = appearance;
+        _apart = true;
+        _presence.snap(t, 0);
+        _presence.retarget(t, 1, spring: springs.center, delay: delay);
+      case GlassIslandMatches(:final partnerEnd, delay: final hold):
+        _materializing = null;
+        _apart = false;
+        _bounds.snap(t, partnerEnd);
+        _bounds.retarget(t, bounds, springs: springs, delay: delay);
+        if (appearance.fadesMatches) {
+          _presence.snap(t, 0);
+          _presence.retarget(
+            t,
+            1,
+            spring: springs.center,
+            delay: delay + hold,
+          );
+        }
+    }
+    changed();
+  }
+
+  /// Takes the body of a union whose last members left its container away
+  /// at [t], as [plan] has it for the body: shrunk into a neighbour at the
+  /// plan's end on [springs], or materialized out as [appearance] has it,
+  /// each [delay] seconds later; a plan that cuts hides it at once.
+  void leave(
+    double t, {
+    required GlassIslandPlan plan,
+    required RectSprings springs,
+    required GlassIslandAppearance appearance,
+    double delay = 0,
+  }) {
+    _leaving = true;
+    _springs = springs;
+    switch (plan) {
+      case GlassIslandStays() || GlassIslandCut():
+        _presence.snap(t, 0);
+      case GlassIslandMaterializes():
+        _materializing = appearance;
+        _apart = true;
+        _presence.retarget(t, 0, spring: springs.center, delay: delay);
+      case GlassIslandMatches(:final partnerEnd):
+        _materializing = null;
+        _apart = false;
+        _bounds.retarget(t, partnerEnd, springs: springs, delay: delay);
+        _presence.retarget(
+          t,
+          appearance.fadesMatches ? 0 : 1,
+          spring: springs.center,
+          delay: delay,
+        );
+    }
+    changed();
+  }
+
+  /// Turns a body that leaves back at [t], as a member came back to it: one
+  /// shrinking into a neighbour grows again from where it is, its speed
+  /// kept, on [springs] after [delay] seconds; one materializing out
+  /// materializes in from its own start (islands passport, interruption).
+  /// With no [springs] it stands at once.
+  void comeBack(
+    double t, {
+    required GlassIslandAppearance appearance,
+    RectSprings? springs,
+    double delay = 0,
+  }) {
+    if (!_leaving) return;
+    _leaving = false;
+    if (springs == null) {
+      _materializing = null;
+      _apart = false;
+      _presence.snap(t, 1);
+    } else if (_materializing != null) {
+      _materializing = appearance;
+      _apart = true;
+      _presence.snap(t, 0);
+      _presence.retarget(t, 1, spring: springs.center, delay: delay);
+    } else {
+      _presence.retarget(t, 1, spring: springs.center, delay: delay);
+    }
+    changed();
+  }
+
   /// Reacts at [t] as the partner of the islands that joined or left the
   /// union in one change ([GlassIslandMotion.react]), as [tuning] has it,
   /// [delay] seconds later.
@@ -1573,14 +1964,27 @@ final class GlassUnionMotion extends Motion {
   );
 
   /// The body as it draws at [t] in the shape of the union's first island
-  /// ([GlassIslandLaw.unionRect]), swollen and pushed, or unseen before its
-  /// bounds are placed.
+  /// ([GlassIslandLaw.unionRect]), coming in or leaving, swollen and pushed,
+  /// and lifted by a press, or unseen before its bounds are placed.
   GlassFrame frameAt(double t, LiquidShape shape) {
     advance(t);
     final bounds = boundsAt(t);
     if (bounds == null) return const GlassFrame(rect: Rect.zero, opacity: 0);
-    return _partner.reacting(
-      GlassFrame(shape: shape, rect: GlassIslandLaw.unionRect(shape, bounds)),
-    );
+    final rect = GlassIslandLaw.unionRect(shape, bounds);
+    final p = _presence.valueAt(t);
+    if (p >= 1 && !_leaving) _apart = false;
+    final appearance = _materializing;
+    final body = p >= 1 && !_apart
+        ? GlassFrame(shape: shape, rect: rect)
+        : GlassFrame(
+            shape: shape,
+            rect: rect,
+            opacity: p,
+            scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
+            scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
+            apart: _apart,
+            blur: _apart ? appearance?.materializeBlur(p) ?? 0 : 0,
+          );
+    return press.pressing(_partner.reacting(body));
   }
 }
