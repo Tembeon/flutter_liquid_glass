@@ -99,10 +99,11 @@ vec4 bandColor(highp vec2 fragment) {
         0.0,
         1.0
     );
-    // The frost dissolves into what lies under it where the fade does, with
-    // no slope at either end.
-    vec4 filtered = vec4(rgb, color.a) * uBandPresence * frostEase(whole);
-    vec4 fade = uBandFade * whole;
+    // The frost and the fade dissolve into what lies under them on one
+    // ease, with no slope at either end.
+    float eased = frostEase(whole);
+    vec4 filtered = vec4(rgb, color.a) * uBandPresence * eased;
+    vec4 fade = uBandFade * eased;
     if (fragment.y >= uBandHairlineRows.x && fragment.y < uBandHairlineRows.y) {
         vec4 line = vec4(uBandHairlineColor * uBandHairlineAlpha, uBandHairlineAlpha) * uBandPresence;
         fade = line + fade * (1.0 - line.a);
