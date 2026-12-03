@@ -823,6 +823,7 @@ class GlassBarTransitionSpec
   final double birthStaggerDelay
   final double contentDelay
   @internal final Spring contentSpring
+  static const GlassBarTransitionSpec crossFade
   final double frameDelay
   @internal final Spring frameSpring
   final bool inPlace

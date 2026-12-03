@@ -353,7 +353,8 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
 
-    test('a zoom crossfades every group in place, none from a survivor', () {
+    test('a cross-fade changes every group in place, none from a survivor; '
+        'a zoom morphs them as a push does', () {
       List<bool> apartWith(GlassBarTransitionSpec spec) {
         final motion = GlassBarMotion(spec: spec);
         motion.setLayout(0, _navB(0));
@@ -366,7 +367,11 @@ void main() {
       }
 
       expect(apartWith(GlassBarTransitionSpec.navigation), contains(false));
-      expect(apartWith(GlassBarTransitionSpec.zoom), everyElement(isTrue));
+      expect(apartWith(GlassBarTransitionSpec.zoom), contains(false));
+      expect(
+        apartWith(GlassBarTransitionSpec.crossFade),
+        everyElement(isTrue),
+      );
     });
 
     test('a group with an id keeps it, the others pair by place', () {

@@ -450,13 +450,16 @@ final class _Bar {
       ? GlassBarTransitionSpec.navigation
       : GlassBarTransitionSpec.standard;
 
-  /// The tuning of a change as [page] comes or goes: a zooming page's
-  /// navigation bar, and any bar of a page that [crossFades], crossfades in
-  /// place ([GlassBarTransitionSpec.zoom]).
+  /// The tuning of a change as [page] comes or goes: every bar of a page
+  /// that [crossFades] changes in place ([GlassBarTransitionSpec.crossFade]),
+  /// a zooming page's navigation bar morphs with the card
+  /// ([GlassBarTransitionSpec.zoom]).
   GlassBarTransitionSpec specAs(
     GlassPageBarLink page, {
     required bool crossFades,
-  }) => crossFades || (_navigation && !page._slides)
+  }) => crossFades
+      ? GlassBarTransitionSpec.crossFade
+      : _navigation && !page._slides
       ? GlassBarTransitionSpec.zoom
       : pushSpec;
 

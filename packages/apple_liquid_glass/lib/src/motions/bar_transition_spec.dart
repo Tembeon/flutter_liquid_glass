@@ -157,18 +157,26 @@ class GlassBarTransitionSpec {
     oversizedInPlace: false,
   );
 
-  /// iOS 27's values for a navigation bar as a page zooms in or out: the
-  /// bar crossfades in place with the card, each group fading as it swells
-  /// from or to 1.2 on a spring of response 0.40 and damping 0.77, unblurred
-  /// (iOS 27.2 simulator). Bars take it too as a page cross-fades under
-  /// Prefer Cross-Fade Transitions, where iOS fades them in place, in its
-  /// reduced form.
+  /// iOS 27's values for a navigation bar as a page zooms in or out (runtime
+  /// passport, iOS 27.2 simulator, layer by layer): the capsules morph
+  /// between the two pages' groups, swelling as a push's do, at once with
+  /// the card; the items fade and shrink out and fade in at once too, on
+  /// the card's own progress, which a critically damped spring of response
+  /// 0.32 follows (0.27 on a pop, NEAR); no blur.
   static const zoom = GlassBarTransitionSpec(
-    frameSpring: Spring.response(
-      0.40,
-      dampingRatio: 0.77,
-      reduced: Spring.response(0.40),
-    ),
+    frameDelay: 0,
+    segmentDelay: 0,
+    contentDelay: 0,
+    contentSpring: Spring.response(0.32),
+    appearBlur: 0,
+  );
+
+  /// iOS 27's values for a bar as its page cross-fades under Prefer
+  /// Cross-Fade Transitions: every group fades in place, unblurred, on a
+  /// critically damped spring of response 0.40, near the page's 0.5 s
+  /// ease-in-out (NEAR).
+  static const crossFade = GlassBarTransitionSpec(
+    frameSpring: Spring.response(0.40),
     frameDelay: 0,
     segmentDelay: 0,
     appearBlur: 0,
