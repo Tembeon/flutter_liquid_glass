@@ -97,4 +97,29 @@ void main() {
     expect(find.text('list 1'), findsOneWidget);
     expect(find.text('detail 0'), findsOneWidget);
   });
+
+  testWidgets('a switch between split and overlay lands in the frame that '
+      "takes it, as UIKit 27.2's does with no animation (arrangement "
+      'passport, split and overlay animation)', (tester) async {
+    tester.view.physicalSize = const Size(1000, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Rect at(String key) => tester.getRect(find.byKey(Key(key)));
+    await tester.pumpWidget(
+      _app(GlassSizeClass.regular, const GlassArrangementLayout.split()),
+    );
+    expect(at('detail'), const Rect.fromLTWH(500, 0, 500, 300));
+    await tester.pumpWidget(
+      _app(GlassSizeClass.regular, const GlassArrangementLayout.overlay()),
+    );
+    expect(at('list'), const Rect.fromLTWH(0, 0, 1000, 300));
+    expect(at('detail'), const Rect.fromLTWH(0, 0, 1000, 300));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pumpWidget(
+      _app(GlassSizeClass.regular, const GlassArrangementLayout.split()),
+    );
+    expect(at('list'), const Rect.fromLTWH(0, 0, 500, 300));
+    expect(at('detail'), const Rect.fromLTWH(500, 0, 500, 300));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
 }

@@ -30,12 +30,16 @@ import 'package:flutter/widgets.dart';
 /// child over the whole arrangement and hides the other. A hidden child
 /// keeps its state, paints nothing, takes no touch and is not read by
 /// screen readers. The arrangement draws nothing of its own: no divider,
-/// no background, no glass. A new [layout] takes effect at once.
+/// no background, no glass. A new [layout] takes effect at once, as
+/// UIKit's does: it does not animate a switch between split and overlay.
 ///
 /// Fidelity. The frames are the iOS 27.2 simulator's on an iPhone 16 Pro
-/// and the Duo unfolded (arrangement passport); how UIKit animates from one
-/// layout to another, and the Duo's cover, where a default split stacked
-/// its children, were not read.
+/// and the Duo unfolded (arrangement passport). An animated
+/// `updateArrangement` from split to overlay and back moves every child's
+/// frame in the first display frame with no animation attached, so iOS
+/// 27.2 has none to port (arrangement passport, split and overlay
+/// animation). The Duo's cover, where a default split stacked its
+/// children, was not read.
 class GlassArrangement extends StatelessWidget {
   /// Arranges [primary] and [secondary] by [layout].
   const GlassArrangement({
