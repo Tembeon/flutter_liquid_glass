@@ -236,6 +236,24 @@ void main() {
     );
   });
 
+  testWidgets('in a MotionLayout an item removed inside withSpring stays '
+      'built while the layout lets it go, so the container sees no leave: the '
+      'capsule keeps spanning it (F1)', (tester) async {
+    await tester.pumpWidget(const CustomToolbar(slides: true, capsules: start));
+    await tester.pump();
+    final before = _capsules(tester).last;
+    withSpring(Spring.smooth, () {
+      _toolbar(tester).show([
+        ('leading', ['back']),
+        ('trailing', ['share']),
+      ]);
+    });
+    await tester.pump();
+    await pumpFrames(tester, 5);
+    expect(showsContent('plus'), isTrue);
+    expect(_capsules(tester).last, before);
+  });
+
   testWidgets('a push swaps the trailing items: the back capsule stays, the '
       "trailing capsule's body morphs to the new set, the old items' content "
       'cuts and the new content appears at once (F4)', (tester) async {
