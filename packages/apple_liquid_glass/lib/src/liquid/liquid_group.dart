@@ -113,24 +113,28 @@ class _LiquidGroupState extends State<_LiquidGroup> {
   /// its glass's kind: UIKit draws the clear and the regular glass of a
   /// container as two groups, each fusing only with its own kind.
   ///
-  /// A member that draws apart from the group (`GlassFrame.apart`, or
-  /// blurring), with its blur, and one of a kind the group has not built a
-  /// layer for yet, draws on a layer of its own.
+  /// A member placed [_Placement.alone] fuses with none of the others and
+  /// reads what they read, in a blend group of its own on its kind's layer.
+  /// One that blurs ([_Placement.blurred]), with its blur, and one of a kind
+  /// the group has not built a layer for yet, draws on a layer of its own.
   Widget place(
     GlassSurfaceDetails details,
     Widget member, {
-    bool apart = false,
+    _Placement placement = _Placement.joined,
   }) {
     final glass = details.glass;
     if (!_grouped) return member;
-    if (apart) {
+    if (placement == _Placement.blurred) {
       return _LiquidGroup(glass: glass, body: details.frame, child: member);
     }
+    final placed = placement == _Placement.alone
+        ? LiquidGlassBlendGroup(child: member)
+        : member;
     if (_nests) {
-      return glass.isClear ? member : _regularPlace!.wrap(member);
+      return glass.isClear ? placed : _regularPlace!.wrap(placed);
     }
-    if (glass.isClear == _groupClear) return member;
-    return _LiquidGroup(glass: glass, child: member);
+    if (glass.isClear == _groupClear) return placed;
+    return _LiquidGroup(glass: glass, child: placed);
   }
 
   void reportGlass(Object member, Glass? glass) {

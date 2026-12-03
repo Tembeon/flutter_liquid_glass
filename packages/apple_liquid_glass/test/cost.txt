@@ -118,6 +118,7 @@ scene.group rest 3 1 3 2 1
 scene.islands growing 3 1 3 3 1
 scene.islands leaving 3 1 3 3 1
 scene.islands materializing 7 2 6 3 2
+scene.islands materializing reduced 3 1 3 2 1
 scene.islands moving 3 1 3 2 1
 scene.islands rest 3 1 1 2 1
 scene.islands union moving 3 1 0 2 1
