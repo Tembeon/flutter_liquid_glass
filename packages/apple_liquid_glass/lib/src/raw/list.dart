@@ -37,10 +37,20 @@ import 'package:flutter/widgets.dart';
 /// moved. A cancel, or [ids] changed by the app during the drag, puts the
 /// rows back without a call.
 ///
-/// Fidelity. The lift, the swap rule and both springs are UIKit 27.2's
-/// ([ListReorder]; list API passport, a reorder drag on the simulator); upward
-/// swaps mirror the downward ones, which were the ones captured. Not built:
-/// UIKit's scroll at the list's edges while a row is held.
+/// Fidelity. Fitted to the iOS 27.2 simulator's frames: the lift, the swap rule
+/// and the swap and release springs ([ListReorder]; list API passport, "Reorder
+/// drag"). From UIKit's code: the table's spring of response 0.3 for a change
+/// of the rows (list API passport, "Table animations"). Upward swaps mirror the
+/// downward ones, which were the ones captured. Not built: UIKit's scroll at
+/// the list's edges while a row is held.
+///
+/// See also:
+///
+///  * `GlassListSection` and `GlassSliverListSection`, which draw its rows on
+///    a card.
+///  * [ListRowPlanner], how a change of its rows moves.
+///  * [RawGlassReorderHandle], which drags its row.
+///  * [SliverAnimatedList], the Flutter sliver for animated rows.
 class RawGlassList extends StatefulWidget {
   /// Creates a list of the rows [itemBuilder] builds for [ids].
   const RawGlassList({
@@ -81,13 +91,14 @@ class RawGlassList extends StatefulWidget {
   static bool reordersOf(BuildContext context) =>
       _ReorderItem.maybeOf(context)?.reorders ?? false;
 
-  /// Tells the list around [context] the outline level of the row
-  /// [context] is in, for a widget inside a row [itemBuilder] built, as it
-  /// builds: a [ListRowPlanner] moves the rows an outline row's expansion
-  /// brings in, or its collapse takes away, from under it. A row that heads
-  /// a section without being a level of it is level -1, and one that takes
-  /// no part in an outline is null; outside a [RawGlassList] it does
-  /// nothing.
+  /// Tells the list around [context] the outline level of the row [context] is
+  /// in, for a widget inside a row [itemBuilder] built, as it builds: a
+  /// [ListRowPlanner] moves the rows an outline row's expansion brings in, or
+  /// its collapse takes away, from under it.
+  ///
+  /// A row that heads a section without being a level of it is level -1, and
+  /// one that takes no part in an outline is null; outside a [RawGlassList] it
+  /// does nothing.
   static void setOutlineLevel(BuildContext context, int? level) {
     final item = context.getInheritedWidgetOfExactType<_ReorderItem>();
     if (item == null) return;
@@ -352,6 +363,12 @@ class _ReorderItem extends InheritedWidget {
 /// Outside a list that reorders it is its [child] alone. A screen reader
 /// reads it as [semanticLabel] (the localized "Reorder" when null) with a
 /// move up and a move down action, which move the row one place.
+///
+/// See also:
+///
+///  * [RawGlassList], the list whose rows it drags.
+///  * `GlassListRow.showsReorderControl`, the iOS reorder control.
+///  * [ListReorder], the motion of the drag.
 class RawGlassReorderHandle extends StatefulWidget {
   /// Makes [child] drag its row.
   const RawGlassReorderHandle({

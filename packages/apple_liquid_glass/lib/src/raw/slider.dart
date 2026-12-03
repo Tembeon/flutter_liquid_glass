@@ -11,15 +11,22 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds a glass slider from [details]; it runs again when the slider's
-/// states, width, stops or direction change, or when a different builder
-/// is passed, never while it moves. A builder that is a new closure on
-/// every build of the slider's parent rebuilds the look on each of them.
+/// states, width, stops or direction change, or when a different builder is
+/// passed, never while it moves.
+///
+/// A builder that is a new closure on every build of the slider's parent
+/// rebuilds the look on each of them.
 typedef GlassSliderBuilder = Widget Function(
   BuildContext context,
   GlassSliderDetails details,
 );
 
 /// What a [GlassSliderBuilder] builds a slider from.
+///
+/// See also:
+///
+///  * [RawGlassSlider], which describes its look with these.
+///  * `GlassSliderTrack` and `GlassSliderThumb`, parts a builder may keep.
 @immutable
 final class GlassSliderDetails {
   /// Describes a slider.
@@ -123,6 +130,13 @@ final class GlassSliderDetails {
 ///   ),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * `GlassSlider`, the iOS slider built on it.
+///  * `GlassSliderStyle`, the look of that slider.
+///  * [SliderMotion], how its thumb and track move.
+///  * [GlassSliderMetrics], its geometry.
 class RawGlassSlider extends StatefulWidget {
   /// Creates a slider showing [value] between [min] and [max].
   const RawGlassSlider({
@@ -149,13 +163,15 @@ class RawGlassSlider extends StatefulWidget {
     super.key,
   }) : assert(min < max, 'min must be less than max');
 
-  /// The value shown. A new value that arrives during a drag or its glide
-  /// waits until it ends.
+  /// The value shown.
+  ///
+  /// A new value that arrives during a drag or its glide waits until it ends.
   final double value;
 
-  /// Called with each new value as the user drags, as the released thumb
-  /// glides on, and on each key or accessibility step; null disables
-  /// the slider. A slider whose [value] does not follow returns to it.
+  /// Called with each new value as the user drags, as the released thumb glides
+  /// on, and on each key or accessibility step; null disables the slider.
+  ///
+  /// A slider whose [value] does not follow returns to it.
   final ValueChanged<double>? onChanged;
 
   /// Builds the slider's look.
@@ -176,25 +192,30 @@ class RawGlassSlider extends StatefulWidget {
   /// The value at the track's end.
   final double max;
 
-  /// The number of stops the value snaps to; below two it is continuous. A
-  /// value set between stops shows at the nearest stop, a tie at the lower
+  /// The number of stops the value snaps to; below two it is continuous.
+  ///
+  /// A value set between stops shows at the nearest stop, a tie at the lower
   /// one, without calling [onChanged], as UIKit snaps at rest.
   final int ticks;
 
-  /// The value the fill starts from, toward the thumb on either side, or
-  /// null for [min]: a balance or a pitch reads from its middle
-  /// (`neutralValue`; slider passport, recheck 27.2).
+  /// The value the fill starts from, toward the thumb on either side, or null
+  /// for [min]: a balance or a pitch reads from its middle (`neutralValue`).
+  ///
+  /// Measured on the iOS 27.2 simulator (slider passport, "Recheck").
   final double? neutralValue;
 
-  /// How much a key or a screen reader's increase or decrease changes the
-  /// value of a slider without [ticks], as SwiftUI's `Slider(step:)` and
-  /// UIKit's `accessibilityIncrement` set it; null for a tenth of the
-  /// range. A finger still moves it freely.
+  /// How much a key or a screen reader's increase or decrease changes the value
+  /// of a slider without [ticks], as SwiftUI's `Slider(step:)` and UIKit's
+  /// `accessibilityIncrement` set it; null for a tenth of the range.
+  ///
+  /// A finger still moves it freely.
   final double? adjustmentStep;
 
   /// Whether the value snaps to [ticks]; false, UIKit's
-  /// `allowsTickValuesOnly = false`, lets it track the finger freely and
-  /// takes a tick only within 0.05 of the track from it.
+  /// `allowsTickValuesOnly = false`, lets it track the finger freely and takes
+  /// a tick only within 0.05 of the track from it.
+  ///
+  /// From UIKit's code (slider passport, "Spec").
   final bool snapsToTicks;
 
   /// The least and the most, between [min] and [max], a drag can take the
@@ -206,8 +227,9 @@ class RawGlassSlider extends StatefulWidget {
   /// programmatic spring instead of jumping; a stepped slider always jumps.
   final bool animated;
 
-  /// Where the slider publishes its states, or null for its own. The slider is
-  /// its only writer: what else writes to it is written over.
+  /// Where the slider publishes its states, or null for its own.
+  ///
+  /// The slider is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The slider's focus node, or null for its own.
@@ -227,6 +249,9 @@ class RawGlassSlider extends StatefulWidget {
   /// `sliderThumbVisibility` choose; without it the track is 7 points tall, a
   /// touch anywhere on it takes the slider without moving the value, and the
   /// track grows to 16.8 under the finger, as iOS 27.2's does.
+  ///
+  /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
+  /// default drag mapping, overdrag stretch").
   final bool showsThumb;
 
   /// The slider's geometry, iOS's by default: a look of another size gives

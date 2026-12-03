@@ -9,6 +9,11 @@ import 'package:flutter/widgets.dart';
 /// the same for the raw controls under it. A `RawGlassButton` takes the
 /// message and counts itself in [claims] while it stands under the scope;
 /// the tooltip names nothing itself while any does.
+///
+/// See also:
+///
+///  * `GlassTooltip`, which puts one around its child.
+///  * `RawGlassButton`, which takes the message as its tooltip.
 final class RawTooltipScope extends InheritedWidget {
   /// Gives [message] to the controls of [child], counted in [claims].
   const RawTooltipScope({

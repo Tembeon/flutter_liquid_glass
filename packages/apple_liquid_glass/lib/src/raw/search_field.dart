@@ -17,6 +17,12 @@ typedef GlassSearchFieldBuilder = Widget Function(
 );
 
 /// What a [GlassSearchFieldBuilder] builds a search field from.
+///
+/// See also:
+///
+///  * [RawGlassSearchField], which describes its look with these.
+///  * `GlassSearchIcon` and `GlassCloseIcon`, the iOS glyphs a builder may
+///    keep.
 final class GlassSearchFieldDetails {
   const GlassSearchFieldDetails._(
     this._text, {
@@ -55,12 +61,12 @@ final class GlassSearchFieldDetails {
   )
   _text;
 
-  /// The editable text with its gestures and semantics, drawn in [style]
-  /// with a [cursorColor] cursor; [backgroundCursorColor] colors the
-  /// cursor's resting ghost while a force press moves it
-  /// (`EditableText.backgroundCursorColor`). A long press or a handle drag
-  /// raises the loupe [loupeBuilder] builds over the caret, or none when it
-  /// is null.
+  /// The editable text with its gestures and semantics, drawn in [style] with a
+  /// [cursorColor] cursor; [backgroundCursorColor] colors the cursor's resting
+  /// ghost while a force press moves it (`EditableText.backgroundCursorColor`).
+  ///
+  /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
+  /// the caret, or none when it is null.
   Widget text({
     required TextStyle style,
     required Color cursorColor,
@@ -77,10 +83,20 @@ final class GlassSearchFieldDetails {
 /// `CupertinoSearchTextField`.
 ///
 /// It is [height] tall. A touch lifts it [GlassPress.searchDelay] seconds later
-/// on the glass button's lift, without stretching (fitted, search passport),
-/// and a tap focuses it. Text follows the text scale up to [maxTextScale]. The
-/// keyboard offers no suggestions, as UIKit's search field does not. On iOS a
-/// long press shows the system edit menu; other platforms show none.
+/// on the glass button's lift, without stretching, and a tap focuses it. Text
+/// follows the text scale up to [maxTextScale]. The keyboard offers no
+/// suggestions, as UIKit's search field does not. On iOS a long press shows the
+/// system edit menu; other platforms show none.
+///
+/// Fidelity. Fitted to the iOS 27 frames: the delay of the lift,
+/// [GlassPress.searchDelay] (search passport, "Spec - field").
+///
+/// See also:
+///
+///  * `GlassSearchField`, the iOS search field built on it.
+///  * `GlassSearchFieldStyle`, the look of that field.
+///  * `GlassSearchController`, a search whose query it can edit.
+///  * `CupertinoSearchTextField`, Flutter's iOS search field.
 class RawGlassSearchField extends StatefulWidget {
   /// Creates a search field.
   const RawGlassSearchField({
@@ -133,22 +149,25 @@ class RawGlassSearchField extends StatefulWidget {
   /// null.
   final String? semanticLabel;
 
-  /// Restores the field's own text and selection, with no [controller],
-  /// under this id, as a `TextField`'s; null restores nothing. A field
-  /// with a controller is restored by its owner.
+  /// Restores the field's own text and selection, with no [controller], under
+  /// this id, as a `TextField`'s; null restores nothing.
+  ///
+  /// A field with a controller is restored by its owner.
   final String? restorationId;
 
-  /// Where the field publishes its states, or null for its own: focused
-  /// while its text has the focus, pressed, hovered and disabled. The field
-  /// is its only writer: what else writes to it is written over.
+  /// Where the field publishes its states, or null for its own: focused while
+  /// its text has the focus, pressed, hovered and disabled.
+  ///
+  /// The field is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// Builds the edit menu of the field's selection, or null for UIKit's
   /// own on iOS where Flutter can show it and none elsewhere.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
-  /// The height of the field when its host sets none, in points (search
-  /// passport).
+  /// The height of the field when its host sets none, in points.
+  ///
+  /// Measured on the iOS 27 simulator (search passport, "Spec - field").
   static const double height = SearchBarGeometry.fieldHeight;
 
   /// The largest text scale the text follows, not measured.
@@ -168,6 +187,11 @@ class RawGlassSearchField extends StatefulWidget {
 /// when the search ends outside them. A field reads the values it needs
 /// and ignores the rest; without a host it is [RawGlassSearchField.height]
 /// tall and draws its own glass.
+///
+/// See also:
+///
+///  * [RawGlassSearchField], which reads it.
+///  * `GlassNavigationBar` and `GlassToolbar`, bars that host search fields.
 class GlassSearchFieldHost extends InheritedWidget {
   /// Tells the search fields below the values of the bar that hosts them.
   const GlassSearchFieldHost({

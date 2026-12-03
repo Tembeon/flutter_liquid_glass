@@ -237,12 +237,13 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     super.dispose();
   }
 
-  /// The editable text in [style], with its selection gestures while the
-  /// field takes input, read by accessibility as [semanticLabel] with
-  /// [semanticHint]; its edit menu is [contextMenuBuilder]'s, or the
-  /// system's on iOS and none elsewhere when that is null. A long press or
-  /// a handle drag raises the loupe [loupeBuilder] builds, or none when it
-  /// is null.
+  /// The editable text in [style], with its selection gestures while the field
+  /// takes input, read by accessibility as [semanticLabel] with [semanticHint];
+  /// its edit menu is [contextMenuBuilder]'s, or the system's on iOS and none
+  /// elsewhere when that is null.
+  ///
+  /// A long press or a handle drag raises the loupe [loupeBuilder] builds, or
+  /// none when it is null.
   Widget editableText({
     required TextStyle style,
     required GlassTextScale textScale,

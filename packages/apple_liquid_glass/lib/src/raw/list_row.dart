@@ -16,6 +16,11 @@ typedef GlassListRowBuilder = Widget Function(
 );
 
 /// What a [GlassListRowBuilder] builds a part of a list row from.
+///
+/// See also:
+///
+///  * [RawGlassListRow], which describes its parts with these.
+///  * `GlassListRowMark`, the marks a builder may keep.
 @immutable
 final class GlassListRowDetails {
   /// Describes a part of a list row.
@@ -84,6 +89,16 @@ final class GlassListRowDetails {
 ///   ),
 /// )
 /// ```
+///
+/// Fidelity. From UIKit's code: the highlight's touch delay of 0.15 s and its
+/// fade of 0.5 s after a tap (lists passport, "Not reproduced / open").
+///
+/// See also:
+///
+///  * `GlassListRow`, the iOS row built on it.
+///  * `GlassListStyle`, the look of that row.
+///  * [ListRowHighlight], the timing of its highlight.
+///  * `RawGlassList`, whose rows it can be.
 class RawGlassListRow extends StatefulWidget {
   /// Creates a row whose look [builder] builds.
   const RawGlassListRow({
@@ -110,8 +125,10 @@ class RawGlassListRow extends StatefulWidget {
   /// makes the row inert.
   final VoidCallback? onPressed;
 
-  /// Called when a finger holds the row for 0.5 s without moving more than
-  /// 10 points (UIKit's `UILongPressGestureRecognizer` defaults).
+  /// Called when a finger holds the row for 0.5 s without moving more than 10
+  /// points.
+  ///
+  /// From UIKit's code: the defaults of `UILongPressGestureRecognizer`.
   final VoidCallback? onLongPress;
 
   /// Whether the row and its info button take presses.
@@ -142,8 +159,9 @@ class RawGlassListRow extends StatefulWidget {
   /// [GlassLocalizations.moreInfoLabel] when null.
   final String? infoSemanticLabel;
 
-  /// Where the row publishes its states, or null for its own. The row is
-  /// its only writer: what else writes to it is written over.
+  /// Where the row publishes its states, or null for its own.
+  ///
+  /// The row is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The row's focus node, or null for its own.

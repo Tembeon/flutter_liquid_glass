@@ -19,6 +19,11 @@ typedef GlassSwipeActionBuilder = Widget Function(
 );
 
 /// What a [GlassSwipeActionBuilder] builds an action from.
+///
+/// See also:
+///
+///  * [RawGlassSwipeActions], which describes its actions with these.
+///  * `GlassSwipeAction`, an action of the iOS look.
 @immutable
 final class GlassSwipeActionDetails {
   /// Describes action [index] of a side.
@@ -37,22 +42,25 @@ final class GlassSwipeActionDetails {
   final bool leading;
 
   /// The action's states as they change: pressed, hovered and focused.
-  /// A look hands it to what draws the focus ring and the hover response,
-  /// which follow it without a rebuild.
+  ///
+  /// A look hands it to what draws the focus ring and the hover response, which
+  /// follow it without a rebuild.
   final ValueListenable<Set<WidgetState>> states;
 
-  /// Whether a full swipe stretches the action past the others: the first
-  /// of its side, once the swipe passes the commit and while the release
-  /// performs it, as long as the row stands past the side's strip. UIKit
-  /// then stands a destructive action's content at its edge toward the
-  /// row, 16 points in (32 for an image alone).
+  /// Whether a full swipe stretches the action past the others: the first of
+  /// its side, once the swipe passes the commit and while the release performs
+  /// it, as long as the row stands past the side's strip.
+  ///
+  /// UIKit then stands a destructive action's content at its edge toward the
+  /// row, 16 points in (32 for an image alone). Source not recorded.
   final ValueListenable<bool> fullSwiped;
 
-  /// Whether the row is too narrow for the actions of this side at their
-  /// own widths, so each stands as narrow as it goes: its least intrinsic
-  /// width. UIKit then draws an action with an image and a title without
-  /// its title. It changes as the row lays out, before the actions do, so
-  /// a look that reads it in its own layout follows it in the same frame.
+  /// Whether the row is too narrow for the actions of this side at their own
+  /// widths, so each stands as narrow as it goes: its least intrinsic width.
+  ///
+  /// UIKit then draws an action with an image and a title without its title. It
+  /// changes as the row lays out, before the actions do, so a look that reads
+  /// it in its own layout follows it in the same frame.
   final ValueListenable<bool> compact;
 }
 
@@ -105,6 +113,17 @@ final class GlassSwipeActionDetails {
 /// closed row's actions take no input and are no Tab stops; an open row's
 /// actions are buttons with their labels, one Tab stop each, before the
 /// row, and Space and Enter press the focused one.
+///
+/// Fidelity. From UIKit's code: the 25 point start, the release rule and the
+/// full swipe's commit (swipe actions passport, "The swipe handler's rules").
+/// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
+/// (swipe actions passport, "Geometry" and "Look").
+///
+/// See also:
+///
+///  * `GlassSwipeActions` and `GlassSwipeAction`, the iOS actions built on it.
+///  * [SwipeActionsMotion], how the row and its actions move.
+///  * [SwipeGroup], which keeps one row of a list open.
 class RawGlassSwipeActions extends StatefulWidget {
   /// Creates a row that shows its actions when swiped.
   const RawGlassSwipeActions({
@@ -183,8 +202,9 @@ class RawGlassSwipeActions extends StatefulWidget {
   /// row.
   final Color? revealColor;
 
-  /// Where the row publishes its states (dragged), or null. The row is
-  /// its only writer: what else writes to it is written over.
+  /// Where the row publishes its states (dragged), or null.
+  ///
+  /// The row is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The row.
@@ -246,6 +266,11 @@ extension RawGlassSwipeActionsInternal on RawGlassSwipeActions {
 ///
 /// `GlassListSection` and `GlassSliverListSection` group their rows this
 /// way; a list of an app's own groups its rows with one.
+///
+/// See also:
+///
+///  * [RawGlassSwipeActions], the rows it groups.
+///  * `GlassListSection`, which groups its rows with one.
 class SwipeGroup extends StatefulWidget {
   /// Groups the swiped rows in [child].
   const SwipeGroup({required this.child, super.key});

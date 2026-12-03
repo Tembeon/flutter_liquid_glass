@@ -20,8 +20,10 @@ enum GlassPageControlBackground {
   /// Always.
   prominent,
 
-  /// Never; the control drops the platter's padding and height, so one
-  /// page is a 9.67 point square.
+  /// Never; the control drops the platter's padding and height, so one page is
+  /// a 9.67 point square.
+  ///
+  /// Measured on the iOS 27.2 simulator (page control passport, "Recheck").
   minimal,
 }
 
@@ -33,6 +35,11 @@ typedef GlassPageControlBuilder = Widget Function(
 );
 
 /// What a [GlassPageControlBuilder] builds a page control from.
+///
+/// See also:
+///
+///  * [RawGlassPageControl], which describes its look with these.
+///  * `GlassPageControlIndicators`, the iOS indicators a builder may keep.
 @immutable
 final class GlassPageControlDetails {
   /// Describes a page control.
@@ -46,10 +53,11 @@ final class GlassPageControlDetails {
   /// Where the indicators sit and how they show, as the control moves.
   final MotionSelection<GlassPageControlPose> pose;
 
-  /// How far the current page has progressed, 0 to 1, or null for plain
-  /// dots. Under a [GlassPageControlTimer] it is where the timer stood when
-  /// the look was built; the pose's [GlassPageControlPose.progress] moves
-  /// with the timer.
+  /// How far the current page has progressed, 0 to 1, or null for plain dots.
+  ///
+  /// Under a [GlassPageControlTimer] it is where the timer stood when the look
+  /// was built; the pose's [GlassPageControlPose.progress] moves with the
+  /// timer.
   final double? progress;
 
   /// The states the control is in: [WidgetState.disabled] while it ignores
@@ -64,6 +72,11 @@ final class GlassPageControlDetails {
 }
 
 /// A page control's indicators at one moment, in the control's box.
+///
+/// See also:
+///
+///  * [GlassPageControlDetails], which carries it as the control moves.
+///  * [PageControlMotion], which moves the indicators.
 @immutable
 final class GlassPageControlPose {
   /// Describes the indicators.
@@ -109,9 +122,10 @@ final class GlassPageControlPose {
   /// along [direction], in which a look draws a capsule.
   final List<Rect> indicators;
 
-  /// How far each indicator's fill shows, 0 to 1: 1 on the current page,
-  /// fading on the page just left, 0 elsewhere. A look draws the fill only
-  /// while the control shows a progress.
+  /// How far each indicator's fill shows, 0 to 1: 1 on the current page, fading
+  /// on the page just left, 0 elsewhere.
+  ///
+  /// A look draws the fill only while the control shows a progress.
   final List<double> fills;
 
   /// How far the platter behind the indicators shows, 0 to 1.
@@ -120,10 +134,11 @@ final class GlassPageControlPose {
   /// The page the indicators show as current.
   final int page;
 
-  /// The way the pages run from the first: [AxisDirection.right] across
-  /// the control, [AxisDirection.left] in right-to-left, and
-  /// [AxisDirection.down] or [AxisDirection.up] on a vertical control. A
-  /// progress fills an indicator this way.
+  /// The way the pages run from the first: [AxisDirection.right] across the
+  /// control, [AxisDirection.left] in right-to-left, and [AxisDirection.down]
+  /// or [AxisDirection.up] on a vertical control.
+  ///
+  /// A progress fills an indicator this way.
   final AxisDirection direction;
 
   /// How far a [GlassPageControlTimer] has run through the current page,
@@ -169,10 +184,17 @@ final class GlassPageControlPose {
 /// listeners when it starts or stops running, not as it fills; [progress]
 /// reads how far it is. A timer serves one control at a time.
 ///
-/// Fidelity. Timing, pausing, the refusal, the loop and a [duration]
-/// changed while it runs follow UIKit 27.2 (page control API passport):
-/// the running page keeps the duration it started with. UIKit's per-page
+/// Fidelity. Measured on the iOS 27.2 simulator: the timing, pausing, the
+/// refusal, the loop and a [duration] changed while it runs, the running page
+/// keeping the duration it started with (page control API passport, "The end of
+/// the last page, refusal, attached durations" and "Changing durations on a
+/// running timer, resuming after a refusal"). UIKit's per-page
 /// `setDuration(_:forPage:)` had no effect in 27.2 and is left out.
+///
+/// See also:
+///
+///  * [RawGlassPageControl.timer], which runs one.
+///  * `GlassPageControl`, which takes one as `timer`.
 class GlassPageControlTimer extends ChangeNotifier {
   /// Creates a paused timer that gives each page [duration].
   GlassPageControlTimer({
@@ -261,6 +283,20 @@ class GlassPageControlTimer extends ChangeNotifier {
 /// control as UIKit's `direction` does, where the arrow keys still step as on a
 /// horizontal control (up, and right or left with the reading direction, for
 /// the next page).
+///
+/// Fidelity. From UIKit's code: the scrub after 0.15 s at rest (page control
+/// passport, "How the interaction constants are used, from UIKit's code").
+/// Measured on the iOS 27.2 simulator: the heights of 25.67 and 9.67 points
+/// (page control passport, "Recheck"). Fitted to an iPhone 16 Pro's 120 Hz
+/// frames: the platter fading in 0.193 s into a touch (page control passport,
+/// "Spec").
+///
+/// See also:
+///
+///  * `GlassPageControl`, the iOS page control built on it.
+///  * `GlassPageControlStyle`, the look of that control.
+///  * [PageControlMotion], how its indicators move.
+///  * [GlassPageControlTimer], which turns its pages.
 class RawGlassPageControl extends StatefulWidget {
   /// Creates a page control of [count] pages showing [page].
   const RawGlassPageControl({
@@ -287,8 +323,9 @@ class RawGlassPageControl extends StatefulWidget {
   /// The current page.
   final int page;
 
-  /// Called with the page the user picks; null disables the control. A
-  /// control whose [page] does not follow returns to it.
+  /// Called with the page the user picks; null disables the control.
+  ///
+  /// A control whose [page] does not follow returns to it.
   final ValueChanged<int>? onChanged;
 
   /// Builds the control's look.
@@ -305,30 +342,37 @@ class RawGlassPageControl extends StatefulWidget {
   /// When the platter shows.
   final GlassPageControlBackground backgroundStyle;
 
-  /// The way the pages run from the first, or null for the reading
-  /// direction: [AxisDirection.down] and [AxisDirection.up] stand the
-  /// control on end, 25.67 points wide (page control passport), and
-  /// [AxisDirection.right] and [AxisDirection.left] run it across whatever
-  /// the reading direction.
+  /// The way the pages run from the first, or null for the reading direction:
+  /// [AxisDirection.down] and [AxisDirection.up] stand the control on end,
+  /// 25.67 points wide, and [AxisDirection.right] and [AxisDirection.left] run
+  /// it across whatever the reading direction.
+  ///
+  /// Measured on the iOS 27.2 simulator (page control API passport, "Vertical
+  /// layout in a tall frame").
   final AxisDirection? direction;
 
   /// Whether a finger that rests 0.15 s on the control scrubs through the
   /// pages, moved or not, as UIKit's long press does; without, a touch only
   /// taps, a page back or forward at its release.
+  ///
+  /// From UIKit's code (page control passport, "How the interaction constants
+  /// are used, from UIKit's code").
   final bool allowsContinuousInteraction;
 
   /// What accessibility reads for the control.
   final String? semanticLabel;
 
   /// Formats the adjustable value from a one-based page and the page count;
-  /// null reads [GlassLocalizations.pageValue]. An empty control has no
-  /// value.
+  /// null reads [GlassLocalizations.pageValue].
+  ///
+  /// An empty control has no value.
   final String Function(int page, int count)? semanticValueFormatter;
 
-  /// Where the control publishes its states, or null for its own. The
-  /// control is its only writer: what else writes to it is written over.
-  /// UIKit's `interactionState` reads off it: pressed while a finger holds
-  /// the control (`.discrete`), dragged too while it scrubs (`.continuous`).
+  /// Where the control publishes its states, or null for its own.
+  ///
+  /// The control is its only writer: what else writes to it is written over.
+  /// UIKit's `interactionState` reads off it: pressed while a finger holds the
+  /// control (`.discrete`), dragged too while it scrubs (`.continuous`).
   final WidgetStatesController? statesController;
 
   /// The control's focus node, or null for its own.

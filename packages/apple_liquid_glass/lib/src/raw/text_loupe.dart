@@ -15,6 +15,13 @@ typedef GlassTextLoupeBuilder = Widget Function(
 /// The builder is laid out over the whole overlay the loupe stands in, in
 /// whose coordinates [frame]'s frames are, and lays the magnified line and
 /// the loupe's glass over the whole of that box.
+///
+/// See also:
+///
+///  * `RawGlassTextField` and `RawGlassSearchField`, whose loupes it
+///    describes.
+///  * `TextLoupeMotion`, which moves the loupe.
+///  * [RawMagnifier], Flutter's own magnifier.
 final class GlassTextLoupeDetails {
   const GlassTextLoupeDetails._({required this.frame, required this.lens});
 
@@ -45,8 +52,10 @@ extension GlassTextLoupeDetailsInternal on GlassTextLoupeDetails {
 /// closes the loupe, which shrinks back into the caret on its own.
 @internal
 class LoupeRelay extends StatefulWidget {
+  /// Creates a stand-in that calls [onGone] as it leaves the tree.
   const LoupeRelay(this.onGone, {super.key});
 
+  /// Closes the loupe.
   final VoidCallback onGone;
 
   @override

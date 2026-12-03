@@ -18,6 +18,11 @@ typedef GlassButtonBuilder = Widget Function(
 );
 
 /// What a [GlassButtonBuilder] builds a button from.
+///
+/// See also:
+///
+///  * [RawGlassButton], which describes its look with these.
+///  * `GlassButtonLabel` and `GlassButtonFill`, parts a builder may keep.
 @immutable
 final class GlassButtonDetails {
   /// Describes a button.
@@ -28,9 +33,10 @@ final class GlassButtonDetails {
     this.statesListenable,
   });
 
-  /// The frames of the button's body: the measured lift, lean and touch
-  /// glow, in the button's own box. A builder hands it to a
-  /// `GlassSurface.live` that fills the button.
+  /// The frames of the button's body: the measured lift, lean and touch glow,
+  /// in the button's own box.
+  ///
+  /// A builder hands it to a `GlassSurface.live` that fills the button.
   final MotionSelection<GlassFrame> body;
 
   /// The states the button is in.
@@ -87,6 +93,15 @@ final class GlassButtonDetails {
 ///   child: const Text('Save'),
 /// )
 /// ```
+///
+/// Fidelity. Measured on an iPhone 16 Pro with iOS 27.0.1: the release bound of
+/// 70 points (glass button passport, "Spec").
+///
+/// See also:
+///
+///  * `GlassButton`, the glass button built on it.
+///  * `GlassButtonStyle`, the look of that button.
+///  * [GlassPress], the press its body moves by.
 class RawGlassButton extends StatefulWidget {
   /// Creates a button labeled [child] whose look [builder] builds.
   const RawGlassButton({
@@ -105,10 +120,13 @@ class RawGlassButton extends StatefulWidget {
   /// Called when the button is pressed; null disables it.
   final VoidCallback? onPressed;
 
-  /// Whether a held button presses again 0.5 s after the touch and on
-  /// UIKit's autorepeat clock after, while the finger stays on it, as
-  /// SwiftUI's `buttonRepeatBehavior(.enabled)`; a release after a repeat
-  /// presses nothing more.
+  /// Whether a held button presses again 0.5 s after the touch and on UIKit's
+  /// autorepeat clock after, while the finger stays on it, as SwiftUI's
+  /// `buttonRepeatBehavior(.enabled)`; a release after a repeat presses nothing
+  /// more.
+  ///
+  /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
+  /// clock").
   final bool repeats;
 
   /// Builds the button's look.
@@ -120,8 +138,9 @@ class RawGlassButton extends StatefulWidget {
   /// The outline of the button's body.
   final LiquidShape shape;
 
-  /// Where the button publishes its states, or null for its own. The button is
-  /// its only writer: what else writes to it is written over.
+  /// Where the button publishes its states, or null for its own.
+  ///
+  /// The button is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The button's focus node, or null for its own.

@@ -61,6 +61,13 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 ///   ),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * `GlassSegmentedControl` and `GlassTabBar`, the iOS controls built on it.
+///  * `GlassSegmentedStyle`, the look of the segmented control.
+///  * [GlassSelectorMotion], the UIKit control whose motion it takes.
+///  * [GlassSegmentedMetrics], a segmented control's geometry.
 class RawGlassSelector extends StatefulWidget {
   /// Creates a selector of [itemCount] items.
   const RawGlassSelector({
@@ -133,22 +140,29 @@ class RawGlassSelector extends StatefulWidget {
   /// What identifies each item across changes of the items, or null to
   /// identify them by position.
   ///
-  /// When the items change inside `withSpring`, the items that stay slide
-  /// to their new slots, new ones fade in, the ones that go fade out where
-  /// they were, and the lens moves with its item; outside one the change
-  /// jumps. Not measured: UIKit's animated `insertSegment`,
-  /// `removeSegment` and `setItems` were not captured.
+  /// When the items change inside `withSpring`, the items that stay slide to
+  /// their new slots, new ones fade in, the gone ones fade out and the lens
+  /// moves with its item; outside one the change jumps. A segmented control
+  /// inserts and removes segments as UIKit's `insertSegment` and
+  /// `removeSegment` animate them, over 0.25 s whatever the spring; a tab bar
+  /// changes tabs as UIKit's `setTabs(_:animated:)` does.
+  ///
+  /// From UIKit's code: a segmented control's insert and remove (segmented
+  /// control passport, "Insert, remove and control sizes"). Fitted to the iOS
+  /// 27.2 simulator's frames: a tab bar's change of tabs (tab bar passport,
+  /// "Hiding, tabs, prominence and badges").
   final List<Object>? itemKeys;
 
   /// The selected item, clamped to the items, or null for none
-  /// (`UISegmentedControl.noSegment`): the lens is hidden, and a tap
-  /// selects on release and shows the lens at rest on its item, without
-  /// travel or lift (how UIKit shows a first selection is not measured).
+  /// (`UISegmentedControl.noSegment`): the lens is hidden, and a tap selects on
+  /// release and shows the lens at rest on its item, without travel or lift, as
+  /// the iOS 27.2 simulator shows a first selection (not checked on a device).
   final int? selectedIndex;
 
-  /// Called with the item the user selects; with [onReselected] null too,
-  /// the selector is disabled. A selector whose [selectedIndex] does not
-  /// follow returns to it.
+  /// Called with the item the user selects; with [onReselected] null too, the
+  /// selector is disabled.
+  ///
+  /// A selector whose [selectedIndex] does not follow returns to it.
   final ValueChanged<int>? onChanged;
 
   /// Builds each item.
@@ -184,8 +198,9 @@ class RawGlassSelector extends StatefulWidget {
   /// only.
   final GlassSegmentedMetrics segmentedMetrics;
 
-  /// Where the selector publishes its states, or null for its own. The
-  /// selector is its only writer: what else writes to it is written over.
+  /// Where the selector publishes its states, or null for its own.
+  ///
+  /// The selector is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The selector's focus node, or null for its own.

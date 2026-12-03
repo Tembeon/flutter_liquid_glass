@@ -1,15 +1,20 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// UIKit's selection handles (text field passport, iOS 27.2 simulator): a stem
-/// 2 wide and as tall as the line, rounded by 1, with a dot 16.5 across
-/// centered on it, above the stem at the start and below it at the end,
-/// overlapping it by 3. A caret has none, but its box still takes a drag.
+/// UIKit's selection handles: a stem 2 wide and as tall as the line, rounded by
+/// 1, with a dot 16.5 across centered on it, above the stem at the start and
+/// below it at the end, overlapping it by 3.
+///
+/// A caret has none, but its box still takes a drag.
+///
+/// Measured on the iOS 27.2 simulator (text field passport, "Selection").
 @internal
 class LollipopControls extends TextSelectionControls
     with TextSelectionHandleControls {
+  /// Creates handles drawn in [color].
   LollipopControls(this.color);
 
+  /// The color of the stem and its dot.
   final Color color;
 
   static const double _dot = 16.5;

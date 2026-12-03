@@ -4,8 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The moments a date picker offers: from [first] to [last], either open.
+///
 /// Bounds whose last lies before their first offer every moment, as
 /// `UIDatePicker` ignores a maximum before its minimum.
+///
+/// See also:
+///
+///  * [GlassDatePickerDay.enabled], which follows them in a calendar.
+///  * `RawGlassDatePicker`, whose `minimumDate` and `maximumDate` they are.
 @immutable
 final class GlassDateBounds {
   /// The bounds from [minimum] to [maximum].
@@ -71,6 +77,11 @@ DateTime dateOnly(DateTime moment) =>
     DateTime(moment.year, moment.month, moment.day);
 
 /// What a [GlassDatePickerDayBuilder] builds one day of the month from.
+///
+/// See also:
+///
+///  * `RawGlassDatePicker`, the calendar that describes its days.
+///  * `GlassDatePicker`, the iOS calendar on it.
 @immutable
 final class GlassDatePickerDay {
   /// Describes a day.
@@ -113,6 +124,11 @@ typedef GlassDatePickerDayBuilder = Widget Function(
 );
 
 /// What a [GlassDatePickerTitleBuilder] builds the month title from.
+///
+/// See also:
+///
+///  * `RawGlassDatePicker`, the calendar that describes its title.
+///  * `GlassDatePickerTitleLabel`, the iOS title a builder may keep.
 @immutable
 final class GlassDatePickerTitle {
   /// Describes the title.
@@ -147,6 +163,11 @@ typedef GlassDatePickerTitleBuilder = Widget Function(
 );
 
 /// What a [GlassDatePickerArrowBuilder] builds a month arrow from.
+///
+/// See also:
+///
+///  * `RawGlassDatePicker`, the calendar that describes its arrows.
+///  * `GlassDatePickerArrowChevron`, the iOS chevron a builder may keep.
 @immutable
 final class GlassDatePickerArrow {
   /// Describes an arrow.
@@ -180,6 +201,11 @@ typedef GlassDatePickerArrowBuilder = Widget Function(
 
 /// What a [GlassDatePickerMonthYearBuilder] builds the month and year
 /// wheels from.
+///
+/// See also:
+///
+///  * `RawGlassDatePicker`, the calendar that shows the wheels.
+///  * `GlassMonthYearPicker`, month and year wheels of their own.
 @immutable
 final class GlassDatePickerMonthYear {
   /// Describes the wheels.
@@ -199,10 +225,12 @@ final class GlassDatePickerMonthYear {
   /// The latest day that may be picked, or null for no limit.
   final DateTime? lastDate;
 
-  /// Called with the month and year a wheel comes to rest on: the picker
-  /// shows that month, clamped to [firstDate] and [lastDate], and moves the
-  /// picked day there. A clamped month comes back as a new [month], which
-  /// the default wheels turn to, as UIKit's roll back.
+  /// Called with the month and year a wheel comes to rest on: the picker shows
+  /// that month, clamped to [firstDate] and [lastDate], and moves the picked
+  /// day there.
+  ///
+  /// A clamped month comes back as a new [month], which the default wheels turn
+  /// to, as UIKit's roll back.
   final void Function(int year, int month) onChanged;
 }
 

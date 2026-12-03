@@ -15,6 +15,11 @@ typedef GlassTextFieldBuilder = Widget Function(
 );
 
 /// What a [GlassTextFieldBuilder] builds a text field from.
+///
+/// See also:
+///
+///  * [RawGlassTextField], which describes its look with these.
+///  * `GlassTextFieldClearButton`, the iOS clear button a builder may keep.
 final class GlassTextFieldDetails {
   const GlassTextFieldDetails._(
     this._text, {
@@ -56,12 +61,13 @@ final class GlassTextFieldDetails {
   )
   _text;
 
-  /// The editable text with its gestures and semantics, drawn in [style]
-  /// at [scale] with a [cursorColor] cursor and [selectionColor] behind the
-  /// selected text; a touch's selection shows UIKit's handles in
-  /// [handleColor], or in [cursorColor] when it is null. A long press or a
-  /// handle drag raises the loupe [loupeBuilder] builds over the caret, or
-  /// none when it is null.
+  /// The editable text with its gestures and semantics, drawn in [style] at
+  /// [scale] with a [cursorColor] cursor and [selectionColor] behind the
+  /// selected text; a touch's selection shows UIKit's handles in [handleColor],
+  /// or in [cursorColor] when it is null.
+  ///
+  /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
+  /// the caret, or none when it is null.
   Widget text({
     required TextStyle style,
     required Color cursorColor,
@@ -114,6 +120,13 @@ final class GlassTextFieldDetails {
 ///   ),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * `GlassTextField` and `GlassTextView`, the iOS fields built on it.
+///  * `GlassTextFieldStyle`, the look of the text field.
+///  * `RawGlassSearchField`, the core of a search field.
+///  * [EditableText], the Flutter widget that edits its text.
 class RawGlassTextField extends StatefulWidget {
   /// Creates a text field.
   const RawGlassTextField({
@@ -255,9 +268,10 @@ class RawGlassTextField extends StatefulWidget {
   /// What accessibility reads for the field, or null for nothing.
   final String? semanticLabel;
 
-  /// Restores the field's own text and selection, with no [controller],
-  /// under this id, as a `TextField`'s; null restores nothing. A field
-  /// with a controller is restored by its owner.
+  /// Restores the field's own text and selection, with no [controller], under
+  /// this id, as a `TextField`'s; null restores nothing.
+  ///
+  /// A field with a controller is restored by its owner.
   final String? restorationId;
 
   /// What accessibility reads after the field's value, such as its
@@ -268,8 +282,9 @@ class RawGlassTextField extends StatefulWidget {
   /// is [enabled], nor a state its input keeps.
   final Set<WidgetState> states;
 
-  /// Where the field publishes its states, or null for its own. The field
-  /// is its only writer: what else writes to it is written over.
+  /// Where the field publishes its states, or null for its own.
+  ///
+  /// The field is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   @override

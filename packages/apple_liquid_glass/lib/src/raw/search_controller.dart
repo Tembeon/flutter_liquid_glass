@@ -10,6 +10,12 @@ import 'package:flutter/widgets.dart';
 /// the search turns the bar into its search field, and closing it turns
 /// the field back and clears the query. Listeners hear both the query and
 /// the open state change.
+///
+/// See also:
+///
+///  * [GlassSearchScope], which hands it to the widgets below.
+///  * `GlassSearchField`, a field whose text can be its query.
+///  * `GlassTabBar`, which shows a search tab for it.
 class GlassSearchController extends TextEditingController {
   /// Creates a closed search with [text] as its query.
   GlassSearchController({super.text});
@@ -59,6 +65,11 @@ class GlassSearchController extends TextEditingController {
 
 /// Gives the widgets below it [GlassSearchController.of], for a search an
 /// app shows itself; a `GlassTabScaffold` gives its pages its search.
+///
+/// See also:
+///
+///  * [GlassSearchController], the search it gives.
+///  * `GlassTabScaffold`, which gives its pages its search.
 class GlassSearchScope extends InheritedNotifier<GlassSearchController> {
   /// Gives [child] the search [controller]; null gives it none, where a
   /// search comes and goes without rebuilding [child]'s subtree from

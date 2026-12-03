@@ -21,14 +21,20 @@ typedef GlassWheelSelectionBuilder = Widget Function(
 
 /// What a [GlassWheelSelectionBuilder] builds the selected row's overlay
 /// from.
+///
+/// See also:
+///
+///  * [RawGlassWheel], which describes its selected row with these.
+///  * [GlassWheelSelectionBuilder], which builds from them.
 @immutable
 final class GlassWheelSelectionDetails {
   /// Describes the overlay of a wheel in [states].
   const GlassWheelSelectionDetails({required this.states});
 
-  /// The wheel's states as they change: focused and hovered. A look hands
-  /// it to what draws the focus ring and the hover wash, which follow it
-  /// without a rebuild.
+  /// The wheel's states as they change: focused and hovered.
+  ///
+  /// A look hands it to what draws the focus ring and the hover wash, which
+  /// follow it without a rebuild.
   final ValueListenable<Set<WidgetState>> states;
 }
 
@@ -69,6 +75,13 @@ final class GlassWheelSelectionDetails {
 ///   rowBuilder: (context, row) => Center(child: Text('${row + 1}')),
 /// )
 /// ```
+///
+/// See also:
+///
+///  * `GlassPicker`, the iOS picker built on it.
+///  * `GlassTimePicker` and `GlassCountDownPicker`, date wheels built on it.
+///  * [GlassPickerCylinder], the cylinder its rows turn on.
+///  * [ListWheelScrollView], Flutter's wheel.
 class RawGlassWheel extends StatefulWidget {
   /// Creates a wheel of [count] rows showing [value].
   const RawGlassWheel({
@@ -113,8 +126,10 @@ class RawGlassWheel extends StatefulWidget {
   /// Whether the rows repeat past the last one, as an hour wheel's do.
   final bool looping;
 
-  /// The cylinder the rows turn on, and how far apart they are; a 216
-  /// point picker's by default.
+  /// The cylinder the rows turn on, and how far apart they are; a 216 point
+  /// picker's by default.
+  ///
+  /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
   final GlassPickerCylinder cylinder;
 
   /// How much larger the selected row draws than the others.
@@ -142,8 +157,9 @@ class RawGlassWheel extends StatefulWidget {
   /// What accessibility reads for a row, or null for no value.
   final String Function(int row)? rowLabel;
 
-  /// Where the wheel publishes its states, or null for its own. The wheel is
-  /// its only writer: what else writes to it is written over.
+  /// Where the wheel publishes its states, or null for its own.
+  ///
+  /// The wheel is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The wheel's focus node, or null for its own.

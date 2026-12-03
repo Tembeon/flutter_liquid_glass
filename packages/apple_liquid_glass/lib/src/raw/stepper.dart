@@ -39,6 +39,11 @@ enum GlassStepperHalf {
 /// touch and the focus follow [size], and the default look draws its divider
 /// and signs by the rest. The finger's distances (the 44 point target) and
 /// the repeat's clock do not scale.
+///
+/// See also:
+///
+///  * [RawGlassStepper], which lays out and takes touches by them.
+///  * `GlassStepperStyle`, whose `metrics` give them to a glass stepper.
 @immutable
 final class GlassStepperMetrics {
   /// Describes a stepper's geometry.
@@ -50,10 +55,12 @@ final class GlassStepperMetrics {
     required this.iconSize,
   });
 
-  /// iOS 27's stepper: a 94 x 32 box, a 1 x 24 divider, and signs whose
-  /// arms are 13.33 points long and 2 thick (stepper passport, device and
-  /// iOS 27.2 simulator); icons in place of the signs 17 points (not
-  /// measured).
+  /// iOS 27's stepper: a 94 x 32 box, a 1 x 24 divider, and signs whose arms
+  /// are 13.33 points long and 2 thick; icons in place of the signs 17 points
+  /// (not measured).
+  ///
+  /// Measured on an iPhone 16 Pro and the iOS 27.2 simulator (stepper passport,
+  /// "Recheck").
   static const ios = GlassStepperMetrics(
     size: Size(94, 32),
     dividerHeight: 24,
@@ -134,6 +141,11 @@ typedef GlassStepperBuilder = Widget Function(
 );
 
 /// What a [GlassStepperBuilder] builds a stepper from.
+///
+/// See also:
+///
+///  * [RawGlassStepper], which describes its look with these.
+///  * `GlassStepperPlatter` and `GlassStepperSign`, parts a builder may keep.
 @immutable
 final class GlassStepperDetails {
   /// Describes a stepper.
@@ -175,34 +187,32 @@ final class GlassStepperDetails {
 ///
 /// There is no motion: a held half highlights at once and clears on release. A
 /// tap commits on release. A held half repeats on a clock that starts with the
-/// touch: every half second for the first six steps, every tenth of a second
-/// up to the twentieth, then every twentieth (stepper passport: 0.520, 1.021,
-/// 1.522 s after the touch on the device, the faster steps on the
-/// simulator). A repeat steps only while the finger is on a half's own box
-/// and the step is allowed; one that finds it elsewhere steps nothing and
-/// slows the clock back to half a second, without restarting it. Sliding to
-/// the other half moves the highlight and the repeat with it without a step.
-/// Leaving the control's 44 point tall target, which reaches above and below
-/// its 32 point box where its parent leaves that room, drops the highlight but
-/// keeps the touch: coming back takes it up again, and a release outside
-/// changes nothing. A release after a repeat adds no step.
+/// touch: every half second for the first six steps, every tenth of a second up
+/// to the twentieth, then every twentieth ([HoldRepeat]). A repeat steps only
+/// while the finger is on a half's own box and the step is allowed; one that
+/// finds it elsewhere steps nothing and slows the clock back to half a second,
+/// without restarting it. Sliding to the other half moves the highlight and the
+/// repeat with it without a step. Leaving the control's 44 point tall target,
+/// which reaches above and below its 32 point box where its parent leaves that
+/// room, drops the highlight but keeps the touch: coming back takes it up
+/// again, and a release outside changes nothing. A release after a repeat adds
+/// no step.
 ///
 /// A step that would cross [min] or [max] is refused, not clamped, so with a
-/// fractional [step] a half disables before the value reaches its limit;
-/// with [wraps] it goes on from the other end and no half disables. Without
-/// [autorepeat] a touch steps once, at its release, however long it is
-/// held (stepper passport). [onChangeStart] comes with the touch and
-/// [onChangeEnd] with its release, once, with the value the touch left. The
-/// halves swap in a right-to-left context, minus on the right (stepper
-/// passport, trait and real locale), and the arrow keys follow them: the arrow
-/// toward plus increments, as up does. Home and End take the value to [min]
-/// and [max]; the stepper has no larger step, so Page Up and Page Down do
-/// nothing, and neither do Space and Enter, as on Flutter's `Slider`. The
-/// stepper is one Tab stop; its halves are zones that are not focus targets.
-/// Screen readers see two buttons with 44 point targets that announce the value
-/// and run the same commands as the keys, inside one adjustable node with the
-/// value and the accessibility increase and decrease. A disabled stepper
-/// ignores input; [builder] sees [WidgetState.disabled].
+/// fractional [step] a half disables before the value reaches its limit; with
+/// [wraps] it goes on from the other end and no half disables. Without
+/// [autorepeat] a touch steps once, at its release, however long it is held.
+/// [onChangeStart] comes with the touch and [onChangeEnd] with its release,
+/// once, with the value the touch left. The halves swap in a right-to-left
+/// context, minus on the right, and the arrow keys follow them: the arrow
+/// toward plus increments, as up does. Home and End take the value to [min] and
+/// [max]; the stepper has no larger step, so Page Up and Page Down do nothing,
+/// and neither do Space and Enter, as on Flutter's `Slider`. The stepper is one
+/// Tab stop; its halves are zones that are not focus targets. Screen readers
+/// see two buttons with 44 point targets that announce the value and run the
+/// same commands as the keys, inside one adjustable node with the value and the
+/// accessibility increase and decrease. A disabled stepper ignores input;
+/// [builder] sees [WidgetState.disabled].
 ///
 /// A look of its own: two signs, each faint at its end of the range.
 ///
@@ -225,6 +235,20 @@ final class GlassStepperDetails {
 ///   ),
 /// )
 /// ```
+///
+/// Fidelity. From UIKit's code: the repeat's clock and its slowing back off a
+/// half (stepper passport, "The repeat clock"). Measured on an iPhone 16 Pro:
+/// the highlight, the commit on release and the slide to the other half
+/// (stepper passport, "Device"). Measured on the iOS 27.2 simulator: the halves
+/// in right-to-left and a touch without autorepeat (stepper passport, "Recheck"
+/// and "Behaviour with real touches").
+///
+/// See also:
+///
+///  * `GlassStepper`, the iOS stepper built on it.
+///  * `GlassStepperStyle`, the look of that stepper.
+///  * [GlassStepperMetrics], its geometry.
+///  * [HoldRepeat], the clock a held half repeats on.
 class RawGlassStepper extends StatefulWidget {
   /// Creates a stepper showing [value] between [min] and [max].
   const RawGlassStepper({
@@ -338,8 +362,9 @@ class RawGlassStepper extends StatefulWidget {
   /// What accessibility reads for the stepper.
   final String? semanticLabel;
 
-  /// Where the stepper publishes its states, or null for its own. The
-  /// stepper is its only writer: what else writes to it is written over.
+  /// Where the stepper publishes its states, or null for its own.
+  ///
+  /// The stepper is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The stepper's focus node, or null for its own.

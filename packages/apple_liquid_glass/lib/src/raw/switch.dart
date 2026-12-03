@@ -15,6 +15,11 @@ typedef GlassSwitchBuilder = Widget Function(
 );
 
 /// What a [GlassSwitchBuilder] builds a switch from.
+///
+/// See also:
+///
+///  * [RawGlassSwitch], which describes its look with these.
+///  * `GlassSwitchTrack` and `GlassSwitchKnob`, parts a builder may keep.
 @immutable
 final class GlassSwitchDetails {
   /// Describes a switch.
@@ -89,6 +94,18 @@ final class GlassSwitchDetails {
 ///   ),
 /// )
 /// ```
+///
+/// Fidelity. From UIKit's code: the flip every 25 points of a drag and the knob
+/// under Reduce Motion (switch passport, "Spec" and "Not reproduced / open").
+/// Measured on the iOS 27.2 simulator: the 63 by 28 box (switch passport,
+/// "Recheck").
+///
+/// See also:
+///
+///  * `GlassSwitch`, the iOS switch built on it.
+///  * `GlassSwitchStyle`, the look of that switch.
+///  * [SwitchMotion], how its knob and track move.
+///  * [GlassSwitchMetrics], its geometry.
 class RawGlassSwitch extends StatefulWidget {
   /// Creates a switch showing [value].
   const RawGlassSwitch({
@@ -106,15 +123,18 @@ class RawGlassSwitch extends StatefulWidget {
   /// Whether the switch is on.
   final bool value;
 
-  /// Called with the new value when the user toggles the switch; null
-  /// disables it. A switch whose [value] does not follow returns to it.
+  /// Called with the new value when the user toggles the switch; null disables
+  /// it.
+  ///
+  /// A switch whose [value] does not follow returns to it.
   final ValueChanged<bool>? onChanged;
 
   /// Builds the switch's look.
   final GlassSwitchBuilder builder;
 
-  /// Where the switch publishes its states, or null for its own. The switch is
-  /// its only writer: what else writes to it is written over.
+  /// Where the switch publishes its states, or null for its own.
+  ///
+  /// The switch is its only writer: what else writes to it is written over.
   final WidgetStatesController? statesController;
 
   /// The switch's focus node, or null for its own.

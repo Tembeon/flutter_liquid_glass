@@ -6,6 +6,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// outline of its body, its tint, and its name.
 ///
 /// A control publishes it with a [GlassSource] around its body.
+///
+/// See also:
+///
+///  * [GlassSource], which publishes it.
+///  * `GlassMenuAnchor`, whose menu grows out of what it describes.
 @immutable
 final class GlassSourceDescription {
   /// Describes a body of [shape], tinted [tint], named [semanticLabel].
@@ -42,6 +47,12 @@ final class GlassSourceDescription {
 /// glass in its body, or no [GlassSource] at all, is drawn whole as the
 /// presentation grows out of the box of everything it wraps, while the
 /// presentation's glass takes over from the control's own look.
+///
+/// See also:
+///
+///  * [GlassSourceContent], what rides the presentation's glass.
+///  * [GlassSourceScope], which puts a presentation's source above it.
+///  * `GlassMenuAnchor`, a presentation that grows out of it.
 class GlassSource extends StatelessWidget {
   /// Describes [child] as [description].
   const GlassSource({
@@ -88,6 +99,11 @@ class GlassSource extends StatelessWidget {
 /// `RawGlassButton` puts one around its label; a glass control of your own
 /// puts one around the content of its [GlassSource]. Outside such a
 /// presentation it is [child] alone.
+///
+/// See also:
+///
+///  * [GlassSource], the body it stands in.
+///  * `GlassMenuAnchor`, whose menu carries it.
 class GlassSourceContent extends StatelessWidget {
   /// Marks [child] as the content of the glass around it.
   const GlassSourceContent({required this.child, super.key});
@@ -111,6 +127,11 @@ class _Described extends InheritedWidget {
 /// Puts the [source] a presentation grows out of above [child], for a
 /// [GlassSource] in it to show; a `GlassMenuAnchor` puts one around its
 /// control.
+///
+/// See also:
+///
+///  * [GlassSource], which shows the source.
+///  * `GlassMenuAnchor`, which puts a scope around its control.
 class GlassSourceScope extends InheritedWidget {
   /// Puts [source] above [child].
   const GlassSourceScope({

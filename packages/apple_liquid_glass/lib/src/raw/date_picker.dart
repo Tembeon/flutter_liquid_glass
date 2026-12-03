@@ -22,24 +22,21 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// UIKit: `UIDatePicker` with `.inline` (its calendar). SwiftUI:
 /// `DatePicker` with `.graphical`. Flutter: `CalendarDatePicker`.
 ///
-/// It lays out UIKit's calendar, 320 by 332 points: the month title with
-/// its chevron, the two month arrows, the weekday initials and the days of
-/// the shown month in weeks starting at [firstDayOfWeek]; a month of six
-/// weeks packs its rows into the five rows' height. An arrow turns the
-/// month with a slide (0.3 s on a sine ease). A finger drags the day grid
-/// sideways and the next or previous month comes in beside it, as UIKit's
-/// calendar pages: let go, it turns one month the way the finger moves
-/// faster than 300 points a second, and otherwise to the nearer month, so
-/// a slow release short of half a page goes back (UIKit 27.2 on the
-/// simulator: released at a quarter and at 49 % of the page, it went
-/// back); the page settles on the paging spring ([PagingPhysics]), and the
-/// title names the month of the nearer page throughout, changing as the
-/// page passes half way, as UIKit's does. A month outside the bounds does
-/// not move in. A tap on the
-/// title fades the grid out and [monthYearBuilder]'s wheels in, and a
-/// wheel at rest moves the picked day to its month and year, keeping its
-/// day of the month where the month has it (the 31st turned to November is
-/// the 30th). A tap on a day picks it; the time of [value] is kept.
+/// It lays out UIKit's calendar, 320 by 332 points: the month title with its
+/// chevron, the two month arrows, the weekday initials and the days of the
+/// shown month in weeks starting at [firstDayOfWeek]; a month of six weeks
+/// packs its rows into the five rows' height. An arrow turns the month with a
+/// slide (0.3 s on a sine ease). A finger drags the day grid sideways and the
+/// next or previous month comes in beside it, as UIKit's calendar pages: let
+/// go, it turns one month the way the finger moves faster than 300 points a
+/// second, and otherwise to the nearer month, so a slow release short of half a
+/// page goes back; the page settles on the paging spring ([PagingPhysics]), and
+/// the title names the month of the nearer page throughout, changing as the
+/// page passes half way, as UIKit's does. A month outside the bounds does not
+/// move in. A tap on the title fades the grid out and [monthYearBuilder]'s
+/// wheels in, and a wheel at rest moves the picked day to its month and year,
+/// keeping its day of the month where the month has it (the 31st turned to
+/// November is the 30th). A tap on a day picks it; the time of [value] is kept.
 ///
 /// Keys and accessibility follow Flutter's `CalendarDatePicker`. The title
 /// and each arrow are buttons and Tab stops of their own, with targets of
@@ -51,6 +48,18 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// its number and its full date, "Today" after today's, as a button, with
 /// the picked day selected and the days outside [minimumDate] and
 /// [maximumDate] disabled. A frame of motion rebuilds no builder.
+///
+/// Fidelity. Measured on the iOS 27 simulator: the 320 by 332 layout and the
+/// six week month (date picker passport, "Spec - overlay" and "Spec -
+/// calendar"). Fitted to the iOS 27 frames: the arrows' month slide, 0.3 s on a
+/// sine ease (date picker passport, "Spec - calendar"). From UIKit's code: the
+/// 300 points a second a release turns the page at (scroll passport, "Paging").
+///
+/// See also:
+///
+///  * `GlassDatePicker`, the iOS calendar built on it.
+///  * `GlassDatePickerStyle`, the look of that calendar.
+///  * `RawGlassWheel`, the wheel the default month and year wheels turn on.
 class RawGlassDatePicker extends StatefulWidget {
   /// Creates a calendar showing [value]'s month with [value] picked.
   const RawGlassDatePicker({
@@ -112,8 +121,9 @@ class RawGlassDatePicker extends StatefulWidget {
   /// Builds the month and year wheels.
   final GlassDatePickerMonthYearBuilder monthYearBuilder;
 
-  /// The earliest moment that can be picked; null for no limit. Later
-  /// than [maximumDate], both are ignored, as UIKit ignores them.
+  /// The earliest moment that can be picked; null for no limit.
+  ///
+  /// Later than [maximumDate], both are ignored, as UIKit ignores them.
   final DateTime? minimumDate;
 
   /// The latest moment that can be picked; null for no limit.

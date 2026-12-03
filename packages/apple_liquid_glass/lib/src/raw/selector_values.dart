@@ -7,6 +7,11 @@ import 'package:flutter/widgets.dart';
 /// What turns a tab bar selector into a circle and back: the same bar
 /// throughout, its glass and content following [morph], whatever asks for
 /// it (a scroll, a search).
+///
+/// See also:
+///
+///  * `RawGlassSelector`, which takes one.
+///  * `GlassTabBar`, which collapses its selector as the page scrolls.
 abstract interface class GlassSelectorCollapse {
   /// The way from the bar (0) to the circle (1); a spring may overshoot both.
   MotionSelection<double> get morph;
@@ -54,6 +59,11 @@ typedef GlassSelectorItemBuilder = Widget Function(
 );
 
 /// What a [GlassSelectorItemBuilder] builds an item from.
+///
+/// See also:
+///
+///  * `RawGlassSelector`, which describes its items with these.
+///  * [GlassSelectorItemBuilder], which builds from them.
 @immutable
 final class GlassSelectorItemDetails {
   /// Describes item [index] in [states].
@@ -77,6 +87,11 @@ typedef GlassSelectorBuilder = Widget Function(
 );
 
 /// What a [GlassSelectorBuilder] builds a selector from.
+///
+/// See also:
+///
+///  * `RawGlassSelector`, which describes its look with these.
+///  * `GlassSelectorLens`, the iOS lens a builder may keep.
 @immutable
 final class GlassSelectorDetails {
   /// Describes a selector.
