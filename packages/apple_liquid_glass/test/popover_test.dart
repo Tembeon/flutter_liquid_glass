@@ -166,6 +166,31 @@ void main() {
     );
   });
 
+  testWidgets('content larger than the screen takes the screen less 10 a '
+      'side, not the default', (tester) async {
+    _screen(tester, const Size(402, 874));
+    await tester.pumpWidget(
+      _app(
+        at: Alignment.topCenter,
+        onPresent: (context) => unawaited(
+          showGlassPopover<void>(
+            context,
+            anchor: context,
+            adaptsToSheet: false,
+            builder: (context) => const SizedBox(
+              key: Key('card'),
+              width: 500,
+              height: 100,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_source));
+    await _settle(tester);
+    expect(tester.getSize(find.byKey(const Key('card'))), const Size(382, 100));
+  });
+
   group('an action sheet from a source', () {
     testWidgets("onDismissed runs after the chosen action's onPressed, once "
         'it has gone, and after a tap outside chooses none', (tester) async {

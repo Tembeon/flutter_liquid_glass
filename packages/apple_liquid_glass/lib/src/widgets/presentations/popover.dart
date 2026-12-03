@@ -57,9 +57,10 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
 /// The source is [anchor], a context inside the widget the popover points at,
 /// which must be laid out, or [anchorRect] in global coordinates. The content
 /// takes its own size, at most 1024 points and the screen less 10 points a
-/// side; along a side where it takes all the room it is offered, as a list
-/// does, it has no size of its own and takes UIKit's default instead, 320
-/// points across and 480 down. The popover places it
+/// side; along a side where it takes all the room it is offered, however
+/// much, as a list does, it has no size of its own and takes UIKit's
+/// default instead, 320 points across and 480 down, within the screen. The
+/// popover places it
 /// above, below, after or before the source as UIKit does and joins an arrow to
 /// it, glass and arrow one body. It grows out of the arrow's tip on a spring of
 /// response 0.345 and shrinks back into it on one of 0.373 (replayed on the
@@ -414,8 +415,9 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
   final double maxWidth;
 
   /// The size of a card along a side where it takes all the room it is
-  /// offered, capped there at [PopoverMotion.maxContentExtent]; null keeps
-  /// such a card at the room.
+  /// offered, however much; a card of its own size there keeps it, at most
+  /// [PopoverMotion.maxContentExtent]. Null lays the card out within the
+  /// room alone.
   final Size? defaultContentSize;
 
   /// The insets the popover stays inside: the safe area and the keyboard.
@@ -631,20 +633,30 @@ class _RenderPopover extends RenderBox
       math.max(0, _maxWidth),
       math.max(0, size.height - _padding.vertical),
     );
-    _card.layout(BoxConstraints.loose(room), parentUsesSize: true);
     if (_defaultContentSize case final fallback?) {
+      // Offered twice the cap, content that takes all of it along a side
+      // has no size of its own there.
+      const offer = 2 * PopoverMotion.maxContentExtent;
+      _card.layout(
+        BoxConstraints.loose(const Size.square(offer)),
+        parentUsesSize: true,
+      );
       final own = _card.size;
       double fit(double own, double room, double fallback) =>
-          own >= room - precisionErrorTolerance
+          own >= offer - precisionErrorTolerance
           ? math.min(fallback, room)
           : math.min(room, PopoverMotion.maxContentExtent);
-      final sized = Size(
-        fit(own.width, room.width, fallback.width),
-        fit(own.height, room.height, fallback.height),
+      _card.layout(
+        BoxConstraints.loose(
+          Size(
+            fit(own.width, room.width, fallback.width),
+            fit(own.height, room.height, fallback.height),
+          ),
+        ),
+        parentUsesSize: true,
       );
-      if (own.width > sized.width || own.height > sized.height) {
-        _card.layout(BoxConstraints.loose(sized), parentUsesSize: true);
-      }
+    } else {
+      _card.layout(BoxConstraints.loose(room), parentUsesSize: true);
     }
     _laidOutAt = _seen;
     final placement = _placement = placePopover(
