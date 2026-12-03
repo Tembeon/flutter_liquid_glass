@@ -188,13 +188,13 @@ final class _Departure {
 }
 
 /// An island that grew out of a partner or shrank into one in a change
-/// under the container's own animation, as the partner reacts to it: [rect]
-/// the partner as the law read it, [center] the island's, where it rests or
-/// was last presented.
+/// under the container's own animation, as the partner reacts to it: an
+/// island's state or a union's slot, [rect] the partner as the law read it,
+/// [center] the island's, where it rests or was last presented.
 final class _Match {
   const _Match(this.partner, this.rect, this.center, {required this.inserted});
 
-  final _GlassIslandState partner;
+  final Object partner;
   final Rect rect;
   final Offset center;
   final bool inserted;
@@ -250,20 +250,38 @@ class _GlassContainerState extends State<GlassContainer> {
     }, debugLabel: 'GlassContainer.before');
   }
 
-  // What an island coming in now may grow out of: the other islands where
-  // they stood before the change, and the islands that left in it with no
-  // island holding their identity, which are also [gone]; and the islands
-  // that came in with it, where they are now, which it reaches a partner
-  // through.
+  // The union whose body drew [island]'s glass in the last frame, if any:
+  // that union, one element over its members' bounds, is a partner, not
+  // the member (islands passport, union).
+  _UnionSlot? _drawingUnion(_GlassIslandState island) {
+    for (final slot in _unions.values) {
+      if (slot.shown.containsKey(island)) return slot;
+    }
+    return null;
+  }
+
+  static Rect? _boundsOf(Iterable<Rect> rects) {
+    Rect? bounds;
+    for (final rect in rects) {
+      bounds = bounds?.expandToInclude(rect) ?? rect;
+    }
+    return bounds;
+  }
+
+  // What an island coming in now may grow out of: the other islands and the
+  // unions where they stood before the change, and the islands that left in
+  // it with no island holding their identity, which are also [gone]; and the
+  // islands that came in with it, where they are now, which it reaches a
+  // partner through. [owners] names the island or union of each source.
   ({
     List<Rect> sources,
     List<Rect> joining,
     List<Rect> gone,
-    Map<Rect, _GlassIslandState> owners,
+    Map<Rect, Object> owners,
   })
   _partnersOf(_GlassIslandState island) {
     final sources = <Rect>[];
-    final owners = <Rect, _GlassIslandState>{};
+    final owners = <Rect, Object>{};
     final joining = <Rect>[];
     final gone = <Rect>[];
     final host = _host;
@@ -271,7 +289,7 @@ class _GlassContainerState extends State<GlassContainer> {
         ? null
         : host.getTransformTo(null);
     for (final other in _islands) {
-      if (identical(other, island)) continue;
+      if (identical(other, island) || _drawingUnion(other) != null) continue;
       final before = _before[other];
       if (before != null && toGlobal != null) {
         final rect = MatrixUtils.transformRect(toGlobal, before);
@@ -279,6 +297,17 @@ class _GlassContainerState extends State<GlassContainer> {
         owners[rect] = other;
       } else if (other._restRect() case final rect?) {
         joining.add(rect);
+      }
+    }
+    if (toGlobal != null) {
+      for (final slot in _unions.values) {
+        final bounds = _boundsOf([
+          for (final member in slot.shown.keys) ?_before[member],
+        ]);
+        if (bounds == null) continue;
+        final rect = MatrixUtils.transformRect(toGlobal, bounds);
+        sources.add(rect);
+        owners[rect] = slot;
       }
     }
     for (final MapEntry(key: identity, value: rect) in _gone.entries) {
@@ -310,27 +339,28 @@ class _GlassContainerState extends State<GlassContainer> {
   // toward the islands that came in.
   void _react(List<_Match> matches) {
     if (matches.isEmpty) return;
-    final byPartner = <_GlassIslandState, List<_Match>>{};
+    final byPartner = <Object, List<_Match>>{};
     for (final match in matches) {
       (byPartner[match.partner] ??= []).add(match);
     }
     final now = _clock.now;
     for (final MapEntry(key: partner, value: own) in byPartner.entries) {
-      if (!partner.mounted) continue;
-      final box = partner.context.findRenderObject();
-      if (box is! RenderBox || !box.hasSize) continue;
       final rect = own.first.rect;
-      partner._motion.react(
-        now,
-        box: box.size,
-        anchor: GlassIslandLaw.pulseAnchor(rect, [
-          for (final match in own) match.center,
-        ]),
-        kick: GlassIslandLaw.kickOf(rect, [
-          for (final match in own)
-            if (match.inserted) match.center,
-        ], GlassContainerVariant.standard.partner.kickFactor),
-      );
+      final anchor = GlassIslandLaw.pulseAnchor(rect, [
+        for (final match in own) match.center,
+      ]);
+      final kick = GlassIslandLaw.kickOf(rect, [
+        for (final match in own)
+          if (match.inserted) match.center,
+      ], GlassContainerVariant.standard.partner.kickFactor);
+      switch (partner) {
+        case _UnionSlot(:final motion):
+          motion.react(now, box: rect.size, anchor: anchor, kick: kick);
+        case _GlassIslandState(:final mounted) when mounted:
+          final box = partner.context.findRenderObject();
+          if (box is! RenderBox || !box.hasSize) continue;
+          partner._motion.react(now, box: box.size, anchor: anchor, kick: kick);
+      }
     }
   }
 
@@ -658,10 +688,19 @@ class _GlassContainerState extends State<GlassContainer> {
             !inUnion(departure))
           departure,
     ];
-    final survivors = <Rect, _GlassIslandState>{
+    final survivors = <Rect, Object>{
       for (final island in _islands)
-        if (island._restRect() case final rect?) rect: island,
+        if (_drawingUnion(island) == null)
+          if (island._restRect() case final rect?) rect: island,
     };
+    for (final slot in _unions.values) {
+      if (slot.shown.isEmpty) continue;
+      final bounds = _boundsOf([
+        for (final member in slot.members)
+          if (_islands.contains(member)) ?member._restRect(),
+      ]);
+      if (bounds != null) survivors[bounds] = slot;
+    }
     for (final departure in departures) {
       final springs = departure.springs;
       if (springs == null) continue;
@@ -683,10 +722,10 @@ class _GlassContainerState extends State<GlassContainer> {
       if (plan is GlassIslandStays || plan is GlassIslandCut) continue;
       if (plan case GlassIslandMatches(:final partner?)
           when springs == GlassIslandLaw.matchPolicy.springs) {
-        if (survivors[partner] case final island?) {
+        if (survivors[partner] case final owner?) {
           _matched(
             _Match(
-              island,
+              owner,
               partner,
               departure.presented.rect.center,
               inserted: false,
@@ -1112,6 +1151,9 @@ class _GlassIslandState extends State<GlassIsland> {
     if (container == null || !container._settled || springs == null) {
       return null;
     }
+    // An island coming into a union drawn already has no glass of its own:
+    // the union's body moves to take it in.
+    if (_unionSlot?.shown.isNotEmpty ?? false) return null;
     final traits = container._traits;
     final appearance = GlassIslandAppearance.standard.under(traits);
     final partners = container._partnersOf(this);

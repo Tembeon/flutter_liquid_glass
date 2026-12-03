@@ -371,12 +371,13 @@ void main() {
       final body = _unions(tester).single.$1;
       widths.add(body.rect!.width);
       if (body.scaleY > tallest) tallest = body.scaleY;
-      final shift = body.rect!.center.dx - body.rect!.width / 2;
-      if (shift > pushed) pushed = shift;
+      final left = body.rect!.center.dx - body.rect!.width * body.scaleX / 2;
+      if (left > pushed) pushed = left;
     }
     expect(widths.first, greaterThan(120));
     expect(widths.last, lessThan(100));
     expect(tallest, greaterThan(1.15));
+    expect(pushed, inInclusiveRange(4.5, 7));
     expect(_frameOf(tester, 'b').opacity, greaterThan(0.5));
     await tester.pumpAndSettle();
     expect(_unions(tester).single.$1.rect, a.rect);
@@ -602,5 +603,68 @@ void main() {
     expect(_frameOf(tester, 'far').opacity, lessThan(0.05));
     expect(_frameOf(tester, 'far').scaleX, greaterThan(1.15));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a union is one partner over its bounds: an island beside it '
+      'grows out of its facing corner and swells and pushes its body, not '
+      'its member; shrinking back, it swells it again (islands passport, '
+      'union)', (tester) async {
+    const a = _Island('a', Rect.fromLTWH(0, 100, 80, 50), union: #u);
+    const b = _Island('b', Rect.fromLTWH(90, 100, 80, 50), union: #u);
+    const c = _Island('c', Rect.fromLTWH(200, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    await tester.pump();
+    _scene(tester).change(const [a, b, c]);
+    await tester.pump();
+    final start = _drawn(tester, 'c');
+    expect(start.center, const Offset(130, 125));
+    expect(start.size, const Size(16, 10));
+    for (final leaving in [false, true]) {
+      if (leaving) {
+        _scene(tester).change(const [a, b]);
+        await tester.pump();
+      }
+      var widest = 1.0;
+      var pushed = 0.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(_frame);
+        final body = _unions(tester).single.$1;
+        if (body.scaleX > widest) widest = body.scaleX;
+        final left = body.rect!.center.dx - body.rect!.width * body.scaleX / 2;
+        if (left > pushed) pushed = left;
+      }
+      expect(widest, greaterThan(1.05), reason: 'leaving: $leaving');
+      expect(pushed, leaving ? lessThan(0.01) : greaterThan(3));
+      await tester.pumpAndSettle();
+      expect(
+        _unions(tester).single.$1.rect,
+        const Rect.fromLTWH(0, 100, 170, 50),
+      );
+    }
+  });
+
+  testWidgets("an island that joins a union later goes to its end, though "
+      'declared first: the body keeps the shape of the union it joined '
+      '(islands passport, union: existing entries first, new ones '
+      'appended)', (tester) async {
+    const rect8 = LiquidRoundedRectangle(radius: 8);
+    const alone = _Island('p', Rect.fromLTWH(0, 0, 80, 50), shape: rect8);
+    const joined = _Island(
+      'p',
+      Rect.fromLTWH(0, 0, 80, 50),
+      shape: rect8,
+      union: #u,
+    );
+    const q = _Island('q', Rect.fromLTWH(90, 0, 80, 50), union: #u);
+    await tester.pumpWidget(const _Scene(islands: [alone, q]));
+    await tester.pump();
+    await tester.pump();
+    expect(_unions(tester).single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    _scene(tester).change(const [joined, q]);
+    await tester.pumpAndSettle();
+    final body = _unions(tester).single.$1;
+    expect(body.shape, LiquidRoundedSuperellipse.capsule);
+    expect(body.rect, const Rect.fromLTWH(0, 0, 170, 50));
   });
 }
