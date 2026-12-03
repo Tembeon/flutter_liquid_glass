@@ -153,19 +153,109 @@ abstract final class GlassContainerTuning {
     reduced: Spring.response(0.416),
   );
 
-  /// How long an island growing out of a neighbour under the default
-  /// container's animation holds its appearance, in seconds, for an
-  /// [offset] from where it starts to where it rests in a [container] of
-  /// that size: 0.1 + min(0.2, 0.4 r), r = |offset| / |container| (islands
-  /// passport, timing; iOS 27.2 simulator: 0.185 s at an offset of 110
-  /// points, 0.267 s at (200, 300) on a 402 x 874 screen, the formula's
-  /// 0.146 / 0.249 and a frame or two of the timer).
-  static double standardStagger(Offset offset, Size container) {
+  /// The search variant's, which the search field runs: response 0.25,
+  /// damping 0.9; critically damped at the same response under Reduce
+  /// Motion.
+  static const search = Spring.response(
+    0.25,
+    dampingRatio: 0.9,
+    reduced: Spring.response(0.25),
+  );
+
+  /// The toolbar variant's while UIKit marks its change interactive:
+  /// response 0.2, critically damped.
+  static const toolbarInteractive = Spring.response(0.2);
+}
+
+/// A host of iOS 27's glass container law: the default container apps
+/// take, and the variants glass bars and the search field run (islands
+/// passport, one API and timing; SwiftUI 27.2 code, the live values of an
+/// iOS 27.0.1 device alike): the spring a change moves on, how long an
+/// island growing out of a partner holds its appearance, and how the
+/// partner reacts.
+@internal
+@immutable
+final class GlassContainerVariant {
+  const GlassContainerVariant._({
+    required this.spring,
+    required this.minDelay,
+    required this.maxDelay,
+    required this.delayFactor,
+    required this.partner,
+  });
+
+  /// The spring a change with no animation of its own moves on.
+  final Spring spring;
+
+  /// The shortest hold of an island growing out of a partner, in seconds.
+  final double minDelay;
+
+  /// The most the hold grows past [minDelay], in seconds.
+  final double maxDelay;
+
+  /// How fast the hold grows with the island's offset ([stagger]).
+  final double delayFactor;
+
+  /// How the partner of a match swells and is pushed.
+  final GlassPartnerTuning partner;
+
+  /// The default container's: [GlassContainerTuning.standard], a hold of
+  /// 0.1 + min(0.2, 0.4 r), [GlassPartnerTuning.standard].
+  static const standard = GlassContainerVariant._(
+    spring: GlassContainerTuning.standard,
+    minDelay: 0.1,
+    maxDelay: 0.2,
+    delayFactor: 0.4,
+    partner: GlassPartnerTuning.standard,
+  );
+
+  /// The toolbar's, which glass bars and their items run:
+  /// [GlassContainerTuning.toolbar], a hold of 0.083 + min(0.166, 0.33 r),
+  /// [GlassPartnerTuning.toolbar].
+  static const toolbar = GlassContainerVariant._(
+    spring: GlassContainerTuning.toolbar,
+    minDelay: 0.083,
+    maxDelay: 0.166,
+    delayFactor: 0.33,
+    partner: GlassPartnerTuning.toolbar,
+  );
+
+  /// The search field's: [GlassContainerTuning.search],
+  /// [GlassPartnerTuning.search], the default's hold, which the search
+  /// variant does not set.
+  static const search = GlassContainerVariant._(
+    spring: GlassContainerTuning.search,
+    minDelay: 0.1,
+    maxDelay: 0.2,
+    delayFactor: 0.4,
+    partner: GlassPartnerTuning.search,
+  );
+
+  /// This variant for a change UIKit marks interactive: the toolbar's on
+  /// [GlassContainerTuning.toolbarInteractive], the others as they are.
+  GlassContainerVariant get interactive => identical(this, toolbar)
+      ? const GlassContainerVariant._(
+          spring: GlassContainerTuning.toolbarInteractive,
+          minDelay: 0.083,
+          maxDelay: 0.166,
+          delayFactor: 0.33,
+          partner: GlassPartnerTuning.toolbar,
+        )
+      : this;
+
+  /// How long an island growing out of a partner under this variant's
+  /// animation holds its appearance, in seconds, for its [offset] from the
+  /// partner ([GlassIslandLaw.matchOffset]) in a [container] of that size:
+  /// [minDelay] + min([maxDelay], [delayFactor] r), r = |offset| /
+  /// |container| (islands passport, timing; iOS 27.2 simulator: 0.185 s at
+  /// an offset of 110 points, 0.267 s at (200, 300) on a 402 x 874 screen,
+  /// the formula's 0.146 / 0.249 and a frame or two of the timer).
+  double stagger(Offset offset, Size container) {
     final extent = math.sqrt(
       container.width * container.width + container.height * container.height,
     );
     final r = extent <= 0 ? 0.0 : offset.distance / extent;
-    return 0.1 + math.min(0.2, 0.4 * r);
+    return minDelay + math.min(maxDelay, delayFactor * r);
   }
 }
 
@@ -249,9 +339,9 @@ abstract final class GlassIslandLaw {
   ///
   /// Where the change runs the default container's animation ([staggers]),
   /// an island that grows out of a partner holds its appearance for
-  /// [GlassContainerTuning.standardStagger] of its offset in a [container]
-  /// of that size, unless the partner left in the same change (one of
-  /// [changing]) or Reduce Motion is on.
+  /// [GlassContainerVariant.stagger] of its offset from the partner
+  /// ([matchOffset]) in a [container] of that size, unless the partner left
+  /// in the same change (one of [changing]) or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -284,8 +374,8 @@ abstract final class GlassIslandLaw {
     return GlassIslandMatches(
       plan.partnerEnd,
       partner: plan.partner,
-      delay: GlassContainerTuning.standardStagger(
-        rest.center - plan.partnerEnd.center,
+      delay: GlassContainerVariant.standard.stagger(
+        matchOffset(rest, plan.partner!),
         container,
       ),
     );
@@ -417,6 +507,15 @@ abstract final class GlassIslandLaw {
     final gap = math.sqrt(dx * dx + dy * dy);
     return gap <= spacing + 1e-6 ? gap : null;
   }
+
+  /// The offset of an island at [rect] from its [partner] that its hold
+  /// grows with ([GlassContainerVariant.stagger]): from the partner's center
+  /// to its own while the two lie apart, none once they overlap (islands
+  /// passport, timing; SwiftUI 27.2 code: an insert's geometry is the
+  /// difference of the centers for disjoint rects and zero for overlapping
+  /// ones).
+  static Offset matchOffset(Rect rect, Rect partner) =>
+      rect.overlaps(partner) ? Offset.zero : rect.center - partner.center;
 
   /// Where the one body of a union whose first island has [shape] is drawn
   /// over its islands' [bounds]: the bounds, in that shape with its corner
@@ -828,6 +927,43 @@ final class GlassPartnerTuning {
     pulseHeightDownDelay: 0.135,
     pulseWidthDown: Spring.response(0.5, dampingRatio: 0.4),
     pulseWidthDownDelay: 0.17,
+    kickFactor: 6,
+    kickOut: Spring.response(0.3),
+    kickOutDelay: 0.06,
+    kickBack: Spring.response(0.6, dampingRatio: 0.8),
+    kickBackDelay: 0.18,
+  );
+
+  /// The toolbar variant's: a swell rising on 0.292 s with bounce 0.5, the
+  /// height back on 0.416 s, bounce 0.416 after 0.113 s, the width on 0.416
+  /// s, bounce 0.5 after 0.142 s; a push out on 0.25 s, bounce 0, after 0.05
+  /// s and back on 0.5 s, bounce 0.166, after 0.15 s.
+  static const toolbar = GlassPartnerTuning(
+    pulseMaxScale: 1.2,
+    pulseMaxPoints: 16,
+    pulseUp: Spring.response(0.292, dampingRatio: 0.5),
+    pulseHeightDown: Spring.response(0.416, dampingRatio: 0.584),
+    pulseHeightDownDelay: 0.113,
+    pulseWidthDown: Spring.response(0.416, dampingRatio: 0.5),
+    pulseWidthDownDelay: 0.142,
+    kickFactor: 6,
+    kickOut: Spring.response(0.25),
+    kickOutDelay: 0.05,
+    kickBack: Spring.response(0.5, dampingRatio: 0.834),
+    kickBackDelay: 0.15,
+  );
+
+  /// The search variant's: a swell of at most 10 points rising on 0.1 s
+  /// with bounce 0.25, the height back on 0.176 s, bounce 0.4 after 0.08 s,
+  /// the width on 0.196 s, bounce 0.4 after 0.1 s; the default's push.
+  static const search = GlassPartnerTuning(
+    pulseMaxScale: 1.2,
+    pulseMaxPoints: 10,
+    pulseUp: Spring.response(0.1, dampingRatio: 0.75),
+    pulseHeightDown: Spring.response(0.176, dampingRatio: 0.6),
+    pulseHeightDownDelay: 0.08,
+    pulseWidthDown: Spring.response(0.196, dampingRatio: 0.6),
+    pulseWidthDownDelay: 0.1,
     kickFactor: 6,
     kickOut: Spring.response(0.3),
     kickOutDelay: 0.06,

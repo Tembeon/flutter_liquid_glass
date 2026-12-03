@@ -2,7 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show GlassContainerTuning;
+    show GlassContainerTuning, GlassContainerVariant, GlassPartnerTuning;
 import 'package:apple_liquid_glass/src/motions/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
@@ -129,15 +129,15 @@ void main() {
       'simulator)', () {
     const screen = Size(402, 874);
     expect(
-      GlassContainerTuning.standardStagger(const Offset(110, 0), screen),
+      GlassContainerVariant.standard.stagger(const Offset(110, 0), screen),
       moreOrLessEquals(0.1 + 0.4 * 110 / 961.99, epsilon: 1e-4),
     );
     expect(
-      GlassContainerTuning.standardStagger(const Offset(200, 300), screen),
+      GlassContainerVariant.standard.stagger(const Offset(200, 300), screen),
       moreOrLessEquals(0.2499, epsilon: 1e-4),
     );
     expect(
-      GlassContainerTuning.standardStagger(const Offset(900, 0), screen),
+      GlassContainerVariant.standard.stagger(const Offset(900, 0), screen),
       moreOrLessEquals(0.3),
     );
     double delay({
@@ -162,11 +162,36 @@ void main() {
     expect(
       delay(),
       moreOrLessEquals(
-        GlassContainerTuning.standardStagger(const Offset(100, 0), screen),
+        GlassContainerVariant.standard.stagger(const Offset(100, 0), screen),
       ),
     );
     expect(delay(staggers: false), 0);
     expect(delay(changing: const [_neighbour]), 0);
+    double offsetDelay(Rect rest, Rect partner) =>
+        switch (GlassIslandLaw.insertion(
+          rest,
+          transition: GlassIslandTransition.matched,
+          hasId: true,
+          others: [partner],
+          spacing: 40,
+          animates: true,
+          traits: const MotionTraits(),
+          staggers: true,
+          container: screen,
+        )) {
+          GlassIslandMatches(:final delay) => delay,
+          _ => -1,
+        };
+    const big = Rect.fromLTWH(10, 377, 140, 120);
+    const beside = Rect.fromLTWH(160, 417, 60, 40);
+    expect(GlassIslandLaw.matchOffset(beside, big), const Offset(110, 0));
+    expect(
+      offsetDelay(beside, big),
+      moreOrLessEquals(0.1 + 0.4 * 110 / 961.99, epsilon: 1e-4),
+    );
+    const over = Rect.fromLTWH(130, 400, 60, 40);
+    expect(GlassIslandLaw.matchOffset(over, big), Offset.zero);
+    expect(offsetDelay(over, big), 0.1);
     expect(
       delay(
         traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
@@ -181,12 +206,99 @@ void main() {
     for (final (spring, response, damping) in [
       (GlassContainerTuning.standard, 0.5, 0.7),
       (GlassContainerTuning.toolbar, 0.416, 0.75),
-      (SearchTuning.transitionSpring, 0.25, 0.9),
+      (GlassContainerTuning.search, 0.25, 0.9),
+      (GlassContainerTuning.toolbarInteractive, 0.2, 1.0),
     ]) {
       expect(spring.response, response);
       expect(spring.dampingRatio, damping);
       expect(spring.resolve(reduceMotion: true), Spring.response(response));
     }
+    expect(SearchTuning.transitionSpring, GlassContainerTuning.search);
+  });
+
+  test('the variants of the container law: the default, the toolbar and the '
+      'search field, and the toolbar on Spring(0.2, bounce 0) for a change '
+      'UIKit marks interactive (islands passport, timing and partner pulse '
+      'and kick; SwiftUI 27.2 code)', () {
+    const standard = GlassContainerVariant.standard;
+    const toolbar = GlassContainerVariant.toolbar;
+    const search = GlassContainerVariant.search;
+    expect(standard.spring, GlassContainerTuning.standard);
+    expect(toolbar.spring, GlassContainerTuning.toolbar);
+    expect(search.spring, GlassContainerTuning.search);
+    expect(toolbar.interactive.spring, GlassContainerTuning.toolbarInteractive);
+    expect(standard.interactive, same(standard));
+    expect(search.interactive, same(search));
+    const screen = Size(402, 874);
+    expect(
+      toolbar.stagger(const Offset(110, 0), screen),
+      moreOrLessEquals(0.083 + 0.33 * 110 / 961.99, epsilon: 1e-4),
+    );
+    expect(
+      toolbar.stagger(const Offset(900, 0), screen),
+      moreOrLessEquals(0.249),
+    );
+    expect(toolbar.interactive.stagger(Offset.zero, screen), 0.083);
+    expect(search.stagger(Offset.zero, screen), 0.1);
+    expect(standard.partner, GlassPartnerTuning.standard);
+    final pulses = {
+      for (final (name, tuning) in [
+        ('toolbar', GlassPartnerTuning.toolbar),
+        ('search', GlassPartnerTuning.search),
+      ])
+        name: [
+          tuning.pulseMaxPoints,
+          tuning.pulseUp.response,
+          tuning.pulseUp.dampingRatio,
+          tuning.pulseHeightDown.response,
+          tuning.pulseHeightDown.dampingRatio,
+          tuning.pulseHeightDownDelay,
+          tuning.pulseWidthDown.response,
+          tuning.pulseWidthDown.dampingRatio,
+          tuning.pulseWidthDownDelay,
+          tuning.kickOut.response,
+          tuning.kickOutDelay,
+          tuning.kickBack.response,
+          tuning.kickBack.dampingRatio,
+          tuning.kickBackDelay,
+        ],
+    };
+    expect(pulses, {
+      'toolbar': [
+        16,
+        0.292,
+        0.5,
+        0.416,
+        0.584,
+        0.113,
+        0.416,
+        0.5,
+        0.142,
+        0.25,
+        0.05,
+        0.5,
+        0.834,
+        0.15,
+      ],
+      'search': [
+        10,
+        0.1,
+        0.75,
+        0.176,
+        0.6,
+        0.08,
+        0.196,
+        0.6,
+        0.1,
+        0.3,
+        0.06,
+        0.6,
+        0.8,
+        0.18,
+      ],
+    });
+    expect(toolbar.partner, GlassPartnerTuning.toolbar);
+    expect(search.partner, GlassPartnerTuning.search);
   });
 
   group('the law decides each island in order', () {

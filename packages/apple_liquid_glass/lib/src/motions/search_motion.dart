@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/island_motion.dart'
+    show GlassContainerTuning;
 import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:flutter/foundation.dart';
@@ -16,16 +18,12 @@ abstract final class SearchTuning {
   /// The spring of the focus transition: the field widens, the toolbar's other
   /// items leave, the close button arrives.
   ///
-  /// A duration of 0.25 and a bounce of 0.1 in SwiftUI's terms, the search
-  /// variant of the glass container. Under Reduce Motion critically damped at
-  /// the same response, as every container variant.
+  /// The search variant of the glass container: a duration of 0.25 and a
+  /// bounce of 0.1 in SwiftUI's terms, critically damped at the same response
+  /// under Reduce Motion, as every container variant.
   ///
-  /// From UIKit's code (islands passport, "Spec").
-  static const transitionSpring = Spring.response(
-    0.25,
-    dampingRatio: 0.9,
-    reduced: Spring.response(0.25),
-  );
+  /// From UIKit's code (islands passport, "Timing").
+  static const transitionSpring = GlassContainerTuning.search;
 
   /// The time from a focus change to the start of the transition; a focus
   /// that brings up the keyboard waits for it instead (see

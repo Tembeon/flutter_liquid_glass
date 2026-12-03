@@ -1728,6 +1728,7 @@ abstract final class GlassIslandLaw
     Size container = ...,
   })
   static Offset kickOf(Rect partner, List<Offset> centers, double factor)
+  static Offset matchOffset(Rect rect, Rect partner)
   static final MatchPolicy matchPolicy
   static const double partnerAreaRatio
   static Rect? partnerOf(

@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show GlassContainerTuning, GlassPartnerTuning, GlassUnionMotion;
+    show GlassContainerTuning, GlassContainerVariant, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:flutter/foundation.dart';
@@ -319,7 +319,7 @@ class _GlassContainerState extends State<GlassContainer> {
         kick: GlassIslandLaw.kickOf(rect, [
           for (final match in own)
             if (match.inserted) match.center,
-        ], GlassPartnerTuning.standard.kickFactor),
+        ], GlassContainerVariant.standard.partner.kickFactor),
       );
     }
   }
@@ -446,7 +446,7 @@ class _GlassContainerState extends State<GlassContainer> {
             ]),
             kick: GlassIslandLaw.kickOf(before, [
               for (final island in split) previous[island]!.center,
-            ], GlassPartnerTuning.standard.kickFactor),
+            ], GlassContainerVariant.standard.partner.kickFactor),
           );
         }
       }
@@ -480,8 +480,8 @@ class _GlassContainerState extends State<GlassContainer> {
         now,
         springs.center,
         delay: byContainer
-            ? GlassContainerTuning.standardStagger(
-                rest.center - start.center,
+            ? GlassContainerVariant.standard.stagger(
+                GlassIslandLaw.matchOffset(rest, union),
                 host.size,
               )
             : 0,
