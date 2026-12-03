@@ -5353,7 +5353,8 @@ final class LayoutEntering extends LayoutEntry
 sealed class LayoutEntry
   const LayoutEntry()
 final class LayoutItem
-  const LayoutItem({required Rect rect, MotionPose pose = ...})
+  const LayoutItem({required Rect rect, MotionPose pose = ..., Rect? mask})
+  final Rect? mask
   final MotionPose pose
   final Rect rect
   overrides: ==, hashCode, toString
@@ -5395,11 +5396,13 @@ final class LayoutPlan
     Rect? destination,
     MotionPose absent = ...,
     double restDistance = ...,
+    Rect? mask,
   })
   final MotionPose absent
   final TimingCurve? curve
   final double delay
   final Rect? destination
+  final Rect? mask
   final Rect? origin
   final double restDistance
   final Spring? spring
@@ -5516,8 +5519,13 @@ final class ListRowHighlight extends Motion implements PointerFollower
   static const double touchDelay
   overrides: cancel, down, hover, move, up
 final class ListRowPlanner extends LayoutPlanner
-  const ListRowPlanner({GlassListRowAnimation animation = ...})
+  const ListRowPlanner({
+    GlassListRowAnimation animation = ...,
+    int? Function(Object)? levelOf,
+  })
   final GlassListRowAnimation animation
+  final int? Function(Object)? levelOf
+  ListRowPlanner withLevels(int? Function(Object) levelOf)
   overrides: ==, hashCode, plan
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
@@ -7259,6 +7267,7 @@ class RawGlassList extends StatefulWidget
   final LayoutPlanner planner
   static int? positionOf(BuildContext context)
   static bool reordersOf(BuildContext context)
+  static void setOutlineLevel(BuildContext context, int? level)
   overrides: createState
 class RawGlassListRow extends StatefulWidget
   const RawGlassListRow({
