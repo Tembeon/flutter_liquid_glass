@@ -221,8 +221,8 @@ final class GlassContainerVariant {
   );
 
   /// The search field's: [GlassContainerTuning.search],
-  /// [GlassPartnerTuning.search], the default's hold, which the search
-  /// variant does not set.
+  /// [GlassPartnerTuning.search], and the default's hold, assumed: the
+  /// readings list no hold of the search variant's own (NEAR).
   static const search = GlassContainerVariant._(
     spring: GlassContainerTuning.search,
     minDelay: 0.1,
