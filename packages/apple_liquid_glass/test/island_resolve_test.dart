@@ -21,10 +21,17 @@ final class _Island {
 }
 
 class _Scene extends StatefulWidget {
-  const _Scene({required this.islands, this.reduceMotion = false});
+  const _Scene({
+    required this.islands,
+    this.reduceMotion = false,
+    this.reduceTransparency = false,
+    this.highContrast = false,
+  });
 
   final List<_Island> islands;
   final bool reduceMotion;
+  final bool reduceTransparency;
+  final bool highContrast;
 
   @override
   State<_Scene> createState() => _SceneState();
@@ -43,30 +50,36 @@ class _SceneState extends State<_Scene> {
         reduceMotion: widget.reduceMotion,
         prefersCrossFade: false,
       ),
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: GlassContainer(
-            spacing: 40,
-            child: SizedBox(
-              width: 600,
-              height: 400,
-              child: Stack(
-                children: [
-                  for (final island in islands)
-                    Positioned.fromRect(
-                      key: ValueKey(island.id),
-                      rect: island.rect,
-                      child: GlassIsland(
-                        id: island.id,
-                        union: island.union,
-                        shape: island.shape,
-                        glass: island.glass,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                ],
+      child: MediaQuery(
+        data: MediaQueryData(highContrast: widget.highContrast),
+        child: GlassTraitsOverride(
+          reduceTransparency: widget.reduceTransparency,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: GlassContainer(
+                spacing: 40,
+                child: SizedBox(
+                  width: 600,
+                  height: 400,
+                  child: Stack(
+                    children: [
+                      for (final island in islands)
+                        Positioned.fromRect(
+                          key: ValueKey(island.id),
+                          rect: island.rect,
+                          child: GlassIsland(
+                            id: island.id,
+                            union: island.union,
+                            shape: island.shape,
+                            glass: island.glass,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -423,6 +436,61 @@ void main() {
       expect(tallest, greaterThan(1.1));
       await tester.pumpAndSettle();
       expect(_unions(tester).single.$1.rect!.width, to);
+    }
+  });
+
+  testWidgets('Reduce Transparency and Increase Contrast leave the law as it '
+      'is: the same start, hold, swell and leave frame by frame; Reduce '
+      'Motion slides at full size with no hold and no swell (islands '
+      'passport, Prefer Cross-Fade and Reduce Motion: the resolver reads '
+      'only Reduce Motion and Prefer Cross-Fade)', (tester) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    Future<List<Object?>> run(_Scene scene) async {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(scene);
+      await tester.pump();
+      final seen = <Object?>[];
+      _scene(tester).change(const [a, b]);
+      await tester.pump();
+      for (var i = 0; i < 30; i++) {
+        seen.addAll([
+          _drawn(tester, 'a'),
+          _drawn(tester, 'b'),
+          _frameOf(tester, 'b').opacity,
+        ]);
+        await tester.pump(_frame);
+      }
+      await tester.pumpAndSettle();
+      _scene(tester).change(const [a]);
+      await tester.pump();
+      for (var i = 0; i < 30; i++) {
+        seen.addAll([
+          _drawn(tester, 'a'),
+          for (final ghost in _ghosts(tester)) ...[ghost.rect, ghost.opacity],
+        ]);
+        await tester.pump(_frame);
+      }
+      await tester.pumpAndSettle();
+      return seen;
+    }
+
+    final plain = await run(const _Scene(islands: [a]));
+    expect(
+      await run(const _Scene(islands: [a], reduceTransparency: true)),
+      plain,
+    );
+    expect(await run(const _Scene(islands: [a], highContrast: true)), plain);
+
+    final reduced = await run(const _Scene(islands: [a], reduceMotion: true));
+    expect(reduced[1], isA<Rect>());
+    final start = reduced[1]! as Rect;
+    expect(start.size, b.rect.size);
+    expect(start.center, a.rect.center);
+    expect(reduced[2], 1);
+    for (var i = 0; i < 30; i++) {
+      expect(reduced[i * 3], a.rect);
     }
   });
 }
