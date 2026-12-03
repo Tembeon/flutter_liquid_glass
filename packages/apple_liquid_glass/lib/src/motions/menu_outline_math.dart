@@ -550,9 +550,11 @@ final List<(List<RRect>, GlassOutline)> _recentUnions = [];
 /// How many unions [_recentUnions] keeps per isolate.
 const int _recentLimit = 4;
 
-/// The plain union of [shapes], whose corners must share one circular
-/// radius each: one closed contour per connected part, a box inside
-/// another adding nothing. The latest unions are kept.
+/// The plain union of [shapes], whose corners must share one circular radius
+/// each: one closed contour per connected part, a box inside another adding
+/// nothing.
+///
+/// The latest unions are kept.
 ///
 /// Its field, computed when a renderer first reads it, is sampled every 4
 /// points over the union and a margin: each node holds the

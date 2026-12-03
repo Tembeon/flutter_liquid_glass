@@ -14,10 +14,11 @@ import 'package:meta/meta.dart';
 @internal
 abstract final class SearchTuning {
   /// The spring of the focus transition: the field widens, the toolbar's other
-  /// items leave, the close button arrives. A duration of 0.25 and a bounce of
-  /// 0.1 in SwiftUI's terms, the search variant of the glass container. Under
-  /// Reduce Motion critically damped at the same response, as every container
-  /// variant.
+  /// items leave, the close button arrives.
+  ///
+  /// A duration of 0.25 and a bounce of 0.1 in SwiftUI's terms, the search
+  /// variant of the glass container. Under Reduce Motion critically damped at
+  /// the same response, as every container variant.
   ///
   /// From UIKit's code (islands passport, "Spec").
   static const transitionSpring = Spring.response(
@@ -99,9 +100,10 @@ abstract final class SearchTuning {
   /// bar buttons").
   static const stackedSpring = Spring.response(0.34, dampingRatio: 0.8);
 
-  /// The spring a navigation bar's large title and items fade out on while
-  /// a stacked field presents, starting with the rise. UIKit fades them in
-  /// time, not by how far the page has risen.
+  /// The spring a navigation bar's large title and items fade out on while a
+  /// stacked field presents, starting with the rise.
+  ///
+  /// UIKit fades them in time, not by how far the page has risen.
   ///
   /// Fitted to an iPhone 16 Pro (search passport, "Spec - stacked lift with
   /// bar buttons").
@@ -476,9 +478,11 @@ extension SearchMotionInternal on SearchMotion {
   static SearchMotion tabFocus({MotionClock? clock}) =>
       SearchMotion._(SearchTuning.tabFocusSpring, clock: clock);
 
-  /// The spring the navigation bar, its large title and the page rise on,
-  /// out of the way, as the toolbar's search takes the focus: damping 0.8,
-  /// response 0.34. The bar is back at rest in the first frame of a cancel.
+  /// The spring the navigation bar, its large title and the page rise on, out
+  /// of the way, as the toolbar's search takes the focus: damping 0.8, response
+  /// 0.34.
+  ///
+  /// The bar is back at rest in the first frame of a cancel.
   ///
   /// Fitted to an iPhone 16 Pro: it is the in-place search bar's spring
   /// ([SearchTuning.stackedSpring]). NEAR: a 27.2 simulator film of the

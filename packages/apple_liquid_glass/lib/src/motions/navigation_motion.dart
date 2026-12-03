@@ -26,8 +26,10 @@ abstract final class NavigationTuning {
   /// The speed a push or pop without a finger starts at, in page widths per
   /// second over a whole width: the page leaves its start at full speed. iOS
   /// gives the spring an impulse of 0.02 s, which makes 0.02 (2 pi / 0.3)^2 =
-  /// 8.77. A pop that turns a push around drops the push's speed and starts
-  /// back at this times the share of the width the page has left to go.
+  /// 8.77.
+  ///
+  /// A pop that turns a push around drops the push's speed and starts back at
+  /// this times the share of the width the page has left to go.
   static const double pushVelocity = 8.77;
 
   /// The drag progress, rubber banded past either end of its travel as UIKit

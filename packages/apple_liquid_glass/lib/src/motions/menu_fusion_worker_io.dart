@@ -71,12 +71,13 @@ abstract final class FusionWorker {
     }
   }
 
-  /// An arrived fusion whose every geometric input is within [tolerance]
-  /// of [inputs], whose fusion radius samples the same grid with the same
-  /// kernel (`MenuFusion.sameGrid`) and that carries the field when
-  /// [inputs] ask for it, the newest such; it is handed out once, and the
-  /// fusions that arrived before it are dropped. A fusion with its field
-  /// serves a request for the edge alone too.
+  /// An arrived fusion whose every geometric input is within [tolerance] of
+  /// [inputs], whose fusion radius samples the same grid with the same kernel
+  /// (`MenuFusion.sameGrid`) and that carries the field when [inputs] ask for
+  /// it, the newest such; it is handed out once, and the fusions that arrived
+  /// before it are dropped.
+  ///
+  /// A fusion with its field serves a request for the edge alone too.
   static OutlineParts? take(Float64List inputs, double tolerance) {
     for (var k = _ready.length - 1; k >= 0; k--) {
       final (ready, parts, _) = _ready[k];

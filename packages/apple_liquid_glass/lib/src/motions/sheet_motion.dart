@@ -999,9 +999,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
 /// Package-internal members of [SheetMotion].
 @internal
 extension SheetMotionInternal on SheetMotion {
-  /// The spring a shown sheet follows the keyboard on as it rises or falls:
-  /// the keyboard's own, critically damped, response 0.2667 s (stiffness
-  /// 555, damping 47.1), the sheet laid out inside the keyboard's animation.
+  /// The spring a shown sheet follows the keyboard on as it rises or falls: the
+  /// keyboard's own, critically damped, response 0.2667 s (stiffness 555,
+  /// damping 47.1), the sheet laid out inside the keyboard's animation.
+  ///
   /// The bars that ride on the keyboard move on it too; no bar has been
   /// measured on it.
   ///

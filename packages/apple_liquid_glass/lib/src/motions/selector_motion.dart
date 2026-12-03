@@ -568,8 +568,9 @@ final class SelectorMotion extends Motion {
 @internal
 extension SelectorMotionInternal on SelectorMotion {
   /// A motion for [kind], with [selected] chosen at its first layout.
-  /// [isSelectable] says whether an item can take the selection and
-  /// [onEvent] hears what the lens decides.
+  ///
+  /// [isSelectable] says whether an item can take the selection and [onEvent]
+  /// hears what the lens decides.
   static SelectorMotion create({
     required GlassSelectorMotion kind,
     required int selected,

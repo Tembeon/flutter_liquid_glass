@@ -83,10 +83,11 @@ class MenuFusion {
   bool _prefetched = false;
   final Float64List _inputs = Float64List(inputCount);
 
-  /// Whether a renderer has read the field of one of this fusion's
-  /// outlines: from then on the fusion computes the field with the edge,
-  /// here and ahead. Before, it fuses the edge alone, which is all a
-  /// renderer that only fills the body reads.
+  /// Whether a renderer has read the field of one of this fusion's outlines:
+  /// from then on the fusion computes the field with the edge, here and ahead.
+  ///
+  /// Before, it fuses the edge alone, which is all a renderer that only fills
+  /// the body reads.
   bool shades = false;
 
   /// The fused outline of [menu] and [source] blurred by [radius], or
@@ -156,11 +157,12 @@ class MenuFusion {
     );
   }
 
-  /// Drops the fusions this fusion computed ahead that no frame has taken
-  /// yet, and its requests still waiting, once its motion stops fusing: no
-  /// worker then computes a silhouette nobody reads. Another menu's
-  /// fusions stay. Does nothing when this fusion requested none since the
-  /// last call.
+  /// Drops the fusions this fusion computed ahead that no frame has taken yet,
+  /// and its requests still waiting, once its motion stops fusing: no worker
+  /// then computes a silhouette nobody reads.
+  ///
+  /// Another menu's fusions stay. Does nothing when this fusion requested none
+  /// since the last call.
   void settle() {
     if (!_prefetched) return;
     _prefetched = false;

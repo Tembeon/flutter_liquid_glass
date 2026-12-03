@@ -86,8 +86,9 @@ abstract final class SheetTuning {
   /// The most a floating sheet stretches above its largest detent, in unscaled
   /// points: a drag up past it is rubber-banded (at
   /// `RubberBand.defaultCoefficient`) with a dimension of the room left to the
-  /// maximum height, capped at this. A docked sheet has no room and does not
-  /// move.
+  /// maximum height, capped at this.
+  ///
+  /// A docked sheet has no room and does not move.
   ///
   /// Measured on the iOS 27.2 simulator and held drags on an iPhone 16 Pro
   /// (sheets passport, "Spec - stretch above the largest detent").
@@ -95,8 +96,9 @@ abstract final class SheetTuning {
 
   /// The docking progress at which a dragged sheet changes its background: past
   /// it the opaque fill animates in on [spring] and the glass goes once the
-  /// fill is opaque; below it the glass returns and the fill animates out. The
-  /// sheet takes the background of the detent nearest to it.
+  /// fill is opaque; below it the glass returns and the fill animates out.
+  ///
+  /// The sheet takes the background of the detent nearest to it.
   ///
   /// From UIKit's code, confirmed on the iOS 27.2 simulator and an iPhone 16
   /// Pro (sheets passport, "Spec - background").

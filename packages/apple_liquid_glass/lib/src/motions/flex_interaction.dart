@@ -17,8 +17,10 @@ typedef FlexValues = ({
 /// The targets of the glass press iOS gives, the one machine that lifts,
 /// stretches and shifts every flexible glass surface under a finger
 /// (`GlassPress` runs it), and the menu's variant with its pulse channel
-/// ([menuTargets]). Each of the four channels moves on the spec's
-/// [FlexSpec.channelSpring] ([chaseFlexChannel]).
+/// ([menuTargets]).
+///
+/// Each of the four channels moves on the spec's [FlexSpec.channelSpring]
+/// ([chaseFlexChannel]).
 @internal
 abstract final class FlexInteraction {
   /// The share of the stretch threshold a finger travelling inside the surface
@@ -110,9 +112,11 @@ abstract final class FlexInteraction {
     );
   }
 
-  /// [value] eased into [low] .. [high]: unchanged inside, and beyond an end it
-  /// approaches a third of the range further out, entering at the slope
-  /// [softness]. The easing curve is a hyperbolic tangent.
+  /// [value] eased into [low] ..
+  ///
+  /// [high]: unchanged inside, and beyond an end it approaches a third of the
+  /// range further out, entering at the slope [softness]. The easing curve is a
+  /// hyperbolic tangent.
   static double softClamp(double value, double low, double high) {
     final margin = (high - low) / 3;
     if (margin <= 0) return value.clamp(low, high);
@@ -283,10 +287,11 @@ extension FlexLean on FlexValues {
 /// stretches nor shifts the surface.
 @internal
 final class FlexChannels {
-  /// Channels at rest, registered with [own], the owning motion's own. A
-  /// drift rests within [rest] points, a scale within [rest] points of a
-  /// surface whose larger side is [extent]. `traits` reads the owner's
-  /// traits, or is null for a flex that moves under Reduce Motion.
+  /// Channels at rest, registered with [own], the owning motion's own.
+  ///
+  /// A drift rests within [rest] points, a scale within [rest] points of a
+  /// surface whose larger side is [extent]. `traits` reads the owner's traits,
+  /// or is null for a flex that moves under Reduce Motion.
   FlexChannels(
     P Function<P extends MotionPart>(P part) own, {
     required double Function() rest,

@@ -71,12 +71,13 @@ class LensTuning {
   /// slots of different widths.
   final Spring liftSpring;
 
-  /// Seconds between a tap's selection and the start of the motion,
-  /// counted from the touch's own time stamp. UIKit delivers the touch 10 to
-  /// 25 ms after its stamp, then sets the lift up on the main thread, and the
-  /// lens moves from the frame after that; a touch on the selected item shows
-  /// the same setup before its [pressDelay]. The segmented control counts
-  /// from the release that selects.
+  /// Seconds between a tap's selection and the start of the motion, counted
+  /// from the touch's own time stamp.
+  ///
+  /// UIKit delivers the touch 10 to 25 ms after its stamp, then sets the lift
+  /// up on the main thread, and the lens moves from the frame after that; a
+  /// touch on the selected item shows the same setup before its [pressDelay].
+  /// The segmented control counts from the release that selects.
   ///
   /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion";
   /// segmented-control passport, "Spec").
@@ -116,12 +117,13 @@ class LensTuning {
   /// Reduce Motion its [Spring.reduced] form.
   final Spring followSpring;
 
-  /// The rubber band past the first and last slots, in kinesis's
-  /// `RubberBand` terms: a lens dragged past an end slot travels at most
-  /// dimension pixels beyond it. Inside the slots the lens follows the
-  /// finger's travel since the touch one to one, in the control's own
-  /// coordinates; a flexing control ([chromeFlexes]) scales and shifts the lens
-  /// with it on top of that.
+  /// The rubber band past the first and last slots, in kinesis's `RubberBand`
+  /// terms: a lens dragged past an end slot travels at most dimension pixels
+  /// beyond it.
+  ///
+  /// Inside the slots the lens follows the finger's travel since the touch one
+  /// to one, in the control's own coordinates; a flexing control
+  /// ([chromeFlexes]) scales and shifts the lens with it on top of that.
   final ({double dimension, double coefficient}) rubberBand;
 
   /// Seconds between a touch on the selected item and the start of its
@@ -173,23 +175,27 @@ class LensTuning {
   /// motion").
   final double chromeLag;
 
-  /// Seconds between the release of a touch and the return of the
-  /// control's flex, counted from the release's own time stamp, when the
-  /// release does not land a held lens ([chromeLandingLag]); the flex
-  /// never returns before it starts. A release that leaves the lens to its
-  /// hang sets nothing up, so the bar follows UIKit's delivery and begin
-  /// frame, as the segmented control's travel does ([releaseDelay]). A touch
-  /// shorter than the two lags apart does not swell the bar (unmeasured).
+  /// Seconds between the release of a touch and the return of the control's
+  /// flex, counted from the release's own time stamp, when the release does not
+  /// land a held lens ([chromeLandingLag]); the flex never returns before it
+  /// starts.
+  ///
+  /// A release that leaves the lens to its hang sets nothing up, so the bar
+  /// follows UIKit's delivery and begin frame, as the segmented control's
+  /// travel does ([releaseDelay]). A touch shorter than the two lags apart does
+  /// not swell the bar (unmeasured).
   ///
   /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion").
   final double chromeReleaseLag;
 
-  /// Seconds between a release that lands a held lens and the return of
-  /// the control's flex, counted from the release's own time stamp: such a
-  /// release sets the lens's landing up on the main thread, and the bar
-  /// returns on the frame the lens starts landing, as it swells on the frame
-  /// the lens lifts ([chromeLag]). A release during a tap's hang
-  /// ([hangTime], [pressHang]) sets nothing up ([chromeReleaseLag]).
+  /// Seconds between a release that lands a held lens and the return of the
+  /// control's flex, counted from the release's own time stamp: such a release
+  /// sets the lens's landing up on the main thread, and the bar returns on the
+  /// frame the lens starts landing, as it swells on the frame the lens lifts
+  /// ([chromeLag]).
+  ///
+  /// A release during a tap's hang ([hangTime], [pressHang]) sets nothing up
+  /// ([chromeReleaseLag]).
   ///
   /// Fitted to an iPhone 16 Pro's releases (tab-bar passport, "Spec -
   /// motion").

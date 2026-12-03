@@ -141,8 +141,10 @@ class MenuTuning {
   static const double kickRestVelocity = 0.1;
 
   /// How far, in points, a finger that touched down beside the menu moves
-  /// before the menu closes under it. The recordings do not tell a distance
-  /// from a time; a still finger holds the menu open until its lift (NEAR).
+  /// before the menu closes under it.
+  ///
+  /// The recordings do not tell a distance from a time; a still finger holds
+  /// the menu open until its lift (NEAR).
   ///
   /// Measured on an iPhone 16 Pro (menu-button passport, "Submenu and
   /// outside touches").
@@ -237,10 +239,10 @@ class MenuTuning {
   /// its edges rather than faded.
   final double cardRowsFadeIn;
 
-  /// The fraction of its progress at the start of the way back by which
-  /// a card's rows have faded out, while the card is still over half its
-  /// size. The header is not faded: it turns back into the row it came
-  /// from.
+  /// The fraction of its progress at the start of the way back by which a
+  /// card's rows have faded out, while the card is still over half its size.
+  ///
+  /// The header is not faded: it turns back into the row it came from.
   final double cardRowsFadeOut;
 
   /// The card progress below which the card's platter fades, as the
@@ -276,8 +278,10 @@ class MenuTuning {
   /// the root list, fading it only near the end.
   final double cardCloseFadeEnd;
 
-  /// The progress span over which opening content approaches the open
-  /// card's center. Closing stacks use [cardContainerSpring] instead.
+  /// The progress span over which opening content approaches the open card's
+  /// center.
+  ///
+  /// Closing stacks use [cardContainerSpring] instead.
   final double cardCloseCenter;
 
   /// The closing spring of the submenu lists' container, independent of the
@@ -398,8 +402,9 @@ class MenuTuning {
   final double capsuleSharedLanding;
 
   /// How far past the sides of a bar capsule a hold's menu lands: the settled
-  /// right edge is 394 against the capsule's 386 with three items. Used for
-  /// any number of items, which is an approximation.
+  /// right edge is 394 against the capsule's 386 with three items.
+  ///
+  /// Used for any number of items, which is an approximation.
   ///
   /// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
   /// where it lands").
@@ -546,12 +551,12 @@ class MenuTuning {
   /// The spring of the button shape's kick.
   final Spring sourceKickSpring;
 
-  /// The gain of the button shape's kick while the menu closes, in
-  /// pixels per unit of progress velocity, for a menu 146 pixels tall
-  /// (other heights scale it by their measured amplitude);
-  /// the closing progress runs backward, so the button shape is kicked
-  /// toward the button's side. The button shape has no kick while the
-  /// menu opens.
+  /// The gain of the button shape's kick while the menu closes, in pixels per
+  /// unit of progress velocity, for a menu 146 pixels tall (other heights scale
+  /// it by their measured amplitude); the closing progress runs backward, so
+  /// the button shape is kicked toward the button's side.
+  ///
+  /// The button shape has no kick while the menu opens.
   final double sourceKickGain;
 
   /// The smallest gap a centered menu keeps from the safe area's sides;
@@ -559,11 +564,13 @@ class MenuTuning {
   final double edgeMargin;
 
   /// The diameter of the glow under a finger on the menu, drawn through a
-  /// vibrant color matrix. Its peak is [flex]'s little glow opacity, 0.5; the
-  /// menu has no wash ([flex]'s big glow opacity is 0). It follows the tab
-  /// bar's law ([TouchGlowMotion]): a finger dragged 50 pt doubles it at half
-  /// the strength, which is how a finger sliding over the rows lights the
-  /// whole menu faintly.
+  /// vibrant color matrix.
+  ///
+  /// Its peak is [flex]'s little glow opacity, 0.5; the menu has no wash
+  /// ([flex]'s big glow opacity is 0). It follows the tab bar's law
+  /// ([TouchGlowMotion]): a finger dragged 50 pt doubles it at half the
+  /// strength, which is how a finger sliding over the rows lights the whole
+  /// menu faintly.
   ///
   /// Measured on an iPhone 16 Pro (menu-button passport, "Spec - touch glow
   /// on the open menu").
@@ -575,10 +582,11 @@ class MenuTuning {
   /// the open menu").
   final double glowRiseLag;
 
-  /// Seconds the glow rises at least before a lift lets it fall: a tap on a
-  /// row lets the rise finish, where a long hold falls 26 ms after its lift.
-  /// The value is the rise spring's response; the captures' spread around it
-  /// is not modelled.
+  /// Seconds the glow rises at least before a lift lets it fall: a tap on a row
+  /// lets the rise finish, where a long hold falls 26 ms after its lift.
+  ///
+  /// The value is the rise spring's response; the captures' spread around it is
+  /// not modelled.
   ///
   /// Fitted to device captures (menu-button passport, "Spec - touch glow on
   /// the open menu").
@@ -603,8 +611,9 @@ class MenuTuning {
 
   /// The spring of the flex's pulse channel, a tracking spring: it chases the
   /// finger's vertical travel, and its velocity, in points per second of the
-  /// channel's own clock, sizes the pulse ([flexTargets]). How the channel
-  /// steps it is [flexPulseRate] and [flexPulseRetargetStep].
+  /// channel's own clock, sizes the pulse ([flexTargets]).
+  ///
+  /// How the channel steps it is [flexPulseRate] and [flexPulseRetargetStep].
   ///
   /// From UIKit's code (menu-button passport, "Spec - finger dragged on and
   /// off the open menu").
@@ -672,9 +681,10 @@ class MenuTuning {
   );
 
   /// The largest fusion radius: the standard deviation, in pixels, of the
-  /// Gaussian that blurs the distance field of the two shapes, which only
-  /// that blur joins. It rises to this at every open and close and falls back
-  /// to 0.
+  /// Gaussian that blurs the distance field of the two shapes, which only that
+  /// blur joins.
+  ///
+  /// It rises to this at every open and close and falls back to 0.
   ///
   /// Measured on an iPhone 16 Pro, where a blur of this deviation reproduces
   /// the filmed silhouettes, the neck included (menu-button passport, "Spec -
@@ -714,9 +724,10 @@ class MenuTuning {
   /// "Implementation notes").
   final double fusionCloseHold;
 
-  /// The spring the fusion falls on, critically damped. This envelope fit is
-  /// independent of [MenuMorphSpec.atSpeed], which scales the progress
-  /// springs.
+  /// The spring the fusion falls on, critically damped.
+  ///
+  /// This envelope fit is independent of [MenuMorphSpec.atSpeed], which scales
+  /// the progress springs.
   ///
   /// Fitted to the device's logged blur radius (menu-button passport,
   /// "Implementation notes").

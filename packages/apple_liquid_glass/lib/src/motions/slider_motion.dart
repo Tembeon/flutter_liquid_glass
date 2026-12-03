@@ -21,8 +21,9 @@ abstract final class SliderTuning {
   static const tickReleaseSpring = Spring.response(0.4);
 
   /// The spring an animated [SliderMotion.setValue] moves the thumb and fill
-  /// on: iOS's programmatic-update spring, response 0.4, damping 0.8. The
-  /// duration does not depend on the distance, whatever UISlider.h's "fixed
+  /// on: iOS's programmatic-update spring, response 0.4, damping 0.8.
+  ///
+  /// The duration does not depend on the distance, whatever UISlider.h's "fixed
   /// velocity" says.
   ///
   /// From UIKit's code, confirmed on the iOS 27 simulator (slider passport,

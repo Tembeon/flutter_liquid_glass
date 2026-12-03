@@ -109,9 +109,11 @@ abstract final class ZoomPageTuning {
   static const Spring reducedCloseSpring = _zoomOutSpring;
 
   /// How far, in radians, a drag may lean off straight down, or off level
-  /// toward the trailing edge and down, and still move the page: 22.5
-  /// degrees, as on iOS. Drags up, up and toward the trailing edge, or toward
-  /// the leading edge never do.
+  /// toward the trailing edge and down, and still move the page: 22.5 degrees,
+  /// as on iOS.
+  ///
+  /// Drags up, up and toward the trailing edge, or toward the leading edge
+  /// never do.
   static const double dragAngle = math.pi / 8;
 
   /// How much farther than [panSlop], in points, a drag outside the
@@ -119,10 +121,12 @@ abstract final class ZoomPageTuning {
   /// hysteresis padding, 15.
   static const double dragAnglePadding = 15;
 
-  /// The finger travel, in points, past which a drag takes the page, and
-  /// which comes out of each axis of its translation when it does: the pan
-  /// slop of iOS, 10. The drag then counts along the axis it leaned on
-  /// most, its other component starting from 0.
+  /// The finger travel, in points, past which a drag takes the page, and which
+  /// comes out of each axis of its translation when it does: the pan slop of
+  /// iOS, 10.
+  ///
+  /// The drag then counts along the axis it leaned on most, its other component
+  /// starting from 0.
   static const double panSlop = 10;
 
   /// The share of the page's height (its width, sideways) a drag travels to

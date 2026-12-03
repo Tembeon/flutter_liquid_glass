@@ -132,6 +132,7 @@ abstract final class TabBarMinimizeTuning {
 
   /// How far a finger on the minimized bar moves along the bar, in points,
   /// before the bar expands and the touch becomes the bar's selection drag.
+  ///
   /// A finger that only rests does nothing more: it leaves the circle lifted
   /// until the lift.
   ///

@@ -22,12 +22,13 @@ abstract final class DatePickerTuning {
   /// The spring the overlay closes on.
   static const closeSpring = Spring.response(0.348, dampingRatio: 0.86);
 
-  /// The spring an open overlay changes picker on when the other label
-  /// of a date-and-time picker is tapped: the platter's frame moves from
-  /// the calendar's placement to the wheels' (or back) while the two
-  /// contents cross-fade, both pinned to the anchored corner. Critically
-  /// damped, response 0.25 s, starting [switchDelay] after the lift of the
-  /// tap. The outgoing content's opacity is one minus the progress, the
+  /// The spring an open overlay changes picker on when the other label of a
+  /// date-and-time picker is tapped: the platter's frame moves from the
+  /// calendar's placement to the wheels' (or back) while the two contents
+  /// cross-fade, both pinned to the anchored corner.
+  ///
+  /// Critically damped, response 0.25 s, starting [switchDelay] after the lift
+  /// of the tap. The outgoing content's opacity is one minus the progress, the
   /// incoming one's the progress.
   static const switchSpring = Spring.response(0.25);
 
@@ -58,9 +59,10 @@ abstract final class DatePickerTuning {
 
   /// The seconds the overlay fades in or out for under Reduce Motion, at its
   /// full size, and a switch between the pickers takes, both on UIView's
-  /// default ease-in-out curve. UIDatePicker's overlay replaces its springs by
-  /// this fade under Reduce Motion, for presenting, dismissing and switching
-  /// pickers.
+  /// default ease-in-out curve.
+  ///
+  /// UIDatePicker's overlay replaces its springs by this fade under Reduce
+  /// Motion, for presenting, dismissing and switching pickers.
   ///
   /// From UIKit's code (states passport, "Read from UIKit").
   static const double reducedMotionDuration = 0.3;

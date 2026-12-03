@@ -129,13 +129,15 @@ abstract final class PopoverTuning {
   /// UIKit draws.
   static const double arrowFilletReach = 5.5;
 
-  /// The least distance from the arrow's center at which a corner next to
-  /// the arrow ends: half of [arrowBase] plus 3. A corner that would reach
-  /// closer is drawn smaller, as UIKit draws it.
+  /// The least distance from the arrow's center at which a corner next to the
+  /// arrow ends: half of [arrowBase] plus 3.
+  ///
+  /// A corner that would reach closer is drawn smaller, as UIKit draws it.
   static const double arrowCornerGap = arrowBase / 2 + 3;
 
-  /// The nearest the arrow's center comes to a corner of the content. A
-  /// placement that would push the arrow closer is not taken.
+  /// The nearest the arrow's center comes to a corner of the content.
+  ///
+  /// A placement that would push the arrow closer is not taken.
   ///
   /// UIKit pins an arrow whose center comes within 49 of a side (an offset
   /// past 71 from the center of a 240 wide popover) and draws it into the

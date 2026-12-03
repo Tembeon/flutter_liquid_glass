@@ -47,15 +47,17 @@ class MenuMorphSpec {
   /// The speed multiplier UIKit applies to the morph.
   final double speed;
 
-  /// Whether the menu and source shapes ring with their measured kicks:
-  /// the menu shape's open kick and close strike and the source shape's
-  /// kick. A context menu has no source shape and its menu follows the
-  /// plain spring.
+  /// Whether the menu and source shapes ring with their measured kicks: the
+  /// menu shape's open kick and close strike and the source shape's kick.
+  ///
+  /// A context menu has no source shape and its menu follows the plain spring.
   final bool kicks;
 
   /// Whether the menu and source shapes fuse into one silhouette while they
-  /// part and meet. The context menu draws its preview on glass of its own,
-  /// which the menu never fuses with.
+  /// part and meet.
+  ///
+  /// The context menu draws its preview on glass of its own, which the menu
+  /// never fuses with.
   final bool fuses;
 
   /// [spring] as it runs at [speed]: its response times [speed], its
