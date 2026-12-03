@@ -29,14 +29,14 @@ final class ActivityMotion extends Motion {
   /// How bright the brightest spoke draws, of the indicator's color: the
   /// spoke image's head alpha.
   ///
-  /// Measured (activity-indicator passport, "Spec").
+  /// Measured on an iPhone 16 Pro (activity-indicator passport, "Device").
   static const double head = 0.84;
 
   /// How bright the spokes past the four-spoke tail draw, of the head's
   /// brightness.
   ///
-  /// Measured on screenshots, light and dark (activity-indicator passport,
-  /// "Spec").
+  /// From UIKit's code (activity-indicator passport, "Spoke cycle from UIKit's
+  /// code").
   static const double tail = 0.32;
 
   late final _loop = own(_ActivityLoop());

@@ -203,8 +203,8 @@ class LensTuning {
   /// the disabled segment selects nothing. The tab bar's lens was not
   /// dragged across a disabled tab.
   ///
-  /// Measured on the iOS 27.2 simulator (segmented-control passport,
-  /// "Disabled").
+  /// Measured on the iOS 27.2 simulator (segmented-api passport, "Dragging the
+  /// lens toward a disabled segment").
   final bool stopsAtUnselectable;
 
   /// The lens of a UISegmentedControl.

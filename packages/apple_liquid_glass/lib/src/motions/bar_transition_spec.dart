@@ -115,8 +115,8 @@ class GlassBarTransitionSpec {
   /// [frameSpring], scale, opacity and blur on one progress.
   ///
   /// Fitted to `setToolbarItems(_:animated:)` filling and emptying a toolbar
-  /// side on an iPhone 16 Pro (bars passport, "Spec - the birth and death
-  /// law").
+  /// side on an iPhone 16 Pro (bars passport, "Spec - per-segment
+  /// transitions").
   final double segmentDelay;
 
   /// Whether a group too large for the group it would grow out of (or
@@ -157,8 +157,8 @@ class GlassBarTransitionSpec {
   /// later than a toolbar's item replacement: from the call to
   /// `pushViewController` or `popViewController`.
   ///
-  /// Fitted to recordings of pushes and pops (bars passport, "Spec - item
-  /// transitions").
+  /// Fitted to recordings of pushes and pops (bars passport, "Spec -
+  /// per-segment transitions").
   static const navigation = GlassBarTransitionSpec._(
     frameDelay: 0.062,
     segmentDelay: 0.058,

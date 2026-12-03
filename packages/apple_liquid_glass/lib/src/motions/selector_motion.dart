@@ -65,8 +65,8 @@ final class GlassSegmentedMetrics {
   /// by content (UIKit pads a label by 9; the rest covers Flutter's label
   /// widths).
   ///
-  /// Fitted to a device's content-sized rows (segmented-control passport,
-  /// "Spec").
+  /// Fitted to a device's content-sized rows: the padding. Measured: the height
+  /// and the inset (segmented-control passport, "Spec").
   static const ios = GlassSegmentedMetrics(height: 32, inset: 2, padding: 9.15);
 
   /// The height of the control.
@@ -667,8 +667,10 @@ extension SelectorMotionInternal on SelectorMotion {
 /// and the labels; a new segment starts at its predecessor's trailing edge at
 /// its own width and fades in; a removed one fades out while it slides its
 /// center onto the new trailing edge of the segment before it, the first one
-/// half its width less 5 toward the leading side. Any other change moves on
-/// the change's spring; a change outside a transaction jumps.
+/// half its width less 5 toward the leading side. Any other change moves on the
+/// change's spring; a change outside a transaction jumps. From UIKit's code,
+/// read on the iOS 27.2 simulator (segmented-control passport, "Insert, remove
+/// and control sizes, from UIKit").
 final class _SegmentChangePlanner extends LayoutPlanner {
   const _SegmentChangePlanner(this._bounds, {required this.mirrored});
 
@@ -763,8 +765,9 @@ final class _SegmentChangePlanner extends LayoutPlanner {
 /// platter and every tab move on a critically damped 0.3 s spring; a new tab
 /// grows out of where the tab before it stood and fades in on the same
 /// progress; a removed tab fades out on a critically damped 0.2 s spring while
-/// it moves onto the place of the tab after it. A change outside a
-/// transaction jumps.
+/// it moves onto the place of the tab after it. A change outside a transaction
+/// jumps. Fitted to the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
+/// prominence and badges, from UIKit").
 final class _TabChangePlanner extends LayoutPlanner {
   const _TabChangePlanner(this._bounds, {required this.mirrored});
 

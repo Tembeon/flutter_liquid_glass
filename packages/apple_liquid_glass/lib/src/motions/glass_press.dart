@@ -146,7 +146,7 @@ final class GlassPress extends Motion implements PointerFollower {
   /// The time from a touch on a search field to the start of its lift; the
   /// lift itself is the glass button's.
   ///
-  /// Fitted to a device (search passport, "Spec - field").
+  /// Fitted to film: 0.051 s, rounded (search passport, "Spec - field").
   static const double searchDelay = 0.05;
 
   /// Seconds between a touch's own time stamp and a glass button's flex taking

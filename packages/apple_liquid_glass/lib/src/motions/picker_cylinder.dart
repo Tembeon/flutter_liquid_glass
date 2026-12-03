@@ -39,8 +39,7 @@ final class GlassPickerCylinder {
   /// How strongly the wheel recedes from the viewer: UIKit's m34 of
   /// -0.0011 on the table.
   ///
-  /// From UIKit's code (picker passport, "Wheel geometry from UIKit's
-  /// code").
+  /// Measured on the iOS 27.2 simulator (picker passport, "Wheel law").
   static const double perspective = 0.0011;
 
   static const double _tableOverhang = 75;

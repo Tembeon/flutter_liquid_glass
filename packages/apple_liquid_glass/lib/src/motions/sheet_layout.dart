@@ -112,14 +112,13 @@ final class SheetLayout {
   /// the window past its side safe areas: a window narrower than the sheet
   /// and twice this hangs the sheet from its bottom edge across it.
   ///
-  /// Measured on the iOS 27.2 simulator (sheets passport, "Spec - laws from
-  /// UIKit's code").
+  /// Source not recorded.
   static const double detachedWindowMargin = 25;
 
   /// The radius of every corner of a detached sheet.
   ///
-  /// Measured on the iOS 27.2 simulator (sheets passport, "Spec - laws from
-  /// UIKit's code").
+  /// Measured on a form sheet on the iOS 27.2 simulator (sheets passport, "Spec
+  /// - laws from UIKit's code").
   static const double detachedRadius = 32;
 
   /// How much lower, in points, a detached sheet's top stands in a window
@@ -276,6 +275,9 @@ final class SheetLayout {
   /// In [fullScreen] every height is the container's and none is a capsule, in
   /// the order the detents take otherwise, as UIKit resolves every detent to
   /// the maximum there. Only an edge-attached sheet has capsules and docks.
+  ///
+  /// Measured on the iOS 27 simulator and an iPhone 16 Pro: the keyboard's
+  /// rise (sheets passport, "Spec - keyboard and scrolling").
   ({
     List<double> heights,
     List<bool> capsules,

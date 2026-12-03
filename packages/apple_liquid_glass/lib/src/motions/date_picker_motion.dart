@@ -656,9 +656,10 @@ final class DatePickerCalendarMotion extends Motion {
   /// change stands then, as UIKit restarts its animations from the
   /// presentation value; until then the previous change goes on.
   ///
-  /// The month title's chevron ([yearPickerTurn]) adds each change on top
-  /// of the ones still running instead of restarting from the current
-  /// angle.
+  /// The month title's chevron ([yearPickerTurn]) adds each change on top of
+  /// the ones still running instead of restarting from the current angle.
+  /// Measured on an iPhone 16 Pro (date-picker passport, "Spec - month and year
+  /// wheels").
   void showYearPicker(double t, {required bool show}) {
     advance(t);
     final target = show ? 1.0 : 0.0;

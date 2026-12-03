@@ -72,7 +72,7 @@ abstract final class SheetTuning {
   /// detent change it causes.
   ///
   /// Fitted to an iPhone 16 Pro's recordings, less the 0.023 s they add from
-  /// the touch to the sampled frame (sheets passport, "Spec - motion").
+  /// the touch to the sampled frame.
   static const double grabberTapDelay = 0.027;
 
   /// The dimension, in unscaled points, of the rubber band below the smallest

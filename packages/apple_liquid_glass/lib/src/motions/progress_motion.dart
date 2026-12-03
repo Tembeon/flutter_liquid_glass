@@ -10,8 +10,8 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// Each change is additive, as Core Animation's are: the new value at once with
 /// an offset from the old one running to 0, so changes that overlap sum.
 ///
-/// From UIKit's code, confirmed on an iPhone frame for frame (progress-view
-/// passport, "Spec").
+/// Measured on the iOS 27 simulator and an iPhone 16 Pro, frame for frame
+/// (progress-view passport, "Spec" and "Device").
 ///
 /// See also:
 ///

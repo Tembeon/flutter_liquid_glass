@@ -99,8 +99,8 @@ class PopoverPlacement {
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// From UIKit's code: the springs, the hidden scale and the arrow (popover
-/// passport, "Motion" and "Shape").
+/// From UIKit's code: the springs, the hidden scale and the arrow (alerts
+/// passport, "Spec - action sheet popover"; popover passport, "Shape").
 @internal
 abstract final class PopoverTuning {
   /// The spring a popover presents on: a `CASpringAnimation` of stiffness
@@ -141,8 +141,8 @@ abstract final class PopoverTuning {
   /// past 71 from the center of a 240 wide popover) and draws it into the
   /// corner; [placePopover] never asks for that shape.
   ///
-  /// Fitted to the iOS 27 simulator's placements (popover passport,
-  /// "Placement").
+  /// Fitted to the iOS 27 simulator's placements (alerts passport, "Spec -
+  /// action sheet popover").
   static const double arrowCornerClearance = 48;
 }
 
@@ -162,8 +162,9 @@ abstract final class PopoverTuning {
 /// Android has no popover of iOS's to measure, so this is the dismissal's
 /// own path, not a recording.
 ///
-/// From UIKit's code: the shrink, the springs and Reduce Motion (popover
-/// passport, "Motion").
+/// From UIKit's code: the shrink and the springs (alerts passport, "Spec -
+/// action sheet popover"; popover passport, "Motion"), and Reduce Motion
+/// (states passport, "Read from UIKit").
 ///
 /// See also:
 ///
@@ -237,9 +238,10 @@ final class PopoverMotion extends PresentedProgress {
 /// its side choice was not read from its code. NEAR: a 375 point popover
 /// centered on its source stands at 13.5 here, at 14 in UIKit.
 ///
-/// Fitted to the iOS 27 simulator's placements: the side a popover that
-/// fits nowhere takes, and where a squeezed popover beside or below its
-/// source starts (popover passport, "Runtime check").
+/// Fitted to the iOS 27 simulator's placements: the order of the sides and
+/// the pick among them (alerts passport, "Spec - action sheet popover"),
+/// the side a popover that fits nowhere takes and where a squeezed popover
+/// beside or below its source starts (popover passport, "Runtime check").
 ///
 /// See also:
 ///

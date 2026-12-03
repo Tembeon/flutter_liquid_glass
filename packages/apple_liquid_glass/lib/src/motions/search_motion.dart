@@ -352,13 +352,13 @@ SearchTabGeometry searchTabLayout({
 /// The field's touch lift is the glass search field's own press
 /// ([GlassPress.search]).
 ///
+/// Times are seconds on the motion's timeline.
+///
 /// See also:
 ///
 ///  * [searchBarLayout], the bar it moves between its two configurations.
 ///  * `SearchTabMotion`, the focus of a tab bar's search.
 ///  * `StackedSearchMotion`, a field stacked under a navigation bar.
-///
-/// Times are seconds on the motion's timeline.
 final class SearchMotion extends Motion {
   /// Creates the motion of a resting field, stepped by [clock] on screen.
   SearchMotion({MotionClock? clock})

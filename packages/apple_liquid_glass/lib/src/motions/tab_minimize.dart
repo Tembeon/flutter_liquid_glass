@@ -589,6 +589,9 @@ final class TabBarMinimizeMotion extends Motion {
   /// The finger lifted at time [t] without having moved along the bar: the
   /// bar expands and stays expanded, and selects nothing, however long the
   /// finger rested.
+  ///
+  /// Measured on an iPhone 16 Pro (tab-bar-minimize passport, "Spec - a
+  /// finger on the circle").
   void pressUp(double t) {
     advance(t);
     if (_pressX == null) return;

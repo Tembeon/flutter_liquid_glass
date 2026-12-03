@@ -2,8 +2,8 @@
 /// the touch, then every 0.5 s for five repeats, every 0.1 s up to the
 /// twentieth and every 0.05 s after.
 ///
-/// Measured on a device and the iOS 27.2 simulator (stepper passport,
-/// "Behaviour with real touches").
+/// Measured on a device and the iOS 27.2 simulator (stepper passport, "Device"
+/// and "Behaviour with real touches").
 ///
 /// See also:
 ///

@@ -544,12 +544,12 @@ final class TabBarLayout {
 
   /// The space between a tab's button and the bar's edge.
   ///
-  /// Measured (tab-bar passport, "Spec - geometry and look").
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Recheck").
   static const double buttonInset = 4;
 
   /// The space between a bar and the circle it hosts.
   ///
-  /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Spec").
+  /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Recheck").
   static const double circleGap = 8;
 
   /// The space between the expanded bar and the bottom accessory above it: the

@@ -122,8 +122,7 @@ class MenuTuning {
   /// The smallest gap a menu keeps from the safe area's sides, where its
   /// host sets no other.
   ///
-  /// Measured on a device (menu-button passport, "Spec - placement and
-  /// triggers").
+  /// Measured on a device.
   static const double defaultEdgeMargin = 8;
 
   /// The numerical integration step of the measured driven kicks, in
@@ -263,13 +262,12 @@ class MenuTuning {
   final double cardHeaderBoldBack;
 
   /// The card progress at which a growing card's chevron has turned from
-  /// pointing at the trailing edge to pointing down (read by eye from film:
-  /// NEAR).
+  /// pointing at the trailing edge to pointing down (read by eye from film).
   final double cardChevronTurn;
 
   /// The fraction of its progress at the start of the way back at which
   /// a card's chevron points at the trailing edge again (read by eye from
-  /// film: NEAR).
+  /// film).
   final double cardChevronBack;
 
   /// The menu progress at which the top card's rows and platter have
@@ -686,42 +684,48 @@ class MenuTuning {
   /// The amplitude of the closing fusion envelope, in pixels; the envelope
   /// peaks at 19.7 because its fall starts before its rise ends.
   ///
-  /// Fitted to the device's logged blur radius (menu-button passport, "Spec -
-  /// progress and shapes").
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final double fusionCloseAmplitude;
 
   /// The time constant, in seconds, of the fusion's rise when the menu
   /// opens.
   ///
-  /// Fitted to the device's logged blur radius (menu-button passport, "Spec -
-  /// progress and shapes").
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final double fusionOpenRise;
 
   /// The time constant, in seconds, of the fusion's rise when the menu
   /// closes.
   ///
-  /// Fitted to the device's logged blur radius (menu-button passport, "Spec -
-  /// progress and shapes").
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final double fusionCloseRise;
 
   /// Seconds after an open at which the fusion starts to fall.
+  ///
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final double fusionOpenHold;
 
   /// Seconds after a close at which the fusion starts to fall.
+  ///
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final double fusionCloseHold;
 
   /// The spring the fusion falls on, critically damped. This envelope fit is
   /// independent of [MenuMorphSpec.atSpeed], which scales the progress
   /// springs.
   ///
-  /// Fitted to the device's logged blur radius (menu-button passport, "Spec -
-  /// progress and shapes").
+  /// Fitted to the device's logged blur radius (menu-button passport,
+  /// "Implementation notes").
   final Spring fusionSpring;
 
   /// The fusion radius under which the container drops its blur.
   ///
   /// Measured on the device, whose logged radius jumps from 0.18 to 0
-  /// (menu-button passport, "Spec - progress and shapes").
+  /// (menu-button passport, "Implementation notes").
   final double fusionCutoff;
 
   /// The fusion envelope [t] seconds after an open, or a close when

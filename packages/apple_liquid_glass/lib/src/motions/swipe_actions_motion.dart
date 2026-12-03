@@ -113,7 +113,8 @@ final class SwipeActionsMotion extends Motion {
 
   /// How much further the row moves at a trailing commit.
   ///
-  /// Measured on the iOS 27.2 simulator (swipe-actions passport, "The drag").
+  /// Measured on the iOS 27.2 simulator (swipe-actions passport, "Port
+  /// status").
   static const double commitStep = 50.33;
 
   /// How much of the finger's travel the row follows past a leading

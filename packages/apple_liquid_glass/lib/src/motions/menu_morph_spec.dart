@@ -65,7 +65,7 @@ class MenuMorphSpec {
     dampingRatio: spring.dampingRatio,
   );
 
-  /// UIKit's `liquidMorph` tuning.
+  /// UIKit's liquid morph tuning.
   ///
   /// From UIKit's code (liquid-morph-transitions passport, "Spec").
   static const standard = MenuMorphSpec();

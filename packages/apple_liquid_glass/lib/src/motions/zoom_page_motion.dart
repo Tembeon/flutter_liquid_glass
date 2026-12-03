@@ -194,18 +194,22 @@ abstract final class ZoomPageTuning {
 /// Fidelity: a drag holds the frame iOS 27.2 draws, to 0.01 points on the
 /// simulator and 0.3 points of where it rests on the device. NEAR:
 /// - the springs move the drawn width and height, where iOS springs the
-///   scale and the cut height apart;
+///   scale and the cut height apart: a slow simulator drag replays within
+///   half a point;
 /// - where the finger stops, the simulator lands the scale within a frame
 ///   and the position on the spring; here both settle on the spring, 0.5
 ///   points off for two frames;
-/// - the tracking spring's retarget impulse is unknown and 0 here;
+/// - the tracking spring's retarget impulse is unknown and 0 here, with
+///   which that drag replays within half a point;
 /// - a pan from the edge begins 15 points in and counts from the touch
 ///   before, as the navigation's edge pan does; its own rule is unknown;
 /// - a drag that began only after another gesture let the touch go counts
 ///   from where it began ([dragUpdate]'s `begin`); which gestures hold the
 ///   zoom's drag back on iOS is unknown, so the page's own drag never waits;
-/// - on slow device drags the page trails the device by up to 5 points;
-/// - a release turns the page back from the frame shown, at rest.
+/// - on slow device drags the page trails the device by up to 5.3 points
+///   (rms);
+/// - a release turns the page back from the frame shown, at rest, which a
+///   device flick strays from by about 41 points (rms).
 ///
 /// See also:
 ///
@@ -501,6 +505,9 @@ final class ZoomPageMotion extends PageMotion with Sourced {
   /// without the finger's speed, and rides [ZoomPageTuning.dismissSpring] and
   /// [ZoomPageTuning.dismissHeightSpring]; otherwise
   /// [ZoomPageTuning.closeSpring].
+  ///
+  /// Measured on a device: the start at rest after a drag (navigation-pages
+  /// passport, "Spec - push zoom").
   @override
   bool leave(double t) {
     advance(t);

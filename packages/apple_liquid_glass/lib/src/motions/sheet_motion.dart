@@ -1005,8 +1005,7 @@ extension SheetMotionInternal on SheetMotion {
   /// The bars that ride on the keyboard move on it too; no bar has been
   /// measured on it.
   ///
-  /// From UIKit's code, read on the iOS 27.2 simulator
-  /// (liquid-morph-transitions passport, "Spec").
+  /// Measured on the iOS 27.2 simulator.
   static const keyboardSpring = Spring.response(0.2667);
 }
 
