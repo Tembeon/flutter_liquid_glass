@@ -2662,9 +2662,21 @@ final class GlassPickerCylinder
   double squeezeIn(double extent)
   overrides: ==, hashCode
 class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
-  const GlassPickerStyle({Color? bandColor, TextStyle? textStyle})
+  const GlassPickerStyle({
+    Color? bandColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
   final Color? bandColor
-  GlassPickerStyle copyWith({Color? bandColor, TextStyle? textStyle})
+  GlassPickerStyle copyWith({
+    Color? bandColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
+  final Color? focusColor
+  final Color? hoverColor
   static GlassPickerStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -8900,6 +8912,18 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   bool regularWidth = ...,
   Set<Object> apart = ...,
 })
+({List<List<GlassBarCapsuleSpec>> center, List<GlassBarCapsuleSpec> leading, bool more, List<Object> overflowed, List<GlassBarCapsuleSpec> trailing}) overflowGlassToolbar({
+  required List<GlassBarCapsuleSpec> leading,
+  required List<List<GlassBarCapsuleSpec>> center,
+  required List<GlassBarCapsuleSpec> trailing,
+  required List<List<int>> priorities,
+  required GlassBarButtonSpec more,
+  required double width,
+  required double leadingInset,
+  required double trailingInset,
+  required GlassBarMetrics metrics,
+  Set<Object> apart = ...,
+})
 DatePickerPlacement placeDatePicker({
   required Size size,
   required Rect label,
@@ -9636,6 +9660,7 @@ variable glassBarTitleMinWidth (see package:apple_liquid_glass/apple_liquid_glas
 function glassBarTitleShows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function layoutGlassBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function overflowGlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function overflowGlassToolbar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function placeDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function placePopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)

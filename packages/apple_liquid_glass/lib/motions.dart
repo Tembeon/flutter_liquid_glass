@@ -30,7 +30,8 @@ export 'src/motions/bar_layout.dart'
         glassBarTitleMinWidth,
         glassBarTitleShows,
         layoutGlassBar,
-        overflowGlassNavigationBar;
+        overflowGlassNavigationBar,
+        overflowGlassToolbar;
 export 'src/motions/bar_motion.dart' show GlassBarMotion;
 export 'src/motions/bar_transition_spec.dart' show GlassBarTransitionSpec;
 export 'src/motions/column_fold.dart' show ColumnFold, ColumnForm;

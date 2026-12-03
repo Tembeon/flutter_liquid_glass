@@ -639,4 +639,86 @@ void main() {
       expect(byPriority.overflowed.take(2), ['li5', 'li0']);
     });
   });
+
+  group('a toolbar that does not fit', () {
+    const more = GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon);
+    ({
+      List<GlassBarCapsuleSpec> leading,
+      List<List<GlassBarCapsuleSpec>> center,
+      List<GlassBarCapsuleSpec> trailing,
+      List<Object> overflowed,
+      bool more,
+    })
+    fit({
+      required List<GlassBarCapsuleSpec> leading,
+      List<List<GlassBarCapsuleSpec>> center = const [],
+      List<GlassBarCapsuleSpec> trailing = const [],
+      double width = 402,
+    }) {
+      int count(List<GlassBarCapsuleSpec> run) =>
+          run.fold(0, (n, c) => n + c.buttons.length);
+      return overflowGlassToolbar(
+        leading: leading,
+        center: center,
+        trailing: trailing,
+        priorities: [
+          List.filled(count(leading), 0),
+          for (final run in center) List.filled(count(run), 0),
+          List.filled(count(trailing), 0),
+        ],
+        more: more,
+        width: width,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+    }
+
+    test('keeps every button where they fit, with no More button', () {
+      final result = fit(
+        leading: [_label('a', 40)],
+        trailing: [_label('b', 40)],
+      );
+      expect(result.more, isFalse);
+      expect(result.overflowed, isEmpty);
+    });
+
+    test('folds its center first, then its trailing run, then its leading '
+        'one, each from its end, and what stays fits', () {
+      final result = fit(
+        leading: [_label('l1', 60), _label('l2', 60)],
+        center: [
+          [_label('c1', 60), _label('c2', 60)],
+        ],
+        trailing: [_label('t1', 60), _label('t2', 60)],
+        width: 600,
+      );
+      expect(result.more, isTrue);
+      expect(result.overflowed.first, 'c1');
+      expect(result.overflowed, containsAllInOrder(['c1', 'c2']));
+      expect(result.leading.expand((c) => c.buttons).map((b) => b.id), [
+        'l1',
+        'l2',
+      ]);
+      final crowded = fit(
+        leading: [_label('l1', 80), _label('l2', 80)],
+        trailing: [_label('t1', 80), _label('t2', 80)],
+      );
+      expect(crowded.overflowed, containsAllInOrder(['t2']));
+      expect(crowded.overflowed, isNot(contains('l1')));
+    });
+
+    test('a single run folds button by button from its end, More at its '
+        'end', () {
+      final result = fit(
+        leading: [for (var i = 0; i < 6; i++) _label('i$i', 80)],
+      );
+      expect(result.more, isTrue);
+      final kept = result.leading.expand((c) => c.buttons).map((b) => b.id);
+      expect(kept.last, 'more');
+      expect(kept.first, 'i0');
+      expect(result.overflowed.last, 'i5');
+      expect(result.overflowed, isNot(contains('i0')));
+    });
+  });
 }

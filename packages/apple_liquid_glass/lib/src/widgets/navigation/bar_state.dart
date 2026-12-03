@@ -667,11 +667,16 @@ final class _Bar {
     if (_mayOverflow(page)) buttons[_moreIdOf(page)] = _moreButton(page);
   }
 
-  // Whether the page's navigation bar may need an overflow button: a
+  // Whether the page's bar may need an overflow button: a navigation bar's
   // lone trailing item never overflows on its own (iOS 27.2), the page's
-  // leading items do.
+  // leading items do; a toolbar of two buttons or more may.
   bool _mayOverflow(GlassPageBarLink page) {
-    if (!_navigation) return false;
+    if (!_navigation) {
+      return runs(
+            page,
+          ).fold(0, (n, run) => n + run.fold(0, (m, c) => m + c.length)) >=
+          2;
+    }
     final sides = _sides(page);
     if (sides == null) return false;
     return sides.leading.isNotEmpty ||
@@ -916,7 +921,57 @@ final class _Bar {
     var trailing = runs.length > 1
         ? specs(runs.last)
         : const <GlassBarCapsuleSpec>[];
+    var center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
     _Overflow? overflowed;
+    if (!_navigation && _mayOverflow(page)) {
+      final more = _moreIdOf(page);
+      List<int> priorities(List<List<(Object, _Button)>> run) => [
+        for (final capsule in run)
+          for (final (_, button) in capsule)
+            (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
+                .value,
+      ];
+      final overflow = overflowGlassToolbar(
+        leading: leading,
+        center: center,
+        trailing: trailing,
+        priorities: [
+          priorities(runs.first),
+          for (var i = 1; i < runs.length - 1; i++) priorities(runs[i]),
+          if (runs.length > 1) priorities(runs.last) else const <int>[],
+        ],
+        more: GlassBarButtonSpec(
+          more,
+          widths[more] ?? 0,
+          GlassBarButtonKind.icon,
+        ),
+        width: width,
+        leadingInset: sideInset,
+        trailingInset: sideInset,
+        metrics: metrics,
+        apart: {
+          for (final run in runs)
+            for (final capsule in run)
+              for (final (id, button) in capsule)
+                if (button.item case final item?
+                    when item is GlassBarProminentButton ||
+                        !item.sharesBackground)
+                  id,
+        },
+      );
+      if (overflow.more) {
+        leading = overflow.leading;
+        center = overflow.center;
+        trailing = overflow.trailing;
+        overflowed = (
+          items: overflow.overflowed,
+          more: true,
+          titleMenu: false,
+          titleFolds: false,
+          truncatedTitle: null,
+        );
+      }
+    }
     if (_sides(page) case final sides? when _mayOverflow(page)) {
       final declaration = page._declaration!;
       final titleMenu = declaration.titleMenu != null;
@@ -977,9 +1032,7 @@ final class _Bar {
       layout: layoutGlassBar(
         leading: leading,
         trailing: trailing,
-        center: [
-          for (var i = 1; i < runs.length - 1; i++) specs(runs[i]),
-        ],
+        center: center,
         width: width,
         top: 0,
         leadingInset: sideInset,

@@ -73,6 +73,46 @@ Future<void> _phone(WidgetTester tester) async {
 void main() {
   setUp(MotionClock.debugReset);
 
+  testWidgets('a toolbar with more items than fit folds the rest into a '
+      'More button at its end, nothing overlapping', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              for (var i = 0; i < 9; i++)
+                GlassBarItem(
+                  label: Text('Item $i', key: Key('item $i')),
+                  onPressed: () {},
+                ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.bySemanticsLabel('More'), findsOneWidget);
+    final more = tester.getRect(find.bySemanticsLabel('More'));
+    expect(more.right, lessThanOrEqualTo(402 - 28 + 0.5));
+    // The items in the menu are built to be measured but stand nowhere.
+    final shown = [
+      for (var i = 0; i < 9; i++)
+        if (tester.getRect(find.byKey(Key('item $i'))) case final rect
+            when rect.left >= 28 - 0.5)
+          rect,
+    ];
+    expect(shown.length, inExclusiveRange(1, 9));
+    for (final rect in shown) {
+      expect(rect.right, lessThan(more.left));
+    }
+    for (var i = 1; i < shown.length; i++) {
+      expect(shown[i].left, greaterThan(shown[i - 1].right));
+    }
+  });
+
   testWidgets('the items float 28 points from the sides and the bottom of '
       'the screen', (tester) async {
     await _phone(tester);

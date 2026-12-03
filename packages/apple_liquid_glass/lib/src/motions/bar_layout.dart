@@ -569,6 +569,141 @@ overflowGlassNavigationBar({
   );
 }
 
+/// Which buttons of a toolbar keep their place in a bar [width] wide, and
+/// which go into the overflow menu of [more], by iOS 27's element
+/// priorities (toolbar passport, read from UIKit's code: the toolbar runs
+/// the navigation bar's priorities, its centre elements overflowing first,
+/// then its trailing ones, then its leading ones; its own overflow is not
+/// measured).
+///
+/// The runs stand between [leadingInset] and [trailingInset], 12 points
+/// apart: [leading], the [center] runs and [trailing], each a run of
+/// capsules [GlassBarMetrics.groupGap] apart. While they do not fit with
+/// [more] at the end of the last run that shows, buttons go into the menu
+/// one by one: the center runs' first, then the trailing run's, then the
+/// leading run's, each run's in the reverse of the order they come back in
+/// by [priorities] (one list per run, leading, center runs, trailing; higher
+/// first, then from the leading side). The kept buttons keep their order
+/// and capsules; [more] joins the last capsule when that holds only icons
+/// and none of [apart], else stands alone in a round capsule.
+///
+/// Returns the runs as they show, the buttons in the menu in reading
+/// order, none when all fit, and whether [more] shows.
+({
+  List<GlassBarCapsuleSpec> leading,
+  List<List<GlassBarCapsuleSpec>> center,
+  List<GlassBarCapsuleSpec> trailing,
+  List<Object> overflowed,
+  bool more,
+})
+overflowGlassToolbar({
+  required List<GlassBarCapsuleSpec> leading,
+  required List<List<GlassBarCapsuleSpec>> center,
+  required List<GlassBarCapsuleSpec> trailing,
+  required List<List<int>> priorities,
+  required GlassBarButtonSpec more,
+  required double width,
+  required double leadingInset,
+  required double trailingInset,
+  required GlassBarMetrics metrics,
+  Set<Object> apart = const {},
+}) {
+  final runs = [leading, ...center, trailing];
+  final buttons = [
+    for (final run in runs) [for (final c in run) ...c.buttons],
+  ];
+  assert(
+    priorities.length == runs.length &&
+        [
+          for (var r = 0; r < runs.length; r++)
+            priorities[r].length == buttons[r].length,
+        ].every((ok) => ok),
+    'one priority per button',
+  );
+  final available = width - leadingInset - trailingInset;
+  final kept = [
+    for (final run in buttons) {for (var i = 0; i < run.length; i++) i},
+  ];
+
+  // The runs as they show with [kept], [more] at the end of the last one
+  // that shows when [withMore].
+  List<List<GlassBarCapsuleSpec>> shown({required bool withMore}) {
+    var last = -1;
+    for (var r = 0; r < runs.length; r++) {
+      if (kept[r].isNotEmpty) last = r;
+    }
+    if (withMore && last < 0) last = runs.length - 1;
+    return [
+      for (var r = 0; r < runs.length; r++)
+        if (withMore && r == last)
+          _keeping(runs[r], kept[r], more, apart)
+        else
+          _kept(runs[r], kept[r]),
+    ];
+  }
+
+  bool fits(List<List<GlassBarCapsuleSpec>> runs) {
+    var total = 0.0;
+    var parts = 0;
+    for (final run in runs) {
+      if (run.isEmpty) continue;
+      total += _runWidth(run, metrics);
+      parts++;
+    }
+    return total + _partSpacing * math.max(0, parts - 1) <= available + _slack;
+  }
+
+  final all = shown(withMore: false);
+  if (fits(all)) {
+    return (
+      leading: all.first,
+      center: all.sublist(1, all.length - 1),
+      trailing: all.last,
+      overflowed: const <Object>[],
+      more: false,
+    );
+  }
+  final order = [
+    for (var r = 1; r < runs.length - 1; r++) r,
+    runs.length - 1,
+    0,
+  ];
+  outer:
+  for (final r in order) {
+    for (final i in _admission(priorities[r]).reversed) {
+      if (fits(shown(withMore: true))) break outer;
+      kept[r].remove(i);
+    }
+  }
+  final out = shown(withMore: true);
+  return (
+    leading: out.first,
+    center: out.sublist(1, out.length - 1),
+    trailing: out.last,
+    overflowed: [
+      for (var r = 0; r < runs.length; r++)
+        for (var i = 0; i < buttons[r].length; i++)
+          if (!kept[r].contains(i)) buttons[r][i].id,
+    ],
+    more: true,
+  );
+}
+
+// [run] with only the buttons at [kept], in reading order, empty capsules
+// left out.
+List<GlassBarCapsuleSpec> _kept(List<GlassBarCapsuleSpec> run, Set<int> kept) {
+  final out = <GlassBarCapsuleSpec>[];
+  var i = 0;
+  for (final capsule in run) {
+    final buttons = [
+      for (final button in capsule.buttons)
+        if (kept.contains(i++)) button,
+    ];
+    if (buttons.isNotEmpty) out.add(GlassBarCapsuleSpec(buttons));
+  }
+  return out;
+}
+
 // The order buttons of [priorities] come back in: higher first, then from
 // the leading side.
 List<int> _admission(List<int> priorities) =>
@@ -637,15 +772,7 @@ List<GlassBarCapsuleSpec> _keeping(
   GlassBarButtonSpec more,
   Set<Object> apart,
 ) {
-  final out = <GlassBarCapsuleSpec>[];
-  var i = 0;
-  for (final capsule in run) {
-    final buttons = [
-      for (final button in capsule.buttons)
-        if (kept.contains(i++)) button,
-    ];
-    if (buttons.isNotEmpty) out.add(GlassBarCapsuleSpec(buttons));
-  }
+  final out = _kept(run, kept);
   final last = out.isEmpty ? null : out.last;
   if (last != null &&
       last.buttons.every(
