@@ -81,15 +81,45 @@ class RawGlassList extends StatefulWidget {
   static bool reordersOf(BuildContext context) =>
       _ReorderItem.maybeOf(context)?.reorders ?? false;
 
+  /// Tells the list around [context] the outline level of the row
+  /// [context] is in, for a widget inside a row [itemBuilder] built, as it
+  /// builds: a [ListRowPlanner] moves the rows an outline row's expansion
+  /// brings in, or its collapse takes away, from under it. A row that heads
+  /// a section without being a level of it is level -1, and one that takes
+  /// no part in an outline is null; outside a [RawGlassList] it does
+  /// nothing.
+  static void setOutlineLevel(BuildContext context, int? level) {
+    final item = context.getInheritedWidgetOfExactType<_ReorderItem>();
+    if (item == null) return;
+    if (level == null) {
+      item.state._levels.remove(item.id);
+    } else {
+      item.state._levels[item.id] = level;
+    }
+  }
+
   @override
   State<RawGlassList> createState() => _RawGlassListState();
 }
 
 class _RawGlassListState extends State<RawGlassList> {
   late final LayoutMotion _motion = LayoutMotion(
-    planner: widget.planner,
+    planner: _planner,
     clock: MotionClockScope.of(context),
   );
+  // The rows' outline levels, as they told them
+  // ([RawGlassList.setOutlineLevel]).
+  final _levels = <Object, int>{};
+
+  int? _levelOf(Object id) => _levels[id];
+
+  // The list's planner, told the rows' outline levels where it plans by
+  // them.
+  LayoutPlanner get _planner => switch (widget.planner) {
+    final ListRowPlanner planner when planner.levelOf == null =>
+      planner.withLevels(_levelOf),
+    final planner => planner,
+  };
   late final MotionSelection<double> _lift = _motion.select(
     (_) => _liftNow(),
   );
@@ -125,7 +155,10 @@ class _RawGlassListState extends State<RawGlassList> {
   }
 
   void _endArriving() {
-    if (!_motion.isSettled || _arriving.isEmpty || !mounted) return;
+    if (!_motion.isSettled || !mounted) return;
+    final ids = widget.ids.toSet();
+    _levels.removeWhere((id, _) => !ids.contains(id) && !_motion.contains(id));
+    if (_arriving.isEmpty) return;
     setState(() => _arriving = const {});
   }
 
@@ -142,7 +175,7 @@ class _RawGlassListState extends State<RawGlassList> {
       // A change that jumped settles in the frame it is laid out in.
       _motion.clock.schedulePublish(_endArriving);
     }
-    _motion.planner = widget.planner;
+    _motion.planner = _planner;
     if (_held != null &&
         (!listEquals(oldWidget.ids, widget.ids) ||
             widget.onReorderItem == null)) {

@@ -308,6 +308,7 @@ final class LayoutMotion extends Motion {
         slot.restDistance = plan.restDistance;
         slot.model = to;
         slot.absent = _absent(plan.absent);
+        slot.mask = moves ? plan.mask : null;
         if (!moves) {
           slot.frame.snap(t, to);
           slot.presence.snap(t, 1);
@@ -321,6 +322,7 @@ final class LayoutMotion extends Motion {
       case LayoutStaying(:final from, :final to):
         final slot = _slots[id]!;
         slot.restDistance = plan.restDistance;
+        if (!moves) slot.mask = null;
         if (from == to) return;
         slot.model = to;
         if (slot.held) return;
@@ -336,6 +338,7 @@ final class LayoutMotion extends Motion {
         slot.leaving = true;
         slot.restDistance = plan.restDistance;
         slot.absent = _absent(plan.absent);
+        slot.mask = moves ? plan.mask : null;
         final destination = plan.destination;
         if (!moves) {
           slot.presence.snap(t, 0);
@@ -391,6 +394,7 @@ final class _Slot {
     restDistance: () => MotionRest.opacity,
   );
   MotionPose absent = MotionPose.identity;
+  Rect? mask;
   Rect? model;
   double restDistance = MotionRest.length;
   bool leaving = false;
@@ -414,13 +418,18 @@ extension LayoutMotionHosting on LayoutMotion {
     final slot = _slots[id];
     if (slot == null) return const LayoutItem(rect: Rect.zero);
     final rect = slot.frame.valueAt(now);
+    final mask = slot.mask != null && !slot.frame.settledAt(now)
+        ? slot.mask
+        : null;
     final absent = slot.absent;
-    if (identical(absent, MotionPose.identity)) return LayoutItem(rect: rect);
-    final p = slot.presence.valueAt(now).clamp(0.0, 1.0);
-    if (p == 1) return LayoutItem(rect: rect);
+    final p = identical(absent, MotionPose.identity)
+        ? 1.0
+        : slot.presence.valueAt(now).clamp(0.0, 1.0);
+    if (p == 1) return LayoutItem(rect: rect, mask: mask);
     return LayoutItem(
       rect: rect,
       pose: MotionPose.lerp(absent, MotionPose.identity, p),
+      mask: mask,
     );
   }
 }
@@ -567,6 +576,7 @@ final class LayoutPlan {
     this.destination,
     this.absent = MotionPose.identity,
     this.restDistance = MotionRest.length,
+    this.mask,
   });
 
   /// The spring of the presence and, without [springs], of the rect; null
@@ -600,6 +610,11 @@ final class LayoutPlan {
   /// finer [restDistance] keeps an item that shrinks into a [destination] drawn
   /// until it lands.
   final double restDistance;
+
+  /// Where, in the layout's rects, an entering or leaving item shows until
+  /// it rests: what lies outside is hidden, as UIKit's hiding mask reveals
+  /// rows sliding out from under a row; null shows it all.
+  final Rect? mask;
 }
 
 /// Where an item of a [LayoutMotion] is drawn: the rect its springs have
@@ -607,7 +622,11 @@ final class LayoutPlan {
 @immutable
 final class LayoutItem {
   /// Describes where an item is drawn.
-  const LayoutItem({required this.rect, this.pose = MotionPose.identity});
+  const LayoutItem({
+    required this.rect,
+    this.pose = MotionPose.identity,
+    this.mask,
+  });
 
   /// Where the item's springs have it, size included.
   final Rect rect;
@@ -616,13 +635,20 @@ final class LayoutItem {
   /// `offsetFraction` is of the box that wears it.
   final MotionPose pose;
 
+  /// Where the item shows, in the layout's coordinates, while its plan's
+  /// [LayoutPlan.mask] hides the rest; null shows it all.
+  final Rect? mask;
+
   @override
   bool operator ==(Object other) =>
-      other is LayoutItem && other.rect == rect && other.pose == pose;
+      other is LayoutItem &&
+      other.rect == rect &&
+      other.pose == pose &&
+      other.mask == mask;
 
   @override
-  int get hashCode => Object.hash(rect, pose);
+  int get hashCode => Object.hash(rect, pose, mask);
 
   @override
-  String toString() => 'LayoutItem(rect: $rect, pose: $pose)';
+  String toString() => 'LayoutItem(rect: $rect, pose: $pose, mask: $mask)';
 }

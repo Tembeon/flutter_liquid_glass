@@ -404,10 +404,19 @@ abstract class LayoutProbeBox extends RenderProxyBox {
       layer.update(transform: null, clip: null, opacity: 1, blur: 0);
       return layer;
     }
-    final pose = _entry.item.value.pose;
+    final item = _entry.item.value;
+    final pose = item.pose;
+    final mask = item.mask;
     layer.update(
       transform: _itemTransform,
-      clip: null,
+      // The child is drawn centered on the item's rect: the mask moves by
+      // the child's corner into its coordinates.
+      clip: mask == null
+          ? null
+          : RRect.fromRectAndRadius(
+              mask.shift(drawnSize.center(Offset.zero) - item.rect.center),
+              Radius.zero,
+            ),
       opacity: pose.opacity,
       blur: pose.blur,
     );

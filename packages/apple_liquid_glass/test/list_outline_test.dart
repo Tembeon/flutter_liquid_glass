@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,8 +45,157 @@ class _OutlineState extends State<_Outline> {
   );
 }
 
+class _Garden extends StatefulWidget {
+  const _Garden({
+    this.animation = GlassListRowAnimation.automatic,
+    this.discloses = true,
+  });
+
+  final GlassListRowAnimation animation;
+  final bool discloses;
+
+  @override
+  State<_Garden> createState() => _GardenState();
+}
+
+class _GardenState extends State<_Garden> {
+  static const plants = ['Fern', 'Moss', 'Ivy'];
+  bool expanded = false;
+
+  void toggle() => withSpring(
+    const Spring.response(0.5),
+    () => setState(() => expanded = !expanded),
+  );
+
+  @override
+  Widget build(BuildContext context) => GlassListSection(
+    ids: ['Plants', if (expanded) ...plants, 'Tools'],
+    rowAnimation: widget.animation,
+    children: [
+      GlassListRow(
+        key: const ValueKey('Plants'),
+        title: const Text('Plants'),
+        accessory: widget.discloses
+            ? GlassListAccessory.outlineDisclosure
+            : null,
+        expanded: expanded,
+        onAccessoryPressed: toggle,
+      ),
+      if (expanded)
+        for (final plant in plants)
+          GlassListRow(
+            key: ValueKey(plant),
+            title: Text(plant),
+            indentationLevel: 1,
+          ),
+      const GlassListRow(key: ValueKey('Tools'), title: Text('Tools')),
+    ],
+  );
+}
+
+Rect _drawn(WidgetTester tester, String id) =>
+    tester.getRect(find.byKey(ValueKey(id)));
+
+// Where the row [id] shows on the screen while a mask hides the rest of it,
+// or null where it shows whole.
+Rect? _mask(WidgetTester tester, String id) {
+  var child = tester.renderObject(find.byKey(ValueKey(id)));
+  while (child.parent!.debugLayer is! MotionTransitionLayer) {
+    child = child.parent!;
+  }
+  final clip = (child.parent!.debugLayer! as MotionTransitionLayer).clip;
+  if (clip == null) return null;
+  final box = child as RenderBox;
+  return Rect.fromPoints(
+    box.localToGlobal(clip.outerRect.topLeft),
+    box.localToGlobal(clip.outerRect.bottomRight),
+  );
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 90; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 void main() {
   setUp(MotionClock.debugReset);
+
+  testWidgets("an outline row's children come out from under it stacked by "
+      'their height, shown only where they stand, as the rows below give way '
+      'on the 0.25 s list spring; a collapse slides them back under (iOS '
+      '27.2 simulator)', (tester) async {
+    await tester.pumpWidget(_app(const _Garden()));
+    final garden = tester.state<_GardenState>(find.byType(_Garden));
+    final parent = _drawn(tester, 'Plants');
+    final tools = _drawn(tester, 'Tools').top;
+
+    garden.toggle();
+    await tester.pump();
+    final fern = _drawn(tester, 'Fern');
+    final ivy = _drawn(tester, 'Ivy');
+    final mask = _mask(tester, 'Fern');
+    expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
+    final start = tester.binding.clock.now();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
+    final early = _drawn(tester, 'Tools').top;
+    await _settle(tester);
+    final height = _drawn(tester, 'Ivy').bottom - _drawn(tester, 'Fern').top;
+    expect(height, moreOrLessEquals(3 * fern.height));
+    expect(fern.top, moreOrLessEquals(parent.bottom - height));
+    expect(ivy.bottom, moreOrLessEquals(parent.bottom));
+    expect(mask, isNotNull);
+    expect(mask!.top, moreOrLessEquals(parent.bottom));
+    expect(mask.bottom, moreOrLessEquals(parent.bottom + height));
+    const omega = 2 * math.pi / 0.25;
+    expect(
+      early,
+      moreOrLessEquals(
+        tools + height * (1 - (1 + omega * t) * math.exp(-omega * t)),
+        epsilon: 2.5,
+      ),
+    );
+    expect(_drawn(tester, 'Fern').top, moreOrLessEquals(parent.bottom));
+    expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools + height));
+    expect(_mask(tester, 'Fern'), isNull);
+
+    garden.toggle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 64));
+    final leaving = _drawn(tester, 'Fern');
+    expect(leaving.top, lessThan(parent.bottom - 1));
+    expect(_mask(tester, 'Fern')!.top, moreOrLessEquals(parent.bottom));
+    expect(
+      _drawn(tester, 'Tools').top - leaving.top,
+      moreOrLessEquals(height),
+    );
+    await _settle(tester);
+    expect(find.text('Fern'), findsNothing);
+    expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
+  });
+
+  testWidgets("a section's own row animation, and indented rows under a row "
+      'that discloses none, move as a table moves its rows, unmasked', (
+    tester,
+  ) async {
+    for (final garden in [
+      const _Garden(animation: GlassListRowAnimation.fade),
+      const _Garden(discloses: false),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(garden));
+      final parent = _drawn(tester, 'Plants');
+      tester.state<_GardenState>(find.byType(_Garden)).toggle();
+      await tester.pump();
+      expect(_mask(tester, 'Fern'), isNull);
+      final fern = _drawn(tester, 'Fern');
+      expect(fern.top, greaterThan(parent.bottom - 2 * fern.height));
+      await _settle(tester);
+    }
+  });
 
   testWidgets('each outline level moves the text 10 points in from an '
       'indented inset of 16: 36, 42 and 52 on a card at 16 (iOS 27.2 '

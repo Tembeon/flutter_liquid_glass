@@ -131,6 +131,33 @@ void main() {
     expect(motion.isSettled, isTrue);
   });
 
+  test("an entering or leaving item wears its plan's mask until it rests, "
+      'and none after a jump', () {
+    const mask = Rect.fromLTWH(0, 20, 10, 10);
+    final motion = _laidOut(
+      {'a': _a},
+      planner: _Planner(
+        (_, entry) => entry is LayoutStaying
+            ? const LayoutPlan(spring: _spring)
+            : LayoutPlan(
+                spring: _spring,
+                origin: _b.translate(0, -10),
+                destination: entry is LayoutLeaving ? _a : null,
+                mask: mask,
+              ),
+      ),
+    );
+    motion.layout(0, {'a': _a, 'b': _b}, spring: _spring);
+    expect(motion.itemAt('b').mask, mask);
+    expect(motion.itemAt('a').mask, isNull);
+    motion.advance(5);
+    expect(motion.itemAt('b').mask, isNull);
+    motion.layout(5, {'a': _a}, spring: _spring);
+    expect(motion.itemAt('b').mask, mask);
+    motion.layout(5.01, {'a': _a, 'b': _b}, spring: Spring.immediate);
+    expect(motion.itemAt('b').mask, isNull);
+  });
+
   test('a leaving item without a spring goes at once', () {
     final motion = _laidOut({'a': _a, 'b': _b});
     motion.layout(0, {'a': _a});

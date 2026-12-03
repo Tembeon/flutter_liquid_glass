@@ -324,6 +324,14 @@ class _GlassListRowState extends State<GlassListRow> {
 
   @override
   Widget build(BuildContext context) {
+    RawGlassList.setOutlineLevel(
+      context,
+      widget.header
+          ? -1
+          : widget.accessory._outline || widget.indentationLevel > 0
+          ? widget.indentationLevel
+          : null,
+    );
     final place = _RowPlace.maybeOf(context);
     final look = (widget.style ?? const GlassListStyle()).merge(
       place?.look ?? _sectionLook(context, null),
