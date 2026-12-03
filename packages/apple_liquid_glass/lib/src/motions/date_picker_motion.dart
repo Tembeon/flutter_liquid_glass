@@ -6,53 +6,51 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
-/// The measured tuning and geometry of the iOS 27 compact date picker
+/// The tuning and geometry of the iOS 27 compact date picker
 /// (UIDatePicker with the compact style) and the overlay it opens.
+///
+/// Fidelity: a value from another source says so on itself.
+///
+/// Fitted to the iOS 27 simulator and an iPhone 16 Pro: the overlay's
+/// springs and delays. Measured there: its geometry (date-picker passport,
+/// "Spec - overlay").
 @internal
 abstract final class DatePickerTuning {
-  /// The spring the overlay opens on, fitted to the simulator's frames of the
-  /// overlay (0.27 percent rms of the travel).
+  /// The spring the overlay opens on.
   static const openSpring = Spring.response(0.32, dampingRatio: 0.8);
 
-  /// The spring the overlay closes on, fitted the same way (0.18 percent
-  /// rms).
+  /// The spring the overlay closes on.
   static const closeSpring = Spring.response(0.348, dampingRatio: 0.86);
 
   /// The spring an open overlay changes picker on when the other label
   /// of a date-and-time picker is tapped: the platter's frame moves from
   /// the calendar's placement to the wheels' (or back) while the two
-  /// contents cross-fade, both pinned to the anchored corner. Fitted to
-  /// the platter's frames on an iPhone 16 Pro (critically damped, response
-  /// 0.25 s: 0.04 percent rms of the travel; a screen recording of the same
-  /// switch reads 0.245), starting [switchDelay] after the lift of the tap.
-  /// The outgoing content's opacity is one minus the progress, the
+  /// contents cross-fade, both pinned to the anchored corner. Critically
+  /// damped, response 0.25 s, starting [switchDelay] after the lift of the
+  /// tap. The outgoing content's opacity is one minus the progress, the
   /// incoming one's the progress.
   static const switchSpring = Spring.response(0.25);
 
   /// The time from the lift of the tap that opens the overlay to the
-  /// start of its spring (an iPhone 16 Pro: 0.143 and 0.125 s from the
-  /// platter's frames; the simulator 0.14 - 0.15 s).
+  /// start of its spring.
   static const double openDelay = 0.14;
 
   /// The time from the lift of the tap outside to the start of the
-  /// closing spring (an iPhone 16 Pro: 0.052 and 0.062 s).
+  /// closing spring.
   static const double closeDelay = 0.055;
 
   /// The time from the lift of the tap outside to the start of the
   /// closing spring while the overlay is still opening: the close turns
-  /// the opening around from its value and velocity (an iPhone 16 Pro,
-  /// taps 0.05 - 0.3 s after the opening tap: 0.030, 0.042 and 0.038 s,
-  /// 0.003 rms of the scale with the springs unchanged).
+  /// the opening around from its value and velocity.
   static const double closeDelayWhileOpening = 0.037;
 
   /// The time from the lift of a tap on the label to the start of the
   /// open while the previous overlay is still closing: UIKit opens a new
-  /// overlay from its hidden state and lets the old one finish its close
-  /// (an iPhone 16 Pro, taps 0.05 - 0.3 s into the close: 0.072 s).
+  /// overlay from its hidden state and lets the old one finish its close.
   static const double reopenDelay = 0.072;
 
   /// The time from the lift of the tap on the other label to the start of
-  /// the [switchSpring] (an iPhone 16 Pro: 0.088 s).
+  /// the [switchSpring].
   static const double switchDelay = 0.088;
 
   /// The scale of the hidden overlay about its anchor.
@@ -63,6 +61,8 @@ abstract final class DatePickerTuning {
   /// default ease-in-out curve. UIDatePicker's overlay replaces its springs by
   /// this fade under Reduce Motion, for presenting, dismissing and switching
   /// pickers.
+  ///
+  /// From UIKit's code (states passport, "Read from UIKit").
   static const double reducedMotionDuration = 0.3;
 
   /// The height of the hidden overlay's box before the scale: the overlay
@@ -76,14 +76,12 @@ abstract final class DatePickerTuning {
   /// before the center before it is moved inside the margins.
   static const double anchorOffset = 6;
 
-  /// The space the overlay keeps from the screen's sides on a wide phone
-  /// (the iOS 27 simulator's 440 point iPhone 18 Pro Max): UIKit's layout
-  /// margin there.
+  /// The space the overlay keeps from the screen's sides on a wide phone:
+  /// UIKit's layout margin there.
   static const double margin = 20;
 
   /// The space the overlay keeps from the screen's sides on a phone
-  /// narrower than [wideScreenWidth] (an iPhone 16 Pro, 402 points: the
-  /// calendar's left edge at 16 in a screen recording).
+  /// narrower than [wideScreenWidth].
   static const double compactMargin = 16;
 
   /// The screen width from which the overlay keeps [margin] rather than
@@ -99,10 +97,11 @@ abstract final class DatePickerTuning {
   /// The duration of the change between the calendar's day grid and its
   /// month and year wheels, in seconds: a tap on the month title fades the
   /// grid, the weekday initials and the month chevrons out and the wheels
-  /// in, and turns the title's chevron a quarter turn to point down, all on
-  /// CABasicAnimations of this duration with [yearPickerCurve] (an iPhone
-  /// 16 Pro: the layers' opacity and the chevron's frame follow it to
-  /// 0.0001 with the start fitted).
+  /// in, and turns the title's chevron a quarter turn to point down.
+  ///
+  /// From UIKit's code, confirmed on an iPhone 16 Pro: its animations'
+  /// duration and curve (date-picker passport, "Spec - month and year
+  /// wheels").
   static const double yearPickerDuration = 0.25;
 
   /// The timing curve of the change between the day grid and the month and
@@ -110,36 +109,48 @@ abstract final class DatePickerTuning {
   static const yearPickerCurve = Curves.easeInOut;
 
   /// The time from the lift of the tap on the month title to the start of
-  /// the wheels fading in (an iPhone 16 Pro, eight taps: 0.061 - 0.077 s,
-  /// mean 0.069; UIKit builds the wheels first).
+  /// the wheels fading in; UIKit builds the wheels first.
+  ///
+  /// Measured on an iPhone 16 Pro (date-picker passport, "Spec - month and
+  /// year wheels").
   static const double yearPickerShowDelay = 0.069;
 
   /// The time from the lift of the tap on the month title to the start of
-  /// the day grid fading back in (an iPhone 16 Pro, six taps: 0.018 -
-  /// 0.022 s, mean 0.019).
+  /// the day grid fading back in.
+  ///
+  /// Measured on an iPhone 16 Pro (date-picker passport, "Spec - month and
+  /// year wheels").
   static const double yearPickerHideDelay = 0.019;
 
   /// The time from the lift of a second tap on the month title to the
-  /// start of the day grid fading back in while the wheels still fade in
-  /// (an iPhone 16 Pro, four taps 0.03 and 0.12 s after the first: 0.013
-  /// s, 0.006 - 0.016 rms of the opacity against 0.019 - 0.038 with
-  /// [yearPickerHideDelay]).
+  /// start of the day grid fading back in while the wheels still fade in.
+  ///
+  /// Measured on an iPhone 16 Pro (date-picker passport, "Spec - month and
+  /// year wheels").
   static const double yearPickerHideDelayWhileShowing = 0.013;
 
   /// The duration of the label's highlight fading in and out, in seconds:
-  /// a CABasicAnimation of its opacity with the timing curve
+  /// UIKit's animation of its opacity with the timing curve
   /// [highlightCurve].
+  ///
+  /// From UIKit's code (date-picker passport, "Spec - compact labels").
   static const double highlightDuration = 0.47;
 
   /// The timing curve of the label's highlight.
   static const highlightCurve = Curves.ease;
 
-  /// The opacity the label's text fades toward under a touch (inferred
-  /// from the start of the animation; about one half).
+  /// The opacity the label's text fades toward under a touch, about one half.
+  ///
+  /// Measured: inferred from the start of the animation (date-picker passport,
+  /// "Spec - compact labels").
   static const double highlightOpacity = 0.5;
 }
 
 /// Where the overlay of a compact date picker sits.
+///
+/// See also:
+///
+///  * [placeDatePicker], which computes it.
 @immutable
 class DatePickerPlacement {
   /// Creates a placement.
@@ -175,8 +186,12 @@ class DatePickerPlacement {
 /// toward the leading side: its trailing edge sits the offset before the
 /// label's center, then it moves as little as it must to stay
 /// [DatePickerTuning.marginFor] the screen's width from its sides.
-/// Checked against six placements on the iOS 27 simulator and one on an
-/// iPhone 16 Pro.
+/// Measured on the iOS 27 simulator and an iPhone 16 Pro (date-picker
+/// passport, "Spec - overlay").
+///
+/// See also:
+///
+///  * [DatePickerPlacement], what it returns.
 DatePickerPlacement placeDatePicker({
   required Size size,
   required Rect label,
@@ -219,6 +234,10 @@ DatePickerPlacement placeDatePicker({
 /// (approximation, not recorded on the device).
 ///
 /// Times are seconds on the motion's timeline.
+///
+/// See also:
+///
+///  * [DatePickerMotion], the overlay the label opens.
 final class DatePickerLabelMotion extends Motion {
   /// Creates the motion of a label at full opacity.
   DatePickerLabelMotion({super.clock});
@@ -260,6 +279,12 @@ final class DatePickerLabelMotion extends Motion {
 /// [DatePickerTuning.reducedMotionDuration] instead.
 ///
 /// Times are seconds on the motion's timeline.
+///
+/// See also:
+///
+///  * [DatePickerLabelMotion], the label that opens it.
+///  * [DatePickerCalendarMotion], the calendar inside it.
+///  * `GlassCompactDatePicker`, the widget that runs it.
 final class DatePickerMotion extends Motion with Presented {
   /// Creates the motion of a closed overlay on [clock]; a [reopening] one
   /// opens while an earlier overlay of the same picker still closes.
@@ -271,12 +296,14 @@ final class DatePickerMotion extends Motion with Presented {
   final bool reopening;
 
   /// The size of the time overlay: the hour and minute wheels.
+  ///
+  /// Measured (date-picker passport, "Spec - overlay").
   static const Size timeSize = Size(232, 204);
 
   /// The swing of the overlay's progress, and of a switch between the
   /// pickers, at which they rest. NEAR: the calendar's edge lands by up to
-  /// 0.27 pt, looser than [MotionRest.length]; resting at 0.1 pt costs 20
-  /// more frames in the date-picker perf scene (172 to 192).
+  /// 0.27 pt, looser than [MotionRest.length]; resting at 0.1 pt costs about
+  /// 20 more frames.
   static const double overlayRest = 1e-3;
 
   /// The swing at which a closing overlay counts as gone, and an opening
@@ -476,18 +503,26 @@ final class DatePickerMotion extends Motion with Presented {
 /// recorded on the device).
 ///
 /// Times are seconds on the motion's timeline.
+///
+/// See also:
+///
+///  * [DatePickerMotion], the overlay that holds the calendar.
+///  * `GlassDatePicker`, the widget that runs it.
 final class DatePickerCalendarMotion extends Motion {
   /// Creates the motion of a calendar at rest.
   DatePickerCalendarMotion({super.clock});
 
   /// The size of the date overlay: a month calendar, five weeks or six
   /// (see [sixWeekRowHeight]), or the month and year wheels in its place.
+  ///
+  /// Measured (date-picker passport, "Spec - overlay").
   static const Size calendarSize = Size(320, 332);
 
   /// The height of a calendar row in a month of six weeks: UIKit keeps the
   /// calendar [calendarSize] and packs the six rows into the five rows'
-  /// space (an iPhone 16 Pro, August 2026: cells 42.67 x 38, the chosen
-  /// day's disc 38 across).
+  /// space.
+  ///
+  /// Measured on an iPhone 16 Pro (date-picker passport, "Spec - calendar").
   static const double sixWeekRowHeight = 38;
 
   late final _page = own(MotionValue<double>(1));
@@ -619,9 +654,7 @@ final class DatePickerCalendarMotion extends Motion {
   ///
   /// The month title's chevron ([yearPickerTurn]) adds each change on top
   /// of the ones still running instead of restarting from the current
-  /// angle (an iPhone 16 Pro: a second tap 0.12 s into the change carries
-  /// the chevron on to 0.82 of the turn before it comes back, while the
-  /// fades turn around at once).
+  /// angle.
   void showYearPicker(double t, {required bool show}) {
     advance(t);
     final target = show ? 1.0 : 0.0;
