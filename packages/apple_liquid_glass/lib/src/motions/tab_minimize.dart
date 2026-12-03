@@ -137,7 +137,7 @@ abstract final class TabBarMinimizeTuning {
   /// itself rather than taken from its size: it never stretches, lifts
   /// [pressLag] after the touch on [pressSpring] and settles back on
   /// [morphSpring], with the bar's expansion.
-  static final press = FlexLaw.fitted(
+  static final press = FlexLawInternal.fitted(
     stretches: false,
     activationDelay: pressLag,
     spring: morphSpring.copyWith(tracking: pressSpring),

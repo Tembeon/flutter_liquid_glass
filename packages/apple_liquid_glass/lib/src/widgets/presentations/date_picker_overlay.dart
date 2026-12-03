@@ -209,7 +209,7 @@ class _OverlayViewState extends State<_OverlayView> {
           style: _picker.style,
           onChanged: _pick,
         )
-      : GlassDatePicker(
+      : GlassDatePickerInternal.create(
           value: _value,
           onChanged: _pick,
           minimumDate: _picker.minimumDate,

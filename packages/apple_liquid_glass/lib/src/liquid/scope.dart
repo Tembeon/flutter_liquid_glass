@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/liquid/adaptive.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
@@ -117,7 +118,7 @@ class _GlassScopeState extends State<GlassScope> {
         builder: (context, child) => GlassTheme(data: _shown, child: child!),
         child: FrameCadenceScope(
           child: GlassPlatformScope(
-            child: GlassTheme.occlusion(child: widget.child),
+            child: GlassThemeInternal.occlusion(child: widget.child),
           ),
         ),
       ),

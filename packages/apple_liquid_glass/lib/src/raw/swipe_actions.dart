@@ -117,7 +117,24 @@ class RawGlassSwipeActions extends StatefulWidget {
     this.swipedColor,
     this.revealColor,
     this.statesController,
-    @internal this.openOn,
+    super.key,
+  }) : _openOn = null;
+
+  const RawGlassSwipeActions._internal({
+    required this.actionLabels,
+    required this.onAction,
+    required this.actionBuilder,
+    required this.child,
+    this.leadingActionLabels = const [],
+    this.onLeadingAction,
+    this.fullSwipe = true,
+    this.leadingFullSwipe = true,
+    this.destructive = false,
+    this.leadingDestructive = false,
+    this.swipedColor,
+    this.revealColor,
+    this.statesController,
+    this._openOn,
     super.key,
   });
 
@@ -169,13 +186,54 @@ class RawGlassSwipeActions extends StatefulWidget {
   /// The row.
   final Widget child;
 
-  /// Opens the row to its trailing actions each time it notifies, as a list
-  /// row's delete control in editing does.
-  @internal
-  final Listenable? openOn;
+  final Listenable? _openOn;
 
   @override
   State<RawGlassSwipeActions> createState() => _RawGlassSwipeActionsState();
+}
+
+/// Package-internal members of [RawGlassSwipeActions].
+@internal
+extension RawGlassSwipeActionsInternal on RawGlassSwipeActions {
+  /// Creates a row as [RawGlassSwipeActions.new] does that also opens to
+  /// its trailing actions each time [openOn] notifies.
+  static RawGlassSwipeActions create({
+    required List<String> actionLabels,
+    required ValueChanged<int> onAction,
+    required GlassSwipeActionBuilder actionBuilder,
+    required Widget child,
+    List<String> leadingActionLabels = const [],
+    ValueChanged<int>? onLeadingAction,
+    bool fullSwipe = true,
+    bool leadingFullSwipe = true,
+    bool destructive = false,
+    bool leadingDestructive = false,
+    Color? swipedColor,
+    Color? revealColor,
+    WidgetStatesController? statesController,
+    Listenable? openOn,
+    Key? key,
+  }) => RawGlassSwipeActions._internal(
+    actionLabels: actionLabels,
+    onAction: onAction,
+    actionBuilder: actionBuilder,
+    leadingActionLabels: leadingActionLabels,
+    onLeadingAction: onLeadingAction,
+    fullSwipe: fullSwipe,
+    leadingFullSwipe: leadingFullSwipe,
+    destructive: destructive,
+    leadingDestructive: leadingDestructive,
+    swipedColor: swipedColor,
+    revealColor: revealColor,
+    statesController: statesController,
+    openOn: openOn,
+    key: key,
+    child: child,
+  );
+
+  /// Opens the row to its trailing actions each time it notifies, as a list
+  /// row's delete control in editing does.
+  Listenable? get openOn => _openOn;
 }
 
 /// The swiped rows of one list section, of which one is open at a time: a

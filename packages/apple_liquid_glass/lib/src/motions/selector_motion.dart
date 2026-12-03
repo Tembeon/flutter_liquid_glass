@@ -186,7 +186,7 @@ final class SegmentedSelectorLayout extends SelectorLayout {
       ));
       left += w;
     }
-    return SelectorGeometry(
+    return SelectorGeometry._(
       size: size,
       slots: slots,
       lenses: lenses,
@@ -240,7 +240,7 @@ final class TabBarSelectorLayout extends SelectorLayout {
     );
     final size = constrain(Size(spans ? box : bar.width, height));
     final left = host.besideCircle ? 0.0 : (size.width - bar.width) / 2;
-    return SelectorGeometry(
+    return SelectorGeometry._(
       size: size,
       lensHeight: metrics.buttonHeight,
       drawn: Rect.fromLTWH(left, 0, bar.width, size.height),
@@ -266,10 +266,7 @@ final class TabBarSelectorLayout extends SelectorLayout {
 /// drawn, for a [GlassSelectorMotion] in the room it is given.
 @immutable
 final class SelectorGeometry {
-  /// A layout of [size] with the given [slots], resting [lenses] [lensHeight]
-  /// tall and, for a bar that does not fill its box, the [drawn] rect.
-  @internal
-  const SelectorGeometry({
+  const SelectorGeometry._({
     required this.size,
     required this.slots,
     required this.lenses,
@@ -355,11 +352,7 @@ final class SelectorGeometry {
 /// items and bounds through changes of the items, the dimming of a pressed
 /// segment and a tab bar's touch glow.
 final class SelectorMotion extends Motion {
-  /// A motion for [kind], with [selected] chosen at its first layout.
-  /// [isSelectable] says whether an item can take the selection and
-  /// [onEvent] hears what the lens decides.
-  @internal
-  SelectorMotion({
+  SelectorMotion._({
     required this.kind,
     required int selected,
     required this.isSelectable,
@@ -458,12 +451,12 @@ final class SelectorMotion extends Motion {
       ? items.itemAt(_bounds).rect.shift(-_anchor)
       : null;
 
-  /// Lays the items out at [rects] in the selector's box at time [t], on
-  /// [spring] when it is not null; [shift] is how far the box moved in
-  /// its parents in this layout, which the items and the lens keep their
-  /// place on screen through.
-  @internal
-  void layout(
+  void _release(double t) {
+    highlight.release(t);
+    glow.pointerUp(t);
+  }
+
+  void _layout(
     double t,
     SelectorGeometry geometry,
     Map<Object, Rect> rects, {
@@ -499,7 +492,7 @@ final class SelectorMotion extends Motion {
     _pending = null;
     final lens = _lens;
     if (lens == null) {
-      final created = LensMotion(
+      final created = LensMotionInternal.create(
         tuning: switch (kind) {
           GlassSelectorMotion.segmented => LensTuning.segmented,
           GlassSelectorMotion.tabBar => LensTuning.tabBar,
@@ -532,10 +525,50 @@ final class SelectorMotion extends Motion {
       lens.chromeSize = geometry.bar.size;
     }
   }
+}
+
+/// Package-internal members of [SelectorMotion].
+@internal
+extension SelectorMotionInternal on SelectorMotion {
+  /// A motion for [kind], with [selected] chosen at its first layout.
+  /// [isSelectable] says whether an item can take the selection and
+  /// [onEvent] hears what the lens decides.
+  static SelectorMotion create({
+    required GlassSelectorMotion kind,
+    required int selected,
+    required bool Function(int index) isSelectable,
+    required void Function(LensEvent event) onEvent,
+    MotionClock? clock,
+  }) => SelectorMotion._(
+    kind: kind,
+    selected: selected,
+    isSelectable: isSelectable,
+    onEvent: onEvent,
+    clock: clock,
+  );
+
+  /// Lays the items out at [rects] in the selector's box at time [t], on
+  /// [spring] when it is not null; [shift] is how far the box moved in
+  /// its parents in this layout, which the items and the lens keep their
+  /// place on screen through.
+  void layout(
+    double t,
+    SelectorGeometry geometry,
+    Map<Object, Rect> rects, {
+    required Offset shift,
+    required bool mirrored,
+    Spring? spring,
+  }) => _layout(
+    t,
+    geometry,
+    rects,
+    shift: shift,
+    mirrored: mirrored,
+    spring: spring,
+  );
 
   /// Selects the item at [index] with travel at [t]; [notify] says whether the
   /// app hears it.
-  @internal
   void choose(double t, int index, {bool notify = true}) {
     final lens = _lens;
     if (lens == null) {
@@ -547,7 +580,6 @@ final class SelectorMotion extends Motion {
   }
 
   /// Puts the lens at [index] at [t] without travel.
-  @internal
   void place(double t, int index) {
     final lens = _lens;
     if (lens == null) {
@@ -560,7 +592,6 @@ final class SelectorMotion extends Motion {
 
   /// A finger went down at [x] along the track, at [position] in the box;
   /// [glows] lets a tab bar raise its glow.
-  @internal
   void down(double t, double x, Offset position, {required bool glows}) {
     final lens = _lens;
     if (lens == null) return;
@@ -569,36 +600,27 @@ final class SelectorMotion extends Motion {
   }
 
   /// A finger that slid off a minimized bar's circle takes the lens.
-  @internal
   void drag(double t, double x, Offset position) {
     _lens?.pointerDrag(t, x, y: position.dy);
     if (tabBar) glow.pointerDown(t, position);
   }
 
   /// The finger moved to [x] along the track, at [position] in the box.
-  @internal
   void move(double t, double x, Offset position) {
     _lens?.pointerMove(t, x, y: position.dy);
     if (tabBar) glow.pointerMove(t, position);
   }
 
   /// The finger lifted at [x] along the track.
-  @internal
   void up(double t, double x) {
     _lens?.pointerUp(t, x);
     _release(t);
   }
 
   /// The touch was taken away.
-  @internal
   void cancel(double t) {
     _lens?.pointerCancel(t);
     _release(t);
-  }
-
-  void _release(double t) {
-    highlight.release(t);
-    glow.pointerUp(t);
   }
 }
 

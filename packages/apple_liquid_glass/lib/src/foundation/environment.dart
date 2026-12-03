@@ -131,11 +131,6 @@ final class GlassWindowControls {
   /// Whether no edge holds buttons.
   bool get isEmpty => left == null && right == null;
 
-  /// The center of the buttons' line under a top padding of [paddingTop]:
-  /// [lineCenter], or [rowCenter] below the padding.
-  @internal
-  double lineBelow(double paddingTop) => lineCenter ?? paddingTop + rowCenter;
-
   @override
   bool operator ==(Object other) =>
       other is GlassWindowControls &&
@@ -150,6 +145,15 @@ final class GlassWindowControls {
   String toString() =>
       'GlassWindowControls(left: $left, right: $right, '
       'lineCenter: $lineCenter)';
+}
+
+/// Package-internal members of [GlassWindowControls].
+@internal
+extension GlassWindowControlsInternal on GlassWindowControls {
+  /// The center of the buttons' line under a top padding of [paddingTop]:
+  /// [lineCenter], or [rowCenter] below the padding.
+  double lineBelow(double paddingTop) =>
+      lineCenter ?? paddingTop + GlassWindowControls.rowCenter;
 }
 
 /// What the system decides about the window and what it takes of it: the

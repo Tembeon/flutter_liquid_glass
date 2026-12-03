@@ -4,6 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -485,12 +487,15 @@ abstract interface class GlassSheet {
     }
     return scope.state._scroll;
   }
+}
 
+/// Package-internal members of [GlassSheet].
+@internal
+extension GlassSheetInternal on GlassSheet {
   /// What a page in the sheet around [context] does as the sheet becomes a
   /// capsule, or null outside a sheet: how far its navigation bar moves up
   /// and its content down, out of the capsule, and how far down its toolbar
   /// moves to stand centred in it.
-  @internal
   static ({
     ValueListenable<double> barShift,
     ValueListenable<double> contentShift,

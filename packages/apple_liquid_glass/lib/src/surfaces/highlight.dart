@@ -43,20 +43,13 @@ abstract final class GlassHighlights {
 
   /// The fill of a hovered part that is not glass: [pressed], its fill
   /// while pressed, at [hoverGain] of its opacity.
-  @internal
   static Color hoverFillOf(Color pressed) =>
       pressed.withValues(alpha: pressed.a * hoverGain);
 
   /// The factor a hovered part's fill or label opacity takes, where
   /// [pressed] is the factor it takes while pressed: [hoverGain] of the way
   /// from 1.
-  @internal
   static double hoverDimOf(double pressed) => 1 + (pressed - 1) * hoverGain;
-
-  /// The ring color that draws no ring: a control whose focus shows by
-  /// other means passes it as its focus color.
-  @internal
-  static const Color noRing = Color(0x00000000);
 
   /// The color added to a hovered glass body by default: white at
   /// [hoverGain] of the touch glow's wash offset.
@@ -66,6 +59,14 @@ abstract final class GlassHighlights {
     green: 1,
     blue: 1,
   );
+}
+
+/// Package-internal members of [GlassHighlights].
+@internal
+extension GlassHighlightsInternal on GlassHighlights {
+  /// The ring color that draws no ring: a control whose focus shows by
+  /// other means passes it as its focus color.
+  static const Color noRing = Color(0x00000000);
 }
 
 /// The colors a part shows the keyboard focus and the pointer over it in,

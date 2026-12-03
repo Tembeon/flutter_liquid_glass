@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -152,7 +152,16 @@ class GlassSwipeActions extends StatelessWidget {
     this.leading = const [],
     this.fullSwipe = true,
     this.leadingFullSwipe = true,
-    @internal this.openOn,
+    super.key,
+  }) : _openOn = null;
+
+  const GlassSwipeActions._internal({
+    required this.trailing,
+    required this.child,
+    this.leading = const [],
+    this.fullSwipe = true,
+    this.leadingFullSwipe = true,
+    this._openOn,
     super.key,
   });
 
@@ -168,9 +177,7 @@ class GlassSwipeActions extends StatelessWidget {
   /// Whether a full swipe performs the first leading action.
   final bool leadingFullSwipe;
 
-  /// See [RawGlassSwipeActions.openOn].
-  @internal
-  final Listenable? openOn;
+  final Listenable? _openOn;
 
   /// The row.
   final Widget child;
@@ -203,7 +210,7 @@ class GlassSwipeActions extends StatelessWidget {
       : _maxIconHeight;
 
   @override
-  Widget build(BuildContext context) => RawGlassSwipeActions(
+  Widget build(BuildContext context) => RawGlassSwipeActionsInternal.create(
     actionLabels: [for (final action in trailing) action.title],
     onAction: (i) => trailing[i].onPressed(),
     leadingActionLabels: [for (final action in leading) action.title],
@@ -231,6 +238,33 @@ class GlassSwipeActions extends StatelessWidget {
     },
     child: child,
   );
+}
+
+/// Package-internal members of [GlassSwipeActions].
+@internal
+extension GlassSwipeActionsInternal on GlassSwipeActions {
+  /// Creates a row as [GlassSwipeActions.new] does that also opens to its
+  /// trailing actions each time [openOn] notifies.
+  static GlassSwipeActions create({
+    required List<GlassSwipeAction> trailing,
+    required Widget child,
+    List<GlassSwipeAction> leading = const [],
+    bool fullSwipe = true,
+    bool leadingFullSwipe = true,
+    Listenable? openOn,
+    Key? key,
+  }) => GlassSwipeActions._internal(
+    trailing: trailing,
+    leading: leading,
+    fullSwipe: fullSwipe,
+    leadingFullSwipe: leadingFullSwipe,
+    openOn: openOn,
+    key: key,
+    child: child,
+  );
+
+  /// See [RawGlassSwipeActionsInternal.openOn].
+  Listenable? get openOn => _openOn;
 }
 
 /// What an action shows: a title alone, an icon alone, or both.

@@ -35,11 +35,24 @@ final class FlatGlassRenderer extends GlassRenderer {
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
-      buildHighlights(context, details, flatSurface(context, details));
+      buildHighlights(
+        context,
+        details,
+        FlatGlassRendererInternal.flatSurface(context, details),
+      );
 
+  @override
+  bool operator ==(Object other) => other is FlatGlassRenderer;
+
+  @override
+  int get hashCode => (FlatGlassRenderer).hashCode;
+}
+
+/// Package-internal members of [FlatGlassRenderer].
+@internal
+extension FlatGlassRendererInternal on FlatGlassRenderer {
   /// The flat body of [details]; [underGlass] for a lens or knob whose
   /// liquid glass covers it while it is lifted.
-  @internal
   static Widget flatSurface(
     BuildContext context,
     GlassSurfaceDetails details, {
@@ -56,12 +69,6 @@ final class FlatGlassRenderer extends GlassRenderer {
     ),
     child: details.child,
   );
-
-  @override
-  bool operator ==(Object other) => other is FlatGlassRenderer;
-
-  @override
-  int get hashCode => (FlatGlassRenderer).hashCode;
 }
 
 /// How the flat renderer paints one surface.

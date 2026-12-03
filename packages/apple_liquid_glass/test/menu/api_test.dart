@@ -179,7 +179,7 @@ MenuMotion _motion(
 }) {
   final content = MenuContent(onChanged: ({required bool animate}) {});
   content.entries = entries;
-  final motion = MenuMotion(
+  final motion = MenuMotionInternal.create(
     tuning: tuning,
     source: MenuSource(
       Rect.fromCenter(

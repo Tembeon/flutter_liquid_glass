@@ -59,9 +59,7 @@ void main() {
       final dismiss = _event(rows, 'dismiss');
       final alert = [
         for (final r in rows)
-          if (r['cls'] == 'alert' &&
-              _d(r, 't') > present)
-            r,
+          if (r['cls'] == 'alert' && _d(r, 't') > present) r,
       ];
       final dim = [
         for (final r in rows)

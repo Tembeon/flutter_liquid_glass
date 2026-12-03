@@ -124,14 +124,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// below the top edge cycled them, 40 is not measured.
   static const double grabberHitHeight = 40;
 
-  /// The spring a shown sheet follows the keyboard on as it rises or falls:
-  /// the keyboard's own, critically damped, response 0.2667 s (stiffness
-  /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
-  /// keyboard's animation. The bars that ride on the keyboard move on it
-  /// too; no bar has been measured on it.
-  @internal
-  static const keyboardSpring = Spring.response(0.2667);
-
   @override
   bool get needsFullFrameRate => true;
 
@@ -781,7 +773,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _transition(
         t,
         _index,
-        spring: followsKeyboard ? keyboardSpring : null,
+        spring: followsKeyboard ? SheetMotionInternal.keyboardSpring : null,
       );
     }
   }
@@ -1154,6 +1146,17 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       centre + drawn / 2,
     );
   }
+}
+
+/// Package-internal members of [SheetMotion].
+@internal
+extension SheetMotionInternal on SheetMotion {
+  /// The spring a shown sheet follows the keyboard on as it rises or falls:
+  /// the keyboard's own, critically damped, response 0.2667 s (stiffness
+  /// 555, damping 47.1; iOS 27.2 simulator), the sheet laid out inside the
+  /// keyboard's animation. The bars that ride on the keyboard move on it
+  /// too; no bar has been measured on it.
+  static const keyboardSpring = Spring.response(0.2667);
 }
 
 /// Steps the movement filter of a sheet's flex at the frame rate while a

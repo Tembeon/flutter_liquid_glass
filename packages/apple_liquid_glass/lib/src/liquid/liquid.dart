@@ -1,10 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
+import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -49,8 +51,7 @@ base class LiquidGlassRenderer extends GlassRenderer {
   const LiquidGlassRenderer();
 
   /// Where its layers draw fake glass: full glass wherever it draws.
-  @internal
-  LiquidGlassFallback get fallback => LiquidGlassFallback.whereUnavailable;
+  LiquidGlassFallback get _fallback => LiquidGlassFallback.whereUnavailable;
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
@@ -70,14 +71,14 @@ base class LiquidGlassRenderer extends GlassRenderer {
       reduceTransparency: traits.reduceTransparency,
       fallback: traits.prefersReducedResourceUsage
           ? LiquidGlassFallback.always
-          : fallback,
+          : _fallback,
       child: child,
     );
   }
 
   Widget _body(BuildContext context, GlassSurfaceDetails details) {
     if (details.role == GlassRole.track) {
-      return FlatGlassRenderer.flatSurface(context, details);
+      return FlatGlassRendererInternal.flatSurface(context, details);
     }
     if (details.role == GlassRole.lens) {
       return _LiquidLens(details: details);
@@ -85,7 +86,7 @@ base class LiquidGlassRenderer extends GlassRenderer {
     final grouped = _LiquidGroupScope.maybeOf(context) != null;
     if (details.frame.value.outline case final outline?
         when grouped || !outline.hasField) {
-      return FlatGlassRenderer.flatSurface(context, details);
+      return FlatGlassRendererInternal.flatSurface(context, details);
     }
     if (grouped) return _LiquidSurface(details: details);
     return _LiquidGroup(
@@ -166,7 +167,7 @@ final class FakeGlassRenderer extends LiquidGlassRenderer {
   const FakeGlassRenderer();
 
   @override
-  LiquidGlassFallback get fallback => LiquidGlassFallback.always;
+  LiquidGlassFallback get _fallback => LiquidGlassFallback.always;
 }
 
 // The tint [frame] gives a body whose glass has [own], crossing from it

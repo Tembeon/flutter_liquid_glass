@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 

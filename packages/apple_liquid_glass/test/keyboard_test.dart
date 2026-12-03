@@ -124,7 +124,7 @@ void main() {
         data: MediaQuery.of(
           context,
         ).copyWith(viewInsets: const EdgeInsets.only(bottom: 50)),
-        child: GlassKeyboard.restingIn(
+        child: GlassKeyboardInternal.restingIn(
           context,
           restHeight: 120,
           child: seen.widget(),

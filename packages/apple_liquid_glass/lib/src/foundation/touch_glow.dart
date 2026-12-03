@@ -105,16 +105,17 @@ abstract final class TouchGlowGain {
   /// The gain less one of a spot with color-dodge white level [white].
   static double _spotGainOfWhite(double white) => 1 / (1 - white) - 1;
 
-  /// The spot's gain less one for a glass surface: tinted glass by its [tint]'s
-  /// [GlassColors.lumaOf], clear glass by [_clearGlassWhite], regular glass by
-  /// [spotGain]. Tinted and clear values are not checked on a device.
+  /// The spot's gain less one for a glass surface: tinted glass by its
+  /// [tint]'s [GlassColorsInternal.lumaOf], clear glass by
+  /// [_clearGlassWhite], regular glass by [spotGain]. Tinted and clear
+  /// values are not checked on a device.
   static double spotGainFor(
     Brightness brightness, {
     Color? tint,
     bool clear = false,
   }) {
     if (tint != null) {
-      final luma = GlassColors.lumaOf(tint);
+      final luma = GlassColorsInternal.lumaOf(tint);
       final t = math.pow(luma.clamp(0.0, 1.0), _tintLuminanceExponent);
       return _spotGainOfWhite(
         _tintWhiteFrom + (_tintWhiteTo - _tintWhiteFrom) * t,

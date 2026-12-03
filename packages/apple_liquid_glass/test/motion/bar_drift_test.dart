@@ -42,12 +42,16 @@ bool _popped(List<Map<String, Object?>> rows) {
 void main() {
   test('the bar capsules lean toward the page below during a swipe', () {
     GlassBarCapsuleLayout capsule(Object id, double left, double width) =>
-        GlassBarCapsuleLayout(id, Rect.fromLTWH(left, 62, width, 44), [
-          GlassBarItemLayout((
-            id,
-            'item',
-          ), Rect.fromLTWH(left + 4, 66, width - 8, 36)),
-        ]);
+        GlassBarCapsuleLayoutInternal.withItems(
+          id,
+          Rect.fromLTWH(left, 62, width, 44),
+          [
+            GlassBarItemLayout((
+              id,
+              'item',
+            ), Rect.fromLTWH(left + 4, 66, width - 8, 36)),
+          ],
+        );
     const leading = ('leading', 0);
     const outer = ('trailing', 0);
     const inner = ('trailing', 1);

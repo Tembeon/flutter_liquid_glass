@@ -315,12 +315,6 @@ final class SearchMotion extends Motion {
   SearchMotion({MotionClock? clock})
     : this._(SearchTuning.transitionSpring, clock: clock);
 
-  /// Creates the focus of a tab bar's search field, which rides
-  /// [SearchTuning.tabFocusSpring].
-  @internal
-  SearchMotion.tabFocus({MotionClock? clock})
-    : this._(SearchTuning.tabFocusSpring, clock: clock);
-
   SearchMotion._(Spring spring, {super.clock})
     : _progress = MotionValue<double>(0, spring: spring, restDistance: _rest) {
     own(_progress);
@@ -340,24 +334,6 @@ final class SearchMotion extends Motion {
   /// after its first frame, 0.17 - 0.19 s after the lift of the tap that
   /// focused, 0.28 s for the first keyboard of a launch).
   static const double keyboardLag = 0.015;
-
-  /// The spring the navigation bar, its large title and the page rise on,
-  /// out of the way, as the toolbar's search takes the focus: the in-place
-  /// search bar's spring, damping 0.8, response 0.34 (a 27.2 simulator film
-  /// fits 0.30 / 0.82 on its tail). The bar is back at rest in the first
-  /// frame of a cancel.
-  @internal
-  static const toolbarBarSpring = Spring.response(0.34, dampingRatio: 0.8);
-
-  /// The spring the navigation bar's items and inline title fade back in on
-  /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
-  /// it.
-  @internal
-  static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
-
-  /// Seconds the items wait after the cancel before they fade back in.
-  @internal
-  static const double toolbarFadeInDelay = 0.06;
 
   /// The scale an item appears from and leaves at, around its center,
   /// while it fades: the close button arrives from 1.2, the toolbar's
@@ -436,6 +412,30 @@ final class SearchMotion extends Motion {
   /// there): [SearchMotion.appearScale] at nothing.
   static double appearScaleFor(double presence) =>
       1 + (SearchMotion.appearScale - 1) * (1 - presence.clamp(0.0, 1.0));
+}
+
+/// Package-internal members of [SearchMotion].
+@internal
+extension SearchMotionInternal on SearchMotion {
+  /// Creates the focus of a tab bar's search field, which rides
+  /// [SearchTuning.tabFocusSpring].
+  static SearchMotion tabFocus({MotionClock? clock}) =>
+      SearchMotion._(SearchTuning.tabFocusSpring, clock: clock);
+
+  /// The spring the navigation bar, its large title and the page rise on,
+  /// out of the way, as the toolbar's search takes the focus: the in-place
+  /// search bar's spring, damping 0.8, response 0.34 (a 27.2 simulator film
+  /// fits 0.30 / 0.82 on its tail). The bar is back at rest in the first
+  /// frame of a cancel.
+  static const toolbarBarSpring = Spring.response(0.34, dampingRatio: 0.8);
+
+  /// The spring the navigation bar's items and inline title fade back in on
+  /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
+  /// it.
+  static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
+
+  /// Seconds the items wait after the cancel before they fade back in.
+  static const double toolbarFadeInDelay = 0.06;
 }
 
 /// The geometry of a bottom search bar in one configuration: the field,

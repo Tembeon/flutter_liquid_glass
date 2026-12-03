@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
     show GlassTextFieldBorderStyle;
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
@@ -355,7 +356,9 @@ PresentationRoute<GlassAlertAction> glassAlertRoute(
     style: style,
     actionSheet: false,
     strings: GlassLocalizations.of(context),
-    dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
+    dimming: GlassColors.dimmingOpacityOf(
+      GlassTraits.of(context).brightness,
+    ),
     anchorPoint: anchorPoint,
     onDismissed: onDismissed,
   ),
@@ -449,7 +452,9 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
     style: style,
     actionSheet: true,
     strings: GlassLocalizations.of(context),
-    dimming: GlassColors.dimmingOpacityOf(GlassTraits.of(context).brightness),
+    dimming: GlassColors.dimmingOpacityOf(
+      GlassTraits.of(context).brightness,
+    ),
     anchorRect: anchor == null && anchorRect == null
         ? null
         : popoverSource(

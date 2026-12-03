@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -248,7 +249,7 @@ MenuMotion _contextMenu(MotionTraits traits) {
     width: 282,
     height: 160,
   );
-  final lift = GlassContextMenu.previewScale(held.size);
+  final lift = GlassContextMenuInternal.previewScale(held.size);
   return MenuMotion.context(
     source: MenuSource(held),
     bounds: const Size(402, 874),

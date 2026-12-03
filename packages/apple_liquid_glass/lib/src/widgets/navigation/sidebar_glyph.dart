@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 

@@ -68,7 +68,25 @@ class RawGlassDatePicker extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.restorationId,
-    @internal this.defersDays = false,
+    super.key,
+  }) : _defersDays = false;
+
+  const RawGlassDatePicker._internal({
+    required this.value,
+    required this.onChanged,
+    required this.dayBuilder,
+    required this.titleBuilder,
+    required this.arrowBuilder,
+    required this.weekdayBuilder,
+    required this.monthYearBuilder,
+    this.minimumDate,
+    this.maximumDate,
+    this.firstDayOfWeek = DateTime.sunday,
+    this.today,
+    this.focusNode,
+    this.autofocus = false,
+    this.restorationId,
+    this._defersDays = false,
     super.key,
   });
 
@@ -118,13 +136,56 @@ class RawGlassDatePicker extends StatefulWidget {
   /// swipe turned it from the picked day's; null restores nothing.
   final String? restorationId;
 
-  /// Whether the days mount a frame after the rest, as an overlay that
-  /// opens with them spreads its layout over two frames.
-  @internal
-  final bool defersDays;
+  final bool _defersDays;
 
   @override
   State<RawGlassDatePicker> createState() => _RawGlassDatePickerState();
+}
+
+/// Package-internal members of [RawGlassDatePicker].
+@internal
+extension RawGlassDatePickerInternal on RawGlassDatePicker {
+  /// Creates a calendar as [RawGlassDatePicker.new] does whose days mount
+  /// a frame after the rest with [defersDays].
+  static RawGlassDatePicker create({
+    required DateTime value,
+    required ValueChanged<DateTime>? onChanged,
+    required GlassDatePickerDayBuilder dayBuilder,
+    required GlassDatePickerTitleBuilder titleBuilder,
+    required GlassDatePickerArrowBuilder arrowBuilder,
+    required Widget Function(BuildContext context, String label) weekdayBuilder,
+    required GlassDatePickerMonthYearBuilder monthYearBuilder,
+    DateTime? minimumDate,
+    DateTime? maximumDate,
+    int firstDayOfWeek = DateTime.sunday,
+    DateTime? today,
+    FocusNode? focusNode,
+    bool autofocus = false,
+    String? restorationId,
+    bool defersDays = false,
+    Key? key,
+  }) => RawGlassDatePicker._internal(
+    value: value,
+    onChanged: onChanged,
+    dayBuilder: dayBuilder,
+    titleBuilder: titleBuilder,
+    arrowBuilder: arrowBuilder,
+    weekdayBuilder: weekdayBuilder,
+    monthYearBuilder: monthYearBuilder,
+    minimumDate: minimumDate,
+    maximumDate: maximumDate,
+    firstDayOfWeek: firstDayOfWeek,
+    today: today,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    restorationId: restorationId,
+    defersDays: defersDays,
+    key: key,
+  );
+
+  /// Whether the days mount a frame after the rest, as an overlay that
+  /// opens with them spreads its layout over two frames.
+  bool get defersDays => _defersDays;
 }
 
 class _RawGlassDatePickerState extends State<RawGlassDatePicker>

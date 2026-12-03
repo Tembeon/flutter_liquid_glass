@@ -34,7 +34,7 @@ GlassBarCapsuleLayout _capsule(
 }) {
   final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
   final step = w / items.length;
-  return GlassBarCapsuleLayout(id, rect, [
+  return GlassBarCapsuleLayoutInternal.withItems(id, rect, [
     for (var k = 0; k < items.length; k++)
       GlassBarItemLayout(
         items[k],
@@ -126,9 +126,7 @@ class _Replay {
   }) {
     final samples = [
       for (final r in rows)
-        if ((r['cls'] == 'shape' || r['cls'] == 'group') &&
-            r['bar'] == bar)
-          r,
+        if ((r['cls'] == 'shape' || r['cls'] == 'group') && r['bar'] == bar) r,
     ];
     final motion = GlassBarMotion(spec: spec);
     motion.setLayout(changes.first.$1 - 1, initial);

@@ -435,7 +435,7 @@ class _GlassListRowState extends State<GlassListRow> {
         ? row
         : _held(context, menus, row, editing: editing, value: value!);
     if (edit != _EditKind.delete) return held;
-    return GlassSwipeActions(
+    return GlassSwipeActionsInternal.create(
       fullSwipe: false,
       openOn: _confirm,
       trailing: [
@@ -731,7 +731,9 @@ class _GlassListRowState extends State<GlassListRow> {
               opacity: _editProgress,
               child: RawGlassReorderHandle(
                 enabled: grip,
-                child: _Grip(color: GlassTheme.tertiaryLabelColorOf(context)),
+                child: _Grip(
+                  color: GlassTheme.tertiaryLabelColorOf(context),
+                ),
               ),
             ),
           ),

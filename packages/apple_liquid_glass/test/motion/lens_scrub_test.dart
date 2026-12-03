@@ -59,7 +59,7 @@ _Errors _replay(
   final trace = Trace.load('$_dir/$file');
   final down = trace.touches.first;
   final up = trace.touches.lastWhere((t) => t.phase == 3);
-  final motion = LensMotion(
+  final motion = LensMotionInternal.create(
     tuning: tuning,
     slots: [for (final c in centers) (center: c, width: width)],
     selected: 0,

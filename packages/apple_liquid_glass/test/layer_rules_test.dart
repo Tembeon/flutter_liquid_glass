@@ -48,7 +48,8 @@ const _kinesisCode = {'lib/src/kinesis/', 'lib/kinesis/'};
 /// input model stay below widgets and rendering so they can live beside any
 /// widget set and replay a recording without a screen; the motion kernel
 /// takes no pointer events and no platform services either. Its libraries
-/// share their sources among themselves.
+/// share their sources among themselves, and the glass libraries reach it
+/// only through its library files, so it can stand alone again.
 ///
 /// Above it, foundation < motions < surfaces < liquid < raw < widgets, each
 /// importing only what its row names. The measured laws stay below widgets
@@ -59,6 +60,10 @@ const _kinesisCode = {'lib/src/kinesis/', 'lib/kinesis/'};
 /// widgets. Every library takes the renderer's values ([_glassValues]): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
+///
+/// The library files are the public API: what the glass libraries share
+/// among themselves goes through their sources, in the order of the table,
+/// and stays out of it.
 final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
@@ -100,6 +105,8 @@ final _rules = LayerRules(
   otherUmbrellas: const {'kinesis': _kinesis},
   unchecked: const {'kinesis/testing'},
   sourceSharedWithin: const {'kinesis'},
+  otherLibrariesThroughSource: true,
+  closedNamespaces: const {'kinesis'},
   packages: const {
     'flutter',
     'meta',
@@ -165,8 +172,21 @@ Ban _withinKinesis(Ban ban) {
   );
 }
 
+/// A ban the glass library and kinesis hold alike.
+const _memberLevelInternal = Ban(
+  'member-level @internal',
+  r'^[ \t]+@internal\b',
+  reason:
+      'What the package shares among its files and no app may call is '
+      'a private member reached through an @internal extension in the '
+      "class's own file, or an @internal top-level declaration: a member "
+      'marked @internal stays in the public API listing and in every '
+      "subclass's interface.",
+);
+
 /// The glass library's bans.
 const _glassBans = [
+  _memberLevelInternal,
   Ban(
     'rest-scale',
     r'MotionRest\.length\s*/\s*[A-Za-z_(]',
@@ -605,16 +625,7 @@ const _kinesisBans = [
         'enter, with no element, hit test entry or rebuild of a '
         'MouseRegion.',
   ),
-  Ban(
-    'member-level @internal',
-    r'^[ \t]+@internal\b',
-    reason:
-        'What the package shares among its files and no app may call is '
-        'a private member reached through an @internal extension in the '
-        "class's own file, or an @internal top-level declaration: a member "
-        'marked @internal stays in the public API listing and in every '
-        "subclass's interface.",
-  ),
+  _memberLevelInternal,
   Ban(
     'a positioned input built outside the event intake',
     r'\b(?:Pointer(?:Down|Move|Up|Hover|Scroll)Input|ContextMenuInput)\((?!\s*[):])',

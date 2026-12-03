@@ -607,7 +607,7 @@ class _BarItem extends StatelessWidget {
         bar: bar,
         id: id,
         child: ExcludeFocusTraversal(
-          child: GlassMenuAnchor(
+          child: GlassMenuAnchorInternal.create(
             menuChildren: menu,
             order: action.order,
             semanticLabel: _BandState._labelOf(item!),

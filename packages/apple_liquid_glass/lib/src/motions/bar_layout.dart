@@ -378,7 +378,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   if (!rtl) return out;
   return [
     for (final c in out)
-      GlassBarCapsuleLayout(
+      GlassBarCapsuleLayoutInternal.withItems(
         c.id,
         _mirror(c.rect, width),
         [
@@ -887,7 +887,7 @@ GlassBarCapsuleLayout _capsule(
     );
     x += widths[i] + metrics.buttonGap;
   }
-  return GlassBarCapsuleLayout(
+  return GlassBarCapsuleLayoutInternal.withItems(
     (segment, index),
     rect,
     items,
@@ -898,7 +898,7 @@ GlassBarCapsuleLayout _capsule(
 
 GlassBarCapsuleLayout _shift(GlassBarCapsuleLayout c, double left) {
   final d = Offset(left - c.rect.left, 0);
-  return GlassBarCapsuleLayout(
+  return GlassBarCapsuleLayoutInternal.withItems(
     c.id,
     c.rect.shift(d),
     [for (final i in c.items) GlassBarItemLayout(i.id, i.rect.shift(d))],

@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:flutter/foundation.dart';
@@ -82,8 +83,40 @@ class RawGlassSelector extends StatefulWidget {
     this.itemLabels,
     this.collapse,
     this.selectionFollowsFocus = true,
-    @internal this.host = TabBarHost.none,
-    @internal this.tabBarMetrics = GlassTabBarMetrics.compact,
+    super.key,
+  }) : _host = TabBarHost.none,
+       _tabBarMetrics = GlassTabBarMetrics.compact,
+       assert(
+         itemKeys == null || itemKeys.length == itemCount,
+         'One key per item.',
+       ),
+       assert(
+         itemLabels == null || itemLabels.length == itemCount,
+         'One label per item.',
+       );
+
+  const RawGlassSelector._internal({
+    required this.itemCount,
+    required this.selectedIndex,
+    required this.onChanged,
+    required this.itemBuilder,
+    required this.builder,
+    this.motion = GlassSelectorMotion.segmented,
+    this.onReselected,
+    this.disabledItems = const {},
+    this.itemKeys,
+    this.itemWidths,
+    this.proportionalWidth = false,
+    this.segmentedMetrics = GlassSegmentedMetrics.ios,
+    this.statesController,
+    this.focusNode,
+    this.autofocus = false,
+    this.semanticLabel,
+    this.itemLabels,
+    this.collapse,
+    this.selectionFollowsFocus = true,
+    this._host = TabBarHost.none,
+    this._tabBarMetrics = GlassTabBarMetrics.compact,
     super.key,
   }) : assert(
          itemKeys == null || itemKeys.length == itemCount,
@@ -178,14 +211,9 @@ class RawGlassSelector extends StatefulWidget {
   /// to Space and Enter, as for items that act rather than stay selected.
   final bool selectionFollowsFocus;
 
-  /// What a tab bar hosts beside its tabs, which decides its width and
-  /// where it stands in its box.
-  @internal
-  final TabBarHost host;
+  final TabBarHost _host;
 
-  /// The record a tab bar lays itself out by.
-  @internal
-  final GlassTabBarMetrics tabBarMetrics;
+  final GlassTabBarMetrics _tabBarMetrics;
 
   // The app's selection among the items; what the selector shows is its
   // motion's.
@@ -197,6 +225,67 @@ class RawGlassSelector extends StatefulWidget {
 
   @override
   State<RawGlassSelector> createState() => _RawGlassSelectorState();
+}
+
+/// Package-internal members of [RawGlassSelector].
+@internal
+extension RawGlassSelectorInternal on RawGlassSelector {
+  /// Creates a selector as [RawGlassSelector.new] does for a tab bar that
+  /// hosts [host] beside its tabs and lays itself out by [tabBarMetrics].
+  static RawGlassSelector create({
+    required int itemCount,
+    required int? selectedIndex,
+    required ValueChanged<int>? onChanged,
+    required GlassSelectorItemBuilder itemBuilder,
+    required GlassSelectorBuilder builder,
+    GlassSelectorMotion motion = GlassSelectorMotion.segmented,
+    ValueChanged<int>? onReselected,
+    Set<int> disabledItems = const {},
+    List<Object>? itemKeys,
+    List<double?>? itemWidths,
+    bool proportionalWidth = false,
+    GlassSegmentedMetrics segmentedMetrics = GlassSegmentedMetrics.ios,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    bool autofocus = false,
+    String? semanticLabel,
+    List<String?>? itemLabels,
+    GlassSelectorCollapse? collapse,
+    bool selectionFollowsFocus = true,
+    TabBarHost host = TabBarHost.none,
+    GlassTabBarMetrics tabBarMetrics = GlassTabBarMetrics.compact,
+    Key? key,
+  }) => RawGlassSelector._internal(
+    itemCount: itemCount,
+    selectedIndex: selectedIndex,
+    onChanged: onChanged,
+    itemBuilder: itemBuilder,
+    builder: builder,
+    motion: motion,
+    onReselected: onReselected,
+    disabledItems: disabledItems,
+    itemKeys: itemKeys,
+    itemWidths: itemWidths,
+    proportionalWidth: proportionalWidth,
+    segmentedMetrics: segmentedMetrics,
+    statesController: statesController,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    semanticLabel: semanticLabel,
+    itemLabels: itemLabels,
+    collapse: collapse,
+    selectionFollowsFocus: selectionFollowsFocus,
+    host: host,
+    tabBarMetrics: tabBarMetrics,
+    key: key,
+  );
+
+  /// What a tab bar hosts beside its tabs, which decides its width and
+  /// where it stands in its box.
+  TabBarHost get host => _host;
+
+  /// The record a tab bar lays itself out by.
+  GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
 }
 
 class _RawGlassSelectorState extends State<RawGlassSelector>
@@ -271,7 +360,7 @@ class _RawGlassSelectorState extends State<RawGlassSelector>
   static List<Object> _keysOf(RawGlassSelector widget) =>
       widget.itemKeys ?? [for (var i = 0; i < widget.itemCount; i++) i];
 
-  SelectorMotion _create(int selected) => SelectorMotion(
+  SelectorMotion _create(int selected) => SelectorMotionInternal.create(
     kind: widget.motion,
     selected: selected,
     isSelectable: _selectable,
@@ -628,7 +717,7 @@ class _RawGlassSelectorState extends State<RawGlassSelector>
     final look = withStates(
       (context, states) => widget.builder(
         context,
-        GlassSelectorDetails(
+        GlassSelectorDetailsInternal.create(
           body: _frames.body,
           lens: _frames.lens,
           items: (lens) => _items(context, lens),

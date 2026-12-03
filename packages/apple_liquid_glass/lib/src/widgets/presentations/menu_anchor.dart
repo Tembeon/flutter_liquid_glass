@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
+import 'package:apple_liquid_glass/src/raw/list_row.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassZoomSource, markPreviewSource;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
@@ -678,9 +680,27 @@ class GlassMenuAnchor extends StatefulWidget {
     this.order = GlassMenuOrder.automatic,
     this.style,
     this.sourceOf,
-    @internal this.sourceLook,
-    @internal this.heldSource,
-    @internal this.scalesOnPress = true,
+    super.key,
+  }) : _sourceLook = null,
+       _heldSource = null,
+       _scalesOnPress = true,
+       assert(builder != null || child != null, 'Give a builder or a child.');
+
+  const GlassMenuAnchor._internal({
+    required this.menuChildren,
+    this.builder,
+    this.child,
+    this.controller,
+    this.onOpen,
+    this.onClose,
+    this.enabled = true,
+    this.semanticLabel,
+    this.order = GlassMenuOrder.automatic,
+    this.style,
+    this.sourceOf,
+    this._sourceLook,
+    this._heldSource,
+    this._scalesOnPress = true,
     super.key,
   }) : assert(builder != null || child != null, 'Give a builder or a child.');
 
@@ -726,25 +746,69 @@ class GlassMenuAnchor extends StatefulWidget {
   /// the capsule says.
   final MenuSource? Function(RenderBox overlay)? sourceOf;
 
+  final Widget? _sourceLook;
+
+  final MotionSource? _heldSource;
+
+  final bool _scalesOnPress;
+
+  @override
+  State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
+}
+
+/// Package-internal members of [GlassMenuAnchor].
+@internal
+extension GlassMenuAnchorInternal on GlassMenuAnchor {
+  /// Creates an anchor as [GlassMenuAnchor.new] does, whose menu also
+  /// carries [sourceLook], holds [heldSource] in place of the control and
+  /// scales the control under a finger only with [scalesOnPress].
+  static GlassMenuAnchor create({
+    required List<GlassMenuEntry> menuChildren,
+    GlassMenuAnchorChildBuilder? builder,
+    Widget? child,
+    GlassMenuController? controller,
+    VoidCallback? onOpen,
+    VoidCallback? onClose,
+    bool enabled = true,
+    String? semanticLabel,
+    GlassMenuOrder order = GlassMenuOrder.automatic,
+    GlassMenuStyle? style,
+    MenuSource? Function(RenderBox overlay)? sourceOf,
+    Widget? sourceLook,
+    MotionSource? heldSource,
+    bool scalesOnPress = true,
+    Key? key,
+  }) => GlassMenuAnchor._internal(
+    menuChildren: menuChildren,
+    builder: builder,
+    controller: controller,
+    onOpen: onOpen,
+    onClose: onClose,
+    enabled: enabled,
+    semanticLabel: semanticLabel,
+    order: order,
+    style: style,
+    sourceOf: sourceOf,
+    sourceLook: sourceLook,
+    heldSource: heldSource,
+    scalesOnPress: scalesOnPress,
+    key: key,
+    child: child,
+  );
+
   /// A picture of what [sourceOf] grows the menu out of, which the menu's
   /// glass carries as it grows out of it, such as the glyphs of a bar's
   /// capsule; null draws the control live.
-  @internal
-  final Widget? sourceLook;
+  Widget? get sourceLook => _sourceLook;
 
   /// What the open menu holds in place of the control, which then stays
   /// in view: whatever shows it hides it, as a bar hides the capsule of
   /// the item whose zone's source this is; null holds the control.
-  @internal
-  final MotionSource? heldSource;
+  MotionSource? get heldSource => _heldSource;
 
   /// Whether the control scales under a finger; false when something
   /// around it already does.
-  @internal
-  final bool scalesOnPress;
-
-  @override
-  State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
+  bool get scalesOnPress => _scalesOnPress;
 }
 
 class _GlassMenuAnchorState extends _MenuHost<GlassMenuAnchor> {
@@ -973,7 +1037,7 @@ class _GlassMenuAnchorState extends _MenuHost<GlassMenuAnchor> {
 
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyle.resolve(context, widget.style);
+    _style = GlassMenuStyleInternal.resolve(context, widget.style);
     final enabled = widget.enabled;
     final control =
         widget.builder?.call(context, _controller, widget.child) ??

@@ -66,7 +66,7 @@ final class _EarlyTouch extends Interaction {
 /// choose, as on an iPhone 16 Pro ([MenuArea]):
 ///
 /// * one that lands off the menu closes it once it travels
-///   [MenuMotion.outsideMoveClose], or after its release
+///   [MenuMotionInternal.outsideMoveClose], or after its release
 ///   ([MenuMotion.closeAfterRelease]);
 /// * one that lands on the list beside a submenu card and lifts there sends
 ///   the card back ([MenuMotion.backAfterRelease]);
@@ -112,7 +112,7 @@ final class _OffRows extends Interaction {
         final travel = (_host._local(input.globalPosition) - _start).distance;
         if (_from == MenuArea.off &&
             motion.isOpen &&
-            travel >= MenuMotion.outsideMoveClose) {
+            travel >= MenuMotionInternal.outsideMoveClose) {
           _pointer = null;
           _host._command((motion, t) => motion.close(t), at: input.time);
         }

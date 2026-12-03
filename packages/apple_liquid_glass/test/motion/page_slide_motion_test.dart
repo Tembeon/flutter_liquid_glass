@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A push's start speed over a whole width, in widths a second.

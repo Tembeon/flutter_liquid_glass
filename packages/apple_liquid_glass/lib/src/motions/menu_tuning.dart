@@ -703,7 +703,7 @@ class MenuTuning {
       fusionEnvelope(t, opening: opening) < fusionCutoff;
 
   /// The glow a finger raises on the open menu ([glowDiameter]).
-  TouchGlowMotion touchGlow() => TouchGlowMotion(
+  TouchGlowMotion touchGlow() => TouchGlowMotionInternal.create(
     flex: flex,
     diameter: glowDiameter,
     riseLag: glowRiseLag,

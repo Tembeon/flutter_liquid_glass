@@ -18,7 +18,7 @@ final class SearchTabMotion extends Motion {
         restDistance: _morphRest,
       ),
     );
-    focus = own(SearchMotion.tabFocus());
+    focus = own(SearchMotionInternal.tabFocus());
   }
 
   late final MotionValue<double> _morph;

@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

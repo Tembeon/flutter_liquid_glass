@@ -161,7 +161,7 @@ class _Replay {
       (_d(frame, 'G_s') - s0) / (1 - s0);
 
   MenuMotion motion({double? close}) {
-    final motion = MenuMotion(
+    final motion = MenuMotionInternal.create(
       source: MenuSource(
         Rect.fromCenter(
           center: buttonCenter,

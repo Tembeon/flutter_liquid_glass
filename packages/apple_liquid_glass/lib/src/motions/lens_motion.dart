@@ -38,15 +38,8 @@ import 'package:meta/meta.dart';
 /// the finger moves or lifts. Each selection goes to [onEvent] as the
 /// command that makes it runs.
 final class LensMotion extends Motion {
-  /// Creates a lens resting in [selected] among [slots].
-  /// Empty slots have selection -1 and ignore input; other indices clamp
-  /// to the available slots.
-  ///
-  /// [startDelay] overrides the tuning's delay between a selecting touch
-  /// and the start of the motion. [chromeSize] is the size of the whole
-  /// control, which flexes when the tuning says so.
-  LensMotion({
-    @internal required this.tuning,
+  LensMotion._({
+    required this._tuning,
     required List<LensSlot> slots,
     required int selected,
     required this.height,
@@ -54,7 +47,7 @@ final class LensMotion extends Motion {
     double? startDelay,
     this.onEvent,
     super.clock,
-  }) : startDelay = startDelay ?? tuning.startDelay,
+  }) : startDelay = startDelay ?? _tuning.startDelay,
        _slots = List.of(slots),
        _selected = _index(selected, slots.length),
        _restWidth = slots.isEmpty
@@ -64,49 +57,49 @@ final class LensMotion extends Motion {
     _travel = own(
       MotionValue<double>(
         slot.center,
-        spring: tuning.travelSpring,
+        spring: _tuning.travelSpring,
         restDistance: _length,
       ),
     );
     _width = own(
       MotionValue<double>(
         slot.width,
-        spring: tuning.liftSpring,
+        spring: _tuning.liftSpring,
         restDistance: _length,
       ),
     );
     _lift = own(
       MotionValue<double>(
         0,
-        spring: tuning.liftSpring,
+        spring: _tuning.liftSpring,
         restDistance: _liftRest,
       ),
     );
     _chrome = own(
       GlassPress(
-        size: tuning.chromeFlexes ? chromeSize : Size.zero,
-        law: FlexLaw(activationDelay: tuning.chromeLag),
+        size: _tuning.chromeFlexes ? chromeSize : Size.zero,
+        law: FlexLaw(activationDelay: _tuning.chromeLag),
       ),
     );
     _deformation = LoupeDeformation(
       drift: own(
         MotionValue<double>(
           0,
-          spring: tuning.presentationSpring,
+          spring: _tuning.presentationSpring,
           restDistance: _length,
         ),
       ),
       scaleX: own(
         MotionValue<double>(
           1,
-          spring: tuning.presentationSpring,
+          spring: _tuning.presentationSpring,
           restDistance: _scaleXRest,
         ),
       ),
       scaleY: own(
         MotionValue<double>(
           1,
-          spring: tuning.presentationSpring,
+          spring: _tuning.presentationSpring,
           restDistance: _scaleYRest,
         ),
       ),
@@ -116,7 +109,12 @@ final class LensMotion extends Motion {
   }
 
   /// Creates the lens of a UISegmentedControl resting in [selected]
-  /// among [slots]; the other parameters are those of [LensMotion.new].
+  /// among [slots].
+  ///
+  /// Empty slots have selection -1 and ignore input; other indices clamp
+  /// to the available slots. [startDelay] overrides the tuning's delay
+  /// between a selecting touch and the start of the motion. [chromeSize] is
+  /// the size of the whole control, which flexes when the tuning says so.
   LensMotion.segmented({
     required List<LensSlot> slots,
     required int selected,
@@ -125,7 +123,7 @@ final class LensMotion extends Motion {
     double? startDelay,
     void Function(LensEvent event)? onEvent,
     MotionClock? clock,
-  }) : this(
+  }) : this._(
          tuning: LensTuning.segmented,
          slots: slots,
          selected: selected,
@@ -137,7 +135,7 @@ final class LensMotion extends Motion {
        );
 
   /// Creates the lens of a floating UITabBar resting in [selected] among
-  /// [slots]; the other parameters are those of [LensMotion.new].
+  /// [slots]; the other parameters are those of [LensMotion.segmented].
   LensMotion.tabBar({
     required List<LensSlot> slots,
     required int selected,
@@ -146,7 +144,7 @@ final class LensMotion extends Motion {
     double? startDelay,
     void Function(LensEvent event)? onEvent,
     MotionClock? clock,
-  }) : this(
+  }) : this._(
          tuning: LensTuning.tabBar,
          slots: slots,
          selected: selected,
@@ -157,9 +155,7 @@ final class LensMotion extends Motion {
          clock: clock,
        );
 
-  /// The measured behavior this lens reproduces.
-  @internal
-  final LensTuning tuning;
+  final LensTuning _tuning;
 
   /// The flex of a control that no finger touches: [chrome] of a lens
   /// while it rests.
@@ -181,11 +177,11 @@ final class LensMotion extends Motion {
   // are approximations, not recorded.
   bool get _reduced => traits.reduceMotion;
 
-  bool get _slides => !_reduced || tuning.travelSpring.reduced != null;
+  bool get _slides => !_reduced || _tuning.travelSpring.reduced != null;
 
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
-      _travel.retarget(t, slot.center, spring: tuning.travelSpring);
+      _travel.retarget(t, slot.center, spring: _tuning.travelSpring);
       _width.retarget(t, slot.width);
     } else {
       _travel.snap(t, slot.center);
@@ -197,9 +193,9 @@ final class LensMotion extends Motion {
   static double _length() => MotionRest.length;
 
   double _liftRest() =>
-      MotionRest.scale(math.max(tuning.liftWidth, tuning.liftHeight));
+      MotionRest.scale(math.max(_tuning.liftWidth, _tuning.liftHeight));
 
-  double _scaleXRest() => MotionRest.scale(_restWidth + tuning.liftWidth);
+  double _scaleXRest() => MotionRest.scale(_restWidth + _tuning.liftWidth);
 
   double _scaleYRest() => MotionRest.scale(size.height);
 
@@ -235,7 +231,7 @@ final class LensMotion extends Motion {
   (int, int) _reachableSlots() {
     var low = 0;
     var high = _slots.length - 1;
-    if (tuning.stopsAtUnselectable) {
+    if (_tuning.stopsAtUnselectable) {
       low = _selected;
       while (low > 0 && _selectable(low - 1)) {
         low--;
@@ -350,8 +346,8 @@ final class LensMotion extends Motion {
   ({double width, double height}) get size {
     final lift = _lift.valueAt(now);
     return (
-      width: _width.valueAt(now) + tuning.liftWidth * lift,
-      height: height + tuning.liftHeight * lift,
+      width: _width.valueAt(now) + _tuning.liftWidth * lift,
+      height: height + _tuning.liftHeight * lift,
     );
   }
 
@@ -369,7 +365,7 @@ final class LensMotion extends Motion {
   Size get chromeSize => _chrome.size;
 
   set chromeSize(Size value) {
-    if (tuning.chromeFlexes) _chrome.size = value;
+    if (_tuning.chromeFlexes) _chrome.size = value;
   }
 
   /// The flex of the whole control now: its scales about its center and
@@ -430,12 +426,12 @@ final class LensMotion extends Motion {
     _pressChrome(t, pointer, Offset(x, y));
     if (onSelected) {
       _flagOn(t);
-      final liftAt = t + tuning.pressDelay;
-      pointer.unliftNotBefore = t + tuning.pressHang;
+      final liftAt = t + _tuning.pressDelay;
+      pointer.unliftNotBefore = t + _tuning.pressHang;
       at(liftAt, (s) {
         if (!pointer.cancelled) _raise(s);
       });
-    } else if (tuning.selectsOnPointerDown) {
+    } else if (_tuning.selectsOnPointerDown) {
       pointer.pressedSelected = true;
       pointer.offset = 0;
       _selectWithLift(t, index, hold: true);
@@ -454,8 +450,8 @@ final class LensMotion extends Motion {
     _pointer = pointer;
     _pressChrome(t, pointer, Offset(x, y));
     _flagOn(t);
-    pointer.unliftNotBefore = t + tuning.pressHang;
-    at(t + tuning.pressDelay, (s) {
+    pointer.unliftNotBefore = t + _tuning.pressHang;
+    at(t + _tuning.pressDelay, (s) {
       if (!pointer.cancelled) _raise(s);
     });
     _loop.wake(t);
@@ -465,7 +461,7 @@ final class LensMotion extends Motion {
   void pointerMove(double t, double x, {double y = 0}) {
     advance(t);
     final pointer = _pointer;
-    if (pointer != null && tuning.chromeFlexes) {
+    if (pointer != null && _tuning.chromeFlexes) {
       _chrome.pointerMove(t, Offset(x, y));
     }
     if (pointer == null || !pointer.pressedSelected) return;
@@ -482,15 +478,15 @@ final class LensMotion extends Motion {
     final pointer = _pointer;
     _pointer = null;
     if (pointer == null) return;
-    if (tuning.chromeFlexes) _chrome.pointerMove(t, Offset(x, y));
+    if (_tuning.chromeFlexes) _chrome.pointerMove(t, Offset(x, y));
     final lands =
         pointer.pressedSelected &&
         !pointer.inert &&
-        pointer.unliftNotBefore <= t + tuning.releaseDelay;
+        pointer.unliftNotBefore <= t + _tuning.releaseDelay;
     _releaseChrome(
       t,
       pointer,
-      lag: lands ? tuning.chromeLandingLag : tuning.chromeReleaseLag,
+      lag: lands ? _tuning.chromeLandingLag : _tuning.chromeReleaseLag,
     );
     if (pointer.inert) return;
     final under = slotAt(x);
@@ -501,12 +497,12 @@ final class LensMotion extends Motion {
       if (index != _selected) _setSelected(index);
       final slot = _slots[_selected];
       _restWidth = slot.width;
-      at(t + tuning.releaseDelay, (s) => _travelTo(s, _slotFor(index)));
+      at(t + _tuning.releaseDelay, (s) => _travelTo(s, _slotFor(index)));
       final unliftAt = math.max(
-        t + tuning.releaseDelay,
+        t + _tuning.releaseDelay,
         pointer.unliftNotBefore,
       );
-      at(unliftAt - tuning.flagLead, (s) => _flag = false);
+      at(unliftAt - _tuning.flagLead, (s) => _flag = false);
       at(unliftAt, (s) => _lift.retarget(s, 0));
     } else {
       _selectWithLift(t, index, hold: false);
@@ -520,7 +516,7 @@ final class LensMotion extends Motion {
     _pointer = null;
     if (pointer == null) return;
     pointer.cancelled = true;
-    _releaseChrome(t, pointer, lag: tuning.chromeReleaseLag);
+    _releaseChrome(t, pointer, lag: _tuning.chromeReleaseLag);
     if (!pointer.pressedSelected) return;
     final slot = _slots[_selected];
     _travelTo(t, slot);
@@ -600,7 +596,7 @@ final class LensMotion extends Motion {
     _deformation.retarget(
       t,
       size: _flag
-          ? Size(width + tuning.liftWidth, height + tuning.liftHeight)
+          ? Size(width + _tuning.liftWidth, height + _tuning.liftHeight)
           : Size(width, height),
       reduced: _reduced,
     );
@@ -610,7 +606,7 @@ final class LensMotion extends Motion {
     final first = _slots.first.center;
     final last = _slots.last.center;
     final u = pointer.x + pointer.offset;
-    final (:dimension, :coefficient) = tuning.rubberBand;
+    final (:dimension, :coefficient) = _tuning.rubberBand;
     final (low, high) = _reachableSlots();
     var target = RubberBand(
       first,
@@ -624,7 +620,7 @@ final class LensMotion extends Motion {
     if (high < _slots.length - 1) {
       target = _heldAtBoundary(target, from: high, toward: high + 1);
     }
-    _travel.retarget(t, target, spring: tuning.followSpring);
+    _travel.retarget(t, target, spring: _tuning.followSpring);
     final under = slotAt(_travel.valueAt(t)).clamp(low, high);
     if (_slots[under].width != _width.target) {
       _width.retarget(t, _slots[under].width);
@@ -640,19 +636,19 @@ final class LensMotion extends Motion {
     final start = t + startDelay;
     final distance = (slot.center - from).abs();
     final hang =
-        tuning.hangTime +
-        tuning.hangTimePerPixel *
-            math.max(0, distance - tuning.hangReferenceDistance);
+        _tuning.hangTime +
+        _tuning.hangTimePerPixel *
+            math.max(0, distance - _tuning.hangReferenceDistance);
     _restWidth = slot.width;
     at(start, (s) {
       _travelTo(s, _slotFor(index));
       _raise(s);
     });
-    final landing = (tuning.hangFromTouch ? t : start) + hang;
+    final landing = (_tuning.hangFromTouch ? t : start) + hang;
     if (hold) {
       _pointer?.unliftNotBefore = landing;
     } else {
-      at(landing - tuning.flagLead, (s) => _flag = false);
+      at(landing - _tuning.flagLead, (s) => _flag = false);
       at(landing, (s) => _lift.retarget(s, 0));
     }
   }
@@ -663,14 +659,14 @@ final class LensMotion extends Motion {
   }
 
   void _pressChrome(double t, _Pointer pointer, Offset at) {
-    if (!tuning.chromeFlexes) return;
+    if (!_tuning.chromeFlexes) return;
     _chromePointer = pointer;
-    pointer.swellsAt = t + tuning.chromeLag;
+    pointer.swellsAt = t + _tuning.chromeLag;
     _chrome.pointerDown(t, at);
   }
 
   void _releaseChrome(double t, _Pointer pointer, {required double lag}) {
-    if (!tuning.chromeFlexes) return;
+    if (!_tuning.chromeFlexes) return;
     at(math.max(t + lag, pointer.swellsAt), (s) {
       if (identical(_chromePointer, pointer)) _chrome.release(s);
     });
@@ -682,6 +678,35 @@ final class LensMotion extends Motion {
     _selected = index;
     onEvent?.call(LensSelected(index));
   }
+}
+
+/// Package-internal members of [LensMotion].
+@internal
+extension LensMotionInternal on LensMotion {
+  /// Creates a lens of [tuning] resting in [selected] among [slots]; the
+  /// other parameters are those of [LensMotion.segmented].
+  static LensMotion create({
+    required LensTuning tuning,
+    required List<LensSlot> slots,
+    required int selected,
+    required double height,
+    Size chromeSize = Size.zero,
+    double? startDelay,
+    void Function(LensEvent event)? onEvent,
+    MotionClock? clock,
+  }) => LensMotion._(
+    tuning: tuning,
+    slots: slots,
+    selected: selected,
+    height: height,
+    chromeSize: chromeSize,
+    startDelay: startDelay,
+    onEvent: onEvent,
+    clock: clock,
+  );
+
+  /// The measured behavior this lens reproduces.
+  LensTuning get tuning => _tuning;
 }
 
 /// Steps the lens's deformation loop at its frame rate while the lens

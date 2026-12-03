@@ -49,10 +49,8 @@ abstract final class TouchGlowTuning {
 /// [MotionRest.opacity]. A finger held still counts: the glow rests lit
 /// until the finger moves or lifts.
 final class TouchGlowMotion extends Motion {
-  /// Creates a resting glow with the peaks of a surface's [flex] spec.
-  @internal
-  TouchGlowMotion({
-    required this.flex,
+  TouchGlowMotion._({
+    required this._flex,
     required this.diameter,
     required this.riseLag,
     this.minimumLit = 0,
@@ -61,22 +59,19 @@ final class TouchGlowMotion extends Motion {
   /// Creates the glow of a floating tab bar: the peaks of the flex spec of
   /// the measured 274 x 62 pt bar until its own size sets [flex], a
   /// [tabBarDiameter] spot and [tabBarRiseLag] (tab bar passport).
-  factory TouchGlowMotion.tabBar() => TouchGlowMotion(
+  factory TouchGlowMotion.tabBar() => TouchGlowMotion._(
     flex: FlexSpec.forSize(Size(274, GlassTabBarMetrics.compact.height)),
     diameter: tabBarDiameter,
     riseLag: tabBarRiseLag,
   );
 
-  /// The flex spec of the surface, which a surface that changes size sets
-  /// again.
-  @internal
-  FlexSpec flex;
+  FlexSpec _flex;
 
   /// The opacity the wash rises to.
-  double get washPeak => flex.bigGlowOpacity;
+  double get washPeak => _flex.bigGlowOpacity;
 
   /// The opacity the spot rises to.
-  double get spotPeak => flex.littleGlowOpacity;
+  double get spotPeak => _flex.littleGlowOpacity;
 
   /// How long after the touch the glows start to rise, in seconds.
   final double riseLag;
@@ -268,4 +263,27 @@ final class TouchGlowMotion extends Motion {
         spotPeak * _progress.valueAt(t).clamp(0.0, 1.0) * _strength.valueAt(t);
     return value < hideBelow ? 0 : value;
   }
+}
+
+/// Package-internal members of [TouchGlowMotion].
+@internal
+extension TouchGlowMotionInternal on TouchGlowMotion {
+  /// Creates a resting glow with the peaks of a surface's [flex] spec.
+  static TouchGlowMotion create({
+    required FlexSpec flex,
+    required double diameter,
+    required double riseLag,
+    double minimumLit = 0,
+  }) => TouchGlowMotion._(
+    flex: flex,
+    diameter: diameter,
+    riseLag: riseLag,
+    minimumLit: minimumLit,
+  );
+
+  /// The flex spec of the surface, which a surface that changes size sets
+  /// again.
+  FlexSpec get flex => _flex;
+
+  set flex(FlexSpec value) => _flex = value;
 }

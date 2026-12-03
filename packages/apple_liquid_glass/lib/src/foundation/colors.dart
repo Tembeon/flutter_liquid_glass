@@ -542,7 +542,6 @@ abstract final class GlassColors {
   /// The caret of a text input with the default tint, the same in light and
   /// dark (text field passport); under Increase Contrast the tint's own
   /// variant, which the selection and the handles take too.
-  @internal
   static const caret = GlassDynamicColor.withBrightnessAndContrast(
     color: _caret,
     darkColor: _caret,
@@ -550,26 +549,14 @@ abstract final class GlassColors {
     darkHighContrastColor: Color(0xFF5CB8FF),
   );
 
-  /// [tint] as a window under an alert, an action sheet or a popover shows
-  /// it: the grey of its luminance, at 0.8 of its alpha.
-  @internal
-  static Color dimmedTint(Color tint) {
-    final grey = math
-        .pow(tint.withValues(alpha: 1).computeLuminance(), 1 / 2.2)
-        .toDouble();
-    return Color.from(alpha: tint.a * 0.8, red: grey, green: grey, blue: grey);
-  }
-
   /// The opacity of the black an alert, a sheet or a context menu dims the
   /// screen under it with at full strength: 0.2 in light mode, 0.48 in dark.
-  @internal
   static double dimmingOpacityOf(Brightness brightness) =>
       brightness == Brightness.dark ? 0.48 : 0.2;
 
   /// The selection of a text input with the default tint: 0, 84, 166, not
   /// the [caret]'s color, at 0.2 in light and 0.35 in dark (text field
   /// passport).
-  @internal
   static const selection = GlassDynamicColor.withBrightness(
     color: Color(0x330054A6),
     darkColor: Color(0x590054A6),
@@ -580,7 +567,6 @@ abstract final class GlassColors {
   /// the app sets, or the default one under Increase Contrast, the tint at
   /// the same strength, 0.2 in light and 0.35 in dark, as UIKit's text
   /// fields draw it.
-  @internal
   static Color selectionFor(Color caretColor, BuildContext context) =>
       GlassDynamicColor.resolve(
         caretColor.toARGB32() == _caret.toARGB32() &&
@@ -592,10 +578,22 @@ abstract final class GlassColors {
               ),
         context,
       );
+}
+
+/// Package-internal members of [GlassColors].
+@internal
+extension GlassColorsInternal on GlassColors {
+  /// [tint] as a window under an alert, an action sheet or a popover shows
+  /// it: the grey of its luminance, at 0.8 of its alpha.
+  static Color dimmedTint(Color tint) {
+    final grey = math
+        .pow(tint.withValues(alpha: 1).computeLuminance(), 1 / 2.2)
+        .toDouble();
+    return Color.from(alpha: tint.a * 0.8, red: grey, green: grey, blue: grey);
+  }
 
   /// The luma UIKit weighs a fill by, 0 to 1: the Rec. 709 weights of its
   /// gamma-encoded sRGB channels, times its alpha, as if over black.
-  @internal
   static double lumaOf(Color color) {
     final srgb = color.colorSpace == ColorSpace.displayP3
         ? color.withValues(colorSpace: ColorSpace.extendedSRGB)
@@ -614,7 +612,6 @@ abstract final class GlassColors {
   /// black. Measured through `UIButton.Configuration`'s public API with UIKit
   /// 27.2 under Mac Catalyst, with a tint and with a `baseBackgroundColor`
   /// (glass-button passport).
-  @internal
   static Color legibleOn(Color fill, GlassTraits traits) {
     final luma = lumaOf(GlassDynamicColor.resolveWith(fill, traits));
     final most = traits.highContrast ? 120 : 195;

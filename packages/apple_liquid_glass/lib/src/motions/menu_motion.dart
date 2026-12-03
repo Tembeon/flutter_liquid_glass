@@ -103,36 +103,56 @@ final class MenuMotion extends Motion with Presented {
   /// held view's frame, which a finger holding the menu open leaves to
   /// choose.
   MenuMotion({
+    required MenuSource source,
+    required Size bounds,
+    int itemCount = 0,
+    MenuLayout Function({required bool reversed})? layout,
+    EdgeInsets padding = EdgeInsets.zero,
+    MenuMetrics metrics = MenuMetrics.standard,
+    MenuAttachment? attachment,
+    MotionClock? clock,
+  }) : this._(
+         source: source,
+         bounds: bounds,
+         itemCount: itemCount,
+         layout: layout,
+         padding: padding,
+         metrics: metrics,
+         attachment: attachment,
+         clock: clock,
+       );
+
+  MenuMotion._({
     required this._source,
     required this._bounds,
     this._itemCount = 0,
     MenuLayout Function({required bool reversed})? layout,
     this._padding = EdgeInsets.zero,
     this._metrics = MenuMetrics.standard,
-    @internal this.tuning = MenuTuning.standard,
+    this._tuning = MenuTuning.standard,
     this._attachment,
     super.clock,
   }) : _layoutFor = layout {
     _radius = own(
       MotionValue<double>(
         0,
-        spring: tuning.openSpring,
+        spring: _tuning.openSpring,
         restDistance: () => _progressRest,
       ),
     );
-    _kicks = own(_KickLoop(tuning));
+    _kicks = own(_KickLoop(_tuning));
     _root = _build(reversed: false);
     _rootHeight = own(
       MotionValue<double>(
         _visibleRoot(_root),
-        spring: tuning.growSpring,
+        spring: _tuning.growSpring,
         restDistance: () => MotionRest.length,
       ),
     );
     _cardContainer = own(
       MotionValue<double>(
         1,
-        spring: tuning.cardContainerSpring,
+        spring: _tuning.cardContainerSpring,
         restDistance: () => _cardContainerActive ? _cardRest : double.infinity,
       ),
     );
@@ -150,7 +170,7 @@ final class MenuMotion extends Motion with Presented {
     EdgeInsets padding = EdgeInsets.zero,
     MenuMetrics metrics = MenuMetrics.standard,
     MotionClock? clock,
-  }) : this(
+  }) : this._(
          source: source,
          bounds: bounds,
          layout: layout,
@@ -165,21 +185,13 @@ final class MenuMotion extends Motion with Presented {
   /// host's hold recognizes it after this and calls [holdOpen].
   static double get holdDuration => MenuTuning.standard.holdDuration;
 
-  /// How far, in points, a finger that touched off the open menu travels
-  /// before the menu closes under it ([MenuTuning.outsideMoveClose]): the
-  /// host recognizes it and calls [close].
-  @internal
-  static double get outsideMoveClose => MenuTuning.outsideMoveClose;
-
   // UIKit's link for the open and the close asks for 48 - 120 Hz and the
   // device's rows step at 120 Hz [device, menu-button.md]: at 60 the morph
   // reads as stuttering beside everything else on a 120 Hz screen.
   @override
   bool get needsFullFrameRate => true;
 
-  /// The measured behavior this motion reproduces.
-  @internal
-  final MenuTuning tuning;
+  final MenuTuning _tuning;
 
   /// The layout of the inside of the menu, which its content is laid out
   /// with.
@@ -193,12 +205,12 @@ final class MenuMotion extends Motion with Presented {
   double get rowHeight => _metrics.rowHeight;
 
   /// The corner radius of the open menu.
-  double get cornerRadius => tuning.cornerRadius;
+  double get cornerRadius => _tuning.cornerRadius;
 
   late final MotionValue<double> _progress = own(
     MotionValue<double>(
       0,
-      spring: tuning.openSpring,
+      spring: _tuning.openSpring,
       restDistance: () => _progressRest,
     ),
   );
@@ -228,7 +240,7 @@ final class MenuMotion extends Motion with Presented {
   late final GlassPress _press = own(
     GlassPress(
       size: _source.shape.size,
-      law: FlexLaw(stretches: false, activationDelay: tuning.pressDelay),
+      law: FlexLaw(stretches: false, activationDelay: _tuning.pressDelay),
     ),
   );
   late final MenuFlex _flex = _flexOf(() => menuRect);
@@ -250,7 +262,7 @@ final class MenuMotion extends Motion with Presented {
   static const _closeKickSlot = #closeKick;
 
   late final _KickLoop _kicks;
-  late final FusionTurns _fusions = FusionTurns(tuning);
+  late final FusionTurns _fusions = FusionTurns(_tuning);
   final MenuFusion _fusion = MenuFusion();
 
   _Phase _phase = _Phase.idle;
@@ -271,7 +283,7 @@ final class MenuMotion extends Motion with Presented {
   _Pointer? _pointer;
   int? _highlighted;
   int _highlightCard = 0;
-  late final TouchGlowMotion _touchGlow = own(tuning.touchGlow());
+  late final TouchGlowMotion _touchGlow = own(_tuning.touchGlow());
 
   late final MotionValue<double> _dim = own(
     MotionValue<double>(0, restDistance: () => MotionRest.opacity),
@@ -320,7 +332,7 @@ final class MenuMotion extends Motion with Presented {
 
   MenuFlex _flexOf(Rect Function() frame) => own(
     MenuFlex(
-      tuning,
+      _tuning,
       frame: frame,
       side: () => _side,
       active: () => _phase == _Phase.opening,
@@ -494,11 +506,11 @@ final class MenuMotion extends Motion with Presented {
     _resizeTo = height;
     _resizeGrows = grow;
     at(
-      t + (grow ? tuning.growDelay : tuning.shrinkDelay),
+      t + (grow ? _tuning.growDelay : _tuning.shrinkDelay),
       (double s) => _rootHeight.retarget(
         s,
         _resizeTo,
-        spring: grow ? tuning.growSpring : tuning.shrinkSpring,
+        spring: grow ? _tuning.growSpring : _tuning.shrinkSpring,
       ),
       slot: _resizeSlot,
     );
@@ -528,7 +540,7 @@ final class MenuMotion extends Motion with Presented {
       !_fading &&
       isClosing &&
       _stack.isNotEmpty &&
-      now >= _closeStart + tuning.closeKickDelay;
+      now >= _closeStart + _tuning.closeKickDelay;
 
   /// Visibility of the matched card material during a whole-stack close:
   /// it follows the carrier spring (mm-sub-tap's copied key-fill layer,
@@ -632,7 +644,7 @@ final class MenuMotion extends Motion with Presented {
 
   double _cardFadeProgress(double t) => _phase == _Phase.idle
       ? 1
-      : _progress.valueAt(_fading ? t : t + tuning.fadeLead);
+      : _progress.valueAt(_fading ? t : t + _tuning.fadeLead);
 
   /// The cards of the menu, the root list first.
   List<MenuCard> get cards => _frame.cards;
@@ -651,15 +663,6 @@ final class MenuMotion extends Motion with Presented {
 
   /// Whether the held button's finger is sliding through the menu.
   bool get isSliding => _pointer?.openedByHold ?? false;
-
-  /// Whether the finger that held the menu open has not left the source,
-  /// or a context menu's preview, since: until it does, it chooses
-  /// nothing.
-  @internal
-  bool get holdsInPlace {
-    final pointer = _pointer;
-    return pointer != null && pointer.openedByHold && !pointer.leftButton;
-  }
 
   /// The card [highlighted] belongs to, 0 for the root list.
   int get highlightedCard => _highlightCard;
@@ -729,32 +732,32 @@ final class MenuMotion extends Motion with Presented {
     if (_phase == _Phase.idle) {
       return Ramp.fraction(
         _progress.valueAt(t),
-        tuning.contentFadeStart,
-        tuning.contentFadeEnd,
+        _tuning.contentFadeStart,
+        _tuning.contentFadeEnd,
       );
     }
-    return _contentFade.at(_progress.valueAt(t + tuning.fadeLead));
+    return _contentFade.at(_progress.valueAt(t + _tuning.fadeLead));
   }
 
   // A fresh opening fades from the measured start; a reversed close from
   // where the menu stands.
   void _fadeIn(double t, {required double from, required bool fresh}) {
-    final p = _progress.valueAt(t + tuning.fadeLead);
+    final p = _progress.valueAt(t + _tuning.fadeLead);
     _contentFade = Ramp(
       from: from,
       to: 1,
-      start: fresh ? tuning.contentFadeStart : p,
-      end: tuning.contentFadeEnd,
+      start: fresh ? _tuning.contentFadeStart : p,
+      end: _tuning.contentFadeEnd,
     );
   }
 
   void _fadeOut(double t, {required double from}) {
-    final p = _progress.valueAt(t + tuning.fadeLead);
+    final p = _progress.valueAt(t + _tuning.fadeLead);
     _contentFade = Ramp(
       from: from,
       to: 0,
       start: p,
-      end: _closeEnd(p, tuning.contentCloseFadeEnd),
+      end: _closeEnd(p, _tuning.contentCloseFadeEnd),
     );
   }
 
@@ -764,8 +767,8 @@ final class MenuMotion extends Motion with Presented {
       ? 0
       : math.max(
           0,
-          tuning.contentBlur * (1 - progress) +
-              tuning.contentKickBlur * _relativeKick,
+          _tuning.contentBlur * (1 - progress) +
+              _tuning.contentKickBlur * _relativeKick,
         );
 
   /// The scale of the menu content relative to its final size. Closing
@@ -777,7 +780,7 @@ final class MenuMotion extends Motion with Presented {
   /// each submenu clips its rows independently.
   double get contentScale {
     if (!_cardContainerActive) return _contentScale(menuBlob);
-    final end = (tuning.cardContainerEndWidth / menuWidth).clamp(
+    final end = (_tuning.cardContainerEndWidth / menuWidth).clamp(
       0.0,
       1.0,
     );
@@ -785,7 +788,7 @@ final class MenuMotion extends Motion with Presented {
   }
 
   double _contentScale(MenuBlob menu) =>
-      menu.scale + tuning.contentKickScale * _relativeKick;
+      menu.scale + _tuning.contentKickScale * _relativeKick;
 
   /// The frame of the menu content at [contentScale]. Closing cards
   /// contract about the button's center; other content rides [menuBlob].
@@ -823,7 +826,7 @@ final class MenuMotion extends Motion with Presented {
     final shape = menu.rect;
     final card = _stack.focus;
     if (card != null && !_fading) {
-      final f = ((1 - progress) / tuning.cardCloseCenter).clamp(0.0, 1.0);
+      final f = ((1 - progress) / _tuning.cardCloseCenter).clamp(0.0, 1.0);
       final middle = frame.height / 2;
       final focus = card.top + math.min(card.layout.height, _cap) / 2;
       final anchor = middle + (focus - middle) * f;
@@ -852,23 +855,23 @@ final class MenuMotion extends Motion with Presented {
     return 1 -
         Ramp.fraction(
           _leadingProgress,
-          tuning.lookFadeStart,
-          tuning.lookFadeEnd,
+          _tuning.lookFadeStart,
+          _tuning.lookFadeEnd,
         );
   }
 
   /// The blur radius of the button's look.
   double get buttonLookBlur =>
-      fadesInPlace ? 0 : tuning.crossfadeBlur * progress.clamp(0.0, 1.0);
+      fadesInPlace ? 0 : _tuning.crossfadeBlur * progress.clamp(0.0, 1.0);
 
   /// The horizontal stretch of the button's look relative to the button
   /// shape's scale.
   double get buttonLookStretch =>
-      fadesInPlace ? 1 : 1 + tuning.lookStretch * progress.clamp(0.0, 1.0);
+      fadesInPlace ? 1 : 1 + _tuning.lookStretch * progress.clamp(0.0, 1.0);
 
   double get _leadingProgress => _phase == _Phase.idle
       ? progress
-      : _progress.valueAt(now + tuning.fadeLead);
+      : _progress.valueAt(now + _tuning.fadeLead);
 
   double get _relativeKick {
     final height = menuRect.height;
@@ -967,12 +970,12 @@ final class MenuMotion extends Motion with Presented {
   bool _sourceReturned(double t) {
     if (!drawsSource ||
         _stack.isNotEmpty ||
-        t - _closeStart < tuning.sourceReturnAfter) {
+        t - _closeStart < _tuning.sourceReturnAfter) {
       return false;
     }
     final rest = _source.shape;
     final shape = buttonBlob.rect;
-    final tolerance = tuning.sourceReturnTolerance;
+    final tolerance = _tuning.sourceReturnTolerance;
     final bounds = rest.inflate(tolerance);
     final menu = menuBlob.rect;
     return (shape.left - rest.left).abs() <= tolerance &&
@@ -1047,10 +1050,10 @@ final class MenuMotion extends Motion with Presented {
     required MenuFlexShape flex,
   }) {
     final faded = 1 - _progress.valueAt(of.time).clamp(0.0, 1.0);
-    final slide = -_side * tuning.reduced.closeSlide * faded;
+    final slide = -_side * _tuning.reduced.closeSlide * faded;
     final rect = flexedRect(frame, flex).shift(Offset(0, slide));
     final radius =
-        math.min(tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
     return MenuBlob(
       rect: rect,
       radius: math.max(
@@ -1080,7 +1083,7 @@ final class MenuMotion extends Motion with Presented {
     final scale = frame.width > 0 ? width / frame.width : 1.0;
     final fromRadius = math.min(from.width, from.height) / 2;
     final toRadius =
-        math.min(tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
     final radius = fromRadius + (toRadius - fromRadius) * p.clamp(0.0, 1.0);
     return MenuBlob(
       rect: rect,
@@ -1196,10 +1199,10 @@ final class MenuMotion extends Motion with Presented {
     }
     final p = _progress.valueAt(frame.time);
     final from = _sourceScaleAt(frame.time);
-    final scale = from + (tuning.sourceEndScale - from) * p;
+    final scale = from + (_tuning.sourceEndScale - from) * p;
     final start = _source.shape.center;
     final grows = _source.origin;
-    final end = grows + (frame.rect.center - grows) * tuning.sourceTravel;
+    final end = grows + (frame.rect.center - grows) * _tuning.sourceTravel;
     final center =
         start + (end - start) * p + Offset(0, _side * frame.buttonKick);
     final size = _source.shape.size * scale;
@@ -1207,7 +1210,7 @@ final class MenuMotion extends Motion with Presented {
         (_source is MenuCapsuleSource
             ? _source.shape.height
             : _source.shape.width) *
-        tuning.sourceEndScale;
+        _tuning.sourceEndScale;
     final startWidth = _source.shape.width * from;
     return MenuBlob(
       rect: Rect.fromCenter(
@@ -1327,11 +1330,6 @@ final class MenuMotion extends Motion with Presented {
           element.kind == MenuPlacedKind.widget && element.rect.contains(at),
     );
   }
-
-  /// The index in [cards] of the card that takes the highlight and the
-  /// choice: the newest one that is not on its way back.
-  @internal
-  int get topCard => _stack.top;
 
   /// Opens the menu at time [t].
   ///
@@ -1460,7 +1458,7 @@ final class MenuMotion extends Motion with Presented {
       );
       return;
     }
-    if (!tuning.reach.hitRect(_source.body).contains(position)) return;
+    if (!_tuning.reach.hitRect(_source.body).contains(position)) return;
     final pointer = _Pointer(
       fromButton: true,
       position: position,
@@ -1507,14 +1505,14 @@ final class MenuMotion extends Motion with Presented {
   /// [MenuTuning.dismissDelay].
   void closeAfterRelease(double t) {
     _take(t);
-    at(t + tuning.dismissDelay, _close);
+    at(t + _tuning.dismissDelay, _close);
   }
 
   /// Sends the top submenu card back into its row as a finger lifted on
   /// the list beside it at time [t] does: after [MenuTuning.backDelay].
   void backAfterRelease(double t) {
     _take(t);
-    at(t + tuning.backDelay, _back);
+    at(t + _tuning.backDelay, _back);
   }
 
   /// Keeps the release, at time [t] and [position], of a touch made while
@@ -1528,8 +1526,8 @@ final class MenuMotion extends Motion with Presented {
   }
 
   double get _tapOpenDelay => _source is MenuCapsuleSource
-      ? tuning.tapOpenDelay + MenuTuning.barItemTapLag
-      : tuning.tapOpenDelay;
+      ? _tuning.tapOpenDelay + MenuTuning.barItemTapLag
+      : _tuning.tapOpenDelay;
 
   /// Opens the menu as a tap released on the source at [t] does: after
   /// [MenuTuning.tapOpenDelay], and [MenuTuning.barItemTapLag] more from a
@@ -1696,10 +1694,10 @@ final class MenuMotion extends Motion with Presented {
   // iOS 27.2 simulator's [136, 62, 250, 188] under a capsule ending at 386.
   double _capsuleLanding(MenuCapsuleSource capsule) {
     if (_reduced) return 0;
-    if (_pointer?.openedByHold ?? false) return tuning.capsuleHoldLanding;
+    if (_pointer?.openedByHold ?? false) return _tuning.capsuleHoldLanding;
     return capsule.alone
-        ? tuning.capsuleAloneLanding
-        : tuning.capsuleSharedLanding;
+        ? _tuning.capsuleAloneLanding
+        : _tuning.capsuleSharedLanding;
   }
 
   void _place(double sourceScale) {
@@ -1726,7 +1724,7 @@ final class MenuMotion extends Motion with Presented {
         size: size,
         bounds: _bounds,
         padding: _padding,
-        edgeMargin: tuning.edgeMargin,
+        edgeMargin: _tuning.edgeMargin,
       );
       placed = (rect: attached.rect, down: attached.down);
       _shift = attached.shift;
@@ -1736,7 +1734,7 @@ final class MenuMotion extends Motion with Presented {
         size: size,
         bounds: _bounds,
         padding: _padding,
-        edgeMargin: tuning.edgeMargin,
+        edgeMargin: _tuning.edgeMargin,
       );
       _shift = Offset.zero;
     }
@@ -1761,15 +1759,15 @@ final class MenuMotion extends Motion with Presented {
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
       _reduced = traits.reduceMotion;
-      _fading = _reduced && tuning.reduced.open != null;
+      _fading = _reduced && _tuning.reduced.open != null;
       _place(sourceScale ?? _press.scaleAt(t));
-      _radiusFrom = tuning.openingRadius;
+      _radiusFrom = _tuning.openingRadius;
     } else {
       _sourceScale = sourceScale ?? _sourceScaleAt(t);
       _radiusFrom = _closingRadius(_progress.valueAt(t));
     }
     _phase = _Phase.opening;
-    if (tuning.dim case final dim?) {
+    if (_tuning.dim case final dim?) {
       if (fresh) _fadesGlass = false;
       _dim.retarget(t, 1, spring: dim.openSpring, delay: dim.openDelay);
     }
@@ -1777,7 +1775,7 @@ final class MenuMotion extends Motion with Presented {
       _cardContainerActive = false;
       _cardContainer.snap(t, 1);
     } else if (_cardContainerActive) {
-      _cardContainer.retarget(t, 1, spring: tuning.openSpring);
+      _cardContainer.retarget(t, 1, spring: _tuning.openSpring);
     }
     final p = _cardFadeProgress(t);
     _cardFade = Ramp(from: fresh ? 1 : _cardFade.at(p), start: p);
@@ -1787,21 +1785,21 @@ final class MenuMotion extends Motion with Presented {
       _progress.retarget(
         t,
         1,
-        spring: tuning.reduced.open ?? tuning.openSpring,
+        spring: _tuning.reduced.open ?? _tuning.openSpring,
       );
       _radius.snap(t, 1);
       unschedule(_radiusSlot);
     } else {
-      if (tuning.morph.fuses && drawsSource) {
+      if (_tuning.morph.fuses && drawsSource) {
         _fusions.start(t, opening: true);
       }
       _kicks.open(t);
-      _progress.retarget(t, 1, spring: tuning.openSpring);
+      _progress.retarget(t, 1, spring: _tuning.openSpring);
       _fadeIn(t, from: opacity, fresh: fresh);
       _radius.snap(t, 0);
       at(
-        t + tuning.radiusDelay,
-        (double s) => _radius.retarget(s, 1, spring: tuning.openSpring),
+        t + _tuning.radiusDelay,
+        (double s) => _radius.retarget(s, 1, spring: _tuning.openSpring),
         slot: _radiusSlot,
       );
     }
@@ -1822,10 +1820,10 @@ final class MenuMotion extends Motion with Presented {
     final target = _targetOf(0, row);
     if (row != null && target != null && target.kind == MenuTargetKind.action) {
       _setHighlight(row, 0);
-      at(t + tuning.actionDelay, (double s) => _activate(s, 0, row));
-      at(t + tuning.earlyCloseDelay, _close);
+      at(t + _tuning.actionDelay, (double s) => _activate(s, 0, row));
+      at(t + _tuning.earlyCloseDelay, _close);
     } else if (!_onMenu(release.position)) {
-      at(t + tuning.earlyCloseDelay, _close);
+      at(t + _tuning.earlyCloseDelay, _close);
     }
   }
 
@@ -1841,7 +1839,7 @@ final class MenuMotion extends Motion with Presented {
     unschedule(_resizeSlot);
     unschedule(_cardSlot);
     _phase = _Phase.closing;
-    if (tuning.dim case final dim?) {
+    if (_tuning.dim case final dim?) {
       _fadesGlass = true;
       _dimAtClose = _dim.valueAt(t).clamp(0.0, 1.0);
       _dim.retarget(t, 0, spring: dim.closeSpring, delay: dim.closeDelay);
@@ -1854,12 +1852,12 @@ final class MenuMotion extends Motion with Presented {
       _cardFade = Ramp(from: _cardFade.at(p), to: 0, start: p, end: 0);
       // The progress leaves its rest before the release advances the
       // motion, which would otherwise find the close already over.
-      _progress.retarget(t, 0, spring: tuning.reduced.close);
+      _progress.retarget(t, 0, spring: _tuning.reduced.close);
       _relax(t);
       _frameMemo = null;
       return;
     }
-    if (tuning.morph.fuses && drawsSource) {
+    if (_tuning.morph.fuses && drawsSource) {
       _fusions.start(t, opening: false);
     }
     _relax(t);
@@ -1869,9 +1867,9 @@ final class MenuMotion extends Motion with Presented {
       from: _cardFade.at(p),
       to: 0,
       start: p,
-      end: _closeEnd(p, tuning.cardCloseFadeEnd),
+      end: _closeEnd(p, _tuning.cardCloseFadeEnd),
     );
-    _progress.retarget(t, 0, spring: tuning.closeSpring);
+    _progress.retarget(t, 0, spring: _tuning.closeSpring);
     _fadeOut(t, from: opacity);
     if (_stack.isNotEmpty && !_cardContainerActive) {
       _cardContainerActive = true;
@@ -1879,15 +1877,15 @@ final class MenuMotion extends Motion with Presented {
     }
     if (_cardContainerActive) {
       at(
-        t + tuning.cardContainerDelay,
+        t + _tuning.cardContainerDelay,
         (double s) =>
-            _cardContainer.retarget(s, 0, spring: tuning.cardContainerSpring),
+            _cardContainer.retarget(s, 0, spring: _tuning.cardContainerSpring),
         slot: _containerSlot,
       );
     }
     _frameMemo = null;
-    if (!tuning.morph.kicks) return;
-    at(t + tuning.closeKickDelay, _kicks.strike, slot: _closeKickSlot);
+    if (!_tuning.morph.kicks) return;
+    at(t + _tuning.closeKickDelay, _kicks.strike, slot: _closeKickSlot);
   }
 
   void _activate(double t, int card, int index) {
@@ -1903,12 +1901,12 @@ final class MenuMotion extends Motion with Presented {
       case MenuTargetKind.submenu:
         _setHighlight(index, card);
         final delay = card == 0
-            ? tuning.submenuDelay
-            : tuning.deeperSubmenuDelay;
+            ? _tuning.submenuDelay
+            : _tuning.deeperSubmenuDelay;
         at(t + delay, (double s) => _openCard(s, card, index), slot: _cardSlot);
       case MenuTargetKind.back:
         _setHighlight(null, card);
-        at(t + tuning.backDelay, _back);
+        at(t + _tuning.backDelay, _back);
       case MenuTargetKind.action:
         final keep = switch (dismissOnSelect) {
           null => target.keepsOpen,
@@ -1917,18 +1915,18 @@ final class MenuMotion extends Motion with Presented {
         if (keep) {
           _setHighlight(null, card);
           at(
-            t + tuning.keptActionDelay,
+            t + _tuning.keptActionDelay,
             (double s) => _activate(s, card, index),
           );
           return;
         }
         _setHighlight(index, card);
         final delay = card == 0
-            ? tuning.actionDelay
-            : tuning.submenuActionDelay;
+            ? _tuning.actionDelay
+            : _tuning.submenuActionDelay;
         at(t + delay, (double s) => _activate(s, card, index));
         at(
-          t + (card == 0 ? tuning.dismissDelay : tuning.submenuCloseDelay),
+          t + (card == 0 ? _tuning.dismissDelay : _tuning.submenuCloseDelay),
           _close,
         );
     }
@@ -1963,12 +1961,12 @@ final class MenuMotion extends Motion with Presented {
   double _sourceScaleAt(double t) {
     if (_phase != _Phase.closing) return _sourceScale;
     final live = _press.scaleAt(t);
-    final decay = math.exp(-(t - _closeStart) / tuning.sourceRelax);
+    final decay = math.exp(-(t - _closeStart) / _tuning.sourceRelax);
     return live + (_closeSource - _closeLive) * decay;
   }
 
   double _openingRadius(double t) {
-    final target = math.min(tuning.cornerRadius, _frameAt(t).height / 2);
+    final target = math.min(_tuning.cornerRadius, _frameAt(t).height / 2);
     return _radiusFrom + (target - _radiusFrom) * _radius.valueAt(t);
   }
 
@@ -1988,4 +1986,52 @@ final class MenuMotion extends Motion with Presented {
     );
     return math.max(0, capped);
   }
+}
+
+/// Package-internal members of [MenuMotion].
+@internal
+extension MenuMotionInternal on MenuMotion {
+  /// Creates the motion of a menu on [tuning]; the other parameters are
+  /// those of [MenuMotion.new].
+  static MenuMotion create({
+    required MenuSource source,
+    required Size bounds,
+    required MenuTuning tuning,
+    int itemCount = 0,
+    MenuLayout Function({required bool reversed})? layout,
+    EdgeInsets padding = EdgeInsets.zero,
+    MenuMetrics metrics = MenuMetrics.standard,
+    MenuAttachment? attachment,
+    MotionClock? clock,
+  }) => MenuMotion._(
+    source: source,
+    bounds: bounds,
+    itemCount: itemCount,
+    layout: layout,
+    padding: padding,
+    metrics: metrics,
+    tuning: tuning,
+    attachment: attachment,
+    clock: clock,
+  );
+
+  /// How far, in points, a finger that touched off the open menu travels
+  /// before the menu closes under it ([MenuTuning.outsideMoveClose]): the
+  /// host recognizes it and calls [close].
+  static double get outsideMoveClose => MenuTuning.outsideMoveClose;
+
+  /// Whether the finger that held the menu open has not left the source,
+  /// or a context menu's preview, since: until it does, it chooses
+  /// nothing.
+  bool get holdsInPlace {
+    final pointer = _pointer;
+    return pointer != null && pointer.openedByHold && !pointer.leftButton;
+  }
+
+  /// The index in [cards] of the card that takes the highlight and the
+  /// choice: the newest one that is not on its way back.
+  int get topCard => _stack.top;
+
+  /// The measured behavior this motion reproduces.
+  MenuTuning get tuning => _tuning;
 }

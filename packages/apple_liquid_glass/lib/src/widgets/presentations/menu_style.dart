@@ -22,46 +22,6 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
     this.metrics,
   });
 
-  /// [style] over the theme's style over the measured defaults at
-  /// [context] ([MenuLook]), with every field set and every color resolved.
-  ///
-  /// The destructive, secondary and disabled colors are the system's
-  /// ([GlassColors.systemRed], [GlassColors.secondaryLabel],
-  /// [GlassColors.tertiaryLabel]), so they follow Increase Contrast as iOS
-  /// 27's menu does. A [GlassColorScheme] replaces the title color with its
-  /// label and the disabled color with its tertiary label. The menu shows
-  /// in an overlay, outside the text style of the screen its button sits
-  /// on, so [textStyle] is the whole style of its titles: it replaces the
-  /// overlay's ambient text style instead of merging into it.
-  @internal
-  factory GlassMenuStyle.resolve(BuildContext context, GlassMenuStyle? style) {
-    Color resolved(Color color) =>
-        Color(GlassDynamicColor.resolve(color, context).toARGB32());
-    final look = (style ?? const GlassMenuStyle()).merge(maybeOf(context));
-    final text = TextStyle(
-      fontSize: MenuLook.titleSize,
-      color: GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
-    ).merge(look.textStyle);
-    return GlassMenuStyle(
-      textStyle: text.copyWith(color: resolved(text.color!)),
-      destructiveColor: resolved(
-        look.destructiveColor ?? GlassColors.systemRed,
-      ),
-      highlightColor: resolved(look.highlightColor ?? MenuLook.highlightColor),
-      secondaryColor: resolved(
-        look.secondaryColor ?? GlassColors.secondaryLabel,
-      ),
-      disabledColor: resolved(
-        look.disabledColor ?? GlassTheme.tertiaryLabelColorOf(context),
-      ),
-      separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
-      paletteSelectionColor: resolved(
-        look.paletteSelectionColor ?? MenuLook.paletteSelectionColor,
-      ),
-      metrics: look.metrics ?? MenuMetrics.standard,
-    );
-  }
-
   /// The theme's [GlassMenuStyle] at [context], or null without one: the
   /// look between a widget's own style and its defaults.
   static GlassMenuStyle? maybeOf(BuildContext context) =>
@@ -96,6 +56,51 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// standard one ([MenuMetrics.scaled]). UIKit gives an app no say over
   /// these, so a menu laid out by other metrics no longer matches iOS's.
   final MenuMetrics? metrics;
+}
+
+/// Package-internal members of [GlassMenuStyle].
+@internal
+extension GlassMenuStyleInternal on GlassMenuStyle {
+  /// [style] over the theme's style over the measured defaults at
+  /// [context] ([MenuLook]), with every field set and every color resolved.
+  ///
+  /// The destructive, secondary and disabled colors are the system's
+  /// ([GlassColors.systemRed], [GlassColors.secondaryLabel],
+  /// [GlassColors.tertiaryLabel]), so they follow Increase Contrast as iOS
+  /// 27's menu does. A [GlassColorScheme] replaces the title color with its
+  /// label and the disabled color with its tertiary label. The menu shows
+  /// in an overlay, outside the text style of the screen its button sits
+  /// on, so [textStyle] is the whole style of its titles: it replaces the
+  /// overlay's ambient text style instead of merging into it.
+  static GlassMenuStyle resolve(BuildContext context, GlassMenuStyle? style) {
+    Color resolved(Color color) =>
+        Color(GlassDynamicColor.resolve(color, context).toARGB32());
+    final look = (style ?? const GlassMenuStyle()).merge(
+      GlassMenuStyle.maybeOf(context),
+    );
+    final text = TextStyle(
+      fontSize: MenuLook.titleSize,
+      color: GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
+    ).merge(look.textStyle);
+    return GlassMenuStyle(
+      textStyle: text.copyWith(color: resolved(text.color!)),
+      destructiveColor: resolved(
+        look.destructiveColor ?? GlassColors.systemRed,
+      ),
+      highlightColor: resolved(look.highlightColor ?? MenuLook.highlightColor),
+      secondaryColor: resolved(
+        look.secondaryColor ?? GlassColors.secondaryLabel,
+      ),
+      disabledColor: resolved(
+        look.disabledColor ?? GlassTheme.tertiaryLabelColorOf(context),
+      ),
+      separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
+      paletteSelectionColor: resolved(
+        look.paletteSelectionColor ?? MenuLook.paletteSelectionColor,
+      ),
+      metrics: look.metrics ?? MenuMetrics.standard,
+    );
+  }
 }
 
 /// The measured look of a glass menu's rows (iPhone 16 Pro, iOS 27).

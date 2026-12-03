@@ -26,13 +26,16 @@ final class GlassOutline {
 
   final LiquidGlassField? Function()? _fieldOf;
 
-  /// Whether the body has a [field] to shade it from.
-  @internal
-  bool get hasField => _fieldOf != null;
-
   /// The body's signed distance field, or null.
   late final LiquidGlassField? field = _fieldOf?.call();
 
   /// The box the body occupies.
   Rect get bounds => path.getBounds();
+}
+
+/// Package-internal members of [GlassOutline].
+@internal
+extension GlassOutlineInternal on GlassOutline {
+  /// Whether the body has a [field] to shade it from.
+  bool get hasField => _fieldOf != null;
 }

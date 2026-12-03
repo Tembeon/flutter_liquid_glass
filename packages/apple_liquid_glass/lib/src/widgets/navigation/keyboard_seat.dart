@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
+import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -14,13 +14,14 @@ import 'package:flutter/widgets.dart';
 /// ([GlassKeyboardPhase.showing] and [GlassKeyboardPhase.hiding]) the ride
 /// heads where the keyboard comes to rest in the box ([GlassKeyboard.of]),
 /// on the keyboard's own spring as a sheet was measured on it
-/// ([SheetMotion.keyboardSpring]) from where it stands, as UIKit lays out
-/// inside the keyboard's animation, aimed at its end frame, what follows
+/// ([SheetMotionInternal.keyboardSpring]) from where it stands, as UIKit
+/// lays out inside the keyboard's animation, aimed at its end frame, what
+/// follows
 /// the keyboard; at once for a move that takes no time.
 /// Elsewhere it is the keyboard's height in each frame
 /// ([GlassKeyboard.heightOf]): where nothing reports the keyboard, while a
 /// finger drags it and until it rests after the drag
-/// ([GlassKeyboard.followedOf]), and while it rests, where the ride
+/// ([GlassKeyboardInternal.followedOf]), and while it rests, where the ride
 /// settles on the spring first if it still moves.
 ///
 /// A host [read]s the keyboard where its context reads it, whenever that
@@ -36,7 +37,7 @@ final class KeyboardRide extends ChangeNotifier
   final MotionClock _clock;
   late final _motion = MotionValue<double>(
     0,
-    spring: SheetMotion.keyboardSpring,
+    spring: SheetMotionInternal.keyboardSpring,
     restDistance: () => MotionRest.length,
     clock: _clock,
   );
@@ -67,7 +68,7 @@ final class KeyboardRide extends ChangeNotifier
   void read(BuildContext context, {bool jump = false}) {
     final live = GlassKeyboard.heightOf(context);
     final keyboard = GlassKeyboard.of(context);
-    final follows = GlassKeyboard.followedOf(context);
+    final follows = GlassKeyboardInternal.followedOf(context);
     final first = !_read;
     _read = true;
     final aims =

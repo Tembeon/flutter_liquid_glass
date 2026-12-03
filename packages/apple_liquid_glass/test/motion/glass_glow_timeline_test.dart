@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('A5 glow delayed reactions agree under coarse and fine advances', () {
-    final coarse = TouchGlowMotion(
+    final coarse = TouchGlowMotionInternal.create(
       flex: FlexSpec.ultraSmall,
       diameter: TouchGlowMotion.tabBarDiameter,
       riseLag: TouchGlowMotion.tabBarRiseLag,
     );
-    final fine = TouchGlowMotion(
+    final fine = TouchGlowMotionInternal.create(
       flex: FlexSpec.ultraSmall,
       diameter: TouchGlowMotion.tabBarDiameter,
       riseLag: TouchGlowMotion.tabBarRiseLag,
@@ -29,7 +29,7 @@ void main() {
   });
 
   test('A5 releasing before the rise delay never reignites the glow', () {
-    final motion = TouchGlowMotion(
+    final motion = TouchGlowMotionInternal.create(
       flex: FlexSpec.ultraSmall,
       diameter: TouchGlowMotion.tabBarDiameter,
       riseLag: TouchGlowMotion.tabBarRiseLag,

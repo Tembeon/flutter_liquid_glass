@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
@@ -384,7 +385,7 @@ class _SearchFieldLookState extends State<_SearchFieldLook> {
                 dimension: _clearSize,
                 child: Padding(
                   padding: const EdgeInsets.all(
-                    (_clearSize - GlassCloseIcon.ink) / 2,
+                    (_clearSize - GlassCloseIconInternal.ink) / 2,
                   ),
                   child: GlassHighlightPaint.of(
                     context,
@@ -460,7 +461,7 @@ class _SearchFieldLookState extends State<_SearchFieldLook> {
         frame: details.frame,
         glass: glass,
         states: details.statesListenable,
-        focusColor: GlassHighlights.noRing,
+        focusColor: GlassHighlightsInternal.noRing,
         hoverColor: look.hoverColor,
         child: content,
       );
@@ -475,7 +476,7 @@ class _SearchFieldLookState extends State<_SearchFieldLook> {
           frame: details.frame,
           glass: glass,
           states: details.statesListenable,
-          focusColor: GlassHighlights.noRing,
+          focusColor: GlassHighlightsInternal.noRing,
           hoverColor: look.hoverColor,
           child: const SizedBox.expand(),
         ),

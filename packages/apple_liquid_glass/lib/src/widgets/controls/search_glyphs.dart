@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
@@ -56,10 +56,6 @@ class GlassCloseIcon extends StatelessWidget {
   /// theme's.
   const GlassCloseIcon({this.size = _defaultSize, this.color, super.key});
 
-  /// The side of the square the cross's ink fills.
-  @internal
-  static const double ink = 16.67;
-
   static const Size _defaultSize = Size(22.67, 21.33);
 
   /// The box the cross is centered in; by default 22.67 x 21.33, the box of
@@ -75,6 +71,13 @@ class GlassCloseIcon extends StatelessWidget {
     size: size,
     child: CustomPaint(painter: _CrossPainter(_glyphColor(context, color))),
   );
+}
+
+/// Package-internal members of [GlassCloseIcon].
+@internal
+extension GlassCloseIconInternal on GlassCloseIcon {
+  /// The side of the square the cross's ink fills.
+  static const double ink = 16.67;
 }
 
 class _MagnifierPainter extends CustomPainter {
@@ -118,7 +121,7 @@ class _CrossPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const ink = GlassCloseIcon.ink;
+    const ink = GlassCloseIconInternal.ink;
     const stroke = 2.3;
     final paint = Paint();
     paint.color = color;

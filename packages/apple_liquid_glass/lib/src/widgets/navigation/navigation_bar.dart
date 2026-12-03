@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
@@ -375,8 +376,18 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => Size.fromHeight(height + scrolledUnderAfter);
 
+  @override
+  State<GlassNavigationBar> createState() => _GlassNavigationBarState();
+}
+
+/// Package-internal members of [GlassNavigationBar].
+@internal
+extension GlassNavigationBarInternal on GlassNavigationBar {
+  /// How far the content scrolls before it passes under the bar: the
+  /// large title and the search field it scrolls away first.
+  double get scrolledUnderAfter => _large + _search;
+
   /// This bar with [field] stacked under its titles.
-  @internal
   GlassNavigationBar withSearchField(Widget field) => GlassNavigationBar(
     leading: leading,
     title: title,
@@ -394,14 +405,6 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
     style: style,
     key: key,
   );
-
-  /// How far the content scrolls before it passes under the bar: the
-  /// large title and the search field it scrolls away first.
-  @internal
-  double get scrolledUnderAfter => _large + _search;
-
-  @override
-  State<GlassNavigationBar> createState() => _GlassNavigationBarState();
 }
 
 /// An item a container adds at an end of the navigation bar of the first
@@ -581,8 +584,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
       _itemsFade.retarget(
         t,
         1,
-        spring: SearchMotion.toolbarFadeInSpring,
-        delay: SearchMotion.toolbarFadeInDelay,
+        spring: SearchMotionInternal.toolbarFadeInSpring,
+        delay: SearchMotionInternal.toolbarFadeInDelay,
       );
     }
     _risen = f > 0;

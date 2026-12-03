@@ -190,7 +190,9 @@ class _AlertViewState extends State<_AlertView> {
         ? GlassTheme.tertiaryLabelColorOf(context)
         : _tinted(action)
         ? look.defaultActionColor ??
-              GlassTheme.contentColorOf(context)(_fillOf(action, context))
+              GlassTheme.contentColorOf(context)(
+                _fillOf(action, context),
+              )
         : action.isDestructive
         ? look.destructiveActionColor ?? GlassColors.systemRed
         : look.actionColor ?? label;
@@ -653,7 +655,10 @@ class _AlertFieldLook extends StatelessWidget {
                     context,
                   ),
                   selectionColor: GlassColors.selectionFor(
-                    GlassDynamicColor.resolve(GlassColors.caret, context),
+                    GlassDynamicColor.resolve(
+                      GlassColors.caret,
+                      context,
+                    ),
                     context,
                   ),
                   scale: scale,

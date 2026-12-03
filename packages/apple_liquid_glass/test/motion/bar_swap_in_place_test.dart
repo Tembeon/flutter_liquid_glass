@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 GlassBarCapsuleLayout _capsule(List<String> items) {
   const rect = Rect.fromLTWH(300, 62, 88, 44);
   final step = rect.width / items.length;
-  return GlassBarCapsuleLayout(
+  return GlassBarCapsuleLayoutInternal.withItems(
     'trailing',
     rect,
     [

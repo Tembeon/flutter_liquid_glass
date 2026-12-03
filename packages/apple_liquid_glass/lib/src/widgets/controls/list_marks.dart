@@ -245,7 +245,9 @@ class _EditMarkState extends State<_EditMark> {
             fill: resolve(switch (widget.kind) {
               _EditKind.delete => GlassColors.systemRed,
               _EditKind.insert => GlassColors.systemGreen,
-              _EditKind.select when widget.picked => GlassTheme.tintOf(context),
+              _EditKind.select when widget.picked => GlassTheme.tintOf(
+                context,
+              ),
               _EditKind.select => GlassColors.tertiaryLabel,
             }),
           ),

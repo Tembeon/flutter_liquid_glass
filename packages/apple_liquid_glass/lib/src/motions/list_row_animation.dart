@@ -53,16 +53,15 @@ final class ListRowPlanner extends LayoutPlanner {
   /// How rows leave and arrive.
   final GlassListRowAnimation animation;
 
-  /// UIKit's table spring, critically damped at 0.3.
-  @internal
-  static const tableSpring = Spring.response(0.3, dampingRatio: 1);
   static const _fade = MotionPose(opacity: 0);
   static const _right = MotionPose(offsetFraction: Offset(1, 0), opacity: 0);
   static const _left = MotionPose(offsetFraction: Offset(-1, 0), opacity: 0);
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
-    final spring = change.spring == null ? null : tableSpring;
+    final spring = change.spring == null
+        ? null
+        : ListRowPlannerInternal.tableSpring;
     final remaining = [
       for (final entry in change.entries.values)
         switch (entry) {
@@ -142,6 +141,13 @@ final class ListRowPlanner extends LayoutPlanner {
   int get hashCode => animation.hashCode;
 }
 
+/// Package-internal members of [ListRowPlanner].
+@internal
+extension ListRowPlannerInternal on ListRowPlanner {
+  /// UIKit's table spring, critically damped at 0.3.
+  static const tableSpring = Spring.response(0.3, dampingRatio: 1);
+}
+
 /// A list row's change into and out of editing: [progress] runs from 0,
 /// out of editing, to 1 on UIKit's table spring, critically damped at 0.3,
 /// which moves the content, slides and fades the edit control in and
@@ -159,7 +165,7 @@ final class ListEditMotion extends Motion {
     advance(t);
     final target = editing ? 1.0 : 0.0;
     if (animated) {
-      progress.retarget(t, target, spring: ListRowPlanner.tableSpring);
+      progress.retarget(t, target, spring: ListRowPlannerInternal.tableSpring);
     } else {
       progress.snap(t, target);
     }

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,7 +152,7 @@ void main() {
           ),
           child: Builder(
             builder: (context) {
-              look = GlassMenuStyle.resolve(context, null);
+              look = GlassMenuStyleInternal.resolve(context, null);
               return const SizedBox();
             },
           ),

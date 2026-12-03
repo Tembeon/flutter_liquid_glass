@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
@@ -809,7 +810,7 @@ class _GlassTabScaffoldState extends State<GlassTabScaffold>
         ? layout.sidebarMargin
         : 0.0;
     final range = layout.sidebarWidth;
-    final band = MediaQuery.of(context).verticalBand;
+    final band = GlassMediaQueryData.verticalBandOf(context);
     final widest = math.max(
       range.minimum,
       math.min(

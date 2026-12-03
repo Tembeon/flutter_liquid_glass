@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature, lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
@@ -573,7 +574,7 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     final forms = _forms();
     final column = forms.last;
     final from = _settledWidth(_viewWidth);
-    final by = GlassColumnDivider.stepOf(
+    final by = GlassColumnDividerInternal.stepOf(
       command,
       width: _viewWidth,
       from: from,
@@ -938,7 +939,9 @@ class _GlassSplitViewState extends State<GlassSplitView> {
         String value(double share) =>
             widget.semanticFormatterCallback?.call(share) ??
             strings.percentValue(share);
-        final step = rest > 0 ? 1 / GlassColumnDivider.keyboardSteps : 0.0;
+        final step = rest > 0
+            ? 1 / GlassColumnDividerInternal.keyboardSteps
+            : 0.0;
         final divider =
             widget.resizable && band == null && (_shows || _fold != null)
             ? GlassColumnDivider(

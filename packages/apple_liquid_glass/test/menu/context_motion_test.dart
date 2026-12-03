@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_morph_spec.dart';
+import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,8 +37,8 @@ MenuMotion _motion(Size size, {double height = 208}) {
     width: size.width,
     height: size.height,
   );
-  final lift = GlassContextMenu.previewScale(size);
-  return MenuMotion(
+  final lift = GlassContextMenuInternal.previewScale(size);
+  return MenuMotionInternal.create(
     source: MenuSource(held),
     bounds: _screen,
     tuning: MenuTuning.context,

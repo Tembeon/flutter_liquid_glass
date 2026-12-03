@@ -196,7 +196,7 @@ void main() {
       'Contrast either', (tester) async {
     final look = await _look(
       tester,
-      focusColor: GlassHighlights.noRing,
+      focusColor: GlassHighlightsInternal.noRing,
       highContrast: true,
     );
     expect(look.focusColor.a, 0);

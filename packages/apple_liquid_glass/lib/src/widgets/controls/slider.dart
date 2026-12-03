@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -421,7 +422,7 @@ class GlassSliderTrack extends StatelessWidget {
             glass: Glass.regular(tint: tint),
             frame: frame,
             states: details.statesListenable,
-            focusColor: GlassHighlights.noRing,
+            focusColor: GlassHighlightsInternal.noRing,
             hoverColor: hoverColor,
             child: const SizedBox.expand(),
           ),

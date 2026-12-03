@@ -290,10 +290,7 @@ abstract base class PageMotion extends Motion with Presented {
   /// never waits.
   bool get awaitsStart => false;
 
-  /// Called with the time a leave that waited for the push begins; the
-  /// route that shows the page sets it.
-  @internal
-  void Function(double t)? onDeferredLeave;
+  void Function(double t)? _onDeferredLeave;
 
   /// The time a navigation transition counts from, shared by the page's
   /// slide and the bar: the push or pop [call], unless the first frame
@@ -314,6 +311,17 @@ abstract base class PageMotion extends Motion with Presented {
   /// Shows the page in place at [t], without a transition, as a
   /// navigator's first page stands.
   void showInPlace(double t);
+}
+
+/// Package-internal members of [PageMotion].
+@internal
+extension PageMotionInternal on PageMotion {
+  /// Called with the time a leave that waited for the push begins; the
+  /// route that shows the page sets it.
+  void Function(double t)? get onDeferredLeave => _onDeferredLeave;
+
+  set onDeferredLeave(void Function(double t)? value) =>
+      _onDeferredLeave = value;
 }
 
 /// A page's slide on and off the stack, its cross-fade for Prefer

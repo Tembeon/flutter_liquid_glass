@@ -242,7 +242,11 @@ class _LiquidLensState extends State<_LiquidLens> {
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        FlatGlassRenderer.flatSurface(context, details, underGlass: true),
+        FlatGlassRendererInternal.flatSurface(
+          context,
+          details,
+          underGlass: true,
+        ),
         // The lifted layer stays built and is painted only while the lens
         // is lifted, so it shows in the frame the lift crosses its rest.
         Positioned.fill(

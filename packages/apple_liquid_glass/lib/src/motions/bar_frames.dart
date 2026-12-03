@@ -24,8 +24,15 @@ class GlassBarCapsuleLayout {
   /// Creates a capsule layout.
   const GlassBarCapsuleLayout(
     this.id,
+    this.rect, {
+    this.segment,
+    this.anonymous = false,
+  }) : _items = const [];
+
+  const GlassBarCapsuleLayout._withItems(
+    this.id,
     this.rect,
-    @internal this.items, {
+    this._items, {
     this.segment,
     this.anonymous = false,
   });
@@ -53,9 +60,29 @@ class GlassBarCapsuleLayout {
   /// The capsule's box in the bar's coordinates.
   final Rect rect;
 
+  final List<GlassBarItemLayout> _items;
+}
+
+/// Package-internal members of [GlassBarCapsuleLayout].
+@internal
+extension GlassBarCapsuleLayoutInternal on GlassBarCapsuleLayout {
+  /// Creates a capsule layout of [items].
+  static GlassBarCapsuleLayout withItems(
+    Object id,
+    Rect rect,
+    List<GlassBarItemLayout> items, {
+    Object? segment,
+    bool anonymous = false,
+  }) => GlassBarCapsuleLayout._withItems(
+    id,
+    rect,
+    items,
+    segment: segment,
+    anonymous: anonymous,
+  );
+
   /// The items in the capsule.
-  @internal
-  final List<GlassBarItemLayout> items;
+  List<GlassBarItemLayout> get items => _items;
 }
 
 /// A capsule of a bar in one frame.

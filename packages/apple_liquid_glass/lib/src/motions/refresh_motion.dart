@@ -54,14 +54,6 @@ final class RefreshMotion extends Motion {
   /// The smooth turn at the end, in seconds.
   static const double endDuration = 0.3;
 
-  /// The spring of the tail and the wind-up: stiffness 78.49, critically
-  /// damped.
-  @internal
-  static const tailSpring = Spring.response(
-    2 * math.pi / 8.86,
-    dampingRatio: 1,
-  );
-
   /// The opacity of the control at a [pull] in points, whole at the [full]
   /// pull: an ease in and out over the pull past [revealFrom].
   static double revealOf(double pull, {required double full}) =>
@@ -109,7 +101,7 @@ final class RefreshMotion extends Motion {
     _refreshing = true;
     _ended = false;
     withoutAnimation(() => _opacity.target = 1);
-    withSpring(tailSpring, () {
+    withSpring(RefreshMotionInternal.tailSpring, () {
       _color.target = 0;
       _offset.target = tailStep;
       _windUp.target = windUpTurns;
@@ -144,6 +136,17 @@ final class RefreshMotion extends Motion {
       _ending.target = 0;
     });
   }
+}
+
+/// Package-internal members of [RefreshMotion].
+@internal
+extension RefreshMotionInternal on RefreshMotion {
+  /// The spring of the tail and the wind-up: stiffness 78.49, critically
+  /// damped.
+  static const tailSpring = Spring.response(
+    2 * math.pi / 8.86,
+    dampingRatio: 1,
+  );
 }
 
 final class _SpinLoop extends MotionLoop {

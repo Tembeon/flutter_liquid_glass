@@ -296,7 +296,7 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
     // toolbar settles centred in it.
-    final capsule = floating ? GlassSheet.capsuleOf(context) : null;
+    final capsule = floating ? GlassSheetInternal.capsuleOf(context) : null;
     final edges = ChromeEdges(
       top: _kind(navigationBar),
       topExtent: top,
@@ -333,7 +333,7 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
                         ? media.viewInsets.copyWith(bottom: 0)
                         : media.viewInsets,
                   ),
-                  child: GlassKeyboard.restingIn(
+                  child: GlassKeyboardInternal.restingIn(
                     context,
                     restHeight: widget.resizeToAvoidBottomInset
                         ? 0

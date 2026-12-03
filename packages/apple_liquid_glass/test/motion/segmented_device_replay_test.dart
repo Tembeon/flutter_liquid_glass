@@ -255,7 +255,7 @@ List<_Gesture> _replay(
       final progress = (moved.x - rest.x) / (frames.last.x - rest.x);
       delay = math.max(0, moved.t - _timeToReach(progress) - up.t);
     }
-    final motion = LensMotion(
+    final motion = LensMotionInternal.create(
       tuning: tuning,
       slots: slots,
       selected: selected,

@@ -376,7 +376,11 @@ void f(Object part) {
 
   group('a namespace', () {
     final nested = Directory('test/fixtures/nested');
-    LayerRules rules({Set<String> shared = const {'eng'}}) => LayerRules(
+    LayerRules rules({
+      Set<String> shared = const {'eng'},
+      bool open = false,
+      Set<String> closed = const {},
+    }) => LayerRules(
       package: 'nested',
       libraries: const {
         'eng/motion': {},
@@ -388,6 +392,8 @@ void f(Object part) {
         'eng': {'eng/motion', 'eng/widgets'},
       },
       sourceSharedWithin: shared,
+      otherLibrariesThroughSource: open,
+      closedNamespaces: closed,
     );
 
     test('keeps its libraries in folders of its own; an umbrella exports '
@@ -401,6 +407,7 @@ void f(Object part) {
         'umbrella imports every library it lists', () {
       expect(checkLayers(nested, rules()).violations.map((v) => '$v'), [
         '2:through-library lib/src/app/a.dart 1',
+        '2:through-library lib/src/app/c.dart 1',
         '3:not-allowed lib/src/app/a.dart 1',
         '3:not-allowed lib/src/app/b.dart 1',
       ]);
@@ -408,11 +415,28 @@ void f(Object part) {
         checkLayers(nested, rules(shared: {})).violations.map((v) => '$v'),
         [
           '2:through-library lib/src/app/a.dart 1',
+          '2:through-library lib/src/app/c.dart 1',
           '2:through-library lib/src/eng/widgets/w.dart 1',
           '3:not-allowed lib/src/app/a.dart 1',
           '3:not-allowed lib/src/app/b.dart 1',
         ],
       );
+    });
+
+    test('keeps its sources closed to the libraries outside it where the '
+        "others' sources are open, by a package or a relative import", () {
+      List<String> violations(LayerRules rules) =>
+          checkLayers(nested, rules).violations.map((v) => '$v').toList();
+      expect(violations(rules(open: true)), [
+        '3:not-allowed lib/src/app/a.dart 1',
+        '3:not-allowed lib/src/app/b.dart 1',
+      ]);
+      expect(violations(rules(open: true, closed: {'eng'})), [
+        '2:through-library lib/src/app/a.dart 1',
+        '2:through-library lib/src/app/c.dart 1',
+        '3:not-allowed lib/src/app/a.dart 1',
+        '3:not-allowed lib/src/app/b.dart 1',
+      ]);
     });
   });
 }

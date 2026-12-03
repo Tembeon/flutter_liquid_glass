@@ -93,48 +93,6 @@ final class GlassKeyboard {
   static double heightOf(BuildContext context) =>
       MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0;
 
-  /// Gives the box of [child] the keyboard the platform reports above
-  /// [context], coming to rest [restHeight] over the box's bottom
-  /// ([GlassKeyboard.of]), as a container does that rewrites the view
-  /// insets for its content ([heightOf]): a sheet, a page that ends its
-  /// content at the keyboard (zero).
-  @internal
-  static Widget restingIn(
-    BuildContext context, {
-    required double restHeight,
-    required Widget child,
-  }) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
-    final keyboard = scope?.keyboard;
-    return _GlassKeyboardInherited(
-      keyboard: keyboard == null || keyboard.restHeight == restHeight
-          ? keyboard
-          : GlassKeyboard(
-              phase: keyboard.phase,
-              restHeight: restHeight,
-              duration: keyboard.duration,
-            ),
-      dragged: scope?.dragged ?? false,
-      child: child,
-    );
-  }
-
-  /// Whether what rides on the keyboard at [context] follows its height in
-  /// each frame ([heightOf]) rather than where it heads
-  /// ([GlassKeyboard.of]): nothing reports the keyboard there, or a finger
-  /// drags it, or a finger's drag moved it and it has not come to rest
-  /// since. The platform announces none of these moves.
-  @internal
-  static bool followedOf(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
-    final keyboard = scope?.keyboard;
-    return keyboard == null ||
-        scope!.dragged ||
-        keyboard.phase == GlassKeyboardPhase.interactive;
-  }
-
   /// No keyboard.
   static const hidden = GlassKeyboard();
 
@@ -173,6 +131,50 @@ final class GlassKeyboard {
   @override
   String toString() =>
       'GlassKeyboard(${phase.name}, rests at $restHeight, over $duration)';
+}
+
+/// Package-internal members of [GlassKeyboard].
+@internal
+extension GlassKeyboardInternal on GlassKeyboard {
+  /// Gives the box of [child] the keyboard the platform reports above
+  /// [context], coming to rest [restHeight] over the box's bottom
+  /// ([GlassKeyboard.of]), as a container does that rewrites the view
+  /// insets for its content ([heightOf]): a sheet, a page that ends its
+  /// content at the keyboard (zero).
+  static Widget restingIn(
+    BuildContext context, {
+    required double restHeight,
+    required Widget child,
+  }) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
+    final keyboard = scope?.keyboard;
+    return _GlassKeyboardInherited(
+      keyboard: keyboard == null || keyboard.restHeight == restHeight
+          ? keyboard
+          : GlassKeyboard(
+              phase: keyboard.phase,
+              restHeight: restHeight,
+              duration: keyboard.duration,
+            ),
+      dragged: scope?.dragged ?? false,
+      child: child,
+    );
+  }
+
+  /// Whether what rides on the keyboard at [context] follows its height in
+  /// each frame ([heightOf]) rather than where it heads
+  /// ([GlassKeyboard.of]): nothing reports the keyboard there, or a finger
+  /// drags it, or a finger's drag moved it and it has not come to rest
+  /// since. The platform announces none of these moves.
+  static bool followedOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
+    final keyboard = scope?.keyboard;
+    return keyboard == null ||
+        scope!.dragged ||
+        keyboard.phase == GlassKeyboardPhase.interactive;
+  }
 }
 
 /// How a scroll view lets the software keyboard go as a finger drags it.

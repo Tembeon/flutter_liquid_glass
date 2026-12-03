@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,7 +121,7 @@ void main() {
     ];
     for (final (name, fill, traits, expected) in rows) {
       test(name, () {
-        expect(GlassColors.legibleOn(fill, traits), expected);
+        expect(GlassColorsInternal.legibleOn(fill, traits), expected);
       });
     }
   });

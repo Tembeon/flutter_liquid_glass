@@ -330,8 +330,7 @@ void main() {
           if (row['k'] == 'touch') row,
       ];
       final menu = rows.firstWhere(
-        (Map<String, Object?> r) =>
-            r['k'] == 'frame' && r['cls'] == 'menu',
+        (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
       );
       final t0 = recorded(touches.firstWhere((r) => r['phase'] == 3), 't');
       await _open(s);

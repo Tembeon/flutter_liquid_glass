@@ -396,28 +396,21 @@ class GlassTheme extends StatelessWidget {
 
   /// The tint at [context]: [color], else the theme's accent, else the
   /// system blue, resolved, and grey while an alert, an action sheet or a
-  /// popover is up over it ([GlassColors.dimmedTint]).
-  @internal
+  /// popover is up over it ([occlude]): the grey of its luminance, at 0.8
+  /// of its alpha, as iOS dims a window's tint.
   static Color tintOf(BuildContext context, [Color? color]) {
     final tint = GlassDynamicColor.resolve(
       color ?? primaryColorOf(context) ?? GlassColors.systemBlue,
       context,
     );
     return GlassTintOcclusion.occludedOf(context)
-        ? GlassColors.dimmedTint(tint)
+        ? GlassColorsInternal.dimmedTint(tint)
         : tint;
   }
-
-  /// The root under which a presentation [occlude]s the tint of the window:
-  /// an app's `GlassScope` puts it over [child].
-  @internal
-  static Widget occlusion({required Widget child}) =>
-      GlassTintOcclusion(child: child);
 
   /// Registers the [progress], 0 to 1, of an alert, an action sheet or a
   /// popover over the window of [context], whose tint is grey while it is
   /// past half its way in; returns the call that forgets it.
-  @internal
   static VoidCallback occlude(
     BuildContext context,
     ValueListenable<double> progress,
@@ -425,19 +418,18 @@ class GlassTheme extends StatelessWidget {
 
   /// [child] with the tint undimmed: what a presentation that occludes the
   /// window draws itself.
-  @internal
   static Widget unoccluded({required Widget child}) =>
       GlassTintOcclusion.clear(child: child);
 
   /// The scheme's label at [context], or [GlassColors.label].
-  @internal
   static Color labelColorOf(BuildContext context) =>
       colorSchemeOf(context)?.label ?? GlassColors.label;
 
   /// The text and glyphs on a fill at [context], read once for every fill
   /// it is asked about: [GlassThemeData.primaryContrastingColor] on the
-  /// accent, else white or black by [GlassColors.legibleOn].
-  @internal
+  /// accent, else white, or black where white would not read: UIKit's
+  /// rule for a prominent glass button's title on its tint, black once the
+  /// fill's luma passes 195 / 255, or 120 / 255 under Increase Contrast.
   static Color Function(Color fill) contentColorOf(BuildContext context) {
     final traits = GlassTraits.of(context);
     final contrasting = primaryContrastingColorOf(context);
@@ -452,13 +444,12 @@ class GlassTheme extends StatelessWidget {
       if (drawn.toARGB32() == accent) {
         return GlassDynamicColor.resolveWith(contrasting!, traits);
       }
-      return GlassColors.legibleOn(drawn, traits);
+      return GlassColorsInternal.legibleOn(drawn, traits);
     };
   }
 
   /// The scheme's tertiary label at [context], or
   /// [GlassColors.tertiaryLabel].
-  @internal
   static Color tertiaryLabelColorOf(BuildContext context) =>
       colorSchemeOf(context)?.tertiaryLabel ?? GlassColors.tertiaryLabel;
 
@@ -480,6 +471,15 @@ class GlassTheme extends StatelessWidget {
     data: maybeOf(context)?.merge(data) ?? data,
     child: child,
   );
+}
+
+/// Package-internal members of [GlassTheme].
+@internal
+extension GlassThemeInternal on GlassTheme {
+  /// The root under which a presentation [occlude]s the tint of the window:
+  /// an app's `GlassScope` puts it over [child].
+  static Widget occlusion({required Widget child}) =>
+      GlassTintOcclusion(child: child);
 }
 
 enum _GlassThemeAspect {

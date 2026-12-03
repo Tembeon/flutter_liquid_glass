@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/raw/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -77,7 +78,21 @@ class GlassDatePicker extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.restorationId,
-    @internal this.defersDays = false,
+    super.key,
+  }) : _defersDays = false;
+
+  const GlassDatePicker._internal({
+    required this.value,
+    required this.onChanged,
+    this.minimumDate,
+    this.maximumDate,
+    this.firstDayOfWeek,
+    this.today,
+    this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.restorationId,
+    this._defersDays = false,
     super.key,
   });
 
@@ -115,9 +130,7 @@ class GlassDatePicker extends StatelessWidget {
   /// swipe turned it from the picked day's; null restores nothing.
   final String? restorationId;
 
-  /// Whether the days mount a frame after the rest.
-  @internal
-  final bool defersDays;
+  final bool _defersDays;
 
   /// The largest text scale the fixed-size calendar follows.
   static const double maxTextScale = 1.2;
@@ -132,11 +145,13 @@ class GlassDatePicker extends StatelessWidget {
     final day = days.resolve(look.dayTextStyle!);
     final selectedDay = days.resolve(look.selectedDayTextStyle!);
     final highlights = look.highlightsAt(context);
-    final onAccent = GlassTheme.contentColorOf(context)(look.accentColor!);
+    final onAccent = GlassTheme.contentColorOf(context)(
+      look.accentColor!,
+    );
     return text.apply(
       DefaultTextStyle(
         style: look.labelStyle(text),
-        child: RawGlassDatePicker(
+        child: RawGlassDatePickerInternal.create(
           value: value,
           onChanged: onChanged,
           minimumDate: minimumDate,
@@ -183,6 +198,43 @@ class GlassDatePicker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Package-internal members of [GlassDatePicker].
+@internal
+extension GlassDatePickerInternal on GlassDatePicker {
+  /// Creates a calendar as [GlassDatePicker.new] does whose days mount a
+  /// frame after the rest with [defersDays].
+  static GlassDatePicker create({
+    required DateTime value,
+    required ValueChanged<DateTime>? onChanged,
+    DateTime? minimumDate,
+    DateTime? maximumDate,
+    int? firstDayOfWeek,
+    DateTime? today,
+    GlassDatePickerStyle? style,
+    FocusNode? focusNode,
+    bool autofocus = false,
+    String? restorationId,
+    bool defersDays = false,
+    Key? key,
+  }) => GlassDatePicker._internal(
+    value: value,
+    onChanged: onChanged,
+    minimumDate: minimumDate,
+    maximumDate: maximumDate,
+    firstDayOfWeek: firstDayOfWeek,
+    today: today,
+    style: style,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    restorationId: restorationId,
+    defersDays: defersDays,
+    key: key,
+  );
+
+  /// Whether the days mount a frame after the rest.
+  bool get defersDays => _defersDays;
 }
 
 /// The iOS 27 time picker: the hour and minute wheels, with an AM/PM wheel

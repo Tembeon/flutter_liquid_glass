@@ -13,38 +13,34 @@ import 'package:meta/meta.dart';
 /// `setToolbarItems(_:animated:)` and of pushes.
 @immutable
 class GlassBarTransitionSpec {
-  /// Creates a spec from explicit values.
-  @internal
-  const GlassBarTransitionSpec({
-    this.frameSpring = GlassContainerTuning.toolbar,
+  const GlassBarTransitionSpec._({
+    this._frameSpring = GlassContainerTuning.toolbar,
     this.frameDelay = 0.05,
     this.birthStaggerDelay = 0.1,
-    this.contentSpring = GlassContainerTuning.toolbar,
+    this._contentSpring = GlassContainerTuning.toolbar,
     this.contentDelay = 0.05,
     this.appearScale = 0.2,
     this.appearBlur = 10,
     this.pulseDelay = 0.065,
-    this.pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
+    this._pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
     this.pulseMaxScale = 1.2,
     this.pulseMaxPoints = 16,
     this.pulseHeightDownDelay = 0.113,
-    this.pulseHeightDownSpring = const Spring.response(
+    this._pulseHeightDownSpring = const Spring.response(
       0.416,
       dampingRatio: 0.584,
     ),
     this.pulseWidthDownDelay = 0.142,
-    this.pulseWidthDownSpring = const Spring.response(0.416, dampingRatio: 0.5),
+    this._pulseWidthDownSpring = const Spring.response(
+      0.416,
+      dampingRatio: 0.5,
+    ),
     this.segmentDelay = 0.030,
     this.oversizedInPlace = true,
     this.inPlace = false,
   });
 
-  /// The spring a capsule's frame moves on: the toolbar container's,
-  /// 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
-  /// under Reduce Motion its [Spring.reduced] form, critically damped at
-  /// the same response.
-  @internal
-  final Spring frameSpring;
+  final Spring _frameSpring;
 
   /// The time from the change to the start of the frame motion, in
   /// seconds (fitted jointly to the device and simulator recordings of
@@ -58,11 +54,7 @@ class GlassBarTransitionSpec {
   /// 0.166).
   final double birthStaggerDelay;
 
-  /// The spring items appear, leave and travel on (fitted 0.40 / 0.80 on
-  /// the recordings, the transition spring within that spread); under
-  /// Reduce Motion its [Spring.reduced] form, as [frameSpring]'s.
-  @internal
-  final Spring contentSpring;
+  final Spring _contentSpring;
 
   /// The time from the change to the start of the item motion, in
   /// seconds (fitted).
@@ -81,10 +73,7 @@ class GlassBarTransitionSpec {
   /// `transition.minDelay` 0.083, which counts from the commit).
   final double pulseDelay;
 
-  /// The spring a changed capsule swells on: `scalePulse.scaleUp` 0.292 s,
-  /// bounce 0.5.
-  @internal
-  final Spring pulseUpSpring;
+  final Spring _pulseUpSpring;
 
   /// The largest relative swell: `scalePulse.maxScaleWidth/Height`.
   final double pulseMaxScale;
@@ -96,17 +85,13 @@ class GlassBarTransitionSpec {
   /// `scalePulse.scaleDownHeightDelay`.
   final double pulseHeightDownDelay;
 
-  /// The spring the height returns on: 0.416 s, bounce 0.416.
-  @internal
-  final Spring pulseHeightDownSpring;
+  final Spring _pulseHeightDownSpring;
 
   /// The time from the start of the swell to the return of the width:
   /// `scalePulse.scaleDownWidthDelay`.
   final double pulseWidthDownDelay;
 
-  /// The spring the width returns on: 0.416 s, bounce 0.5.
-  @internal
-  final Spring pulseWidthDownSpring;
+  final Spring _pulseWidthDownSpring;
 
   /// The time from the change to the start of a group that appears or
   /// leaves in place, in seconds: on a side of the bar that had no group
@@ -143,7 +128,7 @@ class GlassBarTransitionSpec {
   final bool inPlace;
 
   /// iOS 27's values for a toolbar whose items are replaced.
-  static const standard = GlassBarTransitionSpec();
+  static const standard = GlassBarTransitionSpec._();
 
   /// iOS 27's values for a navigation bar on a push or a pop, which starts
   /// later than a toolbar's item replacement: the capsules' frames after
@@ -151,7 +136,7 @@ class GlassBarTransitionSpec {
   /// four pops), groups coming or going in place after 0.058 s (0.050 -
   /// 0.063 over eight groups, replay optimum 0.058), measured from the
   /// `pushViewController` / `popViewController` call.
-  static const navigation = GlassBarTransitionSpec(
+  static const navigation = GlassBarTransitionSpec._(
     frameDelay: 0.062,
     segmentDelay: 0.058,
     oversizedInPlace: false,
@@ -163,7 +148,7 @@ class GlassBarTransitionSpec {
   /// the card; the items fade and shrink out and fade in at once too, on
   /// the card's own progress, which a critically damped spring of response
   /// 0.32 follows (0.27 on a pop, NEAR); no blur.
-  static const zoom = GlassBarTransitionSpec(
+  static const zoom = GlassBarTransitionSpec._(
     frameDelay: 0,
     segmentDelay: 0,
     contentDelay: 0,
@@ -175,7 +160,7 @@ class GlassBarTransitionSpec {
   /// Cross-Fade Transitions: every group fades in place, unblurred, on a
   /// critically damped spring of response 0.40, near the page's 0.5 s
   /// ease-in-out (NEAR).
-  static const crossFade = GlassBarTransitionSpec(
+  static const crossFade = GlassBarTransitionSpec._(
     frameSpring: Spring.response(0.40),
     frameDelay: 0,
     segmentDelay: 0,
@@ -185,22 +170,22 @@ class GlassBarTransitionSpec {
 
   /// This spec under Reduce Motion: items appear at full size, unblurred,
   /// with no swell; its springs move on their own [Spring.reduced] forms.
-  GlassBarTransitionSpec get reduced => GlassBarTransitionSpec(
-    frameSpring: frameSpring,
+  GlassBarTransitionSpec get reduced => GlassBarTransitionSpec._(
+    frameSpring: _frameSpring,
     frameDelay: frameDelay,
     birthStaggerDelay: birthStaggerDelay,
-    contentSpring: contentSpring,
+    contentSpring: _contentSpring,
     contentDelay: contentDelay,
     appearScale: 1,
     appearBlur: 0,
     pulseDelay: pulseDelay,
-    pulseUpSpring: pulseUpSpring,
+    pulseUpSpring: _pulseUpSpring,
     pulseMaxScale: 1,
     pulseMaxPoints: 0,
     pulseHeightDownDelay: pulseHeightDownDelay,
-    pulseHeightDownSpring: pulseHeightDownSpring,
+    pulseHeightDownSpring: _pulseHeightDownSpring,
     pulseWidthDownDelay: pulseWidthDownDelay,
-    pulseWidthDownSpring: pulseWidthDownSpring,
+    pulseWidthDownSpring: _pulseWidthDownSpring,
     segmentDelay: segmentDelay,
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
@@ -209,4 +194,29 @@ class GlassBarTransitionSpec {
   /// The swell of a capsule [length] long, as a factor.
   double pulseScaleFor(double length) =>
       length <= 0 ? 1 : math.min(pulseMaxScale, 1 + pulseMaxPoints / length);
+}
+
+/// Package-internal members of [GlassBarTransitionSpec].
+@internal
+extension GlassBarTransitionSpecInternal on GlassBarTransitionSpec {
+  /// The spring a capsule's frame moves on: the toolbar container's,
+  /// 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
+  /// under Reduce Motion its [Spring.reduced] form, critically damped at
+  /// the same response.
+  Spring get frameSpring => _frameSpring;
+
+  /// The spring items appear, leave and travel on (fitted 0.40 / 0.80 on
+  /// the recordings, the transition spring within that spread); under
+  /// Reduce Motion its [Spring.reduced] form, as [frameSpring]'s.
+  Spring get contentSpring => _contentSpring;
+
+  /// The spring a changed capsule swells on: `scalePulse.scaleUp` 0.292 s,
+  /// bounce 0.5.
+  Spring get pulseUpSpring => _pulseUpSpring;
+
+  /// The spring the height returns on: 0.416 s, bounce 0.416.
+  Spring get pulseHeightDownSpring => _pulseHeightDownSpring;
+
+  /// The spring the width returns on: 0.416 s, bounce 0.5.
+  Spring get pulseWidthDownSpring => _pulseWidthDownSpring;
 }

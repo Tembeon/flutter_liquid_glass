@@ -85,6 +85,7 @@ final class LayerRules {
     this.sameLibraryImports = SameLibraryImports.package,
     this.otherLibrariesThroughSource = false,
     this.sourceSharedWithin = const {},
+    this.closedNamespaces = const {},
     this.packages = const {},
     this.forbidden = const {},
     this.bans = const [],
@@ -142,6 +143,12 @@ final class LayerRules {
   /// their `src` folders, as a package that turns on
   /// [otherLibrariesThroughSource] does for all of its libraries.
   final Set<String> sourceSharedWithin;
+
+  /// Namespaces whose `src` folders stay closed to the libraries outside
+  /// them where [otherLibrariesThroughSource] opens the others: such a
+  /// library reaches a namespace's libraries only through their library
+  /// files, so the namespace can stand alone as a package of its own.
+  final Set<String> closedNamespaces;
 
   /// The packages besides this one that `lib/` may import. `dart:` libraries
   /// are always allowed unless [forbidden] names them.

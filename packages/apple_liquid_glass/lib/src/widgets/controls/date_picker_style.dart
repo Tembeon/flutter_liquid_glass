@@ -89,17 +89,6 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   static GlassDatePickerStyle? maybeOf(BuildContext context) =>
       GlassTheme.styleOf<GlassDatePickerStyle>(context);
 
-  /// The colors a resolved look's parts show the keyboard focus and the
-  /// pointer over them in at [context].
-  @internal
-  GlassHighlightLook highlightsAt(BuildContext context) =>
-      GlassHighlightLook.of(
-        context,
-        focusColor: focusColor,
-        hoverColor: hoverColor,
-        base: accentColor,
-      );
-
   /// The accent: the text of an open label, the month title's chevron,
   /// today's number and, when today is the chosen day, its disc, with the
   /// number on it in the color that reads on it
@@ -188,6 +177,20 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
 
   // Today's disc: the accent at 12 percent (calendar passport).
   static const double _todayFillAlpha = 0x1F / 255;
+}
+
+/// Package-internal members of [GlassDatePickerStyle].
+@internal
+extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
+  /// The colors a resolved look's parts show the keyboard focus and the
+  /// pointer over them in at [context].
+  GlassHighlightLook highlightsAt(BuildContext context) =>
+      GlassHighlightLook.of(
+        context,
+        focusColor: focusColor,
+        hoverColor: hoverColor,
+        base: accentColor,
+      );
 }
 
 /// The pickers' text: 17 points in the label color.

@@ -125,7 +125,7 @@ List<_Tap> _replay(String file, {required bool alignToLift}) {
   final trace = Trace.load('$_dir/$file');
   final rows = _lensRows(trace);
   const tuning = LensTuning.tabBar;
-  final motion = LensMotion(
+  final motion = LensMotionInternal.create(
     tuning: tuning,
     slots: [for (final c in bar.centers) (center: c, width: bar.width)],
     selected: 0,
@@ -296,7 +296,7 @@ List<_Flex> _flexRows(List<TraceFrame> lens) {
 LensMotion _barMotion(int count) {
   final bar = _bar(count);
   final lens = _bars[count]!;
-  return LensMotion(
+  return LensMotionInternal.create(
     tuning: LensTuning.tabBar,
     slots: [
       for (final c in lens.centers) (center: c - bar.left, width: lens.width),

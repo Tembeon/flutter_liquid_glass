@@ -50,41 +50,6 @@ class GlassColumnDivider extends StatefulWidget {
   /// The length of the grabber a mouse over the divider shows.
   static const double grabberLength = 36;
 
-  /// How many arrow key presses cross the view a divider stands in, and
-  /// how many steps of a screen reader cross a column's share of it: the
-  /// package's own.
-  @internal
-  static const int keyboardSteps = 20;
-
-  /// How far an arrow key moves a divider in a view [width] wide: the view
-  /// over [keyboardSteps] in whole points, at least one.
-  @internal
-  static double keyStepOf(double width) =>
-      math.max(1, (width / keyboardSteps).roundToDouble());
-
-  /// How far [command] moves a divider in a view [width] wide, from a
-  /// column [from] wide that stays between [min] and [max]: [keyStepOf]
-  /// the view, five of those for a large step, or the rest of the way to
-  /// an end.
-  @internal
-  static double stepOf(
-    ValueCommand command, {
-    required double width,
-    required double from,
-    required double min,
-    required double max,
-  }) {
-    final step = keyStepOf(width);
-    return switch (command) {
-      ValueCommand.increase => step,
-      ValueCommand.decrease => -step,
-      ValueCommand.increaseLarge => 5 * step,
-      ValueCommand.decreaseLarge => -5 * step,
-      ValueCommand.toMaximum => max - from,
-      ValueCommand.toMinimum => min - from,
-    };
-  }
-
   /// The column's width and its limits, as a screen reader's slider.
   final AdjustRange range;
 
@@ -116,6 +81,42 @@ class GlassColumnDivider extends StatefulWidget {
 
   @override
   State<GlassColumnDivider> createState() => _GlassColumnDividerState();
+}
+
+/// Package-internal members of [GlassColumnDivider].
+@internal
+extension GlassColumnDividerInternal on GlassColumnDivider {
+  /// How many arrow key presses cross the view a divider stands in, and
+  /// how many steps of a screen reader cross a column's share of it: the
+  /// package's own.
+  static const int keyboardSteps = 20;
+
+  /// How far an arrow key moves a divider in a view [width] wide: the view
+  /// over [keyboardSteps] in whole points, at least one.
+  static double keyStepOf(double width) =>
+      math.max(1, (width / keyboardSteps).roundToDouble());
+
+  /// How far [command] moves a divider in a view [width] wide, from a
+  /// column [from] wide that stays between [min] and [max]: [keyStepOf]
+  /// the view, five of those for a large step, or the rest of the way to
+  /// an end.
+  static double stepOf(
+    ValueCommand command, {
+    required double width,
+    required double from,
+    required double min,
+    required double max,
+  }) {
+    final step = keyStepOf(width);
+    return switch (command) {
+      ValueCommand.increase => step,
+      ValueCommand.decrease => -step,
+      ValueCommand.increaseLarge => 5 * step,
+      ValueCommand.decreaseLarge => -5 * step,
+      ValueCommand.toMaximum => max - from,
+      ValueCommand.toMinimum => min - from,
+    };
+  }
 }
 
 class _GlassColumnDividerState extends State<GlassColumnDivider> {

@@ -19,13 +19,10 @@ final class FlexLaw {
     this.glows = false,
     this.activationDelay = 0,
     this.touchDelay = 0,
-  }) : spring = null;
+  }) : _spring = null;
 
-  /// Creates the law of a surface whose springs were fitted on the surface
-  /// itself rather than taken from its size: [spring].
-  @internal
-  const FlexLaw.fitted({
-    required Spring this.spring,
+  const FlexLaw._fitted({
+    required Spring this._spring,
     this.stretches = true,
     this.glows = false,
     this.activationDelay = 0,
@@ -51,11 +48,32 @@ final class FlexLaw {
   /// touch-down, every move and the release.
   final double touchDelay;
 
+  final Spring? _spring;
+}
+
+/// Package-internal members of [FlexLaw].
+@internal
+extension FlexLawInternal on FlexLaw {
+  /// Creates the law of a surface whose springs were fitted on the surface
+  /// itself rather than taken from its size: [spring].
+  static FlexLaw fitted({
+    required Spring spring,
+    bool stretches = true,
+    bool glows = false,
+    double activationDelay = 0,
+    double touchDelay = 0,
+  }) => FlexLaw._fitted(
+    spring: spring,
+    stretches: stretches,
+    glows: glows,
+    activationDelay: activationDelay,
+    touchDelay: touchDelay,
+  );
+
   /// The spring the flex returns to rest on, carrying its lift on its
   /// tracking spring while a finger is down, or null for the spring of the
   /// surface's size ([FlexSpec.channelSpring]).
-  @internal
-  final Spring? spring;
+  Spring? get spring => _spring;
 }
 
 /// The press iOS gives one glass surface: the lift, the stretch and shift
@@ -145,7 +163,7 @@ final class GlassPress extends Motion implements PointerFollower {
     traits: () => traits,
   );
   late final _glow = own(
-    TouchGlowMotion(
+    TouchGlowMotionInternal.create(
       flex: _spec,
       diameter: TouchGlowMotion.buttonDiameter,
       riseLag: law.touchDelay,
@@ -323,11 +341,17 @@ final class GlassPress extends Motion implements PointerFollower {
         tracking: tracking,
       );
 
+  Offset _clamped(Offset p) =>
+      Offset(p.dx.clamp(0.0, _size.width), p.dy.clamp(0.0, _size.height));
+}
+
+/// Package-internal members of [GlassPress].
+@internal
+extension GlassPressInternal on GlassPress {
   /// What the finger asks of the channels now: its dynamic targets while
   /// the flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   /// Under Reduce Motion the channels hold still whatever it asks
   /// ([FlexChannels.holdsStill]).
-  @internal
   FlexValues get targets {
     final down = _down;
     if (!_active || down == null) return FlexInteraction.rest;
@@ -340,9 +364,6 @@ final class GlassPress extends Motion implements PointerFollower {
       stretch: law.stretches,
     );
   }
-
-  Offset _clamped(Offset p) =>
-      Offset(p.dx.clamp(0.0, _size.width), p.dy.clamp(0.0, _size.height));
 }
 
 /// What content worn whole by a pressed surface follows, each bound once as

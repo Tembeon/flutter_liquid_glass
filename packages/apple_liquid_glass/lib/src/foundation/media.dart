@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeatureState, DisplayFeatureType;
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:flutter/widgets.dart';
@@ -16,17 +16,6 @@ extension GlassMediaQueryData on MediaQueryData {
       bottom: math.max(padding.bottom, GlassKeyboard.heightOf(context)),
     );
   }
-
-  /// The bottom padding as it stands with no keyboard: Flutter takes the
-  /// part of the padding a keyboard covers out of it, and this gives that
-  /// part back, never past the view padding. What a container that rewrites
-  /// the view insets for its content, or a bar that rides on the keyboard,
-  /// keeps under the keyboard.
-  @internal
-  double get bottomPaddingWithoutKeyboard => math.max(
-    padding.bottom,
-    math.min(viewPadding.bottom, padding.bottom + viewInsets.bottom),
-  );
 
   /// The insets a menu, popover or other floating layer keeps clear in the
   /// box whose `MediaQuery` [context] reads, the overlay it is laid out in:
@@ -53,27 +42,53 @@ extension GlassMediaQueryData on MediaQueryData {
     );
   }
 
-  /// The band that a hinge, or a fold half open, splits this view at from
-  /// top to bottom with room on both sides, the leftmost if there are
-  /// several, or null: the band UIKit puts a split view's border on and a
-  /// sheet beside on the iPhone Duo half open (fold passport). A band
-  /// across the view, or at its edge, splits nothing here.
-  @internal
-  Rect? get verticalBand {
-    Rect? band;
-    for (final feature in displayFeatures) {
-      final bounds = feature.bounds;
-      final separates =
-          (feature.type == DisplayFeatureType.fold ||
-              feature.type == DisplayFeatureType.hinge) &&
-          (bounds.shortestSide > 0 ||
-              feature.state == DisplayFeatureState.postureHalfOpened);
-      if (!separates || bounds.height <= bounds.width) continue;
-      if (bounds.left <= 0 || bounds.right >= size.width) continue;
-      if (band == null || bounds.left < band.left) band = bounds;
-    }
-    return band;
+  /// The band that a hinge, or a fold half open, splits the view at
+  /// [context] at from top to bottom with room on both sides, the leftmost
+  /// if there are several, or null: the band UIKit puts a split view's
+  /// border on and a sheet beside on the iPhone Duo half open (fold
+  /// passport). A band across the view, or at its edge, splits nothing
+  /// here.
+  ///
+  /// [context] rebuilds when the view's display features or size change.
+  static Rect? verticalBandOf(BuildContext context) => _verticalBandIn(
+    MediaQuery.displayFeaturesOf(context),
+    MediaQuery.sizeOf(context),
+  );
+}
+
+// The band of [features] that splits a view of [size] from top to bottom
+// ([GlassMediaQueryData.verticalBandOf]).
+Rect? _verticalBandIn(List<DisplayFeature> features, Size size) {
+  Rect? band;
+  for (final feature in features) {
+    final bounds = feature.bounds;
+    final separates =
+        (feature.type == DisplayFeatureType.fold ||
+            feature.type == DisplayFeatureType.hinge) &&
+        (bounds.shortestSide > 0 ||
+            feature.state == DisplayFeatureState.postureHalfOpened);
+    if (!separates || bounds.height <= bounds.width) continue;
+    if (bounds.left <= 0 || bounds.right >= size.width) continue;
+    if (band == null || bounds.left < band.left) band = bounds;
   }
+  return band;
+}
+
+/// Package-internal members of [GlassMediaQueryData].
+@internal
+extension GlassMediaQueryDataInternal on MediaQueryData {
+  /// The band of [GlassMediaQueryData.verticalBandOf] in this data.
+  Rect? get verticalBand => _verticalBandIn(displayFeatures, size);
+
+  /// The bottom padding as it stands with no keyboard: Flutter takes the
+  /// part of the padding a keyboard covers out of it, and this gives that
+  /// part back, never past the view padding. What a container that rewrites
+  /// the view insets for its content, or a bar that rides on the keyboard,
+  /// keeps under the keyboard.
+  double get bottomPaddingWithoutKeyboard => math.max(
+    padding.bottom,
+    math.min(viewPadding.bottom, padding.bottom + viewInsets.bottom),
+  );
 
   /// [insets] grown, on a view that a hinge or fold splits
   /// ([displayFeatures]), to keep what lies inside them on the part of the
@@ -81,7 +96,6 @@ extension GlassMediaQueryData on MediaQueryData {
   /// `DisplayFeatureSubScreen` keeps a dialog to one part: without
   /// [anchorPoint], or with one on the band, the part holding the view's
   /// bottom left corner.
-  @internal
   EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint}) {
     final whole = Offset.zero & size;
     final avoided = DisplayFeatureSubScreen.avoidBounds(this);

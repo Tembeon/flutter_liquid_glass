@@ -45,8 +45,8 @@ class _AlertButton extends StatelessWidget {
 }
 
 /// An action's capsule: its fill at [_AlertLook.pressedFillOpacity] of
-/// itself while pressed, and at [GlassHighlights.hoverDimOf] it under the
-/// pointer, and the focus ring outside it. The hover look is an
+/// itself while pressed, and at [GlassHighlights.hoverDimOf] it
+/// under the pointer, and the focus ring outside it. The hover look is an
 /// approximation by the rule of [GlassHighlights], not measured on the
 /// platform.
 class _CapsulePainter extends CustomPainter {

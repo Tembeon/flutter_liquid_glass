@@ -119,18 +119,21 @@ class GlassContextMenu extends StatefulWidget {
   /// The look of the menu's rows, over the theme's.
   final GlassMenuStyle? style;
 
+  @override
+  State<GlassContextMenu> createState() => _ContextMenuState();
+}
+
+/// Package-internal members of [GlassContextMenu].
+@internal
+extension GlassContextMenuInternal on GlassContextMenu {
   /// The scale of UIKit's open preview over a preview of natural [size]:
   /// 1.15 while that adds at most 26 points along its longest side, those
   /// points beyond (iPhone 16 Pro, iOS 27).
-  @internal
   static double previewScale(Size size) {
     final longest = size.longestSide;
     if (longest <= 0) return 1;
     return 1 + math.min(0.15 * longest, 26) / longest;
   }
-
-  @override
-  State<GlassContextMenu> createState() => _ContextMenuState();
 }
 
 class _ContextMenuState extends _MenuHost<GlassContextMenu> {
@@ -296,7 +299,8 @@ class _ContextMenuState extends _MenuHost<GlassContextMenu> {
   }
 
   MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
-    final preferred = held.size * GlassContextMenu.previewScale(held.size);
+    final preferred =
+        held.size * GlassContextMenuInternal.previewScale(held.size);
     final fitted = MenuAttachment.fitPreview(
       preferred: preferred,
       bounds: bounds,
@@ -488,7 +492,7 @@ class _ContextMenuState extends _MenuHost<GlassContextMenu> {
 
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyle.resolve(context, widget.style);
+    _style = GlassMenuStyleInternal.resolve(context, widget.style);
     final enabled = widget.enabled;
     // The anchor is the region's one node, named by what it shows, with
     // the hold as its long press; the menu is read after it.
@@ -520,7 +524,7 @@ class _ContextMenuState extends _MenuHost<GlassContextMenu> {
                 states: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: RawGlassListRow.heldMenu(
+                child: RawGlassListRowInternal.heldMenu(
                   actions: enabled ? _actions : null,
                   onLongPress: enabled ? _openFromCode : null,
                   child: widget.onPreviewPressed == null

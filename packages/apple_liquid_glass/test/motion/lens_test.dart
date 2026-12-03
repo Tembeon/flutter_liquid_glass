@@ -71,7 +71,7 @@ List<_Tap> _taps(Trace trace, String control) {
   final touch = tuning.selectsOnPointerDown ? tap.down : tap.up;
   final delay = math.max<double>(0, start - touch);
   final trigger = start - delay;
-  final motion = LensMotion(
+  final motion = LensMotionInternal.create(
     tuning: tuning,
     clock: ManualMotionClock(frameRate: frameRate),
     startDelay: delay,
@@ -158,7 +158,7 @@ double _timeToReach(double progress) {
   final rest = clean.first;
   final settled = clean.last;
   double base(TraceFrame f) => f.x - (f.opt('p_driftX') ?? 0);
-  final motion = LensMotion(
+  final motion = LensMotionInternal.create(
     tuning: tuning,
     clock: ManualMotionClock(frameRate: 60),
     slots: [

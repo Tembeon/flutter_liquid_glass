@@ -644,7 +644,6 @@ class GlassButton extends StatelessWidget {
   /// [GlassButtonStyle.iconColor], [GlassButtonStyle.shape] and
   /// [GlassButtonStyle.builder] is set,
   /// and [GlassButtonStyle.backgroundColor] only on a prominent button.
-  @internal
   GlassButtonStyle defaultStyleOf(BuildContext context) {
     final disabledLabel = GlassTheme.tertiaryLabelColorOf(context);
     if (_plain) {

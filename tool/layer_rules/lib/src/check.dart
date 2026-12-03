@@ -313,6 +313,12 @@ final class _Checker {
     return '${nested.group(1)}/${nested.group(2)}';
   }
 
+  // Whether [folder] is a library of a namespace whose sources stay closed
+  // to the libraries outside it.
+  bool _closed(String folder) =>
+      folder.contains('/') &&
+      rules.closedNamespaces.contains(folder.split('/').first);
+
   // Whether [a] and [b] are libraries of one namespace that shares its
   // sources.
   bool _sharesSource(String a, String b) {
@@ -351,7 +357,7 @@ final class _Checker {
       return;
     }
     if (targetFolder != null &&
-        !rules.otherLibrariesThroughSource &&
+        (!rules.otherLibrariesThroughSource || _closed(targetFolder)) &&
         !rules.sourceOnly.contains(targetFolder) &&
         !_sharesSource(library, targetFolder)) {
       count(throughLibrary, file);

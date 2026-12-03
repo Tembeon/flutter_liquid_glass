@@ -86,7 +86,15 @@ final class GlassSelectorDetails {
     required this._items,
     required this.selectedIndex,
     required this.states,
-    @internal this.lensContent,
+  }) : _lensContent = null;
+
+  const GlassSelectorDetails._internal({
+    required this.body,
+    required this.lens,
+    required this._items,
+    required this.selectedIndex,
+    required this.states,
+    this._lensContent,
   });
 
   /// The frames of the track or bar, which fills the selector: the glow a
@@ -113,8 +121,32 @@ final class GlassSelectorDetails {
   /// The states the selector is in.
   final Set<WidgetState> states;
 
+  final ValueNotifier<GlassLensContent?>? _lensContent;
+}
+
+/// Package-internal members of [GlassSelectorDetails].
+@internal
+extension GlassSelectorDetailsInternal on GlassSelectorDetails {
+  /// Describes a selector as [GlassSelectorDetails.new] does, with where
+  /// the lens's renderer reports how its lens shows the selected copies
+  /// ([lensContent]).
+  static GlassSelectorDetails create({
+    required MotionSelection<GlassFrame> body,
+    required MotionSelection<GlassFrame> lens,
+    required Widget Function(Widget? lens) items,
+    required int? selectedIndex,
+    required Set<WidgetState> states,
+    ValueNotifier<GlassLensContent?>? lensContent,
+  }) => GlassSelectorDetails._internal(
+    body: body,
+    lens: lens,
+    items: items,
+    selectedIndex: selectedIndex,
+    states: states,
+    lensContent: lensContent,
+  );
+
   /// Where the renderer of the lens given to [items] reports how its lens
   /// shows the selected copies the selector draws over it.
-  @internal
-  final ValueNotifier<GlassLensContent?>? lensContent;
+  ValueNotifier<GlassLensContent?>? get lensContent => _lensContent;
 }

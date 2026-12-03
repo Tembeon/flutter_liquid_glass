@@ -32,8 +32,8 @@ final class _Planner extends LayoutPlanner {
 /// navigation bar item transition.
 ///
 /// Feed it layouts with [setLayout]. A capsule that keeps its identity
-/// moves and resizes to its new box on [GlassBarTransitionSpec.frameSpring]
-/// and, when its items changed, swells by up to 16 points (20 percent at
+/// moves and resizes to its new box on the spec's frame spring and, when
+/// its items changed, swells by up to 16 points (20 percent at
 /// most) and settles back - the height first, then the width. Items that
 /// stay travel to their new place; new items appear at the old center of
 /// their capsule, at a fifth of their size, blurred and transparent, and
@@ -329,7 +329,7 @@ final class GlassBarMotion extends Motion {
   bool get isDrifting => _drift != 0 && _driftTo.isNotEmpty;
 
   /// Ends a [setDrift] lean at time [t] without a jump: the capsules spring
-  /// home on [GlassBarTransitionSpec.frameSpring] from where they lean.
+  /// home on the spec's frame spring from where they lean.
   void endDrift(double t) {
     advance(t);
     _keepDrift(t, commit: false);

@@ -31,7 +31,7 @@ GlassBarCapsuleLayout _capsule(
 }) {
   final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
   final step = w / items.length;
-  return GlassBarCapsuleLayout(
+  return GlassBarCapsuleLayoutInternal.withItems(
     id,
     rect,
     [
@@ -463,7 +463,7 @@ void main() {
         final left = 16 + k / 3;
         final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
         GlassBarCapsuleLayout at(Object id, double x, double w) =>
-            GlassBarCapsuleLayout(
+            GlassBarCapsuleLayoutInternal.withItems(
               id,
               Rect.fromLTWH(x, 62, w, 44),
               [GlassBarItemLayout('$id', Rect.fromLTWH(x, 62, w, 44))],

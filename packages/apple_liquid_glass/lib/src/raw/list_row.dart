@@ -152,17 +152,20 @@ class RawGlassListRow extends StatefulWidget {
   /// Whether the row takes focus when it first appears.
   final bool autofocus;
 
+  @override
+  State<RawGlassListRow> createState() => _RawGlassListRowState();
+}
+
+/// Package-internal members of [RawGlassListRow].
+@internal
+extension RawGlassListRowInternal on RawGlassListRow {
   /// Offers the rows below a held menu's items as custom [actions] and the
   /// [onLongPress] that opens it, for each row to carry on its own node.
-  @internal
   static Widget heldMenu({
     required Map<CustomSemanticsAction, VoidCallback>? actions,
     required VoidCallback? onLongPress,
     required Widget child,
   }) => _HeldMenu(actions: actions, onLongPress: onLongPress, child: child);
-
-  @override
-  State<RawGlassListRow> createState() => _RawGlassListRowState();
 }
 
 class _RawGlassListRowState extends State<RawGlassListRow>

@@ -527,7 +527,9 @@ class GlassTextField extends StatelessWidget {
         },
       }),
       borderStyle: border,
-      foregroundColor: WidgetStatePropertyAll(GlassTheme.labelColorOf(context)),
+      foregroundColor: WidgetStatePropertyAll(
+        GlassTheme.labelColorOf(context),
+      ),
       placeholderColor: const WidgetStatePropertyAll(
         GlassTextField.placeholderColor,
       ),

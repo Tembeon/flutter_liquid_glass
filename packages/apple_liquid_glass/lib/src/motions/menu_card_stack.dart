@@ -14,7 +14,7 @@ final class _CardStack {
 
   final List<_Card> _cards = [];
 
-  MenuTuning get _tuning => _motion.tuning;
+  MenuTuning get _tuning => _motion._tuning;
 
   /// The open cards, oldest first.
   List<_Card> get all => _cards;

@@ -269,27 +269,14 @@ class DwellInteraction extends Interaction
   overrides: accepts, advance, handle, nextDue
 final class FakeGlassRenderer extends LiquidGlassRenderer
   const FakeGlassRenderer()
-  overrides: fallback
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
-  @internal static Widget flatSurface(
-    BuildContext context,
-    GlassSurfaceDetails details, {
-    bool underGlass = ...,
-  })
   overrides: ==, buildSurface, hashCode
 class FlatMagnifier extends StatelessWidget
   const FlatMagnifier({required GlassMagnifierDetails details, Key? key})
   final GlassMagnifierDetails details
   overrides: build
 final class FlexLaw
-  @internal const FlexLaw.fitted({
-    required Spring spring,
-    bool stretches = ...,
-    bool glows = ...,
-    double activationDelay = ...,
-    double touchDelay = ...,
-  })
   const FlexLaw({
     bool stretches = ...,
     bool glows = ...,
@@ -299,7 +286,6 @@ final class FlexLaw
   final double activationDelay
   static const FlexLaw button
   final bool glows
-  @internal final Spring? spring
   final bool stretches
   final double touchDelay
 extension FlexLean on ({double driftX, double driftY, double scaleX, double scaleY})
@@ -578,14 +564,12 @@ class GlassBarCapsuleFrame
 class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(
     Object id,
-    Rect rect,
-    @internal List<GlassBarItemLayout> items, {
+    Rect rect, {
     Object? segment,
     bool anonymous = ...,
   })
   final bool anonymous
   final Object id
-  @internal final List<GlassBarItemLayout> items
   final Rect rect
   final Object? segment
 class GlassBarCapsuleSpec
@@ -804,46 +788,21 @@ final class GlassBarSpacer extends GlassBarEntry
   final bool flexible
   final double width
 class GlassBarTransitionSpec
-  @internal const GlassBarTransitionSpec({
-    Spring frameSpring = ...,
-    double frameDelay = ...,
-    double birthStaggerDelay = ...,
-    Spring contentSpring = ...,
-    double contentDelay = ...,
-    double appearScale = ...,
-    double appearBlur = ...,
-    double pulseDelay = ...,
-    Spring pulseUpSpring = ...,
-    double pulseMaxScale = ...,
-    double pulseMaxPoints = ...,
-    double pulseHeightDownDelay = ...,
-    Spring pulseHeightDownSpring = ...,
-    double pulseWidthDownDelay = ...,
-    Spring pulseWidthDownSpring = ...,
-    double segmentDelay = ...,
-    bool oversizedInPlace = ...,
-    bool inPlace = ...,
-  })
   final double appearBlur
   final double appearScale
   final double birthStaggerDelay
   final double contentDelay
-  @internal final Spring contentSpring
   static const GlassBarTransitionSpec crossFade
   final double frameDelay
-  @internal final Spring frameSpring
   final bool inPlace
   static const GlassBarTransitionSpec navigation
   final bool oversizedInPlace
   final double pulseDelay
   final double pulseHeightDownDelay
-  @internal final Spring pulseHeightDownSpring
   final double pulseMaxPoints
   final double pulseMaxScale
   double pulseScaleFor(double length)
-  @internal final Spring pulseUpSpring
   final double pulseWidthDownDelay
-  @internal final Spring pulseWidthDownSpring
   GlassBarTransitionSpec get reduced
   final double segmentDelay
   static const GlassBarTransitionSpec standard
@@ -966,7 +925,7 @@ class GlassButton extends StatelessWidget
   })
   final bool autofocus
   final Widget child
-  @internal GlassButtonStyle defaultStyleOf(BuildContext context)
+  GlassButtonStyle defaultStyleOf(BuildContext context)
   final FocusNode? focusNode
   final bool loading
   final void Function()? onPressed
@@ -1097,7 +1056,6 @@ class GlassClip extends StatelessWidget
 class GlassCloseIcon extends StatelessWidget
   const GlassCloseIcon({Size size = ..., Color? color, Key? key})
   final Color? color
-  @internal static const double ink
   final Size size
   overrides: build
 final class GlassColorScheme
@@ -1118,13 +1076,10 @@ final class GlassColorScheme
   overrides: ==, hashCode
 abstract final class GlassColors
   GlassColors()
-  @internal static const GlassDynamicColor caret
-  @internal static Color dimmedTint(Color tint)
-  @internal static double dimmingOpacityOf(Brightness brightness)
+  static const GlassDynamicColor caret
+  static double dimmingOpacityOf(Brightness brightness)
   static const GlassDynamicColor label
-  @internal static Color legibleOn(Color fill, GlassTraits traits)
   static const GlassDynamicColor link
-  @internal static double lumaOf(Color color)
   static const GlassDynamicColor opaqueSeparator
   static const GlassDynamicColor placeholderText
   static const GlassDynamicColor quaternaryLabel
@@ -1133,8 +1088,8 @@ abstract final class GlassColors
   static const GlassDynamicColor secondarySystemBackground
   static const GlassDynamicColor secondarySystemFill
   static const GlassDynamicColor secondarySystemGroupedBackground
-  @internal static const GlassDynamicColor selection
-  @internal static Color selectionFor(Color caretColor, BuildContext context)
+  static const GlassDynamicColor selection
+  static Color selectionFor(Color caretColor, BuildContext context)
   static const GlassDynamicColor separator
   static const GlassDynamicColor systemBackground
   static const GlassDynamicColor systemBlue
@@ -1170,21 +1125,12 @@ class GlassColumnDivider extends StatefulWidget
   static const double grabberLength
   static const double grabberWidth
   final String increasedValue
-  @internal static double keyStepOf(double width)
-  @internal static const int keyboardSteps
   final void Function() onDragEnd
   final void Function() onDragStart
   final void Function(double) onDragUpdate
   final void Function() onReset
   final void Function(ValueCommand) onStep
   final AdjustRange range
-  @internal static double stepOf(
-    ValueCommand command, {
-    required double width,
-    required double from,
-    required double min,
-    required double max,
-  })
   final String value
   static const double width
   overrides: createState
@@ -1261,7 +1207,6 @@ class GlassContextMenu extends StatefulWidget
   final void Function(MotionSource)? onPreviewPressed
   final GlassMenuOrder order
   final Widget Function(BuildContext)? previewBuilder
-  @internal static double previewScale(Size size)
   final String? semanticLabel
   final GlassMenuStyle? style
   overrides: createState
@@ -1305,11 +1250,9 @@ class GlassDatePicker extends StatelessWidget
     FocusNode? focusNode,
     bool autofocus = ...,
     String? restorationId,
-    @internal bool defersDays = ...,
     Key? key,
   })
   final bool autofocus
-  @internal final bool defersDays
   final int? firstDayOfWeek
   final FocusNode? focusNode
   static const double maxTextScale
@@ -1418,7 +1361,6 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   })
   final TextStyle? dayTextStyle
   final Color? focusColor
-  @internal GlassHighlightLook highlightsAt(BuildContext context)
   final Color? hoverColor
   final Color? labelColor
   final Color? labelFillColor
@@ -1719,10 +1661,9 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
 abstract final class GlassHighlights
   GlassHighlights()
   static const Color hoverColor
-  @internal static double hoverDimOf(double pressed)
-  @internal static Color hoverFillOf(Color pressed)
+  static double hoverDimOf(double pressed)
+  static Color hoverFillOf(Color pressed)
   static const double hoverGain
-  @internal static const Color noRing
 enum GlassInterfaceLevel
   base,
   elevated,
@@ -1842,18 +1783,12 @@ final class GlassKeyboard
   })
   factory GlassKeyboard.of(BuildContext context)
   final Duration duration
-  @internal static bool followedOf(BuildContext context)
   static double heightOf(BuildContext context)
   static const GlassKeyboard hidden
   GlassKeyboard inPhase(GlassKeyboardPhase phase)
   bool get isVisible
   final GlassKeyboardPhase phase
   final double restHeight
-  @internal static Widget restingIn(
-    BuildContext context, {
-    required double restHeight,
-    required Widget child,
-  })
   overrides: ==, hashCode, toString
 class GlassKeyboardBar extends StatelessWidget
   const GlassKeyboardBar({
@@ -2204,14 +2139,12 @@ class GlassMaterialScope extends StatefulWidget
   final ValueListenable<double> glass
   overrides: createState
 extension GlassMediaQueryData on MediaQueryData
-  @internal double get bottomPaddingWithoutKeyboard
-  @internal EdgeInsets onSubScreen(EdgeInsets insets, {Offset? anchorPoint})
   static EdgeInsets overlayPaddingOf(
     BuildContext context, {
     Offset? anchorPoint,
   })
   static EdgeInsets paddingAboveKeyboardOf(BuildContext context)
-  @internal Rect? get verticalBand
+  static Rect? verticalBandOf(BuildContext context)
 class GlassMenuAnchor extends StatefulWidget
   const GlassMenuAnchor({
     required List<GlassMenuEntry> menuChildren,
@@ -2225,23 +2158,17 @@ class GlassMenuAnchor extends StatefulWidget
     GlassMenuOrder order = ...,
     GlassMenuStyle? style,
     MenuSource? Function(RenderBox)? sourceOf,
-    @internal Widget? sourceLook,
-    @internal MotionSource? heldSource,
-    @internal bool scalesOnPress = ...,
     Key? key,
   })
   final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
   final Widget? child
   final GlassMenuController? controller
   final bool enabled
-  @internal final MotionSource? heldSource
   final List<GlassMenuEntry> menuChildren
   final void Function()? onClose
   final void Function()? onOpen
   final GlassMenuOrder order
-  @internal final bool scalesOnPress
   final String? semanticLabel
-  @internal final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
   final GlassMenuStyle? style
   overrides: createState
@@ -2339,10 +2266,6 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     Color? paletteSelectionColor,
     MenuMetrics? metrics,
   })
-  @internal factory GlassMenuStyle.resolve(
-    BuildContext context,
-    GlassMenuStyle? style,
-  )
   GlassMenuStyle copyWith({
     TextStyle? textStyle,
     Color? destructiveColor,
@@ -2426,7 +2349,6 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
   static GlassBarMetrics metricsOf(BuildContext context)
   static MotionNamespace? namespaceOf(BuildContext context)
   final String? previousPageTitle
-  @internal double get scrolledUnderAfter
   final Widget? searchField
   static const double searchFieldHeight
   static double sideInsetOf(BuildContext context)
@@ -2435,7 +2357,6 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
   final Widget? title
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
-  @internal GlassNavigationBar withSearchField(Widget field)
   overrides: createState, preferredSize
 class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
@@ -2466,7 +2387,6 @@ final class GlassOutline
   GlassOutline(Path path, {LiquidGlassField? Function()? field})
   Rect get bounds
   late final LiquidGlassField? field
-  @internal bool get hasField
   final Path path
 final class GlassOverlayArrangement extends GlassArrangementLayout
   const GlassOverlayArrangement()
@@ -2828,7 +2748,6 @@ final class GlassPress extends Motion implements PointerFollower
   static const double searchDelay
   Size get size
   set size(Size value)
-  @internal ({double driftX, double driftY, double scaleX, double scaleY}) get targets
   static const double touchDelay
   GlassTouchGlow? get touchGlow
   ({double driftX, double driftY, double scaleX, double scaleY}) get values
@@ -3256,12 +3175,10 @@ final class GlassSelectorDetails
     required Widget Function(Widget?) items,
     required int? selectedIndex,
     required Set<WidgetState> states,
-    @internal ValueNotifier<GlassLensContent?>? lensContent,
   })
   final MotionSelection<GlassFrame> body
   Widget items({Widget? lens})
   final MotionSelection<GlassFrame> lens
-  @internal final ValueNotifier<GlassLensContent?>? lensContent
   final int? selectedIndex
   final Set<WidgetState> states
 typedef GlassSelectorItemBuilder = Widget Function(BuildContext, GlassSelectorItemDetails)
@@ -3287,9 +3204,6 @@ enum GlassSelectorMotion
 abstract interface class GlassSheet
   GlassSheet()
   abstract void animateTo(GlassSheetDetent detent)
-  @internal static ({ValueListenable<double> barShift, ValueListenable<double> contentShift, ValueListenable<double> toolbarDrop})? capsuleOf(
-    BuildContext context,
-  )
   abstract GlassSheetDetent get detent
   abstract List<GlassSheetDetent> get detents
   abstract void invalidateDetents()
@@ -3930,7 +3844,7 @@ class GlassSurface extends StatefulWidget
     Color? hoverColor,
     Key? key,
   })
-  @internal const GlassSurface.written({
+  const GlassSurface.written({
     required ValueListenable<GlassFrame> frame,
     required Widget child,
     Glass glass = ...,
@@ -4006,14 +3920,12 @@ class GlassSwipeActions extends StatelessWidget
     List<GlassSwipeAction> leading = ...,
     bool fullSwipe = ...,
     bool leadingFullSwipe = ...,
-    @internal Listenable? openOn,
     Key? key,
   })
   final Widget child
   final bool fullSwipe
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
-  @internal final Listenable? openOn
   final List<GlassSwipeAction> trailing
   overrides: build
 class GlassSwitch extends StatelessWidget
@@ -4910,16 +4822,15 @@ class GlassTheme extends StatelessWidget
   static Brightness? brightnessOf(BuildContext context)
   final Widget child
   static GlassColorScheme? colorSchemeOf(BuildContext context)
-  @internal static Color Function(Color) contentColorOf(BuildContext context)
+  static Color Function(Color) contentColorOf(BuildContext context)
   final GlassThemeData data
   static String? fontFamilyOf(BuildContext context)
-  @internal static Color labelColorOf(BuildContext context)
+  static Color labelColorOf(BuildContext context)
   static GlassThemeData? maybeOf(BuildContext context)
-  @internal static void Function() occlude(
+  static void Function() occlude(
     BuildContext context,
     ValueListenable<double> progress,
   )
-  @internal static Widget occlusion({required Widget child})
   static GlassThemeData of(BuildContext context)
   static Color? primaryColorOf(BuildContext context)
   static Color? primaryContrastingColorOf(BuildContext context)
@@ -4927,9 +4838,9 @@ class GlassTheme extends StatelessWidget
     BuildContext context, [
     Object? type,
   ])
-  @internal static Color tertiaryLabelColorOf(BuildContext context)
-  @internal static Color tintOf(BuildContext context, [Color? color])
-  @internal static Widget unoccluded({required Widget child})
+  static Color tertiaryLabelColorOf(BuildContext context)
+  static Color tintOf(BuildContext context, [Color? color])
+  static Widget unoccluded({required Widget child})
   overrides: build
 class GlassThemeData
   factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
@@ -5149,7 +5060,6 @@ final class GlassWindowControls
   const GlassWindowControls({double? left, double? right, double? lineCenter})
   bool get isEmpty
   final double? left
-  @internal double lineBelow(double paddingTop)
   final double? lineCenter
   static const GlassWindowControls none
   final double? right
@@ -5514,16 +5424,6 @@ final class LayoutStaying extends LayoutEntry
 sealed class LensEvent
   const LensEvent()
 final class LensMotion extends Motion
-  LensMotion({
-    @internal required LensTuning tuning,
-    required List<({double center, double width})> slots,
-    required int selected,
-    required double height,
-    Size chromeSize = ...,
-    double? startDelay,
-    void Function(LensEvent)? onEvent,
-    MotionClock? clock,
-  })
   LensMotion.segmented({
     required List<({double center, double width})> slots,
     required int selected,
@@ -5575,14 +5475,12 @@ final class LensMotion extends Motion
   set slots(List<({double center, double width})> value)
   final double startDelay
   double get travelCenter
-  @internal final LensTuning tuning
 final class LensSelected extends LensEvent
   const LensSelected(int index)
   final int index
 typedef LensSlot = ({double center, double width})
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
-  @internal LiquidGlassFallback get fallback
   overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode
 final class ListEditMotion extends Motion
   ListEditMotion({MotionClock? clock})
@@ -5619,7 +5517,6 @@ final class ListRowHighlight extends Motion implements PointerFollower
 final class ListRowPlanner extends LayoutPlanner
   const ListRowPlanner({GlassListRowAnimation animation = ...})
   final GlassListRowAnimation animation
-  @internal static const Spring tableSpring
   overrides: ==, hashCode, plan
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
@@ -5967,7 +5864,6 @@ final class MenuMotion extends Motion with Presented
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = ...,
     MenuMetrics metrics = ...,
-    @internal MenuTuning tuning = ...,
     MenuAttachment? attachment,
     MotionClock? clock,
   })
@@ -6008,7 +5904,6 @@ final class MenuMotion extends Motion with Presented
   int get highlightedCard
   static double get holdDuration
   void holdOpen(double t, Offset position)
-  @internal bool get holdsInPlace
   bool get isArming
   bool get isClosing
   bool get isOpen
@@ -6025,7 +5920,6 @@ final class MenuMotion extends Motion with Presented
   void openAfterTap(double t)
   void openCard(double t, int index)
   @visibleForTesting bool get opensDown
-  @internal static double get outsideMoveClose
   static ({bool down, Rect rect}) place({
     required Rect button,
     required Size size,
@@ -6067,9 +5961,7 @@ final class MenuMotion extends Motion with Presented
   MenuSource get source
   MenuLayout? Function(MenuTarget)? submenuLayout
   Rect? targetRect(int index)
-  @internal int get topCard
   GlassTouchGlow? get touchGlow
-  @internal final MenuTuning tuning
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
   overrides: at, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, restFrom, wakeTime
@@ -6851,7 +6743,6 @@ abstract base class PageMotion extends Motion with Presented
   bool get awaitsStart
   ({double below, double page})? get crossFade
   abstract bool get isShown
-  @internal void Function(double)? onDeferredLeave
   abstract double get progress
   double get recede
   abstract void showInPlace(double t)
@@ -7335,13 +7226,11 @@ class RawGlassDatePicker extends StatefulWidget
     FocusNode? focusNode,
     bool autofocus = ...,
     String? restorationId,
-    @internal bool defersDays = ...,
     Key? key,
   })
   final Widget Function(BuildContext, GlassDatePickerArrow) arrowBuilder
   final bool autofocus
   final Widget Function(BuildContext, GlassDatePickerDay) dayBuilder
-  @internal final bool defersDays
   final int firstDayOfWeek
   final FocusNode? focusNode
   final DateTime? maximumDate
@@ -7391,11 +7280,6 @@ class RawGlassListRow extends StatefulWidget
   final Widget Function(BuildContext, GlassListRowDetails) builder
   final bool enabled
   final FocusNode? focusNode
-  @internal static Widget heldMenu({
-    required Map<CustomSemanticsAction, void Function()>? actions,
-    required void Function()? onLongPress,
-    required Widget child,
-  })
   final bool highlighted
   final Widget Function(BuildContext, GlassListRowDetails)? infoBuilder
   final double infoCenterInset
@@ -7504,8 +7388,6 @@ class RawGlassSelector extends StatefulWidget
     List<String?>? itemLabels,
     GlassSelectorCollapse? collapse,
     bool selectionFollowsFocus = ...,
-    @internal TabBarHost host = ...,
-    @internal GlassTabBarMetrics tabBarMetrics = ...,
     Key? key,
   })
   final bool autofocus
@@ -7513,7 +7395,6 @@ class RawGlassSelector extends StatefulWidget
   final GlassSelectorCollapse? collapse
   final Set<int> disabledItems
   final FocusNode? focusNode
-  @internal final TabBarHost host
   final Widget Function(BuildContext, GlassSelectorItemDetails) itemBuilder
   final int itemCount
   final List<Object>? itemKeys
@@ -7528,7 +7409,6 @@ class RawGlassSelector extends StatefulWidget
   final bool selectionFollowsFocus
   final String? semanticLabel
   final WidgetStatesController? statesController
-  @internal final GlassTabBarMetrics tabBarMetrics
   overrides: createState
 class RawGlassSlider extends StatefulWidget
   const RawGlassSlider({
@@ -7647,7 +7527,6 @@ class RawGlassSwipeActions extends StatefulWidget
     Color? swipedColor,
     Color? revealColor,
     WidgetStatesController? statesController,
-    @internal Listenable? openOn,
     Key? key,
   })
   final Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder
@@ -7660,7 +7539,6 @@ class RawGlassSwipeActions extends StatefulWidget
   final bool leadingFullSwipe
   final void Function(int) onAction
   final void Function(int)? onLeadingAction
-  @internal final Listenable? openOn
   final Color? revealColor
   final WidgetStatesController? statesController
   final Color? swipedColor
@@ -7829,7 +7707,6 @@ final class RefreshMotion extends Motion
   static double revealOf(double pull, {required double full})
   double get rotation
   static const int steps
-  @internal static const Spring tailSpring
   static const double tailStep
   double tickOpacity(int i)
   void trigger(double t)
@@ -7985,7 +7862,6 @@ class SearchBarGeometry
   final List<Rect> trailing
 final class SearchMotion extends Motion
   SearchMotion({MotionClock? clock})
-  @internal SearchMotion.tabFocus({MotionClock? clock})
   static const double appearBlur
   static const double appearScale
   static double appearScaleFor(double presence)
@@ -7996,9 +7872,6 @@ final class SearchMotion extends Motion
   void keyboardRose(double t, {required double lag})
   double get progress
   void snap(double t, {required bool focused})
-  @internal static const Spring toolbarBarSpring
-  @internal static const double toolbarFadeInDelay
-  @internal static const Spring toolbarFadeInSpring
   void unfocus(double t, {double delay = ...})
   bool get waitsForKeyboard
 class SearchTabGeometry
@@ -8075,13 +7948,6 @@ final class SegmentedSelectorLayout extends SelectorLayout
   final bool proportional
   overrides: geometry, height, natural
 final class SelectorGeometry
-  @internal const SelectorGeometry({
-    required Size size,
-    required List<Rect> slots,
-    required List<({double center, double width})> lenses,
-    required double lensHeight,
-    Rect? drawn,
-  })
   Rect get bar
   final Rect? drawn
   final double lensHeight
@@ -8098,24 +7964,8 @@ sealed class SelectorLayout
   abstract double get height
   abstract double natural(List<double> items)
 final class SelectorMotion extends Motion
-  @internal SelectorMotion({
-    required GlassSelectorMotion kind,
-    required int selected,
-    required bool Function(int) isSelectable,
-    required void Function(LensEvent) onEvent,
-    MotionClock? clock,
-  })
   Rect bar
-  @internal void cancel(double t)
-  @internal void choose(double t, int index, {bool notify = ...})
   ({double driftX, double driftY, double scaleX, double scaleY}) get chrome
-  @internal void down(
-    double t,
-    double x,
-    Offset position, {
-    required bool glows,
-  })
-  @internal void drag(double t, double x, Offset position)
   (Rect, double)? drawn(Object key)
   late final TouchGlowMotion glow
   late final SegmentHighlight highlight
@@ -8123,27 +7973,16 @@ final class SelectorMotion extends Motion
   final bool Function(int) isSelectable
   late final LayoutMotion items
   final GlassSelectorMotion kind
-  @internal void layout(
-    double t,
-    SelectorGeometry geometry,
-    Map<Object, Rect> rects, {
-    required Offset shift,
-    required bool mirrored,
-    Spring? spring,
-  })
   LensMotion? get lens
   double get lensShown
-  @internal void move(double t, double x, Offset position)
   Rect? get movingBounds
   final void Function(LensEvent) onEvent
-  @internal void place(double t, int index)
   int get selected
   set selected(int index)
   void showLens(double t, {required bool shown, required bool animated})
   Size size
   int slotAt(double x)
   bool get tabBar
-  @internal void up(double t, double x)
 final class SessionOutput
   const SessionOutput({
     GestureDisposition? disposition,
@@ -8280,7 +8119,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   bool get isLaidOut
   double keyboardOver(double keyboard)
   double keyboardOverAtRest(double rest)
-  @internal static const Spring keyboardSpring
   SheetLayout? get lastLayout
   void layout(double t, SheetLayout layout, {bool resolve = ...})
   static const double minimumBottomRadius
@@ -8815,19 +8653,12 @@ abstract final class ToastMotion
   static const LayoutPlanner planner
   static void settle(MotionValue<double> drag)
 final class TouchGlowMotion extends Motion
-  @internal TouchGlowMotion({
-    required FlexSpec flex,
-    required double diameter,
-    required double riseLag,
-    double minimumLit = ...,
-  })
   factory TouchGlowMotion.tabBar()
   static const double buttonDiameter
   final double diameter
   static const double dragDistance
   static const double dragGrowth
   static const double dragStrength
-  @internal FlexSpec flex
   GlassTouchGlow? get glow
   static const double hideBelow
   bool get isDown

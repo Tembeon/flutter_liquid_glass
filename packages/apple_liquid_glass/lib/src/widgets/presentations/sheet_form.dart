@@ -301,7 +301,7 @@ Widget _sheetMedia(
     viewPadding: viewPadding,
     viewInsets: EdgeInsets.only(bottom: keyboard),
   ),
-  child: GlassKeyboard.restingIn(
+  child: GlassKeyboardInternal.restingIn(
     context,
     restHeight: restKeyboard,
     child: NavigationBarWindow(

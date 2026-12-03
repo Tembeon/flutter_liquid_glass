@@ -134,7 +134,10 @@ class _GlassTextViewState extends State<GlassTextView> {
         GlassEditMenu.editableText(editableTextState: state),
     builder: (context, details) {
       final scale = GlassTextScale.of(context);
-      final cursor = GlassDynamicColor.resolve(GlassColors.caret, context);
+      final cursor = GlassDynamicColor.resolve(
+        GlassColors.caret,
+        context,
+      );
       return GlassHighlightPaint.of(
         context,
         states: details.statesListenable,

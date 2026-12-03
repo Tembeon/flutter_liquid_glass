@@ -13,7 +13,7 @@ SmallLens _small() => SmallLens(
   clock: ManualMotionClock(frameRate: 120),
 );
 
-LensMotion _lens({double distance = 120}) => LensMotion(
+LensMotion _lens({double distance = 120}) => LensMotionInternal.create(
   tuning: LensTuning.segmented,
   slots: [(center: 60, width: 116), (center: 60 + distance, width: 116)],
   selected: 0,
@@ -151,7 +151,7 @@ void main() {
   });
 
   test('C8 empty slots and invalid selections are safe', () {
-    final motion = LensMotion(
+    final motion = LensMotionInternal.create(
       tuning: LensTuning.segmented,
       slots: const [],
       selected: 30,

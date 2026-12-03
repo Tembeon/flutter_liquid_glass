@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -249,7 +250,7 @@ class _SearchBarState extends State<_SearchBar> with SearchLaw {
   // stands back at once when it lets it go.
   late final _rise = MotionValue<double>(
     0,
-    spring: SearchMotion.toolbarBarSpring,
+    spring: SearchMotionInternal.toolbarBarSpring,
     restDistance: () => MotionRest.opacity,
     clock: _clock,
   );
