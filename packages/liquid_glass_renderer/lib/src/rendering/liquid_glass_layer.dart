@@ -546,7 +546,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       for (final drawn in frameShapes.drawn) drawn.shape.appearance,
     ]);
     final now = _appearances;
-    if ((now is! OneAppearance || before is! OneAppearance) &&
+    if ((now is! OneAppearance || _showUnalike(before.all)) &&
         (now.kind != before.kind || !listEquals(now.all, before.all))) {
       // The atlas pass writes the looks beside the geometry, and the lens of
       // a blend group, which follows how much its shapes show
@@ -556,6 +556,10 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     effectPaintBounds = expandEffectBounds(boundingBox);
     return boundingBox.inflate(materialOutset);
   }
+
+  static bool _showUnalike(List<WornAppearance> appearances) => appearances.any(
+    (appearance) => appearance.visibility != appearances.first.visibility,
+  );
 
   GeometryBinding get _ownBinding {
     assert(

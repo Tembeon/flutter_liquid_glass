@@ -122,4 +122,18 @@ void main() {
     // Showing a hundredth of itself, it moves the lens by a hundredth.
     expect(_firstShapeDiff(alone, barely), lessThan(0.2));
   });
+
+  testWidgets('the lens settles on the smallest shape once the shapes show '
+      'alike', (tester) async {
+    if (!ui.ImageFilter.isShaderFilterSupported) return;
+    tester.view
+      ..devicePixelRatio = _dpr
+      ..physicalSize = _scene * _dpr;
+    addTearDown(tester.view.reset);
+    await _render(tester, _group(newcomer: 0.5));
+    final settled = await _render(tester, _group(newcomer: 1));
+    await tester.pumpWidget(const SizedBox());
+    final fresh = await _render(tester, _group(newcomer: 1));
+    expect(_firstShapeDiff(settled, fresh), lessThan(0.05));
+  });
 }
