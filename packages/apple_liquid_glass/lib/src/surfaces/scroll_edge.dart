@@ -61,12 +61,9 @@ abstract final class ScrollEdgeTuning {
   ///
   /// NEAR: UIKit's mask eases in and out as Core Animation does; the frost
   /// dissolves on the ease of the soft band's ([LiquidGlassFrostBand.soft]),
-  /// within 6.5 of 255. Approximations, not measured against UIKit: its mask
-  /// scales the blur's radius, where the frost here mixes with the sharp
-  /// content under it (a quarter of it frosted at the inner side, against
-  /// UIKit's quarter radius); and the saturation and the added brightness
-  /// dissolve with the frost, where UIKit's colour matrix has a mask of its own
-  /// that was not read.
+  /// within 6.5 of 255. On unbaked copies `backdrop_frost.frag` scales the
+  /// blur radius directly (`uFrost * dissolve`) and fades the color matrix
+  /// over the same mask; pre-baked copies fall back to alpha dissolve.
   static double hardFrostStart(double pocket, {required double system}) =>
       pocket <= 0
       ? 1
