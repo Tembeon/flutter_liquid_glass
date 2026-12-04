@@ -283,12 +283,18 @@ class GlassStepper extends StatelessWidget {
     Color? backgroundColor,
     Color? foregroundColor,
     Color? dividerColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassStepperMetrics? metrics,
+    GlassStepperBuilder? builder,
   }) => GlassStepperStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     foregroundColor: GlassStyle.allOrNull(foregroundColor),
     dividerColor: dividerColor,
+    focusColor: focusColor,
+    hoverColor: hoverColor,
     metrics: metrics,
+    builder: builder,
   );
 
   // The halves' fill (dark mode passport): 0.086 / 0.078, under Increase

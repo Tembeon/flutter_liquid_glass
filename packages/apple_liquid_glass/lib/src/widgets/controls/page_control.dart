@@ -188,11 +188,17 @@ class GlassPageControl extends StatelessWidget {
     Color? currentPageIndicatorColor,
     Color? platterColor,
     Color? platterIndicatorColor,
+    Color? focusColor,
+    Color? hoverColor,
+    GlassPageControlBuilder? builder,
   }) => GlassPageControlStyle(
     pageIndicatorColor: GlassStyle.allOrNull(pageIndicatorColor),
     currentPageIndicatorColor: GlassStyle.allOrNull(currentPageIndicatorColor),
     platterColor: GlassStyle.allOrNull(platterColor),
     platterIndicatorColor: GlassStyle.allOrNull(platterIndicatorColor),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+    builder: builder,
   );
 
   /// The dots but the current one by default; a raw page control's look

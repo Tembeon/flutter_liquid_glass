@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
@@ -222,37 +220,15 @@ class RenderGlassScrollIndicator extends RenderBox {
     return hit.contains(position);
   }
 
-  Rect? _thumbRect(Size box) {
-    final track = (_axis == Axis.vertical ? box.height : box.width) -
-        _margin * 2;
-    if (track <= 0) return null;
-    final vp = _viewportFraction.value.clamp(0.0, 1.0);
-    if (vp >= 1.0) return null;
-    var length = math.max(ScrollIndicatorMotion.minLength, track * vp);
-    final f = _fraction.value;
-    if (f < 0) {
-      length = math.max(
-        ScrollIndicatorMotion.minOverscrollLength,
-        length + f * track,
-      );
-    } else if (f > 1) {
-      length = math.max(
-        ScrollIndicatorMotion.minOverscrollLength,
-        length - (f - 1) * track,
-      );
-    }
-    length = math.min(length, track);
-    final travel = track - length;
-    final pos = _margin + travel * f.clamp(0.0, 1.0);
-    final thickness = _motion.thickness;
-    if (_axis == Axis.vertical) {
-      final rtl = _textDirection == TextDirection.rtl;
-      final left = rtl ? _margin : box.width - _margin - thickness;
-      return Rect.fromLTWH(left, pos, thickness, length);
-    }
-    final top = box.height - _margin - thickness;
-    return Rect.fromLTWH(pos, top, length, thickness);
-  }
+  Rect? _thumbRect(Size box) => ScrollIndicatorMotion.thumbRect(
+    box: box,
+    vertical: _axis == Axis.vertical,
+    fraction: _fraction.value,
+    viewportFraction: _viewportFraction.value,
+    thickness: _motion.thickness,
+    margin: _margin,
+    rtl: _textDirection == TextDirection.rtl,
+  );
 
   @override
   void paint(PaintingContext context, Offset offset) {

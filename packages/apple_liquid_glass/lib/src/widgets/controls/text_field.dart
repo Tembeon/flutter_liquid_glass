@@ -960,25 +960,20 @@ class _ClearGlyph extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = disc / 2;
     final stroke = r * 0.2;
-    final length = math.sqrt2 * (cross - stroke) + stroke;
-    final bar = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: length, height: stroke),
-      Radius.circular(stroke / 2),
-    );
-    Path barAt(double angle) => (Path()..addRRect(bar)).transform(
-      (Matrix4.translationValues(c.dx, c.dy, 0)..rotateZ(angle)).storage,
-    );
-    final x = Path.combine(
-      PathOperation.union,
-      barAt(math.pi / 4),
-      barAt(-math.pi / 4),
-    );
-    final shape = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: c, radius: r)),
-      x,
-    );
-    canvas.drawPath(shape, Paint()..color = color);
+    final half = (cross - stroke) / 2;
+    final bounds = Rect.fromCircle(center: c, radius: r + 1);
+    canvas
+      ..saveLayer(bounds, Paint())
+      ..drawCircle(c, r, Paint()..color = color);
+    final cut = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawLine(c + Offset(-half, -half), c + Offset(half, half), cut)
+      ..drawLine(c + Offset(-half, half), c + Offset(half, -half), cut)
+      ..restore();
   }
 
   @override

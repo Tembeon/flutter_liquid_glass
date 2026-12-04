@@ -330,7 +330,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     Color? foregroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSegmentedMetrics? metrics,
+    GlassSelectorBuilder? builder,
   }) => GlassSegmentedStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
@@ -341,7 +344,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
             WidgetState.selected: selectedTextStyle,
             WidgetState.any: textStyle,
           }),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
     metrics: metrics,
+    builder: builder,
   );
 
   GlassSegmentedStyle _defaults(BuildContext context) => GlassSegmentedStyle(

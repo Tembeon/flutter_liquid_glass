@@ -48,6 +48,7 @@ class _RawGlassSpringLoadingState extends State<RawGlassSpringLoading>
     (m) => m.overlayOpacityAt(m.now),
   );
   late final _follow = FollowInteraction(this);
+  late final List<Interaction> _interactions = [_follow];
 
   void _activated() {
     if (mounted && widget.enabled) widget.onActivate?.call();
@@ -77,7 +78,7 @@ class _RawGlassSpringLoadingState extends State<RawGlassSpringLoading>
     motion: _motion,
     child: InputRegion(
       enabled: widget.enabled,
-      interactions: [_follow],
+      interactions: _interactions,
       child: widget.builder(context, _opacity),
     ),
   );

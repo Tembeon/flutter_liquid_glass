@@ -137,6 +137,39 @@ final class ScrollIndicatorMotion extends Motion {
     );
   }
 
+  /// Computes the scrollbar thumb rect inside [box] for [vertical],
+  /// [fraction] (`< 0` or `> 1` rubber-bands), [viewportFraction],
+  /// [thickness], [margin], and [rtl]; null when the content fits the viewport.
+  static Rect? thumbRect({
+    required Size box,
+    required bool vertical,
+    required double fraction,
+    required double viewportFraction,
+    required double thickness,
+    required double margin,
+    bool rtl = false,
+  }) {
+    final track = (vertical ? box.height : box.width) - margin * 2;
+    if (track <= 0) return null;
+    final vp = viewportFraction.clamp(0.0, 1.0);
+    if (vp >= 1.0) return null;
+    var length = math.max(minLength, track * vp);
+    if (fraction < 0) {
+      length = math.max(minOverscrollLength, length + fraction * track);
+    } else if (fraction > 1) {
+      length = math.max(minOverscrollLength, length - (fraction - 1) * track);
+    }
+    length = math.min(length, track);
+    final travel = track - length;
+    final pos = margin + travel * fraction.clamp(0.0, 1.0);
+    if (vertical) {
+      final left = rtl ? margin : box.width - margin - thickness;
+      return Rect.fromLTWH(left, pos, thickness, length);
+    }
+    final top = box.height - margin - thickness;
+    return Rect.fromLTWH(pos, top, length, thickness);
+  }
+
   /// Resolves UIKit's standard indicator color for [style] and [brightness].
   static Color colorForStyle(
     GlassScrollIndicatorStyle style,

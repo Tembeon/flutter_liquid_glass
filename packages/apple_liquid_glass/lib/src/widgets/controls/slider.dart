@@ -270,13 +270,19 @@ class GlassSlider extends StatefulWidget {
     Color? activeTrackColor,
     Color? inactiveTrackColor,
     Color? tickColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSliderMetrics? metrics,
+    GlassSliderBuilder? builder,
   }) => GlassSliderStyle(
     thumbColor: GlassStyle.allOrNull(thumbColor),
     activeTrackColor: GlassStyle.allOrNull(activeTrackColor),
     inactiveTrackColor: GlassStyle.allOrNull(inactiveTrackColor),
     tickColor: GlassStyle.allOrNull(tickColor),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
     metrics: metrics,
+    builder: builder,
   );
 
   /// The track's color past the value by default: black at 0.1, white at 0.1 in

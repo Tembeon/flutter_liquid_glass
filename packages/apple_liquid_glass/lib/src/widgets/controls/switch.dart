@@ -168,12 +168,18 @@ class GlassSwitch extends StatelessWidget {
     Color? thumbColor,
     Color? activeTrackColor,
     Color? inactiveTrackColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSwitchMetrics? metrics,
+    GlassSwitchBuilder? builder,
   }) => GlassSwitchStyle(
     thumbColor: GlassStyle.allOrNull(thumbColor),
     activeTrackColor: GlassStyle.allOrNull(activeTrackColor),
     inactiveTrackColor: GlassStyle.allOrNull(inactiveTrackColor),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
     metrics: metrics,
+    builder: builder,
   );
 
   @override

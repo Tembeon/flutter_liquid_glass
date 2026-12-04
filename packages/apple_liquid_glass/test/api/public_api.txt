@@ -2594,6 +2594,9 @@ class GlassPageControl extends StatelessWidget
     Color? currentPageIndicatorColor,
     Color? platterColor,
     Color? platterIndicatorColor,
+    Color? focusColor,
+    Color? hoverColor,
+    Widget Function(BuildContext, GlassPageControlDetails)? builder,
   })
   final GlassPageControlTimer? timer
   overrides: build
@@ -3287,7 +3290,10 @@ class GlassSegmentedControl<T> extends StatelessWidget
     Color? foregroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSegmentedMetrics? metrics,
+    Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   overrides: build
 final class GlassSegmentedMetrics
@@ -3510,7 +3516,10 @@ class GlassSlider extends StatefulWidget
     Color? activeTrackColor,
     Color? inactiveTrackColor,
     Color? tickColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSliderMetrics? metrics,
+    Widget Function(BuildContext, GlassSliderDetails)? builder,
   })
   final int ticks
   final double value
@@ -3858,7 +3867,10 @@ class GlassStepper extends StatelessWidget
     Color? backgroundColor,
     Color? foregroundColor,
     Color? dividerColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassStepperMetrics? metrics,
+    Widget Function(BuildContext, GlassStepperDetails)? builder,
   })
   final double value
   final bool wraps
@@ -4147,7 +4159,10 @@ class GlassSwitch extends StatelessWidget
     Color? thumbColor,
     Color? activeTrackColor,
     Color? inactiveTrackColor,
+    Color? focusColor,
+    Color? hoverColor,
     GlassSwitchMetrics? metrics,
+    Widget Function(BuildContext, GlassSwitchDetails)? builder,
   })
   final bool value
   overrides: build
@@ -8145,6 +8160,15 @@ final class ScrollIndicatorMotion extends Motion
   void setExpanded(double t, {required bool expanded, bool animated = ...})
   void show(double t, {bool animated = ...})
   double get thickness
+  static Rect? thumbRect({
+    required Size box,
+    required bool vertical,
+    required double fraction,
+    required double viewportFraction,
+    required double thickness,
+    required double margin,
+    bool rtl = ...,
+  })
 final class ScrollStep
   const ScrollStep({
     required double offset,
