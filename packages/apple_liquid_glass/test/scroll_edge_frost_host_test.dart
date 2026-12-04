@@ -194,15 +194,9 @@ void main() {
     final effect = band.effect as LiquidGlassHardFrostBand;
     final pocket = band.clip.height;
     expect(pocket, greaterThan(62));
-    expect(effect.frostStart, math.max(62, pocket - 64) / pocket);
-    expect(effect.frostFloor, 0.25);
-    expect(band.dissolve.isNone, isFalse);
-    expect(band.dissolve.floor, 0.25);
-    expect(
-      band.dissolve.whole - band.clip.top,
-      moreOrLessEquals(pocket * effect.frostStart),
-    );
-    expect(band.dissolve.gone, moreOrLessEquals(band.clip.bottom));
+    expect(effect.frostStart, 1);
+    expect(effect.frostFloor, 1);
+    expect(band.dissolve.isNone, isTrue);
   });
 
   // The view ends inside its last column of pixels at 2.625, which only the

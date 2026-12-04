@@ -307,11 +307,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
           line: ScrollEdgeTuning.hairline(_brightness),
           saturation: ScrollEdgeTuning.hardSaturation,
           lighten: ScrollEdgeTuning.hardLighten,
-          frostStart: ScrollEdgeTuning.hardFrostStart(
-            bandSize.height,
-            system: _details.systemExtent,
-          ),
-          frostFloor: ScrollEdgeTuning.hardFloor,
           presence: presence,
         )
       : _soft(presence);
