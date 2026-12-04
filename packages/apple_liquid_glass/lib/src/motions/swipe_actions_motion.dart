@@ -59,8 +59,7 @@ enum SwipeRelease {
 ///
 /// NEAR: UIKit's strip trails the row by a few points under the finger and
 /// at a commit, and the buttons' fade runs on the critical spring; here
-/// the strip is where the row is and the fade follows the scale. Not
-/// ported: the fast destructive commit near the far edge.
+/// the strip is where the row is and the fade follows the scale.
 ///
 /// See also:
 ///
@@ -99,9 +98,19 @@ final class SwipeActionsMotion extends Motion {
   /// How far past the open strip such an action commits at the least.
   static const double commitPastStrip = 20;
 
-  /// The power the row resists by past the strip of a side without a full
-  /// swipe.
+  /// The power the row resists by past a strip without full swipe or past a
+  /// leading full-swipe commit (`powf(|excess|, 0.7f)`).
+  ///
+  /// From UIKit's code (swipe-actions passport, "Symmetric power-law
+  /// resistance, far-edge fast commit & button layout").
   static const double _bandPower = 0.7;
+
+  /// The divisor converting drag speed (pt/s) into the far-edge fast-commit
+  /// fraction.
+  ///
+  /// From UIKit's code (swipe-actions passport, "Symmetric power-law
+  /// resistance, far-edge fast commit & button layout").
+  static const double _farEdgeVelocityDivisor = 2500;
 
   /// The most speed, in widths of the remaining distance a second, a row
   /// that opens on release starts with.
@@ -116,14 +125,6 @@ final class SwipeActionsMotion extends Motion {
   /// Measured on the iOS 27.2 simulator (swipe-actions passport, "Port
   /// status").
   static const double commitStep = 50.33;
-
-  /// How much of the finger's travel the row follows past a leading
-  /// commit.
-  ///
-  /// Fitted to the iOS 27.2 simulator (swipe-actions passport, "The swipe
-  /// handler's rules"). NEAR: UIKit's code resists by a power law there, which
-  /// this fit stands in for.
-  static const double leadingCommitResistance = 0.45 / 2.3;
 
   /// The strip's margin at each end and the gap between two buttons.
   ///
@@ -297,21 +298,54 @@ final class SwipeActionsMotion extends Motion {
     appear.snap(t, 1);
   }
 
+  /// Far-edge zone width for fast destructive commits.
+  double _farEdgeWidth() {
+    if (rowWidth >= 414) return 90;
+    if (rowWidth == 375) return 75;
+    return 50;
+  }
+
+  /// Fraction of [commitDistance] required to commit inside the far-edge zone
+  /// at drag speed [velocity].
+  double _farEdgeFraction(double velocity) {
+    final wide = rowWidth >= 414;
+    final minFrac = wide ? 0.5 : 0.66;
+    final maxFrac = wide ? 0.75 : 0.8;
+    return (velocity.abs() / _farEdgeVelocityDivisor).clamp(minFrac, maxFrac);
+  }
+
   /// The finger that took the row has moved [translation] along it by time
   /// [t], counted from past [slop].
-  void drag(double t, double translation) {
+  ///
+  /// Passing [touchX] (in row coordinates) and [velocity] (pt/s) enables
+  /// UIKit's far-edge fast-commit rule.
+  void drag(
+    double t,
+    double translation, {
+    double? touchX,
+    double velocity = 0,
+  }) {
     advance(t);
     final raw = _grab + translation;
     var value = _bandApply(raw - (_stepped ? commitStep : 0));
-    if (fullSwipe && trailingCount > 0 && !_stepped && value <= _commitAt) {
-      _stepped = true;
-      value = _bandApply(raw - commitStep);
+    final edge = touchX == null ? null : _farEdgeWidth();
+    if (fullSwipe && trailingCount > 0 && !_stepped) {
+      final threshold = edge != null && touchX! < edge
+          ? _commitAt * _farEdgeFraction(velocity)
+          : _commitAt;
+      if (value <= threshold) {
+        _stepped = true;
+        value = _bandApply(raw - commitStep);
+      }
     }
     if (leadingFullSwipe && leadingCount > 0) {
       final at = _leadingCommitAt;
-      _leadingCommitted = value >= at;
-      if (_leadingCommitted) {
-        value = at + (value - at) * leadingCommitResistance;
+      final threshold = edge != null && touchX! > rowWidth - edge
+          ? at * _farEdgeFraction(velocity)
+          : at;
+      _leadingCommitted = value >= threshold;
+      if (_leadingCommitted && value > at) {
+        value = at + math.pow(value - at, _bandPower).toDouble();
       }
     }
     // A side without actions does not move, as UIKit's pan does not start

@@ -226,6 +226,15 @@ final class GlassVibrancy {
   /// The shift of each channel in the dark appearance, of 255.
   final double dark;
 
+  /// UIKit's fixed vibrant shadow 4x5 color matrix (`+_vibrantShadowEffect`;
+  /// vibrancy-glass passport, "Vibrant shadow matrix").
+  static const List<double> shadowMatrix = [
+    0.664, -0.192, -0.037, 0.0, 0.0, //
+    -0.097, 0.570, -0.037, 0.0, 0.0, //
+    -0.098, -0.191, 0.724, 0.0, 0.0, //
+    -0.260, -0.511, -0.099, 1.0, 0.0, //
+  ];
+
   /// The shift in [brightness] as [ColorFilter.matrix] takes it.
   List<double> matrixOf(Brightness brightness) {
     final bias = brightness == Brightness.dark ? dark : light;
@@ -300,8 +309,24 @@ class GlassVibrantFill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final material = GlassMaterialContext.maybeOf(context);
+    final traits = GlassTraits.of(context);
     final strength = this.strength;
     final child = this.child;
+    if (traits.reduceTransparency) {
+      if (strength == null) return ColoredBox(color: color, child: child);
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: MotionTransition(
+              opacity: strength,
+              child: ColoredBox(color: color),
+            ),
+          ),
+          ?child,
+        ],
+      );
+    }
     if (strength == null && (material == null || material._alwaysOpaque)) {
       return ColoredBox(color: color, child: child);
     }
@@ -311,7 +336,7 @@ class GlassVibrantFill extends StatelessWidget {
     final layers = [
       if (glass && vibrancy != null)
         GlassBackdropFill(
-          matrix: vibrancy.matrixOf(GlassTraits.of(context).brightness),
+          matrix: vibrancy.matrixOf(traits.brightness),
           fallback: color,
           strength: strength,
         ),

@@ -135,17 +135,12 @@ abstract final class PopoverTuning {
   /// A corner that would reach closer is drawn smaller, as UIKit draws it.
   static const double arrowCornerGap = arrowBase / 2 + 3;
 
-  /// The nearest the arrow's center comes to a corner of the content.
+  /// The nearest the arrow's center comes to a corner of the content:
+  /// `cornerRadius (34) + 15 = 49` pt in Liquid Glass.
   ///
-  /// A placement that would push the arrow closer is not taken.
-  ///
-  /// UIKit pins an arrow whose center comes within 49 of a side (an offset
-  /// past 71 from the center of a 240 wide popover) and draws it into the
-  /// corner; [placePopover] never asks for that shape.
-  ///
-  /// Fitted to the iOS 27 simulator's placements (alerts passport, "Spec -
-  /// action sheet popover").
-  static const double arrowCornerClearance = 48;
+  /// From UIKit's code (`_UIPopoverShapeLayerChromeView`; popover passport,
+  /// "Placement").
+  static const double arrowCornerClearance = 49;
 }
 
 /// The motion of an iOS 27 popover: one progress that scales the popover

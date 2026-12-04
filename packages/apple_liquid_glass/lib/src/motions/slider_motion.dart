@@ -336,10 +336,11 @@ final class SliderMotion extends Motion {
   /// From UIKit's code, confirmed on a device (slider passport, "Spec").
   static const double panSlop = 10;
 
-  /// How far outside the resting thumb a press still grabs it; not measured.
+  /// Minimum hit-target width/height of a glass slider's thumb (`48 x 48` pt).
   ///
-  /// Source not recorded.
-  static const double thumbSlop = 8;
+  /// From UIKit's code (`_UISliderGlassVisualElement.thumbHitEdgeInsets`;
+  /// slider passport, "Hit target, intrinsic size & fluid settings").
+  static const double minThumbHitSize = 48;
 
   /// Seconds the value keeps the release speed after the release.
   ///
@@ -582,7 +583,8 @@ final class SliderMotion extends Motion {
   /// Whether a press at [x] grabs the thumb: anywhere on a thumbless track.
   bool hitsThumb(double x) =>
       thumbless ||
-      (x - thumbCenter).abs() <= metrics.thumbSize.width / 2 + thumbSlop;
+      (x - thumbCenter).abs() <=
+          math.max(metrics.thumbSize.width, minThumbHitSize) / 2;
 
   /// A finger touched the slider at [x]; only the thumb responds, or
   /// anywhere on a thumbless track.

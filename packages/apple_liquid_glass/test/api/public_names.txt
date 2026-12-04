@@ -30,6 +30,7 @@ DismissPolicy
 DismissTrigger
 DragInteraction
 DragInteractionDetails
+DragLiftMotion
 DwellInteraction
 FakeGlassRenderer
 FlatGlassRenderer
@@ -228,6 +229,8 @@ GlassScope
 GlassScrollEdgeDetails
 GlassScrollEdgeEffect
 GlassScrollEdgeEffects
+GlassScrollIndicator
+GlassScrollIndicatorStyle
 GlassSearchController
 GlassSearchField
 GlassSearchFieldBuilder
@@ -275,6 +278,8 @@ GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
+GlassSpringLoadingBuilder
+GlassSpringLoadingState
 GlassStepper
 GlassStepperBuilder
 GlassStepperDetails
@@ -556,6 +561,7 @@ RawGlassReorderHandle
 RawGlassSearchField
 RawGlassSelector
 RawGlassSlider
+RawGlassSpringLoading
 RawGlassStepper
 RawGlassSwipeActions
 RawGlassSwitch
@@ -564,6 +570,7 @@ RawGlassWheel
 RawTooltipScope
 RectSprings
 RefreshMotion
+RenderGlassScrollIndicator
 RenderListenable
 RenderListening
 RenderMotionFollowMixin
@@ -574,6 +581,7 @@ ScaleSymbolEffect
 ScrollAway
 ScrollDeceleration
 ScrollEdgeBand
+ScrollIndicatorMotion
 ScrollStep
 ScrollToTopCurve
 ScrubChangeEvent
@@ -607,6 +615,7 @@ SourceGeometry
 Sourced
 SplitViewMotion
 Spring
+SpringLoadingMotion
 StackedSearchMotion
 SwipeActionsMotion
 SwipeGroup

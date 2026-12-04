@@ -122,6 +122,8 @@ export 'src/motions/popover_motion.dart'
 export 'src/motions/popover_shape.dart' show PopoverShape;
 export 'src/motions/progress_motion.dart' show ProgressMotion;
 export 'src/motions/refresh_motion.dart' show RefreshMotion;
+export 'src/motions/scroll_indicator_motion.dart'
+    show GlassScrollIndicatorStyle, ScrollIndicatorMotion;
 export 'src/motions/search_motion.dart'
     show
         SearchBarGeometry,
@@ -156,6 +158,8 @@ export 'src/motions/slider_motion.dart'
         SliderMotion;
 export 'src/motions/small_lens.dart' show SmallLens;
 export 'src/motions/split_view_motion.dart' show SplitViewMotion;
+export 'src/motions/spring_loading_motion.dart'
+    show DragLiftMotion, GlassSpringLoadingState, SpringLoadingMotion;
 export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'
     show SwipeActionsMotion, SwipeRelease;

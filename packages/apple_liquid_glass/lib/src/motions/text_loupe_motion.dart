@@ -91,6 +91,16 @@ final class TextLoupeMotion extends Motion {
   /// caret rather than on itself.
   static const double caretReach = 10;
 
+  /// Vertical drag-down reference distance (`39` pt) and dismissal fraction
+  /// (`0.85`, about `33.15` pt below where the loupe opened).
+  ///
+  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text-loupe
+  /// passport, "Spec").
+  static const double dismissDistance = 39;
+
+  /// See [dismissDistance].
+  static const double dismissThreshold = 0.85;
+
   static const Spring _openSpring = Spring.response(0.4);
   static const Spring _liftSpring = Spring.response(0.5, dampingRatio: 0.8);
   static const Spring _closeSpring = Spring.response(0.23);
@@ -139,6 +149,7 @@ final class TextLoupeMotion extends Motion {
   Offset _goal = Offset.zero;
   Offset _focus = Offset.zero;
   Offset? _previousVisible;
+  double _openY = 0;
   bool _open = false;
 
   static MotionValue<double> _flexChannel(double value, double rest) =>
@@ -187,6 +198,7 @@ final class TextLoupeMotion extends Motion {
       _previousVisible = null;
     }
     _open = true;
+    _openY = point.dy;
     _morph.retarget(t, 1, spring: _openSpring);
     _rise.retarget(t, lift, spring: _liftSpring);
     _loop.wake(t);
@@ -197,6 +209,10 @@ final class TextLoupeMotion extends Motion {
   /// caret to [caret].
   void move(double t, {required Rect caret, required Offset point}) {
     if (!_open) return;
+    if (point.dy - _openY >= dismissDistance * dismissThreshold) {
+      close(t);
+      return;
+    }
     _caret = caret;
     _focus = Offset(point.dx, caret.center.dy);
     _loop.wake(t);

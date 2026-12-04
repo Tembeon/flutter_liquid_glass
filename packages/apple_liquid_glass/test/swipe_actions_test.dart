@@ -600,7 +600,7 @@ void main() {
       await tester.pump(_frame);
       const commit = SwipeActionsMotion.commitShare * 402;
       final at = tester.getTopLeft(find.text('Message')).dx - rest;
-      expect(at, moreOrLessEquals(commit + (300 - commit) * 0.45 / 2.3));
+      expect(at, moreOrLessEquals(commit + math.pow(300 - commit, 0.7)));
       expect(find.text('Read'), findsNothing);
       await finger.up();
       await _settle(tester);

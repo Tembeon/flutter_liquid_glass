@@ -10,6 +10,7 @@ final class _MinimizeFrames implements GlassSelectorCollapse {
   late final hint = motion.select((m) => m.hint);
   @override
   late final morph = motion.select((m) => m.morph);
+  late final searchCircleMorph = motion.select((m) => m.searchCircleMorph);
   @override
   late final press = motion.select((m) => m.press);
   late final accessoryX = motion.select((m) => m.accessoryX);
@@ -139,6 +140,9 @@ class _MinimizingBarState extends State<_MinimizingBar> {
       if (widget.accessory == null) {
         _body.motion.showAccessory(_now, shown: false, animated: false);
       }
+      if (_searching) {
+        _body.motion.setSearching(_now, searching: true, animated: false);
+      }
     }
     final chrome = GlassChrome.maybeOf(context);
     final hiding = chrome?.tabBar;
@@ -171,6 +175,7 @@ class _MinimizingBarState extends State<_MinimizingBar> {
     if (!identical(oldWidget.search, widget.search)) {
       oldWidget.search?.removeListener(_searched);
       widget.search?.addListener(_searched);
+      _searched();
     }
   }
 
@@ -188,12 +193,10 @@ class _MinimizingBarState extends State<_MinimizingBar> {
 
   bool get _searching => widget.search?.isOpen ?? false;
 
-  // An open search takes the bar from the scroll: the scroll-away starts
-  // over from where the bar stands.
+  // An open search takes the bar from the scroll through the same collapsed
+  // morph: the scroll-away starts over from where the bar stands.
   void _searched() {
-    if (_searching) {
-      _body.motion.scrollAway.reset(_body.motion.minimized ? 1 : 0);
-    }
+    _body.motion.setSearching(_now, searching: _searching);
   }
 
   void _follow() {

@@ -1,6 +1,6 @@
 part of 'tab_bar.dart';
 
-enum _SearchSlot { accessory, bar, circle, field, close }
+enum _SearchSlot { bar, circle, field, close }
 
 /// Builds a tab bar's selector under [collapse], hosting [host].
 typedef _BarBuilder = Widget Function(
@@ -32,33 +32,21 @@ class _SearchTabBar extends StatefulWidget {
   State<_SearchTabBar> createState() => _SearchTabBarState();
 }
 
-/// The collapse a search tab bar gives its bar: the bar turns into the tab
-/// circle while searching or minimized, whichever asks more, so a search
-/// opened from the minimized bar leaves the circle in place. While the
-/// search is open a tap on the circle closes it; otherwise the circle is
-/// the minimized bar's.
+/// The collapse a search tab bar gives its bar: one unified morph and circle
+/// interaction across both scroll-minimized and searching states, so a finger
+/// on the collapsed circle lifts it and drags into tab scrubbing either way.
 final class _SearchCollapse implements GlassSelectorCollapse {
-  _SearchCollapse(this.motion, this.search, this.minimize, this.onClose);
+  _SearchCollapse(this.motion, this.minimize, this.onClose);
 
   final SearchTabMotion motion;
-  final MotionSelection<double> search;
   final _MinimizeFrames minimize;
   final VoidCallback onClose;
 
   @override
-  late final MotionSelection<double> morph = MotionSelection(
-    clock: search.clock,
-    () => math.max(
-      minimize.minimized.value ? math.min(search.value, 1) : search.value,
-      minimize.morph.value,
-    ),
-  );
+  MotionSelection<double> get morph => minimize.morph;
 
   @override
-  late final MotionSelection<double> press = MotionSelection(
-    clock: search.clock,
-    () => motion.isOpen ? 0.0 : (minimize.press?.value ?? 0),
-  );
+  MotionSelection<double>? get press => minimize.press;
 
   /// Whether the bar runs right to left.
   bool rtl = false;
@@ -70,30 +58,31 @@ final class _SearchCollapse implements GlassSelectorCollapse {
   Rect circleIn(Size size) => _circleIn(Offset.zero & size, metrics, rtl: rtl);
 
   @override
-  bool get takesFinger => motion.isOpen || minimize.takesFinger;
+  bool get takesFinger =>
+      motion.isOpen ? motion.tabTakesTaps : minimize.takesFinger;
 
   @override
   void pressDown(double t, double x) {
-    if (!motion.isOpen) minimize.pressDown(t, x);
+    if (!takesFinger) return;
+    minimize.pressDown(t, x);
   }
 
   @override
-  bool pressMove(double t, double x) =>
-      !motion.isOpen && minimize.pressMove(t, x);
+  bool pressMove(double t, double x) {
+    if (!minimize.pressMove(t, x)) return false;
+    if (motion.isOpen) onClose();
+    return true;
+  }
 
   @override
   void pressUp(double t) {
-    if (!motion.isOpen) {
-      minimize.pressUp(t);
-    } else if (motion.tabTakesTaps) {
-      onClose();
-    }
+    final open = motion.isOpen && motion.tabTakesTaps;
+    minimize.pressUp(t);
+    if (open) onClose();
   }
 
   @override
-  void pressCancel(double t) {
-    if (!motion.isOpen) minimize.pressCancel(t);
-  }
+  void pressCancel(double t) => minimize.pressCancel(t);
 
   @override
   void activate() {
@@ -129,7 +118,7 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
   late final _closeShown = _motion.select((m) => m.closeShown);
   late final _returned = _motion.select((m) => m.focus.progress == 0);
   late final _open = _motion.select((m) => m.isOpen);
-  late final _collapse = _SearchCollapse(_motion, _q, widget.minimize, () {
+  late final _collapse = _SearchCollapse(_motion, widget.minimize, () {
     widget.controller.closeView();
   });
 
@@ -226,21 +215,10 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
           builder: (context, constraints) => MotionTransition(
             scale: minimize.hint,
             alignment: _groupCenter(constraints.biggest.height, bottomInset),
-            child: CustomMultiChildLayout(
-              delegate: _SearchTabLayout(
-                q: _q,
-                p: _p,
-                minimized: minimize.morph,
-                keyboard: parts.keyboard,
-                rtl: rtl,
-                metrics: metrics,
-                bottomInset: bottomInset,
-                onGroup: (width) => minimize.motion.extent = width,
-              ),
+            child: Stack(
               children: [
                 if (accessory != null)
-                  LayoutId(
-                    id: _SearchSlot.accessory,
+                  Positioned.fill(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final g = searchTabLayout(
@@ -264,55 +242,82 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
                       },
                     ),
                   ),
-                LayoutId(
-                  id: _SearchSlot.bar,
-                  child: MotionTransition(
-                    opacity: _tabFade,
-                    child: widget.bar(_collapse, host: TabBarHost.circle),
-                  ),
-                ),
-                LayoutId(
-                  id: _SearchSlot.circle,
-                  child: MotionVisibility(
-                    visible: _travelling,
-                    child: MotionVisibility(
-                      visible: _resting,
-                      maintainPaint: true,
-                      maintainSemantics: true,
-                      child: ExcludeFocus(
-                        excluding: open,
-                        child: _SearchCircle(
-                          q: _q,
-                          placeholder: _placeholder,
-                          glyph: glyph,
-                          rtl: rtl,
-                          onTap: widget.controller.openView,
+                Positioned.fill(
+                  child: CustomMultiChildLayout(
+                    delegate: _SearchBarStaticLayout(
+                      rtl: rtl,
+                      metrics: metrics,
+                      bottomInset: bottomInset,
+                      onGroup: (width) => minimize.motion.extent = width,
+                    ),
+                    children: [
+                      LayoutId(
+                        id: _SearchSlot.bar,
+                        child: MotionTransition(
+                          opacity: _tabFade,
+                          child: widget.bar(_collapse, host: TabBarHost.circle),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-                if (open)
-                  LayoutId(
-                    id: _SearchSlot.field,
-                    child: MotionVisibility(
-                      visible: _settled,
-                      maintainSemantics: true,
-                      child: parts.field,
+                Positioned.fill(
+                  child: CustomMultiChildLayout(
+                    delegate: _SearchOverlayLayout(
+                      q: _q,
+                      p: _p,
+                      minimized: minimize.searchCircleMorph,
+                      keyboard: parts.keyboard,
+                      rtl: rtl,
+                      metrics: metrics,
+                      bottomInset: bottomInset,
                     ),
-                  ),
-                if (open)
-                  LayoutId(
-                    id: _SearchSlot.close,
-                    child: MotionVisibility(
-                      visible: _closeShown,
-                      child: MotionTransition(
-                        opacity: _p,
-                        scale: _closeScale,
-                        child: parts.close,
+                    children: [
+                      LayoutId(
+                        id: _SearchSlot.circle,
+                        child: MotionVisibility(
+                          visible: _travelling,
+                          child: MotionVisibility(
+                            visible: _resting,
+                            maintainPaint: true,
+                            maintainSemantics: true,
+                            child: ExcludeFocus(
+                              excluding: open,
+                              child: _SearchCircle(
+                                q: _q,
+                                placeholder: _placeholder,
+                                glyph: glyph,
+                                rtl: rtl,
+                                onTap: widget.controller.openView,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (open)
+                        LayoutId(
+                          id: _SearchSlot.field,
+                          child: MotionVisibility(
+                            visible: _settled,
+                            maintainSemantics: true,
+                            child: parts.field,
+                          ),
+                        ),
+                      if (open)
+                        LayoutId(
+                          id: _SearchSlot.close,
+                          child: MotionVisibility(
+                            visible: _closeShown,
+                            child: MotionTransition(
+                              opacity: _p,
+                              scale: _closeScale,
+                              child: parts.close,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -336,29 +341,17 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
   }
 }
 
-/// Places a search tab bar's parts from the morph [q], the focus [p] and
-/// the keyboard, laid out again on every change of any without a rebuild.
-class _SearchTabLayout extends MultiChildLayoutDelegate {
-  _SearchTabLayout({
-    required this.q,
-    required this.p,
-    required this.minimized,
-    required this.keyboard,
+/// Places the tab bar once when viewport or metrics change, never relayouting
+/// it on animation frames of search or minimize.
+class _SearchBarStaticLayout extends MultiChildLayoutDelegate {
+  _SearchBarStaticLayout({
     required this.rtl,
     required this.metrics,
     required this.bottomInset,
     required this.onGroup,
-  }) : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
+  });
 
-  final ValueListenable<double> q;
-  final ValueListenable<double> p;
-
-  /// How far the bar has minimized, which shrinks the search circle too.
-  final ValueListenable<double> minimized;
-
-  /// Hears the bar group's width at each layout.
   final ValueChanged<double> onGroup;
-  final ValueListenable<double> keyboard;
   final bool rtl;
   final GlassTabBarMetrics metrics;
   final double bottomInset;
@@ -375,12 +368,51 @@ class _SearchTabLayout extends MultiChildLayoutDelegate {
     final g = searchTabLayout(
       size: size,
       barWidth: bar.width,
-      keyboard: keyboard.value,
       rtl: rtl,
       metrics: metrics,
       bottomInset: bottomInset,
     );
     positionChild(_SearchSlot.bar, g.bar.topLeft);
+  }
+
+  @override
+  bool shouldRelayout(_SearchBarStaticLayout oldDelegate) =>
+      rtl != oldDelegate.rtl ||
+      metrics != oldDelegate.metrics ||
+      bottomInset != oldDelegate.bottomInset;
+}
+
+/// Places the animated search circle, field, and close button from [q], [p],
+/// [minimized], and [keyboard] without relayouting the tab bar or accessory.
+class _SearchOverlayLayout extends MultiChildLayoutDelegate {
+  _SearchOverlayLayout({
+    required this.q,
+    required this.p,
+    required this.minimized,
+    required this.keyboard,
+    required this.rtl,
+    required this.metrics,
+    required this.bottomInset,
+  }) : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
+
+  final ValueListenable<double> q;
+  final ValueListenable<double> p;
+  final ValueListenable<double> minimized;
+  final ValueListenable<double> keyboard;
+  final bool rtl;
+  final GlassTabBarMetrics metrics;
+  final double bottomInset;
+
+  @override
+  void performLayout(Size size) {
+    final g = searchTabLayout(
+      size: size,
+      barWidth: 0,
+      keyboard: keyboard.value,
+      rtl: rtl,
+      metrics: metrics,
+      bottomInset: bottomInset,
+    );
     void place(_SearchSlot slot, Rect rect) {
       if (!hasChild(slot)) return;
       final box = Rect.fromLTWH(
@@ -394,7 +426,6 @@ class _SearchTabLayout extends MultiChildLayoutDelegate {
     }
 
     final focus = p.value;
-    place(_SearchSlot.accessory, Offset.zero & size);
     final search = Rect.lerp(g.search, g.minimizedSearch, minimized.value)!;
     // One shape: the circle morphs into the field where the field rises
     // to, glass and text together, from the morph's first frame.
@@ -411,7 +442,7 @@ class _SearchTabLayout extends MultiChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_SearchTabLayout oldDelegate) =>
+  bool shouldRelayout(_SearchOverlayLayout oldDelegate) =>
       rtl != oldDelegate.rtl ||
       metrics != oldDelegate.metrics ||
       bottomInset != oldDelegate.bottomInset ||

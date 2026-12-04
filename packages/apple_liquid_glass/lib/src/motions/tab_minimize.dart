@@ -491,6 +491,36 @@ final class TabBarMinimizeMotion extends Motion {
   bool get minimized => _minimized;
   bool _minimized = false;
 
+  /// Whether the bar is collapsed by an open search tab.
+  bool get searching => _searching;
+  bool _searching = false;
+
+  bool _searchCircleTracksMorph = false;
+
+  /// Whether the bar is collapsed into its leading circle, by scroll or by
+  /// search.
+  bool get collapsed => _minimized || _searching;
+
+  /// Updates whether an open search tab holds the bar collapsed at time [t].
+  void setSearching(
+    double t, {
+    required bool searching,
+    bool animated = true,
+  }) {
+    advance(t);
+    if (searching == _searching) return;
+    final wasCollapsed = collapsed;
+    _searching = searching;
+    if (searching) {
+      if (!_minimized) _searchCircleTracksMorph = false;
+      scrollAway.reset(_minimized ? 1 : 0);
+      if (_hint.target != 1) {
+        _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
+      }
+    }
+    _updateMorph(t, wasCollapsed: wasCollapsed, animated: animated);
+  }
+
   /// Minimizes or expands the bar at time [t].
   void setMinimized(double t, {required bool minimized}) {
     advance(t);
@@ -503,6 +533,20 @@ final class TabBarMinimizeMotion extends Motion {
       _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
     }
     _transition(t, minimized: minimized);
+  }
+
+  void _updateMorph(
+    double t, {
+    required bool wasCollapsed,
+    bool animated = true,
+  }) {
+    if (collapsed == wasCollapsed) return;
+    final target = collapsed ? 1.0 : 0.0;
+    if (!animated) {
+      _morph.snap(t, target);
+      return;
+    }
+    _morph.retarget(t, target, spring: TabBarMinimizeTuning.morphSpring);
   }
 
   void _progressChanged(double progress, {required bool tracking}) {
@@ -526,9 +570,11 @@ final class TabBarMinimizeMotion extends Motion {
 
   void _transition(double t, {required bool minimized}) {
     if (minimized == _minimized) return;
+    final wasCollapsed = collapsed;
     _minimized = minimized;
+    _searchCircleTracksMorph = true;
+    _updateMorph(t, wasCollapsed: wasCollapsed);
     final target = minimized ? 1.0 : 0.0;
-    _morph.retarget(t, target, spring: TabBarMinimizeTuning.morphSpring);
     if (crossFades) {
       unschedule(_follow);
       _accessoryX.snap(t, target);
@@ -564,13 +610,13 @@ final class TabBarMinimizeMotion extends Motion {
   /// Whether a finger that went down on the minimized bar is still on it.
   bool get pressed => _pressX != null;
 
-  /// A finger went down at [x] along the minimized bar at time [t]; the circle
+  /// A finger went down at [x] along the collapsed bar at time [t]; the circle
   /// lifts under it.
   ///
-  /// Nothing happens on a bar that is not minimized.
+  /// Nothing happens on a bar that is not collapsed.
   void pressDown(double t, double x) {
     advance(t);
-    if (!_minimized) return;
+    if (!collapsed) return;
     _pressX = x;
     _press.pointerDown(t, Offset(x, 0));
   }
@@ -597,7 +643,7 @@ final class TabBarMinimizeMotion extends Motion {
     advance(t);
     if (_pressX == null) return;
     _endPress(t);
-    _setMinimized(t, minimized: false);
+    if (_minimized) _setMinimized(t, minimized: false);
   }
 
   /// The touch was taken away at time [t]: the circle settles back.
@@ -624,6 +670,10 @@ final class TabBarMinimizeMotion extends Motion {
   /// The morph's way from the expanded bar (0) to the minimized circle
   /// (1): of the glass's shape and of the content.
   double get morph => _morph.valueAt(now);
+
+  /// How far a companion search circle has shrunk from its resting size (0)
+  /// to its minimized circle (1) under scroll-away.
+  double get searchCircleMorph => _searchCircleTracksMorph ? morph : 0;
 
   /// The bottom accessory's way from above the bar (0) to beside the
   /// circle (1) along the bar: its horizontal position and width.

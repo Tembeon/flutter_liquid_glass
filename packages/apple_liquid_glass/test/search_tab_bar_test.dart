@@ -435,4 +435,39 @@ void main() {
     expect(await sizeAt(14 / 17), large);
     expect(await sizeAt(40 / 17), xxl);
   });
+
+  testWidgets('a finger on the tab circle while searching lifts it and drags '
+      'into tab scrubbing just like a minimized bar', (tester) async {
+    await _phone(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(_app(search, tabs: 3));
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await _settle(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _settle(tester);
+    expect(search.isOpen, isTrue);
+
+    final circleCenter = const Offset(28 + 24, 874 - 28 - 24);
+    final restWidth = _body(tester).width;
+    expect(restWidth, closeTo(48, 0.5));
+
+    final gesture = await tester.startGesture(circleCenter);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+    // Circle lifts under finger just like minimized-with-accessory.
+    expect(_body(tester).width, greaterThan(restWidth + 2));
+
+    // Drag right past 4 pt hysteresis across to the second tab ("Library").
+    await gesture.moveTo(const Offset(180, 874 - 28 - 24));
+    await tester.pump(_frame);
+    expect(search.isOpen, isFalse);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(_frame);
+    }
+    await gesture.up();
+    await _settle(tester);
+    expect(find.text('Page 1'), findsOneWidget);
+  });
 }
