@@ -1525,13 +1525,17 @@ final class GlassEnvironment
   })
   factory GlassEnvironment.of(BuildContext context)
   final GlassBarColumn barColumn
+  static const double compactPhoneMargin
   final GlassFormFactor formFactor
   final GlassSizeClass horizontalSizeClass
   bool get isRegularHeight
   bool get isRegularWidth
   final List<Rect> occlusions
+  static double phoneLayoutMargin(double width)
   static const double regularWidthFrom
   final GlassSizeClass verticalSizeClass
+  static const double widePhoneMargin
+  static const double widePhoneWidth
   final GlassWindowControls windowControls
   final double? windowCornerRadius
   overrides: ==, hashCode, toString
@@ -8624,16 +8628,16 @@ final class SpringLoadingMotion extends Motion
   void sample(double t, Offset position)
   GlassSpringLoadingState get state
   static const int warmupSamples
-final class StackedSearchMotion
+final class StackedSearchMotion extends Motion
   StackedSearchMotion({
     required MotionValue<double> barFade,
     MotionClock? clock,
   })
   final MotionValue<double> barFade
   void dismiss(double t)
-  final MotionValue<double> glass
+  late final MotionValue<double> glass
   void present(double t)
-  final MotionValue<double> shown
+  late final MotionValue<double> shown
 final class SwipeActionsMotion extends Motion
   SwipeActionsMotion({MotionClock? clock})
   late final MotionValue<double> appear

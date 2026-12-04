@@ -113,7 +113,15 @@ final class LensMotion extends Motion {
         ),
       ),
     );
-    _loop = own(_LensLoop(this));
+    _loop = own(
+      LensDeformationLoop(
+        onStep: (t) {
+          _frame(t);
+          return !_still(t);
+        },
+        onRest: () => _restDeformation(now),
+      ),
+    );
     _previousVisible = slot.center;
   }
 
@@ -216,7 +224,7 @@ final class LensMotion extends Motion {
   late final GlassPress _chrome;
   _Pointer? _chromePointer;
   late final LoupeDeformation _deformation;
-  late final _LensLoop _loop;
+  late final LensDeformationLoop _loop;
   double _restWidth;
 
   double? _previousVisible;
@@ -720,27 +728,6 @@ extension LensMotionInternal on LensMotion {
 
   /// The measured behavior this lens reproduces.
   LensTuning get tuning => _tuning;
-}
-
-/// Steps the lens's deformation loop at its frame rate while the lens
-/// travels, deforms or follows a finger; at rest it snaps the lens flat
-/// onto its travel and primes the filter there.
-final class _LensLoop extends MotionLoop {
-  _LensLoop(this._lens);
-
-  final LensMotion _lens;
-
-  @override
-  bool step(double t) {
-    _lens._frame(t);
-    return !_lens._still(t);
-  }
-
-  @override
-  void restFrom(double t) {
-    super.restFrom(t);
-    _lens._restDeformation(_lens.now);
-  }
 }
 
 class _Pointer {

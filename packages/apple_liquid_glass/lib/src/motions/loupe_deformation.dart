@@ -96,3 +96,26 @@ final class LoupeDeformation {
     drift.snap(t, 0);
   }
 }
+
+/// Shared frame-stepped [MotionLoop] for loupe deformation motions
+/// (`LensMotion` and `SmallLens`).
+@internal
+final class LensDeformationLoop extends MotionLoop {
+  /// Creates a loop delegating each step to [onStep] and rest snap to [onRest].
+  LensDeformationLoop({required this.onStep, required this.onRest});
+
+  /// Advances one frame at [t]; returns true while another frame is needed.
+  final bool Function(double t) onStep;
+
+  /// Called when the loop settles into rest.
+  final VoidCallback onRest;
+
+  @override
+  bool step(double t) => onStep(t);
+
+  @override
+  void restFrom(double t) {
+    super.restFrom(t);
+    onRest();
+  }
+}

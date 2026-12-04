@@ -78,7 +78,15 @@ final class SmallLens extends Motion {
     double Function(double t)? position,
     super.clock,
   }) : _position = position ?? _resting {
-    _loop = own(_LensLoop(this));
+    _loop = own(
+      LensDeformationLoop(
+        onStep: (t) {
+          _sample(t, _position(t));
+          return !_still(t);
+        },
+        onRest: () => resetFlex(now, _position(now)),
+      ),
+    );
   }
 
   static double _resting(double t) => 0;
@@ -137,7 +145,7 @@ final class SmallLens extends Motion {
       ),
     ),
   );
-  late final _LensLoop _loop;
+  late final LensDeformationLoop _loop;
 
   final double Function(double t) _position;
   double _liftStart = -double.infinity;
@@ -248,26 +256,4 @@ final class SmallLens extends Motion {
   bool _still(double t) =>
       _deformation.restsUndeformedAt(t) &&
       (_position(t + _loop.frame) - _position(t)).abs() < MotionRest.length;
-}
-
-/// Steps the lens's stretch filter at its frame rate while the lens
-/// deforms or its position moves; at rest it primes the filter at the
-/// position, undeformed.
-final class _LensLoop extends MotionLoop {
-  _LensLoop(this._lens);
-
-  final SmallLens _lens;
-
-  @override
-  bool step(double t) {
-    _lens._sample(t, _lens._position(t));
-    return !_lens._still(t);
-  }
-
-  @override
-  void restFrom(double t) {
-    super.restFrom(t);
-    final now = _lens.now;
-    _lens.resetFlex(now, _lens._position(now));
-  }
 }

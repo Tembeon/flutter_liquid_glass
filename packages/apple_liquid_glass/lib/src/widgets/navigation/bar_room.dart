@@ -166,9 +166,6 @@ abstract final class BarRoom {
   /// window controls" and "Tab sidebar in a window").
   static const double controlsGap = 16;
 
-  /// The widest box whose navigation bar keeps 16 points at its sides.
-  static const double _compactWidth = 402;
-
   /// The navigation bar of the window around [context], or the one a
   /// [NavigationBarWindow] gives.
   ///
@@ -237,11 +234,9 @@ abstract final class BarRoom {
     final padding = MediaQuery.paddingOf(context);
     final phone =
         GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
-    return phone &&
-            MediaQuery.sizeOf(context).width > _compactWidth &&
-            (padding.left <= 0 || padding.right <= 0)
-        ? 20
-        : 16;
+    return phone && (padding.left <= 0 || padding.right <= 0)
+        ? GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width)
+        : GlassEnvironment.compactPhoneMargin;
   }
 
   /// The top of the navigation row in the box of [context]: below the top

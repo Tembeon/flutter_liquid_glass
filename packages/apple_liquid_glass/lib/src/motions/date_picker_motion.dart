@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/anchored_placement.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -80,21 +82,21 @@ abstract final class DatePickerTuning {
 
   /// The space the overlay keeps from the screen's sides on a wide phone:
   /// UIKit's layout margin there.
-  static const double margin = 20;
+  static const double margin = GlassEnvironment.widePhoneMargin;
 
   /// The space the overlay keeps from the screen's sides on a phone
   /// narrower than [wideScreenWidth].
-  static const double compactMargin = 16;
+  static const double compactMargin = GlassEnvironment.compactPhoneMargin;
 
   /// The screen width from which the overlay keeps [margin] rather than
   /// [compactMargin] from the sides: UIKit's system layout margins grow
   /// from 16 to 20 points on the 414 point and wider phones.
-  static const double wideScreenWidth = 414;
+  static const double wideScreenWidth = GlassEnvironment.widePhoneWidth;
 
   /// The space the overlay keeps from the sides of a screen [width]
   /// points wide.
   static double marginFor(double width) =>
-      width >= wideScreenWidth ? margin : compactMargin;
+      GlassEnvironment.phoneLayoutMargin(width);
 
   /// The duration of the change between the calendar's day grid and its
   /// month and year wheels, in seconds: a tap on the month title fades the
@@ -203,22 +205,27 @@ DatePickerPlacement placeDatePicker({
 }) {
   const offset = DatePickerTuning.anchorOffset;
   final margin = DatePickerTuning.marginFor(screen.width);
+  final safe = AnchoredPlacement.safeArea(
+    screen,
+    padding,
+    horizontalMargin: margin,
+  );
   final c = label.center;
-  final belowTop = c.dy + offset;
-  final roomBelow = screen.height - padding.bottom - belowTop;
-  final below = roomBelow >= size.height || c.dy > screen.height;
-  final top = below
-      ? belowTop
-      : math.max(padding.top, c.dy - offset - size.height);
+  final (:top, :below) = AnchoredPlacement.placeVertically(
+    belowTop: c.dy + offset,
+    aboveBottom: c.dy - offset,
+    height: size.height,
+    safe: safe,
+    forceBelow: c.dy > screen.height,
+  );
   final ideal = textDirection == TextDirection.ltr
       ? c.dx - offset - size.width
       : c.dx + offset;
-  final low = margin + padding.left;
-  final high = math.max(
-    low,
-    screen.width - margin - padding.right - size.width,
+  final left = AnchoredPlacement.clampHorizontal(
+    idealLeft: ideal,
+    width: size.width,
+    safe: safe,
   );
-  final left = ideal.clamp(low, high);
   final rect = Rect.fromLTWH(left, top, size.width, size.height);
   return DatePickerPlacement(
     rect: rect,

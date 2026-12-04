@@ -88,7 +88,7 @@ class MenuLayerCards {
             maxHeight: layout.height,
             child: content,
           );
-    return ClipRRect(
+    return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(
         locked ? _motion.cornerRadius : 0,
       ),
