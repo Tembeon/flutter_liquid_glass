@@ -4282,10 +4282,13 @@ class GlassTabBar extends StatelessWidget
     String? semanticLabel,
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
     Widget? bottomAccessory,
+    Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder,
     GlassSearchController? searchController,
     GlassTabBarAction? action,
+    Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder,
     Key? key,
   })
+  final Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder
   static GlassTabAccessoryPlacement accessoryPlacementOf(BuildContext context)
   final GlassTabBarAction? action
   final bool autofocus
@@ -4318,8 +4321,19 @@ class GlassTabBar extends StatelessWidget
     GlassTabBarMetrics? metrics,
   })
   static const GlassDynamicColor thumb
+  final Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder
   static const GlassDynamicColor unselected
   overrides: build
+typedef GlassTabBarAccessoryBuilder = Widget Function(BuildContext, GlassTabBarAccessoryDetails)
+final class GlassTabBarAccessoryDetails
+  const GlassTabBarAccessoryDetails({
+    required ValueListenable<GlassFrame> frame,
+    required ValueListenable<GlassTabAccessoryPlacement> placement,
+    required Widget child,
+  })
+  final Widget child
+  final ValueListenable<GlassFrame> frame
+  final ValueListenable<GlassTabAccessoryPlacement> placement
 final class GlassTabBarAction
   const GlassTabBarAction({
     required Widget icon,
@@ -4442,6 +4456,14 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+typedef GlassTabBarTrailingBuilder = Widget Function(BuildContext, GlassTabBarTrailingDetails)
+final class GlassTabBarTrailingDetails
+  const GlassTabBarTrailingDetails({
+    required ValueListenable<double> minimized,
+    required GlassTabBarMetrics metrics,
+  })
+  final GlassTabBarMetrics metrics
+  final ValueListenable<double> minimized
 class GlassTabController extends ChangeNotifier
   GlassTabController({int initialIndex = ...})
   int get index
@@ -8763,6 +8785,21 @@ final class SymbolEffectOptions
 sealed class SymbolEffectRepeat
   const factory SymbolEffectRepeat.times(int count)
   static const SymbolEffectRepeat forever
+final class TabBarGroupGeometry
+  const TabBarGroupGeometry({
+    required Rect group,
+    required Rect leadingCircle,
+    required Rect trailingCircle,
+    required Rect minimizedTrailingCircle,
+    required Rect expandedAccessory,
+    required Rect inlineAccessory,
+  })
+  final Rect expandedAccessory
+  final Rect group
+  final Rect inlineAccessory
+  final Rect leadingCircle
+  final Rect minimizedTrailingCircle
+  final Rect trailingCircle
 abstract final class TabBarHidingMotion
   TabBarHidingMotion()
   static void hide(MotionValue<double> shown, {required bool hidden})
@@ -9277,6 +9314,13 @@ Future<T?> showPresentation<T>(
   BuildContext context,
   PresentationRouteMixin<T> route, {
   PresentationLevel level = ...,
+})
+TabBarGroupGeometry tabBarGroupGeometry({
+  required Size size,
+  required GlassTabBarMetrics metrics,
+  bool hosted = ...,
+  bool hasTrailing = ...,
+  bool rtl = ...,
 })
 void withAnimation(
   MotionAnimation animation,
@@ -9914,6 +9958,7 @@ class SwitchChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchShown (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarHidingMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum TabBarHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9935,6 +9980,7 @@ function placePopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function resolveGlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function tabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/raw.dart
 typedef GlassButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10164,8 +10210,12 @@ class GlassSwitchTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTab (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabAccessoryPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarAccessoryBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarAccessoryDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarTrailingBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabDestination (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)

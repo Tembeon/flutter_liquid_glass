@@ -19,12 +19,14 @@ class _SearchTabBar extends StatefulWidget {
     required this.accessory,
     required this.look,
     required this.bar,
+    this.accessoryBuilder,
   });
 
   final GlassSearchController controller;
   final GlassTabBarMetrics metrics;
   final _MinimizeFrames minimize;
   final Widget? accessory;
+  final GlassTabBarAccessoryBuilder? accessoryBuilder;
   final GlassTabBarStyle look;
   final _BarBuilder bar;
 
@@ -237,6 +239,7 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
                           ),
                           search: (morph: _q, open: _open),
                           look: widget.look,
+                          builder: widget.accessoryBuilder,
                           child: accessory,
                         );
                       },

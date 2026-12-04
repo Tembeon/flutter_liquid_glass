@@ -87,13 +87,15 @@ class _MinimizingBar extends StatefulWidget {
     required this.metrics,
     required this.look,
     required this.bar,
-    this.circle,
+    this.accessoryBuilder,
+    this.circleBuilder,
   });
 
   final GlassTabBarMinimizeBehavior behavior;
   final Widget? accessory;
+  final GlassTabBarAccessoryBuilder? accessoryBuilder;
   final GlassSearchController? search;
-  final Widget? circle;
+  final Widget? Function(ValueListenable<double> minimized)? circleBuilder;
   final GlassTabBarMetrics metrics;
   final GlassTabBarStyle look;
   final _BarBuilder bar;
@@ -274,7 +276,7 @@ class _MinimizingBarState extends State<_MinimizingBar> {
     final accessory = widget.accessory ?? _leaving;
     final metrics = widget.metrics;
     final rtl = context.isRightToLeft;
-    final circle = widget.circle;
+    final circle = widget.circleBuilder?.call(_body.searchCircleMorph);
     final hasCircle = circle != null;
     _body
       ..rtl = rtl
@@ -288,6 +290,7 @@ class _MinimizingBarState extends State<_MinimizingBar> {
           metrics: metrics,
           minimize: _body,
           accessory: accessory,
+          accessoryBuilder: widget.accessoryBuilder,
           look: widget.look,
           bar: widget.bar,
         ),
@@ -338,6 +341,7 @@ class _MinimizingBarState extends State<_MinimizingBar> {
                         hasCircle: hasCircle,
                       ),
                       look: widget.look,
+                      builder: widget.accessoryBuilder,
                       child: accessory,
                     ),
                   ),
@@ -361,38 +365,16 @@ _AccessoryPlaces _accessoryPlaces(
   required bool rtl,
   required bool hasCircle,
 }) {
-  final group = _groupIn(size, metrics, hosted: true);
-  final circle = _circleIn(group, metrics, rtl: false);
-  final inlineLeft = circle.right + TabBarLayout.inlineGap;
-  final inlineRight = hasCircle
-      ? group.right -
-            metrics.minimizedInset -
-            metrics.minimizedSize -
-            TabBarLayout.inlineGap
-      : group.right - metrics.minimizedInset;
-  Rect mirror(Rect rect) => rtl
-      ? Rect.fromLTRB(
-          size.width - rect.right,
-          rect.top,
-          size.width - rect.left,
-          rect.bottom,
-        )
-      : rect;
+  final g = tabBarGroupGeometry(
+    size: size,
+    metrics: metrics,
+    hosted: true,
+    hasTrailing: hasCircle,
+    rtl: rtl,
+  );
   return (
-    expanded: Rect.fromLTWH(
-      group.left,
-      0,
-      group.width,
-      TabBarLayout.accessoryHeight,
-    ),
-    inline: mirror(
-      Rect.fromLTRB(
-        inlineLeft,
-        circle.top,
-        math.max(inlineLeft, inlineRight),
-        circle.top + metrics.inlineAccessoryHeight,
-      ),
-    ),
+    expanded: g.expandedAccessory,
+    inline: g.inlineAccessory,
     searching: null,
   );
 }

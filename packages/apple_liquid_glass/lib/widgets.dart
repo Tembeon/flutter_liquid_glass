@@ -148,8 +148,12 @@ export 'src/widgets/navigation/tab_bar.dart'
     show
         GlassTabAccessoryPlacement,
         GlassTabBar,
+        GlassTabBarAccessoryBuilder,
+        GlassTabBarAccessoryDetails,
         GlassTabBarAction,
         GlassTabBarStyle,
+        GlassTabBarTrailingBuilder,
+        GlassTabBarTrailingDetails,
         GlassTabDestination;
 export 'src/widgets/navigation/tab_layout.dart'
     show

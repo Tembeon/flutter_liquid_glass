@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' show Rect, Size, lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
@@ -582,4 +582,112 @@ final class TabBarLayout {
   /// Each tab's button along the bar: UIKit's buttons, and the lens that
   /// rests on them, overlap their neighbours.
   final List<({double center, double width})> buttons;
+}
+
+/// The rectangles of a floating tab bar group in a box of a given size:
+/// the group span, the minimized leading circle, the trailing circle
+/// (expanded and minimized), and the bottom accessory (expanded above the bar
+/// and inline beside the minimized circle(s)).
+@immutable
+final class TabBarGroupGeometry {
+  /// Creates a tab bar group geometry record.
+  const TabBarGroupGeometry({
+    required this.group,
+    required this.leadingCircle,
+    required this.trailingCircle,
+    required this.minimizedTrailingCircle,
+    required this.expandedAccessory,
+    required this.inlineAccessory,
+  });
+
+  /// The bar group span inside its box (bounded by `metrics.hostedMaximum`
+  /// when hosted).
+  final Rect group;
+
+  /// The minimized bar's circle at the leading edge of [group].
+  final Rect leadingCircle;
+
+  /// The trailing circle (prominent tab, action, search, or custom trailing)
+  /// at rest.
+  final Rect trailingCircle;
+
+  /// The trailing circle when the bar is minimized.
+  final Rect minimizedTrailingCircle;
+
+  /// The bottom accessory standing above the bar across [group].
+  final Rect expandedAccessory;
+
+  /// The bottom accessory standing inline beside [leadingCircle] (and before
+  /// [minimizedTrailingCircle] when a trailing slot is present).
+  final Rect inlineAccessory;
+}
+
+/// Computes the canonical [TabBarGroupGeometry] for a box of [size] under
+/// [metrics], with optional [hosted] bounding, [hasTrailing] circle, and [rtl].
+TabBarGroupGeometry tabBarGroupGeometry({
+  required Size size,
+  required GlassTabBarMetrics metrics,
+  bool hosted = true,
+  bool hasTrailing = false,
+  bool rtl = false,
+}) {
+  final limit = hosted ? metrics.hostedMaximum : null;
+  final width = limit == null ? size.width : math.min(size.width, limit);
+  final group = Rect.fromLTWH((size.width - width) / 2, 0, width, size.height);
+  final inset = metrics.minimizedInset;
+  final minSize = metrics.minimizedSize;
+  final circle = metrics.circleSize;
+
+  Rect mirror(Rect rect) => rtl
+      ? Rect.fromLTRB(
+          size.width - rect.right,
+          rect.top,
+          size.width - rect.left,
+          rect.bottom,
+        )
+      : rect;
+
+  final leading = Rect.fromLTWH(
+    group.left + inset,
+    group.bottom - inset - minSize,
+    minSize,
+    minSize,
+  );
+  final trailing = Rect.fromLTWH(
+    group.right - circle,
+    group.bottom - metrics.height + (metrics.height - circle) / 2,
+    circle,
+    circle,
+  );
+  final minimizedTrailing = Rect.fromLTWH(
+    group.right - inset - minSize,
+    group.bottom - inset - minSize,
+    minSize,
+    minSize,
+  );
+  final inlineLeft = leading.right + TabBarLayout.inlineGap;
+  final inlineRight = hasTrailing
+      ? minimizedTrailing.left - TabBarLayout.inlineGap
+      : group.right - inset;
+
+  return TabBarGroupGeometry(
+    group: group,
+    leadingCircle: mirror(leading),
+    trailingCircle: mirror(trailing),
+    minimizedTrailingCircle: mirror(minimizedTrailing),
+    expandedAccessory: Rect.fromLTWH(
+      group.left,
+      0,
+      group.width,
+      TabBarLayout.accessoryHeight,
+    ),
+    inlineAccessory: mirror(
+      Rect.fromLTRB(
+        inlineLeft,
+        leading.top,
+        math.max(inlineLeft, inlineRight),
+        leading.top + metrics.inlineAccessoryHeight,
+      ),
+    ),
+  );
 }

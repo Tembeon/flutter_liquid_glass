@@ -40,6 +40,7 @@ class _Accessory extends StatefulWidget {
     required this.look,
     required this.child,
     this.search,
+    this.builder,
   });
 
   final _MinimizeFrames body;
@@ -49,6 +50,7 @@ class _Accessory extends StatefulWidget {
   /// beside a search tab.
   final ({ValueListenable<double> morph, ValueListenable<bool> open})? search;
   final GlassTabBarStyle look;
+  final GlassTabBarAccessoryBuilder? builder;
   final Widget child;
 
   @override
@@ -146,6 +148,19 @@ class _AccessoryState extends State<_Accessory> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.builder case final builder?) {
+      return _AccessoryScope(
+        notifier: _placement,
+        child: builder(
+          context,
+          GlassTabBarAccessoryDetails(
+            frame: _frame,
+            placement: _placement,
+            child: widget.child,
+          ),
+        ),
+      );
+    }
     final background = widget.look.backgroundColor?.resolve(const {});
     return Stack(
       children: [

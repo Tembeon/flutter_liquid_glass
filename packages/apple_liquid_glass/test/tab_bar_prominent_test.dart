@@ -551,4 +551,95 @@ void main() {
     expect(controller.index, 1);
     expect(_lens(tester), 1);
   });
+
+  testWidgets('trailingBuilder and accessoryBuilder participate in the same '
+      'minimize geometry and inline accessory layout', (tester) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    GlassTabBarTrailingDetails? seenTrailing;
+    GlassTabBarAccessoryDetails? seenAccessory;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(402, 874),
+          devicePixelRatio: 3,
+          padding: EdgeInsets.only(top: 62, bottom: 34),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassFloatingTabBar(
+              tabBar: GlassTabBar(
+                minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+                destinations: [
+                  for (final name in ['One', 'Two', 'Three'])
+                    GlassTabDestination(
+                      icon: const SizedBox.square(dimension: 24),
+                      label: Text(name),
+                    ),
+                ],
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                trailingBuilder: (context, details) {
+                  seenTrailing = details;
+                  return const SizedBox.expand(key: Key('custom-trailing'));
+                },
+                bottomAccessory: const Text('Custom Accessory'),
+                accessoryBuilder: (context, details) {
+                  seenAccessory = details;
+                  return SizedBox.expand(
+                    key: const Key('custom-accessory'),
+                    child: details.child,
+                  );
+                },
+              ),
+              child: GlassPageScaffold(
+                child: GlassContentScroll(
+                  child: ListView(
+                    children: [
+                      for (var r = 0; r < 60; r++)
+                        SizedBox(key: ValueKey(r), height: 50),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(seenTrailing, isNotNull);
+    expect(seenAccessory, isNotNull);
+    expect(
+      tester.getRect(find.byKey(const Key('custom-trailing'))).size,
+      const Size(62, 62),
+    );
+    expect(seenAccessory!.placement.value, GlassTabAccessoryPlacement.expanded);
+
+    // Scroll down to minimize.
+    final scroll = await tester.startGesture(const Offset(201, 400));
+    for (var i = 0; i < 20; i++) {
+      await scroll.moveBy(const Offset(0, -7));
+      await tester.pump(_frame);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await scroll.up();
+    await _frames(tester, 120);
+
+    expect(seenTrailing!.minimized.value, moreOrLessEquals(1, epsilon: 0.02));
+    final shrunk = tester.getRect(find.byKey(const Key('custom-trailing')));
+    expect(shrunk.size.width, moreOrLessEquals(48, epsilon: 0.5));
+    expect(shrunk.left, moreOrLessEquals(326, epsilon: 0.5));
+    expect(seenAccessory!.placement.value, GlassTabAccessoryPlacement.inline);
+    expect(
+      seenAccessory!.frame.value.rect!.width,
+      moreOrLessEquals(222, epsilon: 1),
+    );
+  });
 }

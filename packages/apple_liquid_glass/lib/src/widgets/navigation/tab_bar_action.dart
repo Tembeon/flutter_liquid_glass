@@ -219,29 +219,16 @@ class _CircleSlotLayout extends SingleChildLayoutDelegate {
   final ValueListenable<double>? minimized;
 
   Rect _rectIn(Size size) {
-    final circle = metrics.circleSize;
-    final width = math.min(
-      size.width,
-      metrics.hostedMaximum ?? double.infinity,
-    );
-    final start = (size.width - width) / 2;
-    final expanded = Rect.fromLTWH(
-      rtl ? start : start + width - circle,
-      (size.height - circle) / 2,
-      circle,
-      circle,
+    final g = tabBarGroupGeometry(
+      size: size,
+      metrics: metrics,
+      hosted: true,
+      hasTrailing: true,
+      rtl: rtl,
     );
     final t = minimized?.value ?? 0;
-    if (t == 0) return expanded;
-    final inset = metrics.minimizedInset;
-    final minSize = metrics.minimizedSize;
-    final shrunk = Rect.fromLTWH(
-      rtl ? start + inset : start + width - inset - minSize,
-      size.height - inset - minSize,
-      minSize,
-      minSize,
-    );
-    return Rect.lerp(expanded, shrunk, t)!;
+    if (t == 0) return g.trailingCircle;
+    return Rect.lerp(g.trailingCircle, g.minimizedTrailingCircle, t)!;
   }
 
   @override

@@ -306,10 +306,14 @@ GlassSwitchTrack
 GlassTab
 GlassTabAccessoryPlacement
 GlassTabBar
+GlassTabBarAccessoryBuilder
+GlassTabBarAccessoryDetails
 GlassTabBarAction
 GlassTabBarMetrics
 GlassTabBarMinimizeBehavior
 GlassTabBarStyle
+GlassTabBarTrailingBuilder
+GlassTabBarTrailingDetails
 GlassTabController
 GlassTabDestination
 GlassTabLayout
@@ -629,6 +633,7 @@ SymbolEffectDirection
 SymbolEffectMotion
 SymbolEffectOptions
 SymbolEffectRepeat
+TabBarGroupGeometry
 TabBarHidingMotion
 TabBarHost
 TabBarLayout
@@ -679,6 +684,7 @@ showGlassPopover
 showGlassSheet
 showGlassToast
 showPresentation
+tabBarGroupGeometry
 withAnimation
 withGlassContainerAnimation
 withSpring

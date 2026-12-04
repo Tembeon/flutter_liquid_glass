@@ -341,6 +341,56 @@ enum GlassTabAccessoryPlacement {
 ///  * `GlassFloatingTabBar`, which floats it over pages an app keeps.
 ///  * `GlassTabSidebar`, the same destinations in a sidebar.
 ///  * [RawGlassSelector], whose motion it has.
+/// Live geometry and motion state given to [GlassTabBar.trailingBuilder].
+@immutable
+final class GlassTabBarTrailingDetails {
+  /// Creates trailing slot details.
+  const GlassTabBarTrailingDetails({
+    required this.minimized,
+    required this.metrics,
+  });
+
+  /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
+  final ValueListenable<double> minimized;
+
+  /// The metrics the tab bar lays out by.
+  final GlassTabBarMetrics metrics;
+}
+
+/// Builds a custom trailing circle beside a [GlassTabBar], participating in
+/// the bar's `GlassGroup`, minimize shrink, and inline accessory layout.
+typedef GlassTabBarTrailingBuilder = Widget Function(
+  BuildContext context,
+  GlassTabBarTrailingDetails details,
+);
+
+/// Live frame and placement given to [GlassTabBar.accessoryBuilder].
+@immutable
+final class GlassTabBarAccessoryDetails {
+  /// Creates accessory slot details.
+  const GlassTabBarAccessoryDetails({
+    required this.frame,
+    required this.placement,
+    required this.child,
+  });
+
+  /// The animated glass frame of the accessory (expanded above the bar or
+  /// inline beside the minimized circle).
+  final ValueListenable<GlassFrame> frame;
+
+  /// Whether the accessory is currently heading for expanded or inline.
+  final ValueListenable<GlassTabAccessoryPlacement> placement;
+
+  /// The [GlassTabBar.bottomAccessory] widget.
+  final Widget child;
+}
+
+/// Builds the surface/chrome of [GlassTabBar.bottomAccessory].
+typedef GlassTabBarAccessoryBuilder = Widget Function(
+  BuildContext context,
+  GlassTabBarAccessoryDetails details,
+);
+
 class GlassTabBar extends StatelessWidget {
   /// Creates a tab bar showing [selectedIndex] selected.
   const GlassTabBar({
@@ -354,13 +404,18 @@ class GlassTabBar extends StatelessWidget {
     this.semanticLabel,
     this.minimizeBehavior = GlassTabBarMinimizeBehavior.automatic,
     this.bottomAccessory,
+    this.accessoryBuilder,
     this.searchController,
     this.action,
+    this.trailingBuilder,
     super.key,
   }) : assert(
-         action == null ||
-             (searchController == null && bottomAccessory == null),
-         'A tab bar with an action has no search tab and no bottom accessory.',
+         action == null || (searchController == null && trailingBuilder == null),
+         'A tab bar with an action has no search tab or trailingBuilder.',
+       ),
+       assert(
+         trailingBuilder == null || searchController == null,
+         'A tab bar with a trailingBuilder has no search tab.',
        );
 
   /// The tabs, two to five.
@@ -405,6 +460,10 @@ class GlassTabBar extends StatelessWidget {
   /// From UIKit's code: the animation as it runs on the iOS 27.2 simulator (tab
   /// bar minimize passport, "Bottom accessory insert and remove").
   final Widget? bottomAccessory;
+
+  /// Customizes the chrome and surface of [bottomAccessory], or null for the
+  /// default glass capsule.
+  final GlassTabBarAccessoryBuilder? accessoryBuilder;
 
   /// The search of the bar's search tab, or null for a bar without one.
   ///
@@ -460,6 +519,11 @@ class GlassTabBar extends StatelessWidget {
   /// Measured: the circle's place and size, a search tab's (search tab bar
   /// passport, "Spec").
   final GlassTabBarAction? action;
+
+  /// Builds a custom trailing circle beside the bar, sharing the same
+  /// `GlassGroup`, minimize shrink (62 to 48 pt), and inline accessory layout
+  /// as a prominent tab or action circle.
+  final GlassTabBarTrailingBuilder? trailingBuilder;
 
   /// Where the bottom accessory around [context] stands.
   static GlassTabAccessoryPlacement accessoryPlacementOf(
@@ -605,9 +669,12 @@ class GlassTabBar extends StatelessWidget {
     final prominent = destinations.indexWhere((tab) => tab.prominent);
     assert(
       destinations.where((tab) => tab.prominent).length <= 1 &&
-          (prominent < 0 || (action == null && searchController == null)),
-      'One prominent tab at most, in a bar without a search tab or an '
-      'action.',
+          (prominent < 0 ||
+              (action == null &&
+                  searchController == null &&
+                  trailingBuilder == null)),
+      'One prominent tab at most, in a bar without a search tab, action, or '
+      'trailingBuilder.',
     );
     final onDestination = onDestinationSelected;
     // The bar shows the tabs but a prominent one, which its circle shows.
@@ -674,19 +741,29 @@ class GlassTabBar extends StatelessWidget {
     final search = searchController;
     final alone =
         search == null && !minimizeBehavior.minimizes && accessory == null;
-    final circle = switch (action) {
-      final action? => _ActionCircle(action: action, metrics: metrics),
-      null when prominent >= 0 => _ProminentCircle(
-        destination: destinations[prominent],
-        selected: selectedIndex == prominent,
-        metrics: metrics,
-        onPressed: onDestination == null
-            ? null
-            : () => onDestination(prominent),
+    final trailing = trailingBuilder;
+    Widget? circleFor(ValueListenable<double> minimized) => switch (trailing) {
+      final builder? => Builder(
+        builder: (context) => builder(
+          context,
+          GlassTabBarTrailingDetails(minimized: minimized, metrics: metrics),
+        ),
       ),
-      null => null,
+      null => switch (action) {
+        final action? => _ActionCircle(action: action, metrics: metrics),
+        null when prominent >= 0 => _ProminentCircle(
+          destination: destinations[prominent],
+          selected: selectedIndex == prominent,
+          metrics: metrics,
+          onPressed: onDestination == null
+              ? null
+              : () => onDestination(prominent),
+        ),
+        null => null,
+      },
     };
     if (alone) {
+      final circle = circleFor(_alwaysZero);
       return _CircleTabBar(
         circle: circle,
         metrics: metrics,
@@ -699,11 +776,16 @@ class GlassTabBar extends StatelessWidget {
     return _MinimizingBar(
       behavior: minimizeBehavior,
       accessory: accessory,
+      accessoryBuilder: accessoryBuilder,
       search: search,
-      circle: circle,
+      circleBuilder: trailing != null || action != null || prominent >= 0
+          ? circleFor
+          : null,
       metrics: metrics,
       look: look,
       bar: bar,
     );
   }
 }
+
+final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
