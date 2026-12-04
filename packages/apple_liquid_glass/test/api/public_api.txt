@@ -2507,7 +2507,10 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
   final bool largeTitleInBar
   final List<GlassBarEntry> leading
   final bool leadingSupplementsBackButton
-  static GlassBarMetrics metricsOf(BuildContext context)
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassNavigationBarStyle? style,
+  })
   static MotionNamespace? namespaceOf(BuildContext context)
   final String? previousPageTitle
   final Widget? searchField

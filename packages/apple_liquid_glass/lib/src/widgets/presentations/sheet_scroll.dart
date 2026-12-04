@@ -12,7 +12,9 @@ class _SheetScrollController extends ScrollController {
     ScrollPosition? oldPosition,
   ) => _SheetScrollPosition(
     sheet: sheet,
-    physics: physics.applyTo(const AlwaysScrollableScrollPhysics()),
+    physics: physics is NeverScrollableScrollPhysics
+        ? physics
+        : physics.applyTo(const AlwaysScrollableScrollPhysics()),
     context: context,
     oldPosition: oldPosition,
   );

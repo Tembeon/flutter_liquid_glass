@@ -312,7 +312,11 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// [context]: the theme's [GlassNavigationBarStyle.metrics], else the
   /// window's, [GlassBarMetrics.navigation] and on iPhone Duo
   /// [GlassBarMetrics.tallNavigation].
-  static GlassBarMetrics metricsOf(BuildContext context) =>
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassNavigationBarStyle? style,
+  }) =>
+      style?.metrics ??
       GlassNavigationBarStyle.maybeOf(context)?.metrics ??
       BarRoom.navigationSizeOf(context).metrics;
 
@@ -741,7 +745,16 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
     final below = BarRoom.sidesOf(context, inset: margin);
     final size = BarRoom.navigationSizeOf(context);
     final capsuleCenter =
-        GlassNavigationBar.metricsOf(context).capsuleHeight / 2;
+        GlassNavigationBar.metricsOf(context, style: widget.style).capsuleHeight /
+        2;
+    Widget wrapStyle(Widget child) => widget.style == null
+        ? child
+        : GlassTheme(
+            data: GlassTheme.of(
+              context,
+            ).merge(GlassThemeData(styles: [widget.style!])),
+            child: child,
+          );
     final row = SizedBox(
       height: _rowHeight,
       child: Stack(
@@ -756,10 +769,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
               removeTop: true,
               child: NavigationBarWindow(
                 size: size,
-                child: GlassBarView(
-                  host: standalone,
-                  only: GlassBarKind.navigation,
-                  sides: sides,
+                child: wrapStyle(
+                  GlassBarView(
+                    host: standalone,
+                    only: GlassBarKind.navigation,
+                    sides: sides,
+                  ),
                 ),
               ),
             ),
