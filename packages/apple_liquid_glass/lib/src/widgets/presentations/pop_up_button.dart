@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/widgets.dart';
 
 /// One choice of a [GlassPopUpButton].
@@ -99,6 +100,9 @@ class GlassPopUpButton<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.builder,
+    this.style,
+    this.order = GlassMenuOrder.automatic,
+    this.controller,
     this.semanticLabel,
     super.key,
   });
@@ -115,6 +119,15 @@ class GlassPopUpButton<T> extends StatelessWidget {
 
   /// Builds the button around its label, or null for a [GlassButton].
   final GlassPopUpButtonBuilder? builder;
+
+  /// The look of the menu this button opens, over the theme's [GlassMenuStyle].
+  final GlassMenuStyle? style;
+
+  /// The order of the menu's items when opening upward or downward.
+  final GlassMenuOrder order;
+
+  /// Opens and closes the button's menu from code, or null.
+  final GlassMenuController? controller;
 
   /// What the menu is called for screen readers, or null for the button's
   /// label.
@@ -137,6 +150,9 @@ class GlassPopUpButton<T> extends StatelessWidget {
         (context, details) =>
             GlassButton(onPressed: details.onPressed, child: details.label);
     return GlassMenuAnchor(
+      controller: controller,
+      style: style,
+      order: order,
       semanticLabel: semanticLabel,
       enabled: onChanged != null,
       menuChildren: [

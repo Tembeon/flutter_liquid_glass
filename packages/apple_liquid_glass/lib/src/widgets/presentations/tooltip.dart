@@ -59,6 +59,7 @@ class GlassTooltip extends StatefulWidget {
     required this.child,
     this.shortcut,
     this.enabled = true,
+    this.delay,
     super.key,
   });
 
@@ -76,6 +77,10 @@ class GlassTooltip extends StatefulWidget {
   /// Whether a resting mouse shows the hint; screen readers read [message]
   /// either way.
   final bool enabled;
+
+  /// How long a mouse rests on the child before the hint shows; defaults to
+  /// [waitDuration].
+  final Duration? delay;
 
   /// How long a mouse rests on the child before the hint shows.
   static const Duration waitDuration = Duration(milliseconds: 500);
@@ -123,7 +128,7 @@ class _GlassTooltipState extends State<GlassTooltip> {
     if (_portal.isShowing || _cancelWait != null) return;
     final clock = MotionClockScope.of(context);
     final wait =
-        GlassTooltip.waitDuration.inMicroseconds /
+        (widget.delay ?? GlassTooltip.waitDuration).inMicroseconds /
         Duration.microsecondsPerSecond;
     _cancelWait = clock.schedule(clock.now + wait, (_) {
       _cancelWait = null;

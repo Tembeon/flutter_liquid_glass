@@ -120,10 +120,29 @@ GlassToastEntry showGlassToast({
 ///  * [GlassToast], the usual toast.
 class GlassToaster extends StatefulWidget {
   /// Creates a toaster over [child].
-  const GlassToaster({required this.child, super.key});
+  const GlassToaster({
+    required this.child,
+    this.alignment = Alignment.topCenter,
+    this.maxShownCount = maxShown,
+    this.edgeMargin = margin,
+    this.toastMaxWidth = maxWidth,
+    super.key,
+  }) : assert(maxShownCount > 0, 'maxShownCount must be positive.');
 
   /// The app under the toasts.
   final Widget child;
+
+  /// Where the toast stack aligns inside the padded area.
+  final AlignmentGeometry alignment;
+
+  /// The most toasts shown at once in this toaster.
+  final int maxShownCount;
+
+  /// The space between the safe area's edges and the toasts.
+  final double edgeMargin;
+
+  /// The widest a toast grows in this toaster.
+  final double toastMaxWidth;
 
   /// How long a toast shows by default.
   static const Duration duration = Duration(seconds: 5);
@@ -159,7 +178,7 @@ class _GlassToasterState extends State<GlassToaster> {
       _entries.insert(0, entry);
       _routesScope = routes?.focusNode.enclosingScope ?? _routesScope;
     });
-    while (_entries.length > GlassToaster.maxShown) {
+    while (_entries.length > widget.maxShownCount) {
       _entries
           .skip(1)
           .lastWhere(
@@ -208,7 +227,12 @@ class _GlassToasterState extends State<GlassToaster> {
               canRequestFocus: false,
               skipTraversal: true,
               includeSemantics: false,
-              child: _ToastStack(entries: List.of(_entries)),
+              child: _ToastStack(
+                entries: List.of(_entries),
+                alignment: widget.alignment,
+                margin: widget.edgeMargin,
+                maxWidth: widget.toastMaxWidth,
+              ),
             ),
           ),
         ],
@@ -227,24 +251,32 @@ class _ToasterScope extends InheritedWidget {
 }
 
 class _ToastStack extends StatelessWidget {
-  const _ToastStack({required this.entries});
+  const _ToastStack({
+    required this.entries,
+    required this.alignment,
+    required this.margin,
+    required this.maxWidth,
+  });
 
   final List<GlassToastEntry> entries;
+  final AlignmentGeometry alignment;
+  final double margin;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        padding.left + GlassToaster.margin,
-        padding.top + GlassToaster.margin,
-        padding.right + GlassToaster.margin,
-        0,
+        padding.left + margin,
+        padding.top + margin,
+        padding.right + margin,
+        padding.bottom + margin,
       ),
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: alignment,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: GlassToaster.maxWidth),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: MotionLayout(
             planner: ToastMotion.planner,
             layoutBuilder: (context, children) =>

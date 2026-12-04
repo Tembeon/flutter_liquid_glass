@@ -238,7 +238,9 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
         child: GlassOwnBars(child: Builder(builder: _spec.builder)),
       ),
     );
-    const shape = LiquidRoundedSuperellipse(radius: SheetLayout.detachedRadius);
+    final radius =
+        _spec.lookOf(context).cornerRadius ?? SheetLayout.detachedRadius;
+    final shape = LiquidRoundedSuperellipse(radius: radius);
     return _SheetScope(
       state: this,
       child: _DetentScope(
@@ -256,9 +258,7 @@ class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
                     shape: shape,
                     role: GlassRole.panel,
                     child: ClipRSuperellipse(
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(SheetLayout.detachedRadius),
-                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(radius)),
                       child: GlassMaterialScope(
                         glass: const AlwaysStoppedAnimation<double>(1),
                         child: content,

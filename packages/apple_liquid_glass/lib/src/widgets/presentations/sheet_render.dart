@@ -20,6 +20,7 @@ class _RenderSheetBox extends RenderProxyBox {
   final ValueListenable<_Frame> _frame;
 
   double _laidOut = -1;
+  final _transform = LayerHandle<TransformLayer>();
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
 
   void _changed() {
@@ -44,6 +45,7 @@ class _RenderSheetBox extends RenderProxyBox {
 
   @override
   void dispose() {
+    _transform.layer = null;
     _clip.layer = null;
     super.dispose();
   }
@@ -93,37 +95,41 @@ class _RenderSheetBox extends RenderProxyBox {
     if (child == null) return;
     final frame = _frame.value;
     if (frame.hidden) {
+      _transform.layer = null;
       _clip.layer = null;
       return;
     }
-    context.pushTransform(needsCompositing, offset, frame.transform, (
-      context,
+    _transform.layer = context.pushTransform(
+      needsCompositing,
       offset,
-    ) {
-      _clip.layer = context.pushClipRSuperellipse(
-        needsCompositing,
-        offset,
-        Offset.zero & child.size,
-        frame.body,
-        (context, offset) {
-          context.paintChild(child, offset);
-          // Cut to the body again, not by the layer's clip alone: past a
-          // backdrop read in the content Impeller may have dropped it.
-          if (frame.cover > 0) {
-            context.canvas
-              ..save()
-              ..clipRSuperellipse(frame.body.shift(offset))
-              ..drawRect(
-                offset & child.size,
-                Paint()
-                  ..color = Color.fromRGBO(0, 0, 0, frame.cover.clamp(0, 1)),
-              )
-              ..restore();
-          }
-        },
-        oldLayer: _clip.layer,
-      );
-    });
+      frame.transform,
+      (context, offset) {
+        _clip.layer = context.pushClipRSuperellipse(
+          needsCompositing,
+          offset,
+          Offset.zero & child.size,
+          frame.body,
+          (context, offset) {
+            context.paintChild(child, offset);
+            // Cut to the body again, not by the layer's clip alone: past a
+            // backdrop read in the content Impeller may have dropped it.
+            if (frame.cover > 0) {
+              context.canvas
+                ..save()
+                ..clipRSuperellipse(frame.body.shift(offset))
+                ..drawRect(
+                  offset & child.size,
+                  Paint()
+                    ..color = Color.fromRGBO(0, 0, 0, frame.cover.clamp(0, 1)),
+                )
+                ..restore();
+            }
+          },
+          oldLayer: _clip.layer,
+        );
+      },
+      oldLayer: _transform.layer,
+    );
   }
 }
 

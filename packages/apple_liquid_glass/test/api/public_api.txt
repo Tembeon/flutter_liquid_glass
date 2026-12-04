@@ -2846,13 +2846,19 @@ class GlassPopUpButton<T> extends StatelessWidget
     required List<GlassPopUpItem<T>> items,
     required void Function(T)? onChanged,
     Widget Function(BuildContext, GlassPopUpButtonDetails)? builder,
+    GlassMenuStyle? style,
+    GlassMenuOrder order = ...,
+    GlassMenuController? controller,
     String? semanticLabel,
     Key? key,
   })
   final Widget Function(BuildContext, GlassPopUpButtonDetails)? builder
+  final GlassMenuController? controller
   final List<GlassPopUpItem<T>> items
   final void Function(T)? onChanged
+  final GlassMenuOrder order
   final String? semanticLabel
+  final GlassMenuStyle? style
   final T value
   overrides: build
 typedef GlassPopUpButtonBuilder = Widget Function(BuildContext, GlassPopUpButtonDetails)
@@ -5114,13 +5120,24 @@ final class GlassToastEntry
   void dismiss()
   bool get isShown
 class GlassToaster extends StatefulWidget
-  const GlassToaster({required Widget child, Key? key})
+  const GlassToaster({
+    required Widget child,
+    AlignmentGeometry alignment = ...,
+    int maxShownCount = ...,
+    double edgeMargin = ...,
+    double toastMaxWidth = ...,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
   final Widget child
   static const Duration duration
+  final double edgeMargin
   static const double gap
   static const double margin
   static const int maxShown
+  final int maxShownCount
   static const double maxWidth
+  final double toastMaxWidth
   overrides: createState
 class GlassToggleSidebarIntent extends Intent
   const GlassToggleSidebarIntent()
@@ -5163,9 +5180,11 @@ class GlassTooltip extends StatefulWidget
     required Widget child,
     Widget? shortcut,
     bool enabled = ...,
+    Duration? delay,
     Key? key,
   })
   final Widget child
+  final Duration? delay
   final bool enabled
   static const double gap
   static const double margin
