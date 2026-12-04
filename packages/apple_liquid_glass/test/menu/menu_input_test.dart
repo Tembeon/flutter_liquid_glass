@@ -414,4 +414,75 @@ void main() {
     expect(log, ['Copy']);
     expect(find.text('Copy'), findsNothing);
   });
+
+  testWidgets('leaving a menu with the mouse clears the row hover highlight '
+      'while keeping Escape working', (tester) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    await tester.tap(find.byKey(const Key('source')));
+    await _settle(tester);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    await mouse.moveTo(tester.getCenter(find.text('Pin')));
+    await tester.pump();
+    expect(_focused(tester, 'Pin'), isTrue);
+
+    // Moving the pointer outside the menu clears the row focus/highlight.
+    await mouse.moveTo(const Offset(5, 5));
+    await tester.pump();
+    expect(_focused(tester, 'Pin'), isFalse);
+
+    // Escape still closes the menu because focus returned to the menu node.
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Pin'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('reopening a menu while it is closing after an item selection '
+      'clears the previous selection highlight', (tester) async {
+    _phone(tester);
+    final log = <String>[];
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          menuChildren: _entries(log),
+          builder: (context, ctrl, _) => GlassButton(
+            key: const Key('source'),
+            onPressed: ctrl.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('source')));
+    await _settle(tester);
+
+    // Select an item: highlight sticks while closing begins.
+    await tester.tap(find.text('Pin'));
+    // Advance past dismissDelay (~0.14s) so the menu enters closing, but
+    // before it settles to idle.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log, ['Pin']);
+
+    // Reopen mid-close: the previous chosen row must not remain highlighted.
+    controller.open();
+    await _settle(tester);
+    expect(find.text('Pin'), findsOneWidget);
+    final motion = tester
+        .widgetList<MotionScope>(find.byType(MotionScope))
+        .map((scope) => scope.motion)
+        .whereType<MenuMotion>()
+        .single;
+    expect(motion.highlighted, isNull);
+  });
 }

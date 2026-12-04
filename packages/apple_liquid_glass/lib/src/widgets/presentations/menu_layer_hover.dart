@@ -36,6 +36,15 @@ class MenuLayerHover {
     keys.zones.requestFocus(id);
   }
 
+  /// The mouse left zone [id]: if the focus still sits on that row, return it
+  /// to the menu node so the row highlight clears while Escape and arrows keep
+  /// working.
+  void rowExited(int id) {
+    if (!_layer.current) return;
+    if (keys.zones.focusedZone != id) return;
+    _layer.menuFocus.requestFocus();
+  }
+
   /// The mouse moved to [position] in the overlay: one that leaves an open
   /// submenu card for the menu beside it sends the card back, as a menu on
   /// the Mac closes a submenu when the pointer moves to another item.

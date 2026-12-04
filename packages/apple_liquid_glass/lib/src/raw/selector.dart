@@ -534,6 +534,9 @@ class _RawGlassSelectorState extends State<RawGlassSelector>
     if (_fingerOnCircle) {
       if (!widget.collapse!.pressMove(input.time, input.position.dx)) return;
       _fingerOnCircle = false;
+      if (widget._selected == null) {
+        _motion.showLens(input.time, shown: true, animated: true);
+      }
       _motion.drag(input.time, _x(input.position), input.position);
     }
     if (_dimming) {
@@ -591,6 +594,9 @@ class _RawGlassSelectorState extends State<RawGlassSelector>
     _noneDown = false;
     _downSlot = null;
     _downSelected = null;
+    if (!_segmented && widget._selected == null) {
+      _motion.showLens(time, shown: false, animated: true);
+    }
     _motion.cancel(time);
   }
 

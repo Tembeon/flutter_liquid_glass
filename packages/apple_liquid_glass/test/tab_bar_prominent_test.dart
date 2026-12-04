@@ -362,4 +362,193 @@ void main() {
       closeTo(_critical(0.3, 0.096), 0.12),
     );
   });
+
+  testWidgets('a prominent tab minimizes with its bar and places a bottom '
+      'accessory inline between the two 48 point circles, and dragging from '
+      'the minimized circle expands and scrubs tabs', (tester) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+
+    Widget scrollingPage() => GlassPageScaffold(
+      child: GlassContentScroll(
+        child: ListView(
+          children: [
+            for (var r = 0; r < 60; r++) SizedBox(key: ValueKey(r), height: 50),
+          ],
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(402, 874),
+          devicePixelRatio: 3,
+          padding: EdgeInsets.only(top: 62, bottom: 34),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassTabScaffold(
+              controller: controller,
+              minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+              bottomAccessory: Builder(
+                builder: (context) => Text(
+                  GlassTabBar.accessoryPlacementOf(context).name,
+                  key: const Key('accessory-placement'),
+                ),
+              ),
+              tabs: [
+                for (final (i, name) in ['One', 'Two', 'Three', 'Add'].indexed)
+                  GlassTab(
+                    icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
+                    label: Text(name),
+                    prominent: i == 3,
+                    builder: (_) => scrollingPage(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // Expanded: 62x62 prominent circle at x=319, expanded accessory above.
+    final expandedCircle = tester.getRect(find.byType(RawGlassButton));
+    expect(expandedCircle.size, const Size(62, 62));
+    expect(expandedCircle.left, moreOrLessEquals(319));
+    expect(find.text('expanded'), findsOneWidget);
+
+    // Scroll down to minimize.
+    final scroll = await tester.startGesture(const Offset(201, 400));
+    for (var i = 0; i < 20; i++) {
+      await scroll.moveBy(const Offset(0, -7));
+      await tester.pump(_frame);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await scroll.up();
+    await _frames(tester, 120);
+
+    // Minimized: prominent circle shrinks to 48x48 at x=326 (21+360-7-48).
+    final minimizedCircle = tester.getRect(find.byType(RawGlassButton));
+    expect(minimizedCircle.size.width, moreOrLessEquals(48, epsilon: 0.5));
+    expect(minimizedCircle.size.height, moreOrLessEquals(48, epsilon: 0.5));
+    expect(minimizedCircle.left, moreOrLessEquals(326, epsilon: 0.5));
+    expect(find.text('inline'), findsOneWidget);
+
+    // Inline accessory sits 14 pt between the two 48 pt circles ([90..312]).
+    final accessorySurface = tester
+        .widgetList<GlassSurface>(find.byType(GlassSurface))
+        .firstWhere(
+          (s) =>
+              s.role == GlassRole.bar &&
+              s.frame?.value.rect != null &&
+              s.frame!.value.rect!.height == 48 &&
+              s.frame!.value.rect!.width > 100,
+        );
+    final inlineRect = accessorySurface.frame!.value.rect!;
+    expect(inlineRect.width, moreOrLessEquals(222, epsilon: 1));
+    expect(inlineRect.height, moreOrLessEquals(48, epsilon: 0.5));
+
+    // Drag from the minimized leading circle (center ~ 52, 822) onto tab 1.
+    final scrub = await tester.startGesture(
+      Offset(52, minimizedCircle.center.dy),
+    );
+    await _frames(tester, 4);
+    await scrub.moveTo(Offset(170, minimizedCircle.center.dy));
+    await _frames(tester, 10);
+    await scrub.up();
+    await _frames(tester, 120);
+
+    expect(controller.index, 1);
+    expect(find.text('expanded'), findsOneWidget);
+    final restoredCircle = tester.getRect(find.byType(RawGlassButton));
+    expect(restoredCircle.size.width, moreOrLessEquals(62, epsilon: 0.5));
+    expect(restoredCircle.left, moreOrLessEquals(319, epsilon: 0.5));
+  });
+
+  testWidgets('scrolling while the prominent tab is selected minimizes both '
+      'circles and scrubbing from the leading circle selects a bar tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final controller = GlassTabController(initialIndex: 3);
+    addTearDown(controller.dispose);
+
+    Widget scrollingPage() => GlassPageScaffold(
+      child: GlassContentScroll(
+        child: ListView(
+          children: [
+            for (var r = 0; r < 60; r++) SizedBox(key: ValueKey(r), height: 50),
+          ],
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(402, 874),
+          devicePixelRatio: 3,
+          padding: EdgeInsets.only(top: 62, bottom: 34),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassTabScaffold(
+              controller: controller,
+              minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+              tabs: [
+                for (final (i, name) in ['One', 'Two', 'Three', 'Add'].indexed)
+                  GlassTab(
+                    icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
+                    label: Text(name),
+                    prominent: i == 3,
+                    builder: (_) => scrollingPage(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(_lens(tester), 0);
+
+    // Scroll down on the prominent tab page.
+    final scroll = await tester.startGesture(const Offset(201, 400));
+    for (var i = 0; i < 20; i++) {
+      await scroll.moveBy(const Offset(0, -7));
+      await tester.pump(_frame);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await scroll.up();
+    await _frames(tester, 120);
+
+    final minimizedCircle = tester.getRect(find.byType(RawGlassButton));
+    expect(minimizedCircle.size.width, moreOrLessEquals(48, epsilon: 0.5));
+
+    // Scrub from the leading circle onto tab 1: expands bar and selects tab 1.
+    final scrub = await tester.startGesture(
+      Offset(52, minimizedCircle.center.dy),
+    );
+    await _frames(tester, 4);
+    await scrub.moveTo(Offset(170, minimizedCircle.center.dy));
+    await _frames(tester, 10);
+    await scrub.up();
+    await _frames(tester, 120);
+
+    expect(controller.index, 1);
+    expect(_lens(tester), 1);
+  });
 }

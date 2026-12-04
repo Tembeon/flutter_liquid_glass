@@ -80,7 +80,10 @@ final class GlassTabDestination {
   ///
   /// Selected, it tints its glyph and the bar's lens fades out over 0.25 s;
   /// unselected, its glyph takes the label color. One tab at most; a bar with
-  /// one has no search tab or action and does not minimize. Under a bottom
+  /// one has no search tab or action. It minimizes and carries a
+  /// [GlassTabBar.bottomAccessory] as a search tab's circle does: minimized,
+  /// it shrinks to the minimized bar's size at the trailing end with an
+  /// inline accessory 14 points between the two circles. Under a bottom
   /// accessory the bar spans the room beside the circle whatever its tabs, two
   /// tabs of 141 points in 290 on a 402 point phone. Its circle comes and goes
   /// as [TabCircleMotion] says, the bar's tabs moving with it inside an
@@ -683,23 +686,7 @@ class GlassTabBar extends StatelessWidget {
       ),
       null => null,
     };
-    // A circle under an accessory stands beside the bar the accessory
-    // spans; the bar does not minimize beside a circle.
-    if (circle != null && accessory != null) {
-      return _MinimizingBar(
-        behavior: GlassTabBarMinimizeBehavior.never,
-        accessory: accessory,
-        search: null,
-        metrics: metrics,
-        look: look,
-        bar: (collapse, {required host}) => _CircleTabBar(
-          circle: circle,
-          metrics: metrics,
-          bar: bar(collapse, host: TabBarHost.circleWithAccessory),
-        ),
-      );
-    }
-    if (alone || circle != null) {
+    if (alone) {
       return _CircleTabBar(
         circle: circle,
         metrics: metrics,
@@ -713,6 +700,7 @@ class GlassTabBar extends StatelessWidget {
       behavior: minimizeBehavior,
       accessory: accessory,
       search: search,
+      circle: circle,
       metrics: metrics,
       look: look,
       bar: bar,

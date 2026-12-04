@@ -216,17 +216,22 @@ class _MenuEscape extends Action<DismissIntent> {
 /// The mouse moving over the open menu or one of its rows, in the coordinates
 /// of the region it moves over.
 final class _HoverInput extends Interaction {
-  _HoverInput({required this.onHover});
+  _HoverInput({required this.onHover, this.onExit});
 
   final ValueChanged<Offset> onHover;
+  final VoidCallback? onExit;
 
   @override
   bool accepts(PointerDownInput down) => false;
 
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input case PointerHoverInput(inside: true, :final position)) {
-      onHover(position);
+    switch (input) {
+      case PointerHoverInput(inside: true, :final position):
+        onHover(position);
+      case PointerHoverInput(inside: false):
+        onExit?.call();
+      default:
     }
     return InteractionUpdate.none;
   }

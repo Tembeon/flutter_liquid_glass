@@ -87,11 +87,13 @@ class _MinimizingBar extends StatefulWidget {
     required this.metrics,
     required this.look,
     required this.bar,
+    this.circle,
   });
 
   final GlassTabBarMinimizeBehavior behavior;
   final Widget? accessory;
   final GlassSearchController? search;
+  final Widget? circle;
   final GlassTabBarMetrics metrics;
   final GlassTabBarStyle look;
   final _BarBuilder bar;
@@ -272,10 +274,12 @@ class _MinimizingBarState extends State<_MinimizingBar> {
     final accessory = widget.accessory ?? _leaving;
     final metrics = widget.metrics;
     final rtl = context.isRightToLeft;
+    final circle = widget.circle;
+    final hasCircle = circle != null;
     _body
       ..rtl = rtl
       ..metrics = metrics
-      ..hosted = accessory != null;
+      ..hosted = accessory != null || hasCircle;
     if (widget.search case final search?) {
       return MotionScope(
         motion: _body.motion,
@@ -289,6 +293,12 @@ class _MinimizingBarState extends State<_MinimizingBar> {
         ),
       );
     }
+    final host = switch ((hasCircle, accessory != null)) {
+      (true, true) => TabBarHost.circleWithAccessory,
+      (true, false) => TabBarHost.circle,
+      (false, true) => TabBarHost.accessory,
+      (false, false) => TabBarHost.none,
+    };
     return MotionScope(
       motion: _body.motion,
       child: LayoutBuilder(
@@ -298,9 +308,11 @@ class _MinimizingBarState extends State<_MinimizingBar> {
           final bar = SizedBox(
             width: width,
             height: metrics.height,
-            child: widget.bar(
-              _body,
-              host: accessory == null ? TabBarHost.none : TabBarHost.accessory,
+            child: _CircleTabBar(
+              circle: circle,
+              metrics: metrics,
+              minimized: _body.searchCircleMorph,
+              bar: widget.bar(_body, host: host),
             ),
           );
           if (accessory == null) {
@@ -319,7 +331,12 @@ class _MinimizingBarState extends State<_MinimizingBar> {
                   Positioned.fill(
                     child: _Accessory(
                       body: _body,
-                      places: _accessoryPlaces(size, metrics, rtl: rtl),
+                      places: _accessoryPlaces(
+                        size,
+                        metrics,
+                        rtl: rtl,
+                        hasCircle: hasCircle,
+                      ),
                       look: widget.look,
                       child: accessory,
                     ),
@@ -342,9 +359,17 @@ _AccessoryPlaces _accessoryPlaces(
   Size size,
   GlassTabBarMetrics metrics, {
   required bool rtl,
+  required bool hasCircle,
 }) {
   final group = _groupIn(size, metrics, hosted: true);
   final circle = _circleIn(group, metrics, rtl: false);
+  final inlineLeft = circle.right + TabBarLayout.inlineGap;
+  final inlineRight = hasCircle
+      ? group.right -
+            metrics.minimizedInset -
+            metrics.minimizedSize -
+            TabBarLayout.inlineGap
+      : group.right - metrics.minimizedInset;
   Rect mirror(Rect rect) => rtl
       ? Rect.fromLTRB(
           size.width - rect.right,
@@ -362,9 +387,9 @@ _AccessoryPlaces _accessoryPlaces(
     ),
     inline: mirror(
       Rect.fromLTRB(
-        circle.right + TabBarLayout.inlineGap,
+        inlineLeft,
         circle.top,
-        group.right - metrics.minimizedInset,
+        math.max(inlineLeft, inlineRight),
         circle.top + metrics.inlineAccessoryHeight,
       ),
     ),

@@ -553,7 +553,7 @@ class _RenderSelectorRow extends RenderBox
     double lift,
   ) {
     final selected = _motion.selected;
-    if (!_hasSelection || selected < 0 || selected >= slots.length) return;
+    if (selected < 0 || selected >= slots.length) return;
     final slot = slots[selected];
     final (_, above) = _live.elementAt(selected);
     final travel = _glyphTravel(slot, morph);

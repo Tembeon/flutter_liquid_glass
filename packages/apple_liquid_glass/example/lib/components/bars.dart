@@ -482,8 +482,8 @@ class _TabBarPageState extends State<TabBarPage> {
         _Greenhouse(
           tabs: _tabs.round(),
           badges: _badges,
-          minimizes: _minimizes && !_prominent,
-          accessory: _accessory && !_prominent,
+          minimizes: _minimizes,
+          accessory: _accessory,
           search: _search && !_prominent,
           prominent: _prominent,
         ),
@@ -521,8 +521,7 @@ class _TabBarPageState extends State<TabBarPage> {
         onChanged: (on) => setState(() => _accessory = on),
       ),
       ToggleKnob(
-        'The last tab prominent, in a circle (no search, accessory or '
-        'tucking away)',
+        'The last tab prominent, in a circle (no search)',
         value: _prominent,
         onChanged: (on) => setState(() => _prominent = on),
       ),

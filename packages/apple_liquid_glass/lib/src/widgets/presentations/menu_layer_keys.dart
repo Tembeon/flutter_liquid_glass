@@ -130,7 +130,13 @@ class MenuLayerKeys {
     final id = zones.focusedZone;
     if (id == _lastFocused) return;
     _lastFocused = id;
-    if (id == null || !_layer.current) return;
+    if (!_layer.current) return;
+    if (id == null) {
+      if (_layer.motion.highlighted != null) {
+        _layer.command((motion, t) => motion.highlight(t, null));
+      }
+      return;
+    }
     final index = ids.targetOf(id);
     final motion = _layer.motion;
     if (motion.highlighted != index ||

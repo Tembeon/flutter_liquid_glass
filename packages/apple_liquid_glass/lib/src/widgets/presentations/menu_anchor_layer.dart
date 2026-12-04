@@ -125,6 +125,9 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
   @override
   bool get current => motion.isOpen && motion.topCard == _built.top;
 
+  @override
+  FocusNode get menuFocus => _host._menuFocus;
+
   void _hovered(Offset local) => _hover.hovered(
     _host._local(
       (context.findRenderObject()! as RenderBox).localToGlobal(local),
@@ -137,7 +140,10 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
     return _rowInputs.putIfAbsent(
       (card, id, submenu),
       () => [
-        _HoverInput(onHover: (_) => _hover.rowEntered(id)),
+        _HoverInput(
+          onHover: (_) => _hover.rowEntered(id),
+          onExit: () => _hover.rowExited(id),
+        ),
         PressInteraction(
           role: InteractionRole.content,
           onHighlightChanged: (t, {required highlighted}) =>
