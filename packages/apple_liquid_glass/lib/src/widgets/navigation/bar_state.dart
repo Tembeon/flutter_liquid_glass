@@ -102,6 +102,7 @@ final class _Bar {
   final List<ValueNotifier<GlassFrame>> apart = [];
   final Map<Object, GlassBarItemFrame> itemFrames = {};
   final Map<Object, double> widths = {};
+  final Map<String, double> _backTitleWidths = {};
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
   // Whether each prominent capsule's button has an action, by the
@@ -547,6 +548,11 @@ final class _Bar {
     this.navigationInset = navigationInset;
     this.metrics = metrics;
     this.widths.addAll(widths);
+    if (widths[_backId] case final backWidth?) {
+      if (buttons[_backId]?.back?.shown case final shown?) {
+        _backTitleWidths[shown] = backWidth;
+      }
+    }
     final pages = host._measured(this).toList();
     final rooms = <(GlassPageBarLink, GlassTitleRoom)>[];
     prominent.clear();
@@ -637,6 +643,7 @@ final class _Bar {
         animated: false,
       );
     }
+    if (_navigation && host._swiped != null) host._drift();
     publish();
   }
 
@@ -772,10 +779,12 @@ final class _Bar {
   }
 
   double _backLabelWidth(double built, _Back back) {
-    if (back.shown == null) return 0;
+    final shown = back.shown;
+    if (shown == null) return 0;
+    final width = _backTitleWidths[shown] ?? built;
     return math.max(
       0,
-      built -
+      width -
           metrics.backChevronInset -
           metrics.backChevronWidth -
           metrics.backChevronGap -

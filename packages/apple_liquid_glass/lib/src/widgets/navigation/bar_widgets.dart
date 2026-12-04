@@ -712,7 +712,17 @@ class _BarItem extends StatelessWidget {
           ),
           if (shown case final title?) ...[
             SizedBox(width: metrics.backChevronGap),
-            Text(title, style: text, maxLines: 1),
+            Flexible(
+              child: ClipRect(
+                child: Text(
+                  title,
+                  style: text,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                ),
+              ),
+            ),
             SizedBox(width: metrics.backTrailingPadding),
           ] else
             SizedBox(width: metrics.backChevronInset),

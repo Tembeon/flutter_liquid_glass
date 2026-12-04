@@ -5106,6 +5106,7 @@ class GlassToggleSidebarIntent extends Intent
 class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
   const GlassToolbar({
     required List<GlassBarEntry> items,
+    GlassToolbarStyle? style,
     String? closeSemanticLabel,
     Key? key,
   })
@@ -5119,6 +5120,7 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
   final List<GlassBarEntry> items
   static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
+  final GlassToolbarStyle? style
   overrides: createState, preferredSize
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({

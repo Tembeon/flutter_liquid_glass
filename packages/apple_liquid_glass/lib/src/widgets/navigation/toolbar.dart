@@ -107,12 +107,16 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   /// Creates a toolbar of [items].
   const GlassToolbar({
     required this.items,
+    this.style,
     this.closeSemanticLabel,
     super.key,
   });
 
   /// The capsules' items, leading to trailing.
   final List<GlassBarEntry> items;
+
+  /// The look of this toolbar, over the theme's [GlassToolbarStyle].
+  final GlassToolbarStyle? style;
 
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
@@ -197,12 +201,26 @@ class _GlassToolbarState extends State<GlassToolbar> {
 
   static Widget _button(GlassBarItem item) => switch (item) {
     GlassBarCustomItem(:final child) => child,
-    GlassBarButton(:final onPressed, :final icon, :final label) ||
+    GlassBarButton(
+      :final onPressed,
+      :final icon,
+      :final label,
+      :final semanticLabel,
+    ) => GlassButton(
+      onPressed: onPressed,
+      semanticLabel: semanticLabel,
+      child: icon ?? label!,
+    ),
     GlassBarProminentButton(
       :final onPressed,
       :final icon,
       :final label,
-    ) => GlassButton(onPressed: onPressed, child: icon ?? label!),
+      :final semanticLabel,
+    ) => GlassButton.prominent(
+      onPressed: onPressed,
+      semanticLabel: semanticLabel,
+      child: icon ?? label!,
+    ),
   };
 
   @override
@@ -239,7 +257,7 @@ class _GlassToolbarState extends State<GlassToolbar> {
     );
     final height = GlassToolbar.heightOf(context);
     if (standalone == null) return SizedBox(height: height + rest);
-    return Padding(
+    final bar = Padding(
       padding: EdgeInsets.only(bottom: rest),
       child: SizedBox(
         height: height,
@@ -249,6 +267,12 @@ class _GlassToolbarState extends State<GlassToolbar> {
           sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInset),
         ),
       ),
+    );
+    final style = widget.style;
+    if (style == null) return bar;
+    return GlassTheme(
+      data: GlassTheme.of(context).merge(GlassThemeData(styles: [style])),
+      child: bar,
     );
   }
 }

@@ -328,6 +328,8 @@ class GlassPageRoute<T> extends PresentationPageRoute<T> {
   bool leave(DismissTrigger trigger) {
     final lifted = trigger == DismissTrigger.interaction ? _lifted : null;
     _lifted = null;
+    final left = super.leave(trigger);
+    if (!left) return false;
     final crossFades = lifted == null && _crossFades;
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
@@ -341,7 +343,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T> {
         crossFades: crossFades,
       );
     }
-    return super.leave(trigger);
+    return true;
   }
 
   // Starts the push's transition from the time it counts from, read at

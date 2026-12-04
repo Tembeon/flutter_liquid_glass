@@ -264,7 +264,9 @@ extension _BarRuns on _Bar {
   /// item the motion still draws.
   Map<Object, _Button> roster() {
     final pages = host._measured(this).toList();
-    for (final page in pages) {
+    // Iterate in reverse so the top/shown page always wins shared identities
+    // such as `_backId` during an interactive swipe or transition.
+    for (final page in pages.reversed) {
       rememberButtons(page);
     }
     measuredIds = {
@@ -277,6 +279,7 @@ extension _BarRuns on _Bar {
     };
     final ids = {...measuredIds, for (final frame in motion.items) frame.id};
     buttons.removeWhere((id, _) => !ids.contains(id));
+    widths.removeWhere((id, _) => !ids.contains(id));
     built = ids;
     return {for (final id in ids) id: buttons[id]!};
   }
