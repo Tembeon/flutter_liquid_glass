@@ -565,14 +565,17 @@ String _parameters(List<FormalParameterElement> parameters, String? wrap) {
 String _type(DartType type) => type.getDisplayString();
 
 /// The public members [element] declares itself, or through a private
-/// mixin: constructors (an enum's factories only), fields, getters, setters
-/// and methods.
+/// mixin: constructors (an enum's factories only), fields (those its primary
+/// constructor declares too), getters, setters and methods.
 List<Element> _memberElements(InstanceElement element) => [
   if (element is InterfaceElement)
     ...element.constructors.where(
       (constructor) => element is! EnumElement || constructor.isFactory,
     ),
-  ...element.fields.where((field) => field.isOriginDeclaration),
+  ...element.fields.where(
+    (field) =>
+        field.isOriginDeclaration || field.isOriginDeclaringFormalParameter,
+  ),
   ...element.getters.where((getter) => getter.isOriginDeclaration),
   ...element.setters.where((setter) => setter.isOriginDeclaration),
   ...element.methods.where((method) => method.isOriginDeclaration),

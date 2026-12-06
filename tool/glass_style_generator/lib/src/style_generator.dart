@@ -1,4 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
@@ -109,41 +110,65 @@ class _Reader {
     return NestedStyleClass(name, fields);
   }
 
-  Iterable<FieldDeclaration> _declaredFields(ClassDeclaration node) => node
-      .body
-      .members
-      .whereType<FieldDeclaration>()
-      .where((f) => f.staticKeyword == null);
+  // The instance fields [node] declares, in order: the declaring parameters
+  // of its primary constructor, then the fields of its body.
+  Iterable<_Declared> _declaredFields(ClassDeclaration node) sync* {
+    if (node.namePart case PrimaryConstructorDeclaration(
+      :final formalParameters,
+    )) {
+      for (final parameter in formalParameters.parameters) {
+        if (parameter
+            case RegularFormalParameter(
+              constFinalOrVarKeyword: Token(:final keyword),
+              :final name?,
+            )
+            when keyword == Keyword.FINAL || keyword == Keyword.VAR) {
+          yield (
+            name: name.lexeme,
+            type: parameter.type,
+            isFinal: keyword == Keyword.FINAL,
+            source: parameter.toSource(),
+          );
+        }
+      }
+    }
+    for (final declaration in node.body.members.whereType<FieldDeclaration>()) {
+      if (declaration.staticKeyword != null) continue;
+      final list = declaration.fields;
+      for (final variable in list.variables) {
+        yield (
+          name: variable.name.lexeme,
+          type: list.type,
+          isFinal: list.isFinal,
+          source: list.toSource(),
+        );
+      }
+    }
+  }
 
   Future<List<StyleField>> _fields(
     ClassElement element,
     ClassDeclaration node,
   ) async {
     final fields = <StyleField>[];
-    for (final declaration in _declaredFields(node)) {
-      final list = declaration.fields;
-      final type = list.type;
-      if (!list.isFinal || type == null) {
+    for (final (:name, :type, :isFinal, :source) in _declaredFields(node)) {
+      if (!isFinal || type == null) {
         throw StyleError(
-          'The fields of ${element.name} are final and typed: '
-          '${list.toSource()}',
+          'The fields of ${element.name} are final and typed: $source',
           element: element,
         );
       }
-      for (final variable in list.variables) {
-        final name = variable.name.lexeme;
-        if (name.startsWith('_')) {
-          throw StyleError(
-            '${element.name}.$name is private; a style carries public '
-            'fields, each a named parameter of its constructor.',
-            element: element,
-          );
-        }
-        final field = element.getField(name)!;
-        fields.add(
-          StyleField(name, type.toSource(), await _rule(field.type, type)),
+      if (name.startsWith('_')) {
+        throw StyleError(
+          '${element.name}.$name is private; a style carries public '
+          'fields, each a named parameter of its constructor.',
+          element: element,
         );
       }
+      final field = element.getField(name)!;
+      fields.add(
+        StyleField(name, type.toSource(), await _rule(field.type, type)),
+      );
     }
     if (fields.isEmpty) {
       throw StyleError(
@@ -218,6 +243,14 @@ class _Reader {
     return const SnapRule();
   }
 }
+
+// A field a class declares, in its body or as a declaring parameter.
+typedef _Declared = ({
+  String name,
+  TypeAnnotation? type,
+  bool isFinal,
+  String source,
+});
 
 bool _inPackage(Element element, String package) {
   final uri = element.library?.uri;

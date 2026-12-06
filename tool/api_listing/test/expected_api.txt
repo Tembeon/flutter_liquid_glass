@@ -7,6 +7,10 @@ enum Mode
   slow,
   fast,
   factory Mode.of(bool quick)
+class Pair
+  Pair(int left, {String? name})
+  final int left
+  final String? name
 abstract interface class Port
   Port()
   abstract void close()
