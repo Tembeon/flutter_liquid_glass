@@ -5,7 +5,6 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
