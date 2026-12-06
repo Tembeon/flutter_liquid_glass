@@ -340,6 +340,43 @@ void main() {
     });
   }
 
+  testWidgets('value labels under unbounded width take the track the size a '
+      'slider without labels takes', (tester) async {
+    Widget row({bool labels = true}) => MediaQuery(
+      data: const MediaQueryData(),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(
+          height: 60,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              GlassSlider(
+                value: 0.5,
+                onChanged: (_) {},
+                minimumValueLabel: labels
+                    ? const SizedBox(width: 17, height: 17)
+                    : null,
+                maximumValueLabel: labels
+                    ? const SizedBox(width: 28, height: 19)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(row(labels: false));
+    final bare = tester.getSize(find.byType(RawGlassSlider)).width;
+    await tester.pumpWidget(row());
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(RawGlassSlider)).width, bare);
+    expect(
+      tester.getSize(find.byType(GlassSlider)).width,
+      bare + 17 + 28 + 22,
+    );
+  });
+
   testWidgets('without its thumb the track is 7 points tall and no thumb '
       'draws (UIKit thumbless, iOS 27.2 simulator)', (tester) async {
     GlassSliderDetails? seen;
@@ -754,6 +791,52 @@ void main() {
         hasFocusAction: true,
       ),
     );
+  });
+
+  testWidgets('keys, Home and End and the screen reader stay inside the '
+      'enabled bounds, as a drag does', (tester) async {
+    final values = <double>[];
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _keyApp(
+        GlassSlider(
+          value: 55,
+          max: 100,
+          adjustmentStep: 10,
+          enabledBounds: (20, 60),
+          onChanged: values.add,
+          autofocus: true,
+          semanticLabel: 'Volume',
+          semanticFormatterCallback: (value) => value.toStringAsFixed(0),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.byType(GlassSlider)),
+      matchesSemantics(
+        label: 'Volume',
+        value: '55',
+        increasedValue: '60',
+        decreasedValue: '45',
+        isSlider: true,
+        isFocusable: true,
+        isFocused: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasIncreaseAction: true,
+        hasDecreaseAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    expect(values, [60, 60, 20]);
+    values.clear();
+    tester.semantics.increase(find.semantics.byLabel('Volume'));
+    expect(values, [60]);
+    semantics.dispose();
   });
 
   testWidgets('an app adds keys with Shortcuts, and right-to-left mirrors '

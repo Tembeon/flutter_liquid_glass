@@ -517,6 +517,7 @@ class _RawGlassPageControlState extends State<RawGlassPageControl>
         _showsProgress(widget) != _showsProgress(oldWidget)) {
       _motion.pauseTimer(_motion.clock.now);
       _motion = _create();
+      _scaleIndicator();
       _pose = _poseOf();
       _touched = _touchedOf();
       _takeTimer();
@@ -572,13 +573,17 @@ class _RawGlassPageControlState extends State<RawGlassPageControl>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _follow(_directionIn(context));
-    _motion.indicatorSize = PageControlMotion.indicatorSizeFor(
-      GlassTextRole.footnote.sizeFor(GlassTextScale.of(context).scaler),
-    );
+    _scaleIndicator();
     if (!_tookTimer) {
       _tookTimer = true;
       _takeTimer();
     }
+  }
+
+  void _scaleIndicator() {
+    _motion.indicatorSize = PageControlMotion.indicatorSizeFor(
+      GlassTextRole.footnote.sizeFor(GlassTextScale.of(context).scaler),
+    );
   }
 
   bool _tookTimer = false;

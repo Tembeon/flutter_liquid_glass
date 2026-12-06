@@ -366,18 +366,23 @@ class _GlassSliderState extends State<GlassSlider> {
         child: dimmedWhenDisabled(states, child),
       ),
     );
-    return Row(
-      children: [
-        if (minimum != null) ...[
-          label(minimum),
-          const SizedBox(width: _labelGap),
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        mainAxisSize: constraints.hasBoundedWidth
+            ? MainAxisSize.max
+            : MainAxisSize.min,
+        children: [
+          if (minimum != null) ...[
+            label(minimum),
+            const SizedBox(width: _labelGap),
+          ],
+          if (constraints.hasBoundedWidth) Expanded(child: slider) else slider,
+          if (maximum != null) ...[
+            const SizedBox(width: _labelGap),
+            label(maximum),
+          ],
         ],
-        Expanded(child: slider),
-        if (maximum != null) ...[
-          const SizedBox(width: _labelGap),
-          label(maximum),
-        ],
-      ],
+      ),
     );
   }
 }

@@ -238,6 +238,41 @@ void main() {
     expect(shown, lessThanOrEqualTo(5));
   });
 
+  testWidgets('a screen reader hears the control while it refreshes', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final semantics = tester.ensureSemantics();
+    final done = Completer<void>();
+    await tester.pumpWidget(
+      _app(() => done.future, title: const Text('Updating')),
+    );
+    expect(find.semantics.byLabel('Loading...'), findsNothing);
+    final gesture = await _pull(tester, 700);
+    await gesture.up();
+    await _settle(tester);
+    expect(find.semantics.byLabel('Loading...'), findsOneWidget);
+    done.complete();
+    await _settle(tester);
+    expect(find.semantics.byLabel('Loading...'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('a fling that carries the content past the trigger after the '
+      'finger lifted starts no refresh', (tester) async {
+    await _phone(tester);
+    var refreshes = 0;
+    await tester.pumpWidget(_app(() async => refreshes++));
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 90),
+      6000,
+    );
+    await _settle(tester);
+    expect(refreshes, 0);
+    expect(_top(tester), 62);
+  });
+
   testWidgets('a pull that starts the refresh plays a light impact once, '
       'and the content springing back past the trigger starts no other', (
     tester,

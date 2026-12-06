@@ -111,7 +111,10 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
   );
   late final _titleOpacity = _motion.select((motion) => motion.opacity);
   ScrollPosition? _position;
+  final _finger = _Finger();
+  InputCapture? _capture;
   bool _holds = false;
+  bool _announcing = false;
   bool _revealed = false;
 
   // Done, and still to hide once no more than RefreshMotion.revealFrom of
@@ -126,9 +129,22 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
+    (_capture ??= InputCapture(
+      context: context,
+      interactions: [_finger],
+    )).arm();
   }
 
-  bool _dragging() => _position?.userScrollDirection == ScrollDirection.forward;
+  @override
+  void dispose() {
+    _capture?.dispose();
+    super.dispose();
+  }
+
+  // The sliver sits inside the scrollable, below where its scroll
+  // notifications travel, so the finger is heard through a capture.
+  bool _dragging() =>
+      _finger.down && (_position?.isScrollingNotifier.value ?? false);
 
   // Called from the sliver's layout: the motion only takes the pull, and
   // the app's refresh runs once the frame is through, outside layout.
@@ -152,7 +168,9 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
   }
 
   Future<void> _refresh() async {
-    if (mounted) MotionHaptic.lightImpact.play(context);
+    if (!mounted) return;
+    MotionHaptic.lightImpact.play(context);
+    setState(() => _announcing = true);
     try {
       await widget.onRefresh();
     } finally {
@@ -182,7 +200,10 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
       );
     }
     if (!mounted) return;
-    setState(() => _holds = false);
+    setState(() {
+      _holds = false;
+      _announcing = false;
+    });
   }
 
   @override
@@ -203,14 +224,18 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
       dragging: _dragging,
       onPull: _pulled,
       onOpen: _opened,
-      child: ExcludeSemantics(
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: title == null ? 0 : _Metrics.titledTicksTop,
-              height: _Metrics.ticksBox,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: title == null ? 0 : _Metrics.titledTicksTop,
+            height: _Metrics.ticksBox,
+            child: Semantics(
+              label: _announcing
+                  ? GlassLocalizations.of(context).loadingLabel
+                  : null,
+              liveRegion: _announcing,
               child: CustomPaint(
                 painter: _Ticks(
                   drawn: _drawn,
@@ -219,11 +244,13 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
                 ),
               ),
             ),
-            if (title != null)
-              Positioned(
-                left: _Metrics.titleInset,
-                right: _Metrics.titleInset,
-                top: _Metrics.titleTop,
+          ),
+          if (title != null)
+            Positioned(
+              left: _Metrics.titleInset,
+              right: _Metrics.titleInset,
+              top: _Metrics.titleTop,
+              child: ExcludeSemantics(
                 child: MotionTransition(
                   opacity: _titleOpacity,
                   child: DefaultTextStyle(
@@ -241,10 +268,29 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
+  }
+}
+
+// Whether a finger is down, for the control's capture.
+final class _Finger extends Interaction {
+  _Finger() : super(role: InteractionRole.observer);
+
+  bool down = false;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput():
+        down = true;
+      case PointerUpInput() || PointerCancelInput():
+        down = false;
+      default:
+    }
+    return InteractionUpdate.none;
   }
 }
 

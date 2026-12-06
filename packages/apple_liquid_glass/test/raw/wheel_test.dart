@@ -121,6 +121,34 @@ void main() {
     expect(_shownRow(tester), 7);
   });
 
+  testWidgets('a value the app sets animates without reporting the rows it '
+      'passes or clicking for them', (tester) async {
+    final haptics = _recordHaptics(tester);
+    final reports = <int>[];
+    Widget wheel(int value) => _app(
+      RawGlassWheel(
+        count: 10,
+        value: value,
+        looping: false,
+        animatesValue: true,
+        cylinder: const GlassPickerCylinder(height: 200, row: _row),
+        onChanged: reports.add,
+        rowBuilder: (context, row) => Text('$row'),
+      ),
+    );
+    await tester.pumpWidget(wheel(0));
+    await tester.pumpWidget(wheel(6));
+    await tester.pumpAndSettle();
+    expect(_shownRow(tester), 6);
+    expect(reports, isEmpty);
+    expect(haptics, isEmpty);
+    await tester.pumpWidget(wheel(5));
+    await tester.pumpAndSettle();
+    await _drag(tester, 1);
+    expect(reports, [6]);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+  });
+
   testWidgets('a drag settles on a row and reports each row once', (
     tester,
   ) async {

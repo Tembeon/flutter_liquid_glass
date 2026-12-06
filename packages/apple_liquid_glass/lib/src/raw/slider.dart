@@ -307,13 +307,12 @@ class _RawGlassSliderState extends State<RawGlassSlider>
   MotionClock get valueClock => _motion.clock;
 
   SliderMotion _bound(SliderMotion motion) {
-    final bounds = widget.enabledBounds;
     return motion
       ..metrics = widget.metrics
       ..thumbless = !widget.showsThumb
       ..snapsToTicks = widget.snapsToTicks
-      ..enabledMin = bounds == null ? 0 : _unit(bounds.$1)
-      ..enabledMax = bounds == null ? 1 : _unit(bounds.$2);
+      ..enabledMin = _enabledMin
+      ..enabledMax = _enabledMax;
   }
 
   static bool _drivenBy(SliderMotion motion) =>
@@ -405,14 +404,27 @@ class _RawGlassSliderState extends State<RawGlassSlider>
         final step? when step > 0 => step / (widget.max - widget.min),
         _ => RawGlassSlider._keyboardStep,
       };
-      return (from + delta * step).clamp(0.0, 1.0);
+      return (from + delta * step).clamp(_enabledMin, _enabledMax);
     }
     final steps = ticks - 1;
     final at = from * steps;
     // A stop the parent rounded sits a hair off it and still counts as it.
     final base = delta > 0 ? (at + 1e-6).floor() : (at - 1e-6).ceil();
-    return (base + delta).clamp(0, steps) / steps;
+    return ((base + delta).clamp(0, steps) / steps).clamp(
+      _enabledMin,
+      _enabledMax,
+    );
   }
+
+  double get _enabledMin => switch (widget.enabledBounds) {
+    final bounds? => _unit(bounds.$1),
+    null => 0,
+  };
+
+  double get _enabledMax => switch (widget.enabledBounds) {
+    final bounds? => _unit(bounds.$2),
+    null => 1,
+  };
 
   void _command(ValueCommand command) {
     if (widget.onChanged == null) return;
@@ -420,8 +432,8 @@ class _RawGlassSliderState extends State<RawGlassSlider>
     final unit = switch (command) {
       ValueCommand.increase => _stepFrom(from, 1),
       ValueCommand.decrease => _stepFrom(from, -1),
-      ValueCommand.toMinimum => 0.0,
-      ValueCommand.toMaximum => 1.0,
+      ValueCommand.toMinimum => _enabledMin,
+      ValueCommand.toMaximum => _enabledMax,
       ValueCommand.increaseLarge || ValueCommand.decreaseLarge => from,
     };
     if (unit == from) return;

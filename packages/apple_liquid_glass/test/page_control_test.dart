@@ -121,6 +121,24 @@ void main() {
     }
   });
 
+  testWidgets('a count that changes at a large text size keeps the '
+      "dots' accessibility box", (tester) async {
+    Widget control(int count) => MediaQuery(
+      data: const MediaQueryData(textScaler: TextScaler.linear(23 / 17)),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: GlassPageControl(count: count, page: 0, onChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpWidget(control(5));
+    await tester.pumpWidget(control(6));
+    final drawn = tester.getSize(find.byType(GlassPageControl));
+    expect(drawn.width, moreOrLessEquals(6 * 12 + 5 * 8 + 28, epsilon: 0.01));
+    expect(drawn.height, moreOrLessEquals(12 + 16, epsilon: 0.01));
+  });
+
   testWidgets('a tap on either half steps toward it on the lift', (
     tester,
   ) async {

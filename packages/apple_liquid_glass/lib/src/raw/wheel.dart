@@ -189,6 +189,10 @@ class _RawGlassWheelState extends State<RawGlassWheel>
   late int _item = _controller.initialItem;
   late int _shown = widget.value;
   final ValueNotifier<bool> _dragging = ValueNotifier(false);
+  // The rows an animation to the app's value passes are not the user's: they
+  // report nothing and click for nothing.
+  bool _applying = false;
+  int _appRun = 0;
   Widget? _cylinder;
   Object? _cylinderKey;
 
@@ -242,7 +246,13 @@ class _RawGlassWheelState extends State<RawGlassWheel>
     final to = _nearest(item, value);
     if (to == item) return;
     if (widget.animatesValue) {
-      _controller.animateToItem(to, duration: _step, curve: _stepCurve);
+      final run = ++_appRun;
+      _applying = true;
+      _controller
+          .animateToItem(to, duration: _step, curve: _stepCurve)
+          .whenComplete(() {
+            if (run == _appRun) _applying = false;
+          });
     } else {
       _controller.jumpToItem(to);
     }
@@ -266,6 +276,7 @@ class _RawGlassWheelState extends State<RawGlassWheel>
   void _selected(int item) {
     final laps = item ~/ _count - _item ~/ _count;
     _item = item;
+    if (_applying) return;
     final row = item % _count;
     if (row == _shown) return;
     _shown = row;
@@ -283,6 +294,7 @@ class _RawGlassWheelState extends State<RawGlassWheel>
     switch (notification) {
       case ScrollStartNotification(:final dragDetails):
         _dragging.value = dragDetails != null;
+        if (dragDetails != null) _applying = false;
       case ScrollEndNotification():
         _dragging.value = false;
       default:
