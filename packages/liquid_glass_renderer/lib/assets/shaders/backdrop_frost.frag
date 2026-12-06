@@ -40,9 +40,9 @@ void main() {
         0.0,
         1.0
     );
-    float edgeCoverage = inside.x * inside.y;
-    float dissolve = frostDissolve(fragment.y, uDissolve.x, uDissolve.y, uDissolve.z);
-    if (edgeCoverage <= 0.0 || dissolve <= 0.0) {
+    float coverage = inside.x * inside.y *
+        frostDissolve(fragment.y, uDissolve.x, uDissolve.y, uDissolve.z);
+    if (coverage <= 0.0) {
         fragColor = vec4(0.0);
         return;
     }
@@ -50,32 +50,22 @@ void main() {
     vec2 uv = fragment * uScale * invSize;
     vec2 lo = uBounds.xy * invSize;
     vec2 hi = uBounds.zw * invSize;
-    // A copy that holds its frost is read once and alpha-dissolved. One that
-    // does not takes variable-radius taps (`uFrost * dissolve`) so the blur
-    // radius itself tapers cleanly across the scroll edge without ghosting.
+    // A copy that holds its frost is read once. One that does not, at the
+    // screen's pixels or finer than its frost asked, takes sparse taps: a
+    // frost that weighs every pixel is drawn into a copy at the copy's own
+    // pixels (backdrop_frost_square.frag, backdrop_frost_axis.frag).
     vec4 color;
-    float coverage;
     if (uFrost <= 0.0) {
         color = texture(uCopy, clamp(uv, lo, hi));
-        coverage = edgeCoverage * dissolve;
     } else {
-        float localFrost = uFrost * dissolve;
-        if (localFrost <= 0.001) {
-            color = texture(uCopy, clamp(uv, lo, hi));
+        highp vec2 mirrored = invSize * frostMirror(fragment);
+        if (uFrost > kFrostEightMost) {
+            color = frostSixteen(uCopy, uv, uFrost, mirrored, lo, hi);
         } else {
-            highp vec2 mirrored = invSize * frostMirror(fragment);
-            if (localFrost > kFrostEightMost) {
-                color = frostSixteen(uCopy, uv, localFrost, mirrored, lo, hi);
-            } else {
-                color = frostEight(uCopy, uv, localFrost, mirrored, lo, hi);
-            }
+            color = frostEight(uCopy, uv, uFrost, mirrored, lo, hi);
         }
-        coverage = edgeCoverage;
     }
     vec3 rgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
     vec4 filtered = clamp(uMatrix * vec4(rgb, color.a) + uOffset, 0.0, 1.0);
-    if (uFrost > 0.0) {
-        filtered = mix(vec4(rgb, color.a), filtered, dissolve);
-    }
     fragColor = vec4(filtered.rgb * filtered.a, filtered.a) * coverage;
 }
