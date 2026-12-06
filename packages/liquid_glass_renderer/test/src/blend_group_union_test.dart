@@ -156,8 +156,7 @@ void main() {
     _Shape.rect(128 + 30 + gap / 2, 60, 40, 12),
   ];
 
-  // Apple's iOS 27 GlassEffectContainer captures (example/tool/apple_match,
-  // merge_* scenes) rise under 1 pt where two overlapping rounded corners
+  // Apple's iOS 27 GlassEffectContainer captures (the merge_* scenes) rise under 1 pt where two overlapping rounded corners
   // meet and never rise for separated pairs. A plain smooth minimum rises by
   // blend / 4, 10 px here.
   const joinRise = 3.0;
