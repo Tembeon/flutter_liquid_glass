@@ -792,12 +792,15 @@ void galleryTests({bool onDevice = false}) {
     await _launch(tester);
 
     await _open(tester, 'Menu');
+    // A tall window also shows the page's own Water row, under the menu.
+    final water = find.text('Water');
+    final onPage = water.evaluate().length;
     await tester.tap(find.text('Open the menu'));
     await _frames(tester, 90);
-    expect(find.text('Water'), findsOneWidget);
-    await tester.tap(find.text('Water'));
+    expect(water, findsNWidgets(onPage + 1));
+    await tester.tap(water.last);
     await _frames(tester, 90);
-    expect(find.text('Water'), findsNothing);
+    expect(water, findsNWidgets(onPage));
     await _back(tester);
 
     await _open(tester, 'Alert');
