@@ -485,4 +485,44 @@ void main() {
         .single;
     expect(motion.highlighted, isNull);
   });
+
+  testWidgets('reopening a menu while it closes after a choice in a submenu '
+      'clears the highlight of the row chosen there', (tester) async {
+    _phone(tester);
+    final log = <String>[];
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          menuChildren: _entries(log),
+          builder: (context, ctrl, _) => GlassButton(
+            key: const Key('source'),
+            onPressed: ctrl.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('source')));
+    await _settle(tester);
+    await tester.tap(find.text('Sort By'));
+    await _settle(tester);
+    await tester.tap(find.text('Date'));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log, ['Date']);
+
+    controller.open();
+    await _settle(tester);
+    final motion = tester
+        .widgetList<MotionScope>(find.byType(MotionScope))
+        .map((scope) => scope.motion)
+        .whereType<MenuMotion>()
+        .single;
+    expect(motion.highlighted, isNull);
+    expect(motion.isSettled, isTrue);
+    expect(find.text('Copy'), findsOneWidget);
+  });
 }

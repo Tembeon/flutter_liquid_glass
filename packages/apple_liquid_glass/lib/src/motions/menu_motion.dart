@@ -1365,11 +1365,6 @@ final class MenuMotion extends Motion with Presented {
       _sourceScale = sourceScale ?? _sourceScaleAt(t);
       _radiusFrom = _closingRadius(_progress.valueAt(t));
       _setHighlight(null, 0);
-      if (_stack.isNotEmpty) {
-        _stack.drop(0);
-        _cardContainerActive = false;
-        scrollOffset = 0;
-      }
     }
     _phase = _Phase.opening;
     if (_tuning.dim case final dim?) {
