@@ -446,6 +446,9 @@ class _RegularChromeState extends State<_RegularChrome> {
       _fold = null;
       _sized = _side.settledAt(_clock.now);
     });
+    // The side jumps back to the width the scaffold has, which a width the
+    // app takes replaces before the next frame draws.
+    _aimSide(rail: widget.rail, width: widget.sidebarWidth);
     if (fold.form == fold.forms.length - 1 &&
         fold.width != fold.forms.last.width) {
       widget.onSidebarWidth(fold.width);
@@ -503,6 +506,23 @@ class _RegularChromeState extends State<_RegularChrome> {
         ),
       ),
     );
+  }
+
+  void _aimAll() {
+    _aimSide(rail: widget.rail, width: widget.sidebarWidth);
+    _aim(toSidebar: widget.sidebarShown, beside: widget.beside);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _aimAll();
+  }
+
+  @override
+  void didUpdateWidget(_RegularChrome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _aimAll();
   }
 
   @override
@@ -563,8 +583,6 @@ class _RegularChromeState extends State<_RegularChrome> {
       _insetFor = (placed, beside, margin);
       _inset = _insetAt(placed: placed, beside: beside, margin: margin);
     }
-    _aimSide(rail: rail, width: widget.sidebarWidth);
-    _aim(toSidebar: shown, beside: beside);
     final withButton = !shown || !_morphed;
     final withSidebar = shown || !_morphed;
     final over = !beside && withSidebar && (!rail || !_sized);

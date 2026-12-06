@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/motion_clock.dart';
 import 'support/poses.dart';
 
 // The tab sidebar passport: an 11 inch iPad Pro on iOS 27.2, its window's
@@ -178,7 +180,24 @@ Rect _glass(WidgetTester tester) => tester
     .value
     .rect!;
 
+// A clock that notes each read made while the sidebar chrome builds.
+base class _BuildSpyClock extends ManualMotionClock {
+  final reads = <String>[];
+
+  @override
+  double get now {
+    final frames = StackTrace.current.toString().split('\n');
+    final build = frames.indexWhere(
+      (frame) => frame.contains('_RegularChromeState.build'),
+    );
+    if (build >= 0) reads.add(frames[build - 1]);
+    return super.now;
+  }
+}
+
 void main() {
+  setUp(MotionClock.debugReset);
+
   testWidgets('a page reads the layout its scaffold chose for the size', (
     tester,
   ) async {
@@ -693,6 +712,55 @@ void main() {
     await tester.drag(find.text('One page'), const Offset(0, 200));
     await _settle(tester);
     expect(scrolled, isNotEmpty, reason: 'the content scroll goes up');
+  });
+
+  testWidgets('the sidebar chrome retargets no motion while it builds', (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final clock = _BuildSpyClock();
+    tester.view.physicalSize = _portrait * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MotionClockScope(
+        clock: clock,
+        child: WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: const FlatGlassRenderer(),
+              child: GlassTabScaffold(
+                controller: controller,
+                layout: _overInPortrait,
+                tabs: [
+                  for (final name in ['One', 'Two'])
+                    GlassTab(
+                      icon: const SizedBox.square(dimension: 24),
+                      label: Text(name),
+                      builder: (context) => _Page(name),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await runClock(tester, clock, 1);
+    clock.reads.clear();
+    controller.sidebarShown = true;
+    await runClock(tester, clock, 1);
+    controller.sidebarShown = false;
+    await runClock(tester, clock, 1);
+    expect(_glass(tester), tester.getRect(_alone));
+    expect(clock.reads, isEmpty);
   });
 
   testWidgets("the glass of the sidebar's button morphs into the sidebar, "

@@ -554,6 +554,73 @@ void main() {
     await _settle(tester);
   });
 
+  testWidgets('a tab switched to in the middle of a scroll leaves the bar '
+      'with no hint, and the next scroll minimizes it and a tap expands it', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown, tabs: tabs),
+    );
+    await tester.pump();
+    final bar = find.byType(RawGlassSelector);
+    final rest = tester.getRect(bar).width;
+    final gesture = await tester.startGesture(const Offset(201, 400));
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, -4));
+      await tester.pump(_frame);
+    }
+    await _settle(tester);
+    expect(tester.getRect(bar).width, lessThan(rest - 0.1));
+    tabs.index = 1;
+    await _settle(tester);
+    expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
+    await gesture.up();
+    await _settle(tester);
+    expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
+
+    await _dragUp(tester, 200);
+    expect(_expanded(tester), isFalse);
+    await tester.tapAt(_body(tester).center);
+    await _settle(tester);
+    expect(_expanded(tester), isTrue);
+  });
+
+  testWidgets('a tab switched to starts its first scroll from its own '
+      'offset, not the one the tab left was at', (tester) async {
+    await _phone(tester);
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown, tabs: tabs),
+    );
+    await tester.pump();
+    tabs.index = 1;
+    await _settle(tester);
+    await _dragUp(tester, 600);
+    expect(_expanded(tester), isFalse);
+    await tester.tapAt(_body(tester).center);
+    await _settle(tester);
+    expect(_expanded(tester), isTrue);
+
+    tabs.index = 0;
+    await _settle(tester);
+    final gesture = await tester.startGesture(const Offset(201, 400));
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(const Offset(0, -2));
+      await tester.pump(_frame);
+    }
+    tabs.index = 1;
+    await _settle(tester);
+    await gesture.up();
+    await _settle(tester);
+
+    await _dragUp(tester, -30);
+    expect(_expanded(tester), isTrue, reason: 'a scroll toward the start');
+  });
+
   group('a finger on the circle', () {
     // The bar minimized over a page pushed on the first tab, so that a
     // selection of the selected tab, which pops it, shows.

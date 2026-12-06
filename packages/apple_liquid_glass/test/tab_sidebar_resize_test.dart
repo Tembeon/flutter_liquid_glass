@@ -53,6 +53,12 @@ class _Page extends StatelessWidget {
   }
 }
 
+// A controller whose app keeps the sidebar at the layout's width.
+class _Refusing extends GlassTabController {
+  @override
+  set sidebarWidth(double? value) {}
+}
+
 class _Probe extends StatelessWidget {
   const _Probe(this.name);
 
@@ -262,6 +268,21 @@ void main() {
     await _settle(tester);
     expect(controller.sidebarWidth, 400);
     expect(_edge(tester), 400);
+  });
+
+  testWidgets('a width the app does not take goes back when the hand lets '
+      'go', (tester) async {
+    final controller = _Refusing();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _landscape);
+    final hand = await _grab(tester);
+    await _move(tester, hand, 31);
+    await _move(tester, hand, 30);
+    expect(_edge(tester), 340);
+    await hand.up();
+    await _settle(tester);
+    expect(controller.sidebarWidth, isNull);
+    expect(_edge(tester), 280);
   });
 
   testWidgets('a drag past the minimum folds the sidebar into the rail, past '

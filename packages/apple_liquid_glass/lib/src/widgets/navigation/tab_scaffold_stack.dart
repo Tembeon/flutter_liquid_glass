@@ -372,24 +372,75 @@ class GlassTabController extends ChangeNotifier {
     setPages(tab, pages.sublist(0, at));
   }
 
-  void _forgetFrom(int count) {
-    final splits = [
-      for (final tab in _splits.keys.where((tab) => tab >= count).toList())
-        ?_splits.remove(tab),
-    ];
-    if (splits.isNotEmpty) {
-      // After the frame: the split views of the removed tabs listen to
-      // their controllers until they unmount in it.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        for (final split in splits) {
-          split.dispose();
+  void _announce() => notifyListeners();
+
+  // Takes the pages, the splits and the selection held for the tabs at the
+  // positions of [was] to the positions of [now], tabs told apart by
+  // identity, and drops what the tabs that went held. Holds for a position
+  // past [was] stay while [now] has it. Returns whether anything moved or
+  // went, for the caller to tell the listeners once the tree is built.
+  bool _retab(
+    List<Object> was,
+    List<Object> now, {
+    required bool followsSelection,
+  }) {
+    final at = {for (final (i, id) in was.indexed) id: i};
+    final to = <int, int>{
+      for (final (i, id) in now.indexed)
+        if (at[id] case final old?) old: i,
+    };
+    Map<int, T> shifted<T>(Map<int, T> held) {
+      final moved = <int, T>{};
+      for (final MapEntry(:key, :value) in held.entries) {
+        if (to[key] case final next? when key < was.length) moved[next] = value;
+      }
+      for (final MapEntry(:key, :value) in held.entries) {
+        if (key >= was.length && key < now.length) {
+          moved.putIfAbsent(key, () => value);
         }
-      });
+      }
+      return moved;
     }
-    final gone = _stacks.keys.where((tab) => tab >= count).toList();
-    if (gone.isEmpty) return;
-    gone.forEach(_stacks.remove);
-    notifyListeners();
+
+    var changed = false;
+    final stacks = shifted(_stacks);
+    if (!mapEquals(stacks, _stacks)) {
+      _stacks
+        ..clear()
+        ..addAll(stacks);
+      changed = true;
+    }
+    final splits = shifted(_splits);
+    if (!mapEquals(splits, _splits)) {
+      final gone = [
+        for (final split in _splits.values)
+          if (!splits.containsValue(split)) split,
+      ];
+      _splits
+        ..clear()
+        ..addAll(splits);
+      changed = true;
+      if (gone.isNotEmpty) {
+        // After the frame: the split views of the removed tabs listen to
+        // their controllers until they unmount in it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          for (final split in gone) {
+            split.dispose();
+          }
+        });
+      }
+    }
+    if (followsSelection && _index < was.length) {
+      if (to[_index] case final moved? when moved != _index) {
+        _index = moved;
+        changed = true;
+      }
+    }
+    if (now.isNotEmpty && _index >= now.length && now.length < was.length) {
+      _index = now.length - 1;
+      changed = true;
+    }
+    return changed;
   }
 
   @override

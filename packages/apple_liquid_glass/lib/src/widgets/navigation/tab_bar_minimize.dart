@@ -207,6 +207,15 @@ class _MinimizingBarState extends State<_MinimizingBar> {
     final next = _active?.value;
     if (identical(next, _scroll)) return;
     _scrolling?.removeRenderListener(_scrolled);
+    final away = _body.motion.scrollAway;
+    if (_phase != MotionScrollPhase.idle) {
+      _body.motion.advance(_now);
+      away.endDrag(decelerates: false);
+    }
+    final metrics = next?.metrics;
+    away.last = metrics != null && metrics.hasContentDimensions
+        ? metrics.pixels
+        : null;
     _scroll = next;
     _phase = MotionScrollPhase.idle;
     final scrolling = _scrolling = next?.select((s) => (s.phase, s.metrics));

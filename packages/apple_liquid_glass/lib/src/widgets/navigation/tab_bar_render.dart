@@ -348,10 +348,7 @@ class _TabTitleState extends State<_TabTitle> {
     final data = label is Text ? label.data : null;
     if (label is! Text || data == null) return label;
     final traits = GlassTraits.of(context);
-    var style = DefaultTextStyle.of(context).style.merge(label.style);
-    if (traits.boldText) {
-      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
-    }
+    final style = DefaultTextStyle.of(context).style.merge(label.style);
     final direction = Directionality.of(context);
     final pixelRatio = traits.viewPixelRatio;
     final measured = widget.scale

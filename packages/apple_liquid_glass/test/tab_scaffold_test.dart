@@ -125,8 +125,226 @@ Future<void> _frames(WidgetTester tester) async {
   }
 }
 
+// What a tab's page keeps: a count, a scroll and the focus scope its tab
+// stands in, by the tab's name.
+class _Kept {
+  final scrolls = <String, ScrollController>{};
+  final scopes = <String, FocusNode>{};
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe(this.name, this.kept);
+
+  final String name;
+  final _Kept kept;
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  final scroll = ScrollController();
+  int taps = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.kept.scrolls[widget.name] = scroll;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.kept.scopes[widget.name] = FocusScope.of(context).ancestors
+        .firstWhere((node) => '${node.debugLabel}'.startsWith('GlassTabScaff'));
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    child: ListView(
+      controller: scroll,
+      children: [
+        GestureDetector(
+          onTap: () => setState(() => taps++),
+          child: Text('${widget.name} $taps'),
+        ),
+        const SizedBox(height: 3000),
+      ],
+    ),
+  );
+}
+
+// Tabs the app changes under a scaffold: [names] to tabs with an id of
+// their name, or without one.
+class _Dynamic extends StatelessWidget {
+  const _Dynamic({
+    required this.names,
+    required this.controller,
+    required this.kept,
+    this.ids = true,
+  });
+
+  final List<String> names;
+  final GlassTabController controller;
+  final _Kept kept;
+  final bool ids;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => Column(
+      textDirection: TextDirection.ltr,
+      children: [
+        Text('selected ${controller.index}'),
+        Expanded(
+          child: GlassTabScaffold(
+            controller: controller,
+            tabs: [
+              for (final name in names)
+                GlassTab(
+                  id: ids ? name : null,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text('Tab $name'),
+                  builder: (context) => _Probe(name, kept),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 void main() {
   setUp(MotionClock.debugReset);
+
+  group('tabs the app changes', () {
+    Future<void> show(
+      WidgetTester tester,
+      GlassTabController controller,
+      _Kept kept,
+      List<String> names, {
+      bool ids = true,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          _Dynamic(
+            names: names,
+            controller: controller,
+            kept: kept,
+            ids: ids,
+          ),
+        ),
+      );
+      await _frames(tester);
+    }
+
+    // The tabs a, b and c, each built, c selected with a count of 1, a scroll
+    // of 100 and a page pushed on it.
+    Future<(GlassTabController, _Kept)> built(WidgetTester tester) async {
+      await _phone(tester);
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final kept = _Kept();
+      await show(tester, controller, kept, ['a', 'b', 'c']);
+      controller.index = 1;
+      await _frames(tester);
+      controller.index = 2;
+      await _frames(tester);
+      await tester.tap(find.text('c 0'));
+      await tester.pump();
+      kept.scrolls['c']!.jumpTo(100);
+      controller.push(2, GlassTabPage(child: const Text('c page')));
+      await _frames(tester);
+      return (controller, kept);
+    }
+
+    testWidgets('a tab keeps its state, pages, scroll and selection when a '
+        'tab before it goes', (tester) async {
+      final (controller, kept) = await built(tester);
+      final scrollOfC = kept.scrolls['c']!;
+      final scopeOfC = kept.scopes['c']!;
+      await show(tester, controller, kept, ['b', 'c']);
+      expect(controller.index, 1);
+      expect(find.text('selected 1'), findsOneWidget);
+      expect(kept.scrolls['c'], same(scrollOfC));
+      expect(scrollOfC.offset, 100);
+      expect(find.text('c 1', skipOffstage: false), findsOneWidget);
+      expect(find.text('c page'), findsOneWidget);
+      expect(controller.pagesOf(1), hasLength(1));
+      expect(controller.pagesOf(2), isEmpty);
+      expect(kept.scopes['c'], same(scopeOfC));
+      scopeOfC.addListener(() {});
+    });
+
+    testWidgets('a tab keeps what it holds when the tabs are reordered', (
+      tester,
+    ) async {
+      final (controller, kept) = await built(tester);
+      final scrollOfC = kept.scrolls['c']!;
+      await show(tester, controller, kept, ['c', 'a', 'b']);
+      expect(controller.index, 0);
+      expect(kept.scrolls['c'], same(scrollOfC));
+      expect(find.text('c 1', skipOffstage: false), findsOneWidget);
+      expect(find.text('c page'), findsOneWidget);
+      expect(controller.pagesOf(0), hasLength(1));
+      expect(controller.pagesOf(1), isEmpty);
+      expect(controller.pagesOf(2), isEmpty);
+    });
+
+    testWidgets('the focus scope of a tab that goes is disposed with it', (
+      tester,
+    ) async {
+      final (controller, kept) = await built(tester);
+      final scopeOfB = kept.scopes['b']!;
+      await show(tester, controller, kept, ['a', 'c']);
+      expect(controller.index, 1);
+      expect(() => scopeOfB.addListener(() {}), throwsFlutterError);
+      expect(() => kept.scopes['c']!.addListener(() {}), returnsNormally);
+    });
+
+    testWidgets('the selection of the controller stays among the tabs', (
+      tester,
+    ) async {
+      await _phone(tester);
+      final controller = GlassTabController(initialIndex: 2);
+      addTearDown(controller.dispose);
+      final kept = _Kept();
+      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
+      await show(tester, controller, kept, ['a', 'b'], ids: false);
+      expect(controller.index, 1);
+      expect(find.text('selected 1'), findsOneWidget);
+      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
+      expect(controller.index, 1);
+    });
+
+    testWidgets('tabs without an id go by their position, as they did', (
+      tester,
+    ) async {
+      await _phone(tester);
+      final controller = GlassTabController(initialIndex: 2);
+      addTearDown(controller.dispose);
+      final kept = _Kept();
+      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
+      await tester.tap(find.text('c 0'));
+      await tester.pump();
+      controller.index = 0;
+      await _frames(tester);
+      await tester.tap(find.text('a 0'));
+      await tester.pump();
+      await show(tester, controller, kept, ['a', 'b'], ids: false);
+      expect(controller.index, 0);
+      expect(find.text('a 1'), findsOneWidget);
+      await show(tester, controller, kept, ['x', 'y'], ids: false);
+      expect(find.text('x 1'), findsOneWidget);
+    });
+  });
 
   testWidgets('the bar stands 21 points from the bottom and a tab is built '
       'when first selected', (tester) async {
