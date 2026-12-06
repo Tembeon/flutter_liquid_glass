@@ -37,6 +37,20 @@ abstract final class ImpellerLayers {
   /// changes.
   static const double glyphSkew = 1e-6;
 
+  /// The most device pixels along each side one pixel of the target a
+  /// copy's content is drawn into may stand for.
+  ///
+  /// Impeller draws into a target with four samples a pixel, so an edge it
+  /// draws lands on a quarter of a pixel of the target: in a copy of 8
+  /// device pixels a side, on every second device pixel. Under a frost of an
+  /// eighth-size copy (macOS host, dpr 3), solid rows moving down a device
+  /// pixel a frame moved what it showed every other frame, two at once, and
+  /// moving sideways the frost's mean stepped 8 levels every other frame, as
+  /// each rect covered a quarter of the copy's pixel more or less. A copy
+  /// coarser than this is drawn at this many and halved to its own pixels
+  /// (`ReadLayout.halvings`).
+  static const int mostDrawnShare = 4;
+
   /// The rows a layer keeps past the rows pinned in it. Impeller sometimes
   /// sizes a layer drawn under a transform a hair off whole pixels, as a
   /// pressed sheet's, a row short; without the spare row the copy's levels

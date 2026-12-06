@@ -18,9 +18,36 @@ const _key = ValueKey('screen');
 // On whole device pixels at 2.625x and 3x, so no edge falls between pixels.
 const _box = Rect.fromLTWH(56 / 2.625, 200, 224, 80);
 
-// A frost of 7 over rows of text: on a 2.625x or 3x screen it spans more
-// than 3.5 pixels of a quarter-size copy, so its copy is an eighth.
-Widget _scene(double top) => Directionality(
+// What the frost lies over: rows of text, whose glyphs Impeller samples
+// smoothly, or rows of solid blocks, whose edges land where its samples do.
+enum _Rows { text, solid }
+
+Widget _row(int row, _Rows rows) {
+  final color = row.isEven ? const Color(0xFFFFFFFF) : const Color(0xFFE0A030);
+  return switch (rows) {
+    _Rows.text => Text(
+      'Revenue 1234 WWW iii',
+      style: TextStyle(fontSize: 15, color: color),
+    ),
+    _Rows.solid => SizedBox(
+      height: 18,
+      child: Row(
+        children: [
+          for (var k = 0; k < 12; k++)
+            Container(
+              width: 9,
+              margin: const EdgeInsets.only(right: 7),
+              color: (row + k).isEven ? color : const Color(0xFF3050C0),
+            ),
+        ],
+      ),
+    ),
+  };
+}
+
+// A frost over rows, of 7 unless given: on a 2.625x or 3x screen that spans
+// more than 3.5 pixels of a quarter-size copy, so its copy is an eighth.
+Widget _scene(double top, _Rows rows, {double sigma = 7}) => Directionality(
   textDirection: TextDirection.ltr,
   child: RepaintBoundary(
     key: _key,
@@ -35,25 +62,16 @@ Widget _scene(double top) => Directionality(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var row = 0; row < 30; row++)
-                  Text(
-                    'Revenue 1234 WWW iii',
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: row.isEven
-                          ? const Color(0xFFFFFFFF)
-                          : const Color(0xFFE0A030),
-                    ),
-                  ),
+                for (var row = 0; row < 30; row++) _row(row, rows),
               ],
             ),
           ),
         ),
         Positioned.fromRect(
           rect: _box,
-          child: const LiquidGlassBackdropFilter(
-            effect: LiquidGlassFilterEffect.frost(sigma: 7),
-            child: SizedBox.expand(),
+          child: LiquidGlassBackdropFilter(
+            effect: LiquidGlassFilterEffect.frost(sigma: sigma),
+            child: const SizedBox.expand(),
           ),
         ),
       ],
@@ -127,8 +145,49 @@ void _restoreAfter() {
 void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
   final onDevice = binding is LiveTestWidgetsFlutterBinding;
 
+  for (final rows in _Rows.values) {
+    _frostTests(rows, onDevice: onDevice);
+  }
+
+  testWidgets('a frost too wide for an eighth-size copy, drawn over a '
+      'sixteenth-size one, stays near the frost Impeller draws', (
+    tester,
+  ) async {
+    _restoreAfter();
+    const dpr = 3.0;
+    tester.view
+      ..physicalSize = const Size(260, 360) * dpr
+      ..devicePixelRatio = dpr;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(precacheLiquidGlass);
+    Future<List<int>> capture(PlanPolicy policy) async {
+      debugLiquidGlassReadsCopies = true;
+      debugGlassPolicy = policy;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_scene(-90, _Rows.solid, sigma: 15));
+      await tester.pumpWidget(_scene(-100, _Rows.solid, sigma: 15));
+      return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
+    }
+
+    final reference = await capture(const PlanPolicy(shaderBlurs: false));
+    final copied = await capture(const PlanPolicy());
+    expect(_layer(tester).serves, isTrue);
+    expect(
+      _layer(tester).debugImageCopy,
+      isNull,
+      reason: 'frosted in the frame',
+    );
+    // NEAR: 4 levels on a Mac host.
+    final difference = largestDifference(reference, copied);
+    debugPrint('wide frost of 15: copy against the image, most $difference');
+    expect(difference, lessThanOrEqualTo(10));
+  }, skip: skipProperGlassTests);
+}
+
+void _frostTests(_Rows rows, {required bool onDevice}) {
   testWidgets('a frost too wide for a quarter-size copy, drawn over an '
-      'eighth-size one, stays near the frost Impeller draws', (tester) async {
+      'eighth-size one, stays near the frost Impeller draws (${rows.name} '
+      'rows)', (tester) async {
     _restoreAfter();
     const dpr = 2.625;
     tester.view
@@ -140,8 +199,8 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
       debugLiquidGlassReadsCopies = copies;
       debugGlassPolicy = policy;
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_scene(-90));
-      await tester.pumpWidget(_scene(-100));
+      await tester.pumpWidget(_scene(-90, rows));
+      await tester.pumpWidget(_scene(-100, rows));
       return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
     }
 
@@ -162,10 +221,11 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
       isNull,
       reason: 'frosted in the frame',
     );
-    // NEAR: the shader frost over text, as narrower frosts draw it over
-    // their half- and quarter-size copies (sigma 3 and 5 here: 51 and 31,
-    // on a Mac). On Metal it lay 30 from both the image and the backdrop
-    // read.
+    // NEAR: the shader frost, as narrower frosts draw it over their half-
+    // and quarter-size copies (sigma 3 and 5 here: 51 and 31 over text, on
+    // a Mac). Over text the copy lay 20 from the image on a Mac host, 23 on
+    // Linux and 20 from both the image and the backdrop read on Metal; drawn
+    // straight into the eighth-size copy it lay 37.
     final references = {
       'image': reference,
       if (onDevice)
@@ -178,16 +238,17 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
         _inside(copied, dpr),
       );
       debugPrint(
-        'wide frost: copy against the $name, most $overall, '
+        'wide frost over ${rows.name} rows: copy against the $name, most '
+        '$overall, '
         'inside $inside levels',
       );
-      expect(overall, lessThanOrEqualTo(37), reason: name);
-      expect(inside, lessThanOrEqualTo(31), reason: name);
+      expect(overall, lessThanOrEqualTo(26), reason: name);
+      expect(inside, lessThanOrEqualTo(24), reason: name);
     }
   }, skip: skipProperGlassTests);
 
-  testWidgets('text under a frost drawn from an eighth-size copy moves with '
-      'every pixel of the screen', (tester) async {
+  testWidgets('${rows.name} rows under a frost drawn from an eighth-size copy '
+      'move with every pixel of the screen', (tester) async {
     _restoreAfter();
     debugLiquidGlassReadsCopies = true;
     debugGlassPolicy = const PlanPolicy();
@@ -199,7 +260,7 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
     final steps = <double>[];
     List<int>? last;
     for (var i = 0; i <= 12; i++) {
-      await tester.pumpWidget(_scene(-100 + i / dpr));
+      await tester.pumpWidget(_scene(-100 + i / dpr, rows));
       await tester.pump();
       expect(_layer(tester).debugImageCopy, isNull);
       final pixels = await _underFrost(tester, dpr);
@@ -213,7 +274,7 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
       last = pixels;
     }
     final mean = steps.reduce((a, b) => a + b) / steps.length;
-    debugPrint('wide frost: steps under the frost $steps');
+    debugPrint('wide frost over ${rows.name} rows: steps $steps');
     expect(steps.every((step) => step > mean / 2), isTrue, reason: '$steps');
   }, skip: skipProperGlassTests);
 }

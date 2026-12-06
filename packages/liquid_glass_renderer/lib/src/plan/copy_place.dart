@@ -173,7 +173,9 @@ sealed class CopyPlace {
   /// From the coordinates of a form's root, the screen's device pixels, to
   /// the copy drawn with its top left at [origin] of the texture: one scale,
   /// and the layers' own transforms after it. Under a coarser copy the scale
-  /// carries [ImpellerLayers.glyphSkew].
+  /// carries [ImpellerLayers.glyphSkew]. A copy its layout halves
+  /// ([ReadLayout.halvings]) is drawn twice as large for each halving, which
+  /// the layers it is drawn through take back about [origin].
   ///
   /// NEAR: under such a transform Impeller draws a glyph at its place from
   /// the atlas entry of its quarter of a pixel, which holds the glyph that
@@ -185,8 +187,8 @@ sealed class CopyPlace {
   /// frosted glass steps back three quarters of a copy's pixel each pixel of
   /// the copy it travels.
   Matrix4 deviceToCopy(Offset origin) {
-    final perFragment = 1 / fragmentsPerTexel;
-    final skew = fragmentsPerTexel > 1 ? ImpellerLayers.glyphSkew : 0.0;
+    final perFragment = (1 << layout.halvings) / fragmentsPerTexel;
+    final skew = perFragment < 1 ? ImpellerLayers.glyphSkew : 0.0;
     final left = replayed.left;
     final top = replayed.top;
     final matrix = Matrix4.zero();
@@ -393,10 +395,12 @@ final class CornerPlace extends CopyPlace {
 
   /// The layers the copy passes through where it lies, each a pass of the
   /// frame: the frost drawn into it at its own pixels, then its levels'
-  /// passes, or the blur in their place ([ImpellerBlur.passes]).
+  /// passes, or the blur in their place ([ImpellerBlur.passes]), and the
+  /// layers that halve it ([ReadLayout.halvings]).
   int get passes =>
       layout.frostLayersIn(targetShare) +
-      (levels?.passes ?? (blursInPlace ? ImpellerBlur.passes : 0));
+      (levels?.passes ?? (blursInPlace ? ImpellerBlur.passes : 0)) +
+      layout.halvings;
 
   @override
   Offset get levelAt => copyRect.topLeft / targetShare.toDouble();

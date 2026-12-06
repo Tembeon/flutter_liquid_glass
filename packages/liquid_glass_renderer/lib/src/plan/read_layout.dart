@@ -704,6 +704,7 @@ final class ReadLayout {
     required this.levels,
     required this.imageGrid,
     required this.imageFilterBlurs,
+    required this.halvings,
     this.room,
     this.imageBox,
   });
@@ -733,8 +734,13 @@ final class ReadLayout {
     CopyLevels? levels,
   }) {
     assert(
-      askedShare == 1 || askedShare == 2 || askedShare == 4 || askedShare == 8,
-      'A copy holds one, two, four or eight device pixels along each side.',
+      askedShare == 1 ||
+          askedShare == 2 ||
+          askedShare == 4 ||
+          askedShare == 8 ||
+          askedShare == 16,
+      'A copy holds one, two, four, eight or sixteen device pixels along '
+      'each side.',
     );
     assert(
       frostLeftOut <= 0 || (levels?.blurs ?? true),
@@ -781,7 +787,18 @@ final class ReadLayout {
       imageGrid: share * ImpellerBlur.share(imageSigma),
       imageFilterBlurs:
           imageBlur != null && ImpellerBlur.imageFilterMatches(imageSigma),
+      halvings: nestsGlass ? 0 : _halvingsOf(share),
     );
+  }
+
+  // How many times a copy of [share] device pixels a pixel is halved after
+  // it is drawn at no more than [ImpellerLayers.mostDrawnShare].
+  static int _halvingsOf(int share) {
+    var halvings = 0;
+    while (share >> halvings > ImpellerLayers.mostDrawnShare) {
+      halvings++;
+    }
+    return halvings;
   }
 
   // A copy at the screen's pixels fills its layer, which grows down by the
@@ -888,6 +905,13 @@ final class ReadLayout {
   /// false for an image not blurred.
   final bool imageFilterBlurs;
 
+  /// How many times the copy's content is halved to the copy's pixels after
+  /// it is drawn at twice as many each time
+  /// ([ImpellerLayers.mostDrawnShare]): each halving a layer the copy is
+  /// drawn through, a pass of the frame. None for a copy that holds glass,
+  /// whose layers are laid out at the copy's own pixels.
+  final int halvings;
+
   /// The room an image of the read takes, as the plan chose it, in logical
   /// pixels, or null for a copy drawn in the frame.
   final Rect? room;
@@ -925,6 +949,7 @@ final class ReadLayout {
     levels: levels,
     imageGrid: imageGrid,
     imageFilterBlurs: imageFilterBlurs,
+    halvings: halvings,
     room: room,
     imageBox: view.cover(room, share: imageGrid).intersect(view.cover(screen)),
   );
@@ -984,12 +1009,13 @@ final class ReadLayout {
 
   /// Whether a copy at this layout draws what one at [other] draws over
   /// the same backdrop: the same frost held and left out, through the same
-  /// image read filter, with the same levels beside it.
+  /// image read filter, with the same levels beside it, halved alike.
   bool drawsLike(ReadLayout other) =>
       bakedFrost == other.bakedFrost &&
       frostLeftOut == other.frostLeftOut &&
       filter == other.filter &&
-      levels == other.levels;
+      levels == other.levels &&
+      halvings == other.halvings;
 
   /// Whether an image drawn at this layout serves a read at [next]: it
   /// draws alike on the same pixels, and its room holds all [next] reads.

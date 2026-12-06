@@ -76,9 +76,14 @@ final class ReplayedCopy {
     Offset origin,
     RetainedLayers retained,
   ) {
+    final halvings = place.layout.halvings;
+    if (halvings > 0) builder.pushOffset(origin.dx, origin.dy);
+    for (var i = 0; i < halvings; i++) {
+      builder.pushImageFilter(_halved);
+    }
     final out = SceneOut(
       builder,
-      place.deviceToCopy(origin),
+      place.deviceToCopy(halvings > 0 ? Offset.zero : origin),
       retained,
       flat: read.flat,
     );
@@ -86,8 +91,19 @@ final class ReplayedCopy {
     final top = _form.top;
     if (top is OpenNode) _Replay(out, this, rect).from(top);
     out.finish();
+    for (var i = 0; i < halvings; i++) {
+      builder.pop();
+    }
+    if (halvings > 0) builder.pop();
   }
 }
+
+// A bilinear read at half the size lies between the four pixels a pixel
+// covers, so it takes their average.
+final _halved = ui.ImageFilter.matrix(
+  Matrix4.diagonal3Values(0.5, 0.5, 1).storage,
+  filterQuality: FilterQuality.low,
+);
 
 // Adds what lies before a read's lead in a rect of the screen. Stops at the
 // lead: past it, nothing of the frame lies under the glass.
