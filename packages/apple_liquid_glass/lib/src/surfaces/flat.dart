@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -242,7 +243,8 @@ class _FlatSurface extends SingleChildRenderObjectWidget {
 
 /// Paints a flat glass body under its child where the frame draws it.
 @internal
-class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
+class RenderFlatGlass extends RenderProxyBox
+    with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
   RenderFlatGlass({
     required this._frame,
@@ -263,6 +265,9 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   static const double _rimWidth = 0.5;
 
   ValueListenable<GlassFrame> _frame;
+
+  @override
+  GlassFrame get bodyFrame => _frame.value;
 
   /// The frames the body follows.
   ValueListenable<GlassFrame> get frame => _frame;
@@ -293,6 +298,7 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
       markNeedsCompositingBitsUpdate();
     }
     markNeedsPaint();
+    bodyFramed();
   }
 
   @override
@@ -331,12 +337,6 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
   );
 
   @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    final content = _frame.value.bodyIn(size).childToBox;
-    if (content != null) transform.multiply(content);
-  }
-
-  @override
   void paint(PaintingContext context, Offset offset) {
     final blur = _frame.value.blur;
     if (blur <= 0) {
@@ -358,6 +358,9 @@ class RenderFlatGlass extends RenderProxyBox with RenderMotionFollowMixin {
     }
     if (opacity <= 0) {
       _opacity.layer = null;
+      _clip.layer = null;
+      _transform.layer = null;
+      _contentBlur.layer = null;
       return;
     }
     _opacity.layer = context.pushOpacity(

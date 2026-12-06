@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/motions/island_motion.dart'
         GlassMemberLeavesMotion,
         GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motions/island_pulse_blur.dart';
+import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:flutter/foundation.dart';
@@ -2751,7 +2752,8 @@ class _MemberContent extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderMemberContent extends RenderProxyBox with RenderMotionFollowMixin {
+class _RenderMemberContent extends RenderProxyBox
+    with RenderMotionFollowMixin, RenderGlassBodyContent {
   _RenderMemberContent(this._frame, {required bool following}) {
     this.following = following;
     _hear();
@@ -2763,10 +2765,18 @@ class _RenderMemberContent extends RenderProxyBox with RenderMotionFollowMixin {
     if (identical(value, _frame)) return;
     _frame = value;
     _hear();
-    markNeedsPaint();
+    _framed();
   }
 
-  void _hear() => motionFollow.hear([(_frame, markNeedsPaint)]);
+  @override
+  GlassFrame get bodyFrame => _frame.value;
+
+  void _hear() => motionFollow.hear([(_frame, _framed)]);
+
+  void _framed() {
+    markNeedsPaint();
+    bodyFramed();
+  }
 
   final _opacity = LayerHandle<OpacityLayer>();
   final _transform = LayerHandle<TransformLayer>();
@@ -2781,14 +2791,6 @@ class _RenderMemberContent extends RenderProxyBox with RenderMotionFollowMixin {
     _blur.layer = null;
     super.dispose();
   }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (_toBox case final toBox?) transform.multiply(toBox);
-  }
-
-  @override
-  bool paintsChild(RenderBox child) => _frame.value.opacity > 0;
 
   @override
   void paint(PaintingContext context, Offset offset) {

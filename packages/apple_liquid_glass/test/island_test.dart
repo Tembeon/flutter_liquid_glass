@@ -465,6 +465,49 @@ void main() {
     expect(_frameOf(tester, 'cdef').scaleX, 1);
   });
 
+  testWidgets('an island not there yet takes no touch and shows its content '
+      'to no screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var taps = 0;
+    Widget bar(List<String> ids) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final id in ids)
+              GlassIsland(
+                key: ValueKey(id),
+                id: id,
+                transition: GlassIslandTransition.materialize,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => taps++,
+                  child: Semantics(
+                    label: id,
+                    child: const SizedBox(width: 60, height: 44),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(bar(['ab']));
+    await tester.pump();
+    await tester.pumpWidget(bar(['ab', 'cd']));
+    await tester.pump();
+    expect(_frameOf(tester, 'cd').opacity, 0);
+    await tester.tapAt(_boxOf(tester, 'cd').center);
+    expect(taps, 0);
+    expect(find.bySemanticsLabel('cd'), findsNothing);
+    await tester.pumpAndSettle();
+    await tester.tapAt(_boxOf(tester, 'cd').center);
+    expect(taps, 1);
+    expect(find.bySemanticsLabel('cd'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('a materializing island draws as a group of its own until it '
       'is fully there, then fuses with its neighbours; one materializing out '
       'draws apart as it leaves, and one growing out of a neighbour fuses '

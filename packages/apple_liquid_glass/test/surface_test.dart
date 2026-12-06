@@ -292,6 +292,72 @@ void main() {
       expect(bar.rim, isSameColorAs(const Color(0x1F000000)));
       expect(bar.shadow, isNull);
     });
+
+    testWidgets('a body faded out takes no touch and shows its content to no '
+        'screen reader, and its content is found where the body moved it', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final frames = _Frames(const GlassFrame(opacity: 0));
+      var taps = 0;
+      await tester.pumpWidget(
+        _app(
+          const FlatGlassRenderer(),
+          SizedBox(
+            width: 100,
+            height: 44,
+            child: GlassSurface.live(
+              frame: frames.selection,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: Semantics(
+                  label: 'Inside',
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(GlassSurface), warnIfMissed: false);
+      expect(taps, 0);
+      expect(find.bySemanticsLabel('Inside'), findsNothing);
+
+      frames.value = const GlassFrame();
+      await tester.pump();
+      await tester.tap(find.byType(GlassSurface));
+      expect(taps, 1);
+      expect(find.bySemanticsLabel('Inside'), findsOneWidget);
+      final box = tester.getRect(find.byType(GlassSurface));
+      Rect read() {
+        final node = tester.getSemantics(find.bySemanticsLabel('Inside'));
+        var rect = node.rect;
+        for (SemanticsNode? at = node; at != null; at = at.parent) {
+          if (at.transform case final transform?) {
+            rect = MatrixUtils.transformRect(transform, rect);
+          }
+        }
+        final ratio = tester.view.devicePixelRatio;
+        return Rect.fromLTRB(
+          rect.left / ratio,
+          rect.top / ratio,
+          rect.right / ratio,
+          rect.bottom / ratio,
+        );
+      }
+
+      expect(read(), rectMoreOrLessEquals(box, epsilon: 0.01));
+      frames.value = const GlassFrame(
+        rect: Rect.fromLTWH(20, 0, 100, 44),
+      );
+      await tester.pump();
+      expect(
+        read(),
+        rectMoreOrLessEquals(box.shift(const Offset(20, 0)), epsilon: 0.01),
+      );
+      semantics.dispose();
+    });
   });
 
   group('liquid', () {
