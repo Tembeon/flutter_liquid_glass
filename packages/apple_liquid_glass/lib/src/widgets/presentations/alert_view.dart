@@ -250,6 +250,10 @@ class _AlertViewState extends State<_AlertView> {
     _look = (widget.style ?? const GlassAlertStyle()).merge(
       GlassAlertStyle.maybeOf(context),
     );
+    _highlightLook = GlassHighlightLook.of(context);
+    for (final highlight in _highlights) {
+      highlight.look = _highlightLook;
+    }
     _rtl = context.isRightToLeft;
     _text = GlassTextScale.of(context, max: _AlertLook.maxTextScale);
     _row =
@@ -280,13 +284,21 @@ class _AlertViewState extends State<_AlertView> {
   @override
   Widget build(BuildContext context) {
     final width = _cardWidth(context);
-    _highlightLook = GlassHighlightLook.of(context);
-    for (final highlight in _highlights) {
-      highlight.look = _highlightLook;
-    }
-    return MotionScope(
-      motion: _press,
-      child: _place(_buildCard(width, context), context),
+    final cancel = widget.actions
+        .where((action) => action.isCancel)
+        .firstOrNull;
+    return PopScope(
+      canPop: widget.actionSheet || (cancel?.isEnabled ?? true),
+      child: MotionScope(
+        motion: _press,
+        // As in UIKit, a touch anywhere on the alert leaves its text field
+        // focused, where Flutter on a desktop drops the focus of a touch
+        // outside the field.
+        child: _place(
+          TextFieldTapRegion(child: _buildCard(width, context)),
+          context,
+        ),
+      ),
     );
   }
 

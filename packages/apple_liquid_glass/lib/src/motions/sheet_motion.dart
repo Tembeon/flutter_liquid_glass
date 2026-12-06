@@ -577,16 +577,19 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _attached = layout.edgeAttached;
     _lift = _attached ? 0 : layout.padding.bottom;
     final raised = layout.keyboardOverSheet > 0 && !layout.fullScreen;
-    final (:heights, :capsules, :order, :docked, :undimmed) = layout.resolve();
+    final resolved = layout.resolve();
+    final heights = resolved.heights;
+    final order = resolved.order;
     _order = order;
-    _capsules = capsules;
+    _capsules = resolved.capsules;
     // A keyboard that raises a detent to the maximum ties it with the large
     // one; the detent that docks and the one that dims stay those of the
     // layout without it.
-    if (last == null || last.edgeAttached != layout.edgeAttached) {
-      _dockedIndex = docked;
-      _undimmedIndex = undimmed;
-    }
+    final stable = layout.keyboardOverSheet > 0
+        ? layout.copyWith(keyboard: 0).resolve()
+        : resolved;
+    _dockedIndex = stable.docked;
+    _undimmedIndex = stable.undimmed;
     final index = raised
         ? order.length - 1
         : order.indexOf(math.max(0, layout.detents.indexOf(layout.selected)));
@@ -965,6 +968,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   void dragCancel(double t) {
     advance(t);
     if (_dragFrom == null) return;
+    _letGo(t);
     _releaseStretch(t);
     _offset.retarget(t, 0, spring: SheetTuning.spring);
     _transition(t, _index);

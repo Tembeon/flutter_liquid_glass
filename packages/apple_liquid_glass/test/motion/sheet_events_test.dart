@@ -73,4 +73,21 @@ void main() {
     _drag(kept, 2, 500, 900, 2000);
     expect(kept.drainEvents(), [isA<SheetDismissRefused>()]);
   });
+
+  for (final liftedFirst in [true, false]) {
+    test('a touch swell goes when the drag is cancelled, the pointer '
+        '${liftedFirst ? 'lifted before' : 'lifting after'}', () {
+      final motion = _sheet();
+      final rest = (_sheet()..advance(5)).scale;
+      motion.press(2);
+      motion.advance(2.5);
+      expect(motion.scale, isNot(moreOrLessEquals(rest, epsilon: 1e-3)));
+      motion.dragStart(2.5, 0);
+      motion.dragUpdate(2.55, -5);
+      motion.dragCancel(2.6);
+      if (!liftedFirst) motion.unpress(2.6);
+      motion.advance(5);
+      expect(motion.scale, moreOrLessEquals(rest, epsilon: 1e-3));
+    });
+  }
 }

@@ -88,13 +88,18 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
     super.initState();
     frames.addListener(_tick);
     _zones.addListener(_keys.focusMoved);
+    _zones.addListener(_focusChanged);
     _built = _structure();
+    _scroll.lock(locked: _built.layouts.length > 1);
+    _highlight.refresh();
   }
 
   @override
   void dispose() {
     frames.removeListener(_tick);
     _zones.removeListener(_keys.focusMoved);
+    _zones.removeListener(_focusChanged);
+    _cancelRefresh?.call();
     _zones.dispose();
     _scroll.dispose();
     super.dispose();
@@ -112,14 +117,30 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
     );
   }
 
+  VoidCallback? _cancelRefresh;
+
+  // A focus that moves is read where the frame settles it, not at each
+  // change a touch's handover goes through.
+  void _focusChanged() {
+    if (_cancelRefresh != null) return;
+    final clock = frames.clock;
+    _cancelRefresh = clock.schedule(clock.now, (_) {
+      _cancelRefresh = null;
+      _highlight.refresh();
+    });
+  }
+
   void _tick() {
     final structure = _structure();
-    if (structure == _built) return;
-    if (structure.top != _built.top) {
-      _keys.cardChanged(structure.top);
-      _hover.cardChanged();
+    if (structure != _built) {
+      if (structure.top != _built.top) {
+        _keys.cardChanged(structure.top);
+        _hover.cardChanged();
+      }
+      _scroll.lock(locked: structure.layouts.length > 1);
+      setState(() => _built = structure);
     }
-    setState(() => _built = structure);
+    _highlight.refresh();
   }
 
   @override

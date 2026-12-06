@@ -102,7 +102,6 @@ class MenuLayerCards {
     final width = _width;
     if (index == 0) {
       final locked = _layer.built.layouts.length > 1;
-      scroll.lock(locked: locked);
       return _driven(
         key: const ValueKey<int>(0),
         (motion) {

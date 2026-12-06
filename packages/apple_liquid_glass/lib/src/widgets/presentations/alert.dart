@@ -531,9 +531,10 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   VoidCallback? onDismissed,
 }) {
   final cancel = _cancelOf(actions);
-  // An alert without an enabled cancel action waits for one of its
-  // buttons; an action sheet always closes on Escape, Back and a screen
-  // reader's dismiss, with its cancel action or none.
+  // An alert without a cancel action waits for one of its buttons, and one
+  // whose cancel action is disabled waits until it is enabled (its view
+  // holds the pop back); an action sheet always closes on Escape, Back and
+  // a screen reader's dismiss, with its cancel action or none.
   final closable = actionSheet || cancel != null;
   return Presentation(
     motion: (environment) => anchorRect == null
@@ -562,7 +563,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         : null,
     dismissResult: cancel,
     onDismissed: (action) {
-      action?.onPressed?.call();
+      if (action == null || action.isEnabled) action?.onPressed?.call();
       onDismissed?.call();
     },
     semanticsLabel:
@@ -578,10 +579,9 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   );
 }
 
-// A disabled cancel action answers nothing, as its button does nothing.
 GlassAlertAction? _cancelOf(List<GlassAlertAction> actions) {
   for (final action in actions) {
-    if (action.isCancel) return action.isEnabled ? action : null;
+    if (action.isCancel) return action;
   }
   return null;
 }

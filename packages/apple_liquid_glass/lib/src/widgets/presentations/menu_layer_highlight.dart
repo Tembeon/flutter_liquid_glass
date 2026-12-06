@@ -27,15 +27,23 @@ class MenuLayerHighlight {
 
   final _slides = <int, _HighlightSlide>{};
 
-  /// Where the highlight of [card] shows now: a highlight that changes rows
-  /// slides from one to the other on the tuning's `highlightSpring`, and one
-  /// that appears or whose row is laid out again stands there at once.
-  RRect? shownOf(int card, MenuLayout layout) {
-    final target = rrectOf(card, layout);
-    final slide = _slides[card] ??= _HighlightSlide(_layer.motion.clock);
-    slide.aim(target, lit(card), _layer.motion.tuning.highlightSpring);
-    return slide.now;
+  /// Aims the highlight of every card at the row it shows on now: one that
+  /// changes rows starts sliding from one to the other on the tuning's
+  /// `highlightSpring`, and one that appears or whose row is laid out again
+  /// stands there at once. Called where the motion's frames, the structure
+  /// or the focus change, never from paint.
+  void refresh() {
+    final layouts = _layer.built.layouts;
+    _slides.removeWhere((card, _) => card >= layouts.length);
+    final spring = _layer.motion.tuning.highlightSpring;
+    for (var card = 0; card < layouts.length; card++) {
+      final slide = _slides[card] ??= _HighlightSlide(_layer.motion.clock);
+      slide.aim(rrectOf(card, layouts[card]), lit(card), spring);
+    }
   }
+
+  /// Where the highlight of [card] shows now, or null for none.
+  RRect? shownOf(int card) => _slides[card]?.now;
 
   /// The values the highlight of [card] moves on, to repaint on.
   Listenable slidingOf(int card) => Listenable.merge(
@@ -138,7 +146,7 @@ class _HighlightPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (!highlight._layer.mounted) return;
-    final rrect = highlight.shownOf(card, layout);
+    final rrect = highlight.shownOf(card);
     if (rrect == null) return;
     final paint = Paint();
     paint.color = color;
@@ -154,12 +162,13 @@ class _HighlightPainter extends CustomPainter {
 
 // The highlight of one card on its way between rows.
 final class _HighlightSlide {
-  _HighlightSlide(MotionClock clock)
-    : _left = MotionValue<double>(0, clock: clock),
-      _top = MotionValue<double>(0, clock: clock),
-      _right = MotionValue<double>(0, clock: clock),
-      _bottom = MotionValue<double>(0, clock: clock);
+  _HighlightSlide(this._clock)
+    : _left = MotionValue<double>(0, clock: _clock),
+      _top = MotionValue<double>(0, clock: _clock),
+      _right = MotionValue<double>(0, clock: _clock),
+      _bottom = MotionValue<double>(0, clock: _clock);
 
+  final MotionClock _clock;
   final MotionValue<double> _left;
   final MotionValue<double> _top;
   final MotionValue<double> _right;
@@ -175,18 +184,13 @@ final class _HighlightSlide {
     _target = target;
     _row = row;
     if (target == null) return;
-    void place() {
-      _left.target = target.left;
-      _top.target = target.top;
-      _right.target = target.right;
-      _bottom.target = target.bottom;
-    }
-
-    if (slides) {
-      withSpring(spring, place);
-    } else {
-      place();
-    }
+    final t = _clock.now;
+    void place(MotionValue<double> value, double to) =>
+        slides ? value.retarget(t, to, spring: spring) : value.snap(t, to);
+    place(_left, target.left);
+    place(_top, target.top);
+    place(_right, target.right);
+    place(_bottom, target.bottom);
   }
 
   RRect? get now {

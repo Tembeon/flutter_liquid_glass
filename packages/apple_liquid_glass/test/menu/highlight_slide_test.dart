@@ -85,4 +85,60 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('painting the highlight starts no slide: the same frames give '
+      'the same rect whether or not a paint came between the touch and the '
+      'frame', (tester) async {
+    tester.view.physicalSize = const Size(402, 874) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<Rect> slide({required bool paintsEarly}) async {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) =>
+              GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          home: Center(
+            child: GlassMenuAnchor(
+              menuChildren: [
+                for (final title in ['Copy', 'Share', 'Rename'])
+                  GlassMenuItem(title: title, onPressed: () {}),
+              ],
+              builder: (context, controller, child) => GlassButton(
+                key: const Key('button'),
+                onPressed: controller.open,
+                child: const Text('More'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('button'))),
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.moveTo(tester.getCenter(find.text('Copy')));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.moveTo(tester.getCenter(find.text('Share')));
+      if (paintsEarly) _highlight(tester);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      final rect = _highlight(tester)!;
+      await gesture.up();
+      await tester.pumpAndSettle();
+      return rect;
+    }
+
+    final quiet = await slide(paintsEarly: false);
+    final painted = await slide(paintsEarly: true);
+    expect(painted, quiet);
+  });
 }

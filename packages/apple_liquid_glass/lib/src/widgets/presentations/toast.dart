@@ -479,7 +479,6 @@ class GlassToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    _ToastScope.maybeOf(context)?._hasAction = this.action != null;
     final label = GlassDynamicColor.resolve(
       GlassTheme.labelColorOf(context),
       context,
@@ -491,55 +490,104 @@ class GlassToast extends StatelessWidget {
     final icon = this.icon;
     final subtitle = this.subtitle;
     final action = this.action;
-    return GlassSurface(
-      shape: const LiquidRoundedSuperellipse(radius: radius),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 2 * radius),
-        child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            icon == null ? 20 : 14,
-            action == null ? 12 : 4,
-            action == null ? 20 : 4,
-            action == null ? 12 : 4,
-          ),
-          child: IconTheme.merge(
-            data: IconThemeData(color: label, size: 20),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[icon, const SizedBox(width: 10)],
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GlassDefaultTextStyle(
-                        role: GlassTextRole.subheadline,
-                        child: DefaultTextStyle.merge(
-                          style: TextStyle(
-                            color: label,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          child: title,
-                        ),
-                      ),
-                      if (subtitle != null)
+    return _ActionMark(
+      entry: _ToastScope.maybeOf(context),
+      hasAction: action != null,
+      child: GlassSurface(
+        shape: const LiquidRoundedSuperellipse(radius: radius),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 2 * radius),
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              icon == null ? 20 : 14,
+              action == null ? 12 : 4,
+              action == null ? 20 : 4,
+              action == null ? 12 : 4,
+            ),
+            child: IconTheme.merge(
+              data: IconThemeData(color: label, size: 20),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[icon, const SizedBox(width: 10)],
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         GlassDefaultTextStyle(
-                          role: GlassTextRole.footnote,
+                          role: GlassTextRole.subheadline,
                           child: DefaultTextStyle.merge(
-                            style: TextStyle(color: secondary),
-                            child: subtitle,
+                            style: TextStyle(
+                              color: label,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            child: title,
                           ),
                         ),
-                    ],
+                        if (subtitle != null)
+                          GlassDefaultTextStyle(
+                            role: GlassTextRole.footnote,
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: secondary),
+                              child: subtitle,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                if (action != null) ...[const SizedBox(width: 8), action],
-              ],
+                  if (action != null) ...[const SizedBox(width: 8), action],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _ActionMark extends StatefulWidget {
+  const _ActionMark({
+    required this.entry,
+    required this.hasAction,
+    required this.child,
+  });
+
+  final GlassToastEntry? entry;
+  final bool hasAction;
+  final Widget child;
+
+  @override
+  State<_ActionMark> createState() => _ActionMarkState();
+}
+
+class _ActionMarkState extends State<_ActionMark> {
+  @override
+  void initState() {
+    super.initState();
+    _mark(widget.entry, widget.hasAction);
+  }
+
+  @override
+  void didUpdateWidget(_ActionMark oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entry, widget.entry)) {
+      _mark(oldWidget.entry, false);
+    }
+    _mark(widget.entry, widget.hasAction);
+  }
+
+  @override
+  void dispose() {
+    _mark(widget.entry, false);
+    super.dispose();
+  }
+
+  void _mark(GlassToastEntry? entry, bool hasAction) {
+    entry?._hasAction = hasAction;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

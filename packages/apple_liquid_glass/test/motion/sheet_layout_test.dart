@@ -23,6 +23,27 @@ SheetMotion _shown() {
 }
 
 void main() {
+  test('a resize that reorders the detents moves the docked and the '
+      'undimmed detent with them', () {
+    const detents = [GlassSheetDetent.large, GlassSheetDetent.height(700)];
+    SheetLayout at(double height) => SheetLayout(
+      size: Size(402, height),
+      padding: const EdgeInsets.only(top: 62, bottom: 34),
+      detents: detents,
+      selected: GlassSheetDetent.large,
+      largestUndimmed: detents.first,
+    );
+    final motion = SheetMotion.presented();
+    motion.open(0);
+    motion.layout(0, at(874));
+    motion.advance(3);
+    expect(motion.dockedIndex, 1);
+    expect(motion.undimmedIndex, 1);
+    motion.layout(3, at(700));
+    expect(motion.dockedIndex, 0);
+    expect(motion.undimmedIndex, 0);
+  });
+
   test('a press swells a floating sheet, and not under Reduce Motion', () {
     final motion = _shown();
     final rest = motion.scale;

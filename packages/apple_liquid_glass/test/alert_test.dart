@@ -152,6 +152,51 @@ void main() {
     expect(message(), isSameColorAs(const Color(0xCC3C3C43)));
   });
 
+  testWidgets(
+    'a touch on the alert around its text field keeps the field focused, '
+    'where a desktop drops the focus of a touch outside a field',
+    (tester) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(navigator));
+      final name = TextEditingController();
+      addTearDown(name.dispose);
+      final ready = ValueNotifier(false);
+      addTearDown(ready.dispose);
+      unawaited(
+        showGlassAlert(
+          _context(navigator),
+          title: const Text('Rename'),
+          textFields: [
+            GlassAlertTextField(
+              controller: name,
+              placeholder: 'Name',
+              onChanged: (text) => ready.value = text.trim().isNotEmpty,
+            ),
+          ],
+          actions: [
+            const GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction(
+              isDefaultAction: true,
+              enabledListenable: ready,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      );
+      await _settle(tester);
+      final field = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(field.widget.focusNode.hasFocus, isTrue);
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      await tester.tap(find.text('Rename'));
+      await _settle(tester);
+      expect(field.widget.focusNode.hasFocus, isTrue);
+      expect(find.text('Save'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
+
   testWidgets('text fields stand as one group under the message, 290 by 48 '
       'a row with no gap, the first focused, the buttons 20 under the last', (
     tester,
@@ -301,6 +346,76 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _settle(tester);
     expect(result, same(actions[2]));
+  });
+
+  testWidgets('a cancel action that is enabled later answers Escape then, and '
+      'one that is disabled later stops answering it', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    final enabled = ValueNotifier(false);
+    addTearDown(enabled.dispose);
+    final cancel = GlassAlertAction.cancel(
+      enabledListenable: enabled,
+      child: const Text('Cancel'),
+    );
+    GlassAlertAction? result;
+    unawaited(
+      showGlassAlert(
+        _context(navigator),
+        title: const Text('Wait'),
+        actions: [
+          cancel,
+          const GlassAlertAction(child: Text('OK')),
+        ],
+      ).then((value) => result = value),
+    );
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Wait'), findsOneWidget, reason: 'cancel is disabled');
+
+    enabled.value = true;
+    await _settle(tester);
+    enabled.value = false;
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Wait'), findsOneWidget, reason: 'disabled again');
+
+    enabled.value = true;
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Wait'), findsNothing);
+    expect(result, same(cancel));
+  });
+
+  testWidgets('a disabled cancel action that the alert closes without runs '
+      'no handler', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    var ran = 0;
+    unawaited(
+      showGlassAlert(
+        _context(navigator),
+        title: const Text('Wait'),
+        actions: [
+          GlassAlertAction.cancel(
+            enabled: false,
+            onPressed: () => ran++,
+            child: const Text('Cancel'),
+          ),
+          const GlassAlertAction(child: Text('OK')),
+        ],
+      ),
+    );
+    await _settle(tester);
+    navigator.currentState!.pop();
+    await _settle(tester);
+    expect(find.text('Wait'), findsNothing);
+    expect(ran, 0);
   });
 
   testWidgets('a finger that slides to another button chooses it', (

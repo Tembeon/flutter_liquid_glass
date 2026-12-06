@@ -283,7 +283,16 @@ class _SheetViewState extends State<_SheetView>
     widget.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
       context,
     )?.bottomLeft.x;
+    _resolveCorners();
     _relayout(_now);
+  }
+
+  void _resolveCorners() {
+    final cornerRadius = _spec.lookOf(context).cornerRadius;
+    _topRadius =
+        cornerRadius ??
+        (_detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
+    widget.motion.preferredRadius = cornerRadius;
   }
 
   @override
@@ -293,7 +302,10 @@ class _SheetViewState extends State<_SheetView>
       identical(oldWidget.motion, widget.motion),
       'a sheet keeps its law',
     );
-    if (oldWidget.spec != widget.spec) _relayout(_now);
+    if (oldWidget.spec != widget.spec) {
+      _resolveCorners();
+      _relayout(_now);
+    }
   }
 
   @override
@@ -733,10 +745,6 @@ class _SheetViewState extends State<_SheetView>
     final content = _contentFor(context);
     final look = _spec.lookOf(context);
     final detached = _detached;
-    _topRadius =
-        look.cornerRadius ??
-        (detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
-    widget.motion.preferredRadius = look.cornerRadius;
     final docked = GlassDynamicColor.resolve(
       look.backgroundColor ?? _Colors.docked,
       context,

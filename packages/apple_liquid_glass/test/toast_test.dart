@@ -336,6 +336,37 @@ void main() {
     expect(notice.isShown, isFalse);
   });
 
+  testWidgets('a toast whose action goes before it times out leaves under a '
+      'screen reader', (tester) async {
+    _screen(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(_app());
+    final undoable = ValueNotifier(true);
+    addTearDown(undoable.dispose);
+    final toast = showGlassToast(
+      context: _context(tester),
+      builder: (context, toast) => ValueListenableBuilder(
+        valueListenable: undoable,
+        builder: (context, undoable, _) => undoable
+            ? GlassToast(
+                title: const Text('Moved'),
+                action: GlassButton.plain(
+                  onPressed: () {},
+                  child: const Text('Undo'),
+                ),
+              )
+            : const Text('Moved'),
+      ),
+    );
+    await _settle(tester);
+    undoable.value = false;
+    await tester.pump();
+    await tester.pump(GlassToaster.duration * 2);
+    expect(toast.isShown, isFalse);
+  });
+
   testWidgets('screen readers hear a toast as it shows and can dismiss it', (
     tester,
   ) async {

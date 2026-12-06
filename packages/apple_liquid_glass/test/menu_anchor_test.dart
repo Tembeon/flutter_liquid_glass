@@ -681,6 +681,45 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('the root list of a menu takes no scroll while a submenu card '
+      'covers it', (tester) async {
+    _phone(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          menuChildren: [
+            GlassSubmenu(
+              title: 'More',
+              children: [GlassMenuItem(title: 'Inner', onPressed: () {})],
+            ),
+            for (var i = 0; i < 30; i++)
+              GlassMenuItem(title: 'Row $i', onPressed: () {}),
+          ],
+          builder: (context, controller, child) =>
+              const SizedBox(width: 40, height: 40),
+        ),
+      ),
+    );
+    controller.open();
+    await _settle(tester);
+    double offset() =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+    await tester.drag(find.text('Row 3'), const Offset(0, -80));
+    await _settle(tester);
+    expect(offset(), greaterThan(0));
+    await tester.drag(find.text('Row 3'), const Offset(0, 400));
+    await _settle(tester);
+    expect(offset(), 0);
+    await tester.tap(find.text('More'));
+    await _settle(tester);
+    expect(find.text('Inner'), findsOneWidget);
+    await tester.drag(find.text('Row 5'), const Offset(0, -80));
+    await _settle(tester);
+    expect(offset(), 0);
+  });
+
   testWidgets('under Reduce Motion a first open from code fades the menu in '
       'at its frame while the button fades out on glass of its own, and the '
       'close runs the other way', (tester) async {

@@ -239,6 +239,7 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
             reopening: reopening,
             clock: environment.clock,
           ),
+          onDismissed: (_) => days.dispose(),
           semanticsRole: SemanticsRole.dialog,
           barrierLabel: loc.datePickerDismissLabel,
           initialFocus: part == _Part.date ? days : null,
@@ -255,7 +256,6 @@ class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
         ),
       ),
     );
-    days.dispose();
     if (mounted) setState(() => _open = null);
   }
 

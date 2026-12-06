@@ -519,6 +519,36 @@ void main() {
       expect(find.text('October 2026'), findsNothing);
     });
 
+    testWidgets('the days keep their focus node while the overlay leaves', (
+      tester,
+    ) async {
+      await pump(tester, onChanged: (_) {});
+      await tester.tap(find.byType(GlassCompactDatePicker));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+      final days = FocusManager.instance.rootScope.descendants.singleWhere(
+        (node) => node.debugLabel == 'GlassCompactDatePicker days',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.text('October 2026'), findsOneWidget);
+      void listener() {}
+      expect(() {
+        days.addListener(listener);
+        days.removeListener(listener);
+      }, returnsNormally);
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+      expect(find.text('October 2026'), findsNothing);
+    });
+
     testWidgets('time mode opens the wheels', (tester) async {
       final picked = <DateTime>[];
       await pump(tester, mode: GlassDatePickerMode.time, onChanged: picked.add);
