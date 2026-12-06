@@ -2514,4 +2514,38 @@ void main() {
     await _settle(tester);
     expect(color(), const Color(0xFF0000AA));
   });
+
+  testWidgets('the grabber a screen reader reads stands where the sheet '
+      'stands, after the sheet slid in and after it changed detent', (
+    tester,
+  ) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(tester, _content, controller: controller);
+
+    Rect grabber() {
+      final node = tester.getSemantics(find.bySemanticsLabel('Sheet grabber'));
+      var rect = node.rect;
+      for (SemanticsNode? at = node; at != null; at = at.parent) {
+        if (at.transform case final transform?) {
+          rect = MatrixUtils.transformRect(transform, rect);
+        }
+      }
+      return Rect.fromLTRB(
+        rect.left / 3,
+        rect.top / 3,
+        rect.right / 3,
+        rect.bottom / 3,
+      );
+    }
+
+    expect(grabber().top, moreOrLessEquals(_sheet(tester).top, epsilon: 0.5));
+    controller.animateTo(GlassSheetDetent.large);
+    await _settle(tester);
+    expect(_of(tester).detent, GlassSheetDetent.large);
+    expect(grabber().top, moreOrLessEquals(_sheet(tester).top, epsilon: 0.5));
+    handle.dispose();
+  });
 }

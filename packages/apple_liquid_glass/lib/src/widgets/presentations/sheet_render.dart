@@ -20,14 +20,22 @@ class _RenderSheetBox extends RenderProxyBox {
   final ValueListenable<_Frame> _frame;
 
   double _laidOut = -1;
+  Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
 
   void _changed() {
-    if (_frame.value.height != _laidOut) {
+    final frame = _frame.value;
+    if (frame.height != _laidOut) {
       markNeedsLayout();
     } else {
       markNeedsPaint();
+    }
+    // Where a screen reader finds the sheet follows [applyPaintTransform],
+    // which a move by paint alone leaves stale before Flutter 3.50.
+    if (frame.transform != _placed) {
+      _placed = frame.transform;
+      markNeedsSemanticsUpdate();
     }
   }
 
