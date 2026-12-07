@@ -21,6 +21,7 @@ abstract interface class Port
 typedef Callback = void Function(Engine)
 class Gadget
   const Gadget()
+  void tune(int _level, {int? step})
   int get weight
   overrides: ==, hashCode
 enum Mode (see package:sample/extra.dart)

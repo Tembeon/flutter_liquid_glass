@@ -3,7 +3,7 @@
 ///
 /// A package's `test/public_api_test.dart` calls `listApi` once and checks
 /// the listing's `api`, `names` and `leaks` with `checkSnapshot` and
-/// `checkAllowlist`.
+/// `checkAllowlist`, and expects `privateParameters` to be empty.
 library;
 
 export 'src/diff.dart' show lineDiff;

@@ -14,6 +14,7 @@ final class ApiListing {
     required this.api,
     required this.names,
     required this.leaks,
+    required this.privateParameters,
   });
 
   /// The text of `test/api/public_api.txt`: one section per public library,
@@ -27,6 +28,11 @@ final class ApiListing {
   /// Each place a public signature names a type no public library exports,
   /// as `Type in Declaration.member`, sorted.
   final List<String> leaks;
+
+  /// Each parameter of a public signature whose name starts with `_`, as
+  /// `_name in Declaration.member`, sorted: an app reads its name in the
+  /// docs and the IDE, so it must not be private.
+  final List<String> privateParameters;
 }
 
 /// Lists the public API of the package whose root is [root].
@@ -146,6 +152,7 @@ final class _Lister {
 
   final _exported = <String, Set<String>>{};
   final _leaks = <String>{};
+  final _privateParameters = <String>{};
 
   Future<ApiListing> run() async {
     final libraries = [
@@ -203,10 +210,13 @@ final class _Lister {
     names.sort();
     final leaks = _leaks.toList();
     leaks.sort();
+    final privateParameters = _privateParameters.toList();
+    privateParameters.sort();
     return ApiListing(
       api: out.toString(),
       names: names.isEmpty ? '' : '${names.join('\n')}\n',
       leaks: leaks,
+      privateParameters: privateParameters,
     );
   }
 
@@ -293,6 +303,14 @@ final class _Lister {
   }
 
   Future<void> _checkSignature(Element element, String site) async {
+    if (element case FunctionTypedElement(:final formalParameters)) {
+      for (final parameter in formalParameters) {
+        final name = parameter.name;
+        if (name != null && name.startsWith('_')) {
+          _privateParameters.add('$name in $site');
+        }
+      }
+    }
     for (final named in _namedTypes(element)) {
       if (await _isExported(named)) continue;
       final source = _source(named);

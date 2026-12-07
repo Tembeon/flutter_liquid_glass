@@ -67,12 +67,18 @@ void main() {
     ]);
   });
 
+  test('finds the public parameters with private names', () async {
+    final listing = await listApi(sample);
+    expect(listing.privateParameters, ['_level in Gadget.tune']);
+  });
+
   test('gives the same texts on every run', () async {
     final first = await listApi(sample);
     final second = await listApi(sample);
     expect(second.api, first.api);
     expect(second.names, first.names);
     expect(second.leaks, first.leaks);
+    expect(second.privateParameters, first.privateParameters);
   });
 
   test('an allowlist fails on an added and on a fixed entry', () {

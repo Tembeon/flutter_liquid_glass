@@ -20,6 +20,8 @@ mixin _$Gadget {
 
 class Gadget with _$Gadget {
   const Gadget();
+
+  void tune(int _level, {int? step}) {}
 }
 
 enum Mode {
