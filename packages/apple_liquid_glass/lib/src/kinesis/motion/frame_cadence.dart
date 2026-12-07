@@ -13,7 +13,8 @@ import 'package:flutter/scheduler.dart';
 /// Everything on the screen moves in one frame, so glass never lags what
 /// lies under it. A slower display draws every vsync.
 ///
-/// Nothing runs until [start]. It sees a scroll only when told through
+/// It decides from a [start] until that start's [stop], and draws every
+/// vsync while no start lasts. It sees a scroll only when told through
 /// [scrolled], and a scroll nobody reports stays at the lower rate: a
 /// `FrameCadenceScope` does both for the scrolls below it.
 ///
@@ -45,16 +46,28 @@ final class FrameCadence._() {
 
   final _policy = CadencePolicy();
   SchedulerBinding? _binding;
+  int _starts = 0;
   bool _skipped = false;
   bool _timed = false;
 
-  /// Starts deciding the app's frames from the end of the coming frame, when
-  /// the binding's frame callbacks are in place.
+  /// Whether a [start] lasts: the cadence decides the app's frames.
+  bool get isRunning => _starts > 0;
+
+  /// Starts deciding the app's frames, until a [stop] of this start; the
+  /// first one decides from the end of the coming frame, when the binding's
+  /// frame callbacks are in place.
   void start() {
+    _starts++;
     if (_binding != null) return;
     final binding = SchedulerBinding.instance;
     // After the frame: the binding's own frame callbacks are in place then.
     binding.addPostFrameCallback((_) => _attach(binding));
+  }
+
+  /// Ends a [start]; once none lasts, every vsync draws.
+  void stop() {
+    assert(_starts > 0, 'FrameCadence.stop without a start');
+    _starts--;
   }
 
   void _attach(SchedulerBinding binding) {
@@ -65,12 +78,12 @@ final class FrameCadence._() {
     if (begin == null || draw == null) return;
     _binding = binding;
     dispatcher.onBeginFrame = (timeStamp) {
-      _skipped = !_policy.draws(timeStamp);
+      _skipped = isRunning && !_policy.draws(timeStamp);
       if (_skipped) {
         dispatcher.scheduleFrame();
         return;
       }
-      if (!_timed && _policy.fast) {
+      if (isRunning && !_timed && _policy.fast) {
         _timed = true;
         binding.addTimingsCallback(_onTimings);
       }

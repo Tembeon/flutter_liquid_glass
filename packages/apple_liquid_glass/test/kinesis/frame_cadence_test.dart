@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/frame_cadence_scope.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -252,8 +253,8 @@ void main() {
   testWidgets(
     'the frame clock wraps the draw before the cadence and again after it: '
     "a frame the cadence draws runs the clock's phases once before its draw, "
-    'one it skips neither begins nor draws, and a replaced clock gives the '
-    "cadence's draw back",
+    'one it skips neither begins nor draws, a replaced clock gives the '
+    "cadence's draw back, and once its start stops every vsync draws",
     (tester) async {
       await tester.pumpWidget(const SizedBox());
       final binding = tester.binding;
@@ -298,6 +299,10 @@ void main() {
       }
 
       FrameCadence.instance.start();
+      var started = true;
+      addTearDown(() {
+        if (started) FrameCadence.instance.stop();
+      });
       vsync(0);
       final cadenceDraw = dispatcher.onDrawFrame;
       final steps = driver.steps.length;
@@ -319,8 +324,48 @@ void main() {
       vsync(5);
       expect(begun, 4);
       expect(stepsAtDraw, [steps, steps + 1, steps + 2, steps + 2]);
+      vsync(6);
+      expect(begun, 4);
+      FrameCadence.instance.stop();
+      started = false;
+      vsync(7);
+      vsync(8);
+      expect(begun, 6);
       dispatcher.onBeginFrame = null;
       dispatcher.onDrawFrame = null;
     },
   );
+
+  testWidgets('the cadence runs while a scope is in the tree, and a scope '
+      'keeps its subtree when a scope around it goes', (tester) async {
+    final inner = GlobalKey();
+    final probe = GlobalKey<_ProbeState>();
+    Widget app({required bool outer, required int tick}) {
+      final scope = FrameCadenceScope(
+        key: inner,
+        child: _Probe(tick, key: probe),
+      );
+      return outer ? FrameCadenceScope(child: scope) : Center(child: scope);
+    }
+
+    expect(FrameCadence.instance.isRunning, isFalse);
+    await tester.pumpWidget(app(outer: true, tick: 0));
+    expect(FrameCadence.instance.isRunning, isTrue);
+    final state = probe.currentState;
+    await tester.pumpWidget(app(outer: false, tick: 1));
+    expect(probe.currentState, same(state));
+    expect(FrameCadence.instance.isRunning, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    expect(FrameCadence.instance.isRunning, isFalse);
+  });
+}
+
+class const _Probe(final int tick, {super.key}) extends StatefulWidget {
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState() extends State<_Probe> {
+  @override
+  Widget build(BuildContext context) => const SizedBox();
 }
