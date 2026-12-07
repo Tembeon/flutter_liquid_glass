@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:vector_math/vector_math_64.dart' show Matrix4;
+import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
+import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
+
+import 'shared.dart';
 
 // Values built at run time, so that const canonicalisation cannot make two
 // of them identical.
@@ -327,6 +330,60 @@ void main() {
         LiquidGlassContentBend(amount: 2, depth: 10),
       ],
     );
+  });
+
+  test('a shader of the app compares and prints by program, reach, floats '
+      'and images', () {
+    final program = GlassShaderPrograms.cached(
+      ShaderProgram.backdropFrost.key,
+    )!;
+    final other = GlassShaderPrograms.cached(ShaderProgram.copyLevels.key)!;
+    _isValue(
+      () => LiquidGlassFilterEffect.shader(
+        program,
+        reach: _n(4),
+        floats: [_n(1), _n(2)],
+      ),
+      [
+        LiquidGlassFilterEffect.shader(program, reach: 5, floats: const [1, 2]),
+        LiquidGlassFilterEffect.shader(program, reach: 4, floats: const [1, 3]),
+      ],
+      unprinted: [
+        LiquidGlassFilterEffect.shader(other, reach: 4, floats: const [1, 2]),
+      ],
+    );
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a place is equal where glass draws at the same place', (
+    tester,
+  ) async {
+    final places = <LiquidGlassPlace?>[];
+    Widget reader() => Builder(
+      builder: (context) {
+        places.add(LiquidGlassPlace.maybeOf(context));
+        return const SizedBox(width: 20, height: 20);
+      },
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            LiquidGlassLayer(
+              child: Row(children: [reader(), reader()]),
+            ),
+            LiquidGlassLayer(
+              child: reader(),
+            ),
+          ],
+        ),
+      ),
+    );
+    final [a!, b!, c!] = places;
+    expect(identical(a, b), isFalse);
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    expect(a, isNot(c));
   });
 
   test("an underlay's effects compare and print by every field", () {
