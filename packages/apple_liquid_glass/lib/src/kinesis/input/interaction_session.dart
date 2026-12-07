@@ -50,23 +50,8 @@ final class const SessionOutput({
 /// come due at [nextDue] and run in [advance], so scroll timing replays from
 /// recorded input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
-/// at once, beside all of this, and are not cancelled when the touch is
-/// [lost].
-///
-/// Whether a touch is still the session's has two answers, one per side.
-/// [isActive] answers for the interactions that take part in the arena:
-/// a down one of them accepted starts the touch, and its release, its
-/// cancel or [lost] ends it; one touch at a time. [observes] answers for
-/// the observers of one pointer: from a down an observer accepted until
-/// that pointer lifts or is cancelled, [lost] or not. A host that hands a
-/// pointer on asks [observes] for the observers ([observe]) and keeps
-/// [track]ing the others while [isActive]:
-///
-/// ```text
-///            down     lost        up
-/// isActive   +--------+                   arena members
-/// observes   +--------------------+       observers of that pointer
-/// ```
+/// at once, beside all of this, and are not cancelled when another gesture
+/// takes the touch.
 ///
 /// See also:
 ///
@@ -114,17 +99,10 @@ class InteractionSession(List<Interaction> interactions) {
   PointerMoveInput? _latest;
   bool _claimed = false;
 
-  /// Whether a touch is being followed.
-  bool get isActive => _down != null;
-
   /// Whether nothing the interactions started is under way: no touch, no
   /// pointer an observer hears, and no held delivery or timed reaction due,
   /// a second tap's wait included.
   bool get isIdle => _down == null && _observing.isEmpty && nextDue == null;
-
-  /// Whether an observer hears [pointer]: one accepted its down and it has
-  /// not lifted or been cancelled.
-  bool observes(int pointer) => _observing.containsKey(pointer);
 
   /// The time the next held delivery or timed reaction comes due, a
   /// reaction to hover between touches included.
@@ -149,8 +127,8 @@ class InteractionSession(List<Interaction> interactions) {
         _ => down.contactTime + scrollDelay,
       };
 
-  /// Answers a stamped pointer, keyboard, hover or accessibility input:
-  /// [observe] and then [track] it.
+  /// Answers a stamped pointer, keyboard, hover or accessibility input,
+  /// first for the observers and then for the others.
   ///
   /// Every input that is not of a touch ([TouchInput]) reaches every
   /// interaction.
@@ -163,126 +141,6 @@ class InteractionSession(List<Interaction> interactions) {
       events: [...observed.events, ...output.events],
     );
   }
-
-  /// Answers a stamped pointer input for the observers only: what an input
-  /// host hands on as the event reaches the region, as a `Listener` hears
-  /// it, before the gesture arena's members hear it ([track]).
-  SessionOutput observe(InteractionInput input) {
-    final List<Interaction>? observers;
-    switch (input) {
-      case PointerDownInput(:final pointer):
-        observers = [
-          for (final observer in _observers)
-            if (observer.accepts(input)) observer,
-        ];
-        if (observers.isEmpty) return SessionOutput.none;
-        _observing[pointer] = observers;
-      case PointerMoveInput(:final pointer):
-        observers = _observing[pointer];
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
-        observers = _observing.remove(pointer);
-      default:
-        return SessionOutput.none;
-    }
-    if (observers == null) return SessionOutput.none;
-    final events = <InteractionEvent>[
-      for (final observer in observers) ...observer.handle(input).events,
-    ];
-    return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
-  }
-
-  /// Answers a stamped input for every interaction but the observers: what
-  /// an input host hands on where the gesture arena's members hear the
-  /// event.
-  SessionOutput track(InteractionInput input) {
-    _time = input.time;
-    switch (input) {
-      case PointerDownInput():
-        if (_down != null) {
-          return const SessionOutput(disposition: GestureDisposition.rejected);
-        }
-        _accepting.clear();
-        _failed.clear();
-        _cancelled.clear();
-        _held.clear();
-        _claimed = false;
-        for (final interaction in interactions) {
-          if (interaction.role != InteractionRole.observer &&
-              interaction.accepts(input)) {
-            _accepting.add(interaction);
-          }
-        }
-        if (_accepting.isEmpty) {
-          return const SessionOutput(disposition: GestureDisposition.rejected);
-        }
-        _down = input;
-        _latest = null;
-        var output = SessionOutput.none;
-        for (final interaction in _accepting) {
-          final at = _deliveryTime(interaction, input);
-          if (at > input.time) {
-            _held[interaction] = at;
-          } else {
-            output = _apply(output, interaction, interaction.handle(input));
-          }
-        }
-        return output;
-      case PointerMoveInput():
-        if (_down?.pointer != input.pointer) return SessionOutput.none;
-        _latest = input;
-        return _deliver(_dragging(advance(input.time), input), input);
-      case PointerUpInput():
-        final down = _down;
-        if (down == null || down.pointer != input.pointer) {
-          return SessionOutput.none;
-        }
-        var output = advance(input.time);
-        for (final interaction in _held.keys.toList()) {
-          _held.remove(interaction);
-          output = _apply(
-            output,
-            interaction,
-            interaction.handle(down.continued(time: input.time)),
-          );
-        }
-        for (final interaction in _accepting) {
-          if (_cancelled.contains(interaction)) continue;
-          output = _apply(output, interaction, interaction.handle(input));
-        }
-        _end();
-        return output;
-      case PointerAcceptedInput():
-        if (_down?.pointer != input.pointer) return SessionOutput.none;
-        return _deliver(SessionOutput.none, input);
-      case PointerCancelInput():
-        final down = _down;
-        if (down == null || down.pointer != input.pointer) {
-          return SessionOutput.none;
-        }
-        final output = _deliver(SessionOutput.none, input);
-        _end();
-        return output;
-      default:
-        var output = SessionOutput.none;
-        for (final interaction in interactions) {
-          output = _apply(output, interaction, interaction.handle(input));
-        }
-        return output;
-    }
-  }
-
-  /// The touch of [pointer] went to another gesture at [time], or the region
-  /// gave it up: held deliveries are dropped and delivered interactions
-  /// cancelled.
-  ///
-  /// Observers keep hearing it.
-  SessionOutput lost(int pointer, double time) => track(
-    PointerCancelInput(
-      time: time,
-      pointer: pointer,
-      reason: PointerCancelReason.taken,
-    ),
-  );
 
   /// Runs the held deliveries and timed reactions due by [time], each at
   /// its own time.
@@ -419,4 +277,145 @@ class InteractionSession(List<Interaction> interactions) {
     _latest = null;
     _held.clear();
   }
+}
+
+/// How an input host hands a session its touches, in two halves.
+///
+/// The pointer line (`PointerLine`) hands each event to the observers
+/// ([observe]) as it reaches the region, as a `Listener` hears it, for as
+/// long as [observes] the pointer; and to the others ([track]) where the
+/// gesture arena's members hear it, while the region contends for the
+/// touch. When another gesture takes the touch it tells the others
+/// ([lost]) and keeps handing the observers the pointer until it lifts:
+///
+/// ```text
+///            down     lost        up
+/// track      +--------+                   arena members
+/// observes   +--------------------+       observers of that pointer
+/// ```
+@internal
+extension InteractionSessionInternal on InteractionSession {
+  /// Whether an observer hears [pointer]: one accepted its down and it has
+  /// not lifted or been cancelled.
+  bool observes(int pointer) => _observing.containsKey(pointer);
+
+  /// Answers a stamped pointer input for the observers only: what an input
+  /// host hands on as the event reaches the region, as a `Listener` hears
+  /// it, before the gesture arena's members hear it ([track]).
+  SessionOutput observe(InteractionInput input) {
+    final List<Interaction>? observers;
+    switch (input) {
+      case PointerDownInput(:final pointer):
+        observers = [
+          for (final observer in _observers)
+            if (observer.accepts(input)) observer,
+        ];
+        if (observers.isEmpty) return SessionOutput.none;
+        _observing[pointer] = observers;
+      case PointerMoveInput(:final pointer):
+        observers = _observing[pointer];
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
+        observers = _observing.remove(pointer);
+      default:
+        return SessionOutput.none;
+    }
+    if (observers == null) return SessionOutput.none;
+    final events = <InteractionEvent>[
+      for (final observer in observers) ...observer.handle(input).events,
+    ];
+    return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
+  }
+
+  /// Answers a stamped input for every interaction but the observers: what
+  /// an input host hands on where the gesture arena's members hear the
+  /// event.
+  SessionOutput track(InteractionInput input) {
+    _time = input.time;
+    switch (input) {
+      case PointerDownInput():
+        if (_down != null) {
+          return const SessionOutput(disposition: GestureDisposition.rejected);
+        }
+        _accepting.clear();
+        _failed.clear();
+        _cancelled.clear();
+        _held.clear();
+        _claimed = false;
+        for (final interaction in interactions) {
+          if (interaction.role != InteractionRole.observer &&
+              interaction.accepts(input)) {
+            _accepting.add(interaction);
+          }
+        }
+        if (_accepting.isEmpty) {
+          return const SessionOutput(disposition: GestureDisposition.rejected);
+        }
+        _down = input;
+        _latest = null;
+        var output = SessionOutput.none;
+        for (final interaction in _accepting) {
+          final at = _deliveryTime(interaction, input);
+          if (at > input.time) {
+            _held[interaction] = at;
+          } else {
+            output = _apply(output, interaction, interaction.handle(input));
+          }
+        }
+        return output;
+      case PointerMoveInput():
+        if (_down?.pointer != input.pointer) return SessionOutput.none;
+        _latest = input;
+        return _deliver(_dragging(advance(input.time), input), input);
+      case PointerUpInput():
+        final down = _down;
+        if (down == null || down.pointer != input.pointer) {
+          return SessionOutput.none;
+        }
+        var output = advance(input.time);
+        for (final interaction in _held.keys.toList()) {
+          _held.remove(interaction);
+          output = _apply(
+            output,
+            interaction,
+            interaction.handle(down.continued(time: input.time)),
+          );
+        }
+        for (final interaction in _accepting) {
+          if (_cancelled.contains(interaction)) continue;
+          output = _apply(output, interaction, interaction.handle(input));
+        }
+        _end();
+        return output;
+      case PointerAcceptedInput():
+        if (_down?.pointer != input.pointer) return SessionOutput.none;
+        return _deliver(SessionOutput.none, input);
+      case PointerCancelInput():
+        final down = _down;
+        if (down == null || down.pointer != input.pointer) {
+          return SessionOutput.none;
+        }
+        final output = _deliver(SessionOutput.none, input);
+        _end();
+        return output;
+      default:
+        var output = SessionOutput.none;
+        for (final interaction in interactions) {
+          output = _apply(output, interaction, interaction.handle(input));
+        }
+        return output;
+    }
+  }
+
+  /// The touch of [pointer] went to another gesture at [time], or the region
+  /// gave it up: held deliveries are dropped and delivered interactions
+  /// cancelled.
+  ///
+  /// Observers keep hearing it.
+  SessionOutput lost(double time, int pointer) => track(
+    PointerCancelInput(
+      time: time,
+      pointer: pointer,
+      reason: PointerCancelReason.taken,
+    ),
+  );
 }

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -198,7 +199,7 @@ void main() {
     );
     expect(down.disposition, isNot(GestureDisposition.accepted));
     expect(session.observes(1), isTrue);
-    expect(session.lost(1, 0.01).events, isEmpty);
+    expect(session.lost(0.01, 1).events, isEmpty);
     session.handle(
       PointerUpInput(
         time: 0.02,

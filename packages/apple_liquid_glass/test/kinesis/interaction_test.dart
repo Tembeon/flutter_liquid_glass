@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,7 +248,7 @@ void main() {
       final dwell = DwellInteraction(duration: 0.3, onDwell: fired.add);
       dwell.handle(hover(0));
       dwell.handle(hover(0.2, inside: false));
-      expect(dwell.waiting, isFalse);
+      expect(dwell.nextDue, isNull);
       dwell.advance(1);
       expect(fired, isEmpty);
       dwell.handle(hover(2));
@@ -285,7 +286,7 @@ void main() {
       final dwell = DwellInteraction(duration: 0.5, onDwell: fired.add);
       dwell.handle(_down(0));
       dwell.handle(_move(0.3, const Offset(150, 20)));
-      expect(dwell.waiting, isFalse);
+      expect(dwell.nextDue, isNull);
       dwell.handle(_move(0.4, const Offset(60, 20)));
       dwell.handle(_move(0.6, const Offset(70, 20)));
       dwell.advance(0.85);
@@ -379,7 +380,7 @@ void main() {
       final release = session.handle(_up(0.1, const Offset(200, 20)));
       expect(taps, 0);
       expect(release.events, isEmpty);
-      expect(session.isActive, isFalse);
+      expect(session.isIdle, isTrue);
     });
   });
 
@@ -531,7 +532,7 @@ void main() {
       session.handle(_down(0, scroll: {Axis.vertical}));
       session.handle(_up(0.08, const Offset(50, 20)));
       expect(heard, ['on', 'off', 'tap']);
-      expect(session.isActive, isFalse);
+      expect(session.isIdle, isTrue);
     });
 
     test('a touch a scroll takes while held back never reaches content', () {
@@ -544,7 +545,7 @@ void main() {
         ),
       ]);
       session.handle(_down(0, scroll: {Axis.vertical}));
-      session.lost(1, 0.05);
+      session.lost(0.05, 1);
       session.advance(0.3);
       expect(heard, isEmpty);
     });

@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/port.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/haptics.dart';
@@ -618,8 +619,8 @@ abstract class PointerLine<P extends InputTarget>() {
     if (part != null && !part.session.observes(pointer)) touch.part = null;
     if (touch.base == null && touch.part == null) _touches.remove(pointer);
     final time = clock.now;
-    base?.answer(base.session.lost(pointer, time));
-    part?.answer(part.session.lost(pointer, time));
+    base?.answer(base.session.lost(time, pointer));
+    part?.answer(part.session.lost(time, pointer));
   }
 
   /// Ends every touch [target] is on, for it alone: it hears a cancel for

@@ -48,9 +48,6 @@ class DwellInteraction({
   bool _inside = false;
   double? _due;
 
-  /// Whether the pointer is over the region and the dwell has not fired.
-  bool get waiting => _due != null;
-
   @override
   bool accepts(PointerDownInput down) =>
       _pointer == null && super.accepts(down);

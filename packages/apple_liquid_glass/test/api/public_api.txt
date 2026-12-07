@@ -272,7 +272,6 @@ class DwellInteraction extends Interaction
   final double duration
   final bool hovers
   final void Function(double)? onDwell
-  bool get waiting
   overrides: accepts, advance, handle, nextDue
 final class FakeGlassRenderer extends LiquidGlassRenderer
   const FakeGlassRenderer()
@@ -5564,15 +5563,10 @@ class InteractionSession
   SessionOutput advance(double time)
   SessionOutput handle(InteractionInput input)
   final List<Interaction> interactions
-  bool get isActive
   bool get isIdle
-  SessionOutput lost(int pointer, double time)
   double? get nextDue
-  SessionOutput observe(InteractionInput input)
-  bool observes(int pointer)
   static const double panHysteresis
   static const double scrollDelay
-  SessionOutput track(InteractionInput input)
 final class InteractionUpdate
   InteractionUpdate.activated(
     InteractionInput input, {
