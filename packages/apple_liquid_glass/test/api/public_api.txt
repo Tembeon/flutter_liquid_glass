@@ -1824,7 +1824,7 @@ final class GlassIslandLeaveMotion extends Motion
     required Rect from,
     required GlassIslandPlan plan,
     required LiquidShape shape,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
@@ -1861,27 +1861,32 @@ final class GlassIslandMotion extends Motion
     double t, {
     required GlassIslandAppearance appearance,
     Offset offset = ...,
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = ...,
   })
   GlassFrame get contentFrame
-  void fadeIn(double t, Spring spring, {double delay = ...})
+  void fadeIn(double t, MotionAnimation animation, {double delay = ...})
   void fadeInFrom(
     double t,
-    Spring spring,
+    MotionAnimation animation,
     GlassIslandMomentum momentum, {
     double delay = ...,
   })
   bool get flies
   GlassFrame get frame
-  void growFrom(double t, Rect from, RectSprings springs, {double delay = ...})
+  void growFrom(
+    double t,
+    Rect from,
+    RectAnimation animation, {
+    double delay = ...,
+  })
   void hideLeaveAtRest(double t)
   bool holdsAt(double t)
   void leave(
     double t, {
     required Rect from,
     required GlassIslandPlan plan,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
@@ -1890,7 +1895,7 @@ final class GlassIslandMotion extends Motion
   void leaveContent(
     double t, {
     required Rect to,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = ...,
     double blur = ...,
     double delay = ...,
@@ -1898,7 +1903,7 @@ final class GlassIslandMotion extends Motion
   bool get leaves
   void materialize(
     double t,
-    Spring spring, {
+    MotionAnimation animation, {
     required GlassIslandAppearance appearance,
     double delay = ...,
   })
@@ -1919,7 +1924,7 @@ final class GlassIslandMotion extends Motion
   void showContent(
     double t, {
     required Rect from,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = ...,
     double blur = ...,
     double delay = ...,
@@ -1929,10 +1934,15 @@ final class GlassIslandMotion extends Motion
     double t, {
     required Rect from,
     required Rect to,
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = ...,
   })
-  void tintTo(double t, Color? tint, {Spring? spring, double delay = ...})
+  void tintTo(
+    double t,
+    Color? tint, {
+    MotionAnimation? animation,
+    double delay = ...,
+  })
   void vanish()
 sealed class GlassIslandPlan
   const GlassIslandPlan()
@@ -5608,10 +5618,10 @@ final class LayoutChange
   const LayoutChange({
     required double time,
     required Map<Object, LayoutEntry> entries,
-    Spring? spring,
+    MotionAnimation? animation,
   })
+  final MotionAnimation? animation
   final Map<Object, LayoutEntry> entries
-  final Spring? spring
   final double time
 final class LayoutEntering extends LayoutEntry
   const LayoutEntering({required Rect to, Rect? shown})
@@ -5644,7 +5654,7 @@ final class LayoutMotion extends Motion
   LayoutChange? layout(
     double t,
     Map<Object, Rect> rects, {
-    Spring? spring,
+    MotionAnimation? animation,
     Set<Object>? arrived,
     double delay = ...,
   })
@@ -5652,13 +5662,12 @@ final class LayoutMotion extends Motion
   LayoutPlanner planner
   double presenceAt(Object id)
   bool presenceRests(Object id)
-  void releaseItem(double t, Object id, {Spring? spring})
+  void releaseItem(double t, Object id, {MotionAnimation? animation})
   overrides: didAdvance
 final class LayoutPlan
   const LayoutPlan({
-    Spring? spring,
-    RectSprings? springs,
-    TimingCurve? curve,
+    MotionAnimation? animation,
+    RectAnimation? rectAnimation,
     double delay = ...,
     Rect? origin,
     Rect? destination,
@@ -5667,23 +5676,22 @@ final class LayoutPlan
     Rect? mask,
   })
   final MotionPose absent
-  final TimingCurve? curve
+  final MotionAnimation? animation
   final double delay
   final Rect? destination
   final Rect? mask
   final Rect? origin
+  final RectAnimation? rectAnimation
   final double restDistance
-  final Spring? spring
-  final RectSprings? springs
 abstract class LayoutPlanner
   const factory LayoutPlanner.flip({
-    Spring? spring,
+    MotionAnimation? animation,
     MotionPose insert,
     MotionPose remove,
   })
   const LayoutPlanner()
+  MotionAnimation? get animation
   abstract Map<Object, LayoutPlan> plan(LayoutChange change)
-  Spring? get spring
 final class LayoutStaying extends LayoutEntry
   const LayoutStaying({
     required Rect from,
@@ -5788,11 +5796,11 @@ final class ListRowHighlight extends Motion implements PointerFollower
   overrides: cancel, down, hover, move, up
 final class ListRowPlanner extends LayoutPlanner
   const ListRowPlanner({
-    GlassListRowAnimation animation = ...,
+    GlassListRowAnimation rowAnimation = ...,
     int? Function(Object)? levelOf,
   })
-  final GlassListRowAnimation animation
   final int? Function(Object)? levelOf
+  final GlassListRowAnimation rowAnimation
   ListRowPlanner withLevels(int? Function(Object) levelOf)
   overrides: ==, hashCode, plan
 final class LongPressArmEvent extends InteractionEvent
@@ -5845,14 +5853,14 @@ final class MatchMembership
   void stir()
 abstract class MatchParticipant
   MatchParticipant()
-  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs)
+  SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation)
   RenderObject? get carrier
   bool get changesWithRoute
   abstract MotionClock get clock
-  void departed(SourceGeometry presented, RectSprings? springs)
-  Spring? fadeSpring()
+  void departed(SourceGeometry presented, RectAnimation? animation)
+  MotionAnimation? fadeAnimation()
   bool get fades
-  RectSprings? flightSprings()
+  RectAnimation? flightAnimation()
   Object? get handOverGroup
   abstract (MotionNamespace, Object) get identity
   abstract bool get isLaidOut
@@ -5867,8 +5875,8 @@ abstract class MatchParticipant
   void taken()
   MotionTraits get traits
 final class MatchPolicy
-  const MatchPolicy({RectSprings springs = ...})
-  final RectSprings springs
+  const MatchPolicy({RectAnimation animation = ...})
+  final RectAnimation animation
   overrides: ==, hashCode
 enum MatchRole
   automatic,
@@ -6682,27 +6690,22 @@ final class MotionPose
 final class MotionRect extends MotionPart
   MotionRect(
     Rect value, {
-    required RectSprings springs,
+    required RectAnimation animation,
     double Function()? restDistance,
   })
-  void animate(
-    double t,
-    Rect to, {
-    required MotionAnimation animation,
-    double delay = ...,
-  })
+  final RectAnimation animation
   double reach(double t)
   void retarget(
     double t,
     Rect to, {
-    RectSprings? springs,
+    RectAnimation? animation,
     bool tracking = ...,
     double delay = ...,
   })
   void setPresentation(double t, Rect value)
   void setVelocity(double t, RectVelocity velocity)
+  void shift(Rect from, Rect to)
   void snap(double t, Rect value)
-  final RectSprings springs
   Rect get target
   Rect valueAt(double t)
   RectVelocity velocityAt(double t)
@@ -6828,7 +6831,7 @@ class MotionTraitsOverride extends InheritedTheme
   overrides: updateShouldNotify, wrap
 abstract final class MotionTransaction
   MotionTransaction()
-  static Spring? get layoutSpring
+  static MotionAnimation? get layoutAnimation
   static double? get layoutStart
   static T layoutValue<T>(MotionTransactionKey<T> key)
   static double layoutWait(MotionClock clock)
@@ -6913,6 +6916,7 @@ final class MotionValue<T> extends MotionPart implements ValueListenable<T>, Ren
   void setPresentation(double t, T value, {T? velocity})
   void setVelocity(double t, T velocity)
   void settle(double t)
+  void shift(T from, T to)
   void snap(double t, T value)
   Spring get spring
   T get target
@@ -7989,13 +7993,17 @@ final class RawTooltipScope extends InheritedWidget
   static RawTooltipScope? maybeOf(BuildContext context)
   final String message
   overrides: updateShouldNotify
-final class RectSprings
-  const RectSprings.all(Spring spring)
-  const RectSprings({required Spring center, Spring? width, Spring? height})
-  final Spring center
-  Spring get height
-  Spring get width
-  overrides: ==, hashCode
+final class RectAnimation
+  const RectAnimation.all(MotionAnimation animation)
+  const RectAnimation({
+    required MotionAnimation center,
+    MotionAnimation? width,
+    MotionAnimation? height,
+  })
+  final MotionAnimation center
+  MotionAnimation get height
+  MotionAnimation get width
+  overrides: ==, hashCode, toString
 final class RectVelocity
   const RectVelocity({Offset center = ..., Size size = ...})
   final Offset center
@@ -9644,7 +9652,7 @@ class ProjectionExited (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RectSprings (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderListenable (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9784,7 +9792,7 @@ class ProjectionExited (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RectSprings (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderListenable (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)

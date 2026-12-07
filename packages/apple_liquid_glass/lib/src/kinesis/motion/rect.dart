@@ -7,43 +7,52 @@ import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:flutter/foundation.dart';
 
-/// The springs of a rect, per axis: the center on one, the width and the
+/// The animations of a rect, per axis: the center on one, the width and the
 /// height on their own (a pulse that swells one axis, a height that settles
 /// as it is measured).
+///
+/// Each is a [Spring] or a [TimingCurve]. A curve stacks on the curves its
+/// axis already runs, whatever its [TimingCurve.additive], as UIKit's layer
+/// geometry does.
 ///
 /// See also:
 ///
 ///  * [MotionRect], the rect that moves on them.
 ///  * `MatchPolicy`, which flies a matched rect on them.
 @immutable
-final class const RectSprings({
-  /// The spring of the center.
-  required final Spring center,
-  final Spring? _width,
-  final Spring? _height,
+final class const RectAnimation({
+  /// The animation of the center.
+  required final MotionAnimation center,
+  final MotionAnimation? _width,
+  final MotionAnimation? _height,
 }) {
-  /// Creates springs for the [center], the [width] and the [height]; an
-  /// axis without a spring moves on the center's.
+  /// Creates animations for the [center], the [width] and the [height]; an
+  /// axis without one moves on the center's.
   this;
 
-  /// One [spring] for every axis.
-  const RectSprings.all(Spring spring) : this(center: spring);
+  /// One [animation] for every axis.
+  const RectAnimation.all(MotionAnimation animation) : this(center: animation);
 
-  /// The spring of the width.
-  Spring get width => _width ?? center;
+  /// The animation of the width.
+  MotionAnimation get width => _width ?? center;
 
-  /// The spring of the height.
-  Spring get height => _height ?? center;
+  /// The animation of the height.
+  MotionAnimation get height => _height ?? center;
 
   @override
   bool operator ==(Object other) =>
-      other is RectSprings &&
+      other is RectAnimation &&
       other.center == center &&
       other.width == width &&
       other.height == height;
 
   @override
   int get hashCode => Object.hash(center, width, height);
+
+  @override
+  String toString() => width == center && height == center
+      ? 'RectAnimation.all($center)'
+      : 'RectAnimation(center: $center, width: $width, height: $height)';
 }
 
 /// How fast a rect moves, per second: its [center] and its [size], each
@@ -81,46 +90,38 @@ final class const RectVelocity({
   String toString() => 'RectVelocity(center: $center, size: $size)';
 }
 
-/// A rect on [RectSprings]: its center, width and height each on their own
-/// spring.
+/// A rect on a [RectAnimation]: its center, width and height each on their
+/// own animation.
 ///
 /// With one spring for all three it moves as a `MotionValue<Rect>` would.
 ///
 /// ```dart
-/// late final frame = own(MotionRect(Rect.zero, springs: .all(.snappy)));
+/// late final frame = own(MotionRect(Rect.zero, animation: .all(.snappy)));
 /// frame.retarget(t, measured);
 /// ```
 ///
 /// See also:
 ///
-///  * [RectSprings], its springs.
+///  * [RectAnimation], its animations.
 ///  * [MotionValue], which moves a [Rect] on one spring.
 ///  * [RectVelocity], how fast it moves.
 final class MotionRect(
   Rect value, {
 
-  /// The springs a retarget without its own moves on.
-  required final RectSprings springs,
+  /// The animation a retarget without its own moves on.
+  required final RectAnimation animation,
   ValueGetter<double>? restDistance,
 }) extends MotionPart {
-  /// Creates a rect resting at [value] on [springs].
+  /// Creates a rect resting at [value] on [animation].
   ///
   /// [restDistance] answers how far its center, width and height may still
   /// swing before the rect counts as at rest, asked each time rest is;
   /// [MotionRest.length] when it is null.
   this
     : _rest = restDistance,
-      _center = MotionValue<Offset>(value.center, spring: springs.center),
-      _width = MotionValue<double>(
-        value.width,
-        spring: springs.width,
-        restDistance: _length,
-      ),
-      _height = MotionValue<double>(
-        value.height,
-        spring: springs.height,
-        restDistance: _length,
-      );
+      _center = MotionValue<Offset>(value.center),
+      _width = MotionValue<double>(value.width, restDistance: _length),
+      _height = MotionValue<double>(value.height, restDistance: _length);
 
   static double _length() => MotionRest.length;
 
@@ -140,56 +141,57 @@ final class MotionRect(
     height: _height.target,
   );
 
-  /// Sends the rect toward [to] from its state at [t], on [springs] when
-  /// given, at `t + delay`.
+  /// Sends the rect toward [to] from its state at [t], on [animation] when
+  /// given and otherwise on the rect's own, at `t + delay`.
+  ///
+  /// A [TimingCurve] moves it as a UIView animation of a duration moves a
+  /// layer's frame, stacking on the curves it already runs. With [tracking]
+  /// a finger drives the change, which takes springs.
   void retarget(
     double t,
     Rect to, {
-    RectSprings? springs,
+    RectAnimation? animation,
     bool tracking = false,
     double delay = 0,
   }) {
-    final s = springs ?? this.springs;
-    _center.retarget(
+    final a = animation ?? this.animation;
+    _center.animate(
       t,
       to.center,
-      spring: s.center,
+      animation: _stacked(a.center),
       tracking: tracking,
       delay: delay,
     );
-    _width.retarget(
+    _width.animate(
       t,
       to.width,
-      spring: s.width,
+      animation: _stacked(a.width),
       tracking: tracking,
       delay: delay,
     );
-    _height.retarget(
+    _height.animate(
       t,
       to.height,
-      spring: s.height,
+      animation: _stacked(a.height),
       tracking: tracking,
       delay: delay,
     );
     changed();
   }
 
-  /// Sends the rect toward [to] from its state at [t] on [animation], every
-  /// axis alike, at `t + delay`: a [TimingCurve] moves it as a UIView
-  /// animation of a duration moves a layer's frame.
-  void animate(
-    double t,
-    Rect to, {
-    required MotionAnimation animation,
-    double delay = 0,
-  }) {
-    _center.animate(t, to.center, animation: animation, delay: delay);
-    _width.animate(t, to.width, animation: animation, delay: delay);
-    _height.animate(t, to.height, animation: animation, delay: delay);
-    changed();
-  }
+  static MotionAnimation _stacked(MotionAnimation animation) =>
+      switch (animation) {
+        TimingCurve(additive: false) && final curve => curve.copyWith(
+          additive: true,
+        ),
+        _ => animation,
+      };
 
-  void _shift(Rect from, Rect to) {
+  /// Moves the rect's whole course at once by the change from [from] to
+  /// [to], each axis as [MotionValue.shift] moves a value: where it is,
+  /// where it heads and the curves it runs, keeping its velocity and the
+  /// time it has left.
+  void shift(Rect from, Rect to) {
     _center.shift(from.center, to.center);
     _width.shift(from.width, to.width);
     _height.shift(from.height, to.height);
@@ -197,7 +199,8 @@ final class MotionRect(
   }
 
   /// Puts the rect at [value] at [t], keeping its target and the velocity
-  /// each axis had there: a drawn offset baked into the springs.
+  /// each axis had there: a drawn offset baked into its course. An axis
+  /// that ran a curve goes on from there on its last spring.
   void setPresentation(double t, Rect value) {
     _center.setPresentation(t, value.center, velocity: _center.velocityAt(t));
     _width.setPresentation(t, value.width, velocity: _width.velocityAt(t));
@@ -206,7 +209,7 @@ final class MotionRect(
   }
 
   /// Gives the rect [velocity] at [t], keeping where it is and where it
-  /// heads.
+  /// heads. A curve started after it starts from rest speed.
   void setVelocity(double t, RectVelocity velocity) {
     _center.setVelocity(t, velocity.center);
     _width.setVelocity(t, velocity.size.width);
@@ -277,10 +280,4 @@ final class MotionRect(
     if (h != null && (due == null || h < due)) due = h;
     return due;
   }
-}
-
-/// Internal layout-carry helper for [MotionRect] within the package.
-@internal
-extension MotionRectInternal on MotionRect {
-  void shift(Rect from, Rect to) => _shift(from, to);
 }

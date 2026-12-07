@@ -277,9 +277,9 @@ final class MatchEntry(
         _crossFade(previous, next, t);
         return;
       }
-      final springs = next.flightSprings();
+      final animation = next.flightAnimation();
       final start = handedOver ? null : from ?? _appearing(previous, next);
-      if (start == null || springs == null) {
+      if (start == null || animation == null) {
         _land();
         return;
       }
@@ -290,7 +290,7 @@ final class MatchEntry(
         ..fly(
           t,
           _inContent(next.restGeometry()),
-          springs,
+          animation,
           delay: _waitFor(flight),
         );
       return;
@@ -306,7 +306,7 @@ final class MatchEntry(
       flight.fly(
         t,
         to,
-        next.flightSprings() ?? next.policy.springs,
+        next.flightAnimation() ?? next.policy.animation,
         delay: _waitFor(flight),
       );
     }
@@ -319,12 +319,12 @@ final class MatchEntry(
     double t,
   ) {
     final rest = next.restGeometry();
-    final springs = next.flightSprings();
-    final start = next.appearFrom(rest, springs);
-    if (start != null && springs != null) {
+    final animation = next.flightAnimation();
+    final start = next.appearFrom(rest, animation);
+    if (start != null && animation != null) {
       _carryWith(next);
       final flight = _flight = _start(_inContent(start), next);
-      flight.fly(t, _inContent(rest), springs, delay: _waitFor(flight));
+      flight.fly(t, _inContent(rest), animation, delay: _waitFor(flight));
       return;
     }
     final stays =
@@ -336,13 +336,13 @@ final class MatchEntry(
       _outgoing = stays ? previous : null;
       return;
     }
-    final spring = next.fadeSpring();
-    if (!next.fades || spring == null) return;
+    final fade = next.fadeAnimation();
+    if (!next.fades || fade == null) return;
     _outgoing = stays && previous.shows ? previous : null;
     _fade = MatchFade(clock: next.clock)
       ..traits = next.traits
       ..retain()
-      ..start(t, spring);
+      ..start(t, fade);
     _outgoing?.scheduleDecision();
     next.scheduleDecision();
   }
@@ -367,7 +367,7 @@ final class MatchEntry(
     MatchParticipant next,
   ) {
     if (previous != null) return null;
-    return next.appearFrom(next.restGeometry(), next.flightSprings());
+    return next.appearFrom(next.restGeometry(), next.flightAnimation());
   }
 
   SourceGeometry? _presentedOf(MatchParticipant? participant, double t) {
@@ -408,7 +408,7 @@ final class MatchEntry(
           participant.lastPresented();
       departed = presented;
       if (presented != null) {
-        participant.departed(presented, participant.flightSprings());
+        participant.departed(presented, participant.flightAnimation());
       }
     }
     if (identical(participant, owner)) _endRefusal();

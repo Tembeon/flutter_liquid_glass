@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart';
+import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:meta/meta.dart';
 
 /// The tuning iOS 27 runs glass bar items that change on, when a toolbar's
@@ -25,7 +26,7 @@ import 'package:meta/meta.dart';
 ///  * `GlassNavigationBar` and `GlassToolbar`, the bars that change.
 @immutable
 class const GlassBarTransitionSpec._({
-  final Spring _frameSpring = GlassContainerTuning.toolbar,
+  final MotionAnimation _frameAnimation = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the frame motion, in seconds,
   /// from the call.
@@ -37,7 +38,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
   final double birthStaggerDelay = 0.1,
-  final Spring _contentSpring = GlassContainerTuning.toolbar,
+  final MotionAnimation _contentAnimation = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the item motion, in
   /// seconds.
@@ -86,7 +87,7 @@ class const GlassBarTransitionSpec._({
   /// Such a group does not grow out of a neighbour: it stands at its own
   /// place, scaled by [pulseScaleFor] its length per axis, blurred by
   /// [appearBlur] and transparent, and comes in (or goes) on
-  /// [frameSpring], scale, opacity and blur on one progress.
+  /// [frameAnimation], scale, opacity and blur on one progress.
   ///
   /// Fitted to `setToolbarItems(_:animated:)` filling and emptying a toolbar
   /// side on an iPhone 16 Pro (bars passport, "Spec - per-segment
@@ -109,7 +110,9 @@ class const GlassBarTransitionSpec._({
   final bool oversizedInPlace = true,
 
   /// Whether every group appears and leaves in place, none growing out of
-  /// a survivor or shrinking into one: a bar fading as its page cross-fades.
+  /// a survivor or shrinking into one, carrying its items: they show at the
+  /// group's opacity rather than fading on their own as well, as a bar
+  /// fades whole as its page cross-fades.
   final bool inPlace = false,
 
   /// Whether a group that appears in place shows at once at its full size,
@@ -151,29 +154,38 @@ class const GlassBarTransitionSpec._({
     frameDelay: 0,
     segmentDelay: 0,
     contentDelay: 0,
-    contentSpring: Spring.response(0.32),
+    contentAnimation: Spring.response(0.32),
     appearBlur: 0,
   );
 
   /// iOS 27's values for a bar as its page cross-fades under Prefer
-  /// Cross-Fade Transitions: every group fades in place, unblurred, on a
-  /// critically damped spring of response 0.40 that stands in for the page's
-  /// 0.5 s ease-in-out (NEAR).
+  /// Cross-Fade Transitions: every group fades in place with its items, at
+  /// its size and unblurred, on the page's own cross-fade
+  /// ([NavigationTuning.crossFade], 0.5 s ease-in-out), so the bar shows at
+  /// the page's opacity.
+  ///
+  /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions:
+  /// what replaces glass matching": the bar cross-fades with the pages).
   static const crossFade = GlassBarTransitionSpec._(
-    frameSpring: Spring.response(0.40),
+    frameAnimation: NavigationTuning.crossFade,
     frameDelay: 0,
+    contentAnimation: NavigationTuning.crossFade,
+    contentDelay: 0,
     segmentDelay: 0,
+    appearScale: 1,
     appearBlur: 0,
+    pulseMaxScale: 1,
+    pulseMaxPoints: 0,
     inPlace: true,
   );
 
   /// This spec under Reduce Motion: items appear at full size, unblurred,
-  /// with no swell; its springs move on their own [Spring.reduced] forms.
+  /// with no swell; its animations move on their own reduced forms.
   GlassBarTransitionSpec get reduced => GlassBarTransitionSpec._(
-    frameSpring: _frameSpring,
+    frameAnimation: _frameAnimation,
     frameDelay: frameDelay,
     birthStaggerDelay: birthStaggerDelay,
-    contentSpring: _contentSpring,
+    contentAnimation: _contentAnimation,
     contentDelay: contentDelay,
     appearScale: 1,
     appearBlur: 0,
@@ -199,17 +211,17 @@ class const GlassBarTransitionSpec._({
 /// Package-internal members of [GlassBarTransitionSpec].
 @internal
 extension GlassBarTransitionSpecInternal on GlassBarTransitionSpec {
-  /// The spring a capsule's frame moves on: the toolbar container's,
-  /// 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
+  /// The animation a capsule's frame moves on: the toolbar container's
+  /// spring, 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
   /// under Reduce Motion its [Spring.reduced] form, critically damped at
   /// the same response.
-  Spring get frameSpring => _frameSpring;
+  MotionAnimation get frameAnimation => _frameAnimation;
 
-  /// The spring items appear, leave and travel on; under Reduce Motion its
-  /// [Spring.reduced] form, as [frameSpring]'s.
+  /// The animation items appear, leave and travel on; under Reduce Motion
+  /// its reduced form, as [frameAnimation]'s.
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
-  Spring get contentSpring => _contentSpring;
+  MotionAnimation get contentAnimation => _contentAnimation;
 
   /// The spring a changed capsule swells on: 0.292 s, bounce 0.5.
   Spring get pulseUpSpring => _pulseUpSpring;

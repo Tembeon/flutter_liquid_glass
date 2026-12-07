@@ -653,7 +653,7 @@ Widget _section(
     if (ids case final ids?)
       RawGlassList(
         ids: ids,
-        planner: ListRowPlanner(animation: rowAnimation),
+        planner: ListRowPlanner(rowAnimation: rowAnimation),
         onReorderItem: onReorderItem,
         itemBuilder: (context, id) => piece(context, indexOf[id]!),
       )

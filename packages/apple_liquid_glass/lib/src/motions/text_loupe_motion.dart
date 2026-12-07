@@ -127,7 +127,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   // open or the close spring when the caret changes mid-morph, so the body
   // never jumps.
   late final _origin = own(
-    MotionRect(Rect.zero, springs: const RectSprings.all(_openSpring)),
+    MotionRect(Rect.zero, animation: const RectAnimation.all(_openSpring)),
   );
   // The flex along each axis: what moves across the screen deforms the body
   // by _flexX, what moves up and down by _flexY, whose track runs along y
@@ -184,7 +184,11 @@ final class TextLoupeMotion({super.clock}) extends Motion {
     if (fresh) {
       _origin.snap(t, caret);
     } else {
-      _origin.retarget(t, caret, springs: const RectSprings.all(_openSpring));
+      _origin.retarget(
+        t,
+        caret,
+        animation: const RectAnimation.all(_openSpring),
+      );
     }
     _caret = caret;
     final onCaret = (point.dx - caret.center.dx).abs() < caretReach;
@@ -223,7 +227,11 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   void close(double t) {
     if (!_open) return;
     _open = false;
-    _origin.retarget(t, _caret, springs: const RectSprings.all(_closeSpring));
+    _origin.retarget(
+      t,
+      _caret,
+      animation: const RectAnimation.all(_closeSpring),
+    );
     _morph.retarget(t, 0, spring: _closeSpring);
     _rise.retarget(t, 0, spring: _closeSpring);
     _loop.wake(t);

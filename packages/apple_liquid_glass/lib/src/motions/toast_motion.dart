@@ -15,7 +15,7 @@ abstract final class ToastMotion() {
   /// from half its height above at nine tenths of its size, and leaves the
   /// same way.
   static const LayoutPlanner planner = LayoutPlanner.flip(
-    spring: Spring.response(0.4, dampingRatio: 0.85),
+    animation: Spring.response(0.4, dampingRatio: 0.85),
     insert: MotionPose(offsetFraction: Offset(0, -0.5), scale: 0.9, opacity: 0),
     remove: MotionPose(offsetFraction: Offset(0, -0.5), scale: 0.9, opacity: 0),
   );

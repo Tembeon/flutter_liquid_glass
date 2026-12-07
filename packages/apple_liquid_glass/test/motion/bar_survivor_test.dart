@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
+import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
@@ -372,6 +373,38 @@ void main() {
         apartWith(GlassBarTransitionSpec.crossFade),
         everyElement(isTrue),
       );
+    });
+
+    test('a cross-fade shows every group and its items at the opacity of '
+        'the page they belong to, frame by frame', () {
+      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.crossFade);
+      motion.setLayout(0, _navB(0));
+      motion.setLayout(1, _navB(1));
+      const crossFade = NavigationTuning.crossFade;
+      for (var frame = 1; frame <= 30; frame++) {
+        final t = 1 + frame / 60;
+        motion.advance(t);
+        final page = crossFade.curve.transform(
+          ((t - 1) / crossFade.duration).clamp(0.0, 1.0),
+        );
+        for (final c in motion.capsules) {
+          expect(
+            c.opacity,
+            moreOrLessEquals(c.leaving ? 1 - page : page, epsilon: 1e-6),
+            reason: '${c.id} at frame $frame',
+          );
+        }
+        for (final item in motion.items) {
+          expect(
+            item.presence,
+            moreOrLessEquals(motion.capsuleOf(item.id)!.opacity),
+            reason: '${item.id} at frame $frame',
+          );
+          expect(item.scale, 1);
+          expect(item.blur, 0);
+        }
+      }
+      expect(motion.capsules.where((c) => !c.leaving), hasLength(3));
     });
 
     test('a group with an id keeps it, the others pair by place', () {

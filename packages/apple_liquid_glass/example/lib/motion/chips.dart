@@ -13,7 +13,7 @@ class const ChipsSection({super.key}) extends StatefulWidget {
 }
 
 class _ChipsSectionState() extends State<ChipsSection> {
-  static const _planner = LayoutPlanner.flip(spring: Spring.snappy);
+  static const _planner = LayoutPlanner.flip(animation: Spring.snappy);
 
   final _random = math.Random(3);
   final _tags = [

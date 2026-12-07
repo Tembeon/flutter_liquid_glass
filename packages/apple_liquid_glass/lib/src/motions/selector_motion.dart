@@ -474,7 +474,7 @@ final class SelectorMotion._({
     Map<Object, Rect> rects, {
     required Offset shift,
     required bool mirrored,
-    Spring? spring,
+    MotionAnimation? animation,
   }) {
     final before = size;
     _anchor += shift;
@@ -488,7 +488,7 @@ final class SelectorMotion._({
           key: value.shift(_anchor),
         _bounds: geometry.bar.shift(_anchor),
       },
-      spring: spring,
+      animation: animation,
     );
     final changed =
         !listEquals(geometry.lenses, _lenses) ||
@@ -523,12 +523,12 @@ final class SelectorMotion._({
         t,
         geometry.lenses,
         pending ?? lens.selected,
-        animation: switch (change?.spring) {
-          null => spring,
+        animation: switch (change?.animation) {
+          null => animation,
           _ when tabBar => _TabChangePlanner.slots,
           _ when _SegmentChangePlanner.inserts(change!) =>
             _SegmentChangePlanner.curve,
-          _ => spring,
+          _ => animation,
         },
         shift: mirrored
             ? shift.dx + geometry.size.width - before.width
@@ -561,7 +561,7 @@ extension SelectorMotionInternal on SelectorMotion {
   );
 
   /// Lays the items out at [rects] in the selector's box at time [t], on
-  /// [spring] when it is not null; [shift] is how far the box moved in
+  /// [animation] when it is not null; [shift] is how far the box moved in
   /// its parents in this layout, which the items and the lens keep their
   /// place on screen through.
   void layout(
@@ -570,14 +570,14 @@ extension SelectorMotionInternal on SelectorMotion {
     Map<Object, Rect> rects, {
     required Offset shift,
     required bool mirrored,
-    Spring? spring,
+    MotionAnimation? animation,
   }) => _layout(
     t,
     geometry,
     rects,
     shift: shift,
     mirrored: mirrored,
-    spring: spring,
+    animation: animation,
   );
 
   /// Selects the item at [index] with travel at [t]; [notify] says whether the
@@ -644,7 +644,7 @@ extension SelectorMotionInternal on SelectorMotion {
 /// its own width and fades in; a removed one fades out while it slides its
 /// center onto the new trailing edge of the segment before it, the first one
 /// half its width less 5 toward the leading side. Any other change moves on the
-/// change's spring; a change outside a transaction jumps. From UIKit's code,
+/// change's animation; a change outside a transaction jumps. From UIKit's code,
 /// read on the iOS 27.2 simulator (segmented-control passport, "Insert, remove
 /// and control sizes, from UIKit").
 final class const _SegmentChangePlanner(
@@ -663,10 +663,11 @@ final class const _SegmentChangePlanner(
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
-    final spring = change.spring;
-    if (spring == null || !inserts(change)) {
+    final animation = change.animation;
+    if (animation == null || !inserts(change)) {
       return {
-        for (final key in change.entries.keys) key: LayoutPlan(spring: spring),
+        for (final key in change.entries.keys)
+          key: LayoutPlan(animation: animation),
       };
     }
     final kept = [
@@ -719,14 +720,14 @@ final class const _SegmentChangePlanner(
     return {
       for (final MapEntry(:key, :value) in change.entries.entries)
         key: switch (value) {
-          LayoutStaying() => const LayoutPlan(curve: curve),
+          LayoutStaying() => const LayoutPlan(animation: curve),
           LayoutEntering(:final to) => LayoutPlan(
-            curve: curve,
+            animation: curve,
             origin: enter(to),
             absent: _fade,
           ),
           LayoutLeaving(:final from) => LayoutPlan(
-            curve: curve,
+            animation: curve,
             destination: leave(from),
             absent: _fade,
           ),
@@ -754,7 +755,7 @@ final class const _TabChangePlanner(
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
-    if (change.spring == null) {
+    if (change.animation == null) {
       return {for (final key in change.entries.keys) key: const LayoutPlan()};
     }
     final kept = [
@@ -790,16 +791,16 @@ final class const _TabChangePlanner(
     return {
       for (final MapEntry(:key, :value) in change.entries.entries)
         key: switch (value) {
-          _ when key == _bounds => const LayoutPlan(spring: slots),
-          LayoutStaying() => const LayoutPlan(spring: slots),
+          _ when key == _bounds => const LayoutPlan(animation: slots),
+          LayoutStaying() => const LayoutPlan(animation: slots),
           LayoutEntering(:final to) => LayoutPlan(
-            spring: slots,
+            animation: slots,
             origin: before(to),
             absent: _fade,
           ),
           LayoutLeaving(:final from) => LayoutPlan(
-            spring: _leave,
-            springs: const RectSprings.all(slots),
+            animation: _leave,
+            rectAnimation: const RectAnimation.all(slots),
             destination: after(from),
             absent: _fade,
           ),

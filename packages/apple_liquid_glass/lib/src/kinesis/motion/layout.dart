@@ -12,14 +12,14 @@ import 'package:flutter/foundation.dart';
 /// and read where each item is drawn.
 ///
 /// `MotionLayout` is its screen host; a bar, a list or a test drives it
-/// directly. Each item is a rect on springs (its center, width and height)
-/// and a presence from 0 to 1 that takes it from the pose its plan gives it
-/// while absent to its own look. [layout] plans every
+/// directly. Each item is a rect on an animation per axis (its center,
+/// width and height) and a presence from 0 to 1 that takes it from the pose
+/// its plan gives it while absent to its own look. [layout] plans every
 /// change through [planner]: items that moved head to their new rects,
 /// items that arrived enter and items that left stay drawn while they
 /// leave, then go. Each item's rect rests within its plan's
-/// [LayoutPlan.restDistance] ([MotionRest.length] by default) and its presence
-/// within [MotionRest.opacity].
+/// [LayoutPlan.restDistance] ([MotionRest.length] by default) and its
+/// presence within [MotionRest.opacity].
 ///
 /// See also:
 ///
@@ -102,8 +102,8 @@ final class LayoutMotion({
     return hostLaidOut(id);
   }
 
-  /// Where [id] is drawn now: its springs' rect and the pose its presence gives
-  /// it; a rect of zero before its first layout.
+  /// Where [id] is drawn now: its animated rect and the pose its presence
+  /// gives it; a rect of zero before its first layout.
   ///
   /// An unknown [id] is reported as for [laidOut].
   LayoutItem itemAt(Object id) {
@@ -111,7 +111,7 @@ final class LayoutMotion({
     return hostItemAt(id);
   }
 
-  /// How present [id] is as its spring has it, overshoot included: 0 for
+  /// How present [id] is as its animation has it, overshoot included: 0 for
   /// an item that enters or has gone, 1 for one that is there.
   double presenceAt(Object id) => _slots[id]?.presence.valueAt(now) ?? 0;
 
@@ -155,18 +155,18 @@ final class LayoutMotion({
   bool isHeld(Object id) => _slots[id]?.held ?? false;
 
   /// Lets go of [id] at [t]: it moves from where it is drawn to where the
-  /// layout put it on [spring], or jumps there when [spring] is null.
-  void releaseItem(double t, Object id, {Spring? spring}) {
+  /// layout put it on [animation], or jumps there when [animation] is null.
+  void releaseItem(double t, Object id, {MotionAnimation? animation}) {
     advance(t);
     final slot = _slots[id];
     if (slot == null || !slot.held) return;
     slot.held = false;
     final to = slot.model;
     if (to != null) {
-      if (spring == null) {
+      if (animation == null) {
         slot.frame.snap(t, to);
       } else {
-        slot.frame.retarget(t, to, springs: RectSprings.all(spring));
+        slot.frame.retarget(t, to, animation: RectAnimation.all(animation));
       }
     }
     changed();
@@ -187,8 +187,7 @@ final class LayoutMotion({
     return slot.frame.settledAt(now) && slot.presence.settledAt(now);
   }
 
-  /// The union of the rects where the springs have the items that do not
-  /// leave.
+  /// The union of the rects where the items that do not leave are drawn.
   Rect get bounds {
     Rect? union;
     for (final slot in _slots.values) {
@@ -202,11 +201,12 @@ final class LayoutMotion({
   /// Shows the items at [rects], by key, from time [t], and returns the
   /// change it planned, or null when nothing changed.
   ///
-  /// The change moves on [spring] unless [planner] has a spring of its
-  /// own; with neither it jumps, except that an item in flight keeps its
-  /// course, moved by its change of layout. An immediate [spring], such as
-  /// `withoutAnimation`'s, makes every item jump whatever the planner's
-  /// spring; the first layout puts every item in place. An item missing
+  /// The change moves on [animation], a spring or a curve, unless [planner]
+  /// has an animation of its own; with neither it jumps, except that an
+  /// item in flight keeps its course, moved by its change of layout. An
+  /// immediate [animation], such as `withoutAnimation`'s, makes every item
+  /// jump whatever the planner's; the first layout puts every item in
+  /// place. An item missing
   /// from [rects] leaves on its plan, or goes at once when the change jumps
   /// or it was never laid out; one that comes back while it leaves enters
   /// again from where it is drawn. With [arrived], an entering item not in
@@ -217,14 +217,14 @@ final class LayoutMotion({
   LayoutChange? layout(
     double t,
     Map<Object, Rect> rects, {
-    Spring? spring,
+    MotionAnimation? animation,
     Set<Object>? arrived,
     double delay = 0,
   }) {
     final change = _layout(
       t,
       rects,
-      spring: spring,
+      animation: animation,
       arrived: arrived,
       delay: delay,
     );
@@ -235,15 +235,16 @@ final class LayoutMotion({
   LayoutChange? _layout(
     double t,
     Map<Object, Rect> rects, {
-    required Spring? spring,
+    required MotionAnimation? animation,
     required Set<Object>? arrived,
     required double delay,
   }) {
     advance(t);
-    final jumps = _jumps(spring);
-    final carry = spring == null && !jumps;
-    final rawSpring = _rawSpring(spring);
-    final moving = rawSpring?.resolve(reduceMotion: traits.reduceMotion);
+    final jumps = _jumps(animation);
+    final carry = animation == null && !jumps;
+    final moving = _rawAnimation(
+      animation,
+    )?.resolve(reduceMotion: traits.reduceMotion);
     _laidOut = true;
     final entries = <Object, LayoutEntry>{};
     var changed = false;
@@ -275,23 +276,24 @@ final class LayoutMotion({
       );
     }
     if (!changed) return null;
-    final change = LayoutChange(time: t, entries: entries, spring: moving);
+    final change = LayoutChange(time: t, entries: entries, animation: moving);
     final plans = planner.plan(change);
     for (final MapEntry(key: id, value: entry) in entries.entries) {
       final scrolledIn =
           arrived != null && entry is LayoutEntering && !arrived.contains(id);
       final plan = scrolledIn
           ? const LayoutPlan()
-          : plans[id] ?? LayoutPlan(spring: moving);
+          : plans[id] ?? LayoutPlan(animation: moving);
       _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);
     }
     return change;
   }
 
-  bool _jumps(Spring? spring) => !_laidOut || (spring?.isImmediate ?? false);
+  bool _jumps(MotionAnimation? animation) =>
+      !_laidOut || (animation?.isImmediate ?? false);
 
-  Spring? _rawSpring(Spring? spring) =>
-      _jumps(spring) ? null : planner.spring ?? spring;
+  MotionAnimation? _rawAnimation(MotionAnimation? animation) =>
+      _jumps(animation) ? null : planner.animation ?? animation;
 
   MotionPose _absent(MotionPose pose) {
     final worn = pose.wornUnder(traits);
@@ -307,20 +309,19 @@ final class LayoutMotion({
     required bool carry,
     required double wait,
   }) {
-    final curve = jumps ? null : plan.curve;
-    final spring = jumps || curve != null ? null : plan.spring;
-    final springs = spring == null
-        ? null
-        : plan.springs ?? RectSprings.all(spring);
-    final moves = curve != null || springs != null;
+    final animation = jumps ? null : plan.animation;
+    final moves = animation != null;
     final delay = plan.delay + wait;
-    void frameTo(_Slot slot, Rect to) => curve != null
-        ? slot.frame.animate(t, to, animation: curve, delay: delay)
-        : slot.frame.retarget(t, to, springs: springs, delay: delay);
+    void frameTo(_Slot slot, Rect to) => slot.frame.retarget(
+      t,
+      to,
+      animation: plan.rectAnimation ?? RectAnimation.all(animation!),
+      delay: delay,
+    );
     void presenceTo(_Slot slot, double presence) => slot.presence.animate(
       t,
       presence,
-      animation: curve ?? spring!,
+      animation: animation!,
       delay: delay,
     );
     switch (entry) {
@@ -413,7 +414,7 @@ final class _Slot(Rect rect) {
   this {
     frame = MotionRect(
       rect,
-      springs: const RectSprings.all(Spring.smooth),
+      animation: const RectAnimation.all(Spring.smooth),
       restDistance: () => restDistance,
     );
   }
@@ -435,9 +436,9 @@ final class _Slot(Rect rect) {
 /// [LayoutMotion.laidOut] and [LayoutMotion.itemAt] without the debug check.
 @internal
 extension LayoutMotionHosting on LayoutMotion {
-  /// Whether a layout given [spring] keeps an item that left drawn while
-  /// it leaves.
-  bool animates(Spring? spring) => _rawSpring(spring) != null;
+  /// Whether a layout given [animation] keeps an item that left drawn
+  /// while it leaves.
+  bool animates(MotionAnimation? animation) => _rawAnimation(animation) != null;
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.
@@ -491,27 +492,27 @@ abstract class const LayoutPlanner() {
 
   /// Moves each item from where it was drawn to where layout puts it, an
   /// entering item from the pose [insert] and a leaving one into the pose
-  /// [remove] (fading in and out by default, as SwiftUI does), on [spring]
-  /// or on the change's spring when [spring] is null.
+  /// [remove] (fading in and out by default, as SwiftUI does), on
+  /// [animation] or on the change's when [animation] is null.
   const factory LayoutPlanner.flip({
-    Spring? spring,
+    MotionAnimation? animation,
     MotionPose insert,
     MotionPose remove,
   }) = _FlipPlanner;
 
-  /// The spring every change moves on, or null to move on the change's own
-  /// (a transaction's).
-  Spring? get spring => null;
+  /// The animation every change moves on, or null to move on the change's
+  /// own (a transaction's).
+  MotionAnimation? get animation => null;
 
   /// The plan of each item of [change], by key.
   ///
-  /// An item without a plan moves on the change's spring and wears no pose
-  /// while absent.
+  /// An item without a plan moves on the change's animation and wears no
+  /// pose while absent.
   Map<Object, LayoutPlan> plan(LayoutChange change);
 }
 
 final class const _FlipPlanner({
-  @override final Spring? spring,
+  @override final MotionAnimation? animation,
   final MotionPose insert = _fade,
   final MotionPose remove = _fade,
 }) extends LayoutPlanner {
@@ -521,7 +522,7 @@ final class const _FlipPlanner({
   Map<Object, LayoutPlan> plan(LayoutChange change) => {
     for (final MapEntry(:key, :value) in change.entries.entries)
       key: LayoutPlan(
-        spring: change.spring,
+        animation: change.animation,
         absent: switch (value) {
           LayoutEntering() => insert,
           LayoutLeaving() => remove,
@@ -613,9 +614,9 @@ final class const LayoutChange({
   /// [LayoutStaying.to] and keeps its course.
   required final Map<Object, LayoutEntry> entries,
 
-  /// The spring of the change (the planner's or a transaction's), or null
-  /// when it jumps.
-  final Spring? spring,
+  /// The animation of the change (the planner's or a transaction's), or
+  /// null when it jumps.
+  final MotionAnimation? animation,
 }) {
   /// Describes a change of layout.
   this;
@@ -629,17 +630,15 @@ final class const LayoutChange({
 ///  * [MotionPose], what an absent item wears.
 @immutable
 final class const LayoutPlan({
-  /// The spring of the presence and, without [springs], of the rect; null
-  /// jumps.
-  final Spring? spring,
+  /// The animation of the presence and, without [rectAnimation], of the
+  /// rect: a spring, or a curve as a UIView animation of a duration moves
+  /// its layers; null jumps.
+  final MotionAnimation? animation,
 
-  /// The springs of the rect's center, width and height, when they differ.
-  final RectSprings? springs,
-
-  /// The timing curve the rect and the presence move on in place of
-  /// [spring] and [springs], as a UIView animation of a duration moves its
-  /// layers; null moves on the springs.
-  final TimingCurve? curve,
+  /// The animations of the rect's center, width and height, when they
+  /// differ from [animation]; the item jumps without [animation] all the
+  /// same.
+  final RectAnimation? rectAnimation,
 
   /// Seconds the item keeps its course before it moves.
   final double delay = 0,
@@ -670,7 +669,7 @@ final class const LayoutPlan({
   this;
 }
 
-/// Where an item of a [LayoutMotion] is drawn: the rect its springs have
+/// Where an item of a [LayoutMotion] is drawn: the rect its animations have
 /// in the layout's coordinates, and the pose its presence gives it.
 ///
 /// See also:
@@ -679,7 +678,7 @@ final class const LayoutPlan({
 ///  * [MotionPose], the look it carries.
 @immutable
 final class const LayoutItem({
-  /// Where the item's springs have it, size included.
+  /// Where the item's animations have it, size included.
   required final Rect rect,
 
   /// The pose the item wears on [rect], about its center; its

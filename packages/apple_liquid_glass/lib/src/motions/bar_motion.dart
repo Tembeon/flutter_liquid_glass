@@ -16,6 +16,10 @@ final class _Capsule(
   required final bool anonymous,
 }) {
   bool apart = false;
+
+  // Whether, leaving apart, it carries its items at its own opacity: they
+  // do not fade on their own as well. Items born in place already show.
+  bool carries = false;
 }
 
 final class _Planner(
@@ -30,14 +34,14 @@ final class _Planner(
 /// not measured.
 @internal
 const MatchPolicy glassBarMatchPolicy = MatchPolicy(
-  springs: .all(Spring(reduced: Spring.immediate)),
+  animation: .all(Spring(reduced: Spring.immediate)),
 );
 
 /// The motion of a glass bar whose items change: iOS 27's toolbar and
 /// navigation bar item transition.
 ///
 /// Feed it layouts with [setLayout]. A capsule that keeps its identity
-/// moves and resizes to its new box on the spec's frame spring and, when
+/// moves and resizes to its new box on the spec's frame animation and, when
 /// its items changed, swells by up to 16 points (20 percent at
 /// most) and settles back - the height first, then the width. Items that
 /// stay travel to their new place; new items appear at the old center of
@@ -157,6 +161,7 @@ final class GlassBarMotion({
     for (final c in _all) {
       if (c.apart && !_capsules.isLeaving(c) && _capsules.presenceRests(c)) {
         c.apart = false;
+        c.carries = false;
       }
     }
     final gone = [
@@ -346,7 +351,7 @@ final class GlassBarMotion({
   bool get isDrifting => _drift != 0 && _driftTo.isNotEmpty;
 
   /// Ends a [setDrift] lean at time [t] without a jump: the capsules spring
-  /// home on the spec's frame spring from where they lean.
+  /// home from where they lean, on the spring they last moved on.
   void endDrift(double t) {
     advance(t);
     _keepDrift(t, commit: false);
@@ -447,11 +452,11 @@ final class GlassBarMotion({
     _swapCenters = _swaps(layout, paired);
     _capsules.layout(t, {
       for (var k = 0; k < layout.length; k++) resolved[k]: layout[k].rect,
-    }, spring: _spec.frameSpring);
+    }, animation: _spec.frameAnimation);
     _items.layout(t, {
       for (final c in layout)
         for (final item in c.items) item.id: item.rect,
-    }, spring: _spec.contentSpring);
+    }, animation: _spec.contentAnimation);
     _capsuleOf.addAll(_nextCapsuleOf);
     _layoutOf = const {};
     _nextCapsuleOf = const {};
@@ -501,8 +506,8 @@ final class GlassBarMotion({
   }
 
   Map<Object, LayoutPlan> _planCapsules(LayoutChange change) {
-    if (change.spring == null) return const {};
-    final spring = _spec.frameSpring;
+    if (change.animation == null) return const {};
+    final animation = _spec.frameAnimation;
     final entries = change.entries;
     final survivors = {
       for (final MapEntry(:key, :value) in entries.entries)
@@ -545,7 +550,7 @@ final class GlassBarMotion({
         hosts.add(host);
         birthSegments.add(c.segment);
         plans[c] = LayoutPlan(
-          spring: spring,
+          animation: animation,
           delay: _spec.frameDelay,
           origin: _shrunk(box),
         );
@@ -555,7 +560,7 @@ final class GlassBarMotion({
         bornInPlace.add(c);
         plans[c] = _spec.appearsAtOnce
             ? const LayoutPlan()
-            : LayoutPlan(spring: spring, delay: _spec.segmentDelay);
+            : LayoutPlan(animation: animation, delay: _spec.segmentDelay);
       }
     }
     final deaths = <_Capsule, Offset>{};
@@ -568,14 +573,15 @@ final class GlassBarMotion({
           nearestSurvivor(c.segment, here, after: true) ?? (null, Rect.zero);
       if (host == null || !_fits(size, sink)) {
         c.apart = true;
-        plans[c] = LayoutPlan(spring: spring, delay: _spec.segmentDelay);
+        c.carries = _spec.inPlace;
+        plans[c] = LayoutPlan(animation: animation, delay: _spec.segmentDelay);
         continue;
       }
       final box = _inside(size, here, sink);
       deaths[c] = box.center;
       hosts.add(host);
       plans[c] = LayoutPlan(
-        spring: spring,
+        animation: animation,
         delay: _spec.frameDelay,
         destination: _shrunk(box),
         restDistance: _landing,
@@ -590,7 +596,7 @@ final class GlassBarMotion({
       final moves = _capsules.laidOut(c) != target.rect;
       final changed = hosts.contains(c) || _itemsChanged(c, target.items);
       plans[c] = LayoutPlan(
-        spring: spring,
+        animation: animation,
         delay: entry is LayoutEntering && c.apart
             ? _spec.segmentDelay
             : birthSegments.contains(c.segment) && moves
@@ -633,8 +639,8 @@ final class GlassBarMotion({
   }
 
   Map<Object, LayoutPlan> _planItems(LayoutChange change) {
-    if (change.spring == null) return const {};
-    final spring = _spec.contentSpring;
+    if (change.animation == null) return const {};
+    final animation = _spec.contentAnimation;
     final delay = _spec.contentDelay;
     final plans = <Object, LayoutPlan>{};
     for (final MapEntry(key: id, value: entry) in change.entries.entries) {
@@ -646,7 +652,7 @@ final class GlassBarMotion({
               (c == null ? null : _deaths[c] ?? _layoutOf[c]?.rect.center) ??
               shown.center;
           plans[id] = LayoutPlan(
-            spring: spring,
+            animation: animation,
             delay: delay,
             destination: Rect.fromCenter(
               center: end,
@@ -663,7 +669,7 @@ final class GlassBarMotion({
           final start =
               _swapCenters[id] ?? _oldCenters[c] ?? _births[c] ?? to.center;
           plans[id] = LayoutPlan(
-            spring: spring,
+            animation: animation,
             delay: delay,
             origin: Rect.fromCenter(
               center: start,
@@ -672,7 +678,7 @@ final class GlassBarMotion({
             ),
           );
         case LayoutEntering() || LayoutStaying():
-          plans[id] = LayoutPlan(spring: spring, delay: delay);
+          plans[id] = LayoutPlan(animation: animation, delay: delay);
       }
     }
     return plans;
@@ -693,11 +699,11 @@ final class GlassBarMotion({
     ];
     _capsules.layout(t, {
       for (var k = 0; k < layout.length; k++) capsules[k]: layout[k].rect,
-    }, spring: Spring.immediate);
+    }, animation: Spring.immediate);
     _items.layout(t, {
       for (final c in layout)
         for (final item in c.items) item.id: item.rect,
-    }, spring: Spring.immediate);
+    }, animation: Spring.immediate);
     _capsuleOf.clear();
     for (var k = 0; k < layout.length; k++) {
       for (final item in layout[k].items) {
@@ -796,7 +802,9 @@ final class GlassBarMotion({
             (center.dy - origin.dy) * f.dy,
           );
       scale *= f.dy;
-      presence *= q.clamp(0.0, 1.0);
+      presence = capsule.carries
+          ? q.clamp(0.0, 1.0)
+          : presence * q.clamp(0.0, 1.0);
       blur = math.max(blur, _spec.appearBlur * (1 - q));
     }
     return GlassBarItemFrame(

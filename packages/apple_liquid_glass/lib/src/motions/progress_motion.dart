@@ -40,20 +40,19 @@ final class ProgressMotion({
     if (progress == from) return;
     final shows = progress > 0;
     final turns = shows != (from > 0);
-    void change() {
-      fraction.target = progress;
-      if (turns) opacity.target = shows ? 1 : 0;
+    final t = fraction.clock.now;
+    if (!animated) {
+      fraction.snap(t, progress);
+      if (turns) opacity.snap(t, shows ? 1 : 0);
+      return;
     }
-
-    if (!animated) return withoutAnimation(change);
     final seconds = (progress - from).abs();
-    withAnimation(
-      TimingCurve.linear(
-        duration: turns ? math.max(seconds, fadeDuration) : seconds,
-        additive: true,
-      ),
-      change,
+    final curve = TimingCurve.linear(
+      duration: turns ? math.max(seconds, fadeDuration) : seconds,
+      additive: true,
     );
+    fraction.animate(t, progress, animation: curve);
+    if (turns) opacity.animate(t, shows ? 1 : 0, animation: curve);
   }
 
   /// Runs the progress from [from] to [to] at a constant speed over

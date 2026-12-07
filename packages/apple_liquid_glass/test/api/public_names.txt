@@ -573,7 +573,7 @@ RawGlassSwitch
 RawGlassTextField
 RawGlassWheel
 RawTooltipScope
-RectSprings
+RectAnimation
 RectVelocity
 RectVelocityTransform
 RefreshMotion

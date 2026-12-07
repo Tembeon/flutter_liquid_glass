@@ -206,7 +206,7 @@ void main() {
       _List(
         ids: [for (var i = 0; i < 40; i++) '$i'],
         controller: controller,
-        planner: const LayoutPlanner.flip(spring: _spring),
+        planner: const LayoutPlanner.flip(animation: _spring),
       ),
     );
     controller.jumpTo(400);

@@ -140,14 +140,38 @@ final class const TimingCurve(
   }
 
   /// Evaluates the time derivative of progress at [elapsed] seconds
-  /// (per second), via centered finite differences.
+  /// (per second): exactly for a [Cubic], whose `transform` is only good to
+  /// a thousandth, and by centered finite differences for any other curve.
   double progressVelocityAt(double elapsed) {
     if (duration <= 0 || elapsed <= 0 || elapsed >= duration) return 0;
-    const eps = 1e-5;
     final u = elapsed / duration;
+    if (curve case final Cubic cubic) return _slope(cubic, u) / duration;
+    const eps = 1e-5;
     final lo = math.max<double>(0, u - eps);
     final hi = math.min<double>(1, u + eps);
     return (curve.transform(hi) - curve.transform(lo)) / ((hi - lo) * duration);
+  }
+
+  // dy/dx of [cubic] where x is [u]: the curve's parameter found by halving
+  // (x grows with it), then the ratio of the two derivatives there.
+  static double _slope(Cubic cubic, double u) {
+    double along(double p1, double p2, double s) =>
+        3 * p1 * (1 - s) * (1 - s) * s + 3 * p2 * (1 - s) * s * s + s * s * s;
+    double rate(double p1, double p2, double s) =>
+        3 * p1 * (1 - s) * (1 - 3 * s) + 3 * p2 * s * (2 - 3 * s) + 3 * s * s;
+    var lo = 0.0;
+    var hi = 1.0;
+    for (var i = 0; i < 40; i++) {
+      final mid = (lo + hi) / 2;
+      if (along(cubic.a, cubic.c, mid) < u) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    final s = (lo + hi) / 2;
+    final dx = rate(cubic.a, cubic.c, s);
+    return dx.abs() < 1e-12 ? 0 : rate(cubic.b, cubic.d, s) / dx;
   }
 
   /// Returns a copy of this timing curve with the given fields replaced.

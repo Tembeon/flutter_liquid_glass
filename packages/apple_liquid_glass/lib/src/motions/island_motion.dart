@@ -281,7 +281,8 @@ extension GlassContainerVariantInternal on GlassContainerVariant {
   /// How an island's identity flies to its new place under this variant:
   /// on [spring], critically damped at the same response under Reduce
   /// Motion.
-  MatchPolicy get matchPolicy => MatchPolicy(springs: RectSprings.all(_spring));
+  MatchPolicy get matchPolicy =>
+      MatchPolicy(animation: RectAnimation.all(_spring));
 
   /// How long an island growing out of a partner under this variant's
   /// animation holds its appearance, in seconds, for its [offset] from the
@@ -656,7 +657,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   // Where the body grows from as it splits off a union, or slides from as
   // layout moves its box.
   late final MotionRect _grown = own(
-    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
+    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
   );
   bool _growing = false;
 
@@ -723,7 +724,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
 
   /// Shows the content of a member of a union at [t] from [from], in its
   /// box, as it joins the union: it grows from there into its box on
-  /// [spring] after [delay] seconds, fading in when [fades] and sharpening
+  /// [animation] after [delay] seconds, fading in when [fades] and sharpening
   /// from a blur of [blur] points (islands passport, timing: what a match
   /// holds is its appearance, opacity, blur 10 to 0 and content scale 0.2
   /// to 1). Content still leaving turns back from where it stands, its
@@ -731,7 +732,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   void showContent(
     double t, {
     required Rect from,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
     double delay = 0,
@@ -739,7 +740,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     _content.show(
       t,
       from: from,
-      spring: spring,
+      animation: animation,
       fades: fades,
       blur: blur,
       delay: delay,
@@ -748,13 +749,13 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
 
   /// Takes the content of a member of a union away at [t] as the island
   /// leaves, its body drawn by the union: it shrinks from its box into [to]
-  /// on [spring] after [delay] seconds, fading out when [fades] and blurring
+  /// on [animation] after [delay] seconds, fading out when [fades] and blurring
   /// to [blur] points, while the island's presence owner keeps it built
   /// ([leaves]).
   void leaveContent(
     double t, {
     required Rect to,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
     double delay = 0,
@@ -764,7 +765,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     _content.leave(
       t,
       to: to,
-      spring: spring,
+      animation: animation,
       fades: fades,
       blur: blur,
       delay: delay,
@@ -817,9 +818,9 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   }
 
   /// The island's glass has [tint], resolved for its context, as of [t]: on
-  /// [spring] the body mixes to it from the tint it draws, frame by frame,
+  /// [animation] the body mixes to it from the tint it draws, frame by frame,
   /// a tint coming or going by its alpha alone (islands passport,
-  /// materialize, tint to tint); with no spring, or an immediate one, it
+  /// materialize, tint to tint); with no animation, or an immediate one, it
   /// takes it at once, as when the glass turns clear or regular in the same
   /// change.
   ///
@@ -828,12 +829,17 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   ///
   /// NEAR: the mix runs straight through the colors' channels, where iOS
   /// mixes them in a perceptual space.
-  void tintTo(double t, Color? tint, {Spring? spring, double delay = 0}) {
+  void tintTo(
+    double t,
+    Color? tint, {
+    MotionAnimation? animation,
+    double delay = 0,
+  }) {
     if (tint == _tint) return;
     final from = _mix.settledAt(t) ? _tint : _mixedTint(t);
     _tint = tint;
-    if (spring == null ||
-        spring.isImmediate ||
+    if (animation == null ||
+        animation.isImmediate ||
         (from == null && tint == null)) {
       _mix.snap(t, 1);
       changed();
@@ -842,7 +848,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     _mixFrom = from ?? tint!.withValues(alpha: 0);
     _mixTo = tint ?? from!.withValues(alpha: 0);
     _mix.snap(t, 0);
-    _mix.retarget(t, 1, spring: spring, delay: delay);
+    _mix.animate(t, 1, animation: animation, delay: delay);
   }
 
   Color? _mixedTint(double t) =>
@@ -880,25 +886,30 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   }
 
   /// Draws the body from [from] in its box at [t], growing into the box on
-  /// [springs] after [delay] seconds: an island split off a union grows out
+  /// [animation] after [delay] seconds: an island split off a union grows out
   /// of it this way, with no flight of its identity.
-  void growFrom(double t, Rect from, RectSprings springs, {double delay = 0}) {
+  void growFrom(
+    double t,
+    Rect from,
+    RectAnimation animation, {
+    double delay = 0,
+  }) {
     _growing = true;
     _grown.snap(t, from);
-    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
+    _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
   }
 
   /// Slides the body at [t] as layout moved the island's box from [from] to
   /// [to], both in one space: it starts where it was drawn in the box at
-  /// [from], its speed kept, and moves into the box on [springs] after
+  /// [from], its speed kept, and moves into the box on [animation] after
   /// [delay] seconds, with no swell and no hold (islands passport: an
   /// island present before and after a change just moves). With no
-  /// [springs] it stands in the box at once.
+  /// [animation] it stands in the box at once.
   void slide(
     double t, {
     required Rect from,
     required Rect to,
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = 0,
   }) {
     final moving = _growing && !_grown.settledAt(t);
@@ -906,18 +917,18 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
       from.topLeft - to.topLeft,
     );
     size = to.size;
-    if (springs == null) {
+    if (animation == null) {
       _growing = false;
       changed();
       return;
     }
     _growing = true;
     if (moving) {
-      _grown.setPresentation(t, drawn);
+      _grown.shift(drawn.shift(to.topLeft - from.topLeft), drawn);
     } else {
       _grown.snap(t, drawn);
     }
-    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
+    _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
   }
 
   /// Where the body is drawn in the island's box before any swell, press or
@@ -925,7 +936,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   Rect? get placed => _placed;
 
   /// Turns the body to leave at [t] from [from], in the island's box, as
-  /// [plan] says, on [springs] after [delay] seconds, looking as
+  /// [plan] says, on [animation] after [delay] seconds, looking as
   /// [appearance] has it, its tint [tint] and picking up [momentum] as
   /// [GlassIslandLeaveMotion.leave] does: what [frame] draws from then on,
   /// while the island's presence owner keeps it built, with its content
@@ -934,7 +945,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     double t, {
     required Rect from,
     required GlassIslandPlan plan,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
@@ -947,7 +958,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
       from: from,
       plan: plan,
       shape: _shape,
-      springs: springs,
+      animation: animation,
       appearance: appearance,
       tint: tint,
       momentum: momentum,
@@ -973,11 +984,11 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   void hideLeaveAtRest(double t) => _leaving.hideAtRest(t);
 
   /// Comes back at [t] while it leaves, its box moved by [offset] since it
-  /// turned to leave, on [springs] after [delay] seconds: a body shrinking
+  /// turned to leave, on [animation] after [delay] seconds: a body shrinking
   /// into a neighbour grows again from where it is, keeping its presence and
   /// its speed, with no hold; one materializing out materializes in from its
   /// own start, as [appearance] has it (islands passport, interruption).
-  /// With no [springs], or once its leave has ended, it stands in its box
+  /// With no [animation], or once its leave has ended, it stands in its box
   /// at once.
   ///
   /// Returns whether the body grows again out of the neighbour it shrank
@@ -986,18 +997,18 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     double t, {
     required GlassIslandAppearance appearance,
     Offset offset = Offset.zero,
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = 0,
   }) {
     if (!_left) return false;
     _left = false;
-    _content.comeBack(t, springs?.center, delay: delay);
+    _content.comeBack(t, animation?.center, delay: delay);
     final active = _leaving.isActive;
     final momentum = _leaving.momentumAt(t);
     final rect = _leaving.rectAt(t).shift(offset);
     _leaving.stop();
     _growing = false;
-    if (!active || springs == null) {
+    if (!active || animation == null) {
       _materializing = null;
       _apart = false;
       _holdUntil = t;
@@ -1006,44 +1017,44 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
       return false;
     }
     if (momentum == null) {
-      materialize(t, springs.center, appearance: appearance, delay: delay);
+      materialize(t, animation.center, appearance: appearance, delay: delay);
       return false;
     }
     _growing = true;
     _grown.snap(t, rect);
     _grown.setVelocity(t, momentum.velocity);
-    _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
-    fadeInFrom(t, springs.center, momentum, delay: delay);
+    _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
+    fadeInFrom(t, animation.center, momentum, delay: delay);
     return true;
   }
 
-  /// Materializes the body from nothing at [t] on [spring], [delay]
+  /// Materializes the body from nothing at [t] on [animation], [delay]
   /// seconds later, settling from larger as [appearance] has it, apart from
   /// its neighbours until it is fully there (islands passport, materialize:
   /// drawn as its own group while p < 1, then joins).
   void materialize(
     double t,
-    Spring spring, {
+    MotionAnimation animation, {
     required GlassIslandAppearance appearance,
     double delay = 0,
   }) {
     _materializing = appearance;
     _apart = true;
-    _appear(t, spring, delay: delay);
+    _appear(t, animation, delay: delay);
   }
 
-  /// Fades the body in at [t] on [spring], at its size, after [delay]
+  /// Fades the body in at [t] on [animation], at its size, after [delay]
   /// seconds: while its flight grows it out of a neighbour, fused with it.
-  void fadeIn(double t, Spring spring, {double delay = 0}) {
+  void fadeIn(double t, MotionAnimation animation, {double delay = 0}) {
     _materializing = null;
     _apart = false;
-    _appear(t, spring, delay: delay);
+    _appear(t, animation, delay: delay);
   }
 
-  void _appear(double t, Spring spring, {double delay = 0}) {
+  void _appear(double t, MotionAnimation animation, {double delay = 0}) {
     _holdUntil = t + delay;
     _presence.snap(t, 0);
-    _presence.retarget(t, 1, spring: spring, delay: delay);
+    _presence.animate(t, 1, animation: animation, delay: delay);
   }
 
   /// Whether a body growing out of a neighbour still holds its appearance
@@ -1070,13 +1081,13 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     );
   }
 
-  /// Fades the body in at [t] on [spring] from where [momentum] has it,
+  /// Fades the body in at [t] on [animation] from where [momentum] has it,
   /// with no hold but [delay] seconds: an island back while its body still
   /// shrank into a neighbour grows again from there (islands passport,
   /// interruption).
   void fadeInFrom(
     double t,
-    Spring spring,
+    MotionAnimation animation,
     GlassIslandMomentum momentum, {
     double delay = 0,
   }) {
@@ -1087,7 +1098,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
       momentum.presence,
       velocity: momentum.presenceVelocity,
     );
-    _presence.retarget(t, 1, spring: spring, delay: delay);
+    _presence.animate(t, 1, animation: animation, delay: delay);
   }
 }
 
@@ -1099,7 +1110,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   this;
 
   late final MotionRect _rect = own(
-    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
+    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
   );
 
   late final MotionValue<double> _presence = own(
@@ -1109,7 +1120,6 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
   Color? _tint;
   GlassIslandAppearance? _materializing;
-  RectSprings? _springs;
   bool _active = false;
   bool _faded = false;
   // The size the body rested at as it turned to leave.
@@ -1121,7 +1131,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Moves the body by [offset] at once, where it heads included, keeping
   /// its speed, as the space its rect is kept in moves under it: a glass
   /// container that grew or shrank around it.
-  void carry(Offset offset) => _carryRect(_rect, now, offset, _springs);
+  void carry(Offset offset) =>
+      _rect.shift(_rect.target, _rect.target.shift(offset));
 
   /// The body as it draws now: unseen while nothing leaves, and apart from
   /// its neighbours while it materializes out.
@@ -1151,7 +1162,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   }
 
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
-  /// [from] as [plan] says, on [springs], looking as [appearance] has it,
+  /// [from] as [plan] says, on [animation], looking as [appearance] has it,
   /// standing at [from] for [delay] seconds first. A body that shrinks into
   /// a neighbour picks up the [momentum] of the island that turned to leave,
   /// if any.
@@ -1160,7 +1171,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     required Rect from,
     required GlassIslandPlan plan,
     required LiquidShape shape,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
@@ -1168,7 +1179,6 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   }) {
     _shape = shape;
     _tint = tint;
-    _springs = springs;
     _faded = false;
     _resting = from.size;
     _rect.snap(t, from);
@@ -1180,10 +1190,10 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
         return;
       case GlassIslandMaterializes():
         _materializing = appearance;
-        _presence.retarget(t, 0, spring: springs.center, delay: delay);
+        _presence.animate(t, 0, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
-        _rect.retarget(t, partnerEnd, springs: springs, delay: delay);
+        _rect.retarget(t, partnerEnd, animation: animation, delay: delay);
         if (momentum != null) {
           _rect.setVelocity(t, momentum.velocity);
           _presence.setPresentation(
@@ -1193,7 +1203,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
           );
         }
         if (appearance.fadesMatches) {
-          _presence.retarget(t, 0, spring: springs.center, delay: delay);
+          _presence.animate(t, 0, animation: animation.center, delay: delay);
         }
     }
     _active = true;
@@ -1241,24 +1251,6 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   }
 }
 
-// Moves [rect] by [offset] at [t], where it heads included: at once where
-// it rests, keeping its speed on [springs] where it still moves.
-void _carryRect(
-  MotionRect rect,
-  double t,
-  Offset offset,
-  RectSprings? springs,
-) {
-  final target = rect.target.shift(offset);
-  if (springs == null || rect.settledAt(t)) {
-    rect.snap(t, target);
-    return;
-  }
-  rect
-    ..setPresentation(t, rect.valueAt(t).shift(offset))
-    ..retarget(t, target, springs: springs);
-}
-
 /// The content of a member of a union of islands, which has no glass of its
 /// own, as it joins the union or leaves it: from a rect in its box it grows
 /// into the box, fading in and sharpening, or shrinks back into the rect.
@@ -1284,21 +1276,21 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   /// Whether the content stands in place: it neither comes nor goes.
   bool get isIdle => _from == null;
 
-  /// Grows the content at [t] from [from] into its box on [spring] after
+  /// Grows the content at [t] from [from] into its box on [animation] after
   /// [delay] seconds, fading in when [fades], sharpening from [blur]
   /// points. Content still on its way turns back from where it stands, its
   /// speed kept, with no delay.
   void show(
     double t, {
     required Rect from,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
     double delay = 0,
   }) {
     if (_leaving || !_presence.settledAt(t)) {
       _leaving = false;
-      _presence.retarget(t, 1, spring: spring);
+      _presence.animate(t, 1, animation: animation);
       changed();
       return;
     }
@@ -1306,17 +1298,17 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     _fades = fades;
     _blur = blur;
     _presence.snap(t, 0);
-    _presence.retarget(t, 1, spring: spring, delay: delay);
+    _presence.animate(t, 1, animation: animation, delay: delay);
     changed();
   }
 
-  /// Shrinks the content at [t] from where it stands into [to] on [spring]
+  /// Shrinks the content at [t] from where it stands into [to] on [animation]
   /// after [delay] seconds, fading out when [fades], blurring to [blur]
   /// points.
   void leave(
     double t, {
     required Rect to,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
     double delay = 0,
@@ -1325,21 +1317,21 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     _fades = fades;
     _blur = blur;
     _leaving = true;
-    _presence.retarget(t, 0, spring: spring, delay: delay);
+    _presence.animate(t, 0, animation: animation, delay: delay);
     changed();
   }
 
-  /// Turns content that leaves back at [t] on [spring], from where it
-  /// stands, its speed kept, after [delay] seconds; with no [spring] it
+  /// Turns content that leaves back at [t] on [animation], from where it
+  /// stands, its speed kept, after [delay] seconds; with no [animation] it
   /// stands in place at once.
-  void comeBack(double t, Spring? spring, {double delay = 0}) {
+  void comeBack(double t, MotionAnimation? animation, {double delay = 0}) {
     if (!_leaving) return;
     _leaving = false;
-    if (spring == null) {
+    if (animation == null) {
       _from = null;
       _presence.snap(t, 1);
     } else {
-      _presence.retarget(t, 1, spring: spring, delay: delay);
+      _presence.animate(t, 1, animation: animation, delay: delay);
     }
     changed();
   }
@@ -1436,14 +1428,22 @@ final class GlassMemberLeavesMotion<T extends Object>({
     Rect box,
     double t, {
     required Rect to,
-    required Spring spring,
+    required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
     double delay = 0,
   }) {
-    final motion = own(
-      GlassMemberContentMotion(),
-    )..leave(t, to: to, spring: spring, fades: fades, blur: blur, delay: delay);
+    final motion =
+        own(
+          GlassMemberContentMotion(),
+        )..leave(
+          t,
+          to: to,
+          animation: animation,
+          fades: fades,
+          blur: blur,
+          delay: delay,
+        );
     _leaves.add((content, box, motion));
     changed();
   }
@@ -1753,7 +1753,7 @@ final class _PartnerKick(
 }) {}
 
 /// The one body of a union of islands: its bounds, which move on a change's
-/// springs as islands join or leave it, how present it is as the union
+/// animation as islands join or leave it, how present it is as the union
 /// comes into its container whole or leaves it whole, its swell and push as
 /// their partner ([GlassPartnerMotion]), and the press of a touch on an
 /// interactive member.
@@ -1763,13 +1763,13 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   this;
 
   late final MotionRect _bounds = own(
-    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
+    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
   );
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
   late final MotionValue<double> _presence = own(
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
   );
-  RectSprings? _springs;
+  RectAnimation? _animation;
   bool _placed = false;
 
   // How a materializing body grows, or null for one that only fades, and
@@ -1788,19 +1788,19 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Moves the bounds by [offset] at once, where they head included,
   /// keeping their speed, as the space they are kept in moves under them.
   void carry(Offset offset) {
-    if (_placed) _carryRect(_bounds, now, offset, _springs);
+    if (_placed) _bounds.shift(_bounds.target, _bounds.target.shift(offset));
   }
 
   /// Whether the union left its container whole and its body still draws.
   bool get leaves => _leaving && !isSettled;
 
-  /// Moves the bounds to [bounds] at [t]: on [springs] when given, after
-  /// [delay] seconds; without them at once, unless they still move on the
-  /// springs of a change, which then turn toward [bounds].
+  /// Moves the bounds to [bounds] at [t]: on [animation] when given, after
+  /// [delay] seconds; without it at once, unless they still move on the
+  /// animation of a change, which then turns toward [bounds].
   void follow(
     double t,
     Rect bounds, {
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = 0,
   }) {
     if (!_placed) {
@@ -1808,22 +1808,22 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       _bounds.snap(t, bounds);
       return;
     }
-    if (springs != null) {
-      _springs = springs;
-      _bounds.retarget(t, bounds, springs: springs, delay: delay);
+    if (animation != null) {
+      _animation = animation;
+      _bounds.retarget(t, bounds, animation: animation, delay: delay);
       return;
     }
     if (_bounds.target == bounds) return;
     if (_bounds.settledAt(t)) {
       _bounds.snap(t, bounds);
     } else {
-      _bounds.retarget(t, bounds, springs: _springs);
+      _bounds.retarget(t, bounds, animation: _animation);
     }
   }
 
   /// Brings the body of a union that came into its container whole in at
   /// [t] over [bounds], as [plan] has it for its bounds: grown out of a
-  /// neighbour from the plan's start on [springs], its appearance held for
+  /// neighbour from the plan's start on [animation], its appearance held for
   /// the plan's stagger, or materialized as [appearance] has it, each
   /// [delay] seconds later (islands passport, per-change resolution: a
   /// union is one element). A plan that cuts places it at once.
@@ -1831,12 +1831,12 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     double t,
     Rect bounds, {
     required GlassIslandPlan plan,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     double delay = 0,
   }) {
     _placed = true;
-    _springs = springs;
+    _animation = animation;
     _leaving = false;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
@@ -1847,18 +1847,18 @@ final class GlassUnionMotion({super.clock}) extends Motion {
         _materializing = appearance;
         _apart = true;
         _presence.snap(t, 0);
-        _presence.retarget(t, 1, spring: springs.center, delay: delay);
+        _presence.animate(t, 1, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd, delay: final hold):
         _materializing = null;
         _apart = false;
         _bounds.snap(t, partnerEnd);
-        _bounds.retarget(t, bounds, springs: springs, delay: delay);
+        _bounds.retarget(t, bounds, animation: animation, delay: delay);
         if (appearance.fadesMatches) {
           _presence.snap(t, 0);
-          _presence.retarget(
+          _presence.animate(
             t,
             1,
-            spring: springs.center,
+            animation: animation.center,
             delay: delay + hold,
           );
         }
@@ -1868,32 +1868,32 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Takes the body of a union whose last members left its container away
   /// at [t], as [plan] has it for the body: shrunk into a neighbour at the
-  /// plan's end on [springs], or materialized out as [appearance] has it,
+  /// plan's end on [animation], or materialized out as [appearance] has it,
   /// each [delay] seconds later; a plan that cuts hides it at once.
   void leave(
     double t, {
     required GlassIslandPlan plan,
-    required RectSprings springs,
+    required RectAnimation animation,
     required GlassIslandAppearance appearance,
     double delay = 0,
   }) {
     _leaving = true;
-    _springs = springs;
+    _animation = animation;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
         _presence.snap(t, 0);
       case GlassIslandMaterializes():
         _materializing = appearance;
         _apart = true;
-        _presence.retarget(t, 0, spring: springs.center, delay: delay);
+        _presence.animate(t, 0, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
         _apart = false;
-        _bounds.retarget(t, partnerEnd, springs: springs, delay: delay);
-        _presence.retarget(
+        _bounds.retarget(t, partnerEnd, animation: animation, delay: delay);
+        _presence.animate(
           t,
           appearance.fadesMatches ? 0 : 1,
-          spring: springs.center,
+          animation: animation.center,
           delay: delay,
         );
     }
@@ -1902,18 +1902,18 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Turns a body that leaves back at [t], as a member came back to it: one
   /// shrinking into a neighbour grows again from where it is, its speed
-  /// kept, on [springs] after [delay] seconds; one materializing out
+  /// kept, on [animation] after [delay] seconds; one materializing out
   /// materializes in from its own start (islands passport, interruption).
-  /// With no [springs] it stands at once.
+  /// With no [animation] it stands at once.
   void comeBack(
     double t, {
     required GlassIslandAppearance appearance,
-    RectSprings? springs,
+    RectAnimation? animation,
     double delay = 0,
   }) {
     if (!_leaving) return;
     _leaving = false;
-    if (springs == null) {
+    if (animation == null) {
       _materializing = null;
       _apart = false;
       _presence.snap(t, 1);
@@ -1921,9 +1921,9 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       _materializing = appearance;
       _apart = true;
       _presence.snap(t, 0);
-      _presence.retarget(t, 1, spring: springs.center, delay: delay);
+      _presence.animate(t, 1, animation: animation.center, delay: delay);
     } else {
-      _presence.retarget(t, 1, spring: springs.center, delay: delay);
+      _presence.animate(t, 1, animation: animation.center, delay: delay);
     }
     changed();
   }

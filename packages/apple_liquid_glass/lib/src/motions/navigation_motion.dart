@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 
 /// The tuning of a page sliding onto and off a navigation stack.
@@ -38,19 +37,14 @@ abstract final class NavigationTuning() {
   /// NEAR: the coefficient 0.55 is a scroll view's, assumed for touch.
   static const RubberBand band = RubberBand(0, 1, dimension: 0.5);
 
-  /// The seconds a push or pop without a finger cross-fades for under Prefer
-  /// Cross-Fade Transitions (`MotionTraits.prefersCrossFade`), on
-  /// [crossFadeCurve], instead of sliding; an edge swipe still slides.
+  /// The cross-fade a push or pop without a finger runs instead of sliding
+  /// under Prefer Cross-Fade Transitions (`MotionTraits.prefersCrossFade`),
+  /// and the bars above the page fade on alike: half a second on UIView's
+  /// default curve, ease-in-out. An edge swipe still slides.
   ///
   /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions: what
   /// replaces glass matching").
-  static const double crossFadeDuration = 0.5;
-
-  /// The easing of the cross-fade: UIView's default animation curve.
-  ///
-  /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions: what
-  /// replaces glass matching").
-  static const Curve crossFadeCurve = Curves.easeInOut;
+  static const TimingCurve crossFade = TimingCurve.easeInOut(duration: 0.5);
 }
 
 /// Predicts whether an interactive back swipe completes.
@@ -544,7 +538,7 @@ final class PageSlideMotion({super.clock})
       _fade.animate(
         t,
         to,
-        animation: const TimingCurve(NavigationTuning.crossFadeDuration),
+        animation: NavigationTuning.crossFade,
       );
       return;
     }

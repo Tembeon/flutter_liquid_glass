@@ -128,21 +128,22 @@ final class MotionTransactionKey<T>(
 /// What the latest outermost transaction gave a frame's layout.
 @immutable
 final class const _LayoutTransaction({
-  required final Spring? spring,
+  required final MotionAnimation? animation,
   required final Map<MotionTransactionKey<Object?>, Object?> values,
   required final double start,
 }) {}
 
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
 /// `withTransaction` bodies leave for layout: a layout host reads
-/// [layoutSpring], the spring of the frame's layout changes, to slide what
-/// it lays out on the app's spring, [layoutStart], when they start, and
-/// [layoutValue], what else the changes carry.
+/// [layoutAnimation], the animation of the frame's layout changes, to slide
+/// what it lays out on the app's spring or curve, [layoutStart], when they
+/// start, and [layoutValue], what else the changes carry.
 ///
 /// SwiftUI: `Transaction`.
 ///
-/// The latest outermost transaction that gives layout a spring or a value
-/// gives it all three, replacing what an earlier one in the frame gave.
+/// The latest outermost transaction that gives layout an animation or a
+/// value gives it all three, replacing what an earlier one in the frame
+/// gave.
 ///
 /// See also:
 ///
@@ -156,33 +157,33 @@ abstract final class MotionTransaction() {
   // ones that closed inside the outermost give the frame's layout once it
   // closes; a value with the depth it was set at, the innermost winning.
   static int _depth = 0;
-  static Spring? _pendingSpring;
+  static MotionAnimation? _pendingAnimation;
   static double _pendingDelay = 0;
   static final _pendingValues =
       <MotionTransactionKey<Object?>, (int, Object?)>{};
 
   static _LayoutTransaction? _layout;
 
-  /// The spring of the frame's layout changes: that of the latest outermost
-  /// `withSpring` or `withoutAnimation` ([Spring.immediate]) that closed after
-  /// the previous frame drew, or null.
+  /// The animation of the frame's layout changes, a [Spring] or a
+  /// [TimingCurve]: that of the latest outermost `withAnimation`,
+  /// `withSpring` or `withoutAnimation` ([Spring.immediate]) that closed
+  /// after the previous frame drew, or null.
   ///
-  /// Layout follows springs only: a `withAnimation` on a [TimingCurve] leaves
-  /// it as it was, unless the curve takes no time and so jumps. A tracking
-  /// transaction never sets it, so a finger moving one value does not slide
-  /// unrelated layout. A delayed `withSpring` gives layout its delay through
-  /// [layoutStart].
+  /// SwiftUI and UIKit both slide layout on a curve as on a spring. A
+  /// tracking transaction never sets it, so a finger moving one value does
+  /// not slide unrelated layout. A delayed transaction gives layout its
+  /// delay through [layoutStart].
   ///
   /// It is kept only while a `MotionResolveHost` is attached, and forgotten
   /// once the frame it belongs to has drawn. A host jumps while it is null
   /// unless it has a spring of its own.
-  static Spring? get layoutSpring => _layout?.spring;
+  static MotionAnimation? get layoutAnimation => _layout?.animation;
 
   /// When the frame's layout changes start, in seconds on
   /// [MotionClock.instance], or null where no transaction gave the frame its
   /// layout: the time the transaction ran at, the input's own stamp inside
   /// an input callback ([MotionClock.input]), plus the delay of the
-  /// `withSpring` that gave [layoutSpring].
+  /// transaction that gave [layoutAnimation].
   ///
   /// A host on another clock starts its changes at its own time
   /// ([layoutWait]).
@@ -194,7 +195,7 @@ abstract final class MotionTransaction() {
   /// [MotionClock.instance].
   ///
   /// A `MotionLayout` and a `Matched` flight wait so, as the values the
-  /// same delayed `withSpring` changes do.
+  /// same delayed transaction changes do.
   static double layoutWait(MotionClock clock) {
     final start = layoutStart;
     if (start == null || !identical(clock, MotionClock.instance)) return 0;
@@ -205,7 +206,7 @@ abstract final class MotionTransaction() {
   /// innermost `withTransaction` of [key] gave them, or the key's
   /// [MotionTransactionKey.defaultValue] where none did.
   ///
-  /// It is kept and forgotten with [layoutSpring].
+  /// It is kept and forgotten with [layoutAnimation].
   static T layoutValue<T>(MotionTransactionKey<T> key) {
     final values = _layout?.values;
     if (values == null || !values.containsKey(key)) return key.defaultValue;
@@ -222,7 +223,7 @@ abstract final class MotionTransaction() {
 
   static void _enter() {
     if (_depth == 0) {
-      _pendingSpring = null;
+      _pendingAnimation = null;
       _pendingDelay = 0;
       _pendingValues.clear();
     }
@@ -239,14 +240,8 @@ abstract final class MotionTransaction() {
       _depth--;
     }
     if (_stack.isEmpty && !transaction.tracking) {
-      final spring = switch (transaction.animation) {
-        final Spring spring => spring,
-        final TimingCurve curve => curve.isImmediate ? Spring.immediate : null,
-      };
-      if (spring != null) {
-        _pendingSpring = spring;
-        _pendingDelay = transaction.delay;
-      }
+      _pendingAnimation = transaction.animation;
+      _pendingDelay = transaction.delay;
     }
     if (_depth == 0) _give();
   }
@@ -272,10 +267,12 @@ abstract final class MotionTransaction() {
 
   static void _give() {
     final notify = onLayoutTransaction;
-    final spring = _pendingSpring;
-    if (notify == null || (spring == null && _pendingValues.isEmpty)) return;
+    final animation = _pendingAnimation;
+    if (notify == null || (animation == null && _pendingValues.isEmpty)) {
+      return;
+    }
     _layout = _LayoutTransaction(
-      spring: spring,
+      animation: animation,
       values: {
         for (final MapEntry(:key, :value) in _pendingValues.entries)
           key: value.$2,
@@ -287,7 +284,7 @@ abstract final class MotionTransaction() {
 }
 
 /// Called when an outermost transaction closes and gives the frame its
-/// layout ([MotionTransaction.layoutSpring], [MotionTransaction.layoutStart]
+/// layout ([MotionTransaction.layoutAnimation], [MotionTransaction.layoutStart]
 /// and [MotionTransaction.layoutValue]); set while a view has layout to
 /// animate.
 @internal
@@ -329,9 +326,9 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// Motion each value resolves [animation] via [MotionAnimation.resolve]
 /// against its motion's [MotionTraits.reduceMotion].
 ///
-/// Layout follows springs only ([MotionTransaction.layoutSpring]). With
-/// [tracking] a finger drives the changes,
-/// which takes a [Spring]; a tracking change that jumps is
+/// Layout follows [animation] ([MotionTransaction.layoutAnimation]). With
+/// [tracking] a finger drives the changes, which takes a [Spring] and leaves
+/// layout as it was; a tracking change that jumps is
 /// `withSpring(Spring.immediate, tracking: true)`.
 ///
 /// See also:

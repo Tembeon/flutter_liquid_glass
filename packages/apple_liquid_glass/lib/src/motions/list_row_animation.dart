@@ -46,7 +46,7 @@ enum GlassListRowAnimation() {
 /// Plans a list change as UIKit's table animates it: every row moves on one
 /// critically damped spring of response 0.3 (stiffness 438.65, damping 41.89),
 /// whatever spring the change came with, and a row that leaves or arrives wears
-/// [animation]'s pose.
+/// [rowAnimation]'s pose.
 ///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
@@ -74,7 +74,7 @@ enum GlassListRowAnimation() {
 @immutable
 final class const ListRowPlanner({
   /// How rows leave and arrive.
-  final GlassListRowAnimation animation = GlassListRowAnimation.automatic,
+  final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
 
   /// The outline level of the row of an id, null for a row that takes no part
   /// in an outline; null itself where the rows make no outline.
@@ -83,12 +83,12 @@ final class const ListRowPlanner({
   /// row) is level -1.
   final int? Function(Object id)? levelOf,
 }) extends LayoutPlanner {
-  /// Plans changes with [animation].
+  /// Plans changes with [rowAnimation].
   this;
 
   /// The planner with [levelOf] given.
   ListRowPlanner withLevels(int? Function(Object id) levelOf) =>
-      ListRowPlanner(animation: animation, levelOf: levelOf);
+      ListRowPlanner(rowAnimation: rowAnimation, levelOf: levelOf);
 
   // UIKit's collection view list spring, critically damped at 0.25, which
   // an outline's rows move on as a row expands or collapses.
@@ -99,10 +99,10 @@ final class const ListRowPlanner({
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
-    final outline = change.spring == null
+    final outline = change.animation == null
         ? const <Object, LayoutPlan>{}
         : _outline(change);
-    final spring = change.spring == null
+    final spring = change.animation == null
         ? null
         : outline.isEmpty
         ? ListRowPlannerInternal.tableSpring
@@ -123,7 +123,7 @@ final class const ListRowPlanner({
         key:
             outline[key] ??
             switch (value) {
-              LayoutStaying() => LayoutPlan(spring: spring),
+              LayoutStaying() => LayoutPlan(animation: spring),
               LayoutEntering(:final to) => _enter(to, spring),
               LayoutLeaving(:final from) => _leave(
                 from,
@@ -139,7 +139,7 @@ final class const ListRowPlanner({
   // and is shallower in the outline than all of them.
   Map<Object, LayoutPlan> _outline(LayoutChange change) {
     final levelOf = this.levelOf;
-    if (levelOf == null || animation != GlassListRowAnimation.automatic) {
+    if (levelOf == null || rowAnimation != GlassListRowAnimation.automatic) {
       return const {};
     }
     final arriving = <(Object, Rect)>[];
@@ -163,7 +163,7 @@ final class const ListRowPlanner({
       final region = _region(run);
       for (final (id, to) in run) {
         plans[id] = LayoutPlan(
-          spring: _listSpring,
+          animation: _listSpring,
           origin: to.translate(0, -region.height),
           mask: region,
         );
@@ -178,7 +178,7 @@ final class const ListRowPlanner({
       final region = _region(run).translate(0, shift);
       for (final (id, from) in run) {
         plans[id] = LayoutPlan(
-          spring: _listSpring,
+          animation: _listSpring,
           destination: from.translate(0, shift - region.height),
           mask: region,
         );
@@ -221,19 +221,28 @@ final class const ListRowPlanner({
 
   LayoutPlan _enter(Rect to, Spring? spring) {
     final up = to.translate(0, -to.height);
-    return switch (animation) {
+    return switch (rowAnimation) {
       GlassListRowAnimation.none => const LayoutPlan(),
-      GlassListRowAnimation.fade => LayoutPlan(spring: spring, absent: _fade),
-      GlassListRowAnimation.right => LayoutPlan(spring: spring, absent: _right),
-      GlassListRowAnimation.left => LayoutPlan(spring: spring, absent: _left),
-      GlassListRowAnimation.top ||
-      GlassListRowAnimation.automatic => LayoutPlan(spring: spring, origin: up),
+      GlassListRowAnimation.fade => LayoutPlan(
+        animation: spring,
+        absent: _fade,
+      ),
+      GlassListRowAnimation.right => LayoutPlan(
+        animation: spring,
+        absent: _right,
+      ),
+      GlassListRowAnimation.left => LayoutPlan(
+        animation: spring,
+        absent: _left,
+      ),
+      GlassListRowAnimation.top || GlassListRowAnimation.automatic =>
+        LayoutPlan(animation: spring, origin: up),
       GlassListRowAnimation.bottom => LayoutPlan(
-        spring: spring,
+        animation: spring,
         origin: to.translate(0, to.height),
       ),
       GlassListRowAnimation.middle => LayoutPlan(
-        spring: spring,
+        animation: spring,
         origin: to.translate(0, -to.height / 2),
         absent: _fade,
       ),
@@ -244,22 +253,25 @@ final class const ListRowPlanner({
     Rect from,
     Spring? spring, {
     required bool covered,
-  }) => switch (animation) {
+  }) => switch (rowAnimation) {
     GlassListRowAnimation.none => const LayoutPlan(),
-    GlassListRowAnimation.fade => LayoutPlan(spring: spring, absent: _fade),
-    GlassListRowAnimation.right => LayoutPlan(spring: spring, absent: _right),
-    GlassListRowAnimation.left => LayoutPlan(spring: spring, absent: _left),
+    GlassListRowAnimation.fade => LayoutPlan(animation: spring, absent: _fade),
+    GlassListRowAnimation.right => LayoutPlan(
+      animation: spring,
+      absent: _right,
+    ),
+    GlassListRowAnimation.left => LayoutPlan(animation: spring, absent: _left),
     GlassListRowAnimation.top => LayoutPlan(
-      spring: spring,
+      animation: spring,
       destination: from.translate(0, -from.height),
     ),
     GlassListRowAnimation.bottom ||
     GlassListRowAnimation.automatic => LayoutPlan(
-      spring: spring,
+      animation: spring,
       absent: covered ? MotionPose.identity : _fade,
     ),
     GlassListRowAnimation.middle => LayoutPlan(
-      spring: spring,
+      animation: spring,
       destination: from.translate(0, -from.height / 2),
       absent: _fade,
     ),
@@ -268,11 +280,11 @@ final class const ListRowPlanner({
   @override
   bool operator ==(Object other) =>
       other is ListRowPlanner &&
-      other.animation == animation &&
+      other.rowAnimation == rowAnimation &&
       other.levelOf == levelOf;
 
   @override
-  int get hashCode => Object.hash(animation, levelOf);
+  int get hashCode => Object.hash(rowAnimation, levelOf);
 }
 
 /// Package-internal members of [ListRowPlanner].

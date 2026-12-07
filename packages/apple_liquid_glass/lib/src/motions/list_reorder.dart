@@ -33,7 +33,7 @@ abstract final class ListReorder() {
   }) => motion.releaseItem(
     t,
     id,
-    spring: distance <= 0
+    animation: distance <= 0
         ? null
         : Spring.response(
             math.min(_giveWay.response, distance * _responsePerPoint),

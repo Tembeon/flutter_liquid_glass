@@ -82,11 +82,11 @@ void main() {
   });
 
   test('a change pairs each item with where it was drawn', () {
-    final planner = _Planner((_, _) => const LayoutPlan(spring: _spring));
+    final planner = _Planner((_, _) => const LayoutPlan(animation: _spring));
     final motion = _laidOut({'a': _a}, planner: planner);
-    motion.layout(0, {'a': _far}, spring: _spring);
+    motion.layout(0, {'a': _far}, animation: _spring);
     final drawn = _at(motion, 0.1, 'a');
-    motion.layout(0.1, {'a': _farther}, spring: _spring);
+    motion.layout(0.1, {'a': _farther}, animation: _spring);
     final entry = planner.changes.last.entries['a']! as LayoutStaying;
     expect(entry.from, _far);
     expect(entry.to, _farther);
@@ -99,7 +99,7 @@ void main() {
     final motion = _laidOut(
       {'a': _a},
       planner: _Planner(
-        (_, _) => const LayoutPlan(spring: _spring, origin: origin),
+        (_, _) => const LayoutPlan(animation: _spring, origin: origin),
       ),
     );
     motion.layout(0, {'a': _a, 'b': _b});
@@ -114,12 +114,12 @@ void main() {
       {'a': _a, 'b': _b},
       planner: _Planner(
         (_, entry) => LayoutPlan(
-          spring: _spring,
+          animation: _spring,
           destination: entry is LayoutLeaving ? destination : null,
         ),
       ),
     );
-    motion.layout(0, {'a': _a}, spring: _spring);
+    motion.layout(0, {'a': _a}, animation: _spring);
     expect(motion.isLeaving('b'), isTrue);
     final halfway = _at(motion, 0.1, 'b');
     expect(halfway.top, inExclusiveRange(0, 20));
@@ -136,23 +136,23 @@ void main() {
       {'a': _a},
       planner: _Planner(
         (_, entry) => entry is LayoutStaying
-            ? const LayoutPlan(spring: _spring)
+            ? const LayoutPlan(animation: _spring)
             : LayoutPlan(
-                spring: _spring,
+                animation: _spring,
                 origin: _b.translate(0, -10),
                 destination: entry is LayoutLeaving ? _a : null,
                 mask: mask,
               ),
       ),
     );
-    motion.layout(0, {'a': _a, 'b': _b}, spring: _spring);
+    motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
     expect(motion.itemAt('b').mask, mask);
     expect(motion.itemAt('a').mask, isNull);
     motion.advance(5);
     expect(motion.itemAt('b').mask, isNull);
-    motion.layout(5, {'a': _a}, spring: _spring);
+    motion.layout(5, {'a': _a}, animation: _spring);
     expect(motion.itemAt('b').mask, mask);
-    motion.layout(5.01, {'a': _a, 'b': _b}, spring: Spring.immediate);
+    motion.layout(5.01, {'a': _a, 'b': _b}, animation: Spring.immediate);
     expect(motion.itemAt('b').mask, isNull);
   });
 
@@ -164,10 +164,10 @@ void main() {
 
   test('an item brought back while it leaves enters from where it is', () {
     final motion = _laidOut({'a': _a, 'b': _b});
-    motion.layout(0, {'a': _a}, spring: _spring);
+    motion.layout(0, {'a': _a}, animation: _spring);
     motion.advance(0.1);
     final fading = motion.itemAt('b').pose.opacity;
-    motion.layout(0.1, {'a': _a, 'b': _b}, spring: _spring);
+    motion.layout(0.1, {'a': _a, 'b': _b}, animation: _spring);
     expect(motion.isLeaving('b'), isFalse);
     expect(motion.itemAt('b').pose.opacity, closeTo(fading, 1e-9));
     motion.advance(5);
@@ -180,8 +180,8 @@ void main() {
       {'a': _a},
       planner: _Planner(
         (_, _) => const LayoutPlan(
-          spring: _spring,
-          springs: RectSprings(
+          animation: _spring,
+          rectAnimation: RectAnimation(
             center: Spring.response(0.1),
             width: Spring.response(1),
           ),
@@ -194,6 +194,23 @@ void main() {
     expect(rect.width, lessThan(80));
   });
 
+  test('a relayout with no animation while an item runs a curve moves its '
+      'course by the change, keeping its timing', () {
+    const curve = TimingCurve(0.5);
+    const shift = Offset(10, 0);
+    final motion = _laidOut({'a': _a});
+    final twin = _laidOut({'a': _a});
+    motion.layout(0, {'a': _far}, animation: curve);
+    twin.layout(0, {'a': _far}, animation: curve);
+    _at(motion, 0.2, 'a');
+    motion.layout(0.2, {'a': _far.shift(shift)});
+    for (final t in [0.2, 0.3, 0.45]) {
+      final carried = _at(twin, t, 'a').shift(shift);
+      expect(_at(motion, t, 'a').left, moreOrLessEquals(carried.left));
+    }
+    expect(_at(motion, 0.5, 'a'), _far.shift(shift));
+  });
+
   test('a timing curve moves the rect and the presence in place of the '
       'springs, as a UIView animation of a duration moves layers', () {
     const curve = TimingCurve(0.25);
@@ -201,13 +218,12 @@ void main() {
       {'a': _a, 'b': _b},
       planner: _Planner(
         (_, _) => const LayoutPlan(
-          spring: _spring,
-          curve: curve,
+          animation: curve,
           absent: MotionPose(opacity: 0),
         ),
       ),
     );
-    motion.layout(0, {'a': _far, 'c': _farther}, spring: _spring);
+    motion.layout(0, {'a': _far, 'c': _farther}, animation: _spring);
     expect(_at(motion, 0.125, 'a').left, closeTo(50, 0.5));
     expect(motion.itemAt('c').pose.opacity, closeTo(0.5, 0.01));
     expect(motion.itemAt('b').pose.opacity, closeTo(0.5, 0.01));
@@ -220,7 +236,7 @@ void main() {
     final motion = _laidOut(
       {'a': _a},
       planner: _Planner(
-        (_, _) => const LayoutPlan(spring: _spring, delay: 0.2),
+        (_, _) => const LayoutPlan(animation: _spring, delay: 0.2),
       ),
     );
     motion.layout(0, {'a': _far});
@@ -243,7 +259,7 @@ void main() {
     motion.placeItem(0, 'a', drawn, snap: true);
     expect(motion.itemAt('a').rect, drawn);
     expect(motion.isSettled, isTrue);
-    motion.layout(0, {'a': _far}, spring: _spring);
+    motion.layout(0, {'a': _far}, animation: _spring);
     expect(_at(motion, 0.05, 'a').left, inExclusiveRange(drawn.left, 100));
   });
 
@@ -254,12 +270,12 @@ void main() {
     motion.holdItem(0, 'a', held);
     expect(motion.isHeld('a'), isTrue);
     expect(motion.itemAt('a').rect, held);
-    motion.layout(0.1, {'a': _b, 'b': _a}, spring: _spring);
+    motion.layout(0.1, {'a': _b, 'b': _a}, animation: _spring);
     expect(_at(motion, 0.2, 'a'), held);
     expect(_at(motion, 0.2, 'b').top, inExclusiveRange(0, 20));
     motion.holdItem(0.3, 'a', _farther);
     expect(motion.itemAt('a').rect, _farther);
-    motion.releaseItem(0.3, 'a', spring: _spring);
+    motion.releaseItem(0.3, 'a', animation: _spring);
     expect(motion.isHeld('a'), isFalse);
     expect(_at(motion, 0.35, 'a').left, inExclusiveRange(0, 200));
     expect(_at(motion, 5, 'a'), _b);
@@ -268,7 +284,7 @@ void main() {
   test('a release without a spring puts the item where it belongs', () {
     final motion = _laidOut({'a': _a});
     motion.holdItem(0, 'a', _far);
-    motion.layout(0, {'a': _b}, spring: _spring);
+    motion.layout(0, {'a': _b}, animation: _spring);
     motion.releaseItem(0, 'a');
     expect(motion.itemAt('a').rect, _b);
     expect(motion.isSettled, isTrue);
@@ -282,7 +298,7 @@ void main() {
 
   test('without a spring an item in flight is carried along', () {
     final motion = _laidOut({'a': _a});
-    motion.layout(0, {'a': _far}, spring: _spring);
+    motion.layout(0, {'a': _far}, animation: _spring);
     final drawn = _at(motion, 0.1, 'a');
     const shifted = Rect.fromLTWH(100, 30, 10, 10);
     motion.layout(0.1, {'a': shifted});
@@ -291,7 +307,7 @@ void main() {
   });
 
   test('without a spring an item carried along rests within its plan', () {
-    final probe = MotionRect(_a, springs: const RectSprings.all(_spring))
+    final probe = MotionRect(_a, animation: const RectAnimation.all(_spring))
       ..retarget(0, _far);
     var t = 0.0;
     while (!probe.restsAt(t, MotionRest.length)) {
@@ -302,10 +318,10 @@ void main() {
     final motion = _laidOut(
       {'a': _a},
       planner: _Planner(
-        (_, _) => LayoutPlan(spring: planned, restDistance: 0.01),
+        (_, _) => LayoutPlan(animation: planned, restDistance: 0.01),
       ),
     );
-    motion.layout(0, {'a': _far}, spring: _spring);
+    motion.layout(0, {'a': _far}, animation: _spring);
     final drawn = _at(motion, t, 'a');
     const shifted = Rect.fromLTWH(100, 30, 10, 10);
     planned = null;
@@ -320,7 +336,7 @@ void main() {
     motion.layout(
       0,
       {'a': _a, 'b': _b, 'c': _far},
-      spring: _spring,
+      animation: _spring,
       arrived: {'c'},
     );
     expect(motion.itemAt('b').pose.opacity, 1);
@@ -330,9 +346,9 @@ void main() {
   test('a jump puts every item in place whatever the springs', () {
     final motion = _laidOut(
       {'a': _a, 'b': _b},
-      planner: const LayoutPlanner.flip(spring: _spring),
+      planner: const LayoutPlanner.flip(animation: _spring),
     );
-    motion.layout(0, {'a': _far}, spring: Spring.immediate);
+    motion.layout(0, {'a': _far}, animation: Spring.immediate);
     expect(motion.itemAt('a').rect, _far);
     expect(motion.contains('b'), isFalse);
     expect(motion.isSettled, isTrue);
@@ -343,18 +359,18 @@ void main() {
       {'a': _a},
       planner: const LayoutPlanner.flip(insert: MotionPose(scale: 0.5)),
     );
-    motion.layout(0, {'a': _a, 'b': _b}, spring: _spring);
+    motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
     expect(motion.itemAt('b').pose.scale, 0.5);
     motion.advance(5);
     expect(motion.itemAt('b').pose.scale, 1);
   });
 
   test('a change lists every item, an unchanged one keeping its course', () {
-    final planner = _Planner((_, _) => const LayoutPlan(spring: _spring));
+    final planner = _Planner((_, _) => const LayoutPlan(animation: _spring));
     final motion = _laidOut({'a': _a, 'b': _b}, planner: planner);
     motion.layout(0, {'a': _far, 'b': _b});
     final drawn = _at(motion, 0.1, 'a');
-    motion.layout(0.1, {'a': _far, 'b': _farther}, spring: _spring);
+    motion.layout(0.1, {'a': _far, 'b': _farther}, animation: _spring);
     final entry = planner.changes.last.entries['a']! as LayoutStaying;
     expect(entry.from, entry.to);
     expect(entry.shown, drawn);
@@ -368,15 +384,15 @@ void main() {
       {'a': _a, 'b': _b},
       planner: _Planner(
         (_, entry) => LayoutPlan(
-          spring: const Spring.response(0.05),
-          springs: const RectSprings.all(Spring.response(1)),
+          animation: const Spring.response(0.05),
+          rectAnimation: const RectAnimation.all(Spring.response(1)),
           destination: entry is LayoutLeaving ? destination : null,
           restDistance: 0.05,
           absent: const MotionPose(opacity: 0),
         ),
       ),
     );
-    motion.layout(0, {'a': _a}, spring: _spring);
+    motion.layout(0, {'a': _a}, animation: _spring);
     motion.advance(0.5);
     expect(motion.itemAt('b').pose.opacity, closeTo(0, 1e-9));
     expect(motion.contains('b'), isTrue);
@@ -386,9 +402,9 @@ void main() {
 
   test('a jump drops the items that leave', () {
     final motion = _laidOut({'a': _a, 'b': _b});
-    motion.layout(0, {'a': _a}, spring: _spring);
+    motion.layout(0, {'a': _a}, animation: _spring);
     expect(motion.isLeaving('b'), isTrue);
-    motion.layout(0.05, {'a': _far}, spring: Spring.immediate);
+    motion.layout(0.05, {'a': _far}, animation: Spring.immediate);
     expect(motion.contains('b'), isFalse);
   });
 
@@ -399,7 +415,7 @@ void main() {
       ),
     )..traits = const MotionTraits(reduceMotion: true);
     motion.layout(0, {'a': _a});
-    motion.layout(0, {'a': _a, 'b': _b}, spring: _spring);
+    motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
     final entering = motion.itemAt('b').pose;
     expect(entering.scale, 1);
     expect(entering.opacity, 0);
@@ -416,7 +432,7 @@ void main() {
     motion.layout(
       0,
       {'a': _far, 'b': _b},
-      spring: const Spring.response(0.3, dampingRatio: 0.3),
+      animation: const Spring.response(0.3, dampingRatio: 0.3),
     );
     var overshot = false;
     for (var t = 0.01; t < 1; t += 0.01) {
@@ -444,8 +460,8 @@ void main() {
     final reduced = _laidOut({'a': _a})
       ..traits = const MotionTraits(reduceMotion: true);
     final normal = _laidOut({'a': _a});
-    reduced.layout(0, {'a': _far}, spring: bouncy);
-    normal.layout(0, {'a': _far}, spring: bouncy);
+    reduced.layout(0, {'a': _far}, animation: bouncy);
+    normal.layout(0, {'a': _far}, animation: bouncy);
     final expected = MotionValue<double>(0, spring: reducedSpring)
       ..retarget(0, 100);
     expect(_at(reduced, 0.15, 'a').left, closeTo(expected.valueAt(0.15), 1e-6));

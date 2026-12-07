@@ -84,7 +84,7 @@ abstract class MotionSourceView(var MotionSource _source)
   Object get handOverGroup => MotionSource._namespace;
 
   @override
-  RectSprings? flightSprings() => null;
+  RectAnimation? flightAnimation() => null;
 
   @override
   SourceGeometry? lastPresented() => null;

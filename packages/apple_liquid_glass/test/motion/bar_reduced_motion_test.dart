@@ -11,11 +11,11 @@ void main() {
       GlassBarTransitionSpec.navigation,
     ]) {
       expect(
-        spec.frameSpring.resolve(reduceMotion: true),
+        spec.frameAnimation.resolve(reduceMotion: true),
         const Spring.response(0.416),
       );
       expect(
-        spec.contentSpring.resolve(reduceMotion: true),
+        spec.contentAnimation.resolve(reduceMotion: true),
         const Spring.response(0.416),
       );
       final reduced = spec.reduced;

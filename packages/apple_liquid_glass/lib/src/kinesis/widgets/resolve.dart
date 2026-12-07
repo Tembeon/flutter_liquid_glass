@@ -35,9 +35,9 @@ import 'package:meta/meta.dart';
 /// ```
 ///
 /// A render object that animates its own layout reads the app's
-/// `withSpring`, `withoutAnimation` and `withTransaction` around a change
-/// through `MotionTransaction.layoutSpring`, `MotionTransaction.layoutStart`
-/// and `MotionTransaction.layoutValue`.
+/// `withAnimation`, `withSpring`, `withoutAnimation` and `withTransaction`
+/// around a change through `MotionTransaction.layoutAnimation`,
+/// `MotionTransaction.layoutStart` and `MotionTransaction.layoutValue`.
 ///
 /// See also:
 ///

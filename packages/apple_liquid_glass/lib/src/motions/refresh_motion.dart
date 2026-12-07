@@ -98,23 +98,21 @@ final class RefreshMotion({super.clock}) extends Motion {
   void pull(double pull, {required double full}) {
     if (_refreshing) return;
     final reveal = revealOf(pull, full: full);
-    withoutAnimation(() {
-      _opacity.target = reveal;
-      _color.target = 1;
-      _offset.target = reveal - 1;
-    });
+    final t = now;
+    _opacity.snap(t, reveal);
+    _color.snap(t, 1);
+    _offset.snap(t, reveal - 1);
   }
 
   /// Starts the refresh at [t].
   void trigger(double t) {
     _refreshing = true;
     _ended = false;
-    withoutAnimation(() => _opacity.target = 1);
-    withSpring(RefreshMotionInternal.tailSpring, () {
-      _color.target = 0;
-      _offset.target = tailStep;
-      _windUp.target = windUpTurns;
-    });
+    _opacity.snap(t, 1);
+    const spring = RefreshMotionInternal.tailSpring;
+    _color.retarget(t, 0, spring: spring);
+    _offset.retarget(t, tailStep, spring: spring);
+    _windUp.retarget(t, windUpTurns, spring: spring);
     _spin.begin(t);
   }
 
@@ -125,10 +123,11 @@ final class RefreshMotion({super.clock}) extends Motion {
     _spin.stop();
     _ended = true;
     final to = from + (0.5 - from % 0.5);
-    withoutAnimation(() => _ending.target = from);
-    withAnimation(
-      const TimingCurve.easeInOut(duration: endDuration),
-      () => _ending.target = to,
+    _ending.snap(t, from);
+    _ending.animate(
+      t,
+      to,
+      animation: const TimingCurve.easeInOut(duration: endDuration),
     );
   }
 
@@ -137,13 +136,12 @@ final class RefreshMotion({super.clock}) extends Motion {
     _refreshing = false;
     _ended = false;
     _spin.stop();
-    withoutAnimation(() {
-      _opacity.target = 0;
-      _color.target = 1;
-      _offset.target = -1;
-      _windUp.target = 0;
-      _ending.target = 0;
-    });
+    final t = now;
+    _opacity.snap(t, 0);
+    _color.snap(t, 1);
+    _offset.snap(t, -1);
+    _windUp.snap(t, 0);
+    _ending.snap(t, 0);
   }
 }
 

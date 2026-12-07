@@ -163,7 +163,7 @@ final class _PeekMotion(
     Presence(openSpring: Spring.bouncy, leaveSpring: Spring.smooth),
   );
   late final frame = own(
-    MotionRect(Rect.zero, springs: const RectSprings.all(Spring.snappy)),
+    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.snappy)),
   );
   late final drag = own(MotionValue<double>(0));
   Rect? _source;

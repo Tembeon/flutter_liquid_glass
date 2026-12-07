@@ -1,18 +1,17 @@
-import 'dart:ui';
-
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(0.35, dampingRatio: 0.8);
 const _tall = Spring.response(0.6);
 
-final class _Frame(final RectSprings _springs) extends Motion {
-  late final rect = own(MotionRect(Rect.zero, springs: _springs));
+final class _Frame(final RectAnimation _springs) extends Motion {
+  late final rect = own(MotionRect(Rect.zero, animation: _springs));
 }
 
 void main() {
   test('one spring for all moves as a MotionValue<Rect>', () {
-    final m = _Frame(const RectSprings.all(_spring));
+    final m = _Frame(const RectAnimation.all(_spring));
     final twin = MotionValue<Rect>(Rect.zero, spring: _spring);
     const to = Rect.fromLTWH(20, 40, 100, 60);
     m.rect.retarget(0, to);
@@ -32,7 +31,7 @@ void main() {
       "spring's reduced form", () {
     const reduced = Spring.response(0.15);
     final m = _Frame(
-      const RectSprings.all(
+      const RectAnimation.all(
         Spring.response(0.35, dampingRatio: 0.8, reduced: reduced),
       ),
     )..traits = const MotionTraits(reduceMotion: true);
@@ -50,7 +49,7 @@ void main() {
   test('setVelocity gives the center and the size a velocity where they '
       "stand, keeping the target, and velocityAt reads it, as each axis's "
       'MotionValue does', () {
-    final m = _Frame(const RectSprings.all(_spring));
+    final m = _Frame(const RectAnimation.all(_spring));
     final center = MotionValue<Offset>(const Offset(10, 20), spring: _spring);
     final width = MotionValue<double>(20, spring: _spring);
     const from = Rect.fromLTWH(0, 10, 20, 20);
@@ -92,7 +91,7 @@ void main() {
   });
 
   test('each axis moves on its own spring', () {
-    final m = _Frame(const RectSprings(center: _spring, height: _tall));
+    final m = _Frame(const RectAnimation(center: _spring, height: _tall));
     final height = MotionValue<double>(0, spring: _tall);
     final center = MotionValue<Offset>(Offset.zero, spring: _spring);
     m.rect.retarget(0, const Rect.fromLTWH(0, 0, 80, 80));
@@ -107,8 +106,74 @@ void main() {
     expect(m.rect.restTime(), height.restTime(MotionRest.length));
   });
 
+  test('a shift moves the whole course at once, a running curve included, '
+      'keeping its timing and its speed', () {
+    final rect = MotionRect(
+      const Rect.fromLTWH(0, 0, 10, 10),
+      animation: const RectAnimation.all(Spring.smooth),
+    );
+    rect.retarget(
+      0,
+      const Rect.fromLTWH(100, 0, 10, 10),
+      animation: const RectAnimation.all(TimingCurve.easeInOut(duration: 0.5)),
+    );
+    final speed = rect.velocityAt(0.25).center;
+    rect.shift(Rect.zero, const Rect.fromLTWH(0, 50, 0, 0));
+    expect(
+      rect.valueAt(0.25).topLeft,
+      offsetMoreOrLessEquals(const Offset(50, 50), epsilon: 1e-6),
+    );
+    expect(
+      rect.velocityAt(0.25).center,
+      offsetMoreOrLessEquals(speed, epsilon: 1e-6),
+    );
+    expect(rect.target, const Rect.fromLTWH(100, 50, 10, 10));
+    expect(
+      rect.valueAt(0.5).topLeft,
+      offsetMoreOrLessEquals(const Offset(100, 50), epsilon: 1e-6),
+    );
+    expect(rect.restsAt(0.5), isTrue);
+  });
+
+  test('a curve stacks on the curve a rect runs, whatever its additive '
+      'flag, as UIKit stacks geometry', () {
+    const curve = TimingCurve.easeInOut(duration: 0.5);
+    double e(double t) => Curves.easeInOut.transform((t / 0.5).clamp(0.0, 1.0));
+    final m = _Frame(const RectAnimation.all(curve));
+    const b = Rect.fromLTWH(100, 0, 10, 10);
+    const c = Rect.fromLTWH(100, 200, 10, 10);
+    m.rect.retarget(0, b);
+    expect(m.rect.valueAt(0.1).left, moreOrLessEquals(100 * e(0.1)));
+    m.rect.retarget(0.2, c);
+    for (final t in [0.2, 0.3, 0.5, 0.65]) {
+      final at = m.rect.valueAt(t);
+      expect(at.left, moreOrLessEquals(100 * e(t), epsilon: 1e-9));
+      expect(at.top, moreOrLessEquals(200 * e(t - 0.2), epsilon: 1e-9));
+    }
+    expect(m.rect.valueAt(0.7), c);
+  });
+
+  test('a spring that takes a rect over from a curve starts at the speed '
+      'the curve had there', () {
+    final m = _Frame(const RectAnimation.all(TimingCurve(0.5)));
+    m.rect.retarget(0, const Rect.fromLTWH(100, 0, 40, 10));
+    final before = m.rect.velocityAt(0.2);
+    expect(before.center.dx, greaterThan(100));
+    m.rect.retarget(
+      0.2,
+      const Rect.fromLTWH(-50, 0, 40, 10),
+      animation: const RectAnimation.all(_spring),
+    );
+    final after = m.rect.velocityAt(0.2);
+    expect(after.center.dx, moreOrLessEquals(before.center.dx, epsilon: 1e-3));
+    expect(
+      after.size.width,
+      moreOrLessEquals(before.size.width, epsilon: 1e-3),
+    );
+  });
+
   test('a delayed retarget is due, and the rect rests after it', () {
-    final m = _Frame(const RectSprings.all(_spring));
+    final m = _Frame(const RectAnimation.all(_spring));
     m.rect.retarget(0, const Rect.fromLTWH(0, 0, 10, 10), delay: 0.3);
     expect(m.rect.dueAfter(0), 0.3);
     expect(m.rect.restTime(), isNull);

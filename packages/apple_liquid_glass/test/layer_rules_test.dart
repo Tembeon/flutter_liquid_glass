@@ -202,10 +202,10 @@ const _glassBans = [
         'PresenceStatus.of.',
   ),
   Ban(
-    'MotionTransaction.layoutSpring',
-    r'\bMotionTransaction\.layoutSpring\b',
+    'MotionTransaction.layoutAnimation',
+    r'\bMotionTransaction\.layoutAnimation\b',
     reason:
-        "kinesis's layout hosts read the frame's layout spring; the "
+        "kinesis's layout hosts read the frame's layout animation; the "
         "selector's render object and the glass container's resolve are "
         "apple's own hosts.",
     allowedIn: {
@@ -592,10 +592,10 @@ const _kinesisBans = [
     allowedIn: {'lib/src/widgets/transition.dart'},
   ),
   Ban(
-    'MotionTransaction.layoutSpring',
-    r'\bMotionTransaction\.layoutSpring\b',
+    'MotionTransaction.layoutAnimation',
+    r'\bMotionTransaction\.layoutAnimation\b',
     reason:
-        "A layout host reads the frame's layout spring in one place, "
+        "A layout host reads the frame's layout animation in one place, "
         'LayoutMotionOwner, and hands it to LayoutMotion.layout, which '
         'decides from it whether the layout jumps, moves or carries; a '
         'matched identity reads it where its flight starts, in '

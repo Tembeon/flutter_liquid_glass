@@ -203,8 +203,8 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
         clock: MotionClockScope.of(context),
       ));
 
-  Spring? get _spring =>
-      _muted ? Spring.immediate : MotionTransaction.layoutSpring;
+  MotionAnimation? get _animation =>
+      _muted ? Spring.immediate : MotionTransaction.layoutAnimation;
 
   /// Called by each build with the ids of the last build and those it builds:
   /// an id that left stays a ghost, drawn leaving, while the frame animates and
@@ -216,7 +216,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     _muted = !followsMotion(context);
     for (final id in last) {
       if (present.contains(id) || ghosts.contains(id)) continue;
-      if (motion.animates(_spring) &&
+      if (motion.animates(_animation) &&
           entries[id]?.probe != null &&
           motion.hostLaidOut(id) != null) {
         ghosts.add(id);
@@ -240,7 +240,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     final change = motion.layout(
       motion.clock.now,
       rects,
-      spring: _spring,
+      animation: _animation,
       arrived: arrived,
       delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );

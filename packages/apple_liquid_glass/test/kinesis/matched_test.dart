@@ -265,9 +265,9 @@ void main() {
     );
   });
 
-  testWidgets('a participant that decides its flight springs flies on '
-      "them, not on the change's: none cuts", (tester) async {
-    RectSprings? decided = const RectSprings.all(Spring.response(2));
+  testWidgets('a participant that decides its flight animation flies on '
+      "it, not on the change's: none cuts", (tester) async {
+    RectAnimation? decided = const RectAnimation.all(Spring.response(2));
     final decides = _Decides(() => decided);
     Widget stage(int step) => Stack(
       children: [
@@ -368,9 +368,9 @@ void main() {
     final before = draws.membership!.presented!;
     withSpring(Spring.smooth, () => swap.go(2));
     await tester.pump();
-    final (presented, springs) = draws.departures.single;
+    final (presented, animation) = draws.departures.single;
     expect(presented, before);
-    expect(springs, isNotNull);
+    expect(animation, isNotNull);
     expect(draws.takes, 1);
     final next = _matched(tester, _b).participant.membership!.presented!;
     expect(next.rect, rectMoreOrLessEquals(before.rect));
@@ -444,6 +444,39 @@ void main() {
     );
   });
 
+  testWidgets('a change inside withAnimation on a curve flies the identity '
+      'on that curve, arriving as it ends', (tester) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #eased, child: _box(_a, 40)))
+        else
+          _at(const Offset(200, 100), Matched(id: #eased, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withAnimation(
+      const TimingCurve.easeInOut(duration: 0.5),
+      () => swap.go(1),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final eased = Curves.easeInOut.transform(0.2);
+    expect(
+      _matched(tester, _b).debugPresented!.rect.topLeft,
+      offsetMoreOrLessEquals(Offset(200 * eased, 100 * eased), epsilon: 1e-6),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      _matched(tester, _b).debugPresented!.rect.topLeft,
+      offsetMoreOrLessEquals(const Offset(100, 50), epsilon: 1e-6),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 100));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('a change inside withoutAnimation cuts; under Reduce Motion '
       'without Prefer Cross-Fade a flight takes the reduced form of its '
       'spring, flies on the spring itself where it has none, and cuts where '
@@ -480,7 +513,7 @@ void main() {
       reason: 'Spring.smooth has no reduced form: the flight moves on it',
     );
 
-    const cut = MatchPolicy(springs: .all(Spring(reduced: Spring.immediate)));
+    const cut = MatchPolicy(animation: .all(Spring(reduced: Spring.immediate)));
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       _Swap(
@@ -1172,17 +1205,17 @@ class _RenderCountLayouts(final VoidCallback onLayout) extends RenderProxyBox {
 
 const _at200 = Offset(200, 200);
 
-/// Decides the springs of a flight to it.
-final class _Decides(final ValueGetter<RectSprings?> _decide)
+/// Decides the animation of a flight to it.
+final class _Decides(final ValueGetter<RectAnimation?> _decide)
     extends MatchedParticipant {
   @override
-  RectSprings? flightSprings() => _decide();
+  RectAnimation? flightAnimation() => _decide();
 }
 
 /// Draws the identity's flight itself and writes what it hears.
 final class _Draws() extends MatchedParticipant {
   final List<SourceGeometry?> heard = [];
-  final List<(SourceGeometry, RectSprings?)> departures = [];
+  final List<(SourceGeometry, RectAnimation?)> departures = [];
   int takes = 0;
   SourceGeometry? appear;
 
@@ -1196,12 +1229,12 @@ final class _Draws() extends MatchedParticipant {
   void presentedChanged(SourceGeometry? local) => heard.add(local);
 
   @override
-  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) =>
+  SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>
       appear;
 
   @override
-  void departed(SourceGeometry presented, RectSprings? springs) =>
-      departures.add((presented, springs));
+  void departed(SourceGeometry presented, RectAnimation? animation) =>
+      departures.add((presented, animation));
 
   @override
   void taken() => takes++;

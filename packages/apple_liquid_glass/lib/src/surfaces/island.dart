@@ -293,13 +293,13 @@ void withGlassContainerAnimation(
 /// What the frame's change asks of one container, read from the
 /// transaction it was made in.
 final class const _FrameChange({
-  // The springs the glass moves on, or null for a cut.
-  required final RectSprings? springs,
+  // The animation the glass moves on, or null for a cut.
+  required final RectAnimation? animation,
   // The variant whose law runs: its stagger and its partner's swell.
   required final GlassContainerVariant variant,
-  // The springs an island that layout moved slides on, the layout's own as
+  // The animation an island that layout moved slides on, the layout's own as
   // a MotionLayout's children take them, or null for a cut.
-  final RectSprings? moveSprings,
+  final RectAnimation? moveAnimation,
   // Whether the change runs the container's own animation, with its swell,
   // push and stagger.
   final bool byContainer = false,
@@ -386,7 +386,7 @@ final class _Departure({
   required final _LeaveSlot slot,
   required final (MotionNamespace, Object) identity,
   required final SourceGeometry presented,
-  required final RectSprings? springs,
+  required final RectAnimation? animation,
   required final GlassIslandTransition transition,
   required final LiquidShape shape,
   required final bool hasId,
@@ -815,36 +815,37 @@ class _GlassContainerState() extends State<GlassContainer> {
   // What the frame's change asks of the container: a change inside
   // withGlassContainerAnimation, or with no animation of its own, runs the
   // container's own animation on its variant, the one the change names
-  // first; one inside withSpring moves the glass on that spring alone; and
-  // one inside withoutAnimation cuts. Under Reduce Motion the container's
-  // own animation runs critically damped, with no swell and no stagger. An
-  // island that layout moved slides as layout does, on the spring of the
-  // enclosing transaction, or on the container's own with none.
+  // first; one inside withAnimation or withSpring moves the glass on that
+  // animation alone; and one inside withoutAnimation cuts. Under Reduce
+  // Motion the container's own animation runs critically damped, with no
+  // swell and no stagger. An island that layout moved slides as layout
+  // does, on the animation of the enclosing transaction, or on the
+  // container's own with none.
   _FrameChange _change() {
     final asked = MotionTransaction.layoutValue(_changeKey);
-    final given = MotionTransaction.layoutSpring?.resolve(
+    final given = MotionTransaction.layoutAnimation?.resolve(
       reduceMotion: _traits.reduceMotion,
     );
     if (given != null && given.isImmediate) {
-      return _FrameChange(springs: null, variant: widget.variant);
+      return _FrameChange(animation: null, variant: widget.variant);
     }
     final wait = MotionTransaction.layoutWait(_clock);
-    final layout = given == null ? null : RectSprings.all(given);
+    final layout = given == null ? null : RectAnimation.all(given);
     if (asked == null && layout != null) {
       return _FrameChange(
-        springs: layout,
-        moveSprings: layout,
+        animation: layout,
+        moveAnimation: layout,
         variant: widget.variant,
         wait: wait,
       );
     }
     final variant = asked?.variant ?? widget.variant;
-    final own = RectSprings.all(
+    final own = RectAnimation.all(
       variant.spring.resolve(reduceMotion: _traits.reduceMotion),
     );
     return _FrameChange(
-      springs: own,
-      moveSprings: layout ?? own,
+      animation: own,
+      moveAnimation: layout ?? own,
       variant: variant,
       byContainer: !_traits.reduceMotion,
       matches: asked?.matches ?? true,
@@ -855,7 +856,7 @@ class _GlassContainerState() extends State<GlassContainer> {
 
   // Each union's body over its members' boxes, as they are laid out now.
   // Where islands joined or left it, a union whose body stood before moves
-  // to its new bounds on the change's springs and swells as their partner
+  // to its new bounds on the change's animation and swells as their partner
   // (islands passport, split and merge): an island split off grows out of
   // it and pushes it, an island merged into it shrinks its own glass into
   // it, an island that came into the container with it shows its content
@@ -921,32 +922,32 @@ class _GlassContainerState() extends State<GlassContainer> {
         slot.motion.comeBack(
           now,
           appearance: appearance,
-          springs: change.springs,
+          animation: change.animation,
           delay: change.wait,
         );
       }
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
       final moved = !reshaped && shown.keys.any(_slid.contains);
       final change = !(reshaped || moved) ? null : _change();
-      final springs = moved ? change?.moveSprings : change?.springs;
+      final animation = moved ? change?.moveAnimation : change?.animation;
       slot.motion.follow(
         now,
         bounds,
-        springs: springs,
+        animation: animation,
         delay: change?.wait ?? 0,
       );
-      if (reshaped && change != null && springs != null) {
+      if (reshaped && change != null && animation != null) {
         final split = [
           for (final island in left)
             if (_islands.contains(island) && island._union == null) island,
         ];
         for (final island in split) {
-          _splitOff(island, before, springs, change, appearance);
+          _splitOff(island, before, animation, change, appearance);
         }
         for (final island in joined) {
           if (wasInUnion.contains(island)) continue;
           if (_before.containsKey(island)) {
-            _mergeInto(island, bounds, springs, change, appearance);
+            _mergeInto(island, bounds, animation, change, appearance);
           } else {
             _showMember(island, shown[island]!, before, change, appearance);
           }
@@ -998,10 +999,10 @@ class _GlassContainerState() extends State<GlassContainer> {
         _settled &&
         members.keys.every((member) => !_before.containsKey(member));
     final change = whole ? _change() : null;
-    final springs = change?.springs;
+    final animation = change?.animation;
     final toGlobal = host.getTransformTo(null);
     final inverse = Matrix4.tryInvert(toGlobal);
-    if (change == null || springs == null || inverse == null) {
+    if (change == null || animation == null || inverse == null) {
       slot.motion.follow(now, bounds);
       return;
     }
@@ -1042,7 +1043,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           ),
         _ => plan,
       },
-      springs: springs,
+      animation: animation,
       appearance: appearance,
       delay: change.wait,
     );
@@ -1056,13 +1057,13 @@ class _GlassContainerState() extends State<GlassContainer> {
     for (final MapEntry(key: member, value: rest) in members.entries) {
       member._motion
         ..size = rest.size
-        ..fadeIn(now, springs.center, delay: change.wait + hold)
+        ..fadeIn(now, animation.center, delay: change.wait + hold)
         ..showContent(
           now,
           from: materializes
               ? _scaledAbout(rest, bounds.center, grown).shift(-rest.topLeft)
               : appearance.grownFrom(rest, rest).shift(-rest.topLeft),
-          spring: springs.center,
+          animation: animation.center,
           fades: materializes || appearance.fadesMatches,
           blur: appearance.blur,
           delay: change.wait + hold,
@@ -1111,8 +1112,8 @@ class _GlassContainerState() extends State<GlassContainer> {
     _FrameChange change,
     GlassIslandAppearance appearance,
   ) {
-    final springs = change.springs;
-    if (springs == null || (!change.matches && change.cutsUnmatchedInserts)) {
+    final animation = change.animation;
+    if (animation == null || (!change.matches && change.cutsUnmatchedInserts)) {
       return;
     }
     final now = _clock.now;
@@ -1138,7 +1139,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       ..showContent(
         now,
         from: from.shift(-rest.topLeft),
-        spring: springs.center,
+        animation: animation.center,
         fades: !change.matches || appearance.fadesMatches,
         blur: appearance.blur,
         delay: change.wait + hold,
@@ -1175,7 +1176,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   void _splitOff(
     _GlassIslandState island,
     Rect union,
-    RectSprings springs,
+    RectAnimation animation,
     _FrameChange change,
     GlassIslandAppearance appearance,
   ) {
@@ -1191,7 +1192,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       ..growFrom(
         now,
         start.shift(-rest.topLeft),
-        springs,
+        animation,
         delay: change.wait,
       );
     if (appearance.fadesMatches) {
@@ -1201,7 +1202,7 @@ class _GlassContainerState() extends State<GlassContainer> {
               host.size,
             )
           : 0.0;
-      island._motion.fadeIn(now, springs.center, delay: change.wait + hold);
+      island._motion.fadeIn(now, animation.center, delay: change.wait + hold);
     }
   }
 
@@ -1211,7 +1212,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   void _mergeInto(
     _GlassIslandState island,
     Rect union,
-    RectSprings springs,
+    RectAnimation animation,
     _FrameChange change,
     GlassIslandAppearance appearance,
   ) {
@@ -1228,7 +1229,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         from: was,
         plan: GlassIslandMatches(appearance.grownFrom(was, union)),
         shape: island.widget.shape,
-        springs: springs,
+        animation: animation,
         appearance: appearance,
         tint: island._tint,
         delay: change.wait,
@@ -1333,7 +1334,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         offset: was == null || laidOut == null
             ? Offset.zero
             : was.topLeft - laidOut.topLeft,
-        springs: change.springs,
+        animation: change.animation,
         delay: change.wait,
       );
       if (regrows && change.byContainer) _rematch(island, change);
@@ -1366,7 +1367,7 @@ class _GlassContainerState() extends State<GlassContainer> {
 
   // In the frame's resolve phase: each island present before and after the
   // change whose place layout moved slides from where it was drawn to its
-  // new place, on the frame's move springs, with no swell (islands
+  // new place, on the frame's move animation, with no swell (islands
   // passport: a reused island just moves). One that moved in the frame
   // before too, with no transaction, follows the layout as it goes; one
   // whose identity flies is moved by its flight.
@@ -1374,7 +1375,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     if (!_settled) return;
     _FrameChange? change;
     final now = _clock.now;
-    final transaction = MotionTransaction.layoutSpring != null;
+    final transaction = MotionTransaction.layoutAnimation != null;
     for (final island in _islands) {
       final laidOut = island._laidOutIn(host);
       if (laidOut == null) continue;
@@ -1385,15 +1386,15 @@ class _GlassContainerState() extends State<GlassContainer> {
       if (island._motion.flies) continue;
       if (!transaction && _moving.contains(island)) continue;
       change ??= _change();
-      final springs = change.moveSprings;
+      final animation = change.moveAnimation;
       island._motion.slide(
         now,
         from: was,
         to: laidOut,
-        springs: springs,
+        animation: animation,
         delay: change.wait,
       );
-      if (springs != null) _slid.add(island);
+      if (animation != null) _slid.add(island);
     }
   }
 
@@ -1445,7 +1446,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       island._motion.tintTo(
         now,
         island._tint,
-        spring: change.springs?.center,
+        animation: change.animation?.center,
         delay: change.wait,
       );
     }
@@ -1468,7 +1469,7 @@ class _GlassContainerState() extends State<GlassContainer> {
 
   void _depart(_Departure departure) {
     _departures.add(departure);
-    if (departure.springs != null) {
+    if (departure.animation != null) {
       _gone[departure.identity] = switch (departure.drawn) {
         final drawn? => (rect: drawn, inContainer: true),
         null => (rect: departure.presented.rect, inContainer: false),
@@ -1505,7 +1506,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     final change = _change();
     final toGlobal = host.getTransformTo(null);
     for (final island in _toLeave) {
-      if (island._liveDeparture(host, toGlobal, change.springs)
+      if (island._liveDeparture(host, toGlobal, change.animation)
           case final departure?) {
         departures.add(departure);
       } else {
@@ -1528,7 +1529,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     final wholes = <_UnionSlot, List<_Departure>>{};
     for (final departure in departures) {
       final union = departure.union;
-      if (departure.springs == null) {
+      if (departure.animation == null) {
         departure.live?._motion.vanish();
       } else if (union == null) {
         islands.add(departure);
@@ -1625,7 +1626,7 @@ class _GlassContainerState() extends State<GlassContainer> {
             velocity: momentum.velocity.transformed(inverse),
           );
     for (final departure in islands) {
-      final springs = departure.springs!;
+      final animation = departure.animation!;
       final live = departure.live;
       final momentum = inHost(departure.momentum);
       final shown = departure.shownThrough(toGlobal);
@@ -1656,7 +1657,7 @@ class _GlassContainerState() extends State<GlassContainer> {
             ),
             _ => localPlan,
           },
-          springs: springs,
+          animation: animation,
           appearance: appearance,
           tint: departure.tint,
           momentum: momentum,
@@ -1675,7 +1676,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           from: from,
           plan: localPlan,
           shape: departure.shape,
-          springs: springs,
+          animation: animation,
           appearance: appearance,
           tint: departure.tint,
           momentum: momentum,
@@ -1697,7 +1698,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         departure,
         rect,
         to: appearance.grownFrom(rect, local(rest)),
-        spring: departure.springs!.center,
+        animation: departure.animation!.center,
         fades: appearance.fadesMatches,
         blur: appearance.blur,
         delay: change.wait,
@@ -1715,7 +1716,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         transition: first.transition,
         hasId: first.hasId,
       );
-      final springs = first.springs!;
+      final animation = first.animation!;
       final localPlan = inside(plan);
       final bounds = local(body);
       union
@@ -1723,7 +1724,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         ..motion.leave(
           now,
           plan: localPlan,
-          springs: springs,
+          animation: animation,
           appearance: appearance,
           delay: change.wait,
         );
@@ -1752,7 +1753,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           departure,
           rect,
           to: _carried(rect, bounds, end),
-          spring: springs.center,
+          animation: animation.center,
           fades:
               localPlan is GlassIslandMaterializes || appearance.fadesMatches,
           blur: appearance.blur,
@@ -1780,7 +1781,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     _Departure departure,
     Rect rect, {
     required Rect to,
-    required Spring spring,
+    required MotionAnimation animation,
     required bool fades,
     required double blur,
     double delay = 0,
@@ -1794,7 +1795,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         ..leaveContent(
           now,
           to: inBox,
-          spring: spring,
+          animation: animation,
           fades: fades,
           blur: blur,
           delay: delay,
@@ -1808,7 +1809,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       rect,
       now,
       to: inBox,
-      spring: spring,
+      animation: animation,
       fades: fades,
       blur: blur,
       delay: delay,
@@ -2410,10 +2411,10 @@ class _GlassIslandState() extends State<GlassIsland> {
     );
   }
 
-  SourceGeometry? _appear(SourceGeometry rest, RectSprings? springs) {
+  SourceGeometry? _appear(SourceGeometry rest, RectAnimation? animation) {
     _motion.size = (context.findRenderObject()! as RenderBox).size;
     final container = _container;
-    if (container == null || !container._settled || springs == null) {
+    if (container == null || !container._settled || animation == null) {
       return null;
     }
     // An island coming into a union has no glass of its own: the union's
@@ -2454,7 +2455,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         if (change.cutsUnmatchedInserts) return null;
         _motion.materialize(
           now,
-          springs.center,
+          animation.center,
           appearance: appearance,
           delay: change.wait,
         );
@@ -2468,7 +2469,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         }
         final toGlobal = host?.getTransformTo(null);
         if (back != null && ghostRect != null && toGlobal != null) {
-          _motion.fadeInFrom(now, springs.center, back, delay: change.wait);
+          _motion.fadeInFrom(now, animation.center, back, delay: change.wait);
           return SourceGeometry(
             rect: MatrixUtils.transformRect(toGlobal, ghostRect),
             borderRadius: rest.borderRadius,
@@ -2476,7 +2477,7 @@ class _GlassIslandState() extends State<GlassIsland> {
           );
         }
         if (appearance.fadesMatches) {
-          _motion.fadeIn(now, springs.center, delay: change.wait + delay);
+          _motion.fadeIn(now, animation.center, delay: change.wait + delay);
         }
         return SourceGeometry(
           rect: partnerEnd,
@@ -2485,7 +2486,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     }
   }
 
-  void _departed(SourceGeometry presented, RectSprings? springs) {
+  void _departed(SourceGeometry presented, RectAnimation? animation) {
     final slot = _slot;
     if (slot == null || _leaving) return;
     final now = _clock.now;
@@ -2498,7 +2499,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         slot: slot,
         identity: _identity,
         presented: presented,
-        springs: springs,
+        animation: animation,
         transition: widget.transition,
         shape: widget.shape,
         hasId: widget.id != null,
@@ -2521,7 +2522,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   _Departure? _liveDeparture(
     RenderObject host,
     Matrix4 toGlobal,
-    RectSprings? springs,
+    RectAnimation? animation,
   ) {
     final slot = _slot;
     final box = mounted ? _rectIn(host) : null;
@@ -2539,7 +2540,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         rect: MatrixUtils.transformRect(toGlobal, drawn),
         velocity: velocity,
       ),
-      springs: springs,
+      animation: animation,
       transition: widget.transition,
       shape: widget.shape,
       hasId: widget.id != null,
@@ -2611,9 +2612,9 @@ final class _IslandParticipant(final _GlassIslandState _island)
   // An identity flies to the island on its container's animation, as the
   // frame's change asks it.
   @override
-  RectSprings? flightSprings() => switch (_island._container) {
-    final container? => container._change().springs,
-    null => super.flightSprings(),
+  RectAnimation? flightAnimation() => switch (_island._container) {
+    final container? => container._change().animation,
+    null => super.flightAnimation(),
   };
 
   @override
@@ -2621,12 +2622,12 @@ final class _IslandParticipant(final _GlassIslandState _island)
       _island._motion.place(local?.rect);
 
   @override
-  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) =>
-      _island._appear(rest, springs);
+  SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>
+      _island._appear(rest, animation);
 
   @override
-  void departed(SourceGeometry presented, RectSprings? springs) =>
-      _island._departed(presented, springs);
+  void departed(SourceGeometry presented, RectAnimation? animation) =>
+      _island._departed(presented, animation);
 
   // Heard in the resolve phase, after the island's state may have gone.
   @override

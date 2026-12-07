@@ -8,49 +8,49 @@ import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
 /// How a matched identity's geometry moves when its owner changes: the
-/// springs its rect and corners fly on.
+/// animations its rect and corners fly on.
 ///
 /// SwiftUI: the animation of the transaction a `matchedGeometryEffect`
 /// changes in. Flutter: a `Hero`'s `createRectTween`.
 ///
-/// A change made inside `withSpring` flies on that spring instead, and one
-/// made inside `withoutAnimation` cuts.
+/// A change made inside `withAnimation` or `withSpring` flies on that
+/// animation instead, and one made inside `withoutAnimation` cuts.
 ///
-/// Under Reduce Motion a flight takes each spring's reduced form
-/// ([Spring.reduced]), as a `MotionValue` does, and flies on the spring
-/// itself where it has none; a center spring whose reduced form is
-/// [Spring.immediate] cuts:
+/// Under Reduce Motion a flight takes each animation's reduced form
+/// ([MotionAnimation.reduced]), as a `MotionValue` does, and flies on the
+/// animation itself where it has none; a center animation whose reduced
+/// form is immediate cuts:
 ///
 /// ```dart
 /// const MatchPolicy(
-///   springs: .all(Spring(reduced: Spring.immediate)),
+///   animation: .all(Spring(reduced: Spring.immediate)),
 /// )
 /// ```
 ///
 /// See also:
 ///
 ///  * `Matched`, the widget whose flights it shapes.
-///  * [RectSprings], the springs of the rect.
+///  * [RectAnimation], the animations of the rect.
 @immutable
 final class const MatchPolicy({
-  /// The springs of the flight's center, width and height.
-  final RectSprings springs = const RectSprings.all(Spring.smooth),
+  /// The animations of the flight's center, width and height.
+  final RectAnimation animation = const RectAnimation.all(Spring.smooth),
 }) {
-  /// Flies on [springs], [Spring.smooth] on every axis by default; the corners
-  /// move on the center's spring.
+  /// Flies on [animation], [Spring.smooth] on every axis by default; the
+  /// corners move on the center's.
   this;
 
   @override
   bool operator ==(Object other) =>
-      other is MatchPolicy && other.springs == springs;
+      other is MatchPolicy && other.animation == animation;
 
   @override
-  int get hashCode => springs.hashCode;
+  int get hashCode => animation.hashCode;
 }
 
 /// The flight of one matched identity from the geometry it was presented
 /// at to its new owner's, in the space its entry flies it in: a rect on
-/// springs per axis and its four corners on the center's.
+/// an animation per axis and its four corners on the center's.
 @internal
 final class MatchFlight(final SourceGeometry _from, {super.clock})
     extends Motion {
@@ -62,7 +62,7 @@ final class MatchFlight(final SourceGeometry _from, {super.clock})
   MotionRect _launched() {
     final rect = MotionRect(
       _from.rect,
-      springs: const RectSprings.all(Spring.smooth),
+      animation: const RectAnimation.all(Spring.smooth),
     );
     if (_from.velocity != RectVelocity.zero) {
       rect.setVelocity(clock.now, _from.velocity);
@@ -78,15 +78,20 @@ final class MatchFlight(final SourceGeometry _from, {super.clock})
   );
 
   /// Flies from where the flight is at [t], keeping its velocity, to [to]
-  /// on [springs], keeping its course for [delay] seconds first.
+  /// on [animation], keeping its course for [delay] seconds first.
   void fly(
     double t,
     SourceGeometry to,
-    RectSprings springs, {
+    RectAnimation animation, {
     double delay = 0,
   }) {
-    _rect.retarget(t, to.rect, springs: springs, delay: delay);
-    _corners.retarget(t, to.borderRadius, spring: springs.center, delay: delay);
+    _rect.retarget(t, to.rect, animation: animation, delay: delay);
+    _corners.animate(
+      t,
+      to.borderRadius,
+      animation: animation.center,
+      delay: delay,
+    );
   }
 
   /// Where the flight's rect is headed.
@@ -111,9 +116,9 @@ final class MatchFade({super.clock}) extends Motion {
     MotionValue<double>(0, restDistance: () => MotionRest.opacity),
   );
 
-  /// Fades in from [t] on [spring].
-  void start(double t, Spring spring) =>
-      _progress.retarget(t, 1, spring: spring);
+  /// Fades in from [t] on [animation].
+  void start(double t, MotionAnimation animation) =>
+      _progress.animate(t, 1, animation: animation);
 
   /// How far the new owner has faded in at [t], 0 to 1.
   double progressAt(double t) => _progress.valueAt(t).clamp(0.0, 1.0);

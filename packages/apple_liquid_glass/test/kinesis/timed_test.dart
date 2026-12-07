@@ -1,7 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/value.dart'
-    show MotionValueInternal;
 import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,6 +81,48 @@ void main() {
     // Positive inherited velocity carries it past 50 before turning toward 0.
     expect(value.valueAt(0.505), greaterThan(50));
     expect(value.valueAt(3), closeTo(0, 1e-3));
+  });
+
+  test("a cubic curve's speed is its exact slope, not a difference of two "
+      "of the curve's estimates (good to a thousandth)", () {
+    final value = MotionValue<double>(0);
+    value.animate(
+      0,
+      100,
+      animation: const TimingCurve.easeInOut(duration: 0.5),
+    );
+    // At the middle of Cubic(0.42, 0, 0.58, 1) the parameter is a half:
+    // dy/ds 1.5 over dx/ds 0.87.
+    expect(value.velocityAt(0.25), moreOrLessEquals(100 * 1.5 / 0.87 / 0.5));
+    for (final t in [0.05, 0.1, 0.2, 0.3, 0.45]) {
+      const h = 1e-6;
+      double exact(double t) {
+        var lo = 0.0;
+        var hi = 1.0;
+        double x(double s) =>
+            3 * 0.42 * (1 - s) * (1 - s) * s +
+            3 * 0.58 * (1 - s) * s * s +
+            s * s * s;
+        double y(double s) => 3 * (1 - s) * s * s + s * s * s;
+        for (var i = 0; i < 60; i++) {
+          final mid = (lo + hi) / 2;
+          if (x(mid) < t / 0.5) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        return 100 * y((lo + hi) / 2);
+      }
+
+      expect(
+        value.velocityAt(t),
+        moreOrLessEquals(
+          (exact(t + h) - exact(t - h)) / (2 * h),
+          epsilon: 1e-4,
+        ),
+      );
+    }
   });
 
   test('withAnimation drives MotionValue on TimingCurve and respects '

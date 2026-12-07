@@ -119,9 +119,9 @@ void main() {
       const Spring.response(0.5),
     );
     final policy = GlassContainerVariant.standard.matchPolicy;
-    expect(policy.springs, const RectSprings.all(transition));
+    expect(policy.animation, const RectAnimation.all(transition));
     expect(
-      policy.springs.center.resolve(reduceMotion: true),
+      policy.animation.center.resolve(reduceMotion: true),
       const Spring.response(0.5),
     );
   });
@@ -568,6 +568,32 @@ void main() {
     expect(GlassIslandLaw.kickOf(partner, const [], 6), Offset.zero);
   });
 
+  test('a body slides on a curve, and a slide in the middle of one stacks on '
+      'it, as UIKit stacks geometry: no jump, no lost speed', () {
+    const curve = RectAnimation.all(TimingCurve.easeInOut(duration: 0.5));
+    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    double drawnLeft(double box) => box + (motion.placed?.left ?? 0);
+    motion.slide(
+      0,
+      from: const Rect.fromLTWH(0, 0, 100, 40),
+      to: const Rect.fromLTWH(200, 0, 100, 40),
+      animation: curve,
+    );
+    motion.advance(0.25);
+    expect(drawnLeft(200), moreOrLessEquals(100, epsilon: 1e-6));
+    motion.slide(
+      0.25,
+      from: const Rect.fromLTWH(200, 0, 100, 40),
+      to: const Rect.fromLTWH(400, 0, 100, 40),
+      animation: curve,
+    );
+    expect(drawnLeft(400), moreOrLessEquals(100, epsilon: 1e-6));
+    motion.advance(0.5);
+    expect(drawnLeft(400), moreOrLessEquals(300, epsilon: 1e-6));
+    motion.advance(0.75);
+    expect(motion.placed, isNull);
+  });
+
   test('a body leaving without a neighbour fades out growing and is unseen '
       'once it rests', () {
     final motion = GlassIslandLeaveMotion();
@@ -577,7 +603,7 @@ void main() {
       from: const Rect.fromLTWH(0, 0, 100, 40),
       plan: const GlassIslandMaterializes(),
       shape: LiquidRoundedSuperellipse.capsule,
-      springs: const RectSprings.all(Spring.smooth),
+      animation: const RectAnimation.all(Spring.smooth),
       appearance: GlassIslandAppearance.standard,
     );
     motion.advance(0.1);
@@ -602,7 +628,7 @@ void main() {
         from: const Rect.fromLTWH(0, 0, 100, 40),
         plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
         shape: LiquidRoundedSuperellipse.capsule,
-        springs: const RectSprings.all(Spring.smooth),
+        animation: const RectAnimation.all(Spring.smooth),
         appearance: appearance,
       );
       motion.advance(0.1);

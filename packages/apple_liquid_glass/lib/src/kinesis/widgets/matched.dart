@@ -136,12 +136,13 @@ enum MatchRole() {
 /// as one that hands the identity to nobody, and the new one appears as a
 /// new identity ([MatchParticipant.appearFrom]), its child fading in at its
 /// own place while an old owner that still shows fades out. The fade runs
-/// on the change's spring, else the [policy]'s; iOS's timing was not read.
+/// on the change's animation, else the [policy]'s; iOS's timing was not
+/// read.
 /// Where a route comes or goes with the change, its own transition carries
 /// both views instead, each drawn whole on its page. Under Reduce Motion
-/// with the setting off, the identity flies on the change's spring in its
-/// reduced form, else on the [policy]'s reduced springs, or jumps without
-/// them.
+/// with the setting off, the identity flies on the change's animation in
+/// its reduced form, else on the [policy]'s reduced animations, or jumps
+/// without them.
 ///
 /// See also:
 ///
@@ -707,7 +708,7 @@ abstract class MatchParticipant() {
   MotionClock get clock;
 
   /// The motion preferences flights to it honor, the platform's by default:
-  /// under Reduce Motion they fly on the reduced form of their springs, and
+  /// under Reduce Motion they fly on the reduced form of their animations, and
   /// Prefer Cross-Fade Transitions refuses the match.
   MotionTraits get traits => MotionTraits.platform();
 
@@ -750,16 +751,17 @@ abstract class MatchParticipant() {
   SourceGeometry? lastPresented();
 
   /// Where an identity no participant held flies in from when it takes it,
-  /// given where it is laid out and the springs a flight would take; null shows
-  /// it in place.
+  /// given where it is laid out and the animation a flight would take; null
+  /// shows it in place.
   ///
   /// Under Prefer Cross-Fade Transitions an identity taken from another
   /// participant is asked here too, as a new one.
-  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) => null;
+  SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>
+      null;
 
   /// Hears, as it leaves while it owns the identity, where it was
-  /// presented and the springs the change would fly on.
-  void departed(SourceGeometry presented, RectSprings? springs) {}
+  /// presented and the animation the change would fly on.
+  void departed(SourceGeometry presented, RectAnimation? animation) {}
 
   /// Hears, after it left owning the identity, that another participant took it
   /// in the same frame: what [departed] was told flies on there.
@@ -775,34 +777,36 @@ abstract class MatchParticipant() {
   /// Asks for this frame's resolve phase, where it decides again.
   void scheduleDecision();
 
-  /// The springs a flight to it takes now, or null for a cut: a change made
-  /// inside `withSpring` flies on that spring, one inside `withoutAnimation`
-  /// cuts, else the [policy]'s.
+  /// The animation a flight to it takes now, or null for a cut: a change
+  /// made inside `withAnimation` or `withSpring` flies on that animation,
+  /// one inside `withoutAnimation` cuts, else the [policy]'s.
   ///
-  /// The springs are given as declared, and the flight resolves them for
-  /// Reduce Motion in [traits]; a center spring that resolves to
-  /// [Spring.immediate] cuts.
-  RectSprings? flightSprings() {
-    final springs = switch (MotionTransaction.layoutSpring) {
-      final given? => RectSprings.all(given),
-      null => policy.springs,
+  /// The animation is given as declared, and the flight resolves it for
+  /// Reduce Motion in [traits]; a center animation that resolves to an
+  /// immediate one cuts.
+  RectAnimation? flightAnimation() {
+    final animation = switch (MotionTransaction.layoutAnimation) {
+      final given? => RectAnimation.all(given),
+      null => policy.animation,
     };
-    final cuts = springs.center
+    final cuts = animation.center
         .resolve(reduceMotion: traits.reduceMotion)
         .isImmediate;
-    return cuts ? null : springs;
+    return cuts ? null : animation;
   }
 
-  /// The spring a cross-fade into it takes under Prefer Cross-Fade Transitions,
-  /// or null for a cut: that of the change, else the [policy]'s center,
-  /// resolved for Reduce Motion.
+  /// The animation a cross-fade into it takes under Prefer Cross-Fade
+  /// Transitions, or null for a cut: that of the change, else the
+  /// [policy]'s center, resolved for Reduce Motion.
   ///
   /// The timing of iOS's fallback for a refused match was not read; this
   /// follows the change's animation as SwiftUI's does.
-  Spring? fadeSpring() {
-    final spring = (MotionTransaction.layoutSpring ?? policy.springs.center)
-        .resolve(reduceMotion: traits.reduceMotion);
-    return spring.isImmediate ? null : spring;
+  MotionAnimation? fadeAnimation() {
+    final animation =
+        (MotionTransaction.layoutAnimation ?? policy.animation.center).resolve(
+          reduceMotion: traits.reduceMotion,
+        );
+    return animation.isImmediate ? null : animation;
   }
 }
 

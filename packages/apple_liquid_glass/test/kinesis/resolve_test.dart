@@ -277,26 +277,27 @@ void main() {
   ) async {
     await tester.pumpWidget(const _Probe('a'));
     withSpring(Spring.snappy, () {});
-    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
     withSpring(Spring.bouncy, () {}, tracking: true);
-    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
     await tester.pump();
-    expect(MotionTransaction.layoutSpring, isNull);
+    expect(MotionTransaction.layoutAnimation, isNull);
   });
 
-  testWidgets('layout follows springs, and a curve only when it jumps', (
+  testWidgets('layout follows a curve as it follows a spring', (
     tester,
   ) async {
     await tester.pumpWidget(const _Probe('a'));
     withAnimation(const TimingCurve.easeInOut(), () {});
-    expect(MotionTransaction.layoutSpring, isNull);
+    expect(MotionTransaction.layoutAnimation, const TimingCurve.easeInOut());
     withSpring(Spring.bouncy, () {});
-    withAnimation(const TimingCurve.easeInOut(), () {});
-    expect(MotionTransaction.layoutSpring, Spring.bouncy);
+    expect(MotionTransaction.layoutAnimation, Spring.bouncy);
+    withAnimation(const TimingCurve(0.5), () {});
+    expect(MotionTransaction.layoutAnimation, const TimingCurve(0.5));
     withAnimation(const TimingCurve(0), () {});
-    expect(MotionTransaction.layoutSpring, Spring.immediate);
+    expect(MotionTransaction.layoutAnimation!.isImmediate, isTrue);
     withoutAnimation(() {});
-    expect(MotionTransaction.layoutSpring, Spring.immediate);
+    expect(MotionTransaction.layoutAnimation, Spring.immediate);
   });
 
   testWidgets('a value withTransaction gives the changes is read for the '
@@ -306,7 +307,7 @@ void main() {
     expect(MotionTransaction.layoutValue(key), 'none');
     withTransaction(key, 'push', () {});
     expect(MotionTransaction.layoutValue(key), 'push');
-    expect(MotionTransaction.layoutSpring, isNull);
+    expect(MotionTransaction.layoutAnimation, isNull);
     await tester.pump();
     expect(MotionTransaction.layoutValue(key), 'none');
   });
@@ -321,30 +322,32 @@ void main() {
     expect(MotionTransaction.layoutValue(key), 2);
     withTransaction(key, 1, () => withSpring(Spring.snappy, () {}));
     expect(MotionTransaction.layoutValue(key), 1);
-    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
     withTransaction(
       key,
       3,
       () => withoutAnimation(() => withTransaction(other, 4, () {})),
     );
-    expect(MotionTransaction.layoutSpring, Spring.immediate);
+    expect(MotionTransaction.layoutAnimation, Spring.immediate);
     expect(MotionTransaction.layoutValue(key), 3);
     expect(MotionTransaction.layoutValue(other), 4);
   });
 
   testWidgets('a later outermost transaction replaces what an earlier one '
-      'gave the frame; a curve or a tracking one leaves it', (tester) async {
+      'gave the frame, a curve too; a tracking one leaves it', (tester) async {
     await tester.pumpWidget(const _Probe('a'));
     final key = MotionTransactionKey<int>(0);
     withSpring(Spring.snappy, () => withTransaction(key, 1, () {}));
     withSpring(Spring.bouncy, () {});
-    expect(MotionTransaction.layoutSpring, Spring.bouncy);
+    expect(MotionTransaction.layoutAnimation, Spring.bouncy);
     expect(MotionTransaction.layoutValue(key), 0);
     withSpring(Spring.snappy, () => withTransaction(key, 1, () {}));
-    withAnimation(const TimingCurve.easeInOut(), () {});
     withSpring(Spring.bouncy, () {}, tracking: true);
-    expect(MotionTransaction.layoutSpring, Spring.snappy);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
     expect(MotionTransaction.layoutValue(key), 1);
+    withAnimation(const TimingCurve.easeInOut(), () {});
+    expect(MotionTransaction.layoutAnimation, const TimingCurve.easeInOut());
+    expect(MotionTransaction.layoutValue(key), 0);
   });
 
   testWidgets("a delayed transaction starts the frame's layout its delay "

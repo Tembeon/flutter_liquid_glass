@@ -324,7 +324,7 @@ class _RenderSelectorRow({
       laidOut.rects,
       shift: origin - laidOut.origin,
       mirrored: _direction == TextDirection.rtl,
-      spring: MotionTransaction.layoutSpring,
+      animation: MotionTransaction.layoutAnimation,
     );
   }
 

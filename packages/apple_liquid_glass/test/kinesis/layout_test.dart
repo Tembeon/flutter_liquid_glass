@@ -116,6 +116,62 @@ void main() {
     expect(_top(tester, 'b'), 0);
   });
 
+  testWidgets('a reorder inside withAnimation on a curve moves the rows on '
+      'that curve, arriving when it ends', (tester) async {
+    const curve = TimingCurve.easeInOut(duration: 0.5);
+    await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
+    final rows = tester.state<_RowsState>(find.byType(_Rows));
+    withAnimation(curve, () => rows.change(['c', 'b', 'a']));
+    await tester.pump(_frame);
+    final start = MotionClock.instance.now;
+    expect(_top(tester, 'c'), 40);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      final p = ((MotionClock.instance.now - start) / 0.5).clamp(0.0, 1.0);
+      expect(
+        _top(tester, 'c'),
+        moreOrLessEquals(
+          40 - 40 * Curves.easeInOut.transform(p),
+          epsilon: 1e-6,
+        ),
+      );
+      expect(
+        _top(tester, 'a'),
+        moreOrLessEquals(40 * Curves.easeInOut.transform(p), epsilon: 1e-6),
+      );
+    }
+    expect(_top(tester, 'c'), 0);
+  });
+
+  testWidgets('a reorder interrupted mid-curve stacks the new curve on the '
+      'running one, as UIKit stacks geometry: no jump, and it arrives when '
+      'the new curve ends', (tester) async {
+    const curve = TimingCurve.easeInOut(duration: 0.5);
+    double e(double t) => Curves.easeInOut.transform((t / 0.5).clamp(0.0, 1.0));
+    await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
+    final rows = tester.state<_RowsState>(find.byType(_Rows));
+    withAnimation(curve, () => rows.change(['c', 'b', 'a']));
+    await tester.pump(_frame);
+    final start = MotionClock.instance.now;
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(_frame);
+    }
+    final before = _top(tester, 'c');
+    expect(before, inExclusiveRange(1, 39));
+    withAnimation(curve, () => rows.change(['a', 'b', 'c']));
+    await tester.pump(_frame);
+    final turn = MotionClock.instance.now;
+    double expected(double t) => 40 - 40 * e(t - start) + 40 * e(t - turn);
+    expect(_top(tester, 'c'), moreOrLessEquals(expected(turn), epsilon: 1e-6));
+    expect((_top(tester, 'c') - before).abs(), lessThan(4));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      final t = MotionClock.instance.now;
+      expect(_top(tester, 'c'), moreOrLessEquals(expected(t), epsilon: 1e-6));
+    }
+    expect(_top(tester, 'c'), 40);
+  });
+
   testWidgets('a child brought back while it leaves comes back', (
     tester,
   ) async {
@@ -633,7 +689,7 @@ void main() {
     final plans = planner.plan(
       const LayoutChange(
         time: 1,
-        spring: _spring,
+        animation: _spring,
         entries: {
           'in': LayoutEntering(to: Rect.zero),
           'stay': LayoutStaying(
@@ -648,7 +704,7 @@ void main() {
     expect(plans['in']!.absent, const MotionPose(opacity: 0));
     expect(plans['stay']!.absent, MotionPose.identity);
     expect(plans['out']!.absent, const MotionPose(scale: 0.5));
-    expect(plans['stay']!.spring, _spring);
+    expect(plans['stay']!.animation, _spring);
   });
 }
 
@@ -683,7 +739,7 @@ class _LabeledRowsState() extends State<_LabeledRows> {
 
 class const _Snapping() extends LayoutPlanner {
   @override
-  Spring? get spring => const Spring.response(0.3);
+  MotionAnimation? get animation => const Spring.response(0.3);
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) => {

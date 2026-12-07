@@ -1,10 +1,38 @@
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // The full pull in the 874 point window the passport measured in.
   final full = RefreshMotion.fullPullFor(874);
+
+  testWidgets("the refresh control and the progress bar move their own "
+      "values: they give the frame's layout no animation", (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MotionLayout(
+          layoutBuilder: (context, children) => Column(children: children),
+          children: const [SizedBox(key: ValueKey('a'))],
+        ),
+      ),
+    );
+    withSpring(Spring.snappy, () {});
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
+    await tester.pump();
+    final now = MotionClock.instance.now;
+    ProgressMotion(progress: 0, clock: MotionClock.instance)
+      ..set(0.5, animated: true)
+      ..set(0.2, animated: false);
+    RefreshMotion()
+      ..pull(40, full: full)
+      ..trigger(now)
+      ..end(now)
+      ..reset();
+    expect(MotionTransaction.layoutAnimation, isNull);
+  });
 
   test('the reveal follows the pull alone, as the passport tables it', () {
     const table = {

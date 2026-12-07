@@ -240,7 +240,15 @@ final class MotionValue<T>._(
     }
   }
 
-  void _shift(T from, T to) {
+  /// Moves the value's whole course at once by the change from [from] to
+  /// [to]: where it is, where it heads and the curves it runs, keeping its
+  /// velocity, its animation and the time it has left.
+  ///
+  /// For a value whose frame of reference moved, as a box laid out
+  /// elsewhere: its content stays drawn where it was and goes on its way,
+  /// as UIKit's additive animations carry on when a layer's model value is
+  /// set without one.
+  void shift(T from, T to) {
     final a = _components(from);
     final b = _components(to);
     for (var i = 0; i < _n; i++) {
@@ -839,14 +847,6 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
 
   @override
   bool stepTo(double time) => _host._stepTo(time);
-}
-
-/// Internal helpers for [MotionValue] within the package.
-@internal
-extension MotionValueInternal<T> on MotionValue<T> {
-  /// Moves the whole course by the change from [from] to [to], keeping the
-  /// velocity, the animation and the time left.
-  void shift(T from, T to) => _shift(from, to);
 }
 
 final class _CurveSegment(
