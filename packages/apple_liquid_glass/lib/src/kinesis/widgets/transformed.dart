@@ -22,9 +22,11 @@ extension RectVelocityTransform on RectVelocity {
   /// perspective is read at the origin.
   RectVelocity transformed(Matrix4 transform) {
     if (this == RectVelocity.zero) return this;
-    final origin = MatrixUtils.transformPoint(transform, Offset.zero);
-    Offset along(Offset direction) =>
-        MatrixUtils.transformPoint(transform, direction) - origin;
+    Offset along(Offset direction) => PointerEvent.transformDeltaViaPositions(
+      untransformedEndPosition: direction,
+      untransformedDelta: direction,
+      transform: transform,
+    );
     return RectVelocity(
       center: along(center),
       size: Size(

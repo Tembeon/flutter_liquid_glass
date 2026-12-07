@@ -233,10 +233,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _touches[event.pointer];
     if (touch == null) return;
     if (touch.origin case _HandedOn(:final toLocal)) {
-      final input = event.input(
-        (global) => MatrixUtils.transformPoint(toLocal, global),
-        regionBox: _regionBox(toLocal, touch),
-      );
+      final input = event.input(toLocal, regionBox: _regionBox(toLocal, touch));
       clock.input(input.time, () {
         _observe(touch, input);
         _track(touch, input);
@@ -373,10 +370,13 @@ abstract class PointerLine<P extends InputTarget>() {
           velocity: velocity,
           heldStill: heldStill,
           globalPosition: event.position,
-          globalVelocity: _globalVector(
-            event.transform,
-            velocity,
-            event.localPosition,
+          globalVelocity: PointerEvent.transformDeltaViaPositions(
+            untransformedEndPosition: event.localPosition + velocity,
+            untransformedDelta: velocity,
+            transform: switch (event.transform) {
+              final toLocal? => Matrix4.tryInvert(toLocal),
+              null => null,
+            },
           ),
         );
       case PointerCancelEvent():
@@ -734,16 +734,6 @@ final class _ArenaMember(
 
   @override
   void rejectGesture(int pointer) => onRejected(pointer);
-}
-
-/// The vector [local] at [at] in an event's local coordinates, mapped to
-/// global ones through the inverse of the event's [transform].
-Offset _globalVector(Matrix4? transform, Offset local, Offset at) {
-  if (transform == null) return local;
-  final inverse = Matrix4.tryInvert(transform);
-  if (inverse == null) return local;
-  return MatrixUtils.transformPoint(inverse, at + local) -
-      MatrixUtils.transformPoint(inverse, at);
 }
 
 /// The axes of the scroll views around [context].

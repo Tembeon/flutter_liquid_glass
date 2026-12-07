@@ -27,20 +27,18 @@ PointerUpInput _up(double t, Offset p, {Offset velocity = Offset.zero}) =>
       velocity: velocity,
     );
 
-TouchInput _received(
-  PortEvent event, [
-  Offset Function(Offset global) toLocal = _same,
-]) => event.handOff
-    ? PointerDownInput(
-        time: event.time,
-        pointer: event.pointer,
-        position: toLocal(event.position),
-        regionSize: Size.zero,
-        globalPosition: event.position,
-      )
-    : event.input(toLocal, regionBox: Rect.zero);
-
-Offset _same(Offset global) => global;
+TouchInput _received(PortEvent event, [Matrix4? toLocal]) {
+  final transform = toLocal ?? Matrix4.identity();
+  return event.handOff
+      ? PointerDownInput(
+          time: event.time,
+          pointer: event.pointer,
+          position: PointerEvent.transformPosition(transform, event.position),
+          regionSize: Size.zero,
+          globalPosition: event.position,
+        )
+      : event.input(transform, regionBox: Rect.zero);
+}
 
 class _Log() extends PointerFollower {
   final List<String> log = [];
@@ -87,7 +85,7 @@ void main() {
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
         (event) => receiver.handle(
-          _received(event, (p) => p + const Offset(-10, 100)),
+          _received(event, Matrix4.translationValues(-10, 100, 0)),
         ),
       );
       final source = InteractionSession([

@@ -124,41 +124,43 @@ final class const PortEvent._({
   bool get _ends => _phase == _PortPhase.up || _phase == _PortPhase.cancel;
 
   /// A later input of the touch in a receiver's coordinates: [toLocal]
-  /// maps global ones, the coordinates of the down the receiver built from
+  /// takes global coordinates to those of the down the receiver built from
   /// the hand-off, and [regionBox] is the receiver's box in them as it is
   /// at this input (see [PointerMoveInput.regionBox]).
   ///
   /// A hand-off has no input here ([handOff]).
-  TouchInput input(
-    Offset Function(Offset global) toLocal, {
-    required Rect regionBox,
-  }) => switch (_phase) {
-    _PortPhase.down => throw StateError(
-      'a hand-off is a down its receiver builds',
-    ),
-    _PortPhase.move => PointerMoveInput(
-      time: time,
-      pointer: pointer,
-      position: toLocal(position),
-      regionBox: regionBox,
-      globalPosition: position,
-    ),
-    _PortPhase.up => PointerUpInput(
-      time: time,
-      pointer: pointer,
-      position: toLocal(position),
-      regionBox: regionBox,
-      velocity: toLocal(position + _velocity) - toLocal(position),
-      heldStill: _heldStill,
-      globalPosition: position,
-      globalVelocity: _velocity,
-    ),
-    _PortPhase.cancel => PointerCancelInput(
-      time: time,
-      pointer: pointer,
-      reason: _reason,
-    ),
-  };
+  TouchInput input(Matrix4 toLocal, {required Rect regionBox}) =>
+      switch (_phase) {
+        _PortPhase.down => throw StateError(
+          'a hand-off is a down its receiver builds',
+        ),
+        _PortPhase.move => PointerMoveInput(
+          time: time,
+          pointer: pointer,
+          position: PointerEvent.transformPosition(toLocal, position),
+          regionBox: regionBox,
+          globalPosition: position,
+        ),
+        _PortPhase.up => PointerUpInput(
+          time: time,
+          pointer: pointer,
+          position: PointerEvent.transformPosition(toLocal, position),
+          regionBox: regionBox,
+          velocity: PointerEvent.transformDeltaViaPositions(
+            untransformedEndPosition: position + _velocity,
+            untransformedDelta: _velocity,
+            transform: toLocal,
+          ),
+          heldStill: _heldStill,
+          globalPosition: position,
+          globalVelocity: _velocity,
+        ),
+        _PortPhase.cancel => PointerCancelInput(
+          time: time,
+          pointer: pointer,
+          reason: _reason,
+        ),
+      };
 }
 
 /// Package-internal facts of a hand-off, for an input host that builds its
