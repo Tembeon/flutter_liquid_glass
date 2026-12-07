@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
 import 'package:flutter/widgets.dart';
@@ -6,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _vsync120 = 8333;
 
-class _Stepped implements MotionStepped {
+class _Stepped() implements MotionStepped {
   final List<double> steps = [];
 
   @override
