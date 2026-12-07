@@ -38,6 +38,9 @@ final class LayoutMotion({
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
 
+  @override
+  String toString() => '${describeIdentity(this)}(planner: $planner)';
+
   // The items whose leave a host holds: once they leave they stay until the
   // host ends the leave, however long their own takes.
   final Set<Object> _heldLeaves = {};
@@ -533,6 +536,11 @@ final class const _FlipPlanner({
         },
       ),
   };
+
+  @override
+  String toString() =>
+      'LayoutPlanner.flip(animation: $animation, insert: $insert, '
+      'remove: $remove)';
 }
 
 /// One item of a [LayoutChange]: it arrived ([LayoutEntering]), stayed

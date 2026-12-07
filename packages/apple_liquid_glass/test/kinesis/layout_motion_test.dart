@@ -483,4 +483,21 @@ void main() {
     expect(motion.contains('b'), isFalse);
     expect(_at(motion, 0, 'a'), _far);
   });
+
+  test('a layout motion, its flip planner and a match policy describe '
+      'themselves', () {
+    const fade = MotionPose(opacity: 0);
+    expect(
+      '${const LayoutPlanner.flip(animation: _spring)}',
+      'LayoutPlanner.flip(animation: $_spring, insert: $fade, remove: $fade)',
+    );
+    expect(
+      '${LayoutMotion()}',
+      matches(r'^LayoutMotion#[0-9a-f]{5}\(planner: LayoutPlanner\.flip\('),
+    );
+    expect(
+      '${const MatchPolicy()}',
+      'MatchPolicy(animation: ${const RectAnimation.all(Spring.smooth)})',
+    );
+  });
 }

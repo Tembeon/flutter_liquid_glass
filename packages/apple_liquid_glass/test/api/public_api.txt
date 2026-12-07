@@ -5663,7 +5663,7 @@ final class LayoutMotion extends Motion
   double presenceAt(Object id)
   bool presenceRests(Object id)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
-  overrides: didAdvance
+  overrides: didAdvance, toString
 final class LayoutPlan
   const LayoutPlan({
     MotionAnimation? animation,
@@ -5876,7 +5876,7 @@ abstract class MatchParticipant
 final class MatchPolicy
   const MatchPolicy({RectAnimation animation = ...})
   final RectAnimation animation
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 enum MatchRole
   automatic,
   source,

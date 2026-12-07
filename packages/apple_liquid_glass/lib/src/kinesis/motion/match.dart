@@ -46,6 +46,9 @@ final class const MatchPolicy({
 
   @override
   int get hashCode => animation.hashCode;
+
+  @override
+  String toString() => 'MatchPolicy(animation: $animation)';
 }
 
 /// The flight of one matched identity from the geometry it was presented
