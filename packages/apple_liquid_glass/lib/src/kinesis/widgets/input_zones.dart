@@ -13,7 +13,6 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/source.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show HitTestTarget;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -515,15 +514,6 @@ class const InputZones<T extends Object>({
 }) extends StatefulWidget {
   /// Hosts [zones] over [child].
   this;
-
-  /// Whether [target], an entry of a hit test's path, is a zone: one of the
-  /// parts a control lays out under one host, each of which takes its own
-  /// touches (a bar's buttons).
-  ///
-  /// A surface that answers a tap of its own over its content leaves such a
-  /// touch to the zone, as it does a touch on an `InputRegion` that acts
-  /// (`InputRegion.actsAt`).
-  static bool hitsZone(HitTestTarget target) => target is _RenderZoneAnchor;
 
   @override
   State<InputZones<T>> createState() => _InputZonesState<T>();

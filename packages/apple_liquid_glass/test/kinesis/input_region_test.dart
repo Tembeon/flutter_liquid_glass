@@ -74,6 +74,36 @@ void main() {
     expect(haptics, ['HapticFeedbackType.lightImpact']);
   });
 
+  testWidgets('a region whose interactions gain a long press, or that is '
+      'disabled, is described again in that frame', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget region(List<Interaction> interactions, {bool enabled = true}) =>
+        _app(
+          Center(
+            child: Semantics(
+              container: true,
+              label: 'card',
+              child: InputRegion(
+                interactions: interactions,
+                enabled: enabled,
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ),
+        );
+    SemanticsData card() =>
+        tester.getSemantics(find.byType(InputRegion)).getSemanticsData();
+    final drag = DragInteraction();
+    await tester.pumpWidget(region([drag]));
+    expect(card().hasAction(SemanticsAction.longPress), isFalse);
+    final long = LongPressInteraction();
+    await tester.pumpWidget(region([drag, long]));
+    expect(card().hasAction(SemanticsAction.longPress), isTrue);
+    await tester.pumpWidget(region([drag, long], enabled: false));
+    expect(card().hasAction(SemanticsAction.longPress), isFalse);
+    handle.dispose();
+  });
+
   testWidgets('a states controller its owner disposed as it swapped it '
       'takes nothing more', (tester) async {
     final first = WidgetStatesController();

@@ -1,12 +1,6 @@
+import 'package:apple_liquid_glass/src/kinesis/widgets/input_target.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-const Set<WidgetState> _inputStates = {
-  WidgetState.pressed,
-  WidgetState.hovered,
-  WidgetState.focused,
-  WidgetState.dragged,
-};
 
 /// The states a control shows: what it says of itself ([declared]), disabled
 /// when it is not [enabled], and while it is, the [inputStates] its input
@@ -24,7 +18,7 @@ Set<WidgetState> shownStates({
 }) {
   assert(
     declared.every(
-      (s) => s != WidgetState.disabled && !_inputStates.contains(s),
+      (s) => s != WidgetState.disabled && !InputTarget.inputOwned.contains(s),
     ),
     'A control declares neither disabled (controlled by enabled) nor an '
     'input-owned state: $declared',
@@ -35,7 +29,7 @@ Set<WidgetState> shownStates({
     if (!enabled) WidgetState.disabled,
     if (enabled)
       for (final state in inputStates)
-        if (state != WidgetState.focused && _inputStates.contains(state)) state,
+        if (state != WidgetState.focused) state,
     if (focused && (enabled || navigation == NavigationMode.directional))
       WidgetState.focused,
   };
@@ -54,7 +48,7 @@ Set<WidgetState> replaceShown(
 }) => {
   for (final state in current)
     if (state != WidgetState.disabled &&
-        !_inputStates.contains(state) &&
+        !InputTarget.inputOwned.contains(state) &&
         !before.contains(state))
       state,
   ...shown,

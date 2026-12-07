@@ -526,9 +526,7 @@ class _SheetViewState()
     final grabber = _grabberRegion.currentContext?.findRenderObject();
     return result.path.any(
       (entry) =>
-          !identical(entry.target, grabber) &&
-          (InputRegion.actsAt(entry.target) ||
-              InputZones.hitsZone(entry.target)),
+          !identical(entry.target, grabber) && InputRegion.actsAt(entry.target),
     );
   }
 

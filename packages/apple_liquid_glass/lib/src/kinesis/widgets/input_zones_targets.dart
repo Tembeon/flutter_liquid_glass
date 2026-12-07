@@ -29,7 +29,7 @@ final class _ZoneTarget<T extends Object>(final _ZoneState<T> zone)
       zone.host.widget.feedback?.call(zone.id, event);
 
   @override
-  void rangeChanged() => zone._anchor?.markNeedsSemanticsUpdate();
+  void describedChanged() => zone._anchor?.markNeedsSemanticsUpdate();
 
   @override
   Offset get centre => zone.bounds.center;

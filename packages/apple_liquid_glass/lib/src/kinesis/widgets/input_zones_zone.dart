@@ -126,7 +126,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       adjustRange: zone.adjustRange,
     );
     _syncNode();
-    _anchor?.markNeedsSemanticsUpdate();
   }
 
   @override

@@ -5506,7 +5506,6 @@ class InputZones<T extends Object> extends StatefulWidget
   final FocusNode? focusNode
   final InputZoneFrame? Function(T) frameOf
   final Listenable frames
-  static bool hitsZone(HitTestTarget target)
   final List<Interaction> interactions
   final bool Function(T, TraversalDirection)? onEdge
   final bool Function(T, String, double)? onType

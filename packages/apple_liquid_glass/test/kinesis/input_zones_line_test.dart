@@ -216,6 +216,61 @@ void main() {
     expect(active(), SystemMouseCursors.click);
   });
 
+  testWidgets("actsAt answers for a zone's box as for a region's: a control "
+      'that activates or adjusts, not one that only drags', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 100,
+              child: InputZones<int>(
+                zones: [
+                  InputZone(id: 0, interactions: [PressInteraction()]),
+                  InputZone(id: 1, interactions: [DragInteraction()]),
+                ],
+                frameOf: (id) =>
+                    InputZoneFrame(Rect.fromLTWH(id * 100.0, 0, 100, 100)),
+                frames: frames,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            SizedBox(
+              height: 100,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 100,
+                    child: InputRegion(
+                      interactions: [PressInteraction()],
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 100,
+                    child: InputRegion(
+                      interactions: [DragInteraction()],
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    bool acts(Offset at) => tester
+        .hitTestOnBinding(at)
+        .path
+        .any((entry) => InputRegion.actsAt(entry.target));
+    expect(acts(const Offset(50, 50)), isTrue);
+    expect(acts(const Offset(150, 50)), isFalse);
+    expect(acts(const Offset(50, 150)), isTrue);
+    expect(acts(const Offset(150, 150)), isFalse);
+  });
+
   testWidgets('zones that share an id fail on the first build too', (
     tester,
   ) async {

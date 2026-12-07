@@ -140,8 +140,9 @@ class const InputRegion({
   /// The region's focus node, or null for its own.
   ///
   /// The region's own node is skipped in focus traversal when no
-  /// interaction activates or adjusts, since such a region takes no key:
-  /// Tab never stops on it. A given node keeps its own
+  /// interaction activates or adjusts, since such a region is no control of
+  /// its own (a context menu, a long press or a dismiss alone does not make
+  /// one): Tab never stops on it. A given node keeps its own
   /// `FocusNode.skipTraversal`.
   final FocusNode? focusNode,
 
@@ -208,13 +209,14 @@ class const InputRegion({
   /// Creates a region whose [interactions] answer input on [child].
   this;
 
-  /// Whether [target], an entry of a hit test's path, is a region that acts:
-  /// one whose interactions activate or adjust, as a button's or a slider's do.
+  /// Whether [target], an entry of a hit test's path, is a control: the box
+  /// of a region, or of a zone of an `InputZones`, whose interactions
+  /// activate or adjust, as a button's or a slider's do.
   ///
   /// A surface that answers a tap of its own over its content (a sheet's
-  /// grabber band) leaves a touch on such a region to it.
+  /// grabber band) leaves a touch on such a control to it.
   static bool actsAt(HitTestTarget target) =>
-      target is _RenderRegion && target.described.acts;
+      target is MouseTarget && (target.mouseTarget?.acts ?? false);
 
   @override
   State<InputRegion> createState() => _InputRegionState();
@@ -317,8 +319,6 @@ class _InputRegionState() extends State<InputRegion> {
         reach: widget.reach,
         hit: target.takes.contains(InputKind.pointer),
         acts: target.acts,
-        takes: target.takes,
-        enabled: widget.enabled,
       ),
       child: Actions(
         actions: target.actions,
@@ -373,7 +373,7 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
       state.widget.feedback?.call(event);
 
   @override
-  void rangeChanged() => state._box?.markNeedsSemanticsUpdate();
+  void describedChanged() => state._box?.markNeedsSemanticsUpdate();
 
   @override
   FocusNode get focusNode => state._focus;
@@ -403,9 +403,6 @@ typedef _Described = ({
   // A region that acts is one node of its own, as a button is, disabled
   // too: otherwise its label and actions merge into what is around it.
   bool acts,
-  // What the node offers follows what the interactions take.
-  Set<InputKind> takes,
-  bool enabled,
 });
 
 class const _Region({

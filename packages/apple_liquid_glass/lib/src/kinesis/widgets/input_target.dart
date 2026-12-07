@@ -29,7 +29,7 @@ abstract class InputTarget(
   this
     : _takes = _takesOf(_interactions),
       session = InteractionSession(_interactions) {
-    _adjustRange?.addListener(rangeChanged);
+    _adjustRange?.addListener(describedChanged);
   }
 
   static Set<InputKind> _takesOf(List<Interaction> interactions) =>
@@ -80,12 +80,13 @@ abstract class InputTarget(
     if (enabled != _enabled) {
       _enabled = enabled;
       enabled ? _enable() : _disable();
+      describedChanged();
     }
     if (adjustRange != _adjustRange) {
-      _adjustRange?.removeListener(rangeChanged);
+      _adjustRange?.removeListener(describedChanged);
       _adjustRange = adjustRange;
-      adjustRange?.addListener(rangeChanged);
-      rangeChanged();
+      adjustRange?.addListener(describedChanged);
+      describedChanged();
     }
   }
 
@@ -104,8 +105,10 @@ abstract class InputTarget(
   void _start(List<Interaction> interactions) {
     _interactions = interactions;
     final takes = _takesOf(interactions);
-    if (!setEquals(takes, _takes)) _takes = takes;
     session = InteractionSession(interactions);
+    if (setEquals(takes, _takes)) return;
+    _takes = takes;
+    describedChanged();
   }
 
   /// [input], given in the coordinates of the [line]'s box, in the
@@ -122,10 +125,11 @@ abstract class InputTarget(
   /// Which ways a value the target adjusts can move now.
   AdjustRange get range => _adjustRange?.value ?? AdjustRange.open;
 
-  /// Called when [range] may have changed: the host describes the target's
-  /// semantics again.
+  /// Called when what the target offers may have changed (whether it is
+  /// [enabled], what it [takes], its [range]): the host describes the
+  /// target's semantics again.
   @protected
-  void rangeChanged() {}
+  void describedChanged() {}
 
   /// The target's centre in the coordinates of the [line]'s box: where a
   /// context menu asked for by a key opens; by default the box's centre.
@@ -155,13 +159,16 @@ abstract class InputTarget(
   /// set until that changes.
   Set<InputKind> get takes => _takes;
 
-  /// Whether the target takes a key: [InputKind.activation] or
-  /// [InputKind.adjustment].
+  /// Whether the target is a control of its own: its interactions activate
+  /// or adjust ([InputKind.activation], [InputKind.adjustment]), so it is a
+  /// Tab stop, owns its accessibility node and shows the click cursor. A
+  /// context menu, a long press or a dismiss alone does not make one.
   bool get acts =>
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
-  /// Whether focus traversal passes the target by: it takes no key.
+  /// Whether focus traversal passes the target by: it is no control of its
+  /// own ([acts]).
   bool get skipsTraversal => !acts;
 
   /// The cursor [given] resolves to in [states]; by default the adaptive
@@ -208,7 +215,16 @@ abstract class InputTarget(
   bool _pressed = false;
   bool _dragged = false;
 
-  /// The states input keeps of the target.
+  /// The states input keeps of a target, and so owns: a control declares
+  /// none of them, and the host that writes them replaces them all.
+  static const Set<WidgetState> inputOwned = {
+    WidgetState.pressed,
+    WidgetState.hovered,
+    WidgetState.focused,
+    WidgetState.dragged,
+  };
+
+  /// The states input keeps of the target now, of [inputOwned].
   Set<WidgetState> get inputStates => {
     if (_pressed) WidgetState.pressed,
     if (_dragged) WidgetState.dragged,
@@ -433,7 +449,7 @@ abstract class InputTarget(
   /// Ends the target's touches and its timed reactions, and stops hearing
   /// its range.
   void dispose() {
-    _adjustRange?.removeListener(rangeChanged);
+    _adjustRange?.removeListener(describedChanged);
     line.drop(this, PointerCancelReason.platform);
     _cancelDue?.call();
     _cancelDue = null;
@@ -442,7 +458,7 @@ abstract class InputTarget(
 
 class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
   @override
-  bool takes(I intent) =>
+  bool answers(I intent) =>
       target.enabled && target.takes.contains(InputKind.activation);
 
   @override
@@ -451,7 +467,7 @@ class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
 
 class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {
   @override
-  bool takes(AdjustValueIntent intent) =>
+  bool answers(AdjustValueIntent intent) =>
       target.enabled &&
       target.takes.contains(InputKind.adjustment) &&
       target.range.allows(intent.command);
@@ -463,7 +479,7 @@ class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {
 
 class _ContextMenu(super.target) extends _HostAction<ContextMenuIntent> {
   @override
-  bool takes(ContextMenuIntent intent) =>
+  bool answers(ContextMenuIntent intent) =>
       target.enabled && target.takes.contains(InputKind.contextMenu);
 
   @override
@@ -483,14 +499,14 @@ class _ContextMenu(super.target) extends _HostAction<ContextMenuIntent> {
 /// action, reached as the override of another host's, hands the intent
 /// back to that host; reached first, it answers only while its own focus
 /// node has the primary focus, or, when it [answersWithin], while the focus
-/// is anywhere inside it. The focused, innermost host that takes the intent
-/// handles it, and a host around it handles it only when it is focused
+/// is anywhere inside it. The focused, innermost host that answers the
+/// intent handles it, and a host around it handles it only when it is focused
 /// itself, or holds the focus and [answersWithin].
 abstract class _HostAction<I extends Intent>(final InputTarget target)
     extends Action<I> {
-  /// Whether the host takes the intent now: it is enabled and one of its
+  /// Whether the host answers the intent now: it is enabled and one of its
   /// interactions takes it.
-  bool takes(I intent);
+  bool answers(I intent);
 
   /// Runs the intent on the host.
   void run(I intent);
@@ -509,7 +525,7 @@ abstract class _HostAction<I extends Intent>(final InputTarget target)
     if (_inner case final inner?) return inner.isEnabled(intent);
     final node = target.focusNode;
     final focused = answersWithin ? node?.hasFocus : node?.hasPrimaryFocus;
-    return (focused ?? false) && takes(intent);
+    return (focused ?? false) && answers(intent);
   }
 
   @override
