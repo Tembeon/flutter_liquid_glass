@@ -29,6 +29,7 @@ jobs:
         shell: bash
         continue-on-error: true
         run: |
+          set +e
           flutter test integration_test/gallery_device_test.dart -d windows \
             --enable-impeller --enable-flutter-gpu -r expanded \
             --plain-name "glass warms up" -v > tool.log 2>&1
@@ -44,10 +45,11 @@ jobs:
           FLUTTER_ENGINE_SWITCH_1: enable-impeller=true
           FLUTTER_ENGINE_SWITCH_2: enable-flutter-gpu=true
         run: |
+          set +e
           exe=build/windows/x64/runner/Debug/apple_liquid_glass_example.exe
           ls -la build/windows/x64/runner/Debug/ || true
           ls -R build/windows/x64/runner/Debug/data/flutter_assets/packages/liquid_glass_renderer 2>/dev/null | head -40
-          timeout 120 "$exe" > app.log 2>&1
+          timeout 300 "$exe" > app.log 2>&1
           echo "exit $?"
           tail -200 app.log
 
