@@ -94,7 +94,9 @@ class const MotionTransition({
   final BorderRadius? borderRadius,
 
   /// Where the child takes touches while its values move: by default where
-  /// it is drawn, as `RenderTransform` hits its child.
+  /// it is drawn, as `RenderTransform` hits its child. Under
+  /// [MotionHitPolicy.model] a `MotionValue` counts at its target; any other
+  /// listenable, a selection of one included, counts where it is drawn.
   final MotionHitPolicy hitPolicy = MotionHitPolicy.drawn,
 
   /// When accessibility reads the child while its values move: by default

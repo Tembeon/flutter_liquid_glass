@@ -265,6 +265,54 @@ void main() {
     }
   });
 
+  testWidgets('under the model hit policy a value with no target of its '
+      'own, such as a selection, takes touches where it is drawn', (
+    tester,
+  ) async {
+    final offset = MotionValue(Offset.zero);
+    final drawn = MotionSelection(() => offset.value);
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            height: 50,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  width: 50,
+                  height: 50,
+                  child: MotionTransition(
+                    offset: drawn,
+                    hitPolicy: MotionHitPolicy.model,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => taps++,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    withAnimation(
+      const TimingCurve.linear(duration: 10),
+      () => offset.target = const Offset(200, 0),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tapAt(const Offset(225, 25));
+    expect(taps, 0);
+    await tester.tapAt(const Offset(125, 25));
+    expect(taps, 1);
+  });
+
   testWidgets('under the model hit policy a child fading in from 0 takes '
       'touches at once; drawn waits for one percent', (tester) async {
     final opacity = MotionValue<double>(0);

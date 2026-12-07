@@ -23,7 +23,9 @@ enum MotionHitPolicy() {
   drawn,
 
   /// Where its values head: the place and look it rests at once they
-  /// arrive, as UIKit hit-tests a view's model layer while it animates.
+  /// arrive, as UIKit hit-tests a view's model layer while it animates. A
+  /// value with no target of its own, such as a selection, counts where it
+  /// is drawn.
   model,
 
   /// Nowhere until it rests, and a press where it is drawn reaches nothing
