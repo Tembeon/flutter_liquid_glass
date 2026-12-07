@@ -163,9 +163,9 @@ final class NumericTextMotion(
   /// smaller new number rolls down: `$1,239 -> $1,240` and
   /// `09:59 -> 10:00` roll up, `2 of 10 -> 3 of 9` (210 to 39) rolls down.
   /// A text without digits rolls down when it sorts before the old one.
-  /// The change runs on [animation], or on [this.animation] when null; one
-  /// that resolves to an immediate change shows [next] at once and ends the
-  /// running changes.
+  /// The change runs on [animation], or on [this.animation] when null,
+  /// [delay] seconds after [t]; one that resolves to an immediate change
+  /// shows [next] at once and ends the running changes.
   void setText(
     double t,
     String next, {
@@ -173,6 +173,7 @@ final class NumericTextMotion(
     required double width,
     NumericRollDirection? roll,
     MotionAnimation? animation,
+    double delay = 0,
   }) {
     advance(t);
     if (next == _text) {
@@ -181,7 +182,11 @@ final class NumericTextMotion(
     }
     final previous = _text;
     _text = next;
-    final change = _changes.start(t, animation ?? this.animation);
+    final change = _changes.start(
+      t,
+      animation ?? this.animation,
+      delay: delay,
+    );
     if (change == null) {
       _glyphs
         ..clear()

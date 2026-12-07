@@ -358,6 +358,7 @@ class RenderMotionNumericText({
         width: laidOut.width,
         roll: roll,
         animation: MotionTransaction.layoutAnimation,
+        delay: MotionTransaction.layoutWait(_clock),
       );
       _laidOut.dispose();
       _laidOut = laidOut;

@@ -435,4 +435,27 @@ void main() {
       ]),
     );
   });
+  testWidgets('a delayed withSpring rolls the text once its delay has '
+      'passed', (tester) async {
+    final shown = ValueNotifier('1');
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (context, value, _) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: MotionNumericText(value)),
+        ),
+      ),
+    );
+    double width() => tester.getSize(find.byType(MotionNumericText)).width;
+    final from = width();
+    withSpring(Spring.smooth, () => shown.value = '1000', delay: 0.1);
+    await tester.pump();
+    expect(width(), from);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(width(), from);
+    await tester.pumpAndSettle();
+    expect(width(), greaterThan(from));
+  });
 }

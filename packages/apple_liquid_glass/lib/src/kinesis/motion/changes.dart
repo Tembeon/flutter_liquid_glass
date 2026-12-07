@@ -60,11 +60,16 @@ final class MotionChanges({
   bool runs(MotionValue<double> change) => _running.contains(change);
 
   /// Starts a change at [t] on [animation], which the change resolves for
-  /// [traits]; with [maxChanges] running, the oldest ends at once.
+  /// [traits], moving [delay] seconds later; with [maxChanges] running, the
+  /// oldest ends at once.
   ///
   /// An animation that resolves to an immediate change is a cut: every
   /// running change retires where it is and none starts (null).
-  MotionValue<double>? start(double t, MotionAnimation animation) {
+  MotionValue<double>? start(
+    double t,
+    MotionAnimation animation, {
+    double delay = 0,
+  }) {
     advance(t);
     if (animation.resolve(reduceMotion: traits.reduceMotion).isImmediate) {
       while (_running.isNotEmpty) {
@@ -77,7 +82,7 @@ final class MotionChanges({
       MotionValue<double>(0, converter: MotionConverter.opacity),
     );
     _running.add(change);
-    change.animate(t, 1, animation: animation);
+    change.animate(t, 1, animation: animation, delay: delay);
     return change;
   }
 
@@ -85,7 +90,7 @@ final class MotionChanges({
   void didAdvance(double t) {
     for (var i = _running.length - 1; i >= 0; i--) {
       final change = _running[i];
-      if (change.restsAt(t)) _retire(change);
+      if (change.settledAt(t)) _retire(change);
     }
   }
 

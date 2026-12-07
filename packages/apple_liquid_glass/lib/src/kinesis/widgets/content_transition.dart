@@ -307,6 +307,7 @@ class _MotionContentTransitionState() extends State<MotionContentTransition> {
     final change = _changes.start(
       _clock.now,
       MotionTransaction.layoutAnimation ?? widget.animation,
+      delay: MotionTransaction.layoutWait(_clock),
     );
     if (change == null) {
       _entries

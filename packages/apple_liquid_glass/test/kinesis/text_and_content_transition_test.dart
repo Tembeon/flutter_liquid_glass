@@ -583,6 +583,42 @@ void main() {
     await tester.pump();
     expect(drawnClocks('2'), isEmpty);
   });
+
+  testWidgets('a delayed withSpring changes the content once its delay has '
+      'passed', (tester) async {
+    final width = ValueNotifier<double>(100);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder<double>(
+            valueListenable: width,
+            builder: (context, value, _) => MotionContentTransition(
+              animation: Spring.smooth,
+              child: SizedBox(
+                key: ValueKey(value),
+                width: value,
+                height: 10,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    double shown() =>
+        tester.getSize(find.byType(MotionContentTransition)).width;
+    withSpring(Spring.smooth, () => width.value = 20, delay: 0.1);
+    await tester.pump();
+    expect(shown(), 100);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(shown(), 100);
+    await tester.pump(const Duration(milliseconds: 64));
+    expect(shown(), inExclusiveRange(20, 100));
+    await tester.pumpAndSettle();
+    expect(shown(), 20);
+  });
 }
 
 class const _Probe(
