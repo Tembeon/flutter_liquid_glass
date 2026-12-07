@@ -1,8 +1,6 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart'
-    show MotionClockTesting;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -264,7 +262,7 @@ void main() {
 
     testWidgets('under a muted TickerMode a change keeps nothing on the '
         'clock, and plays on when the ticker runs', (tester) async {
-      clock = _WatchedClock();
+      clock = ManualMotionClock();
       Widget muted(String label, {required bool enabled}) => app(
         label,
         20,
@@ -273,10 +271,10 @@ void main() {
       await tester.pumpWidget(muted('a', enabled: false));
       await tester.pumpWidget(muted('b', enabled: false));
       await at(tester, 0.1);
-      expect((clock as _WatchedClock).busy, isFalse);
+      expect(clock.isIdle, isTrue);
       expect(find.byKey(const ValueKey('a')), findsOneWidget);
       await tester.pumpWidget(muted('b', enabled: true));
-      expect((clock as _WatchedClock).busy, isTrue);
+      expect(clock.isIdle, isFalse);
       await at(tester, 1);
       expect(find.byKey(const ValueKey('a')), findsNothing);
     });
@@ -472,7 +470,3 @@ class const _Turn() extends ContentTransition {
 }
 
 Widget _bare(Widget host) => host;
-
-final class _WatchedClock() extends ManualMotionClock {
-  bool get busy => needsFrame;
-}

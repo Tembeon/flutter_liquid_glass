@@ -78,6 +78,11 @@ abstract base class MotionPart() {
 /// Internal ownership link for [MotionPart] within the package.
 @internal
 extension MotionPartInternal on MotionPart {
+  /// When the part next changes while it rests at [t] and something of its
+  /// own is due, so its clock can doze until then; null when the next frame
+  /// moves it or nothing is due.
+  double? wakeAt(double t) => restsAt(t) ? dueAfter(t) : null;
+
   Motion? get owner => _owner;
   set owner(Motion? value) {
     _owner = value;

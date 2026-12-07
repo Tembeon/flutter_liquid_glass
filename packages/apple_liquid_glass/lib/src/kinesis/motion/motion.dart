@@ -293,7 +293,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// When the motion next changes while nothing visible moves now and a
   /// reaction or a part's own change waits, so its owner can doze until
   /// then; null when the next frame moves or nothing waits.
-  double? get wakeTime => restsAt(now) ? dueAfter(now) : null;
+  double? get wakeTime => wakeAt(now);
 
   /// The latest of its parts' rest times, each within its own tolerance:
   /// the parts carry different units, so a motion takes no [tolerance].

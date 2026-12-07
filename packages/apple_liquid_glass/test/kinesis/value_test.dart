@@ -3,8 +3,6 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart'
-    show MotionClockTesting;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -494,8 +492,8 @@ void main() {
   });
 
   test('a value leaves the clock it followed when its owner changes', () {
-    final first = _WatchedClock();
-    final second = _WatchedClock();
+    final first = ManualMotionClock();
+    final second = ManualMotionClock();
     final from = _Adopter(first);
     final to = _Adopter(second);
     final value = MotionValue<double>(0);
@@ -504,22 +502,18 @@ void main() {
     value
       ..animate(0, 1, animation: const TimingCurve.linear(duration: 1))
       ..addListener(listener);
-    expect(first.busy, isTrue);
+    expect(first.isIdle, isFalse);
 
     from.release(value);
     to.adopt(value);
     value.removeListener(listener);
-    expect(first.busy, isFalse);
-    expect(second.busy, isFalse);
+    expect(first.isIdle, isTrue);
+    expect(second.isIdle, isTrue);
   });
 }
 
 final class _ClockedOwner({super.clock}) extends Motion {
   late final x = own(MotionValue<double>(0));
-}
-
-final class _WatchedClock() extends ManualMotionClock {
-  bool get busy => needsFrame;
 }
 
 final class _Adopter(MotionClock clock) extends Motion {

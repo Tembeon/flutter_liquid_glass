@@ -1,7 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart'
-    show MotionClockTesting;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,7 +108,7 @@ void main() {
 
   testWidgets('under a muted TickerMode a moving lead keeps nothing on the '
       'clock, and is heard when the ticker runs', (tester) async {
-    final clock = _WatchedClock();
+    final clock = ManualMotionClock();
     final lead = MotionValue<double>(0, clock: clock);
     final driving = MotionSelection(() => lead.value > 0.5, clock: clock);
     Widget control({required bool enabled}) => TickerMode(
@@ -119,9 +117,9 @@ void main() {
     );
     await tester.pumpWidget(control(enabled: false));
     withSpring(const Spring.response(0.2), () => lead.target = 1);
-    expect(clock.busy, isFalse);
+    expect(clock.isIdle, isTrue);
     await tester.pumpWidget(control(enabled: true));
-    expect(clock.busy, isTrue);
+    expect(clock.isIdle, isFalse);
   });
 
   testWidgets('an event raised while the framework lays out reaches the app '
@@ -157,10 +155,6 @@ void main() {
     expect(value, 2);
     expect(find.text('2'), findsOneWidget);
   });
-}
-
-final class _WatchedClock() extends ManualMotionClock {
-  bool get busy => needsFrame;
 }
 
 /// A control whose lead is [driving], on [clock].

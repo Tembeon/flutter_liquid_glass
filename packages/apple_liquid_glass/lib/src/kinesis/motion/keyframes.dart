@@ -428,7 +428,7 @@ final class _KeyframePublisher<T>(final KeyframeValue<T> _host)
     }
     final end = _host._endTime;
     if (time < end) {
-      _wakeTime = _host.dueAfter(time);
+      _wakeTime = _host.wakeAt(time);
       return true;
     }
     _wakeTime = null;

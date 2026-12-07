@@ -129,18 +129,17 @@ sealed class MotionClock() {
   ///
   /// A test checks it to tell a tree keeps its motion off a clock, such as
   /// [instance] under a `MotionClockScope`.
-  bool get isIdle => !_needsFrame;
+  bool get isIdle => isSettled && _timeline.isEmpty;
 
   /// Whether every value the clock publishes rests: none is on its way or
   /// waits out a delay. An action scheduled for later ([schedule]), such as
   /// the end of a toast's stay, does not count.
   ///
   /// A test waits for it before it takes the motion for settled.
-  bool get isSettled =>
-      _followed.isEmpty &&
-      _dirty.isEmpty &&
-      _owed.isEmpty &&
-      _owedDerived.isEmpty;
+  bool get isSettled => _followed.isEmpty && !_owesPublish;
+
+  bool get _owesPublish =>
+      _dirty.isNotEmpty || _owed.isNotEmpty || _owedDerived.isNotEmpty;
 
   final MotionTimeline _timeline = MotionTimeline();
   final Set<MotionFollowed> _followed = {};
@@ -301,7 +300,7 @@ sealed class MotionClock() {
           } else {
             clock._publishResolved();
           }
-          if (clock._needsFrame) clock._wake();
+          if (!clock.isIdle) clock._wake();
         }
         clocks.clear();
       }
@@ -340,7 +339,7 @@ sealed class MotionClock() {
   /// Runs the phases of one frame at [time].
   ///
   /// A value followed while the frame runs does not wake the clock: what
-  /// the frame leaves pending shows in [_needsFrame] and [_wakeTime] after it.
+  /// the frame leaves pending shows in [isIdle] and [_wakeTime] after it.
   void _runFrame(double time) {
     assert(!_inFrame, 'A clock runs one frame at a time.');
     _inFrame = true;
@@ -427,20 +426,10 @@ sealed class MotionClock() {
     );
   }
 
-  /// Whether anything moves or is pending.
-  bool get _needsFrame =>
-      _followed.isNotEmpty ||
-      _dirty.isNotEmpty ||
-      _owed.isNotEmpty ||
-      _owedDerived.isNotEmpty ||
-      !_timeline.isEmpty;
-
   /// The time before which no frame would change anything, or null when
   /// the next frame would.
   double? get _wakeTime {
-    if (_dirty.isNotEmpty || _owed.isNotEmpty || _owedDerived.isNotEmpty) {
-      return null;
-    }
+    if (_owesPublish) return null;
     var wake = _timeline.nextDue ?? double.infinity;
     for (final value in _followed) {
       final at = value.wakeTime;
@@ -828,7 +817,7 @@ final class _BindingClock() extends MotionClock {
     _phasesRan = false;
     _runFrame(_frames.time);
     _phasesRan = true;
-    if (!_needsFrame) {
+    if (isIdle) {
       _sleep();
       return;
     }
@@ -856,13 +845,6 @@ final class _BindingClock() extends MotionClock {
 
   @override
   void _idleCheck() {
-    if (!_inFrame && !_needsFrame) _sleep();
+    if (!_inFrame && isIdle) _sleep();
   }
-}
-
-/// What a test reads of a clock's state.
-@internal
-extension MotionClockTesting on MotionClock {
-  /// Whether anything moves or is pending.
-  bool get needsFrame => _needsFrame;
 }

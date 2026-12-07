@@ -276,8 +276,7 @@ final class MotionValue<T>._(
       restFrom(restAt);
       return false;
     }
-    final due = dueAfter(time);
-    _wakeTime = due != null && restsAt(time) ? due : null;
+    _wakeTime = wakeAt(time);
     return true;
   }
 
