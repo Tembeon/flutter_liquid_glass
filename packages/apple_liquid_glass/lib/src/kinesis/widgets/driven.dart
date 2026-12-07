@@ -67,6 +67,7 @@ class _MotionDrivenElement(MotionDriven super.widget)
     clock: MotionClockScope.of(this),
   );
   final List<RenderObjectWithChildMixin<RenderObject>> _levels = [];
+  List<Type> _shape = const [];
   Element? _child;
   final MotionFollow _follow = MotionFollow.render(following: false);
 
@@ -74,25 +75,37 @@ class _MotionDrivenElement(MotionDriven super.widget)
     final levels = _widgets(_chain.value);
     for (final level in levels) {
       final renderObject = MotionDriven._make(level, this);
-      assert(
-        renderObject is RenderObjectWithChildMixin<RenderObject>,
-        '${level.runtimeType} makes a ${renderObject.runtimeType}, which '
-        'cannot hold the rest of a MotionDriven chain.',
-      );
-      final holder = renderObject as RenderObjectWithChildMixin<RenderObject>;
-      if (_levels.isNotEmpty) _levels.last.child = holder as RenderObject;
-      _levels.add(holder);
+      if (renderObject is! RenderObjectWithChildMixin<RenderObject>) {
+        throw FlutterError(
+          '${level.runtimeType} makes a ${renderObject.runtimeType}, which '
+          'cannot hold the rest of a MotionDriven chain.\n'
+          'Each widget of a MotionDriven template makes a render object '
+          'that holds one child.',
+        );
+      }
+      if (_levels.isNotEmpty) _levels.last.child = renderObject;
+      _levels.add(renderObject);
     }
+    _shape = [for (final level in levels) level.runtimeType];
     return _levels.first as RenderObject;
   }
 
   void _apply() {
     final levels = _widgets(_chain.value);
-    assert(
-      levels.length == _levels.length,
-      'A MotionDriven template changed its depth from ${_levels.length} to '
-      '${levels.length}.',
-    );
+    var same = levels.length == _shape.length;
+    for (var i = 0; same && i < levels.length; i++) {
+      same = levels[i].runtimeType == _shape[i];
+    }
+    if (!same) {
+      throw FlutterError(
+        'A MotionDriven template changed its shape from '
+        '${_shape.join(' > ')} to '
+        '${levels.map((level) => level.runtimeType).join(' > ')}.\n'
+        'A MotionDriven makes its render objects once, so its template '
+        'returns the same widget types at the same depths every time. Give '
+        'the MotionDriven a new key to build a chain of another shape.',
+      );
+    }
     for (var i = 0; i < levels.length; i++) {
       MotionDriven._update(levels[i], this, _levels[i] as RenderObject);
     }
@@ -104,14 +117,15 @@ class _MotionDrivenElement(MotionDriven super.widget)
     final levels = <SingleChildRenderObjectWidget>[];
     Widget? level = top;
     while (level != null) {
-      assert(
-        level is SingleChildRenderObjectWidget,
-        'A MotionDriven template holds a ${level.runtimeType}; it may only '
-        'chain single-child render-object widgets.',
-      );
-      final widget = level as SingleChildRenderObjectWidget;
-      levels.add(widget);
-      level = widget.child;
+      if (level is! SingleChildRenderObjectWidget) {
+        throw FlutterError(
+          'A MotionDriven template holds a ${level.runtimeType}.\n'
+          'A MotionDriven template chains single-child render-object '
+          'widgets only.',
+        );
+      }
+      levels.add(level);
+      level = level.child;
     }
     return levels;
   }

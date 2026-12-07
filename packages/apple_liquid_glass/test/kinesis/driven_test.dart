@@ -76,7 +76,9 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 6);
   });
 
-  testWidgets('a template that changes its depth asserts', (tester) async {
+  testWidgets('a template that changes its depth throws a FlutterError', (
+    tester,
+  ) async {
     final deep = MotionValue<double>(0);
     await tester.pumpWidget(
       _app(
@@ -93,7 +95,27 @@ void main() {
     );
     deep.snap(deep.clock.now, 1);
     await tester.pump(const Duration(milliseconds: 16));
-    expect(tester.takeException(), isAssertionError);
+    expect(tester.takeException(), isFlutterError);
+  });
+
+  testWidgets('a template that changes the widget type of a level throws a '
+      'FlutterError that names both shapes', (tester) async {
+    final other = MotionValue<double>(0);
+    await tester.pumpWidget(
+      _app(
+        MotionDriven(
+          template: () => other.value > 0
+              ? const Opacity(opacity: 1)
+              : const Padding(padding: EdgeInsets.zero),
+          child: const SizedBox(width: 20, height: 20),
+        ),
+      ),
+    );
+    other.snap(other.clock.now, 1);
+    await tester.pump(const Duration(milliseconds: 16));
+    final error = tester.takeException();
+    expect(error, isFlutterError);
+    expect('$error', contains('from Padding to Opacity'));
   });
 
   testWidgets('under a muted TickerMode it stops following', (tester) async {
