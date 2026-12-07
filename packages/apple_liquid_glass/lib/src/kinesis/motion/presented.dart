@@ -81,17 +81,16 @@ base mixin PredictiveBack on Presented {
 ///
 ///  * [Presented], the contract it implements.
 ///  * [Presence], a progress of the same kind for any part.
-abstract base class PresentedProgress extends Motion
-    with Presented, PredictiveBack {
+abstract base class PresentedProgress({
+  required Spring openSpring,
+  required double restDistance,
+  Spring? leaveSpring,
+  super.clock,
+}) extends Motion with Presented, PredictiveBack {
   /// Creates a hidden presentation that opens on [openSpring], leaves on
   /// [leaveSpring] ([openSpring] when null) and rests within [restDistance]
   /// of 0 or 1.
-  PresentedProgress({
-    required Spring openSpring,
-    required double restDistance,
-    Spring? leaveSpring,
-    super.clock,
-  }) {
+  this {
     _presence = own(
       Presence(
         openSpring: openSpring,

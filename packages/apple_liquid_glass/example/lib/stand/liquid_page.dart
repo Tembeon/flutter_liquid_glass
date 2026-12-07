@@ -18,14 +18,12 @@ import 'package:flutter/widgets.dart';
 /// The drops and the wallpaper move for a while after the page shows or a
 /// finger touches it, then come to rest, so a page nobody touches draws no
 /// frames.
-class LiquidPage extends StatefulWidget {
-  const LiquidPage({super.key});
-
+class const LiquidPage({super.key}) extends StatefulWidget {
   @override
   State<LiquidPage> createState() => _LiquidPageState();
 }
 
-class _LiquidPageState extends State<LiquidPage> {
+class _LiquidPageState() extends State<LiquidPage> {
   static const _float = Spring(duration: 3.2);
   static const _awake = Duration(seconds: 12);
 
@@ -331,8 +329,8 @@ class _LiquidPageState extends State<LiquidPage> {
 }
 
 /// The drops, one motion on screen.
-final class _Pool extends Motion {
-  _Pool(List<_Drop> drops) {
+final class _Pool(List<_Drop> drops) extends Motion {
+  this {
     for (final drop in drops) {
       own(drop);
     }
@@ -340,11 +338,7 @@ final class _Pool extends Motion {
 }
 
 /// Wakes the page on any touch.
-final class _Waker implements PointerFollower {
-  _Waker(this._page);
-
-  final _LiquidPageState _page;
-
+final class _Waker(final _LiquidPageState _page) implements PointerFollower {
   @override
   void down(PointerDownInput input) => _page._touched();
 
@@ -364,21 +358,18 @@ final class _Waker implements PointerFollower {
 /// A drop: where it floats, how far it drifts, how pressed it is and where
 /// its finger is, each a value of its own motion. It follows one finger at
 /// a time, in the coordinates of its grab area.
-final class _Drop extends Motion implements PointerFollower {
-  _Drop({
-    required this.home,
-    required Size Function(double width) size,
-    required this.child,
-    this.shape = LiquidRoundedSuperellipse.capsule,
-  }) : _sizeFor = size;
+final class _Drop({
+  required final Alignment home,
+  required Size Function(double width) size,
+  required final Widget child,
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+}) extends Motion implements PointerFollower {
+  this : _sizeFor = size;
 
   /// How far outside its body a finger still grabs the drop.
   static const _reach = 10.0;
 
-  final Alignment home;
   final Size Function(double width) _sizeFor;
-  final LiquidShape shape;
-  final Widget child;
   Size size = Size.zero;
 
   late final center = own(MotionValue(Offset.zero));

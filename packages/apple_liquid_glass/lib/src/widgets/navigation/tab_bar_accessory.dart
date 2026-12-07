@@ -1,16 +1,13 @@
 part of 'tab_bar.dart';
 
-class _AccessoryScope
-    extends InheritedNotifier<ValueNotifier<GlassTabAccessoryPlacement>> {
-  const _AccessoryScope({required super.notifier, required super.child});
-}
+class const _AccessoryScope({required super.notifier, required super.child})
+    extends InheritedNotifier<ValueNotifier<GlassTabAccessoryPlacement>>;
 
 /// Lays the accessory's content out in [rect], laid out again when it
 /// changes, without a rebuild.
-class _AccessoryLayout extends SingleChildLayoutDelegate {
-  _AccessoryLayout(this.rect) : super(relayout: rect);
-
-  final ValueListenable<Rect> rect;
+class _AccessoryLayout(final ValueListenable<Rect> rect)
+    extends SingleChildLayoutDelegate {
+  this : super(relayout: rect);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -33,31 +30,22 @@ typedef _AccessoryPlaces = ({Rect expanded, Rect inline, Rect? searching});
 /// circle with the bar's glass, and over the search morph to its place
 /// above the tab circle; its content stands in the place its glass heads
 /// for, switching as the transition starts, clipped to the moving glass.
-class _Accessory extends StatefulWidget {
-  const _Accessory({
-    required this.body,
-    required this.places,
-    required this.look,
-    required this.child,
-    this.search,
-    this.builder,
-  });
-
-  final _MinimizeFrames body;
-  final _AccessoryPlaces places;
+class const _Accessory({
+  required final _MinimizeFrames body,
+  required final _AccessoryPlaces places,
+  required final GlassTabBarStyle look,
+  required final Widget child,
 
   /// The search's morph, 0 at rest and 1 searching, and whether it is open,
   /// beside a search tab.
-  final ({ValueListenable<double> morph, ValueListenable<bool> open})? search;
-  final GlassTabBarStyle look;
-  final GlassTabBarAccessoryBuilder? builder;
-  final Widget child;
-
+  final ({ValueListenable<double> morph, ValueListenable<bool> open})? search,
+  final GlassTabBarAccessoryBuilder? builder,
+}) extends StatefulWidget {
   @override
   State<_Accessory> createState() => _AccessoryState();
 }
 
-class _AccessoryState extends State<_Accessory> {
+class _AccessoryState() extends State<_Accessory> {
   late MotionSelection<GlassFrame> _frame = _frameNow();
   late MotionSelection<Rect> _heading = _headingNow();
   late MotionSelection<Offset> _carried = _carriedNow();

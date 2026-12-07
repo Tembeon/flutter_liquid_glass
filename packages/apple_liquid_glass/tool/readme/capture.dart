@@ -117,40 +117,26 @@ Future<void> _loadFonts(WidgetTester tester) async {
 
 /// One scene: the code over a widget in light and dark, and the script the
 /// widget plays.
-final class _Scene {
-  const _Scene({
-    required this.name,
-    required this.code,
-    required this.cell,
-    required this.seconds,
-    required this.script,
-    required this.build,
-    this.screen = false,
-    this.plain = false,
-  });
-
-  final String name;
-  final String code;
-  final Size cell;
-  final double seconds;
-  final List<_Action> script;
-  final WidgetBuilder build;
+final class const _Scene({
+  required final String name,
+  required final String code,
+  required final Size cell,
+  required final double seconds,
+  required final List<_Action> script,
+  required final WidgetBuilder build,
 
   /// Whether a cell is a piece of a phone screen, with its own navigator
   /// that presentations stay inside, rather than a backdrop of stripes.
-  final bool screen;
+  final bool screen = false,
 
   /// Whether a cell lies on a plain background, for a control without glass.
-  final bool plain;
-
+  final bool plain = false,
+}) {
   double get width => _pad * 2 + cell.width * 2 + _gap;
 }
 
 /// The touches of one cell.
-final class _Cue {
-  _Cue(this.cell);
-
-  final Finder cell;
+final class _Cue(final Finder cell) {
   final Map<_Action, (TestGesture, Offset, Offset)> held = {};
   static var _pointer = 1;
 
@@ -163,12 +149,7 @@ final class _Cue {
 }
 
 /// A step of a scene's script, from [start] to [end] seconds.
-sealed class _Action {
-  const _Action(this.start, this.end);
-
-  final double start;
-  final double end;
-
+sealed class const _Action(final double start, final double end) {
   /// Plays the part of the action that falls on [frame].
   Future<void> play(WidgetTester tester, _Cue cue, int frame);
 }
@@ -178,30 +159,21 @@ int _frameAt(double seconds) => (seconds * _fps).round();
 /// Puts a finger down on [target] at [start], moves it by [by], or onto
 /// the center of [to], from [lift] seconds after that until [end] with an
 /// ease, and lifts it at [end].
-final class _Drag extends _Action {
-  const _Drag(
-    super.start,
-    super.end,
-    this.target, {
-    this.by = Offset.zero,
-    this.to,
-    this.at,
-    this.lift = 0.15,
-    this.curve = Curves.easeInOut,
-  });
-
-  final _Target target;
-  final Offset by;
-  final _Target? to;
+final class const _Drag(
+  super.start,
+  super.end,
+  final _Target target, {
+  final Offset by = Offset.zero,
+  final _Target? to,
 
   /// Where on the target the finger lands, from its rect; its center when
   /// null.
-  final Offset Function(Rect rect)? at;
-  final double lift;
+  final Offset Function(Rect rect)? at,
+  final double lift = 0.15,
 
   /// How the finger moves; one that ends fast lets go in a flick.
-  final Curve curve;
-
+  final Curve curve = Curves.easeInOut,
+}) extends _Action {
   @override
   Future<void> play(WidgetTester tester, _Cue cue, int frame) async {
     if (frame == _frameAt(start)) {
@@ -233,16 +205,16 @@ final class _Drag extends _Action {
 }
 
 /// A quick tap on [target] at [start].
-final class _Tap extends _Drag {
-  const _Tap(double start, _Target target, {super.at})
-    : super(start, start + 0.1, target, lift: 0.1);
+final class const _Tap(double start, _Target target, {super.at}) extends _Drag {
+  this : super(start, start + 0.1, target, lift: 0.1);
 }
 
 /// Runs [run] once at [start].
-final class _Do extends _Action {
-  const _Do(double start, this.run) : super(start, start);
-
-  final void Function(WidgetTester tester, _Cue cue) run;
+final class const _Do(
+  double start,
+  final void Function(WidgetTester tester, _Cue cue) run,
+) extends _Action {
+  this : super(start, start);
 
   @override
   Future<void> play(WidgetTester tester, _Cue cue, int frame) async {
@@ -666,11 +638,7 @@ void _openAlert(WidgetTester tester, _Cue cue, {bool sheet = false}) {
   }
 }
 
-class _Canvas extends StatelessWidget {
-  const _Canvas({required this.scene});
-
-  final _Scene scene;
-
+class const _Canvas({required final _Scene scene}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WidgetsApp(
     color: const Color(0xFFFFFFFF),
@@ -721,16 +689,11 @@ class _Canvas extends StatelessWidget {
   );
 }
 
-class _Cell extends StatelessWidget {
-  const _Cell({
-    required this.scene,
-    required this.brightness,
-    super.key,
-  });
-
-  final _Scene scene;
-  final Brightness brightness;
-
+class const _Cell({
+  required final _Scene scene,
+  required final Brightness brightness,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = brightness == Brightness.dark;
@@ -794,14 +757,12 @@ class _Cell extends StatelessWidget {
   }
 }
 
-class _Toggle extends StatefulWidget {
-  const _Toggle();
-
+class const _Toggle() extends StatefulWidget {
   @override
   State<_Toggle> createState() => _ToggleState();
 }
 
-class _ToggleState extends State<_Toggle> {
+class _ToggleState() extends State<_Toggle> {
   var _value = false;
 
   @override
@@ -812,14 +773,12 @@ class _ToggleState extends State<_Toggle> {
   );
 }
 
-class _Slider extends StatefulWidget {
-  const _Slider();
-
+class const _Slider() extends StatefulWidget {
   @override
   State<_Slider> createState() => _SliderState();
 }
 
-class _SliderState extends State<_Slider> {
+class _SliderState() extends State<_Slider> {
   var _value = 0.3;
 
   @override
@@ -830,14 +789,12 @@ class _SliderState extends State<_Slider> {
   );
 }
 
-class _Counter extends StatefulWidget {
-  const _Counter();
-
+class const _Counter() extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   var _plants = 3.0;
 
   @override
@@ -860,14 +817,12 @@ class _CounterState extends State<_Counter> {
   );
 }
 
-class _Segments extends StatefulWidget {
-  const _Segments();
-
+class const _Segments() extends StatefulWidget {
   @override
   State<_Segments> createState() => _SegmentsState();
 }
 
-class _SegmentsState extends State<_Segments> {
+class _SegmentsState() extends State<_Segments> {
   var _picked = 0;
 
   @override
@@ -884,14 +839,12 @@ class _SegmentsState extends State<_Segments> {
   );
 }
 
-class _Search extends StatefulWidget {
-  const _Search();
-
+class const _Search() extends StatefulWidget {
   @override
   State<_Search> createState() => _SearchState();
 }
 
-class _SearchState extends State<_Search> {
+class _SearchState() extends State<_Search> {
   final query = TextEditingController();
 
   @override
@@ -907,14 +860,12 @@ class _SearchState extends State<_Search> {
   );
 }
 
-class _Calendar extends StatefulWidget {
-  const _Calendar();
-
+class const _Calendar() extends StatefulWidget {
   @override
   State<_Calendar> createState() => _CalendarState();
 }
 
-class _CalendarState extends State<_Calendar> {
+class _CalendarState() extends State<_Calendar> {
   var _date = DateTime(2026, 11, 13);
 
   @override
@@ -940,9 +891,7 @@ const _plants = [
   ('Basil', 'Kitchen'),
 ];
 
-class _ListScreen extends StatelessWidget {
-  const _ListScreen();
-
+class const _ListScreen() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: GlassDynamicColor.resolve(
@@ -982,9 +931,7 @@ class _ListScreen extends StatelessWidget {
   );
 }
 
-class _JournalScreen extends StatelessWidget {
-  const _JournalScreen();
-
+class const _JournalScreen() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
@@ -1012,9 +959,7 @@ class _JournalScreen extends StatelessWidget {
   );
 }
 
-class _TabScreen extends StatelessWidget {
-  const _TabScreen();
-
+class const _TabScreen() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
@@ -1033,11 +978,8 @@ class _TabScreen extends StatelessWidget {
   );
 }
 
-class _PlantsScreen extends StatelessWidget {
-  const _PlantsScreen({this.title = 'Plants'});
-
-  final String title;
-
+class const _PlantsScreen({final String title = 'Plants'})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(largeTitle: Text(title)),
@@ -1045,9 +987,7 @@ class _PlantsScreen extends StatelessWidget {
   );
 }
 
-class _Plants extends StatelessWidget {
-  const _Plants();
-
+class const _Plants() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassContentScroll(
     child: ListView(
@@ -1064,9 +1004,7 @@ class _Plants extends StatelessWidget {
   );
 }
 
-class _MenuScreen extends StatelessWidget {
-  const _MenuScreen();
-
+class const _MenuScreen() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
@@ -1113,9 +1051,7 @@ class _MenuScreen extends StatelessWidget {
   );
 }
 
-class _PlantDetails extends StatelessWidget {
-  const _PlantDetails();
-
+class const _PlantDetails() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     controller: GlassSheet.scrollControllerOf(context),
@@ -1144,11 +1080,7 @@ class _PlantDetails extends StatelessWidget {
   );
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch(this.name);
-
-  final String name;
-
+class const _Swatch(final String name) extends StatelessWidget {
   static const _colors = [
     Color(0xFF34C759),
     Color(0xFF30B0C7),
@@ -1171,11 +1103,7 @@ class _Swatch extends StatelessWidget {
 }
 
 /// Dart code, colored the way Xcode colors Swift.
-class _Code extends StatelessWidget {
-  const _Code(this.code);
-
-  final String code;
-
+class const _Code(final String code) extends StatelessWidget {
   static const _plain = Color(0xFF1F1F24);
   static const _type = Color(0xFF0B4F79);
   static const _name = Color(0xFF326D74);
@@ -1233,11 +1161,7 @@ class _Code extends StatelessWidget {
 }
 
 /// Diagonal stripes under a control, so its glass has something to bend.
-class _Backdrop extends CustomPainter {
-  const _Backdrop({required this.dark});
-
-  final bool dark;
-
+class const _Backdrop({required final bool dark}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;

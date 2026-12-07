@@ -15,24 +15,17 @@ const double _width = 20;
 /// Islands in a row, [_width] points per letter of their id and 44 tall, 8
 /// apart, in a container with a spacing of 12; in a MotionLayout when
 /// [slides]. Each island's content shows [count].
-class _Row extends StatefulWidget {
-  const _Row({
-    required this.ids,
-    required this.count,
-    this.slides = false,
-    this.variant = GlassContainerVariant.standard,
-  });
-
-  final List<String> ids;
-  final ValueListenable<int> count;
-  final bool slides;
-  final GlassContainerVariant variant;
-
+class const _Row({
+  required final List<String> ids,
+  required final ValueListenable<int> count,
+  final bool slides = false,
+  final GlassContainerVariant variant = GlassContainerVariant.standard,
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
 
-class _RowState extends State<_Row> {
+class _RowState() extends State<_Row> {
   late List<String> ids = widget.ids;
 
   void change(List<String> next) => setState(() => ids = next);

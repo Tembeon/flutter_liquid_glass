@@ -41,7 +41,7 @@ import 'package:flutter/widgets.dart';
 /// keeps a light bar over a white page brighter than white, so its shadows
 /// change nothing there; here they darken it by up to 5 %.
 @internal
-abstract final class LensShadowLaw {
+abstract final class LensShadowLaw() {
   /// How far down the outline the ring shadow follows is moved.
   static const double ringDrop = 8;
 
@@ -113,23 +113,19 @@ double _depthIn(Size size, double radius, Offset point) {
 /// Draws the shadows of the lifted lens that [frame] describes over its
 /// glass ([LensShadowLaw]). It paints nothing at rest.
 @internal
-class LensShadows extends LeafRenderObjectWidget {
-  /// Creates the shadows of a lens that is [small] in [brightness].
-  const LensShadows({
-    required this.frame,
-    required this.small,
-    required this.brightness,
-    super.key,
-  });
-
+class const LensShadows({
   /// The lens's frame.
-  final ValueListenable<GlassFrame> frame;
+  required final ValueListenable<GlassFrame> frame,
 
   /// Whether the lens is a knob or thumb, not a selection.
-  final bool small;
+  required final bool small,
 
   /// The appearance the lens is drawn in.
-  final Brightness brightness;
+  required final Brightness brightness,
+  super.key,
+}) extends LeafRenderObjectWidget {
+  /// Creates the shadows of a lens that is [small] in [brightness].
+  this;
 
   @override
   RenderLensShadows createRenderObject(BuildContext context) =>
@@ -154,19 +150,17 @@ class LensShadows extends LeafRenderObjectWidget {
 
 /// Paints [LensShadows].
 @internal
-class RenderLensShadows extends RenderBox with RenderMotionFollowMixin {
+class RenderLensShadows(
+  var ValueListenable<GlassFrame> _frame, {
+  required var bool _small,
+  required var Brightness _brightness,
+  required bool following,
+}) extends RenderBox with RenderMotionFollowMixin {
   /// Creates the render object of [LensShadows].
-  RenderLensShadows(
-    this._frame, {
-    required this._small,
-    required this._brightness,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
-
-  ValueListenable<GlassFrame> _frame;
 
   /// The lens's frame.
   ValueListenable<GlassFrame> get frame => _frame;
@@ -176,8 +170,6 @@ class RenderLensShadows extends RenderBox with RenderMotionFollowMixin {
     _hear();
     markNeedsPaint();
   }
-
-  bool _small;
 
   /// Whether the lens is a knob or thumb.
   bool get small => _small;
@@ -189,8 +181,6 @@ class RenderLensShadows extends RenderBox with RenderMotionFollowMixin {
     _inner = null;
     markNeedsPaint();
   }
-
-  Brightness _brightness;
 
   /// The appearance the lens is drawn in.
   Brightness get brightness => _brightness;
@@ -321,7 +311,12 @@ class RenderLensShadows extends RenderBox with RenderMotionFollowMixin {
 
 /// A black shade over rings at fixed depths from the outline of a rounded
 /// box, as one mesh colored at its vertices: no blur and no layer.
-final class _Shade {
+final class _Shade._(
+  final Size _size,
+  final double _radius,
+  final double _opacity,
+  final ui.Vertices _vertices,
+) {
   /// The shade of a box of [size] with circular corners of [radius], whose
   /// share of [opacity] is [at] a point of the box's own coordinates, given
   /// with its depth inside the outline (negative outside) and the outward
@@ -426,13 +421,6 @@ final class _Shade {
       ),
     );
   }
-
-  _Shade._(this._size, this._radius, this._opacity, this._vertices);
-
-  final Size _size;
-  final double _radius;
-  final double _opacity;
-  final ui.Vertices _vertices;
 
   /// Whether this is the shade of a box of [size] with corners of [radius]
   /// at [opacity].

@@ -3,29 +3,18 @@ part of 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 /// The row and its actions: the row laid out in full and drawn moved by the
 /// offset, over the swiped color and the reveal color, and the actions of
 /// the open side at the widths and places [SwipeActionsMotion] gives them.
-class _Swipe extends MultiChildRenderObjectWidget {
-  const _Swipe({
-    required this.motion,
-    required this.offset,
-    required this.appear,
-    required this.rtl,
-    required this.trailingCount,
-    required this.compact,
-    required this.swipedColor,
-    required this.revealColor,
-    required super.children,
-    super.key,
-  });
-
-  final SwipeActionsMotion motion;
-  final MotionSelection<double> offset;
-  final MotionSelection<double> appear;
-  final bool rtl;
-  final int trailingCount;
-  final _CompactSides compact;
-  final Color? swipedColor;
-  final Color? revealColor;
-
+class const _Swipe({
+  required final SwipeActionsMotion motion,
+  required final MotionSelection<double> offset,
+  required final MotionSelection<double> appear,
+  required final bool rtl,
+  required final int trailingCount,
+  required final _CompactSides compact,
+  required final Color? swipedColor,
+  required final Color? revealColor,
+  required super.children,
+  super.key,
+}) extends MultiChildRenderObjectWidget {
   @override
   MultiChildRenderObjectElement createElement() => _SwipeElement(this);
 
@@ -59,9 +48,7 @@ class _Swipe extends MultiChildRenderObjectWidget {
 
 // The actions of a closed row are not drawn; like an IndexedStack's
 // hidden children, they are offstage to finders.
-class _SwipeElement extends MultiChildRenderObjectElement {
-  _SwipeElement(_Swipe super.widget);
-
+class _SwipeElement(_Swipe super.widget) extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     final swipe = renderObject as _RenderSwipe;
@@ -73,24 +60,27 @@ class _SwipeElement extends MultiChildRenderObjectElement {
   }
 }
 
-class _SwipeParentData extends ContainerBoxParentData<RenderBox> {}
+class _SwipeParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderSwipe extends RenderBox
+class _RenderSwipe({
+  required var SwipeActionsMotion motion,
+  required var MotionSelection<double> _offset,
+  required var MotionSelection<double> _appear,
+  required var bool _rtl,
+  required var int _trailingCount,
+
+  /// Which sides' actions stand as narrow as they go; this object writes
+  /// it as it lays out.
+  required var _CompactSides compact,
+  required var Color? _swipedColor,
+  required var Color? _revealColor,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SwipeParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SwipeParentData>,
         RenderMotionFollowMixin {
-  _RenderSwipe({
-    required this.motion,
-    required this._offset,
-    required this._appear,
-    required this._rtl,
-    required this._trailingCount,
-    required this.compact,
-    required this._swipedColor,
-    required this._revealColor,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
@@ -107,13 +97,6 @@ class _RenderSwipe extends RenderBox
 
   double get _room => math.max(0, _strip - _roomInset);
 
-  /// Which sides' actions stand as narrow as they go; this object writes
-  /// it as it lays out.
-  _CompactSides compact;
-
-  SwipeActionsMotion motion;
-
-  MotionSelection<double> _offset;
   MotionSelection<double> get offset => _offset;
   set offset(MotionSelection<double> value) {
     if (identical(value, _offset)) return;
@@ -122,7 +105,6 @@ class _RenderSwipe extends RenderBox
     markNeedsLayout();
   }
 
-  MotionSelection<double> _appear;
   MotionSelection<double> get appear => _appear;
   set appear(MotionSelection<double> value) {
     if (identical(value, _appear)) return;
@@ -131,7 +113,6 @@ class _RenderSwipe extends RenderBox
     markNeedsPaint();
   }
 
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -139,7 +120,6 @@ class _RenderSwipe extends RenderBox
     markNeedsLayout();
   }
 
-  int _trailingCount;
   int get trailingCount => _trailingCount;
   set trailingCount(int value) {
     if (value == _trailingCount) return;
@@ -147,7 +127,6 @@ class _RenderSwipe extends RenderBox
     markNeedsLayout();
   }
 
-  Color? _swipedColor;
   Color? get swipedColor => _swipedColor;
   set swipedColor(Color? value) {
     if (value == _swipedColor) return;
@@ -155,7 +134,6 @@ class _RenderSwipe extends RenderBox
     markNeedsPaint();
   }
 
-  Color? _revealColor;
   Color? get revealColor => _revealColor;
   set revealColor(Color? value) {
     if (value == _revealColor) return;

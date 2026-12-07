@@ -4,14 +4,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class SymbolsDemo extends StatefulWidget {
-  const SymbolsDemo({super.key});
-
+class const SymbolsDemo({super.key}) extends StatefulWidget {
   @override
   State<SymbolsDemo> createState() => _SymbolsDemoState();
 }
 
-class _SymbolsDemoState extends State<SymbolsDemo> {
+class _SymbolsDemoState() extends State<SymbolsDemo> {
   final _symbol = SymbolEffectMotion();
   bool _pulsing = false;
   bool _breathing = false;
@@ -132,12 +130,8 @@ class _SymbolsDemoState extends State<SymbolsDemo> {
   }
 }
 
-class _Star extends StatelessWidget {
-  const _Star({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
+class const _Star({required final Color color, required final double size})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
@@ -145,11 +139,7 @@ class _Star extends StatelessWidget {
   );
 }
 
-class _StarPainter extends CustomPainter {
-  const _StarPainter(this.color);
-
-  final Color color;
-
+class const _StarPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);

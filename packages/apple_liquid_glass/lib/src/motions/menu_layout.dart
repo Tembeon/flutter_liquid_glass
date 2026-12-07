@@ -13,15 +13,24 @@ import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
 ///  * [MenuMetrics], the sizes it is laid out with.
 ///  * [MenuSpec], what [MenuLayout.build] lays out.
 ///  * [MenuTarget] and [MenuPlaced], its touch places and elements.
-class MenuLayout {
+class const MenuLayout({
+  /// The height of the content.
+  required final double height,
+
+  /// The width of the content.
+  required final double width,
+
+  /// The places that react to touches.
+  final List<MenuTarget> targets = const [],
+
+  /// What the content draws.
+  final List<MenuPlaced> elements = const [],
+
+  /// Whether a deferred group is still loading.
+  final bool loading = false,
+}) {
   /// Creates a layout.
-  const MenuLayout({
-    required this.height,
-    required this.width,
-    this.targets = const [],
-    this.elements = const [],
-    this.loading = false,
-  });
+  this;
 
   /// [rows] rows of [rowHeight] between [inset]s, reversed when
   /// [reversed]: target `i` is row `i`.
@@ -451,21 +460,6 @@ class MenuLayout {
     );
   }
 
-  /// The height of the content.
-  final double height;
-
-  /// The width of the content.
-  final double width;
-
-  /// The places that react to touches.
-  final List<MenuTarget> targets;
-
-  /// What the content draws.
-  final List<MenuPlaced> elements;
-
-  /// Whether a deferred group is still loading.
-  final bool loading;
-
   /// The index of the target at [position] in content coordinates, or
   /// null.
   int? targetAt(Offset position) {
@@ -482,19 +476,13 @@ MenuTargetKind? _targetKind(MenuRowSpec spec) => !spec.enabled
     ? MenuTargetKind.submenu
     : MenuTargetKind.action;
 
-class _Group {
-  _Group(this.kind, this.maxLines, {this.header, this.singleSelection = false});
-
-  final MenuSpecSize kind;
-  final int maxLines;
-  final String? header;
-  final bool singleSelection;
+class _Group(
+  final MenuSpecSize kind,
+  final int maxLines, {
+  final String? header,
+  final bool singleSelection = false,
+}) {
   final List<Object> items = [];
 }
 
-class _WidgetSlot {
-  const _WidgetSlot(this.spec, this.key);
-
-  final MenuWidgetSpec spec;
-  final Object key;
-}
+class const _WidgetSlot(final MenuWidgetSpec spec, final Object key) {}

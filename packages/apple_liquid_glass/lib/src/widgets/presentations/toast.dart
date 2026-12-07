@@ -19,12 +19,11 @@ typedef GlassToastBuilder = Widget Function(
 ///
 ///  * [showGlassToast], which gives it.
 ///  * [GlassToaster], where the toast shows.
-final class GlassToastEntry {
-  GlassToastEntry._(this._host, this._builder, this._duration);
-
-  _GlassToasterState? _host;
-  final GlassToastBuilder _builder;
-  final Duration? _duration;
+final class GlassToastEntry._(
+  var _GlassToasterState? _host,
+  final GlassToastBuilder _builder,
+  final Duration? _duration,
+) {
   bool _hasAction = false;
 
   /// Whether the toast is still there: false from its dismissal on, while
@@ -118,31 +117,25 @@ GlassToastEntry showGlassToast({
 ///
 ///  * [showGlassToast], which shows toasts on it.
 ///  * [GlassToast], the usual toast.
-class GlassToaster extends StatefulWidget {
-  /// Creates a toaster over [child].
-  const GlassToaster({
-    required this.child,
-    this.alignment = Alignment.topCenter,
-    this.maxShownCount = maxShown,
-    this.edgeMargin = margin,
-    this.toastMaxWidth = maxWidth,
-    super.key,
-  }) : assert(maxShownCount > 0, 'maxShownCount must be positive.');
-
+class const GlassToaster({
   /// The app under the toasts.
-  final Widget child;
+  required final Widget child,
 
   /// Where the toast stack aligns inside the padded area.
-  final AlignmentGeometry alignment;
+  final AlignmentGeometry alignment = Alignment.topCenter,
 
   /// The most toasts shown at once in this toaster.
-  final int maxShownCount;
+  final int maxShownCount = maxShown,
 
   /// The space between the safe area's edges and the toasts.
-  final double edgeMargin;
+  final double edgeMargin = margin,
 
   /// The widest a toast grows in this toaster.
-  final double toastMaxWidth;
+  final double toastMaxWidth = maxWidth,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a toaster over [child].
+  this : assert(maxShownCount > 0, 'maxShownCount must be positive.');
 
   /// How long a toast shows by default.
   static const Duration duration = Duration(seconds: 5);
@@ -163,7 +156,7 @@ class GlassToaster extends StatefulWidget {
   State<GlassToaster> createState() => _GlassToasterState();
 }
 
-class _GlassToasterState extends State<GlassToaster> {
+class _GlassToasterState() extends State<GlassToaster> {
   final _entries = <GlassToastEntry>[];
   FocusScopeNode? _routesScope;
 
@@ -241,28 +234,20 @@ class _GlassToasterState extends State<GlassToaster> {
   }
 }
 
-class _ToasterScope extends InheritedWidget {
-  const _ToasterScope({required this.state, required super.child});
-
-  final _GlassToasterState state;
-
+class const _ToasterScope({
+  required final _GlassToasterState state,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_ToasterScope oldWidget) => false;
 }
 
-class _ToastStack extends StatelessWidget {
-  const _ToastStack({
-    required this.entries,
-    required this.alignment,
-    required this.margin,
-    required this.maxWidth,
-  });
-
-  final List<GlassToastEntry> entries;
-  final AlignmentGeometry alignment;
-  final double margin;
-  final double maxWidth;
-
+class const _ToastStack({
+  required final List<GlassToastEntry> entries,
+  required final AlignmentGeometry alignment,
+  required final double margin,
+  required final double maxWidth,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
@@ -292,16 +277,13 @@ class _ToastStack extends StatelessWidget {
   }
 }
 
-class _ToastView extends StatefulWidget {
-  const _ToastView({required this.entry, super.key});
-
-  final GlassToastEntry entry;
-
+class const _ToastView({required final GlassToastEntry entry, super.key})
+    extends StatefulWidget {
   @override
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView> {
+class _ToastViewState() extends State<_ToastView> {
   MotionClock? _clock;
   late final MotionValue<double> _drag;
   late final List<Interaction> _interactions = [
@@ -402,11 +384,7 @@ class _ToastViewState extends State<_ToastView> {
   }
 }
 
-final class _Hold extends PointerFollower {
-  _Hold(this._view);
-
-  final _ToastViewState _view;
-
+final class _Hold(final _ToastViewState _view) extends PointerFollower {
   @override
   void down(PointerDownInput input) => _view._hold(pressed: true);
 
@@ -423,11 +401,10 @@ final class _Hold extends PointerFollower {
   void hover(PointerHoverInput input) => _view._hold(hovered: input.inside);
 }
 
-class _ToastScope extends InheritedWidget {
-  const _ToastScope({required this.entry, required super.child});
-
-  final GlassToastEntry entry;
-
+class const _ToastScope({
+  required final GlassToastEntry entry,
+  required super.child,
+}) extends InheritedWidget {
   static GlassToastEntry? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_ToastScope>()?.entry;
 
@@ -451,27 +428,22 @@ class _ToastScope extends InheritedWidget {
 ///
 ///  * [GlassToaster], which stacks toasts.
 ///  * [showGlassToast], which shows one.
-class GlassToast extends StatelessWidget {
-  /// Creates the look of a toast.
-  const GlassToast({
-    required this.title,
-    this.icon,
-    this.subtitle,
-    this.action,
-    super.key,
-  });
-
+class const GlassToast({
   /// What the toast says, usually a [Text].
-  final Widget title;
+  required final Widget title,
 
   /// What stands before the text, such as a symbol, or null for nothing.
-  final Widget? icon;
+  final Widget? icon,
 
   /// What the toast adds under its title, or null for nothing.
-  final Widget? subtitle;
+  final Widget? subtitle,
 
   /// The toast's action, such as an undo, or null for none.
-  final Widget? action;
+  final Widget? action,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the look of a toast.
+  this;
 
   /// The radius of the body's corners: half the height of a toast of one
   /// line.
@@ -547,22 +519,16 @@ class GlassToast extends StatelessWidget {
   }
 }
 
-class _ActionMark extends StatefulWidget {
-  const _ActionMark({
-    required this.entry,
-    required this.hasAction,
-    required this.child,
-  });
-
-  final GlassToastEntry? entry;
-  final bool hasAction;
-  final Widget child;
-
+class const _ActionMark({
+  required final GlassToastEntry? entry,
+  required final bool hasAction,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_ActionMark> createState() => _ActionMarkState();
 }
 
-class _ActionMarkState extends State<_ActionMark> {
+class _ActionMarkState() extends State<_ActionMark> {
   @override
   void initState() {
     super.initState();

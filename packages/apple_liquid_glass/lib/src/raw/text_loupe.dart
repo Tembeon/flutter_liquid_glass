@@ -22,19 +22,17 @@ typedef GlassTextLoupeBuilder = Widget Function(
 ///    describes.
 ///  * `TextLoupeMotion`, which moves the loupe.
 ///  * [RawMagnifier], Flutter's own magnifier.
-final class GlassTextLoupeDetails {
-  const GlassTextLoupeDetails._({required this.frame, required this.lens});
-
+final class const GlassTextLoupeDetails._({
   /// The frames of the loupe's body as `TextLoupeMotion` moves it: a lifted
   /// lens, for a body of `GlassRole.lens`, that fades in and out with
   /// [GlassFrame.opacity].
-  final MotionSelection<GlassFrame> frame;
+  required final MotionSelection<GlassFrame> frame,
 
   /// The magnification of the caret's line into the body, in the view's
   /// coordinates, for a `GlassMagnifier` laid under the loupe's glass: it
   /// magnifies what is drawn before it, so the glass goes after it.
-  final MotionSelection<Matrix4> lens;
-}
+  required final MotionSelection<Matrix4> lens,
+}) {}
 
 /// Package-internal members of [GlassTextLoupeDetails].
 @internal
@@ -51,18 +49,19 @@ extension GlassTextLoupeDetailsInternal on GlassTextLoupeDetails {
 /// which Flutter takes out at once when the gesture ends: its leaving
 /// closes the loupe, which shrinks back into the caret on its own.
 @internal
-class LoupeRelay extends StatefulWidget {
-  /// Creates a stand-in that calls [onGone] as it leaves the tree.
-  const LoupeRelay(this.onGone, {super.key});
-
+class const LoupeRelay(
   /// Closes the loupe.
-  final VoidCallback onGone;
+  final VoidCallback onGone, {
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a stand-in that calls [onGone] as it leaves the tree.
+  this;
 
   @override
   State<LoupeRelay> createState() => _LoupeRelayState();
 }
 
-class _LoupeRelayState extends State<LoupeRelay> {
+class _LoupeRelayState() extends State<LoupeRelay> {
   @override
   void dispose() {
     widget.onGone();

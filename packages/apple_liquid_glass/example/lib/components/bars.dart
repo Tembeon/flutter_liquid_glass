@@ -15,16 +15,18 @@ void _open(BuildContext context, Widget page) => unawaited(
   ).push(GlassPageRoute<void>(builder: (context) => page)),
 );
 
-enum _Items { icons, labels, prominent }
+enum _Items() {
+  icons,
+  labels,
+  prominent,
+}
 
-class NavigationBarPage extends StatefulWidget {
-  const NavigationBarPage({super.key});
-
+class const NavigationBarPage({super.key}) extends StatefulWidget {
   @override
   State<NavigationBarPage> createState() => _NavigationBarPageState();
 }
 
-class _NavigationBarPageState extends State<NavigationBarPage> {
+class _NavigationBarPageState() extends State<NavigationBarPage> {
   var _large = true;
   var _subtitle = false;
   var _search = false;
@@ -178,42 +180,26 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
 
 /// A page that is all bars: what the knobs chose, and a Select item that
 /// swaps the items of both bars where they stand.
-class _Journal extends StatefulWidget {
-  const _Journal({
-    required this.large,
-    required this.subtitle,
-    required this.search,
-    required this.toolbar,
-    required this.items,
-    required this.back,
-    required this.beside,
-    required this.edge,
-    required this.titleMenu,
-    required this.largeSubtitle,
-    required this.inBar,
-    required this.filtering,
-    required this.barBelow,
-  });
-
-  final bool large;
-  final bool subtitle;
-  final bool search;
-  final bool toolbar;
-  final _Items items;
-  final GlassBackButtonDisplayMode back;
-  final bool beside;
-  final GlassScrollEdgeEffect edge;
-  final bool titleMenu;
-  final bool largeSubtitle;
-  final bool inBar;
-  final bool filtering;
-  final bool barBelow;
-
+class const _Journal({
+  required final bool large,
+  required final bool subtitle,
+  required final bool search,
+  required final bool toolbar,
+  required final _Items items,
+  required final GlassBackButtonDisplayMode back,
+  required final bool beside,
+  required final GlassScrollEdgeEffect edge,
+  required final bool titleMenu,
+  required final bool largeSubtitle,
+  required final bool inBar,
+  required final bool filtering,
+  required final bool barBelow,
+}) extends StatefulWidget {
   @override
   State<_Journal> createState() => _JournalState();
 }
 
-class _JournalState extends State<_Journal> {
+class _JournalState() extends State<_Journal> {
   static const _entries = [
     ('Repotted the monstera', 'Its roots had circled the pot twice.'),
     ('First flower on the lily', 'White, and gone by Thursday.'),
@@ -451,14 +437,12 @@ class _JournalState extends State<_Journal> {
   }
 }
 
-class TabBarPage extends StatefulWidget {
-  const TabBarPage({super.key});
-
+class const TabBarPage({super.key}) extends StatefulWidget {
   @override
   State<TabBarPage> createState() => _TabBarPageState();
 }
 
-class _TabBarPageState extends State<TabBarPage> {
+class _TabBarPageState() extends State<TabBarPage> {
   var _tabs = 4.0;
   var _badges = true;
   var _minimizes = true;
@@ -530,28 +514,19 @@ class _TabBarPageState extends State<TabBarPage> {
 }
 
 /// An app of its own under the tab bar the knobs chose.
-class _Greenhouse extends StatefulWidget {
-  const _Greenhouse({
-    required this.tabs,
-    required this.badges,
-    required this.minimizes,
-    required this.accessory,
-    required this.search,
-    required this.prominent,
-  });
-
-  final int tabs;
-  final bool badges;
-  final bool minimizes;
-  final bool accessory;
-  final bool search;
-  final bool prominent;
-
+class const _Greenhouse({
+  required final int tabs,
+  required final bool badges,
+  required final bool minimizes,
+  required final bool accessory,
+  required final bool search,
+  required final bool prominent,
+}) extends StatefulWidget {
   @override
   State<_Greenhouse> createState() => _GreenhouseState();
 }
 
-class _GreenhouseState extends State<_Greenhouse> {
+class _GreenhouseState() extends State<_Greenhouse> {
   static const _tabs = [
     ('Plants', CupertinoIcons.tree, null),
     ('Rooms', CupertinoIcons.house, CupertinoIcons.house_fill),
@@ -656,9 +631,7 @@ class _GreenhouseState extends State<_Greenhouse> {
   );
 }
 
-class _Reminder extends StatelessWidget {
-  const _Reminder();
-
+class const _Reminder() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(horizontal: 14),
@@ -682,14 +655,12 @@ class _Reminder extends StatelessWidget {
   );
 }
 
-class SplitViewPage extends StatefulWidget {
-  const SplitViewPage({super.key});
-
+class const SplitViewPage({super.key}) extends StatefulWidget {
   @override
   State<SplitViewPage> createState() => _SplitViewPageState();
 }
 
-class _SplitViewPageState extends State<SplitViewPage> {
+class _SplitViewPageState() extends State<SplitViewPage> {
   var _resizable = true;
   var _half = false;
 
@@ -730,17 +701,13 @@ const _mailboxes = {
 
 /// A mail app on a split view: mailboxes in the sidebar, the letters of
 /// the chosen one beside it, and a letter pushed over them in its column.
-class _Mail extends StatefulWidget {
-  const _Mail({required this.resizable, required this.half});
-
-  final bool resizable;
-  final bool half;
-
+class const _Mail({required final bool resizable, required final bool half})
+    extends StatefulWidget {
   @override
   State<_Mail> createState() => _MailState();
 }
 
-class _MailState extends State<_Mail> {
+class _MailState() extends State<_Mail> {
   final _controller = GlassSplitViewController();
   final _letters = GlobalKey<NavigatorState>();
   var _mailbox = 'Inbox';
@@ -800,11 +767,7 @@ class _MailState extends State<_Mail> {
   );
 }
 
-class _Letters extends StatelessWidget {
-  const _Letters({required this.mailbox});
-
-  final String mailbox;
-
+class const _Letters({required final String mailbox}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text(mailbox)),

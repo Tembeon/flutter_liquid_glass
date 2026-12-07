@@ -18,9 +18,9 @@ part 'package:apple_liquid_glass/src/kinesis/motion/timing.dart';
 ///  * [TimingCurve], the timed kind.
 ///  * `withAnimation`, which animates changes with one.
 @immutable
-sealed class MotionAnimation {
+sealed class const MotionAnimation() {
   /// Creates an animation.
-  const MotionAnimation();
+  this;
 
   /// Whether the animation finishes immediately without traveling over time.
   bool get isImmediate;

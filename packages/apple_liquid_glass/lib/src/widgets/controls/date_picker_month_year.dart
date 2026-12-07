@@ -32,32 +32,26 @@ part of 'date_picker.dart';
 ///  * [GlassDatePicker], whose title shows the same wheels.
 ///  * [RawGlassDatePicker.monthYearBuilder], which places them in a calendar.
 ///  * [GlassDatePickerStyle], their look.
-class GlassMonthYearPicker extends StatelessWidget {
-  /// Creates wheels showing [value]'s month and year.
-  const GlassMonthYearPicker({
-    required this.value,
-    required this.onChanged,
-    this.minimumDate,
-    this.maximumDate,
-    this.style,
-    super.key,
-  });
-
+class const GlassMonthYearPicker({
   /// The month shown; its day and time are not read.
-  final DateTime value;
+  required final DateTime value,
 
   /// Called with the first day of the month a wheel comes to rest on;
   /// null disables the wheels.
-  final ValueChanged<DateTime>? onChanged;
+  required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest month that can be picked; null for no limit.
-  final DateTime? minimumDate;
+  final DateTime? minimumDate,
 
   /// The latest month that can be picked; null for no limit.
-  final DateTime? maximumDate;
+  final DateTime? maximumDate,
 
   /// The look, over the theme's and the picker's defaults.
-  final GlassDatePickerStyle? style;
+  final GlassDatePickerStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates wheels showing [value]'s month and year.
+  this;
 
   /// The size of the wheels.
   static const Size size = Size(288, 216);
@@ -107,22 +101,16 @@ class GlassMonthYearPicker extends StatelessWidget {
 /// the year and month, as UIKit sends its value change when the wheel
 /// settles; a month outside the bounds comes back clamped, and the wheels
 /// turn to it.
-class _MonthYearWheels extends StatefulWidget {
-  const _MonthYearWheels({
-    required this.details,
-    required this.look,
-    this.enabled = true,
-  });
-
-  final GlassDatePickerMonthYear details;
-  final GlassDatePickerStyle look;
-  final bool enabled;
-
+class const _MonthYearWheels({
+  required final GlassDatePickerMonthYear details,
+  required final GlassDatePickerStyle look,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<_MonthYearWheels> createState() => _MonthYearWheelsState();
 }
 
-class _MonthYearWheelsState extends State<_MonthYearWheels> {
+class _MonthYearWheelsState() extends State<_MonthYearWheels> {
   GlassDatePickerMonthYear get _details => widget.details;
   static const _years = 9999;
   late int _month;

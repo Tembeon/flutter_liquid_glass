@@ -4,14 +4,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class TextDemo extends StatefulWidget {
-  const TextDemo({super.key});
-
+class const TextDemo({super.key}) extends StatefulWidget {
   @override
   State<TextDemo> createState() => _TextDemoState();
 }
 
-class _TextDemoState extends State<TextDemo> {
+class _TextDemoState() extends State<TextDemo> {
   static const _numberStyle = TextStyle(
     fontSize: 56,
     fontWeight: FontWeight.w700,

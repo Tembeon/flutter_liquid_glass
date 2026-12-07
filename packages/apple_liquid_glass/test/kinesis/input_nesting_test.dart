@@ -11,22 +11,16 @@ Widget _app(Widget child) => WidgetsApp(
 /// A row that activates, with a switch inside it that activates too: the
 /// shape of a pressable list row in a swipe container, or a switch in a
 /// pressable row.
-class _Nested extends StatefulWidget {
-  const _Nested({
-    required this.outerFocus,
-    required this.innerFocus,
-    required this.log,
-  });
-
-  final FocusNode outerFocus;
-  final FocusNode innerFocus;
-  final List<String> log;
-
+class const _Nested({
+  required final FocusNode outerFocus,
+  required final FocusNode innerFocus,
+  required final List<String> log,
+}) extends StatefulWidget {
   @override
   State<_Nested> createState() => _NestedState();
 }
 
-class _NestedState extends State<_Nested> {
+class _NestedState() extends State<_Nested> {
   late final _outer = [PressInteraction(onTap: (t) => widget.log.add('row'))];
   late final _inner = [
     PressInteraction(onTap: (t) => widget.log.add('switch')),
@@ -179,11 +173,7 @@ void main() {
 }
 
 /// An app's override that logs, then runs what it overrides.
-class _Logging extends Action<ActivateIntent> {
-  _Logging(this.log);
-
-  final List<String> log;
-
+class _Logging(final List<String> log) extends Action<ActivateIntent> {
   @override
   Object? invoke(ActivateIntent intent) {
     log.add('app');

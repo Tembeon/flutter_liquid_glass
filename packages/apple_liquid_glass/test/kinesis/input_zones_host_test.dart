@@ -7,10 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Follows one finger over a menu's rows, as a menu does that stretches
 /// after a finger beyond its edge: which row is under it now, where it is
 /// in the host, and the stamp.
-class _Finger extends Interaction {
-  _Finger(this.zones);
-
-  final InputZonesController<int> zones;
+class _Finger(final InputZonesController<int> zones) extends Interaction {
   final List<(String, int?, Offset)> heard = [];
   final List<double> times = [];
 
@@ -40,11 +37,10 @@ class _Finger extends Interaction {
 /// Hears what reaches a host interaction besides the finger's path: the
 /// arena's acceptance, the mouse over the host, and reports the row under
 /// a sliding finger as an event.
-class _Listener extends Interaction {
-  _Listener(this.zones, {this.contends = false});
-
-  final InputZonesController<int> zones;
-  final bool contends;
+class _Listener(
+  final InputZonesController<int> zones, {
+  final bool contends = false,
+}) extends Interaction {
   final List<String> heard = [];
   int? _row;
 
@@ -75,29 +71,17 @@ class _Listener extends Interaction {
 
 /// Three rows of 40 points, one under the other, in a 100 point wide menu
 /// at (50, 50).
-class _Menu extends StatelessWidget {
-  const _Menu({
-    required this.zones,
-    required this.finger,
-    required this.frames,
-    this.port,
-    this.rowTaps,
-    this.others = const [],
-    this.hostFeedback,
-    this.rowInputs,
-    this.child = const SizedBox(width: 100, height: 120),
-  });
-
-  final InputZonesController<int> zones;
-  final _Finger finger;
-  final List<Interaction> others;
-  final MotionHaptic? Function(InteractionEvent event)? hostFeedback;
-  final List<String>? rowInputs;
-  final Widget child;
-  final Listenable frames;
-  final InputPort? port;
-  final List<int>? rowTaps;
-
+class const _Menu({
+  required final InputZonesController<int> zones,
+  required final _Finger finger,
+  required final Listenable frames,
+  final InputPort? port,
+  final List<int>? rowTaps,
+  final List<Interaction> others = const [],
+  final MotionHaptic? Function(InteractionEvent event)? hostFeedback,
+  final List<String>? rowInputs,
+  final Widget child = const SizedBox(width: 100, height: 120),
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Positioned(
     left: 50,
@@ -125,11 +109,7 @@ class _Menu extends StatelessWidget {
 }
 
 /// Writes the arena's acceptance of a row's touch.
-class _Heard extends Interaction {
-  _Heard(this.heard);
-
-  final List<String> heard;
-
+class _Heard(final List<String> heard) extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) {
     if (input is PointerAcceptedInput) heard.add('accepted');
@@ -450,11 +430,7 @@ void main() {
 }
 
 /// Writes whether the touches it hears start contested.
-class _Contested extends Interaction {
-  _Contested(this.contested);
-
-  final List<bool> contested;
-
+class _Contested(final List<bool> contested) extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) {
     if (input is PointerDownInput) contested.add(input.contested);

@@ -24,7 +24,7 @@ import 'package:liquid_glass_renderer/rendering.dart';
 /// rim spreads into its colors there the way the page behind the glass
 /// does.
 @internal
-abstract final class LensContentLaw {
+abstract final class LensContentLaw() {
   /// How far the lift moves the content away from the rim, at the rim.
   static const double liftBend = 17.5;
 
@@ -93,7 +93,7 @@ abstract final class LensContentLaw {
 /// light and the inner shadow over the content; here the content lies over
 /// them, which shows only where content reaches the rim.
 @internal
-final class LensContentBend implements GlassLensContent {
+final class LensContentBend() implements GlassLensContent {
   /// The device pixels per logical pixel the content is drawn at.
   double devicePixelRatio = 1;
 

@@ -20,9 +20,9 @@ import 'package:flutter/widgets.dart';
 ///  * [MotionPose], what it answers.
 ///  * `NumericTextTransition`, the same for the glyphs of a number.
 @immutable
-abstract class ContentTransition {
+abstract class const ContentTransition() {
   /// Allows subclasses to have const constructors.
-  const ContentTransition();
+  this;
 
   /// Cross-fade: SwiftUI `.opacity`.
   const factory ContentTransition.fade() = _FadeContentTransition;
@@ -64,9 +64,7 @@ double _shown(double progress, {required bool incoming}) {
   return incoming ? p : 1 - p;
 }
 
-final class _FadeContentTransition extends ContentTransition {
-  const _FadeContentTransition();
-
+final class const _FadeContentTransition() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>
       MotionPose(opacity: _shown(progress, incoming: incoming));
@@ -81,15 +79,10 @@ final class _FadeContentTransition extends ContentTransition {
   String toString() => 'ContentTransition.fade()';
 }
 
-final class _BlurReplaceContentTransition extends ContentTransition {
-  const _BlurReplaceContentTransition({
-    this.maxBlur = 6,
-    this.minScale = 0.92,
-  });
-
-  final double maxBlur;
-  final double minScale;
-
+final class const _BlurReplaceContentTransition({
+  final double maxBlur = 6,
+  final double minScale = 0.92,
+}) extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) {
     final shown = _shown(progress, incoming: incoming);
@@ -115,17 +108,10 @@ final class _BlurReplaceContentTransition extends ContentTransition {
       'ContentTransition.blurReplace(maxBlur: $maxBlur, minScale: $minScale)';
 }
 
-final class _ScaleContentTransition extends ContentTransition {
-  const _ScaleContentTransition({
-    this.scale = 0.85,
-    this.alignment = Alignment.center,
-  });
-
-  final double scale;
-
-  @override
-  final AlignmentGeometry alignment;
-
+final class const _ScaleContentTransition({
+  final double scale = 0.85,
+  @override final AlignmentGeometry alignment = Alignment.center,
+}) extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) {
     final away = incoming ? 1 - progress : progress;
@@ -149,11 +135,9 @@ final class _ScaleContentTransition extends ContentTransition {
       'ContentTransition.scale(scale: $scale, alignment: $alignment)';
 }
 
-final class _SlideContentTransition extends ContentTransition {
-  const _SlideContentTransition({this.offset = const Offset(0, 12)});
-
-  final Offset offset;
-
+final class const _SlideContentTransition({
+  final Offset offset = const Offset(0, 12),
+}) extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
     opacity: _shown(progress, incoming: incoming),
@@ -198,16 +182,27 @@ final class _SlideContentTransition extends ContentTransition {
 ///  * [ContentTransition], how its content comes and goes.
 ///  * `MotionNumericText`, which rolls the digits of a number.
 ///  * [AnimatedSwitcher], the Flutter counterpart.
-class MotionContentTransition extends StatefulWidget {
+class const MotionContentTransition({
+  /// The current child.
+  ///
+  /// Give distinct keys to trigger transitions.
+  required final Widget child,
+
+  /// How children come and go.
+  final ContentTransition transition = const ContentTransition.blurReplace(),
+
+  /// The [Spring] or [TimingCurve] a change runs on.
+  final MotionAnimation animation = defaultAnimation,
+
+  /// Where children sit in this widget's sliding size.
+  final AlignmentGeometry alignment = Alignment.center,
+
+  /// Whether children are clipped to this widget's size.
+  final Clip clipBehavior = Clip.none,
+  super.key,
+}) extends StatefulWidget {
   /// Creates a content transition host.
-  const MotionContentTransition({
-    required this.child,
-    this.transition = const ContentTransition.blurReplace(),
-    this.animation = defaultAnimation,
-    this.alignment = Alignment.center,
-    this.clipBehavior = Clip.none,
-    super.key,
-  });
+  this;
 
   /// The default spring for content transitions, approximated rather than
   /// measured.
@@ -215,23 +210,6 @@ class MotionContentTransition extends StatefulWidget {
     0.32,
     dampingRatio: 0.92,
   );
-
-  /// The current child.
-  ///
-  /// Give distinct keys to trigger transitions.
-  final Widget child;
-
-  /// How children come and go.
-  final ContentTransition transition;
-
-  /// The [Spring] or [TimingCurve] a change runs on.
-  final MotionAnimation animation;
-
-  /// Where children sit in this widget's sliding size.
-  final AlignmentGeometry alignment;
-
-  /// Whether children are clipped to this widget's size.
-  final Clip clipBehavior;
 
   @override
   State<MotionContentTransition> createState() =>
@@ -248,16 +226,15 @@ class MotionContentTransition extends StatefulWidget {
   }
 }
 
-final class _Entry {
-  _Entry(this.key, this.child, {this.arrival});
-
-  final int key;
-  Widget child;
-  MotionValue<double>? arrival;
+final class _Entry(
+  final int key,
+  var Widget child, {
+  var MotionValue<double>? arrival,
+}) {
   MotionValue<double>? departure;
 }
 
-class _MotionContentTransitionState extends State<MotionContentTransition> {
+class _MotionContentTransitionState() extends State<MotionContentTransition> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final MotionChanges _changes = MotionChanges(clock: _clock);
   late final MotionSelection<int> _retired = _changes.select(
@@ -345,18 +322,12 @@ class _MotionContentTransitionState extends State<MotionContentTransition> {
   }
 }
 
-class _ContentHost extends MultiChildRenderObjectWidget {
-  const _ContentHost({
-    required this.alignment,
-    required this.clipBehavior,
-    required this.progress,
-    super.children,
-  });
-
-  final AlignmentGeometry alignment;
-  final Clip clipBehavior;
-  final ValueListenable<List<double>> progress;
-
+class const _ContentHost({
+  required final AlignmentGeometry alignment,
+  required final Clip clipBehavior,
+  required final ValueListenable<List<double>> progress,
+  super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderContentHost createRenderObject(BuildContext context) =>
       _RenderContentHost(
@@ -381,7 +352,7 @@ class _ContentHost extends MultiChildRenderObjectWidget {
   }
 }
 
-class _ContentHostParentData
+class _ContentHostParentData()
     extends ContainerBoxParentData<_RenderContentSlot> {}
 
 /// Lays every child out under its own constraints and takes the size of
@@ -390,7 +361,13 @@ class _ContentHostParentData
 /// the children differ in what it laid out or measured, it lays out again
 /// on every frame of a change, so a parent that measures it by intrinsics
 /// measures again; only then.
-class _RenderContentHost extends RenderBox
+class _RenderContentHost({
+  required var AlignmentGeometry _alignment,
+  required var TextDirection? _textDirection,
+  required var Clip _clipBehavior,
+  required var ValueListenable<List<double>> _progress,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<_RenderContentSlot, _ContentHostParentData>,
         RenderBoxContainerDefaultsMixin<
@@ -398,18 +375,11 @@ class _RenderContentHost extends RenderBox
           _ContentHostParentData
         >,
         RenderMotionFollowMixin {
-  _RenderContentHost({
-    required this._alignment,
-    required this._textDirection,
-    required this._clipBehavior,
-    required this._progress,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     motionFollow.hear([(_progress, _progressed)]);
   }
 
-  AlignmentGeometry _alignment;
   AlignmentGeometry get alignment => _alignment;
   set alignment(AlignmentGeometry value) {
     if (value == _alignment) return;
@@ -417,7 +387,6 @@ class _RenderContentHost extends RenderBox
     markNeedsLayout();
   }
 
-  TextDirection? _textDirection;
   TextDirection? get textDirection => _textDirection;
   set textDirection(TextDirection? value) {
     if (value == _textDirection) return;
@@ -425,7 +394,6 @@ class _RenderContentHost extends RenderBox
     markNeedsLayout();
   }
 
-  Clip _clipBehavior;
   Clip get clipBehavior => _clipBehavior;
   set clipBehavior(Clip value) {
     if (value == _clipBehavior) return;
@@ -433,7 +401,6 @@ class _RenderContentHost extends RenderBox
     markNeedsPaint();
   }
 
-  ValueListenable<List<double>> _progress;
   ValueListenable<List<double>> get progress => _progress;
   set progress(ValueListenable<List<double>> value) {
     if (identical(value, _progress)) return;
@@ -613,19 +580,13 @@ class _RenderContentHost extends RenderBox
 /// One child of a [MotionContentTransition], the same widget whether it
 /// rests, arrives or leaves, so its element and `State` live on as it
 /// changes role.
-class _ContentSlot extends SingleChildRenderObjectWidget {
-  const _ContentSlot({
-    required this.arrival,
-    required this.departure,
-    required this.transition,
-    super.key,
-    super.child,
-  });
-
-  final ValueListenable<double>? arrival;
-  final ValueListenable<double>? departure;
-  final ContentTransition transition;
-
+class const _ContentSlot({
+  required final ValueListenable<double>? arrival,
+  required final ValueListenable<double>? departure,
+  required final ContentTransition transition,
+  super.key,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderContentSlot createRenderObject(BuildContext context) =>
       _RenderContentSlot(
@@ -657,15 +618,15 @@ class _ContentSlot extends SingleChildRenderObjectWidget {
 /// `FadeTransition`'s render object does while it fades, and each frame
 /// updates only its composited layer; a leaving child takes no hits and
 /// has no semantics.
-class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderContentSlot({
-    required this._arrival,
-    required this._departure,
-    required this._transition,
-    required this._traits,
-    required this._textDirection,
-    required bool following,
-  }) {
+class _RenderContentSlot({
+  required var ValueListenable<double>? _arrival,
+  required var ValueListenable<double>? _departure,
+  required var ContentTransition _transition,
+  required var MotionTraits _traits,
+  required var TextDirection? _textDirection,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     _hear();
   }
@@ -675,7 +636,6 @@ class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
     if (_departure case final departure?) (departure, _moved),
   ]);
 
-  ValueListenable<double>? _arrival;
   ValueListenable<double>? get arrival => _arrival;
   set arrival(ValueListenable<double>? value) {
     if (identical(value, _arrival)) return;
@@ -685,7 +645,6 @@ class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
     });
   }
 
-  ValueListenable<double>? _departure;
   ValueListenable<double>? get departure => _departure;
   set departure(ValueListenable<double>? value) {
     if (identical(value, _departure)) return;
@@ -696,7 +655,6 @@ class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsSemanticsUpdate();
   }
 
-  ContentTransition _transition;
   ContentTransition get transition => _transition;
   set transition(ContentTransition value) {
     if (value == _transition) return;
@@ -704,7 +662,6 @@ class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsCompositedLayerUpdate();
   }
 
-  MotionTraits _traits;
   MotionTraits get traits => _traits;
   set traits(MotionTraits value) {
     if (value == _traits) return;
@@ -712,7 +669,6 @@ class _RenderContentSlot extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsCompositedLayerUpdate();
   }
 
-  TextDirection? _textDirection;
   TextDirection? get textDirection => _textDirection;
   set textDirection(TextDirection? value) {
     if (value == _textDirection) return;

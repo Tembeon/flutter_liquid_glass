@@ -13,7 +13,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 ///  * `TabCircleMotion`, a tab bar's circle coming and going.
 ///  * `GlassTabBar`, the bar that hides.
-abstract final class TabBarHidingMotion {
+abstract final class TabBarHidingMotion() {
   /// Moves [shown], how far the bar shows from 0 to 1, to its end for
   /// [hidden].
   static void hide(MotionValue<double> shown, {required bool hidden}) =>

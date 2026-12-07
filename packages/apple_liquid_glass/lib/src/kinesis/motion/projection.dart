@@ -7,7 +7,7 @@ import 'package:meta/meta.dart';
 const double normalDecelerationRate = 0.998;
 
 /// Direction along an axis in which a [ProjectionExit] triggers.
-enum ProjectionDirection {
+enum ProjectionDirection() {
   /// Triggers past [ProjectionExit.threshold] toward larger positions (`+1`).
   forward,
 
@@ -39,15 +39,20 @@ enum ProjectionDirection {
 ///  * `ScrollDeceleration`, which plays the deceleration frame by frame.
 ///  * `RubberBand`, for a drag past the ends.
 @immutable
-final class Projection {
+final class const Projection({
+  /// How many seconds of the release velocity the landing adds.
+  required final double rate,
+
+  /// The shortest projected travel that counts.
+  final double minDistance = 0,
+
+  /// The slowest release, in units a second, that projects at all.
+  final double minSpeed = 0,
+}) {
   /// Creates a projection [rate] seconds ahead; a release slower than
   /// [minSpeed], or whose projected travel is shorter than [minDistance],
   /// lands where it is.
-  const Projection({
-    required this.rate,
-    this.minDistance = 0,
-    this.minSpeed = 0,
-  });
+  this;
 
   /// Where a flick slowing at `UIScrollView.DecelerationRate.normal`
   /// comes to rest: about 0.499 s of its velocity ahead.
@@ -68,15 +73,6 @@ final class Projection {
   /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss";
   /// sheets passport, "Spec - release").
   static const Projection fast = Projection(rate: 0.099);
-
-  /// How many seconds of the release velocity the landing adds.
-  final double rate;
-
-  /// The shortest projected travel that counts.
-  final double minDistance;
-
-  /// The slowest release, in units a second, that projects at all.
-  final double minSpeed;
 
   /// A copy with the given fields replaced.
   Projection copyWith({double? rate, double? minDistance, double? minSpeed}) =>
@@ -158,24 +154,20 @@ final class Projection {
 ///  * [Projection.choose], which takes exits.
 ///  * [ProjectionExited], the choice that took one.
 @immutable
-final class ProjectionExit {
-  /// Creates an exit past [threshold] in [direction] (defaults to
-  /// [ProjectionDirection.forward]).
-  const ProjectionExit({
-    required this.threshold,
-    this.direction = ProjectionDirection.forward,
-    this.flickVelocity,
-  });
-
+final class const ProjectionExit({
   /// The landing past which the release exits.
-  final double threshold;
+  required final double threshold,
 
   /// The direction of the exit along the axis.
-  final ProjectionDirection direction;
+  final ProjectionDirection direction = ProjectionDirection.forward,
 
   /// The speed in [direction] that exits wherever the release lands; none
   /// when null.
-  final double? flickVelocity;
+  final double? flickVelocity,
+}) {
+  /// Creates an exit past [threshold] in [direction] (defaults to
+  /// [ProjectionDirection.forward]).
+  this;
 
   int get _sign => direction == ProjectionDirection.forward ? 1 : -1;
 
@@ -212,9 +204,7 @@ final class ProjectionExit {
 ///  * [ProjectionStop], a settle on a stop.
 ///  * [ProjectionExited], a way out.
 @immutable
-sealed class ProjectionChoice {
-  const ProjectionChoice();
-}
+sealed class const ProjectionChoice();
 
 /// The release settles on stop [index], at [value].
 ///
@@ -223,15 +213,15 @@ sealed class ProjectionChoice {
 ///  * [ProjectionExited], the other choice.
 ///  * [Projection.choose], which answers it.
 @immutable
-final class ProjectionStop extends ProjectionChoice {
-  /// Creates the choice of stop [index].
-  const ProjectionStop(this.index, this.value);
-
+final class const ProjectionStop(
   /// The index of the stop in the list given to [Projection.choose].
-  final int index;
+  final int index,
 
   /// The stop itself.
-  final double value;
+  final double value,
+) extends ProjectionChoice {
+  /// Creates the choice of stop [index].
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -251,12 +241,12 @@ final class ProjectionStop extends ProjectionChoice {
 ///  * [ProjectionStop], the other choice.
 ///  * [ProjectionExit], the exit taken.
 @immutable
-final class ProjectionExited extends ProjectionChoice {
-  /// Creates the choice of [exit].
-  const ProjectionExited(this.exit);
-
+final class const ProjectionExited(
   /// The exit taken.
-  final ProjectionExit exit;
+  final ProjectionExit exit,
+) extends ProjectionChoice {
+  /// Creates the choice of [exit].
+  this;
 
   @override
   bool operator ==(Object other) =>

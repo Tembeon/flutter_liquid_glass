@@ -38,9 +38,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassPageView`, pages that turn on these physics.
 ///  * [PageScrollPhysics], Flutter's paging.
-class GlassPageScrollPhysics extends ScrollPhysics {
+class const GlassPageScrollPhysics({super.parent}) extends ScrollPhysics {
   /// Creates UIKit's paging physics.
-  const GlassPageScrollPhysics({super.parent});
+  this;
 
   static const _paging = PagingPhysics();
 

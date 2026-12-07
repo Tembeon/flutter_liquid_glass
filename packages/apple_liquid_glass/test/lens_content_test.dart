@@ -12,29 +12,22 @@ const _lens = Rect.fromLTWH(40, 30, 114, 70);
 const _red = Color(0xFFFF0000);
 const _white = Color(0xFFFFFFFF);
 
-class _Shown extends LeafRenderObjectWidget {
-  const _Shown({
-    required this.frame,
-    required this.marks,
-    required this.color,
-    super.key,
-  });
-
-  final GlassFrame frame;
-  final List<Rect> marks;
-  final Color color;
-
+class const _Shown({
+  required final GlassFrame frame,
+  required final List<Rect> marks,
+  required final Color color,
+  super.key,
+}) extends LeafRenderObjectWidget {
   @override
   _RenderShown createRenderObject(BuildContext context) =>
       _RenderShown(frame, marks, color);
 }
 
-class _RenderShown extends RenderBox {
-  _RenderShown(this.frame, this.marks, this.color);
-
-  final GlassFrame frame;
-  final List<Rect> marks;
-  final Color color;
+class _RenderShown(
+  final GlassFrame frame,
+  final List<Rect> marks,
+  final Color color,
+) extends RenderBox {
   final shown = LensContentBend();
   int contents = 0;
 

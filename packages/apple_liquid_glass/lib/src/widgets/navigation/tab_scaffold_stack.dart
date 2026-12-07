@@ -18,42 +18,24 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 ///  * [GlassTabDestination], a destination of a bar alone.
 ///  * [GlassTabController], which holds each tab's stack.
 @immutable
-final class GlassTab {
-  /// Creates a tab showing [icon] and [label] whose root page [builder]
-  /// builds.
-  const GlassTab({
-    required this.icon,
-    required this.label,
-    required this.builder,
-    this.detailPlaceholder,
-    this.showsListButton = true,
-    this.selectedIcon,
-    this.badge,
-    this.enabled = true,
-    this.semanticLabel,
-    this.id,
-    this.onReselect,
-    this.atSidebarEnd = false,
-    this.prominent = false,
-  });
-
+final class const GlassTab({
   /// The tab's glyph, 24 points by default.
   ///
   /// Source not recorded.
-  final Widget icon;
+  required final Widget icon,
 
   /// The tab's title.
-  final Widget label;
+  required final Widget label,
 
   /// Builds the tab's root page.
-  final WidgetBuilder builder;
+  required final WidgetBuilder builder,
 
   /// Builds what the detail column shows while nothing is pushed on the root,
   /// or null for a tab that is one stack at every width.
   ///
   /// It stands on a page with an empty navigation bar, which holds the split
   /// view's sidebar button while the root's column is hidden.
-  final WidgetBuilder? detailPlaceholder;
+  final WidgetBuilder? detailPlaceholder,
 
   /// Whether the list column beside the pages has its button, the split view's
   /// sidebar button, which hides and shows it
@@ -61,39 +43,43 @@ final class GlassTab {
   ///
   /// Without it the column always shows, and a drag of its edge stops at its
   /// minimum.
-  final bool showsListButton;
+  final bool showsListButton = true,
 
   /// The glyph the tab shows while selected, or null for [icon].
-  final Widget? selectedIcon;
+  final Widget? selectedIcon,
 
   /// A mark at the top trailing corner of the glyph, usually a
   /// [GlassBadge].
-  final Widget? badge;
+  final Widget? badge,
 
   /// Whether the tab can be selected.
-  final bool enabled;
+  final bool enabled = true,
 
   /// What accessibility reads for the tab; null reads the text of its
   /// label.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// What tells the tab apart across changes of the tabs, or null to tell
   /// it by its position.
-  final Object? id;
+  final Object? id,
 
   /// Called when the user selects the tab already selected, from its bar
   /// or its sidebar row, as an app scrolls the tab's page to its top; null
   /// pops the tab's stack to its root page, as UIKit does.
-  final VoidCallback? onReselect;
+  final VoidCallback? onReselect,
 
   /// Whether the tab's row stands at the end of the tab sidebar, below the
   /// others, as an account tab stands
   /// ([GlassTabDestination.atSidebarEnd]); the bars keep the tabs' order.
-  final bool atSidebarEnd;
+  final bool atSidebarEnd = false,
 
   /// Whether the tab bar draws the tab in a circle of its own
   /// ([GlassTabDestination.prominent]).
-  final bool prominent;
+  final bool prominent = false,
+}) {
+  /// Creates a tab showing [icon] and [label] whose root page [builder]
+  /// builds.
+  this;
 
   /// The tab as its bar shows it.
   GlassTabDestination get destination => GlassTabDestination(
@@ -121,17 +107,14 @@ final class GlassTab {
 ///
 ///  * [GlassTabStack], which pushes pages from inside the tab.
 ///  * [GlassTabController], which holds and sets them.
-final class GlassTabPage {
-  /// Creates a page showing [child].
-  GlassTabPage({required this.child, this.title, this.key, this.arguments});
-
+final class GlassTabPage({
   /// The page's content, usually a [GlassPageScaffold].
-  final Widget child;
+  required final Widget child,
 
   /// The page's name, as [GlassPageRoute.title] has it: what screen
   /// readers announce and what the back button of the page above shows
   /// when this page's navigation bar has no text title.
-  final String? title;
+  final String? title,
 
   /// Which page this is, as Flutter's `Page.key` says: a page that
   /// [GlassTabController.setPages] puts where a page of an equal key stood
@@ -139,12 +122,15 @@ final class GlassTabPage {
   /// its own state keeps them alive; null for a page that is only itself.
   ///
   /// The keys of one tab's pages differ.
-  final LocalKey? key;
+  final LocalKey? key,
 
   /// What the page was opened with, for the app to read back from the
   /// controller or from the page itself ([GlassTabStack.page]), as
   /// [RouteSettings.arguments].
-  final Object? arguments;
+  final Object? arguments,
+}) {
+  /// Creates a page showing [child].
+  this;
 
   GlobalKey _key = GlobalKey(debugLabel: 'GlassTabPage');
 }
@@ -166,11 +152,9 @@ final class GlassTabPage {
 ///  * [GlassTabScaffold], which it controls.
 ///  * [GlassTabStack], a stack as a page on it sees it.
 ///  * [GlassTabLayoutState], what it keeps of the layout.
-class GlassTabController extends ChangeNotifier {
+class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
   /// Creates a controller with the tab at [initialIndex] selected.
-  GlassTabController({int initialIndex = 0})
-    : assert(initialIndex >= 0, 'a tab index'),
-      _index = initialIndex;
+  this : assert(initialIndex >= 0, 'a tab index'), _index = initialIndex;
 
   int _index;
   final Map<int, List<GlassTabPage>> _stacks = {};
@@ -469,9 +453,16 @@ class GlassTabController extends ChangeNotifier {
 ///  * [GlassTabController], which reaches every stack from outside.
 ///  * [GlassTabPage], what it pushes.
 @immutable
-final class GlassTabStack {
-  const GlassTabStack._(this._controller, this.tab, this.depth);
+final class const GlassTabStack._(
+  final GlassTabController _controller,
 
+  /// The tab whose stack this is.
+  final int tab,
+
+  /// Where the page stands on the stack: 0 for the tab's root page, 1 for
+  /// the first page pushed on it.
+  final int depth,
+) {
   /// The stack the page at [context] stands on.
   ///
   /// It is an error to call this outside a tab of a [GlassTabScaffold].
@@ -485,15 +476,6 @@ final class GlassTabStack {
   /// [GlassTabScaffold].
   static GlassTabStack? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GlassTabStackScope>()?.stack;
-
-  final GlassTabController _controller;
-
-  /// The tab whose stack this is.
-  final int tab;
-
-  /// Where the page stands on the stack: 0 for the tab's root page, 1 for
-  /// the first page pushed on it.
-  final int depth;
 
   /// The page at [depth], with what it was pushed with, or null for the
   /// tab's root page.
@@ -540,13 +522,13 @@ final class GlassTabStack {
   int get hashCode => Object.hash(_controller, tab, depth);
 }
 
-class _GlassTabStackScope extends InheritedWidget {
-  _GlassTabStackScope({
-    required GlassTabController controller,
-    required int tab,
-    required int depth,
-    required super.child,
-  }) : stack = GlassTabStack._(controller, tab, depth);
+class _GlassTabStackScope({
+  required GlassTabController controller,
+  required int tab,
+  required int depth,
+  required super.child,
+}) extends InheritedWidget {
+  this : stack = GlassTabStack._(controller, tab, depth);
 
   final GlassTabStack stack;
 

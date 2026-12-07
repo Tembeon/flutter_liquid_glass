@@ -11,13 +11,13 @@ import 'package:flutter/widgets.dart';
 /// See also:
 ///
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, which show entries.
-sealed class GlassMenuEntry {
+sealed class const GlassMenuEntry() {
   /// Creates an entry.
-  const GlassMenuEntry();
+  this;
 }
 
 /// The selection mark of a [GlassMenuItem]: UIKit's `UIMenuElementState`.
-enum GlassMenuItemState {
+enum GlassMenuItemState() {
   /// No mark.
   off,
 
@@ -29,7 +29,7 @@ enum GlassMenuItemState {
 }
 
 /// Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
-enum GlassMenuIconVisibility {
+enum GlassMenuIconVisibility() {
   /// The glyph shows when the row has one.
   automatic,
 
@@ -43,7 +43,7 @@ enum GlassMenuIconVisibility {
 }
 
 /// How a section lays out its rows: UIKit's `preferredElementSize`.
-enum GlassMenuElementSize {
+enum GlassMenuElementSize() {
   /// Icon-only cells, four across (58.5 x 51.67 pt).
   small,
 
@@ -59,7 +59,7 @@ enum GlassMenuElementSize {
 
 /// The order of a menu's entries relative to its button or preview:
 /// `preferredMenuElementOrder`.
-enum GlassMenuOrder {
+enum GlassMenuOrder() {
   /// The first entry sits next to the button: a button's menu that opens
   /// upward reverses its entries, as UIKit's button menus do. A context
   /// menu keeps its order above its preview, as UIKit's does (iOS 27.2).
@@ -80,75 +80,62 @@ enum GlassMenuOrder {
 ///  * [GlassSubmenu], a row that opens more rows.
 ///  * [GlassMenuWidget], a row an app builds.
 ///  * [GlassMenuSection], a group of rows.
-class GlassMenuItem extends GlassMenuEntry {
-  /// Creates a menu row.
-  const GlassMenuItem({
-    required this.title,
-    this.subtitle,
-    this.icon,
-    this.selectedIcon,
-    this.iconColor,
-    this.iconVisibility = GlassMenuIconVisibility.automatic,
-    this.enabled = true,
-    this.destructive = false,
-    this.hidden = false,
-    this.keepsMenuOpen = false,
-    this.state = GlassMenuItemState.off,
-    this.onPressed,
-    this.onHighlightChanged,
-  });
-
+class const GlassMenuItem({
   /// The row's title.
-  final String title;
+  required final String title,
 
   /// A second line under the title in the secondary color; the row is
   /// 60 pt tall with one.
   ///
   /// Measured on an iPhone 16 Pro: the height of the row (menu API passport,
   /// "Measured").
-  final String? subtitle;
+  final String? subtitle,
 
   /// The leading glyph, usually an [Icon], if any; drawn at the menu's
   /// icon size in the row's text color unless it sets its own.
-  final Widget? icon;
+  final Widget? icon,
 
   /// The glyph shown instead of [icon] while [state] is not
   /// [GlassMenuItemState.off].
-  final Widget? selectedIcon;
+  final Widget? selectedIcon,
 
   /// The color of the glyph, for glyphs that carry their own color (a
   /// palette of colors); the row's text color when null.
-  final Color? iconColor;
+  final Color? iconColor,
 
   /// Whether the glyph shows.
-  final GlassMenuIconVisibility iconVisibility;
+  final GlassMenuIconVisibility iconVisibility =
+      GlassMenuIconVisibility.automatic,
 
   /// Whether the row can be chosen; a disabled row is drawn in the
   /// tertiary color and ignores touches.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the row is drawn in the destructive color.
-  final bool destructive;
+  final bool destructive = false,
 
   /// Whether the row is left out of the menu.
-  final bool hidden;
+  final bool hidden = false,
 
   /// Whether the menu stays open after the row is chosen.
   ///
   /// UIKit runs the action and keeps the menu; the menu redraws only from
   /// the app's state, so a row that toggles a mark changes it by
   /// rebuilding the button with new entries.
-  final bool keepsMenuOpen;
+  final bool keepsMenuOpen = false,
 
   /// The selection mark.
-  final GlassMenuItemState state;
+  final GlassMenuItemState state = GlassMenuItemState.off,
 
   /// Called when the row is chosen; before the menu starts closing.
-  final VoidCallback? onPressed;
+  final VoidCallback? onPressed,
 
   /// Called when the row gains or loses the highlight under a finger or
   /// the keyboard.
-  final ValueChanged<bool>? onHighlightChanged;
+  final ValueChanged<bool>? onHighlightChanged,
+}) extends GlassMenuEntry {
+  /// Creates a menu row.
+  this;
 }
 
 /// A group of entries shown inline: `UIMenu` with `displayInline`, or a
@@ -165,40 +152,33 @@ class GlassMenuItem extends GlassMenuEntry {
 ///
 ///  * [GlassSubmenu], a group behind a row of its own.
 ///  * [GlassMenuDivider], a break between rows.
-class GlassMenuSection extends GlassMenuEntry {
-  /// Creates a section.
-  const GlassMenuSection({
-    required this.children,
-    this.title,
-    this.singleSelection = false,
-    this.elementSize = GlassMenuElementSize.large,
-    this.palette = false,
-    this.maxTitleLines,
-  });
-
+class const GlassMenuSection({
   /// The entries of the section.
-  final List<GlassMenuEntry> children;
+  required final List<GlassMenuEntry> children,
 
   /// A header above the rows in the secondary color, or none.
-  final String? title;
+  final String? title,
 
   /// Whether the rows form one choice; the menu keeps a selection column
   /// for their marks.
-  final bool singleSelection;
+  final bool singleSelection = false,
 
   /// How the rows are laid out.
-  final GlassMenuElementSize elementSize;
+  final GlassMenuElementSize elementSize = GlassMenuElementSize.large,
 
   /// Whether the rows are one row of glyph cells, the selected one on a
   /// platter: `displayAsPalette`.
-  final bool palette;
+  final bool palette = false,
 
   /// The most lines a row title, and separately its subtitle, wraps to;
   /// three when null, as iOS 27 menus wrap.
   ///
   /// Measured on the iOS 27.2 simulator (menu API passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
-  final int? maxTitleLines;
+  final int? maxTitleLines,
+}) extends GlassMenuEntry {
+  /// Creates a section.
+  this;
 }
 
 /// A row that opens a nested menu as a card stacked over this one: a
@@ -208,47 +188,37 @@ class GlassMenuSection extends GlassMenuEntry {
 ///
 ///  * [GlassMenuSection], a group shown inline.
 ///  * [GlassMenuItem], a row that runs an action.
-class GlassSubmenu extends GlassMenuEntry {
-  /// Creates a submenu.
-  const GlassSubmenu({
-    required this.title,
-    required this.children,
-    this.subtitle,
-    this.icon,
-    this.destructive = false,
-    this.enabled = true,
-    this.hidden = false,
-    this.singleSelection = false,
-    this.elementSize = GlassMenuElementSize.large,
-  });
-
+class const GlassSubmenu({
   /// The row's title, also the bold title of the card's header.
-  final String title;
+  required final String title,
 
   /// The entries of the nested menu.
-  final List<GlassMenuEntry> children;
+  required final List<GlassMenuEntry> children,
 
   /// A second line under the title.
-  final String? subtitle;
+  final String? subtitle,
 
   /// The leading glyph, usually an [Icon], if any; drawn at the menu's
   /// icon size in the row's text color unless it sets its own.
-  final Widget? icon;
+  final Widget? icon,
 
   /// Whether the row is drawn in the destructive color.
-  final bool destructive;
+  final bool destructive = false,
 
   /// Whether the submenu can be opened.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the row is left out of the menu.
-  final bool hidden;
+  final bool hidden = false,
 
   /// Whether the nested rows form one choice.
-  final bool singleSelection;
+  final bool singleSelection = false,
 
   /// How the nested rows are laid out.
-  final GlassMenuElementSize elementSize;
+  final GlassMenuElementSize elementSize = GlassMenuElementSize.large,
+}) extends GlassMenuEntry {
+  /// Creates a submenu.
+  this;
 }
 
 /// A break between two groups of rows: a SwiftUI `Divider`.
@@ -256,9 +226,9 @@ class GlassSubmenu extends GlassMenuEntry {
 /// See also:
 ///
 ///  * [GlassMenuSection], a group that divides itself from the next.
-class GlassMenuDivider extends GlassMenuEntry {
+class const GlassMenuDivider() extends GlassMenuEntry {
   /// Creates a divider.
-  const GlassMenuDivider();
+  this;
 }
 
 /// Entries that load when the menu opens: `UIDeferredMenuElement`.
@@ -274,31 +244,26 @@ class GlassMenuDivider extends GlassMenuEntry {
 ///
 ///  * [GlassMenuItem], what it loads into.
 ///  * `GlassMenuAnchor`, whose menu loads it as it opens.
-class GlassMenuDeferred extends GlassMenuEntry {
-  /// Creates a deferred group.
-  const GlassMenuDeferred(
-    this.load, {
-    this.cache = true,
-    this.id,
-    this.loadingTitle,
-  });
-
+class const GlassMenuDeferred(
   /// Loads the entries.
-  final Future<List<GlassMenuEntry>> Function() load;
+  final Future<List<GlassMenuEntry>> Function() load, {
 
   /// Whether the first answer is kept for later openings
   /// (`elementWithProvider`), or [load] runs at every opening
   /// (`elementWithUncachedProvider`).
-  final bool cache;
+  final bool cache = true,
 
   /// The identity the cached answer is kept under; [load] itself when
   /// null, so a closure created in every build needs an [id] to be
   /// cached across builds.
-  final Object? id;
+  final Object? id,
 
   /// The title of the loading row; null reads
   /// `GlassLocalizations.loadingLabel`.
-  final String? loadingTitle;
+  final String? loadingTitle,
+}) extends GlassMenuEntry {
+  /// Creates a deferred group.
+  this;
 
   /// The key the answer is cached under.
   Object get cacheKey => id ?? load;
@@ -319,17 +284,17 @@ class GlassMenuDeferred extends GlassMenuEntry {
 ///
 ///  * [GlassMenuItem], a row the menu draws.
 ///  * [GlassMenuSection], a group of rows.
-class GlassMenuWidget extends GlassMenuEntry {
-  /// Creates a free-form row.
-  const GlassMenuWidget({required this.builder, this.height, this.id});
-
+class const GlassMenuWidget({
   /// Builds the row's content.
-  final WidgetBuilder builder;
+  required final WidgetBuilder builder,
 
   /// The height of the row; measured when null.
-  final double? height;
+  final double? height,
 
   /// The identity the measured height is kept under across builds; the
   /// row's place in the menu when null.
-  final Object? id;
+  final Object? id,
+}) extends GlassMenuEntry {
+  /// Creates a free-form row.
+  this;
 }

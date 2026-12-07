@@ -32,11 +32,7 @@ double _rms(Iterable<double> errors) {
 
 /// Feeds the touches of a trace delivered by a time into a feed, once
 /// each: a touch arrives a lag after its stamp.
-class _Touches {
-  _Touches(this.trace, {this.lag = 0});
-
-  final Trace trace;
-  final double lag;
+class _Touches(final Trace trace, {final double lag = 0}) {
   int _next = 0;
 
   void until(double t, void Function(TraceTouch touch) feed) {

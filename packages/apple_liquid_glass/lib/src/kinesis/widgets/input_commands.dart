@@ -19,23 +19,19 @@ import 'package:flutter/widgets.dart';
 ///  * `InputRegion`, which binds the keys of a focused control.
 ///  * [Shortcuts], which binds keys to intents.
 ///  * [Actions], which answers them.
-class InputCommands extends StatelessWidget {
-  /// Creates the commands of [child].
-  const InputCommands({
-    required this.child,
-    this.shortcuts = const {},
-    this.actions = const {},
-    super.key,
-  });
+class const InputCommands({
+  /// The part of the screen.
+  required final Widget child,
 
   /// The keys and the intents they ask for.
-  final Map<ShortcutActivator, Intent> shortcuts;
+  final Map<ShortcutActivator, Intent> shortcuts = const {},
 
   /// What answers each type of intent.
-  final Map<Type, Action<Intent>> actions;
-
-  /// The part of the screen.
-  final Widget child;
+  final Map<Type, Action<Intent>> actions = const {},
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the commands of [child].
+  this;
 
   @override
   Widget build(BuildContext context) => Shortcuts(

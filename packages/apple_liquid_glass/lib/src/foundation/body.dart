@@ -15,7 +15,19 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassOutline], the edge of a body that no shape describes.
 ///  * [LiquidGlassBody], the renderer's body it extends.
 @immutable
-final class GlassBody extends LiquidGlassBody {
+final class const GlassBody._(
+  super.box, {
+  required super.rect,
+  required super.scaleX,
+  required super.scaleY,
+
+  /// The body's shape.
+  required final LiquidShape shape,
+
+  /// The body's own edge, in the box's coordinates, or null to draw
+  /// [shape].
+  required final GlassOutline? outline,
+}) extends LiquidGlassBody {
   /// The body [frame] draws in a box of [box].
   factory GlassBody.of(GlassFrame frame, Size box) => GlassBody._(
     box,
@@ -25,22 +37,6 @@ final class GlassBody extends LiquidGlassBody {
     shape: frame.shape,
     outline: frame.outline,
   );
-
-  const GlassBody._(
-    super.box, {
-    required super.rect,
-    required super.scaleX,
-    required super.scaleY,
-    required this.shape,
-    required this.outline,
-  });
-
-  /// The body's shape.
-  final LiquidShape shape;
-
-  /// The body's own edge, in the box's coordinates, or null to draw
-  /// [shape].
-  final GlassOutline? outline;
 
   /// The radius of the body's corners in its own coordinates, its top
   /// corners' where the bottom ones differ ([glassCornerRadii]).

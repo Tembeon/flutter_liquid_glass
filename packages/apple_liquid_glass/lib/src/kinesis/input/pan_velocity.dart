@@ -17,7 +17,7 @@ import 'dart:ui' show Offset;
 ///
 ///  * `PointerUpInput.velocity`, where the velocity of a lift arrives.
 ///  * `Projection`, which turns a release velocity into where it lands.
-final class PanVelocityTracker {
+final class PanVelocityTracker() {
   // A move shorter than this reads no velocity.
   static const double _shortestMove = 0.001;
   static const double _stopped = 0.04;

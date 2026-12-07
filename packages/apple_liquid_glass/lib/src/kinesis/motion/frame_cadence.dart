@@ -34,9 +34,7 @@ import 'package:flutter/scheduler.dart';
 /// the channels a finger tracks.
 ///
 /// Source not recorded: the 60 Hz of sheet bodies.
-final class FrameCadence {
-  FrameCadence._();
-
+final class FrameCadence._() {
   /// The cadence of the running app.
   static final FrameCadence instance = FrameCadence._();
 
@@ -114,7 +112,7 @@ final class FrameCadence {
 
 /// What [FrameCadence] decides, from the vsyncs and reports it is told.
 @visibleForTesting
-final class CadencePolicy {
+final class CadencePolicy() {
   // UIKit's scroll stops asking 64 ms after movement ends: 8 vsyncs at 120 Hz.
   static const int _fullVsyncs = 8;
 

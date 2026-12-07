@@ -21,7 +21,7 @@ import 'package:flutter/foundation.dart';
 ///
 ///  * [SelectorLayout], how each control lays out its items.
 ///  * [SelectorMotion], the motion of the selector that takes one.
-enum GlassSelectorMotion {
+enum GlassSelectorMotion() {
   /// `UISegmentedControl`: a track 32 points tall with a lens inset 2 points in
   /// it.
   ///
@@ -52,13 +52,19 @@ enum GlassSelectorMotion {
 ///  * [SegmentedSelectorLayout], the layout that reads it.
 ///  * `GlassSegmentedControl`, the widget drawn at it.
 @immutable
-final class GlassSegmentedMetrics {
+final class const GlassSegmentedMetrics({
+  /// The height of the control.
+  required final double height,
+
+  /// The gap between the track and its resting lens.
+  required final double inset,
+
+  /// The padding on each side of a segment's item when segments size by
+  /// content.
+  required final double padding,
+}) {
   /// Describes a segmented control's geometry.
-  const GlassSegmentedMetrics({
-    required this.height,
-    required this.inset,
-    required this.padding,
-  });
+  this;
 
   /// iOS 27's `UISegmentedControl`: 32 points tall with the lens 2 points
   /// in, and 9.15 points a side around a segment's label when segments size
@@ -68,16 +74,6 @@ final class GlassSegmentedMetrics {
   /// Fitted to a device's content-sized rows: the padding. Measured: the height
   /// and the inset (segmented-control passport, "Spec").
   static const ios = GlassSegmentedMetrics(height: 32, inset: 2, padding: 9.15);
-
-  /// The height of the control.
-  final double height;
-
-  /// The gap between the track and its resting lens.
-  final double inset;
-
-  /// The padding on each side of a segment's item when segments size by
-  /// content.
-  final double padding;
 
   /// The height of the resting lens.
   double get lensHeight => height - 2 * inset;
@@ -133,9 +129,7 @@ final class GlassSegmentedMetrics {
 ///  * [SelectorGeometry], what a layout answers.
 ///  * [GlassSelectorMotion], the control a layout is for.
 @immutable
-sealed class SelectorLayout {
-  const SelectorLayout();
-
+sealed class const SelectorLayout() {
   /// The height of the control.
   double get height;
 
@@ -154,23 +148,19 @@ sealed class SelectorLayout {
 
 /// A segmented control's layout: a [fixed] width keeps a segment at that
 /// width; with [proportional] the rest is shared by what each item claims.
-final class SegmentedSelectorLayout extends SelectorLayout {
-  /// The layout of segments of the given [fixed] widths.
-  const SegmentedSelectorLayout({
-    required this.fixed,
-    required this.proportional,
-    this.metrics = GlassSegmentedMetrics.ios,
-  });
-
+final class const SegmentedSelectorLayout({
   /// Each segment's fixed width, or null where it has none.
-  final List<double?>? fixed;
+  required final List<double?>? fixed,
 
   /// Whether segments without a fixed width share the rest by what they
   /// claim rather than equally.
-  final bool proportional;
+  required final bool proportional,
 
   /// The control's geometry.
-  final GlassSegmentedMetrics metrics;
+  final GlassSegmentedMetrics metrics = GlassSegmentedMetrics.ios,
+}) extends SelectorLayout {
+  /// The layout of segments of the given [fixed] widths.
+  this;
 
   @override
   double get height => metrics.height;
@@ -222,22 +212,18 @@ final class SegmentedSelectorLayout extends SelectorLayout {
 /// A tab bar's layout by [metrics]: with [spans] its box fills the room
 /// while the bar draws in it, centered unless [host] stands it at the
 /// leading side, and [host] lays the bar out as a host of other chrome.
-final class TabBarSelectorLayout extends SelectorLayout {
-  /// The layout of a tab bar by [metrics].
-  const TabBarSelectorLayout({
-    required this.spans,
-    required this.host,
-    required this.metrics,
-  });
-
+final class const TabBarSelectorLayout({
   /// Whether the box fills the room while the bar draws in it.
-  final bool spans;
+  required final bool spans,
 
   /// What the bar hosts beside its tabs.
-  final TabBarHost host;
+  required final TabBarHost host,
 
   /// The bar's measured metrics.
-  final GlassTabBarMetrics metrics;
+  required final GlassTabBarMetrics metrics,
+}) extends SelectorLayout {
+  /// The layout of a tab bar by [metrics].
+  this;
 
   @override
   double get height => metrics.height;
@@ -294,33 +280,25 @@ final class TabBarSelectorLayout extends SelectorLayout {
 ///  * [SelectorLayout], which computes it.
 ///  * [LensSlot], where the lens rests at an item.
 @immutable
-final class SelectorGeometry {
-  const SelectorGeometry._({
-    required this.size,
-    required this.slots,
-    required this.lenses,
-    required this.lensHeight,
-    this.drawn,
-  });
-
+final class const SelectorGeometry._({
   /// The size of the control's box.
-  final Size size;
+  required final Size size,
+
+  /// Each item's box, left to right.
+  required final List<Rect> slots,
+
+  /// Each item's resting lens along the track, left to right.
+  required final List<LensSlot> lenses,
+
+  /// The height of the resting lens.
+  required final double lensHeight,
 
   /// Where a tab bar under a `GlassSelectorCollapse` draws in its box,
   /// which spans the whole group.
-  final Rect? drawn;
-
+  final Rect? drawn,
+}) {
   /// Where the control draws its track or bar in its box.
   Rect get bar => drawn ?? Offset.zero & size;
-
-  /// Each item's box, left to right.
-  final List<Rect> slots;
-
-  /// Each item's resting lens along the track, left to right.
-  final List<LensSlot> lenses;
-
-  /// The height of the resting lens.
-  final double lensHeight;
 
   static double? _fixed(List<double?>? fixed, int i) =>
       fixed == null || i >= fixed.length ? null : fixed[i];
@@ -386,23 +364,19 @@ final class SelectorGeometry {
 ///  * [LensMotion], its selection lens.
 ///  * [SegmentHighlight], the dimming of a pressed segment.
 ///  * [GlassSelectorMotion], which control it moves as.
-final class SelectorMotion extends Motion {
-  SelectorMotion._({
-    required this.kind,
-    required int selected,
-    required this.isSelectable,
-    required this.onEvent,
-    super.clock,
-  }) : _pending = selected;
-
+final class SelectorMotion._({
   /// The control this motion follows.
-  final GlassSelectorMotion kind;
+  required final GlassSelectorMotion kind,
+  required int selected,
 
   /// Whether the item at an index can be selected.
-  final bool Function(int index) isSelectable;
+  required final bool Function(int index) isSelectable,
 
   /// Hears the lens's events: a selection, a lift, a cancelled touch.
-  final void Function(LensEvent event) onEvent;
+  required final void Function(LensEvent event) onEvent,
+  super.clock,
+}) extends Motion {
+  this : _pending = selected;
 
   /// The dimming of a pressed segment.
   late final highlight = own(SegmentHighlight());
@@ -672,14 +646,12 @@ extension SelectorMotionInternal on SelectorMotion {
 /// change's spring; a change outside a transaction jumps. From UIKit's code,
 /// read on the iOS 27.2 simulator (segmented-control passport, "Insert, remove
 /// and control sizes, from UIKit").
-final class _SegmentChangePlanner extends LayoutPlanner {
-  const _SegmentChangePlanner(this._bounds, {required this.mirrored});
-
-  final Object _bounds;
+final class const _SegmentChangePlanner(
+  final Object _bounds, {
 
   /// Whether the segments run right to left.
-  final bool mirrored;
-
+  required final bool mirrored,
+}) extends LayoutPlanner {
   static const curve = TimingCurve(0.25);
   static const _firstInset = 5.0;
   static const _fade = MotionPose(opacity: 0);
@@ -769,14 +741,12 @@ final class _SegmentChangePlanner extends LayoutPlanner {
 /// it moves onto the place of the tab after it. A change outside a transaction
 /// jumps. Fitted to the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
 /// prominence and badges, from UIKit").
-final class _TabChangePlanner extends LayoutPlanner {
-  const _TabChangePlanner(this._bounds, {required this.mirrored});
-
-  final Object _bounds;
+final class const _TabChangePlanner(
+  final Object _bounds, {
 
   /// Whether the tabs run right to left.
-  final bool mirrored;
-
+  required final bool mirrored,
+}) extends LayoutPlanner {
   static const slots = Spring.response(0.3);
   static const _leave = Spring.response(0.2);
   static const _fade = MotionPose(opacity: 0);

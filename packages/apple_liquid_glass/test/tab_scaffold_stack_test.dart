@@ -3,16 +3,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Counter extends StatefulWidget {
-  const _Counter(this.name);
-
-  final String name;
-
+class const _Counter(final String name) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   int taps = 0;
 
   @override
@@ -44,11 +40,7 @@ Widget _page(String name) => GlassPageScaffold(
   ),
 );
 
-class _List extends StatelessWidget {
-  const _List({this.scrolls = false});
-
-  final bool scrolls;
-
+class const _List({final bool scrolls = false}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
@@ -74,11 +66,7 @@ class _List extends StatelessWidget {
   }
 }
 
-class _Opener extends StatelessWidget {
-  const _Opener(this.name);
-
-  final String name;
-
+class const _Opener(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text('$name bar')),

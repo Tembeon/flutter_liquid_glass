@@ -47,70 +47,56 @@ import 'package:flutter/widgets.dart';
 ///  * `MotionDriven`, for render objects of your own.
 ///  * `MotionLayout`, for discrete layout changes.
 ///  * [FadeTransition], the Flutter widget for one property.
-class MotionTransition extends SingleChildRenderObjectWidget {
-  /// Creates a transition of [child] driven by the given values.
-  const MotionTransition({
-    super.key,
-    this.offset,
-    this.translateX,
-    this.translateY,
-    this.scale,
-    this.scaleX,
-    this.scaleY,
-    this.rotation,
-    this.alignment = Alignment.center,
-    this.opacity,
-    this.blur,
-    this.pose,
-    this.width,
-    this.height,
-    this.borderRadius,
-    super.child,
-  });
+class const MotionTransition({
+  super.key,
 
   /// The translation of the child.
-  final ValueListenable<Offset>? offset;
+  final ValueListenable<Offset>? offset,
 
   /// A horizontal translation added to [offset].
-  final ValueListenable<double>? translateX;
+  final ValueListenable<double>? translateX,
 
   /// A vertical translation added to [offset].
-  final ValueListenable<double>? translateY;
+  final ValueListenable<double>? translateY,
 
   /// A uniform scale about [alignment].
-  final ValueListenable<double>? scale;
+  final ValueListenable<double>? scale,
 
   /// A horizontal scale about [alignment], on top of [scale].
-  final ValueListenable<double>? scaleX;
+  final ValueListenable<double>? scaleX,
 
   /// A vertical scale about [alignment], on top of [scale].
-  final ValueListenable<double>? scaleY;
+  final ValueListenable<double>? scaleY,
 
   /// A rotation about [alignment], in radians.
-  final ValueListenable<double>? rotation;
+  final ValueListenable<double>? rotation,
 
   /// The pivot point for [scale], [scaleX], [scaleY], and [rotation].
-  final AlignmentGeometry alignment;
+  final AlignmentGeometry alignment = Alignment.center,
 
   /// The opacity, from 0 to 1.
-  final ValueListenable<double>? opacity;
+  final ValueListenable<double>? opacity,
 
   /// The blur sigma, in logical pixels.
-  final ValueListenable<double>? blur;
+  final ValueListenable<double>? blur,
 
   /// A whole look, worn on top of the single values; its pivot is
   /// [alignment] and its `offsetFraction` is of this widget's size.
-  final ValueListenable<MotionPose>? pose;
+  final ValueListenable<MotionPose>? pose,
 
   /// The width this widget takes in its parent's layout.
-  final ValueListenable<double>? width;
+  final ValueListenable<double>? width,
 
   /// The height this widget takes in its parent's layout.
-  final ValueListenable<double>? height;
+  final ValueListenable<double>? height,
 
   /// The corners of the clip, which applies when this is set or when
   /// [width] or [height] size the widget.
-  final BorderRadius? borderRadius;
+  final BorderRadius? borderRadius,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
+  /// Creates a transition of [child] driven by the given values.
+  this;
 
   TransitionInputs get _inputs => TransitionInputs(
     offset: offset,
@@ -151,35 +137,22 @@ class MotionTransition extends SingleChildRenderObjectWidget {
 /// The values a [MotionTransition] follows.
 @internal
 @immutable
-final class TransitionInputs {
+final class const TransitionInputs({
+  final ValueListenable<Offset>? offset,
+  final ValueListenable<double>? translateX,
+  final ValueListenable<double>? translateY,
+  final ValueListenable<double>? scale,
+  final ValueListenable<double>? scaleX,
+  final ValueListenable<double>? scaleY,
+  final ValueListenable<double>? rotation,
+  final ValueListenable<double>? opacity,
+  final ValueListenable<double>? blur,
+  final ValueListenable<MotionPose>? pose,
+  final ValueListenable<double>? width,
+  final ValueListenable<double>? height,
+}) {
   /// Collects the values a [MotionTransition] follows.
-  const TransitionInputs({
-    this.offset,
-    this.translateX,
-    this.translateY,
-    this.scale,
-    this.scaleX,
-    this.scaleY,
-    this.rotation,
-    this.opacity,
-    this.blur,
-    this.pose,
-    this.width,
-    this.height,
-  });
-
-  final ValueListenable<Offset>? offset;
-  final ValueListenable<double>? translateX;
-  final ValueListenable<double>? translateY;
-  final ValueListenable<double>? scale;
-  final ValueListenable<double>? scaleX;
-  final ValueListenable<double>? scaleY;
-  final ValueListenable<double>? rotation;
-  final ValueListenable<double>? opacity;
-  final ValueListenable<double>? blur;
-  final ValueListenable<MotionPose>? pose;
-  final ValueListenable<double>? width;
-  final ValueListenable<double>? height;
+  this;
 
   List<Listenable> get look => [
     ?offset,
@@ -233,22 +206,19 @@ final class TransitionInputs {
 
 /// The render object of a [MotionTransition].
 @internal
-class RenderMotionTransition extends RenderProxyBox
-    with RenderMotionFollowMixin {
+class RenderMotionTransition({
+  required var TransitionInputs _inputs,
+  var AlignmentGeometry _alignment = Alignment.center,
+  var TextDirection? _textDirection,
+  var BorderRadius? _borderRadius,
+  bool following = true,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Creates the render object of a [MotionTransition].
-  RenderMotionTransition({
-    required this._inputs,
-    this._alignment = Alignment.center,
-    this._textDirection,
-    this._borderRadius,
-    bool following = true,
-  }) {
+  this {
     this.following = following;
     _hear();
     _wasTransparent = _transparent;
   }
-
-  AlignmentGeometry _alignment;
 
   /// The pivot point for scale and rotation.
   AlignmentGeometry get alignment => _alignment;
@@ -258,8 +228,6 @@ class RenderMotionTransition extends RenderProxyBox
     markNeedsCompositedLayerUpdate();
   }
 
-  TextDirection? _textDirection;
-
   /// The text direction used to resolve directional [alignment].
   TextDirection? get textDirection => _textDirection;
   set textDirection(TextDirection? value) {
@@ -268,7 +236,6 @@ class RenderMotionTransition extends RenderProxyBox
     markNeedsCompositedLayerUpdate();
   }
 
-  TransitionInputs _inputs;
   late List<Listenable> _look;
   late List<Listenable> _size;
 
@@ -291,8 +258,6 @@ class RenderMotionTransition extends RenderProxyBox
     markNeedsCompositedLayerUpdate();
     _syncTransparency();
   }
-
-  BorderRadius? _borderRadius;
 
   /// The corners of the clip.
   BorderRadius? get borderRadius => _borderRadius;
@@ -489,7 +454,7 @@ Matrix4? poseTransform(
 ///
 ///  * [MotionTransition], the widget built on it.
 ///  * `MotionPose`, a look it can wear.
-class MotionTransitionLayer extends OffsetLayer {
+class MotionTransitionLayer() extends OffsetLayer {
   Matrix4? _transform;
   RRect? _clip;
   int? _alpha;

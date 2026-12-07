@@ -1016,11 +1016,7 @@ extension SheetMotionInternal on SheetMotion {
 
 /// Steps the movement filter of a sheet's flex at the frame rate while a
 /// finger drags the sheet.
-final class _SheetFlexLoop extends MotionLoop {
-  _SheetFlexLoop(this._sheet);
-
-  final SheetMotion _sheet;
-
+final class _SheetFlexLoop(final SheetMotion _sheet) extends MotionLoop {
   @override
   bool step(double t) {
     _sheet._flexFrame(t);

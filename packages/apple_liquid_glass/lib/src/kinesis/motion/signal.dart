@@ -16,13 +16,12 @@ import 'package:flutter/foundation.dart';
 ///  * `MotionValue`, which moves to its target.
 ///  * `MotionSelection`, which derives from signals and values.
 ///  * `MotionScroll`, which writes a scroll view into signals.
-final class MotionSignal<T> extends MotionPart
+final class MotionSignal<T>(T value, {MotionClock? clock})
+    extends MotionPart
     implements ValueListenable<T>, RenderListenable {
   /// Creates a signal holding [value] from the start, published on [clock]
   /// (the owning motion's clock, or [MotionClock.instance], when null).
-  MotionSignal(T value, {MotionClock? clock})
-    : _givenClock = clock,
-      _writes = [(double.negativeInfinity, value)];
+  this : _givenClock = clock, _writes = [(double.negativeInfinity, value)];
 
   final MotionClock? _givenClock;
   final List<(double, T)> _writes;
@@ -99,8 +98,8 @@ final class MotionSignal<T> extends MotionPart
   String toString() => 'MotionSignal<$T>(${_writes.last.$2})';
 }
 
-final class _SignalPublisher extends ClockPublisher {
-  _SignalPublisher() : super('while notifying a MotionSignal listener');
+final class _SignalPublisher() extends ClockPublisher {
+  this : super('while notifying a MotionSignal listener');
 
   @override
   bool stepTo(double time) => false;

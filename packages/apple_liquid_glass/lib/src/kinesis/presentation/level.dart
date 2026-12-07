@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// UIKit: the presenting view controller. Flutter: the navigator of
 /// `Navigator.of(context, rootNavigator: ...)`.
-enum PresentationLevel {
+enum PresentationLevel() {
   /// The outermost navigator in the same view, inside the nearest
   /// [PresentationContext]: over every bar and tab of the app, as UIKit
   /// presents menus, alerts, popovers and sheets.
@@ -26,9 +26,10 @@ enum PresentationLevel {
 ///
 ///  * [PresentationLevel], where a presentation goes.
 ///  * `showPresentation`, which pushes on the navigator found.
-class PresentationContext extends InheritedWidget {
+class const PresentationContext({required super.child, super.key})
+    extends InheritedWidget {
   /// Bounds the presentations from inside [child].
-  const PresentationContext({required super.child, super.key});
+  this;
 
   @override
   bool updateShouldNotify(PresentationContext oldWidget) => false;

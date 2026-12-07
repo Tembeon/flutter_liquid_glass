@@ -119,7 +119,17 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 ///  * [MenuLayout], the content it lays its rows out with.
 ///  * [MenuEvent], what a host acts on.
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, the widgets that run it.
-final class MenuMotion extends Motion with Presented {
+final class MenuMotion._({
+  required var MenuSource _source,
+  required var Size _bounds,
+  final int _itemCount = 0,
+  MenuLayout Function({required bool reversed})? layout,
+  var EdgeInsets _padding = EdgeInsets.zero,
+  var MenuMetrics _metrics = MenuMetrics.standard,
+  final MenuTuning _tuning = MenuTuning.standard,
+  var MenuAttachment? _attachment,
+  super.clock,
+}) extends Motion with Presented {
   /// Creates the motion of the source `source` whose menu is `layout` (uniform
   /// rows of `itemCount` when null), inside `bounds` minus the safe-area
   /// `padding`.
@@ -156,17 +166,7 @@ final class MenuMotion extends Motion with Presented {
          clock: clock,
        );
 
-  MenuMotion._({
-    required this._source,
-    required this._bounds,
-    this._itemCount = 0,
-    MenuLayout Function({required bool reversed})? layout,
-    this._padding = EdgeInsets.zero,
-    this._metrics = MenuMetrics.standard,
-    this._tuning = MenuTuning.standard,
-    this._attachment,
-    super.clock,
-  }) : _layoutFor = layout {
+  this : _layoutFor = layout {
     _radius = own(
       MotionValue<double>(
         0,
@@ -225,12 +225,9 @@ final class MenuMotion extends Motion with Presented {
   @override
   bool get needsFullFrameRate => true;
 
-  final MenuTuning _tuning;
-
   /// The layout of the inside of the menu, which its content is laid out
   /// with.
   MenuMetrics get metrics => _metrics;
-  MenuMetrics _metrics;
 
   /// The width of the open menu.
   double get menuWidth => _metrics.width;
@@ -254,9 +251,6 @@ final class MenuMotion extends Motion with Presented {
   // in place: the morph and the faded frame meet there within a pixel.
   static const double _openedProgress = 0.999;
 
-  MenuSource _source;
-  MenuAttachment? _attachment;
-
   // The Reduce Motion preference the menu opened with, and whether it
   // stands at its frame and fades there, both kept until the next open.
   bool _reduced = false;
@@ -266,10 +260,6 @@ final class MenuMotion extends Motion with Presented {
   // from.
   double _dimAtClose = 1;
   Offset _shift = Offset.zero;
-  final int _itemCount;
-  Size _bounds;
-  EdgeInsets _padding;
-
   late final MotionValue<double> _radius;
   late final GlassPress _press = own(
     GlassPress(

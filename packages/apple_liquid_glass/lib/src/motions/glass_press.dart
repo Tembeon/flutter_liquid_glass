@@ -122,15 +122,16 @@ extension FlexLawInternal on FlexLaw {
 ///
 ///  * [FlexLaw], how it takes a touch.
 ///  * [TouchGlowMotion], its touch glow.
-final class GlassPress extends Motion implements PointerFollower {
+final class GlassPress({
+  var Size _size = Size.zero,
+
+  /// How the press takes a touch.
+  final FlexLaw law = FlexLaw.button,
+  super.clock,
+}) extends Motion implements PointerFollower {
   /// Creates the press of a surface of [size] at rest, taking touches by
   /// [law].
-  GlassPress({
-    Size size = Size.zero,
-    this.law = FlexLaw.button,
-    super.clock,
-  }) : _size = size,
-       _spec = FlexSpec.forSize(size);
+  this : _spec = FlexSpec.forSize(_size);
 
   /// Creates the press of a search field of [size]: it lifts like a glass
   /// button of its size [searchDelay] after the contact.
@@ -161,10 +162,6 @@ final class GlassPress extends Motion implements PointerFollower {
   /// reproduced.
   static const double touchDelay = 0.026;
 
-  /// How the press takes a touch.
-  final FlexLaw law;
-
-  Size _size;
   FlexSpec _spec;
 
   late final _channels = FlexChannels(

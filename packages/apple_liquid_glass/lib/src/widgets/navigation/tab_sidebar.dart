@@ -75,44 +75,24 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 ///  * [GlassTabBar], the same destinations in a bar.
 ///  * [GlassTabSidebarStyle], its look.
 ///  * [GlassColumnDivider], the edge a hand drags.
-class GlassTabSidebar extends StatefulWidget {
-  /// Creates a sidebar of [destinations].
-  const GlassTabSidebar({
-    required this.destinations,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    this.quietSelection = false,
-    this.style,
-    this.rowBuilder,
-    this.header,
-    this.footer,
-    this.topBackground,
-    this.action,
-    this.onToggle,
-    this.toggleSemanticLabel,
-    this.railWidth = GlassTabLayout.defaultRailWidth,
-    this.minimumWidth,
-    this.panel = GlassTabSidebarPanel.glass,
-    super.key,
-  });
-
+class const GlassTabSidebar({
   /// The tabs, each a row.
-  final List<GlassTabDestination> destinations;
+  required final List<GlassTabDestination> destinations,
 
   /// The position of the selected tab in [destinations], or null for none.
-  final int? selectedIndex;
+  required final int? selectedIndex,
 
   /// Called with the position of the tab a row selects, the selected one
   /// too; null disables the rows.
-  final ValueChanged<int>? onDestinationSelected;
+  required final ValueChanged<int>? onDestinationSelected,
 
   /// Whether the selected row is a gray pill with its content in its own
   /// colors rather than a tint pill with content that reads on the tint.
-  final bool quietSelection;
+  final bool quietSelection = false,
 
   /// The look of the rows, over the theme's [GlassTabSidebarStyle] and the
   /// defaults; the sidebar lays its rows out by its row height and padding.
-  final GlassTabSidebarStyle? style;
+  final GlassTabSidebarStyle? style,
 
   /// Builds each row, the action's too, in place of a [GlassTabSidebarRow];
   /// null for that row.
@@ -127,13 +107,13 @@ class GlassTabSidebar extends StatefulWidget {
   /// the tab is read by. A control of this package inside a row takes its
   /// own touches and leaves the tab unselected, as a button in a UIKit cell
   /// does; a Flutter gesture detector sees a touch as the row does.
-  final GlassTabSidebarRowBuilder? rowBuilder;
+  final GlassTabSidebarRowBuilder? rowBuilder,
 
   /// What stands above the rows, such as the app's name, or null.
-  final Widget? header;
+  final Widget? header,
 
   /// What stands at the bottom, such as the account, or null.
-  final Widget? footer;
+  final Widget? footer,
 
   /// What fills the band at the top, above the rows, under the window buttons
   /// and the sidebar's button, such as an app's area that drags its window, or
@@ -142,25 +122,25 @@ class GlassTabSidebar extends StatefulWidget {
   /// The band takes every hit its button and this leave, as a bar does: a row
   /// scrolled under it is not pressed there, nor is what lies under the
   /// sidebar.
-  final Widget? topBackground;
+  final Widget? topBackground,
 
   /// The action of a row of its own, or null.
-  final GlassTabBarAction? action;
+  final GlassTabBarAction? action,
 
   /// Called when the sidebar's button at the top is pressed, which hides
   /// the sidebar or folds it into the rail; null leaves the button out.
-  final VoidCallback? onToggle;
+  final VoidCallback? onToggle,
 
   /// What accessibility reads for the sidebar's button; null reads Show
   /// Sidebar on the rail and Hide Sidebar elsewhere.
-  final String? toggleSemanticLabel;
+  final String? toggleSemanticLabel,
 
   /// The width at which, and below which, the sidebar is a rail.
-  final double railWidth;
+  final double railWidth = GlassTabLayout.defaultRailWidth,
 
   /// The width from which the sidebar shows its titles, or null for the
   /// narrowest of [GlassTabLayout.defaultSidebarWidth].
-  final double? minimumWidth;
+  final double? minimumWidth,
 
   /// What the sidebar stands on, filling its box, or null for nothing: a
   /// floating panel's corners are concentric with the window's
@@ -170,7 +150,11 @@ class GlassTabSidebar extends StatefulWidget {
   ///
   /// [GlassTabSidebarStyle.backgroundColor] fills a flush panel, the system
   /// background by default, and tints a glass one.
-  final GlassTabSidebarPanel? panel;
+  final GlassTabSidebarPanel? panel = GlassTabSidebarPanel.glass,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a sidebar of [destinations].
+  this;
 
   /// A style from plain values; a null value leaves the field to the theme,
   /// then the default.
@@ -232,7 +216,7 @@ class GlassTabSidebar extends StatefulWidget {
   State<GlassTabSidebar> createState() => _GlassTabSidebarState();
 }
 
-class _GlassTabSidebarState extends State<GlassTabSidebar> {
+class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _zones = InputZonesController<int>();
   final _scroll = ScrollController();
   final _layouts = ValueNotifier<int>(0);
@@ -572,17 +556,11 @@ class _GlassTabSidebarState extends State<GlassTabSidebar> {
 // A header or footer of the sidebar: laid out no narrower than [width] and
 // cut to the side, it fades and folds away with the titles toward the
 // rail, where it is gone.
-class _SideSlot extends StatelessWidget {
-  const _SideSlot({
-    required this.open,
-    required this.width,
-    required this.child,
-  });
-
-  final double open;
-  final double width;
-  final Widget child;
-
+class const _SideSlot({
+  required final double open,
+  required final double width,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeFocus(
     excluding: open == 0,

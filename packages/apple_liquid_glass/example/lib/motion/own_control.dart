@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// of the inputs it hears: [Replay] feeds the same inputs to a fresh knob
 /// and reads it at any time. Not measured: the band and the springs are
 /// chosen by eye.
-final class KnobMotion extends Motion implements PointerFollower {
+final class KnobMotion() extends Motion implements PointerFollower {
   /// How far the knob travels before the band resists.
   static const reach = 44.0;
 
@@ -80,12 +80,12 @@ final class KnobMotion extends Motion implements PointerFollower {
 
 /// Forwards each stamped input of a touch to [knob] and keeps those of the
 /// last touch.
-final class KnobRecording extends ChangeNotifier implements PointerFollower {
-  /// Records for and feeds [knob].
-  KnobRecording(this.knob);
-
+final class KnobRecording(
   /// The knob the inputs go to.
-  final KnobMotion knob;
+  final KnobMotion knob,
+) extends ChangeNotifier implements PointerFollower {
+  /// Records for and feeds [knob].
+  this;
 
   /// The inputs of the last touch, in order.
   final List<InteractionInput> inputs = [];
@@ -151,16 +151,15 @@ final class KnobRecording extends ChangeNotifier implements PointerFollower {
 /// The app's own control next to two package controls with an app look:
 /// the knob, a `RawGlassSwitch` whose knob the app draws, and
 /// `GlassButton`s styled with `styleFrom` and with a builder.
-class OwnControlSection extends StatefulWidget {
-  const OwnControlSection({required this.recording, super.key});
-
-  final KnobRecording recording;
-
+class const OwnControlSection({
+  required final KnobRecording recording,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<OwnControlSection> createState() => _OwnControlSectionState();
 }
 
-class _OwnControlSectionState extends State<OwnControlSection> {
+class _OwnControlSectionState() extends State<OwnControlSection> {
   static const _knob = Size.square(56);
   static const _orange = Color(0xFFFF9500);
 
@@ -295,16 +294,13 @@ class _OwnControlSectionState extends State<OwnControlSection> {
 
 /// The last touch on the knob, replayed on a fresh copy of its motion at a
 /// tenth of its speed, or scrubbed by hand.
-class Replay extends StatefulWidget {
-  const Replay({required this.recording, super.key});
-
-  final KnobRecording recording;
-
+class const Replay({required final KnobRecording recording, super.key})
+    extends StatefulWidget {
   @override
   State<Replay> createState() => _ReplayState();
 }
 
-class _ReplayState extends State<Replay> with SingleTickerProviderStateMixin {
+class _ReplayState() extends State<Replay> with SingleTickerProviderStateMixin {
   static const _knob = Size.square(56);
   static const _speed = 0.1;
 

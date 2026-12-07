@@ -18,105 +18,60 @@ import 'package:flutter/foundation.dart';
 ///  * `MenuLayout`, the layout these metrics give a menu's content.
 ///  * `MenuTuning`, the springs and delays of the same menu.
 @immutable
-class MenuMetrics {
-  /// Creates metrics from explicit values.
-  const MenuMetrics({
-    this.width = 250,
-    this.topInset = 10,
-    this.bottomInset = 10,
-    this.rowHeight = 42,
-    this.subtitleRowHeight = 60,
-    this.extraLineHeight = 20,
-    this.extraSubtitleLineHeight = 18,
-    this.imageCenter = 40,
-    this.titleStart = 64,
-    this.selectionCheckCenter = 27.7,
-    this.selectionImageCenter = 55,
-    this.selectionTitleStart = 79,
-    this.selectionOnlyTitleStart = 43,
-    this.plainTitleStart = 28,
-    this.titleLines = 3,
-    this.titleEnd = 222,
-    this.chevronCenter = 219,
-    this.headerHeight = 40.33,
-    this.headerLabelTop = 12,
-    this.headerStart = 28,
-    this.selectionHeaderStart = 43,
-    this.rowsAfterHeader = 38.33,
-    this.cellsAfterHeader = 28.33,
-    this.sectionInset = 10,
-    this.separatorHeight = 1,
-    this.separatorInset = 24,
-    this.paletteCellWidth = 42.67,
-    this.paletteMaxCellWidth = 62.67,
-    this.paletteCellHeight = 54,
-    this.paletteImageSize = 22,
-    this.palettePlatter = 38,
-    this.palettePlatterRadius = 10,
-    this.cellInset = 8,
-    this.smallCellHeight = 51.67,
-    this.smallPerRow = 4,
-    this.mediumCellHeight = 77,
-    this.mediumPerRow = 3,
-    this.mediumLabelTop = 44.67,
-    this.cardHeaderHeight = 62,
-    this.widgetInset = 16,
-    this.maxHeight = 520,
-  });
-
+class const MenuMetrics({
   /// The width of the menu.
-  final double width;
+  final double width = 250,
 
   /// The space above the first row.
-  final double topInset;
+  final double topInset = 10,
 
   /// The space below the last row.
-  final double bottomInset;
+  final double bottomInset = 10,
 
   /// The height of a row.
-  final double rowHeight;
+  final double rowHeight = 42,
 
   /// The height of a row with a subtitle (title 17 pt, subtitle 13 pt 23 pt
   /// below the title's top).
-  final double subtitleRowHeight;
+  final double subtitleRowHeight = 60,
 
   /// The height a row gains per extra title line: 42, 62 and 82 for one
   /// to three lines.
   ///
   /// Measured on the iOS 27.2 simulator (menu-api passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
-  final double extraLineHeight;
+  final double extraLineHeight = 20,
 
   /// The height a row gains per extra subtitle line: with a subtitle 60,
   /// 98 and 136 for one to three lines of each.
   ///
   /// Measured on the iOS 27.2 simulator (menu-api passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
-  final double extraSubtitleLineHeight;
+  final double extraSubtitleLineHeight = 18,
 
   /// The center of a row's glyph.
-  final double imageCenter;
+  final double imageCenter = 40,
 
   /// The start of a row's title.
-  final double titleStart;
+  final double titleStart = 64,
 
   /// The center of the checkmark in a menu with a selection column.
-  final double selectionCheckCenter;
+  final double selectionCheckCenter = 27.7,
 
   /// The center of a row's glyph in a menu with a selection column.
-  final double selectionImageCenter;
+  final double selectionImageCenter = 55,
 
   /// The start of a row's title in a menu with a selection column.
-  final double selectionTitleStart;
+  final double selectionTitleStart = 79,
 
   /// The start of a row's title in a menu with a selection column and no
   /// glyphs, checked or not.
   ///
   /// Measured on the iOS 27.2 simulator (menu-api passport, "Recheck").
-  final double selectionOnlyTitleStart;
+  final double selectionOnlyTitleStart = 43,
 
   /// The start of a row's title in a menu without glyphs.
-  final double plainTitleStart;
+  final double plainTitleStart = 28,
 
   /// The most lines a row's title, and separately its subtitle, wraps to
   /// where its section sets none: three, and as many as it takes at the
@@ -124,96 +79,99 @@ class MenuMetrics {
   ///
   /// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
   /// Motion and large Dynamic Type, button menu").
-  final int titleLines;
+  final int titleLines = 3,
 
   /// The end of a row's title, before the trailing chevron.
-  final double titleEnd;
+  final double titleEnd = 222,
 
   /// The center of a submenu row's chevron and of a card header's.
-  final double chevronCenter;
+  final double chevronCenter = 219,
 
   /// The height of a section header.
-  final double headerHeight;
+  final double headerHeight = 40.33,
 
   /// The top of a section header's 13 pt label.
-  final double headerLabelTop;
+  final double headerLabelTop = 12,
 
   /// The start of a section header's label.
-  final double headerStart;
+  final double headerStart = 28,
 
   /// The start of a section header's label in a menu with a selection
   /// column.
-  final double selectionHeaderStart;
+  final double selectionHeaderStart = 43,
 
   /// The distance from a section header's top to its first row: the rows
   /// overlap the header's lower part.
-  final double rowsAfterHeader;
+  final double rowsAfterHeader = 38.33,
 
   /// The distance from a section header's top to a row of cells.
-  final double cellsAfterHeader;
+  final double cellsAfterHeader = 28.33,
 
   /// The space a group keeps above and below its rows, but where cells
   /// start or end it, and above a section header, which stands at the
   /// group's top: two groups of rows stand 21 apart, cells after rows 11,
   /// two groups of cells 1.
-  final double sectionInset;
+  final double sectionInset = 10,
 
   /// The hairline between two groups, below the upper one's
   /// [sectionInset]; a palette is followed by no gap and no line.
-  final double separatorHeight;
+  final double separatorHeight = 1,
 
   /// The inset of the group hairline from both sides of the menu.
-  final double separatorInset;
+  final double separatorInset = 24,
 
   /// The width of each of five palette cells; the row keeps five cells'
   /// width, so fewer cells widen and more narrow.
-  final double paletteCellWidth;
+  final double paletteCellWidth = 42.67,
 
   /// The widest palette cell (three cells, SwiftUI's palette picker).
-  final double paletteMaxCellWidth;
+  final double paletteMaxCellWidth = 62.67,
 
   /// The height of a palette cell.
-  final double paletteCellHeight;
+  final double paletteCellHeight = 54,
 
   /// The size of a palette cell's glyph.
-  final double paletteImageSize;
+  final double paletteImageSize = 22,
 
   /// The side of the platter under the selected palette cell, read from a
   /// screenshot.
-  final double palettePlatter;
+  final double palettePlatter = 38,
 
   /// The corner radius of the palette platter; not measured.
   ///
   /// Source not recorded.
-  final double palettePlatterRadius;
+  final double palettePlatterRadius = 10,
 
   /// The inset of small and medium cells from the menu's sides.
-  final double cellInset;
+  final double cellInset = 8,
 
   /// The height of a small cell.
-  final double smallCellHeight;
+  final double smallCellHeight = 51.67,
 
   /// Small cells per line.
-  final int smallPerRow;
+  final int smallPerRow = 4,
 
   /// The height of a medium cell.
-  final double mediumCellHeight;
+  final double mediumCellHeight = 77,
 
   /// Medium cells per line.
-  final int mediumPerRow;
+  final int mediumPerRow = 3,
 
   /// The top of a medium cell's 12 pt label.
-  final double mediumLabelTop;
+  final double mediumLabelTop = 44.67,
 
   /// The height of a submenu card's header.
-  final double cardHeaderHeight;
+  final double cardHeaderHeight = 62,
 
   /// The inset of a free-form row from the menu's sides; this package's
   /// own (no native element).
-  final double widgetInset;
+  final double widgetInset = 16,
 
   /// The tallest a menu gets; taller content scrolls inside it.
-  final double maxHeight;
+  final double maxHeight = 520,
+}) {
+  /// Creates metrics from explicit values.
+  this;
 
   /// The measured iOS 27 menu.
   static const standard = MenuMetrics();

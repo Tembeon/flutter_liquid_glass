@@ -45,27 +45,22 @@ import 'package:flutter/widgets.dart';
 ///  * `GlassListSection` and `GlassSliverListSection`, the sections it jumps
 ///    between.
 ///  * `Scrollbar`, Flutter's way to scroll a long list.
-class GlassSectionIndex extends StatefulWidget {
-  /// Shows [titles] beside [child].
-  const GlassSectionIndex({
-    required this.titles,
-    required this.onSelected,
-    required this.child,
-    this.color,
-    super.key,
-  });
-
+class const GlassSectionIndex({
   /// The titles, one per section, in the list's order.
-  final List<String> titles;
+  required final List<String> titles,
 
   /// Called with the index of the title a touch picks.
-  final ValueChanged<int> onSelected;
+  required final ValueChanged<int> onSelected,
 
   /// The list.
-  final Widget child;
+  required final Widget child,
 
   /// The titles' color, or null for the theme's primary color.
-  final Color? color;
+  final Color? color,
+  super.key,
+}) extends StatefulWidget {
+  /// Shows [titles] beside [child].
+  this;
 
   /// The strip's width.
   static const double width = 15;
@@ -80,7 +75,7 @@ class GlassSectionIndex extends StatefulWidget {
   State<GlassSectionIndex> createState() => _GlassSectionIndexState();
 }
 
-class _GlassSectionIndexState extends State<GlassSectionIndex> {
+class _GlassSectionIndexState() extends State<GlassSectionIndex> {
   late final _input = _IndexInput(this);
   late final List<Interaction> _interactions = [_input];
   late final ValueNotifier<AdjustRange> _range = ValueNotifier(_rangeOf(null));
@@ -216,10 +211,10 @@ class _GlassSectionIndexState extends State<GlassSectionIndex> {
 /// The strip's touch: a press picks at once and a slide picks on, held
 /// against the list's scroll; each new title reaches the region as a
 /// [ScrubChangeEvent], for its haptic.
-final class _IndexInput extends Interaction {
-  _IndexInput(this.state) : super(role: InteractionRole.control);
+final class _IndexInput(final _GlassSectionIndexState state)
+    extends Interaction {
+  this : super(role: InteractionRole.control);
 
-  final _GlassSectionIndexState state;
   bool _touching = false;
   int? _picked;
 

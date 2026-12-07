@@ -13,16 +13,13 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-final class _Case {
-  const _Case(this.name, this.open, this.close);
-
-  final String name;
-
+final class const _Case(
+  final String name,
+  final Future<void> Function(WidgetTester tester, BuildContext context) open,
+  final Future<void> Function(WidgetTester tester, BuildContext context) close,
+) {
   // Shows the presentation holding the text 'Content'.
-  final Future<void> Function(WidgetTester tester, BuildContext context) open;
-
   // Starts its close.
-  final Future<void> Function(WidgetTester tester, BuildContext context) close;
 }
 
 Future<void> _tapOutside(WidgetTester tester, BuildContext context) =>

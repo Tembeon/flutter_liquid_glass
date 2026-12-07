@@ -84,10 +84,13 @@ Future<void> main() async {
 
 // The libclang ffigen loads does not find its own headers, such as
 // stdarg.h, without them named.
-String _clangResourceDirectory() => (Process.runSync('xcrun', [
-  'clang',
-  '-print-resource-dir',
-]).stdout as String).trim();
+String _clangResourceDirectory() =>
+    (Process.runSync('xcrun', [
+              'clang',
+              '-print-resource-dir',
+            ]).stdout
+            as String)
+        .trim();
 
 Future<void> _generate(
   Uri root, {

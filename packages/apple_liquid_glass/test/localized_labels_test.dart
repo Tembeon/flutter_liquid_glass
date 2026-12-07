@@ -5,9 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _German extends DefaultGlassLocalizations {
-  const _German();
-
+class const _German() extends DefaultGlassLocalizations {
   @override
   String get searchLabel => 'Suche';
 
@@ -15,9 +13,8 @@ class _German extends DefaultGlassLocalizations {
   String get loadingLabel => 'Laden';
 }
 
-class _GermanDelegate extends LocalizationsDelegate<GlassLocalizations> {
-  const _GermanDelegate();
-
+class const _GermanDelegate()
+    extends LocalizationsDelegate<GlassLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

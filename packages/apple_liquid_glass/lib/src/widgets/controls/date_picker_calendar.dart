@@ -13,27 +13,22 @@ part of 'date_picker.dart';
 ///  * [RawGlassDatePicker.titleBuilder], which may keep it.
 ///  * [GlassDatePickerArrowChevron], the arrows beside it.
 ///  * [GlassDatePicker], the calendar that draws it.
-class GlassDatePickerTitleLabel extends StatelessWidget {
-  /// Draws the title [details] describes.
-  const GlassDatePickerTitleLabel({
-    required this.details,
-    required this.color,
-    required this.accentColor,
-    required this.style,
-    super.key,
-  });
-
+class const GlassDatePickerTitleLabel({
   /// The title, as the raw date picker describes it.
-  final GlassDatePickerTitle details;
+  required final GlassDatePickerTitle details,
 
   /// The title's color while the day grid shows, resolved.
-  final Color color;
+  required final Color color,
 
   /// The chevron's color, and the title's while the wheels show, resolved.
-  final Color accentColor;
+  required final Color accentColor,
 
   /// The title's text style.
-  final TextStyle style;
+  required final TextStyle style,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the title [details] describes.
+  this;
 
   static const double _chevronGap = 7.67;
   static const Size _chevron = Size(6.33, 11.67);
@@ -85,19 +80,16 @@ class GlassDatePickerTitleLabel extends StatelessWidget {
 ///  * [RawGlassDatePicker.arrowBuilder], which may keep it.
 ///  * [GlassDatePickerTitleLabel], the title beside it.
 ///  * [GlassDatePicker], the calendar that draws it.
-class GlassDatePickerArrowChevron extends StatelessWidget {
-  /// Draws the chevron of the arrow [details] describes.
-  const GlassDatePickerArrowChevron({
-    required this.details,
-    required this.color,
-    super.key,
-  });
-
+class const GlassDatePickerArrowChevron({
   /// The arrow, as the raw date picker describes it.
-  final GlassDatePickerArrow details;
+  required final GlassDatePickerArrow details,
 
   /// The chevron's color, resolved.
-  final Color color;
+  required final Color color,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the chevron of the arrow [details] describes.
+  this;
 
   static const Size _chevron = Size(10, 17.33);
   static const double _stroke = 2.6;
@@ -168,22 +160,14 @@ Widget _day(
 /// disc, with the focus ring inside the disc's edge and the hover's wash
 /// over it. It lays out and paints as the Center, Container and Align it
 /// stands for, offset for offset.
-class _DayCell extends SingleChildRenderObjectWidget {
-  const _DayCell({
-    required this.width,
-    required this.disc,
-    required this.fill,
-    required this.states,
-    required this.highlights,
-    required super.child,
-  });
-
-  final double width;
-  final double disc;
-  final Color? fill;
-  final ValueListenable<Set<WidgetState>> states;
-  final GlassHighlightLook highlights;
-
+class const _DayCell({
+  required final double width,
+  required final double disc,
+  required final Color? fill,
+  required final ValueListenable<Set<WidgetState>> states,
+  required final GlassHighlightLook highlights,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderDayCell createRenderObject(BuildContext context) => _RenderDayCell(
     width: width,
@@ -221,22 +205,17 @@ class _DayCell extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderDayCell extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderDayCell({
-    required this.width,
-    required this.disc,
-    required this.fill,
-    required this.highlight,
-    required bool following,
-  }) {
+class _RenderDayCell({
+  required var double width,
+  required var double disc,
+  required var Color? fill,
+  required final GlassHighlight highlight,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     motionFollow.hear([(highlight, markNeedsPaint)]);
   }
-
-  double width;
-  double disc;
-  Color? fill;
-  final GlassHighlight highlight;
 
   Offset _discOffset = Offset.zero;
   Offset _childOffset = Offset.zero;
@@ -304,17 +283,11 @@ class _RenderDayCell extends RenderProxyBox with RenderMotionFollowMixin {
   }
 }
 
-class _ChevronPainter extends CustomPainter {
-  const _ChevronPainter({
-    required this.color,
-    required this.forward,
-    required this.stroke,
-  });
-
-  final Color color;
-  final bool forward;
-  final double stroke;
-
+class const _ChevronPainter({
+  required final Color color,
+  required final bool forward,
+  required final double stroke,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();

@@ -15,15 +15,16 @@ import 'package:flutter/foundation.dart';
 /// isolate, and each isolate fuses one outline at a time), so each is
 /// computed once.
 @internal
-class BlurredUnion {
-  BlurredUnion(
-    OutlineBoxes boxes,
-    Rect area,
-    double step,
-    this.cols,
-    int rows,
-    this.kernel,
-  ) : reach = kernel.length ~/ 2,
+class BlurredUnion(
+  OutlineBoxes boxes,
+  Rect area,
+  double step,
+  final int cols,
+  int rows,
+  final Float64List kernel,
+) {
+  this
+    : reach = kernel.length ~/ 2,
       width = cols + kernel.length - 1,
       height = rows + kernel.length - 1,
       window = (kernel.length ~/ 2) * step,
@@ -89,8 +90,6 @@ class BlurredUnion {
     return math.sqrt(variance);
   }
 
-  final int cols;
-  final Float64List kernel;
   final int reach;
   final int width;
   final int height;
@@ -281,7 +280,7 @@ double _horner(List<double> c, double x) {
 /// The buffers [BlurredUnion] remembers its nodes in, kept across calls
 /// and invalidated by a generation count instead of being cleared.
 @internal
-abstract final class BlurScratch {
+abstract final class BlurScratch() {
   static Float64List raw = Float64List(0);
   static Int32List rawStamp = Int32List(0);
   static Float64List across = Float64List(0);

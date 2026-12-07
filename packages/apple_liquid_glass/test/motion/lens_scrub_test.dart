@@ -26,7 +26,7 @@ double _rms(List<double> errors) => errors.isEmpty
       );
 
 /// The errors of one replayed recording.
-class _Errors {
+class _Errors() {
   final List<double> scrub = [];
   final List<double> release = [];
   final List<double> lift = [];

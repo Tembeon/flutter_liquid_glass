@@ -16,9 +16,12 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// See also:
 ///
 ///  * `GlassProgressView`, the widget that runs it.
-final class ProgressMotion {
+final class ProgressMotion({
+  required double progress,
+  required MotionClock clock,
+}) {
   /// Creates the motion standing at [progress] on [clock].
-  ProgressMotion({required double progress, required MotionClock clock})
+  this
     : fraction = MotionValue<double>(progress, clock: clock),
       opacity = MotionValue<double>(progress > 0 ? 1 : 0, clock: clock);
 

@@ -4,14 +4,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class SpringsDemo extends StatefulWidget {
-  const SpringsDemo({super.key});
-
+class const SpringsDemo({super.key}) extends StatefulWidget {
   @override
   State<SpringsDemo> createState() => _SpringsDemoState();
 }
 
-class _SpringsDemoState extends State<SpringsDemo> {
+class _SpringsDemoState() extends State<SpringsDemo> {
   static const _springs = {
     'smooth': Spring.smooth,
     'snappy': Spring.snappy,
@@ -201,7 +199,7 @@ class _SpringsDemoState extends State<SpringsDemo> {
   }
 }
 
-final class _Hop extends Motion {
+final class _Hop() extends Motion {
   static const _spring = Spring(bounce: 0.5, reduced: Spring.smooth);
 
   late final MotionValue<double> x = own(MotionValue<double>(0));
@@ -209,13 +207,11 @@ final class _Hop extends Motion {
   void toggle() => withSpring(_spring, () => x.target = x.target == 0 ? 1 : 0);
 }
 
-class _Lanes extends StatelessWidget {
-  const _Lanes({required this.labels, required this.dots, required this.color});
-
-  final List<String> labels;
-  final List<MotionValue<double>> dots;
-  final Color color;
-
+class const _Lanes({
+  required final List<String> labels,
+  required final List<MotionValue<double>> dots,
+  required final Color color,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);

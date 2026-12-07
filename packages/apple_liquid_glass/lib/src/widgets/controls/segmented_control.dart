@@ -20,36 +20,30 @@ part 'package:apple_liquid_glass/src/widgets/controls/segmented_control.style.g.
 ///  * [GlassSegmentedControl], which shows its segments.
 ///  * `ButtonSegment`, the segment of Flutter's Material control.
 @immutable
-final class GlassSegment<T> {
-  /// Creates a segment that stands for [value].
-  const GlassSegment({
-    required this.value,
-    required this.label,
-    this.enabled = true,
-    this.width,
-    this.semanticLabel,
-  });
-
+final class const GlassSegment<T>({
   /// The value the segment stands for.
-  final T value;
+  required final T value,
 
   /// What the segment shows, usually a [Text] or an icon.
-  final Widget label;
+  required final Widget label,
 
   /// Whether the segment can be selected (UIKit `setEnabled(_:forSegmentAt:)`).
   ///
   /// A disabled segment draws its label in a disabled gray and its icon at half
   /// alpha ([GlassSegmentedStyle.foregroundColor]); a touch on it selects
   /// nothing and the arrow keys skip it.
-  final bool enabled;
+  final bool enabled = true,
 
   /// The width of the segment in points, or null to share the room with
   /// the other segments (UIKit `setWidth(_:forSegmentAt:)`).
-  final double? width;
+  final double? width,
 
   /// What accessibility reads for the segment; null reads the text of its
   /// label: a [Text]'s, or an `Icon`'s semantic label.
-  final String? semanticLabel;
+  final String? semanticLabel,
+}) {
+  /// Creates a segment that stands for [value].
+  this;
 }
 
 /// The look of a [GlassSegmentedControl], like Flutter's `ButtonStyle`.
@@ -67,28 +61,10 @@ final class GlassSegment<T> {
 ///  * [GlassSegmentedControl], the control it styles.
 ///  * [GlassSegmentedMetrics], its geometry.
 @immutable
-class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
-    with _$GlassSegmentedStyle {
-  /// Creates a style.
-  const GlassSegmentedStyle({
-    this.backgroundColor,
-    this.thumbColor,
-    this.foregroundColor,
-    this.textStyle,
-    this.focusColor,
-    this.hoverColor,
-    this.metrics,
-    this.builder,
-  });
-
-  /// The theme's [GlassSegmentedStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSegmentedStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSegmentedStyle>(context);
-
+class const GlassSegmentedStyle({
   /// The track (UIKit `backgroundColor`); [GlassColors.tertiarySystemFill]
   /// by default.
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The resting lens (UIKit `selectedSegmentTintColor`); by default white, and
   /// in the dark [GlassColors.tertiaryLabel]'s dark colors, a white the track
@@ -96,7 +72,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   ///
   /// Measured on the iOS 27 simulator, with and without Increase Contrast
   /// (segmented control passport, "Recheck").
-  final WidgetStateProperty<Color?>? thumbColor;
+  final WidgetStateProperty<Color?>? thumbColor,
 
   /// The color of a segment's label; [GlassColors.label] by default, and a
   /// disabled gray for a disabled segment, in light, dark and light with
@@ -108,24 +84,24 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   /// Measured on the iOS 27.2 simulator: the disabled gray (segmented control
   /// passport, "Recheck"). From UIKit's code: the dimmed image (segmented
   /// control passport, "API gaps").
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a segment's label: 13 points, regular, and medium when
   /// selected, by default.
   ///
   /// Measured on the iOS 27.2 simulator (segmented control passport,
   /// "Recheck").
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The ring inside a segment focused from the keyboard; null derives it
   /// from systemBlue as Flutter's Cupertino controls do, and a transparent
   /// color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over a segment adds to its colors; null for the wash of
   /// a glass body at half a press's strength, and a transparent color
   /// shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// The control's geometry: its height, the lens's inset and a segment's
   /// padding; null leaves it to the theme, then iOS's
@@ -136,13 +112,21 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   ///
   /// Fidelity. Only iOS's metrics are measured; others move by the same
   /// laws ([GlassSegmentedMetrics]).
-  final GlassSegmentedMetrics? metrics;
+  final GlassSegmentedMetrics? metrics,
 
   /// Builds the control's look in place of the default one; the control then
   /// ignores [backgroundColor] and [thumbColor].
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassSelectorBuilder? builder;
+  final GlassSelectorBuilder? builder,
+}) extends GlassStyle<GlassSegmentedStyle> with _$GlassSegmentedStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassSegmentedStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassSegmentedStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassSegmentedStyle>(context);
 }
 
 /// An iOS 27 segmented control: a row of segments, one of them selected
@@ -431,17 +415,11 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
 /// A segment's label in its style, as wide as the wider of its regular and
 /// selected looks.
-class _SegmentLabel extends StatelessWidget {
-  const _SegmentLabel({
-    required this.segment,
-    required this.look,
-    required this.states,
-  });
-
-  final GlassSegment<Object?> segment;
-  final GlassSegmentedStyle look;
-  final Set<WidgetState> states;
-
+class const _SegmentLabel({
+  required final GlassSegment<Object?> segment,
+  required final GlassSegmentedStyle look,
+  required final Set<WidgetState> states,
+}) extends StatelessWidget {
   Widget _styled(
     BuildContext context,
     GlassTextScale scale,
@@ -507,16 +485,13 @@ class _SegmentLabel extends StatelessWidget {
 
 // A momentary control: the segment a tap picks shows selected for
 // [_flash] seconds on the motion clock.
-class _Momentary<T> extends StatefulWidget {
-  const _Momentary({required this.control});
-
-  final GlassSegmentedControl<T> control;
-
+class const _Momentary<T>({required final GlassSegmentedControl<T> control})
+    extends StatefulWidget {
   @override
   State<_Momentary<T>> createState() => _MomentaryState<T>();
 }
 
-class _MomentaryState<T> extends State<_Momentary<T>> {
+class _MomentaryState<T>() extends State<_Momentary<T>> {
   static const double _flash = 0.2;
 
   T? _shown;

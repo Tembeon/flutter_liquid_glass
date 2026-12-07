@@ -15,19 +15,17 @@ EdgeInsets pageInsets(BuildContext context, {required double top}) {
 }
 
 @immutable
-final class Palette {
-  const Palette({
-    required this.background,
-    required this.surface,
-    required this.label,
-    required this.secondaryLabel,
-    required this.separator,
-    required this.fill,
-    required this.accent,
-    required this.onAccent,
-    required this.swatches,
-  });
-
+final class const Palette({
+  required final Color background,
+  required final Color surface,
+  required final Color label,
+  required final Color secondaryLabel,
+  required final Color separator,
+  required final Color fill,
+  required final Color accent,
+  required final Color onAccent,
+  required final List<Color> swatches,
+}) {
   static const light = Palette(
     background: Color(0xFFF4F3EF),
     surface: Color(0xFFFFFFFF),
@@ -66,23 +64,13 @@ final class Palette {
     ],
   );
 
-  final Color background;
-  final Color surface;
-  final Color label;
-  final Color secondaryLabel;
-  final Color separator;
-  final Color fill;
-  final Color accent;
-  final Color onAccent;
-  final List<Color> swatches;
-
   static Palette of(BuildContext context) =>
       MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark
       ? dark
       : light;
 }
 
-abstract final class TextStyles {
+abstract final class TextStyles() {
   static const title = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.w700,
@@ -107,11 +95,11 @@ abstract final class TextStyles {
   );
 }
 
-class DemoTitle extends InheritedWidget {
-  const DemoTitle({required this.title, required super.child, super.key});
-
-  final String title;
-
+class const DemoTitle({
+  required final String title,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
   static String of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DemoTitle>()!.title;
 
@@ -119,12 +107,11 @@ class DemoTitle extends InheritedWidget {
   bool updateShouldNotify(DemoTitle oldWidget) => title != oldWidget.title;
 }
 
-class DemoPage extends StatelessWidget {
-  const DemoPage({required this.summary, required this.children, super.key});
-
-  final String summary;
-  final List<Widget> children;
-
+class const DemoPage({
+  required final String summary,
+  required final List<Widget> children,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -162,9 +149,7 @@ class DemoPage extends StatelessWidget {
   }
 }
 
-class _BackBar extends StatelessWidget {
-  const _BackBar();
-
+class const _BackBar() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -195,20 +180,13 @@ class _BackBar extends StatelessWidget {
   }
 }
 
-class Section extends StatelessWidget {
-  const Section({
-    required this.title,
-    required this.caption,
-    this.stage,
-    this.controls = const [],
-    super.key,
-  });
-
-  final String title;
-  final String caption;
-  final Widget? stage;
-  final List<Widget> controls;
-
+class const Section({
+  required final String title,
+  required final String caption,
+  final Widget? stage,
+  final List<Widget> controls = const [],
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -239,16 +217,11 @@ class Section extends StatelessWidget {
   }
 }
 
-class Card extends StatelessWidget {
-  const Card({
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    super.key,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
+class const Card({
+  required final Widget child,
+  final EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
@@ -259,23 +232,17 @@ class Card extends StatelessWidget {
   );
 }
 
-class Tappable extends StatefulWidget {
-  const Tappable({
-    required this.onTap,
-    required this.child,
-    this.semantics = const SemanticsProperties(button: true),
-    super.key,
-  });
-
-  final VoidCallback onTap;
-  final Widget child;
-  final SemanticsProperties semantics;
-
+class const Tappable({
+  required final VoidCallback onTap,
+  required final Widget child,
+  final SemanticsProperties semantics = const SemanticsProperties(button: true),
+  super.key,
+}) extends StatefulWidget {
   @override
   State<Tappable> createState() => _TappableState();
 }
 
-class _TappableState extends State<Tappable> {
+class _TappableState() extends State<Tappable> {
   final _pressed = MotionValue<double>(0);
   late final _opacity = MotionSelection(() => 1 - 0.4 * _pressed.value);
   late final _scale = MotionSelection(() => 1 - 0.04 * _pressed.value);
@@ -301,18 +268,12 @@ class _TappableState extends State<Tappable> {
   );
 }
 
-class PushButton extends StatelessWidget {
-  const PushButton(
-    this.label, {
-    required this.onPressed,
-    this.selected = false,
-    super.key,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool selected;
-
+class const PushButton(
+  final String label, {
+  required final VoidCallback onPressed,
+  final bool selected = false,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -339,12 +300,8 @@ class PushButton extends StatelessWidget {
   }
 }
 
-class Dot extends StatelessWidget {
-  const Dot({required this.color, this.size = 36, super.key});
-
-  final Color color;
-  final double size;
-
+class const Dot({required final Color color, final double size = 36, super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
@@ -354,20 +311,13 @@ class Dot extends StatelessWidget {
   );
 }
 
-class Tile extends StatelessWidget {
-  const Tile({
-    required this.color,
-    this.label,
-    this.size = 56,
-    this.radius = 14,
-    super.key,
-  });
-
-  final Color color;
-  final String? label;
-  final double size;
-  final double radius;
-
+class const Tile({
+  required final Color color,
+  final String? label,
+  final double size = 56,
+  final double radius = 14,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
@@ -390,12 +340,11 @@ class Tile extends StatelessWidget {
   );
 }
 
-class Rail extends StatelessWidget {
-  const Rail({required this.child, this.height = 36, super.key});
-
-  final double height;
-  final Widget child;
-
+class const Rail({
+  required final Widget child,
+  final double height = 36,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
@@ -423,12 +372,11 @@ class Rail extends StatelessWidget {
   );
 }
 
-class Chevron extends StatelessWidget {
-  const Chevron({required this.color, this.back = false, super.key});
-
-  final Color color;
-  final bool back;
-
+class const Chevron({
+  required final Color color,
+  final bool back = false,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: const Size(9, 16),
@@ -439,12 +387,10 @@ class Chevron extends StatelessWidget {
   );
 }
 
-class _ChevronPainter extends CustomPainter {
-  const _ChevronPainter({required this.color, required this.back});
-
-  final Color color;
-  final bool back;
-
+class const _ChevronPainter({
+  required final Color color,
+  required final bool back,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final near = back ? size.width - 1 : 1.0;
@@ -468,18 +414,12 @@ class _ChevronPainter extends CustomPainter {
       old.color != color || old.back != back;
 }
 
-class Travel extends StatelessWidget {
-  const Travel({
-    required this.progress,
-    required this.extent,
-    required this.child,
-    super.key,
-  });
-
-  final MotionValue<double> progress;
-  final double extent;
-  final Widget child;
-
+class const Travel({
+  required final MotionValue<double> progress,
+  required final double extent,
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -495,18 +435,12 @@ class Travel extends StatelessWidget {
   );
 }
 
-class RailDot extends StatelessWidget {
-  const RailDot({
-    required this.progress,
-    required this.color,
-    this.size = 28,
-    super.key,
-  });
-
-  final MotionValue<double> progress;
-  final Color color;
-  final double size;
-
+class const RailDot({
+  required final MotionValue<double> progress,
+  required final Color color,
+  final double size = 28,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Rail(
     height: size,

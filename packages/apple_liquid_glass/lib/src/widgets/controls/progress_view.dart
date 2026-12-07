@@ -12,22 +12,20 @@ const double _labelGap = 4;
 /// Fidelity. From UIKit's code: the heights of the two bars (progress view
 /// passport, "Heights and track from UIKit's code"). Measured on the iOS 27
 /// simulator: the narrowest fill of 8 points (progress view passport, "Spec").
-enum GlassProgressViewStyle {
+enum GlassProgressViewStyle(
+  /// The bar's height.
+  final double height, {
+
+  /// The narrowest the fill draws, however little the progress.
+  required final double minimumFill,
+}) {
   /// A capsule 4 points tall over a gray track (`UIProgressView.Style
   /// .default`).
   standard(4, minimumFill: 8),
 
   /// A line 2.67 points tall with no track, as in a toolbar
   /// (`UIProgressView.Style.bar`).
-  bar(2.67, minimumFill: 5.33);
-
-  const GlassProgressViewStyle(this.height, {required this.minimumFill});
-
-  /// The bar's height.
-  final double height;
-
-  /// The narrowest the fill draws, however little the progress.
-  final double minimumFill;
+  bar(2.67, minimumFill: 5.33),
 }
 
 /// An iOS progress bar: a fill that covers the bar as far as a task has
@@ -161,7 +159,7 @@ class GlassProgressView extends StatefulWidget {
   State<GlassProgressView> createState() => _GlassProgressViewState();
 }
 
-class _GlassProgressViewState extends State<GlassProgressView> {
+class _GlassProgressViewState() extends State<GlassProgressView> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motion = _start();
 
@@ -269,22 +267,15 @@ class _GlassProgressViewState extends State<GlassProgressView> {
   }
 }
 
-class _ProgressPainter extends CustomPainter {
-  _ProgressPainter({
-    required this.fraction,
-    required this.opacity,
-    required this.style,
-    required this.fill,
-    required this.track,
-    required this.direction,
-  }) : super(repaint: Listenable.merge([fraction, opacity]));
-
-  final MotionValue<double> fraction;
-  final MotionValue<double> opacity;
-  final GlassProgressViewStyle style;
-  final Color fill;
-  final Color? track;
-  final TextDirection direction;
+class _ProgressPainter({
+  required final MotionValue<double> fraction,
+  required final MotionValue<double> opacity,
+  required final GlassProgressViewStyle style,
+  required final Color fill,
+  required final Color? track,
+  required final TextDirection direction,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([fraction, opacity]));
 
   @override
   void paint(Canvas canvas, Size size) {

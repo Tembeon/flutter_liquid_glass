@@ -22,26 +22,22 @@ typedef GlassListRowBuilder = Widget Function(
 ///  * [RawGlassListRow], which describes its parts with these.
 ///  * `GlassListRowMark`, the marks a builder may keep.
 @immutable
-final class GlassListRowDetails {
-  /// Describes a part of a list row.
-  const GlassListRowDetails({
-    required this.states,
-    required this.highlight,
-    required this.statesListenable,
-  });
-
+final class const GlassListRowDetails({
   /// The states the part is in.
-  final Set<WidgetState> states;
-
-  /// The part's states as they change: a builder hands it to the highlight
-  /// of the part, which then draws the focus ring and the hover response.
-  final ValueListenable<Set<WidgetState>> statesListenable;
+  required final Set<WidgetState> states,
 
   /// How strongly the row shows highlighted, 0 to 1, with the measured
   /// timing of `ListRowHighlight`: a builder hands it to what paints the
   /// row's fill (`GlassHighlightPaint.pressed`), which follows it without a
   /// build.
-  final ValueListenable<double> highlight;
+  required final ValueListenable<double> highlight,
+
+  /// The part's states as they change: a builder hands it to the highlight
+  /// of the part, which then draws the focus ring and the hover response.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+}) {
+  /// Describes a part of a list row.
+  this;
 }
 
 /// A row of a list with the behavior of an iOS 27 table cell and no look of
@@ -99,76 +95,62 @@ final class GlassListRowDetails {
 ///  * `GlassListStyle`, the look of that row.
 ///  * [ListRowHighlight], the timing of its highlight.
 ///  * `RawGlassList`, whose rows it can be.
-class RawGlassListRow extends StatefulWidget {
-  /// Creates a row whose look [builder] builds.
-  const RawGlassListRow({
-    required this.builder,
-    this.onPressed,
-    this.onLongPress,
-    this.enabled = true,
-    this.selected = false,
-    this.highlighted = false,
-    this.infoBuilder,
-    this.onInfoPressed,
-    this.infoCenterInset = 0,
-    this.infoSemanticLabel,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    super.key,
-  });
-
+class const RawGlassListRow({
   /// Builds the row's look.
-  final GlassListRowBuilder builder;
+  required final GlassListRowBuilder builder,
 
   /// Called when the row is pressed; null, with [onLongPress] null too,
   /// makes the row inert.
-  final VoidCallback? onPressed;
+  final VoidCallback? onPressed,
 
   /// Called when a finger holds the row for 0.5 s without moving more than 10
   /// points.
   ///
   /// From UIKit's code: the defaults of `UILongPressGestureRecognizer`.
-  final VoidCallback? onLongPress;
+  final VoidCallback? onLongPress,
 
   /// Whether the row and its info button take presses.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether a screen reader reads the row as selected, as a row with a
   /// checkmark is.
-  final bool selected;
+  final bool selected = false,
 
   /// Whether the row stays highlighted, as UIKit draws the selected row of a
   /// table that keeps its selection (`isSelected`, a sidebar's current row):
   /// the highlight shows at once and stays, and fades out over 0.5 s when
   /// this turns false, as after a tap.
-  final bool highlighted;
+  final bool highlighted = false,
 
   /// Builds the info button's look inside its target, or null for a row
   /// without one.
-  final GlassListRowBuilder? infoBuilder;
+  final GlassListRowBuilder? infoBuilder,
 
   /// Called when the info button is pressed (UIKit
   /// `accessoryButtonTappedForRowWith`); null leaves it inert.
-  final VoidCallback? onInfoPressed;
+  final VoidCallback? onInfoPressed,
 
   /// How far the center of the info button lies from the row's end edge.
-  final double infoCenterInset;
+  final double infoCenterInset = 0,
 
   /// What accessibility reads for the info button; the localized
   /// [GlassLocalizations.moreInfoLabel] when null.
-  final String? infoSemanticLabel;
+  final String? infoSemanticLabel,
 
   /// Where the row publishes its states, or null for its own.
   ///
   /// The row is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The row's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the row takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a row whose look [builder] builds.
+  this;
 
   @override
   State<RawGlassListRow> createState() => _RawGlassListRowState();
@@ -186,7 +168,8 @@ extension RawGlassListRowInternal on RawGlassListRow {
   }) => _HeldMenu(actions: actions, onLongPress: onLongPress, child: child);
 }
 
-class _RawGlassListRowState extends State<RawGlassListRow>
+class _RawGlassListRowState()
+    extends State<RawGlassListRow>
     with ControlStates<RawGlassListRow> {
   late final _highlight = ListRowHighlight(
     clock: MotionClockScope.of(context),
@@ -319,26 +302,19 @@ class _RawGlassListRowState extends State<RawGlassListRow>
 }
 
 /// The info button of a row: its own region, states and semantics.
-class _InfoButton extends StatefulWidget {
-  const _InfoButton({
-    required this.builder,
-    required this.highlight,
-    required this.enabled,
-    required this.onPressed,
-    required this.label,
-  });
-
-  final GlassListRowBuilder builder;
-  final ValueListenable<double> highlight;
-  final bool enabled;
-  final VoidCallback? onPressed;
-  final String label;
-
+class const _InfoButton({
+  required final GlassListRowBuilder builder,
+  required final ValueListenable<double> highlight,
+  required final bool enabled,
+  required final VoidCallback? onPressed,
+  required final String label,
+}) extends StatefulWidget {
   @override
   State<_InfoButton> createState() => _InfoButtonState();
 }
 
-class _InfoButtonState extends State<_InfoButton>
+class _InfoButtonState()
+    extends State<_InfoButton>
     with ControlStates<_InfoButton> {
   late final List<Interaction> _interactions = [
     PressInteraction(onTap: (t) => widget.onPressed?.call()),
@@ -371,16 +347,11 @@ class _InfoButtonState extends State<_InfoButton>
 // actions and the long press that opens it. A row that is a node of its own
 // carries them on that node, where a screen reader reads them, rather than
 // on the menu's node around it.
-class _HeldMenu extends InheritedWidget {
-  const _HeldMenu({
-    required this.actions,
-    required this.onLongPress,
-    required super.child,
-  });
-
-  final Map<CustomSemanticsAction, VoidCallback>? actions;
-  final VoidCallback? onLongPress;
-
+class const _HeldMenu({
+  required final Map<CustomSemanticsAction, VoidCallback>? actions,
+  required final VoidCallback? onLongPress,
+  required super.child,
+}) extends InheritedWidget {
   static _HeldMenu? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_HeldMenu>();
 

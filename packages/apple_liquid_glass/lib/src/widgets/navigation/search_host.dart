@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// A [SearchHost] calls it, and the bar lays the host's parts out from that
 /// motion.
 @internal
-abstract mixin class SearchLaw {
+abstract mixin class SearchLaw() {
   /// Whether the field rises with the keyboard: the host then rides on the
   /// keyboard ([KeyboardRide]), and holds the ride from the search's end
   /// until [returned].
@@ -45,32 +45,25 @@ abstract mixin class SearchLaw {
 
 /// What a [SearchHost] hands its bar to lay out.
 @internal
-final class SearchParts {
-  const SearchParts._({
-    required this.field,
-    required this.close,
-    required this.keyboard,
-    required this.held,
-  });
-
+final class const SearchParts._({
   /// The field, heard for its focus and ended by the host.
-  final Widget field;
+  required final Widget field,
 
   /// The close button, which ends the search; it takes touches and the focus
   /// only while the search is active, from the field's focus to its end.
   ///
   /// The bar moves and fades it.
-  final Widget close;
+  required final Widget close,
 
   /// How high the keyboard stands for the field's layout: where it comes
   /// to rest while it moves as the platform announces it, reached on the
   /// field's own motion ([KeyboardRide]); held from the search's end until
   /// the motion has returned, so nothing follows the keyboard down.
-  final ValueListenable<double> keyboard;
+  required final ValueListenable<double> keyboard,
 
   /// Whether [keyboard] is held for a return.
-  final ValueListenable<bool> held;
-}
+  required final ValueListenable<bool> held,
+}) {}
 
 /// The one host of a bar's search: the navigation bar's stacked search,
 /// the toolbar's bottom search and the tab bar's search tab.
@@ -83,46 +76,39 @@ final class SearchParts {
 /// the layout [builder] makes of the [SearchParts]: where the field sits
 /// at rest, what it grows out of and its measured motion.
 @internal
-class SearchHost extends StatefulWidget {
-  /// Hosts [field]'s search under [law].
-  const SearchHost({
-    required this.law,
-    required this.field,
-    required this.builder,
-    this.closeLabel,
-    this.closeColor,
-    this.fieldHeight,
-    this.fieldGlass,
-    super.key,
-  });
-
-  /// The height of the field, or null for its own.
-  final double? fieldHeight;
-
-  /// How present the field's glass is when the bar draws a fill under it.
-  final MotionValue<double>? fieldGlass;
-
+class const SearchHost({
   /// What the bar's motion does on the search's events.
-  final SearchLaw law;
+  required final SearchLaw law,
 
   /// The search field.
-  final Widget field;
+  required final Widget field,
 
   /// Lays the parts out.
-  final Widget Function(BuildContext context, SearchParts parts) builder;
+  required final Widget Function(BuildContext context, SearchParts parts)
+  builder,
 
   /// What assistive technology reads for the close button; the localized
   /// "Close" when null.
-  final String? closeLabel;
+  final String? closeLabel,
 
   /// The color of the close button's cross; the label color when null.
-  final Color? closeColor;
+  final Color? closeColor,
+
+  /// The height of the field, or null for its own.
+  final double? fieldHeight,
+
+  /// How present the field's glass is when the bar draws a fill under it.
+  final MotionValue<double>? fieldGlass,
+  super.key,
+}) extends StatefulWidget {
+  /// Hosts [field]'s search under [law].
+  this;
 
   @override
   State<SearchHost> createState() => _SearchHostState();
 }
 
-class _SearchHostState extends State<SearchHost> {
+class _SearchHostState() extends State<SearchHost> {
   late final MotionClock _clock;
   final _ends = _SearchEndSignal();
   late final _keyboard = KeyboardRide(clock: _clock);
@@ -247,11 +233,8 @@ class _SearchHostState extends State<SearchHost> {
 }
 
 /// Escape ends an active search; otherwise it goes on to the route.
-final class _EndSearch extends Action<DismissIntent> {
-  _EndSearch(this._host);
-
-  final _SearchHostState _host;
-
+final class _EndSearch(final _SearchHostState _host)
+    extends Action<DismissIntent> {
   void changed() => notifyActionListeners();
 
   @override
@@ -263,17 +246,15 @@ final class _EndSearch extends Action<DismissIntent> {
 
 /// Hears the keyboard for its host without building the host: [onChanged]
 /// reads it at this widget's context whenever it changes.
-class _KeyboardReader extends StatefulWidget {
-  const _KeyboardReader({required this.onChanged, required this.child});
-
-  final ValueChanged<BuildContext> onChanged;
-  final Widget child;
-
+class const _KeyboardReader({
+  required final ValueChanged<BuildContext> onChanged,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_KeyboardReader> createState() => _KeyboardReaderState();
 }
 
-class _KeyboardReaderState extends State<_KeyboardReader> {
+class _KeyboardReaderState() extends State<_KeyboardReader> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -301,6 +282,6 @@ Rect lerpRect(Rect a, Rect b, double t) {
 
 /// The signal a search's close button fires through [end] when the search
 /// ends.
-class _SearchEndSignal extends ChangeNotifier {
+class _SearchEndSignal() extends ChangeNotifier {
   void end() => notifyListeners();
 }

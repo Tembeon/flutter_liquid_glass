@@ -20,13 +20,12 @@ GlassKeyboardReading keyboardReading(
 
 /// A platform that tracks the keyboard: each frame reads [frames] in turn,
 /// the last one staying.
-final class TrackingKeyboardReader extends ChangeNotifier
-    implements GlassPlatformReader {
-  /// A reader that tracks the keyboard where [tracks].
-  TrackingKeyboardReader({this.tracks = true});
-
+final class TrackingKeyboardReader({
   /// Whether the platform tracks the keyboard.
-  final bool tracks;
+  final bool tracks = true,
+}) extends ChangeNotifier implements GlassPlatformReader {
+  /// A reader that tracks the keyboard where [tracks].
+  this;
 
   /// The keyboard its notifications report.
   GlassKeyboard? keyboard;

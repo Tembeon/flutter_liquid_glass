@@ -17,9 +17,9 @@ import 'package:flutter/painting.dart'
 ///  * `MotionValue.converter`, which a value moves through.
 ///  * [TextStyleMotionConverter], the one for text styles.
 ///  * `Tween`, the Flutter way to say how a type interpolates.
-abstract class MotionConverter<T> {
+abstract class const MotionConverter<T>() {
   /// Creates a converter.
-  const MotionConverter();
+  this;
 
   /// A plain double.
   ///
@@ -90,16 +90,12 @@ abstract class MotionConverter<T> {
   T read(List<double> values);
 }
 
-abstract class _LengthConverter<T> extends MotionConverter<T> {
-  const _LengthConverter();
-
+abstract class const _LengthConverter<T>() extends MotionConverter<T> {
   @override
   double restFor(double swing) => MotionRest.length;
 }
 
-class _SingleConverter extends _LengthConverter<double> {
-  const _SingleConverter();
-
+class const _SingleConverter() extends _LengthConverter<double> {
   @override
   double restFor(double swing) => MotionRest.unitless(swing);
 
@@ -113,9 +109,7 @@ class _SingleConverter extends _LengthConverter<double> {
   double read(List<double> values) => values[0];
 }
 
-class _OffsetConverter extends _LengthConverter<Offset> {
-  const _OffsetConverter();
-
+class const _OffsetConverter() extends _LengthConverter<Offset> {
   @override
   int get dimensions => 2;
 
@@ -129,9 +123,7 @@ class _OffsetConverter extends _LengthConverter<Offset> {
   Offset read(List<double> values) => Offset(values[0], values[1]);
 }
 
-class _SizeConverter extends _LengthConverter<Size> {
-  const _SizeConverter();
-
+class const _SizeConverter() extends _LengthConverter<Size> {
   @override
   int get dimensions => 2;
 
@@ -145,9 +137,7 @@ class _SizeConverter extends _LengthConverter<Size> {
   Size read(List<double> values) => Size(values[0], values[1]);
 }
 
-class _RectConverter extends _LengthConverter<Rect> {
-  const _RectConverter();
-
+class const _RectConverter() extends _LengthConverter<Rect> {
   @override
   int get dimensions => 4;
 
@@ -164,9 +154,7 @@ class _RectConverter extends _LengthConverter<Rect> {
       Rect.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class _RadiusConverter extends _LengthConverter<Radius> {
-  const _RadiusConverter();
-
+class const _RadiusConverter() extends _LengthConverter<Radius> {
   @override
   int get dimensions => 2;
 
@@ -180,9 +168,7 @@ class _RadiusConverter extends _LengthConverter<Radius> {
   Radius read(List<double> values) => Radius.elliptical(values[0], values[1]);
 }
 
-class _ColorConverter extends MotionConverter<Color> {
-  const _ColorConverter();
-
+class const _ColorConverter() extends MotionConverter<Color> {
   @override
   int get dimensions => 4;
 
@@ -212,9 +198,7 @@ class _ColorConverter extends MotionConverter<Color> {
   );
 }
 
-class _EdgeInsetsConverter extends _LengthConverter<EdgeInsets> {
-  const _EdgeInsetsConverter();
-
+class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
   @override
   int get dimensions => 4;
 
@@ -231,9 +215,7 @@ class _EdgeInsetsConverter extends _LengthConverter<EdgeInsets> {
       EdgeInsets.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class _BorderRadiusConverter extends _LengthConverter<BorderRadius> {
-  const _BorderRadiusConverter();
-
+class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
   @override
   int get dimensions => 8;
 
@@ -270,9 +252,7 @@ class _BorderRadiusConverter extends _LengthConverter<BorderRadius> {
   );
 }
 
-class _AlignmentConverter extends MotionConverter<Alignment> {
-  const _AlignmentConverter();
-
+class const _AlignmentConverter() extends MotionConverter<Alignment> {
   @override
   int get dimensions => 2;
 
@@ -303,20 +283,17 @@ class _AlignmentConverter extends MotionConverter<Alignment> {
 ///
 ///  * [MotionConverter], the base of every converter.
 ///  * `MotionText`, which draws such a value without rebuilding.
-final class TextStyleMotionConverter extends MotionConverter<TextStyle> {
-  /// Creates a [TextStyle] converter grounded on [base].
-  const TextStyleMotionConverter(
-    this.base, {
-    this.variationAxes = const [],
-  });
-
+final class const TextStyleMotionConverter(
   /// The base style whose non-numeric properties (`fontFamily`, `decoration`,
   /// `fontStyle`, etc.) are preserved on read-back.
-  final TextStyle base;
+  final TextStyle base, {
 
   /// OpenType variable-font axis tags (4-character strings such as `'wght'`,
   /// `'opsz'`, or `'GRAD'`) animated alongside the standard style metrics.
-  final List<String> variationAxes;
+  final List<String> variationAxes = const [],
+}) extends MotionConverter<TextStyle> {
+  /// Creates a [TextStyle] converter grounded on [base].
+  this;
 
   // The metrics, then the color's four channels, each times its presence:
   // a 1 where the style sets it and a 0 where it does not, the metrics'
@@ -427,7 +404,7 @@ final class TextStyleMotionConverter extends MotionConverter<TextStyle> {
 
 /// The numeric metrics of a [TextStyleMotionConverter], in the order of
 /// their slots.
-enum _Metric {
+enum _Metric() {
   fontSize,
   fontWeight,
   letterSpacing,

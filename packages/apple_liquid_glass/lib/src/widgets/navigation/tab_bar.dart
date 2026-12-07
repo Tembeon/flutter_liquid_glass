@@ -39,19 +39,44 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
 ///  * [GlassTabBar] and `GlassTabSidebar`, which show destinations.
 ///  * `GlassTab`, a destination with its page.
 @immutable
-final class GlassTabDestination {
-  /// Creates a tab showing [icon] over [label].
-  const GlassTabDestination({
-    required this.icon,
-    required this.label,
-    this.selectedIcon,
-    this.badge,
-    this.enabled = true,
-    this.semanticLabel,
-    this.id,
-    this.atSidebarEnd = false,
-    this.prominent = false,
-  });
+final class const GlassTabDestination({
+  /// The tab's glyph, 24 points by default, 20 beside the title of a wide
+  /// bar.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
+  /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
+  required final Widget icon,
+
+  /// The tab's title.
+  required final Widget label,
+
+  /// The glyph the tab shows inside the selection lens (UIKit `selectedImage`),
+  /// or null for [icon].
+  ///
+  /// The bar builds each tab several times at once, so neither glyph may carry
+  /// a `GlobalKey` or state that has to be unique.
+  final Widget? selectedIcon,
+
+  /// A mark at the top trailing corner of the glyph, or over the end of a wide
+  /// bar's title, usually a [GlassBadge].
+  ///
+  /// NEAR: by the glyph its placement is by eye.
+  ///
+  /// Measured on the iOS 27.2 simulator: the placement on a wide bar's title
+  /// (tab bar passport, "Landscape on the iPhone").
+  final Widget? badge,
+
+  /// Whether the tab can be selected.
+  ///
+  /// A disabled tab draws as an enabled one, and a finger on it swells the bar
+  /// without moving the lens.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Disabled item").
+  final bool enabled = true,
+
+  /// What accessibility reads for the tab; null reads the text of its
+  /// label: a [Text]'s, or an `Icon`'s semantic label.
+  final String? semanticLabel,
 
   /// What tells the tab apart across changes of the destinations, or null to
   /// tell it by its position.
@@ -64,14 +89,11 @@ final class GlassTabDestination {
   ///
   /// Fitted to iOS 27.2 simulator frames (tab bar passport, "Hiding, tabs,
   /// prominence and badges").
-  final Object? id;
+  final Object? id,
 
-  /// The tab's glyph, 24 points by default, 20 beside the title of a wide
-  /// bar.
-  ///
-  /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
-  /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
-  final Widget icon;
+  /// Whether a tab sidebar stands the tab's row at its end, below the
+  /// others, as an account tab stands; a tab bar keeps the tabs' order.
+  final bool atSidebarEnd = false,
 
   /// Whether a tab bar draws the tab in a glass circle of its own at the
   /// trailing side instead of among the others, as UIKit's
@@ -91,42 +113,10 @@ final class GlassTabDestination {
   ///
   /// Measured on the iOS 27.2 simulator (tab bar passport, "Hiding, tabs,
   /// prominence and badges").
-  final bool prominent;
-
-  /// The tab's title.
-  final Widget label;
-
-  /// The glyph the tab shows inside the selection lens (UIKit `selectedImage`),
-  /// or null for [icon].
-  ///
-  /// The bar builds each tab several times at once, so neither glyph may carry
-  /// a `GlobalKey` or state that has to be unique.
-  final Widget? selectedIcon;
-
-  /// A mark at the top trailing corner of the glyph, or over the end of a wide
-  /// bar's title, usually a [GlassBadge].
-  ///
-  /// NEAR: by the glyph its placement is by eye.
-  ///
-  /// Measured on the iOS 27.2 simulator: the placement on a wide bar's title
-  /// (tab bar passport, "Landscape on the iPhone").
-  final Widget? badge;
-
-  /// Whether the tab can be selected.
-  ///
-  /// A disabled tab draws as an enabled one, and a finger on it swells the bar
-  /// without moving the lens.
-  ///
-  /// Measured on an iPhone 16 Pro (tab bar passport, "Disabled item").
-  final bool enabled;
-
-  /// What accessibility reads for the tab; null reads the text of its
-  /// label: a [Text]'s, or an `Icon`'s semantic label.
-  final String? semanticLabel;
-
-  /// Whether a tab sidebar stands the tab's row at its end, below the
-  /// others, as an account tab stands; a tab bar keeps the tabs' order.
-  final bool atSidebarEnd;
+  final bool prominent = false,
+}) {
+  /// Creates a tab showing [icon] over [label].
+  this;
 }
 
 /// The look of a [GlassTabBar], like Flutter's `ButtonStyle`.
@@ -143,36 +133,18 @@ final class GlassTabDestination {
 ///  * [GlassTabBar], which wears it.
 ///  * `GlassTabSidebarStyle`, the style of the tab sidebar.
 @immutable
-class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
-    with _$GlassTabBarStyle {
-  /// Creates a style.
-  const GlassTabBarStyle({
-    this.backgroundColor,
-    this.thumbColor,
-    this.foregroundColor,
-    this.textStyle,
-    this.focusColor,
-    this.hoverColor,
-    this.metrics,
-    this.builder,
-  });
-
-  /// The theme's [GlassTabBarStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassTabBarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTabBarStyle>(context);
-
+class const GlassTabBarStyle({
   /// A tint over the bar's glass (UIKit `barTintColor`); none by default.
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The resting lens under the selected tab; [GlassTabBar.thumb] by
   /// default.
-  final WidgetStateProperty<Color?>? thumbColor;
+  final WidgetStateProperty<Color?>? thumbColor,
 
   /// The color of a tab's glyph and title: inside the lens the theme's
   /// primary color, else [GlassTabBar.selected]; outside it
   /// [GlassTabBar.unselected]; by default.
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a tab's title: 10 points, medium, and semibold inside
   /// the lens, by default; beside the glyph of a wide bar 12 points, regular,
@@ -180,17 +152,17 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   ///
   /// Measured (tab bar passport, "Geometry and look" and "Landscape on the
   /// iPhone").
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The ring inside a tab focused from the keyboard; null derives it from
   /// systemBlue as Flutter's Cupertino controls do, and a transparent color
   /// draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over a tab adds to its colors; null for the wash of a
   /// glass body at half a press's strength, and a transparent color shows
   /// none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// The bar's geometry: its height, insets, tab slots, circles and search
   /// field; null for the window's, [GlassTabBarMetrics.compact] or
@@ -201,21 +173,29 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   ///
   /// Fidelity. Only the window's metrics are measured; others move by the
   /// same laws ([GlassTabBarMetrics]).
-  final GlassTabBarMetrics? metrics;
+  final GlassTabBarMetrics? metrics,
 
   /// Builds the bar's look in place of the default one; the bar then ignores
   /// [thumbColor], and [backgroundColor] still tints the minimized circle and
   /// the bottom accessory.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassSelectorBuilder? builder;
+  final GlassSelectorBuilder? builder,
+}) extends GlassStyle<GlassTabBarStyle> with _$GlassTabBarStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassTabBarStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassTabBarStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassTabBarStyle>(context);
 }
 
 /// Where a tab bar's bottom accessory stands.
 ///
 /// UIKit: `UITabAccessory.Environment`. SwiftUI:
 /// `TabViewBottomAccessoryPlacement`.
-enum GlassTabAccessoryPlacement {
+enum GlassTabAccessoryPlacement() {
   /// Above the expanded bar, across the bar group.
   expanded,
 
@@ -343,18 +323,15 @@ enum GlassTabAccessoryPlacement {
 ///  * [RawGlassSelector], whose motion it has.
 /// Live geometry and motion state given to [GlassTabBar.trailingBuilder].
 @immutable
-final class GlassTabBarTrailingDetails {
-  /// Creates trailing slot details.
-  const GlassTabBarTrailingDetails({
-    required this.minimized,
-    required this.metrics,
-  });
-
+final class const GlassTabBarTrailingDetails({
   /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
-  final ValueListenable<double> minimized;
+  required final ValueListenable<double> minimized,
 
   /// The metrics the tab bar lays out by.
-  final GlassTabBarMetrics metrics;
+  required final GlassTabBarMetrics metrics,
+}) {
+  /// Creates trailing slot details.
+  this;
 }
 
 /// Builds a custom trailing circle beside a [GlassTabBar], participating in
@@ -366,23 +343,19 @@ typedef GlassTabBarTrailingBuilder = Widget Function(
 
 /// Live frame and placement given to [GlassTabBar.accessoryBuilder].
 @immutable
-final class GlassTabBarAccessoryDetails {
-  /// Creates accessory slot details.
-  const GlassTabBarAccessoryDetails({
-    required this.frame,
-    required this.placement,
-    required this.child,
-  });
-
+final class const GlassTabBarAccessoryDetails({
   /// The animated glass frame of the accessory (expanded above the bar or
   /// inline beside the minimized circle).
-  final ValueListenable<GlassFrame> frame;
+  required final ValueListenable<GlassFrame> frame,
 
   /// Whether the accessory is currently heading for expanded or inline.
-  final ValueListenable<GlassTabAccessoryPlacement> placement;
+  required final ValueListenable<GlassTabAccessoryPlacement> placement,
 
   /// The [GlassTabBar.bottomAccessory] widget.
-  final Widget child;
+  required final Widget child,
+}) {
+  /// Creates accessory slot details.
+  this;
 }
 
 /// Builds the surface/chrome of [GlassTabBar.bottomAccessory].
@@ -391,63 +364,38 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
   GlassTabBarAccessoryDetails details,
 );
 
-class GlassTabBar extends StatelessWidget {
-  /// Creates a tab bar showing [selectedIndex] selected.
-  const GlassTabBar({
-    required this.destinations,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    this.style,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.minimizeBehavior = GlassTabBarMinimizeBehavior.automatic,
-    this.bottomAccessory,
-    this.accessoryBuilder,
-    this.searchController,
-    this.action,
-    this.trailingBuilder,
-    super.key,
-  }) : assert(
-         action == null || (searchController == null && trailingBuilder == null),
-         'A tab bar with an action has no search tab or trailingBuilder.',
-       ),
-       assert(
-         trailingBuilder == null || searchController == null,
-         'A tab bar with a trailingBuilder has no search tab.',
-       );
-
+class const GlassTabBar({
   /// The tabs, two to five.
-  final List<GlassTabDestination> destinations;
+  required final List<GlassTabDestination> destinations,
 
   /// The selected tab, clamped to [destinations].
-  final int selectedIndex;
+  required final int selectedIndex,
 
   /// Called with the tab the user selects or reselects; null disables the bar.
   ///
   /// A bar whose [selectedIndex] does not follow returns to it.
-  final ValueChanged<int>? onDestinationSelected;
+  required final ValueChanged<int>? onDestinationSelected,
 
   /// The look, over the theme's and the bar's defaults.
-  final GlassTabBarStyle? style;
+  final GlassTabBarStyle? style,
 
   /// Where the bar writes its states, or null for its own.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The bar's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the bar takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the bar as a whole.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// When the bar minimizes as the content under it scrolls;
   /// [GlassTabBarMinimizeBehavior.automatic] does not minimize, as an
   /// iPhone tab bar that does not opt in.
-  final GlassTabBarMinimizeBehavior minimizeBehavior;
+  final GlassTabBarMinimizeBehavior minimizeBehavior =
+      GlassTabBarMinimizeBehavior.automatic,
 
   /// The content of the glass accessory above the bar (UIKit
   /// `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
@@ -459,11 +407,11 @@ class GlassTabBar extends StatelessWidget {
   ///
   /// From UIKit's code: the animation as it runs on the iOS 27.2 simulator (tab
   /// bar minimize passport, "Bottom accessory insert and remove").
-  final Widget? bottomAccessory;
+  final Widget? bottomAccessory,
 
   /// Customizes the chrome and surface of [bottomAccessory], or null for the
   /// default glass capsule.
-  final GlassTabBarAccessoryBuilder? accessoryBuilder;
+  final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
   /// The search of the bar's search tab, or null for a bar without one.
   ///
@@ -501,7 +449,7 @@ class GlassTabBar extends StatelessWidget {
   /// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
   /// simulator: the search of a bar with an accessory (search tab bar passport,
   /// "Search with bottomAccessory, landscape, and iPad").
-  final GlassSearchController? searchController;
+  final GlassSearchController? searchController,
 
   /// The action of a glass circle 62 points across at the trailing side, 44
   /// beside a wide bar, or null for none.
@@ -518,12 +466,24 @@ class GlassTabBar extends StatelessWidget {
   ///
   /// Measured: the circle's place and size, a search tab's (search tab bar
   /// passport, "Spec").
-  final GlassTabBarAction? action;
+  final GlassTabBarAction? action,
 
   /// Builds a custom trailing circle beside the bar, sharing the same
   /// `GlassGroup`, minimize shrink (62 to 48 pt), and inline accessory layout
   /// as a prominent tab or action circle.
-  final GlassTabBarTrailingBuilder? trailingBuilder;
+  final GlassTabBarTrailingBuilder? trailingBuilder,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a tab bar showing [selectedIndex] selected.
+  this
+    : assert(
+        action == null || (searchController == null && trailingBuilder == null),
+        'A tab bar with an action has no search tab or trailingBuilder.',
+      ),
+      assert(
+        trailingBuilder == null || searchController == null,
+        'A tab bar with a trailingBuilder has no search tab.',
+      );
 
   /// Where the bottom accessory around [context] stands.
   static GlassTabAccessoryPlacement accessoryPlacementOf(

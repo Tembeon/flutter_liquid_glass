@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/keyboard.dart';
 
-final class _Seen {
+final class _Seen() {
   double height = -1;
   GlassKeyboard keyboard = GlassKeyboard.hidden;
   int builds = 0;

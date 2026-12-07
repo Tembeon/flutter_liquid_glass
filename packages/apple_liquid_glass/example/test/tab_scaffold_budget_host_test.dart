@@ -10,11 +10,7 @@ import 'package:liquid_glass_test/liquid_glass_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _Page extends StatelessWidget {
-  const _Page(this.name);
-
-  final String name;
-
+class const _Page(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text(name)),

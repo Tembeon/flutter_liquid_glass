@@ -11,9 +11,7 @@ part of 'bar.dart';
 /// an item both pages have stays, or travels to its new place; the others
 /// belong to their page, as UIKit tells such items apart by the object.
 @immutable
-sealed class _ItemIdentity {
-  const _ItemIdentity();
-
+sealed class const _ItemIdentity() {
   factory _ItemIdentity.of(GlassBarItem item) => switch (item) {
     GlassBarItem(key: final key?) => _Explicit(key),
     GlassBarButton(:final icon, :final label) ||
@@ -32,11 +30,7 @@ sealed class _ItemIdentity {
   bool get crossesPages;
 }
 
-final class _Explicit extends _ItemIdentity {
-  const _Explicit(this.key);
-
-  final LocalKey key;
-
+final class const _Explicit(final LocalKey key) extends _ItemIdentity {
   @override
   bool get crossesPages => true;
 
@@ -47,11 +41,7 @@ final class _Explicit extends _ItemIdentity {
   int get hashCode => key.hashCode;
 }
 
-final class _Image extends _ItemIdentity {
-  const _Image(this.icon);
-
-  final IconData icon;
-
+final class const _Image(final IconData icon) extends _ItemIdentity {
   @override
   bool get crossesPages => true;
 
@@ -62,11 +52,7 @@ final class _Image extends _ItemIdentity {
   int get hashCode => icon.hashCode;
 }
 
-final class _Title extends _ItemIdentity {
-  const _Title(this.text);
-
-  final String text;
-
+final class const _Title(final String text) extends _ItemIdentity {
   @override
   bool get crossesPages => true;
 
@@ -79,11 +65,7 @@ final class _Title extends _ItemIdentity {
 
 // A custom view is its object in UIKit; a widget is rebuilt, so the kind of
 // its child stands for it within its page.
-final class _CustomView extends _ItemIdentity {
-  const _CustomView(this.kind);
-
-  final Type kind;
-
+final class const _CustomView(final Type kind) extends _ItemIdentity {
   @override
   bool get crossesPages => false;
 
@@ -96,9 +78,7 @@ final class _CustomView extends _ItemIdentity {
 
 // An item with neither an icon nor a title to know it by: its order among
 // such items of its page.
-final class _Place extends _ItemIdentity {
-  const _Place();
-
+final class const _Place() extends _ItemIdentity {
   @override
   bool get crossesPages => false;
 
@@ -111,12 +91,10 @@ final class _Place extends _ItemIdentity {
 
 // An identity that does not cross pages, held to its page.
 @immutable
-final class _PageId {
-  const _PageId(this.page, this.identity);
-
-  final GlassPageBarLink page;
-  final _ItemIdentity identity;
-
+final class const _PageId(
+  final GlassPageBarLink page,
+  final _ItemIdentity identity,
+) {
   @override
   bool operator ==(Object other) =>
       other is _PageId &&
@@ -147,12 +125,11 @@ LocalKey? _explicitKeyOf(Object id) {
 /// that key in its host's namespace: glass of the page under the same id
 /// flies into it and out of it, while the bar's own law moves capsules
 /// between its pages (one hand-over group per host).
-final class _CapsuleParticipant extends MatchParticipant {
-  _CapsuleParticipant(this.bar, this.key, this.capsule);
-
-  final _Bar bar;
-  final LocalKey key;
-  GlassBarCapsuleFrame capsule;
+final class _CapsuleParticipant(
+  final _Bar bar,
+  final LocalKey key,
+  var GlassBarCapsuleFrame capsule,
+) extends MatchParticipant {
   late final MatchMembership membership;
 
   @override

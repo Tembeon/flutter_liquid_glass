@@ -10,15 +10,15 @@ import 'package:flutter/widgets.dart';
 /// A submenu row opens on a click, as it does on a tap: resting on it opens
 /// nothing.
 @internal
-class MenuLayerHover {
-  /// Creates the mouse of the layer it is given, which focuses and chooses
-  /// through [keys].
-  MenuLayerHover(this._layer, {required this.keys});
-
-  final MenuLayerScope _layer;
+class MenuLayerHover(
+  final MenuLayerScope _layer, {
 
   /// The keys, whose zones and choices the mouse uses.
-  final MenuLayerKeys keys;
+  required final MenuLayerKeys keys,
+}) {
+  /// Creates the mouse of the layer it is given, which focuses and chooses
+  /// through [keys].
+  this;
 
   bool _cardEntered = false;
 

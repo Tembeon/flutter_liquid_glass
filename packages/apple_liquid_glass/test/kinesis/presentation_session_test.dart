@@ -3,7 +3,7 @@ import 'package:apple_liquid_glass/src/kinesis/presentation/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Panel extends Motion with Presented {
+final class _Panel() extends Motion with Presented {
   final List<double> opened = [];
   int leaves = 0;
 
@@ -20,7 +20,7 @@ final class _Panel extends Motion with Presented {
   }
 }
 
-final class _Log {
+final class _Log() {
   final List<_Panel> motions = [];
   final List<DismissTrigger> vetoes = [];
 }

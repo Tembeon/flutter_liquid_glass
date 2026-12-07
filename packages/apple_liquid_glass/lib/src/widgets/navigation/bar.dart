@@ -83,73 +83,60 @@ Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
 /// What a page declares to its navigator's bar.
 @internal
 @immutable
-final class GlassBarDeclaration {
-  /// Creates a declaration.
-  const GlassBarDeclaration({
-    this.leading = const [],
-    this.trailing = const [],
-    this.automaticallyImplyLeading = true,
-    this.leadingSupplementsBack = false,
-    this.previousPageTitle,
-    this.backButtonDisplayMode = GlassBackButtonDisplayMode.title,
-    this.title,
-    this.back,
-    this.beforeBack,
-    this.leadingSupplement,
-    this.titled = false,
-    this.titleMenu,
-    this.regularWidth = false,
-  });
-
+final class const GlassBarDeclaration({
   /// The page's entries at the leading edge; they replace the back button
   /// unless [leadingSupplementsBack], and go into the overflow menu
   /// together where the bar has no room for them.
-  final List<GlassBarEntry> leading;
+  final List<GlassBarEntry> leading = const [],
+
+  /// The entries at the trailing edge.
+  final List<GlassBarEntry> trailing = const [],
+
+  /// Whether the page gets a back button when [leading] is empty and a
+  /// glass page lies below.
+  final bool automaticallyImplyLeading = true,
+
+  /// Whether [leading] stands after the back button rather than in its
+  /// place.
+  final bool leadingSupplementsBack = false,
+
+  /// The previous page title the back button may show beside its chevron.
+  final String? previousPageTitle,
+
+  /// How the back button names the page below.
+  final GlassBackButtonDisplayMode backButtonDisplayMode =
+      GlassBackButtonDisplayMode.title,
+
+  /// The page's title as text, which the back button of a page above
+  /// shows; null when the title is not plain text.
+  final String? title,
+
+  /// Goes back from a page with no glass page below it, which then gets a
+  /// back button as a page with one below does; null for none.
+  final VoidCallback? back,
 
   /// An item in a capsule of its own at the leading end, before the back
   /// button or [leading]; null for none.
-  final GlassBarItem? beforeBack;
+  final GlassBarItem? beforeBack,
 
   /// An item a container puts before [leading], in a capsule of its own,
   /// which replaces the back button as [leading] does and stays where
   /// [leading] overflows; null for none.
-  final GlassBarItem? leadingSupplement;
-
-  /// The entries at the trailing edge.
-  final List<GlassBarEntry> trailing;
-
-  /// Whether the page gets a back button when [leading] is empty and a
-  /// glass page lies below.
-  final bool automaticallyImplyLeading;
-
-  /// Whether [leading] stands after the back button rather than in its
-  /// place.
-  final bool leadingSupplementsBack;
-
-  /// The previous page title the back button may show beside its chevron.
-  final String? previousPageTitle;
-
-  /// How the back button names the page below.
-  final GlassBackButtonDisplayMode backButtonDisplayMode;
-
-  /// The page's title as text, which the back button of a page above
-  /// shows; null when the title is not plain text.
-  final String? title;
-
-  /// Goes back from a page with no glass page below it, which then gets a
-  /// back button as a page with one below does; null for none.
-  final VoidCallback? back;
+  final GlassBarItem? leadingSupplement,
 
   /// Whether the page shows a title in the bar's row.
-  final bool titled;
+  final bool titled = false,
 
   /// The menu the page's inline title opens, or null for none; it heads
   /// the overflow menu once the title has no room left.
-  final List<GlassMenuEntry>? titleMenu;
+  final List<GlassMenuEntry>? titleMenu,
 
   /// Whether the page is regular across ([GlassSizeClass.regular]), where
   /// a title with a menu truncates before the trailing items overflow.
-  final bool regularWidth;
+  final bool regularWidth = false,
+}) {
+  /// Creates a declaration.
+  this;
 }
 
 /// Where a page's inline title may sit in the bar's row, from the page's
@@ -163,30 +150,19 @@ typedef GlassTitleRoom = ({double start, double end});
 /// standalone host makes its own); the page's bars declare to it as they
 /// build.
 @internal
-final class GlassPageBarLink {
-  GlassPageBarLink._(
-    this.host,
-    this.route,
-    this._presence,
-    this._title, {
-    this._slides = true,
-  });
-
+final class GlassPageBarLink._(
   /// The bar this page belongs to.
-  final GlassBarHost host;
+  final GlassBarHost host,
 
   /// The page's route, or null for a page outside any glass page route.
-  final ModalRoute<Object?>? route;
-
-  final ValueListenable<double>? _presence;
-
+  final ModalRoute<Object?>? route,
+  final ValueListenable<double>? _presence,
+  final String? _title, {
+  final bool _slides = true,
+}) {
   // The route's own name for the page.
-  final String? _title;
-
   // Whether the page slides on and off: a zooming page leaves the bar in
   // place.
-  final bool _slides;
-
   GlassPageBarLink? _below;
   GlassBarDeclaration? _declaration;
   Object? _declarer;
@@ -226,12 +202,12 @@ final class GlassPageBarLink {
 /// `didChangeDependencies`, [withdraw] when its tab no longer shows it, and
 /// [dispose] from its own.
 @internal
-final class GlassBarClient {
-  /// A client that declares and withdraws as [declarer].
-  GlassBarClient(this.declarer);
-
+final class GlassBarClient(
   /// The State that declares.
-  final Object declarer;
+  final Object declarer,
+) {
+  /// A client that declares and withdraws as [declarer].
+  this;
 
   GlassPageBarLink? _link;
   GlassBarHost? _standalone;
@@ -274,7 +250,7 @@ final class GlassBarClient {
 
 /// Which bar of a page.
 @internal
-enum GlassBarKind {
+enum GlassBarKind() {
   /// The navigation bar at the top.
   navigation,
 

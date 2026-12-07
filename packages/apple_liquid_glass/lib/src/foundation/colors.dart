@@ -302,7 +302,7 @@ GlassDynamicColor _asDynamic(Color color) => switch (color) {
 ///
 ///  * [GlassDynamicColor], a color with a value for every appearance.
 ///  * `GlassColorScheme`, an app's overrides of them.
-abstract final class GlassColors {
+abstract final class GlassColors() {
   /// The primary text.
   static const label = GlassDynamicColor.withBrightness(
     color: Color(0xFF000000),

@@ -10,21 +10,13 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassBackdropFill], the widget that asks a renderer for the fill.
 ///  * `GlassRenderer.buildBackdropFill`, where a renderer draws it.
 @immutable
-final class GlassBackdropFillDetails {
-  /// Describes a fill of what lies under the box through [matrix], or of
-  /// [fallback] where the renderer reads no backdrop, at [strength].
-  const GlassBackdropFillDetails({
-    required this.matrix,
-    required this.fallback,
-    this.strength,
-  });
-
+final class const GlassBackdropFillDetails({
   /// The colour matrix, as [ColorFilter.matrix] takes it: four rows of five,
   /// over the red, green, blue and alpha of what lies under the box and 1.
-  final List<double> matrix;
+  required final List<double> matrix,
 
   /// The colour a renderer that reads no backdrop fills the box with.
-  final Color fallback;
+  required final Color fallback,
 
   /// How much of the fill shows, 0 to 1, or null for all of it: at 0 the box is
   /// left as it is and reads nothing, in between the matrix is that share of
@@ -32,7 +24,11 @@ final class GlassBackdropFillDetails {
   ///
   /// Read it in a motion template (`MotionDriven`): a motion value keeps the
   /// fill following with no build.
-  final ValueListenable<double>? strength;
+  final ValueListenable<double>? strength,
+}) {
+  /// Describes a fill of what lies under the box through [matrix], or of
+  /// [fallback] where the renderer reads no backdrop, at [strength].
+  this;
 
   /// [matrix] [share] of the way from the identity.
   List<double> matrixAt(double share) => [
@@ -72,23 +68,19 @@ final class GlassBackdropFillDetails {
 ///  * [GlassBackdropFillDetails], what it hands the renderer.
 ///  * `GlassVibrantFill`, which fills so where the content sits on glass.
 ///  * [ColorFilter.matrix], the form of its colour matrix.
-class GlassBackdropFill extends StatelessWidget {
-  /// A fill of what lies under the box through [matrix].
-  const GlassBackdropFill({
-    required this.matrix,
-    required this.fallback,
-    this.strength,
-    super.key,
-  });
-
+class const GlassBackdropFill({
   /// The colour matrix, as [ColorFilter.matrix] takes it.
-  final List<double> matrix;
+  required final List<double> matrix,
 
   /// The colour where the renderer reads no backdrop.
-  final Color fallback;
+  required final Color fallback,
 
   /// How much of the fill shows ([GlassBackdropFillDetails.strength]).
-  final ValueListenable<double>? strength;
+  final ValueListenable<double>? strength,
+  super.key,
+}) extends StatelessWidget {
+  /// A fill of what lies under the box through [matrix].
+  this;
 
   @override
   Widget build(BuildContext context) =>

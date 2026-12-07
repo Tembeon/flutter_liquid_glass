@@ -12,12 +12,10 @@ import 'package:meta/meta.dart';
 /// One identity of one view: its participants in the order they joined,
 /// its owner and its flight.
 @internal
-final class MatchEntry {
-  MatchEntry(this.registry, this.identity);
-
-  final MatchRegistry registry;
-  final (MotionNamespace, Object) identity;
-
+final class MatchEntry(
+  final MatchRegistry registry,
+  final (MotionNamespace, Object) identity,
+) {
   // In the order they joined; one that left stays in its place, away, until
   // the frame ends, so one that joins again in the same build, as one moved
   // with a global key does, keeps it.
@@ -437,11 +435,9 @@ final class MatchEntry {
 
 /// The identities of one view, which every route and overlay in it shares.
 @internal
-final class MatchRegistry {
+final class MatchRegistry._() {
   factory MatchRegistry.of(PipelineOwner owner) =>
       _registries[owner] ??= MatchRegistry._();
-
-  MatchRegistry._();
 
   static final Expando<MatchRegistry> _registries = Expando();
 

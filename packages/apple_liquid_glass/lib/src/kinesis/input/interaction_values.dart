@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// The role sets when an interaction hears a touch, and whether its claims
 /// hold the touch.
-enum InteractionRole {
+enum InteractionRole() {
   /// Hears the touch at once outside a scroll view and
   /// [InteractionSession.scrollDelay] after contact inside one, or as soon as
   /// the finger drags along one of its [Interaction.dragAxes] that the scroll
@@ -45,7 +45,7 @@ enum InteractionRole {
 ///
 /// UIKit: `UIFeedbackGenerator`. SwiftUI: `SensoryFeedback`. Flutter:
 /// `HapticFeedback`.
-enum MotionHaptic {
+enum MotionHaptic() {
   /// A selection change (UIKit `UISelectionFeedbackGenerator`), throttled
   /// to [selectionMinimumInterval].
   selection,
@@ -84,7 +84,7 @@ enum MotionHaptic {
 }
 
 /// Where an activation came from.
-enum ActivationSource {
+enum ActivationSource() {
   /// A finger, a pen or the mouse.
   pointer,
 
@@ -101,7 +101,7 @@ enum ActivationSource {
 ///
 /// UIKit: `accessibilityIncrement` and `accessibilityDecrement`. Flutter:
 /// a slider's adjustment intent.
-enum ValueCommand {
+enum ValueCommand() {
   /// One step up.
   increase,
 
@@ -181,7 +181,7 @@ final class AdjustRange {
 }
 
 /// Why a touch ended without a release.
-enum PointerCancelReason {
+enum PointerCancelReason() {
   /// The platform cancelled it.
   platform,
 

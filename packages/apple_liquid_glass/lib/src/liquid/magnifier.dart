@@ -7,12 +7,13 @@ import 'package:liquid_glass_renderer/widgets.dart';
 /// The liquid renderers' magnifier: the renderer's backdrop filter, so
 /// where the frame's composer is installed it filters a copy of what lies
 /// under it, planned with the frame's other reads.
-class LiquidMagnifier extends StatelessWidget {
-  /// The magnifier [details] describes.
-  const LiquidMagnifier({required this.details, super.key});
-
+class const LiquidMagnifier({
   /// What to magnify.
-  final GlassMagnifierDetails details;
+  required final GlassMagnifierDetails details,
+  super.key,
+}) extends StatelessWidget {
+  /// The magnifier [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => ClipPath(

@@ -36,10 +36,9 @@ GlassPlatformReport _innerReport({
   hingeFlat: hingeFlat,
 );
 
-final class _FakeReader extends ChangeNotifier implements GlassPlatformReader {
-  _FakeReader(this.report);
-
-  GlassPlatformReport report;
+final class _FakeReader(var GlassPlatformReport report)
+    extends ChangeNotifier
+    implements GlassPlatformReader {
   GlassPlatformSettings settings = GlassPlatformSettings.none;
   GlassKeyboard? keyboard;
   int reads = 0;
@@ -101,7 +100,7 @@ _FakeReader _install(GlassPlatformReport report) {
   return reader;
 }
 
-final class _Probe {
+final class _Probe() {
   GlassEnvironment? environment;
   GlassPlatformReport? report;
   int builds = 0;
@@ -116,7 +115,7 @@ final class _Probe {
   );
 }
 
-final class _Traits {
+final class _Traits() {
   GlassTraits? seen;
   int builds = 0;
 
@@ -137,7 +136,7 @@ const _allOn = GlassPlatformSettings(
   prefersReducedResourceUsage: true,
 );
 
-final class _Features {
+final class _Features() {
   List<DisplayFeature>? seen;
 
   Widget widget() => Builder(

@@ -7,16 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _Bar extends StatefulWidget {
-  const _Bar(this.picks);
-
-  final List<int> picks;
-
+class const _Bar(final List<int> picks) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
 }
 
-class _BarState extends State<_Bar> {
+class _BarState() extends State<_Bar> {
   int selected = 0;
 
   @override
@@ -62,19 +58,17 @@ double _lens(WidgetTester tester) => tester
     .value
     .opacity;
 
-class _Toggle extends StatefulWidget {
-  const _Toggle({required this.names, this.addsTab = false});
-
-  final List<String> names;
+class const _Toggle({
+  required final List<String> names,
 
   /// Whether the Add tab is there only while prominent.
-  final bool addsTab;
-
+  final bool addsTab = false,
+}) extends StatefulWidget {
   @override
   State<_Toggle> createState() => _ToggleState();
 }
 
-class _ToggleState extends State<_Toggle> {
+class _ToggleState() extends State<_Toggle> {
   bool prominent = false;
 
   void toggle({required bool on}) => setState(() => prominent = on);

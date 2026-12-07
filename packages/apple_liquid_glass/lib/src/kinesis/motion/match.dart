@@ -22,22 +22,19 @@ import 'package:meta/meta.dart';
 ///  * `Matched`, the widget whose flights it shapes.
 ///  * [RectSprings], the springs of the rect.
 @immutable
-final class MatchPolicy {
+final class const MatchPolicy({
+  /// The springs of the flight's center, width and height.
+  final RectSprings springs = const RectSprings.all(Spring.smooth),
+
+  /// The springs a flight takes under Reduce Motion where the change has no
+  /// animation of its own, or null to cut.
+  final RectSprings? reducedSprings,
+}) {
   /// Flies on [springs], [Spring.smooth] on every axis by default; the corners
   /// move on the center's spring.
   ///
   /// Under Reduce Motion it flies on [reducedSprings], and cuts without them.
-  const MatchPolicy({
-    this.springs = const RectSprings.all(Spring.smooth),
-    this.reducedSprings,
-  });
-
-  /// The springs of the flight's center, width and height.
-  final RectSprings springs;
-
-  /// The springs a flight takes under Reduce Motion where the change has no
-  /// animation of its own, or null to cut.
-  final RectSprings? reducedSprings;
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -53,11 +50,10 @@ final class MatchPolicy {
 /// at to its new owner's, in the space its entry flies it in: a rect on
 /// springs per axis and its four corners on the center's.
 @internal
-final class MatchFlight extends Motion {
+final class MatchFlight(final SourceGeometry _from, {super.clock})
+    extends Motion {
   /// Starts a flight at rest at `from`.
-  MatchFlight(this._from, {super.clock});
-
-  final SourceGeometry _from;
+  this;
 
   late final MotionRect _rect = own(
     MotionRect(
@@ -98,9 +94,9 @@ final class MatchFlight extends Motion {
 /// The cross-fade of one matched identity from its previous owner to its
 /// new one under Prefer Cross-Fade Transitions: a progress from 0 to 1.
 @internal
-final class MatchFade extends Motion {
+final class MatchFade({super.clock}) extends Motion {
   /// Starts a fade at 0.
-  MatchFade({super.clock});
+  this;
 
   late final MotionValue<double> _progress = own(
     MotionValue<double>(0, restDistance: () => MotionRest.opacity),

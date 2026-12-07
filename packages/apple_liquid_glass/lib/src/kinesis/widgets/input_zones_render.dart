@@ -1,15 +1,10 @@
 part of 'input_zones.dart';
 
-class _ZonesHost<T extends Object> extends MultiChildRenderObjectWidget {
-  const _ZonesHost({
-    required this.state,
-    required this.excludeChildSemantics,
-    required super.children,
-  });
-
-  final _InputZonesState<T> state;
-  final bool excludeChildSemantics;
-
+class const _ZonesHost<T extends Object>({
+  required final _InputZonesState<T> state,
+  required final bool excludeChildSemantics,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderZones<T> createRenderObject(BuildContext context) {
     final box = _RenderZones<T>(
@@ -32,15 +27,13 @@ class _ZonesHost<T extends Object> extends MultiChildRenderObjectWidget {
 /// The host's box: the size of its first child, which it paints; the
 /// zones' anchors after it paint nothing and lie where their zones are,
 /// placed by paint transform.
-class _RenderZones<T extends Object> extends RenderBox
+class _RenderZones<T extends Object>(
+  var _InputZonesState<T> state, {
+  required var bool _excludeChildSemantics,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ZoneParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ZoneParentData> {
-  _RenderZones(this.state, {required this._excludeChildSemantics});
-
-  _InputZonesState<T> state;
-
-  bool _excludeChildSemantics;
   bool get excludeChildSemantics => _excludeChildSemantics;
   set excludeChildSemantics(bool value) {
     if (value == _excludeChildSemantics) return;
@@ -182,13 +175,10 @@ class _RenderZones<T extends Object> extends RenderBox
   }
 }
 
-class _ZoneParentData extends ContainerBoxParentData<RenderBox> {}
+class _ZoneParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _ZoneAnchor<T extends Object> extends LeafRenderObjectWidget {
-  const _ZoneAnchor({required this.state});
-
-  final _ZoneState<T> state;
-
+class const _ZoneAnchor<T extends Object>({required final _ZoneState<T> state})
+    extends LeafRenderObjectWidget {
   @override
   _RenderZoneAnchor<T> createRenderObject(BuildContext context) {
     final anchor = _RenderZoneAnchor<T>(
@@ -220,13 +210,12 @@ class _ZoneAnchor<T extends Object> extends LeafRenderObjectWidget {
 /// the zone only moves lays nothing out. It is what a pointer on the zone
 /// hits (its cursor and hover for the mouse tracker), the box its focus
 /// node reports, and it describes the zone to accessibility.
-class _RenderZoneAnchor<T extends Object> extends RenderBox
-    with SemanticsAnnotationsMixin, MouseTarget {
-  _RenderZoneAnchor(
-    this.zone, {
-    required SemanticsProperties properties,
-    required TextDirection? textDirection,
-  }) {
+class _RenderZoneAnchor<T extends Object>(
+  var _ZoneState<T> zone, {
+  required SemanticsProperties properties,
+  required TextDirection? textDirection,
+}) extends RenderBox with SemanticsAnnotationsMixin, MouseTarget {
+  this {
     initSemanticsAnnotations(
       properties: properties,
       container: true,
@@ -237,8 +226,6 @@ class _RenderZoneAnchor<T extends Object> extends RenderBox
       textDirection: textDirection,
     );
   }
-
-  _ZoneState<T> zone;
 
   /// The size to lay out to: its zone's when the frame began.
   Size wanted = Size.zero;

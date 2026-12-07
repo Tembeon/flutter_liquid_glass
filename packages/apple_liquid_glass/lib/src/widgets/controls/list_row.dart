@@ -93,158 +93,92 @@ part of 'list.dart';
 ///  * [GlassListSection], the card it stands on.
 ///  * [GlassSwipeActions], which gives it swipe actions.
 ///  * `CupertinoListTile`, Flutter's iOS row.
-class GlassListRow extends StatefulWidget {
-  /// Creates a row.
-  const GlassListRow({
-    this.title,
-    this.subtitle,
-    this.detail,
-    this.leading,
-    this.trailing,
-    this.accessory,
-    this.onAccessoryPressed,
-    this.child,
-    this.onPressed,
-    this.onLongPress,
-    this.enabled = true,
-    this.selected = false,
-    this.showsSeparator,
-    this.style,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.accessorySemanticLabel,
-    this.onDelete,
-    this.onInsert,
-    this.value,
-    this.showsReorderControl = true,
-    this.expanded = false,
-    this.indentationLevel = 0,
-    this.header = false,
-    super.key,
-  }) : assert(indentationLevel >= 0, 'A level is 0 or more.'),
-       assert(
-         title != null || child != null,
-         'A row needs a title or a child.',
-       );
-
+class const GlassListRow({
   /// The primary text, usually a [Text].
-  final Widget? title;
+  final Widget? title,
 
   /// The secondary line below [title].
-  final Widget? subtitle;
+  final Widget? subtitle,
 
   /// The value in the secondary color: at the trailing edge, or under the
   /// text when the two do not fit side by side.
-  final Widget? detail;
+  final Widget? detail,
 
   /// The symbol or image before the text, usually an [Icon]; 22 points in the
   /// icon color unless it sets its own.
   ///
   /// It keeps its own size.
-  final Widget? leading;
+  final Widget? leading,
 
   /// A control at the trailing edge, such as a switch.
-  final Widget? trailing;
+  final Widget? trailing,
 
   /// The standard accessory at the trailing edge, after [trailing]; null
   /// shows none.
-  final GlassListAccessory? accessory;
+  final GlassListAccessory? accessory,
 
   /// Called when the info button of a [GlassListAccessory.detailButton] or
   /// [GlassListAccessory.detailDisclosureButton] is pressed (UIKit
   /// `accessoryButtonTappedForRowWith`), or the button of a
   /// [GlassListAccessory.outlineDisclosure].
-  final VoidCallback? onAccessoryPressed;
-
-  /// Whether an outline row shows its children: its
-  /// [GlassListAccessory.outlineDisclosure] chevron points down, turning there
-  /// and back on the critically damped 0.25 s spring of UIKit's collection view
-  /// lists.
-  ///
-  /// The child rows themselves come and go as the list's rows do, on its table
-  /// spring.
-  ///
-  /// From UIKit's code (list API passport, "Collection view lists animate on a
-  /// faster spring").
-  final bool expanded;
-
-  /// How deep in an outline the row stands: each level moves its content,
-  /// separator and edit control 10 points in, and an indented row's content
-  /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
-  ///
-  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
-  /// .firstItemInSection and outline rows").
-  final int indentationLevel;
-
-  /// Whether the row heads its section, as the first item of a UIKit list whose
-  /// `headerMode` is `.firstItemInSection` does, usually with a
-  /// [GlassListAccessory.outlineDisclosure] over the rows it holds: at least
-  /// 40.33 points tall, its title 17 point semibold in the secondary color 10
-  /// points from its top and bottom.
-  ///
-  /// It does not count as an outline level: its children stand at level 0.
-  ///
-  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
-  /// .firstItemInSection and outline rows").
-  final bool header;
+  final VoidCallback? onAccessoryPressed,
 
   /// Content that fills the text area instead of [title] and [subtitle].
-  final Widget? child;
+  final Widget? child,
 
   /// Called when the row is pressed; null, with [onLongPress] null too,
   /// makes the row inert.
-  final VoidCallback? onPressed;
+  final VoidCallback? onPressed,
 
   /// Called when a finger holds the row for 0.5 s, as a
   /// `UILongPressGestureRecognizer` on a cell sees it.
   ///
   /// From UIKit's code: the recognizer's default of 0.5 s.
-  final VoidCallback? onLongPress;
+  final VoidCallback? onLongPress,
 
   /// Whether the row takes presses.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the row is the selected one, such as the page a sidebar shows
   /// now (UIKit `isSelected` in a table that keeps its selection): it keeps
   /// its overlay fill until this turns false.
-  final bool selected;
+  final bool selected = false,
 
   /// Whether a separator stands below the row, or null for its section's
   /// choice ([GlassListSection.showsSeparators]); the last row of a section
   /// has none, but in a plain section without a footer.
-  final bool? showsSeparator;
+  final bool? showsSeparator,
 
   /// The look, over the section's and the theme's.
-  final GlassListStyle? style;
+  final GlassListStyle? style,
 
   /// Where the row writes its states, or null for its own.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The row's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the row takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the info button; the localized
   /// [GlassLocalizations.moreInfoLabel] when null.
-  final String? accessorySemanticLabel;
+  final String? accessorySemanticLabel,
 
   /// Deletes the row in editing ([GlassListEditing]): a red minus stands at
   /// its leading side, and a tap on it reveals a trailing Delete action, as
   /// a swipe does, whose tap calls this, as UIKit's delete editing style.
-  final VoidCallback? onDelete;
+  final VoidCallback? onDelete,
 
   /// Inserts after the row in editing: a green plus at its leading side
   /// calls this, as UIKit's insert editing style.
-  final VoidCallback? onInsert;
+  final VoidCallback? onInsert,
 
   /// What identifies the row in a [GlassListEditing.selection]: in editing
   /// that selects, a row with a value shows a ring at its leading side,
   /// filled with a check while selected, and a tap on the row selects or
   /// deselects it.
-  final Object? value;
+  final Object? value,
 
   /// Whether the row shows UIKit's reorder control at its trailing edge in
   /// editing, inside a `GlassSliverListSection` whose rows reorder
@@ -256,20 +190,65 @@ class GlassListRow extends StatefulWidget {
   ///
   /// Measured on the iOS 27.2 simulator (list API passport, "Editing on the
   /// three table styles").
-  final bool showsReorderControl;
+  final bool showsReorderControl = true,
+
+  /// Whether an outline row shows its children: its
+  /// [GlassListAccessory.outlineDisclosure] chevron points down, turning there
+  /// and back on the critically damped 0.25 s spring of UIKit's collection view
+  /// lists.
+  ///
+  /// The child rows themselves come and go as the list's rows do, on its table
+  /// spring.
+  ///
+  /// From UIKit's code (list API passport, "Collection view lists animate on a
+  /// faster spring").
+  final bool expanded = false,
+
+  /// How deep in an outline the row stands: each level moves its content,
+  /// separator and edit control 10 points in, and an indented row's content
+  /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
+  ///
+  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
+  /// .firstItemInSection and outline rows").
+  final int indentationLevel = 0,
+
+  /// Whether the row heads its section, as the first item of a UIKit list whose
+  /// `headerMode` is `.firstItemInSection` does, usually with a
+  /// [GlassListAccessory.outlineDisclosure] over the rows it holds: at least
+  /// 40.33 points tall, its title 17 point semibold in the secondary color 10
+  /// points from its top and bottom.
+  ///
+  /// It does not count as an outline level: its children stand at level 0.
+  ///
+  /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
+  /// .firstItemInSection and outline rows").
+  final bool header = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a row.
+  this
+    : assert(indentationLevel >= 0, 'A level is 0 or more.'),
+      assert(
+        title != null || child != null,
+        'A row needs a title or a child.',
+      );
 
   @override
   State<GlassListRow> createState() => _GlassListRowState();
 }
 
 // The control a row in editing shows at its leading side.
-enum _EditKind { delete, insert, select }
+enum _EditKind() {
+  delete,
+  insert,
+  select,
+}
 
-class _Ping extends ChangeNotifier {
+class _Ping() extends ChangeNotifier {
   void ping() => notifyListeners();
 }
 
-class _GlassListRowState extends State<GlassListRow> {
+class _GlassListRowState() extends State<GlassListRow> {
   final _confirm = _Ping();
 
   // The width of the leading slot, which moves the separator's start.
@@ -810,23 +789,15 @@ class _GlassListRowState extends State<GlassListRow> {
   }
 }
 
-class _RowPlace extends InheritedWidget {
-  const _RowPlace({
-    required this.last,
-    required this.separators,
-    required this.layout,
-    required this.endSeparator,
-    required this.look,
-    required super.child,
-  });
-
-  final bool last;
-  final bool separators;
-  final GlassListLayout layout;
+class const _RowPlace({
+  required final bool last,
+  required final bool separators,
+  required final GlassListLayout layout,
+  required final bool endSeparator,
+  required final GlassListStyle look,
+  required super.child,
+}) extends InheritedWidget {
   // Whether the last row draws a separator too.
-  final bool endSeparator;
-  final GlassListStyle look;
-
   static _RowPlace? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_RowPlace>();
 

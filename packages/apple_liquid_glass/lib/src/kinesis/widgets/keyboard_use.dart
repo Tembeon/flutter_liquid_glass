@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// An app that sets `FocusManager.highlightStrategy` decides instead: always
 /// traditional means always in use, always touch never.
-abstract final class KeyboardUse {
+abstract final class KeyboardUse() {
   static final _KeyboardUse _tracker = _KeyboardUse();
 
   /// Whether the keyboard is in use.
@@ -37,7 +37,7 @@ abstract final class KeyboardUse {
   static Listenable get changes => _tracker;
 }
 
-final class _KeyboardUse extends ChangeNotifier {
+final class _KeyboardUse() extends ChangeNotifier {
   @override
   void addListener(VoidCallback listener) {
     if (!hasListeners) {

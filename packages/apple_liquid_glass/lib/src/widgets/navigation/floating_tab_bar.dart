@@ -53,32 +53,28 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassTabScaffold`, which also keeps the tabs' pages.
 ///  * [GlassTabBar], the bar it floats.
-class GlassFloatingTabBar extends StatefulWidget {
-  /// Floats [tabBar] over [child].
-  const GlassFloatingTabBar({
-    required this.tabBar,
-    required this.child,
-    this.backgroundColor,
-    super.key,
-  });
-
+class const GlassFloatingTabBar({
   /// The tab bar.
-  final GlassTabBar tabBar;
+  required final GlassTabBar tabBar,
 
   /// What the bar floats over: the selected tab's page.
-  final Widget child;
+  required final Widget child,
 
   /// The color of the pages under the bar, which the scroll edge under it fades
   /// into; [GlassColors.systemBackground] by default.
   ///
   /// It is not painted.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
+  super.key,
+}) extends StatefulWidget {
+  /// Floats [tabBar] over [child].
+  this;
 
   @override
   State<GlassFloatingTabBar> createState() => _GlassFloatingTabBarState();
 }
 
-class _GlassFloatingTabBarState extends State<GlassFloatingTabBar> {
+class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
   final _active = ValueNotifier<MotionScroll?>(null);
   late final _hiding = GlassTabBarHiding(clock: MotionClockScope.of(context));
   late final _takesTouches = MotionSelection(

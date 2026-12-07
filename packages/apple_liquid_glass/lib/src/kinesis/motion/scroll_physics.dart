@@ -12,22 +12,18 @@ import 'package:flutter/foundation.dart';
 ///  * [ScrollDeceleration.step], which answers it.
 ///  * [ScrollDeceleration], the law stepped.
 @immutable
-final class ScrollStep {
-  /// Creates a scroll step result.
-  const ScrollStep({
-    required this.offset,
-    required this.velocity,
-    required this.settled,
-  });
-
+final class const ScrollStep({
   /// The updated content offset, in logical pixels.
-  final double offset;
+  required final double offset,
 
   /// The updated velocity, in logical pixels per second.
-  final double velocity;
+  required final double velocity,
 
   /// Whether the deceleration or edge bounce has come to rest.
-  final bool settled;
+  required final bool settled,
+}) {
+  /// Creates a scroll step result.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -61,10 +57,12 @@ final class ScrollStep {
 ///  * [PagingPhysics], for a scroll that settles on pages.
 ///  * `BouncingScrollSimulation`, the Flutter counterpart.
 @immutable
-final class ScrollDeceleration {
+final class const ScrollDeceleration(
+  /// Velocity retention factor per millisecond (`0 < rate < 1`).
+  final double rate,
+) {
   /// Creates a deceleration law with per-millisecond [rate] in `(0, 1)`.
-  const ScrollDeceleration(this.rate)
-    : assert(rate > 0 && rate < 1, 'rate must be strictly between 0 and 1');
+  this : assert(rate > 0 && rate < 1, 'rate must be strictly between 0 and 1');
 
   /// `UIScrollView.DecelerationRate.normal`; [Projection.normal] lands
   /// [projectionTime] ahead.
@@ -93,9 +91,6 @@ final class ScrollDeceleration {
   static const double edgeSnapDistance = 0.5;
 
   static final double _bounceDecayRate = math.log(fast.rate);
-
-  /// Velocity retention factor per millisecond (`0 < rate < 1`).
-  final double rate;
 
   /// How many seconds ahead at the current velocity a fling projects:
   /// `rate / (1000 * (1 - rate))`.
@@ -241,12 +236,17 @@ final class ScrollDeceleration {
 ///  * [ScrollDeceleration], for a free scroll.
 ///  * `PageScrollPhysics`, the Flutter counterpart.
 @immutable
-final class PagingPhysics {
+final class const PagingPhysics({
+  /// Minimum release velocity (logical pixels per second) that flips one page
+  /// in the direction of motion regardless of distance.
+  final double velocityThreshold = defaultVelocityThreshold,
+
+  /// The spring settling the scroll offset onto the chosen page.
+  final Spring spring = defaultSpring,
+}) {
   /// Creates paging physics.
-  const PagingPhysics({
-    this.velocityThreshold = defaultVelocityThreshold,
-    this.spring = defaultSpring,
-  }) : assert(velocityThreshold >= 0, 'velocityThreshold must be non-negative');
+  this
+    : assert(velocityThreshold >= 0, 'velocityThreshold must be non-negative');
 
   /// UIKit's pan velocity threshold to flip a page, in logical pixels per
   /// second (`0.3 pt/ms`).
@@ -262,13 +262,6 @@ final class PagingPhysics {
     2 * math.pi / 15.9,
     dampingRatio: 0.88,
   );
-
-  /// Minimum release velocity (logical pixels per second) that flips one page
-  /// in the direction of motion regardless of distance.
-  final double velocityThreshold;
-
-  /// The spring settling the scroll offset onto the chosen page.
-  final Spring spring;
 
   /// Chooses the destination page index in `0 .. pageCount - 1` for a release
   /// at [offset] (logical pixels) with pan [velocity] (logical pixels per
@@ -335,9 +328,9 @@ final class PagingPhysics {
 ///
 ///  * [ScrollDeceleration], the law of a flick.
 ///  * [TimingCurve.sineInOut], the curve of an animated scroll.
-final class ScrollToTopCurve extends Curve {
+final class const ScrollToTopCurve() extends Curve {
   /// Creates the scroll-to-top curve.
-  const ScrollToTopCurve();
+  this;
 
   /// Total duration of a UIKit scroll-to-top animation, in seconds.
   static const double duration = 1.6;

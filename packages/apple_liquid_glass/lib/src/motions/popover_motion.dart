@@ -10,7 +10,7 @@ import 'package:meta/meta.dart';
 ///
 ///  * [placePopover], which picks one.
 ///  * [PopoverPlacement], where the popover then stands.
-enum PopoverArrowDirection {
+enum PopoverArrowDirection() {
   /// The popover sits above its source; the arrow points down.
   down,
 
@@ -36,23 +36,19 @@ enum PopoverArrowDirection {
 ///  * [placePopover], which computes it.
 ///  * `PopoverShape`, the outline drawn there.
 @immutable
-class PopoverPlacement {
-  /// Creates a placement.
-  const PopoverPlacement({
-    required this.content,
-    required this.arrowDirection,
-    required this.arrowCenter,
-  });
-
+class const PopoverPlacement({
   /// The popover's content box, without the arrow.
-  final Rect content;
+  required final Rect content,
 
   /// The content edge the arrow sits on.
-  final PopoverArrowDirection arrowDirection;
+  required final PopoverArrowDirection arrowDirection,
 
   /// The arrow's center along [arrowDirection], in the same coordinates as
   /// [content].
-  final double arrowCenter;
+  required final double arrowCenter,
+}) {
+  /// Creates a placement.
+  this;
 
   /// The tip of the arrow: the point the popover grows out of and shrinks
   /// back into.
@@ -102,7 +98,7 @@ class PopoverPlacement {
 /// From UIKit's code: the springs, the hidden scale and the arrow (alerts
 /// passport, "Spec - action sheet popover"; popover passport, "Shape").
 @internal
-abstract final class PopoverTuning {
+abstract final class PopoverTuning() {
   /// The spring a popover presents on: a `CASpringAnimation` of stiffness
   /// 331.9 and damping 29.15 (response 0.345 s, damping ratio 0.80),
   /// scaling the popover and fading it in together.
@@ -167,17 +163,18 @@ abstract final class PopoverTuning {
 ///
 ///  * [placePopover], where the popover sits.
 ///  * `showGlassPopover` and `glassPopoverRoute`, which run it.
-final class PopoverMotion extends PresentedProgress {
+final class PopoverMotion({
+  /// The scale of the hidden popover.
+  final double hiddenScale = PopoverTuning.hiddenScale,
+  super.clock,
+}) extends PresentedProgress {
   /// Creates the motion of a popover that is not shown yet, on [clock].
-  PopoverMotion({this.hiddenScale = PopoverTuning.hiddenScale, super.clock})
+  this
     : super(
         openSpring: PopoverTuning.presentSpring,
         leaveSpring: PopoverTuning.dismissSpring,
         restDistance: _rest,
       );
-
-  /// The scale of the hidden popover.
-  final double hiddenScale;
 
   /// The space a popover keeps from the screen's sides, which
   /// [placePopover] keeps and a host leaves out of the width it offers the

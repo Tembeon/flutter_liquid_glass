@@ -3,9 +3,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Card extends Motion with Presented {
-  _Card({super.clock});
-
+final class _Card({super.clock}) extends Motion with Presented {
   late final Presence _show = own(Presence(openSpring: Spring.snappy));
   double? opened;
   bool? reducedAtOpen;

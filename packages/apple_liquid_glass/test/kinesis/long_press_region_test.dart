@@ -4,17 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A context menu's hold around a button: a staged long press of UIKit's
 /// context menu times over a region whose press taps.
-class _HeldButton extends StatefulWidget {
-  const _HeldButton({required this.heard, this.contends = true});
-
-  final List<String> heard;
-  final bool contends;
-
+class const _HeldButton({
+  required final List<String> heard,
+  final bool contends = true,
+}) extends StatefulWidget {
   @override
   State<_HeldButton> createState() => _HeldButtonState();
 }
 
-class _HeldButtonState extends State<_HeldButton> {
+class _HeldButtonState() extends State<_HeldButton> {
   late final List<Interaction> _hold = [
     LongPressInteraction(
       duration: 0.78,

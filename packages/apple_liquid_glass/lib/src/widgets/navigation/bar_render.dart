@@ -1,15 +1,10 @@
 part of 'bar.dart';
 
-class _BarItems extends MultiChildRenderObjectWidget {
-  const _BarItems({
-    required this.bar,
-    required this.zones,
-    required super.children,
-  });
-
-  final _Bar bar;
-  final InputZonesController<Object> zones;
-
+class const _BarItems({
+  required final _Bar bar,
+  required final InputZonesController<Object> zones,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderBarItems createRenderObject(BuildContext context) => _RenderBarItems(
     bar,
@@ -34,7 +29,7 @@ class _BarItems extends MultiChildRenderObjectWidget {
   }
 }
 
-class _ItemData extends ContainerBoxParentData<RenderBox> {}
+class _ItemData() extends ContainerBoxParentData<RenderBox> {}
 
 /// Lays the bar's buttons out to measure them, hands the widths to the
 /// host, and paints each where the host's motion puts it: moved, scaled,
@@ -44,27 +39,24 @@ class _ItemData extends ContainerBoxParentData<RenderBox> {}
 /// glass body's wash over it (approximations, not measured). The zones
 /// take the buttons' input; a custom item's own widget is hit, and read
 /// by assistive technology, while its zone frame is live.
-class _RenderBarItems extends RenderBox
+class _RenderBarItems(
+  final _Bar bar, {
+  required var bool _rtl,
+  required var double _navigationInset,
+  required var GlassBarMetrics _metrics,
+  required var InputZonesController<Object> _zones,
+  required var GlassHighlightLook _look,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ItemData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
-  _RenderBarItems(
-    this.bar, {
-    required this._rtl,
-    required this._navigationInset,
-    required this._metrics,
-    required this._zones,
-    required this._look,
-    required bool following,
-  }) {
+  this {
     this.following = following;
   }
 
-  final _Bar bar;
-
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -72,7 +64,6 @@ class _RenderBarItems extends RenderBox
     markNeedsLayout();
   }
 
-  double _navigationInset;
   double get navigationInset => _navigationInset;
   set navigationInset(double value) {
     if (value == _navigationInset) return;
@@ -80,7 +71,6 @@ class _RenderBarItems extends RenderBox
     markNeedsLayout();
   }
 
-  GlassBarMetrics _metrics;
   GlassBarMetrics get metrics => _metrics;
   set metrics(GlassBarMetrics value) {
     if (value == _metrics) return;
@@ -88,7 +78,6 @@ class _RenderBarItems extends RenderBox
     markNeedsLayout();
   }
 
-  InputZonesController<Object> _zones;
   InputZonesController<Object> get zones => _zones;
   set zones(InputZonesController<Object> value) {
     if (identical(value, _zones)) return;
@@ -98,7 +87,6 @@ class _RenderBarItems extends RenderBox
     }
   }
 
-  GlassHighlightLook _look;
   GlassHighlightLook get look => _look;
   set look(GlassHighlightLook value) {
     if (value == _look) return;
@@ -343,22 +331,16 @@ class _RenderBarItems extends RenderBox
 }
 
 /// An item's source under its menu anchor: its own tap.
-class _ItemSource extends StatefulWidget {
-  const _ItemSource({
-    required this.onPressed,
-    required this.semanticLabel,
-    required this.child,
-  });
-
-  final VoidCallback onPressed;
-  final String? semanticLabel;
-  final Widget child;
-
+class const _ItemSource({
+  required final VoidCallback onPressed,
+  required final String? semanticLabel,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_ItemSource> createState() => _ItemSourceState();
 }
 
-class _ItemSourceState extends State<_ItemSource> {
+class _ItemSourceState() extends State<_ItemSource> {
   late final List<Interaction> _tap = [
     PressInteraction(
       onTap: (_) => widget.onPressed(),
@@ -379,29 +361,19 @@ class _ItemSourceState extends State<_ItemSource> {
 
 /// Reads its child, a menu and its source, to assistive technology only
 /// while the menu shows: the item's zone speaks for the source otherwise.
-class _OpenMenuSemantics extends SingleChildRenderObjectWidget {
-  const _OpenMenuSemantics({
-    required this.bar,
-    required this.id,
-    required super.child,
-  });
-
-  final _Bar bar;
-  final Object id;
-
+class const _OpenMenuSemantics({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderOpenMenuSemantics createRenderObject(BuildContext context) =>
       _RenderOpenMenuSemantics(bar, id);
 }
 
-class _RenderOpenMenuSemantics extends RenderProxyBox {
-  _RenderOpenMenuSemantics(this.bar, this.id);
-
-  final _Bar bar;
-
+class _RenderOpenMenuSemantics(final _Bar bar, final Object id)
+    extends RenderProxyBox {
   // The item's element is keyed by its id, so the id never changes.
-  final Object id;
-
   bool _open = false;
 
   void _check() {
@@ -430,11 +402,8 @@ class _RenderOpenMenuSemantics extends RenderProxyBox {
   }
 }
 
-class _ItemBox extends SingleChildRenderObjectWidget {
-  const _ItemBox({required this.id, required super.child});
-
-  final Object id;
-
+class const _ItemBox({required final Object id, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderItemBox createRenderObject(BuildContext context) => _RenderItemBox(id);
 
@@ -444,8 +413,4 @@ class _ItemBox extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderItemBox extends RenderProxyBox {
-  _RenderItemBox(this.id);
-
-  Object id;
-}
+class _RenderItemBox(var Object id) extends RenderProxyBox {}

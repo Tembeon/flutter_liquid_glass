@@ -2,16 +2,13 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Counter extends StatefulWidget {
-  const _Counter({required this.name, super.key});
-
-  final String name;
-
+class const _Counter({required final String name, super.key})
+    extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   int taps = 0;
 
   @override

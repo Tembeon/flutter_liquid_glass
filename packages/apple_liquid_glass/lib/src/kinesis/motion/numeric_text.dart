@@ -10,29 +10,24 @@ import 'package:flutter/foundation.dart';
 /// One glyph of a [NumericTextMotion] at one moment: what it shows, where
 /// it is, and how far it has come in or gone out.
 @immutable
-final class NumericGlyph {
-  /// Creates a glyph snapshot.
-  const NumericGlyph({
-    required this.character,
-    required this.box,
-    this.arrival,
-    this.departure,
-  });
-
+final class const NumericGlyph({
   /// The character the glyph shows.
-  final String character;
+  required final String character,
 
   /// Where the glyph is, in the text's own coordinates: its box in the
   /// layout it belongs to, moved by the slide still running.
-  final Rect box;
+  required final Rect box,
 
   /// How far the glyph has come in and the way it rolls, or null when no
   /// change that brought it is still running.
-  final NumericGlyphRoll? arrival;
+  final NumericGlyphRoll? arrival,
 
   /// How far the glyph has gone out and the way it rolls, or null while it
   /// stays.
-  final NumericGlyphRoll? departure;
+  final NumericGlyphRoll? departure,
+}) {
+  /// Creates a glyph snapshot.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -52,7 +47,7 @@ final class NumericGlyph {
 }
 
 /// The way the glyphs of a number roll as it changes.
-enum NumericRollDirection {
+enum NumericRollDirection() {
   /// Counting up: a glyph comes in from below and goes out upward.
   up,
 
@@ -62,15 +57,15 @@ enum NumericRollDirection {
 
 /// How far a glyph has come in or gone out, and the way it rolls.
 @immutable
-final class NumericGlyphRoll {
-  /// Creates a roll [progress] of the way along, rolling [direction].
-  const NumericGlyphRoll({required this.progress, required this.direction});
-
+final class const NumericGlyphRoll({
   /// From 0 to 1; a bouncy spring swings past 1.
-  final double progress;
+  required final double progress,
 
   /// The way the glyph rolls.
-  final NumericRollDirection direction;
+  required final NumericRollDirection direction,
+}) {
+  /// Creates a roll [progress] of the way along, rolling [direction].
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -87,23 +82,19 @@ final class NumericGlyphRoll {
 
 /// What a [NumericTextMotion] shows at one moment.
 @immutable
-final class NumericTextFrame {
-  /// Creates a frame snapshot.
-  const NumericTextFrame({
-    required this.glyphs,
-    required this.width,
-    required this.settled,
-  });
-
+final class const NumericTextFrame({
   /// Every glyph on screen: the ones leaving first, then the text's own in
   /// order.
-  final List<NumericGlyph> glyphs;
+  required final List<NumericGlyph> glyphs,
 
   /// The width the text takes now, sliding from one layout's to the next.
-  final double width;
+  required final double width,
 
   /// Whether no change runs: the text shows exactly as laid out.
-  final bool settled;
+  required final bool settled,
+}) {
+  /// Creates a frame snapshot.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -134,18 +125,20 @@ final class NumericTextFrame {
 ///
 /// SwiftUI's own spring for `.numericText` is unmeasured;
 /// [defaultAnimation] is a crisp, nearly critical spring.
-final class NumericTextMotion extends Motion {
+final class NumericTextMotion(
+  var String _text, {
+  required List<Rect> boxes,
+  required var double _width,
+
+  /// The [Spring] or [TimingCurve] a change runs on.
+  var MotionAnimation animation = defaultAnimation,
+  super.clock,
+}) extends Motion {
   /// Creates the motion showing [text], laid out in [boxes] (one per
   /// character) and `width`.
-  NumericTextMotion(
-    String text, {
-    required List<Rect> boxes,
-    required this._width,
-    this.animation = defaultAnimation,
-    super.clock,
-  }) : _text = text {
+  this {
     own(_changes);
-    _glyphs.addAll(_laidOut(text, boxes));
+    _glyphs.addAll(_laidOut(_text, boxes));
   }
 
   /// The default animation of a change, approximated.
@@ -154,11 +147,6 @@ final class NumericTextMotion extends Motion {
     dampingRatio: 0.88,
   );
 
-  /// The [Spring] or [TimingCurve] a change runs on.
-  MotionAnimation animation;
-
-  String _text;
-  double _width;
   final List<_Glyph> _glyphs = [];
   final List<_Move> _widthMoves = [];
   late final MotionChanges _changes = MotionChanges(onRetire: _retire);
@@ -372,20 +360,11 @@ double _owed(List<_Move> moves, double t) {
 // A slide of [delta] still owed by a glyph or the width: it shrinks to
 // nothing as its change completes, so slides of changes that overlap add
 // up without a jump.
-final class _Move {
-  _Move(this.change, this.delta);
-
-  final MotionValue<double> change;
-  final double delta;
-}
+final class _Move(final MotionValue<double> change, final double delta) {}
 
 typedef _Roll = ({MotionValue<double> change, NumericRollDirection direction});
 
-final class _Glyph {
-  _Glyph(this.character, this.box);
-
-  final String character;
-  Rect box;
+final class _Glyph(final String character, var Rect box) {
   final List<_Move> moves = [];
   _Roll? arrival;
   _Roll? departure;

@@ -123,29 +123,25 @@ Offset flexPoint(Offset position, MenuStretch? menu, MenuStretch? card) {
 ///
 /// Positions are in the coordinates [frame] answers in.
 @internal
-final class MenuFlex extends Motion {
-  /// Creates the flex of a menu at rest.
-  MenuFlex(
-    this.tuning, {
-    required this.frame,
-    required this.side,
-    required this.active,
-  }) : _pulse = FlexPulse(
-         tuning.flexPulseSpring,
-         retargetStep: tuning.flexPulseRetargetStep,
-       );
-
+final class MenuFlex(
   /// The measured behavior the flex reproduces.
-  final MenuTuning tuning;
+  final MenuTuning tuning, {
 
   /// The menu's frame at rest.
-  final Rect Function() frame;
+  required final Rect Function() frame,
 
   /// +1 for a menu below its button, -1 above it.
-  final double Function() side;
+  required final double Function() side,
 
   /// Whether the menu is open, read when a delayed touch comes due.
-  final bool Function() active;
+  required final bool Function() active,
+}) extends Motion {
+  /// Creates the flex of a menu at rest.
+  this
+    : _pulse = FlexPulse(
+        tuning.flexPulseSpring,
+        retargetStep: tuning.flexPulseRetargetStep,
+      );
 
   static const _down = #down;
   static const _up = #up;
@@ -273,14 +269,14 @@ final class MenuFlex extends Motion {
 
 /// A finger flexing the open menu, as the flex sees it
 /// [MenuTuning.flexDelay] after the touches.
-class _Touch {
-  _Touch(this.origin, this.start) : position = origin;
-
+class _Touch(
   /// Where the finger touched down.
-  final Offset origin;
+  final Offset origin,
 
   /// When the flex saw the touch-down; the pulse channel steps from here.
-  final double start;
+  final double start,
+) {
+  this : position = origin;
 
   /// Where the finger is.
   Offset position;
@@ -297,13 +293,15 @@ class _Touch {
 /// changed and by the time that passed otherwise, and publishes its value
 /// and velocity, which hold until the next step.
 @internal
-class FlexPulse {
-  /// Creates a pulse channel at rest on 0 on [spring].
-  FlexPulse(Spring spring, {required this.retargetStep})
-    : _channel = MotionValue<double>(0, spring: spring);
+class FlexPulse(
+  Spring spring, {
 
   /// The spring time a step whose target changed advances the channel by.
-  final double retargetStep;
+  required final double retargetStep,
+}) {
+  /// Creates a pulse channel at rest on 0 on [spring].
+  this : _channel = MotionValue<double>(0, spring: spring);
+
   final MotionValue<double> _channel;
   double _clock = 0;
   double _stepped = 0;

@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// One choice per app: a Flutter app is one view controller, and UIKit asks
 /// it which it prefers.
-enum GlassBarColumnBehavior {
+enum GlassBarColumnBehavior() {
   /// The system decides; on the Duo the column shows.
   automatic,
 
@@ -69,13 +69,9 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 ///  * [GlassEnvironment], which reads its report of the window.
 ///  * [GlassTraits], which reads its accessibility settings.
 ///  * [GlassKeyboard], the keyboard it reports.
-class GlassPlatformScope extends StatefulWidget {
-  /// Reads the platform for [child].
-  const GlassPlatformScope({
-    required this.child,
-    this.barColumnBehavior,
-    super.key,
-  });
+class const GlassPlatformScope({
+  /// The subtree.
+  required final Widget child,
 
   /// Whether the iPhone Duo shows its side column; null leaves it to the other
   /// scopes.
@@ -89,16 +85,18 @@ class GlassPlatformScope extends StatefulWidget {
   /// the scope adds `preferredVerticalBarBehavior` to the Flutter view
   /// controller's class at run time. A runner whose own controller subclass
   /// answers it keeps that answer, and this choice is then ignored.
-  final GlassBarColumnBehavior? barColumnBehavior;
-
-  /// The subtree.
-  final Widget child;
+  final GlassBarColumnBehavior? barColumnBehavior,
+  super.key,
+}) extends StatefulWidget {
+  /// Reads the platform for [child].
+  this;
 
   @override
   State<GlassPlatformScope> createState() => _GlassPlatformScopeState();
 }
 
-class _GlassPlatformScopeState extends State<GlassPlatformScope>
+class _GlassPlatformScopeState()
+    extends State<GlassPlatformScope>
     with WidgetsBindingObserver {
   GlassPlatformReader? _reader;
   _GlassPlatformScopeState? _reading;
@@ -307,16 +305,11 @@ class _GlassPlatformScopeState extends State<GlassPlatformScope>
   }
 }
 
-class _GlassPlatformInherited extends InheritedWidget {
-  const _GlassPlatformInherited({
-    required this.scope,
-    required this.report,
-    required super.child,
-  });
-
-  final _GlassPlatformScopeState scope;
-  final GlassPlatformReport report;
-
+class const _GlassPlatformInherited({
+  required final _GlassPlatformScopeState scope,
+  required final GlassPlatformReport report,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassPlatformInherited oldWidget) =>
       report != oldWidget.report;
@@ -325,17 +318,30 @@ class _GlassPlatformInherited extends InheritedWidget {
 /// What the operating system reported about the window; null where it said
 /// nothing.
 @immutable
-final class GlassPlatformReport {
+final class const GlassPlatformReport({
+  /// The device class.
+  final GlassFormFactor? formFactor,
+
+  /// The horizontal size class.
+  final GlassSizeClass? horizontalSizeClass,
+
+  /// The vertical size class.
+  final GlassSizeClass? verticalSizeClass,
+
+  /// The side column.
+  final GlassBarColumn? barColumn,
+
+  /// The window buttons.
+  final GlassWindowControls? windowControls,
+
+  /// The regions the hardware covers, in the view's coordinates.
+  final List<Rect>? occlusions,
+
+  /// The crease's band while the iPhone Duo is half open.
+  final Rect? fold,
+}) {
   /// A report of the given values.
-  const GlassPlatformReport({
-    this.formFactor,
-    this.horizontalSizeClass,
-    this.verticalSizeClass,
-    this.barColumn,
-    this.windowControls,
-    this.occlusions,
-    this.fold,
-  });
+  this;
 
   /// The report of a window UIKit describes, in the view's points.
   ///
@@ -419,27 +425,6 @@ final class GlassPlatformReport {
 
   static const _edgeTolerance = 0.5;
 
-  /// The device class.
-  final GlassFormFactor? formFactor;
-
-  /// The horizontal size class.
-  final GlassSizeClass? horizontalSizeClass;
-
-  /// The vertical size class.
-  final GlassSizeClass? verticalSizeClass;
-
-  /// The side column.
-  final GlassBarColumn? barColumn;
-
-  /// The window buttons.
-  final GlassWindowControls? windowControls;
-
-  /// The regions the hardware covers, in the view's coordinates.
-  final List<Rect>? occlusions;
-
-  /// The crease's band while the iPhone Duo is half open.
-  final Rect? fold;
-
   /// The report of the nearest [GlassPlatformScope], if any.
   static GlassPlatformReport? maybeOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<_GlassPlatformInherited>()
@@ -476,14 +461,10 @@ final class GlassPlatformReport {
       'fold: $fold)';
 }
 
-class _GlassPlatformSettingsInherited extends InheritedWidget {
-  const _GlassPlatformSettingsInherited({
-    required this.settings,
-    required super.child,
-  });
-
-  final GlassPlatformSettings settings;
-
+class const _GlassPlatformSettingsInherited({
+  required final GlassPlatformSettings settings,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassPlatformSettingsInherited oldWidget) =>
       settings != oldWidget.settings;
@@ -492,37 +473,30 @@ class _GlassPlatformSettingsInherited extends InheritedWidget {
 /// The accessibility settings the operating system reported that Flutter
 /// does not; null where it said nothing.
 @immutable
-final class GlassPlatformSettings {
+final class const GlassPlatformSettings({
+  /// See [GlassTraits.reduceTransparency].
+  final bool? reduceTransparency,
+
+  /// See [GlassTraits.showBorders].
+  final bool? showBorders,
+
+  /// See [GlassTraits.prefersCrossFade].
+  final bool? prefersCrossFade,
+
+  /// See [GlassTraits.reduceHighlighting].
+  final bool? reduceHighlighting,
+
+  /// See [GlassTraits.glassTintAmount].
+  final double? glassTintAmount,
+
+  /// See [GlassTraits.prefersReducedResourceUsage].
+  final bool? prefersReducedResourceUsage,
+}) {
   /// Settings of the given values.
-  const GlassPlatformSettings({
-    this.reduceTransparency,
-    this.showBorders,
-    this.prefersCrossFade,
-    this.reduceHighlighting,
-    this.glassTintAmount,
-    this.prefersReducedResourceUsage,
-  });
+  this;
 
   /// Nothing reported.
   static const none = GlassPlatformSettings();
-
-  /// See [GlassTraits.reduceTransparency].
-  final bool? reduceTransparency;
-
-  /// See [GlassTraits.showBorders].
-  final bool? showBorders;
-
-  /// See [GlassTraits.prefersCrossFade].
-  final bool? prefersCrossFade;
-
-  /// See [GlassTraits.reduceHighlighting].
-  final bool? reduceHighlighting;
-
-  /// See [GlassTraits.glassTintAmount].
-  final double? glassTintAmount;
-
-  /// See [GlassTraits.prefersReducedResourceUsage].
-  final bool? prefersReducedResourceUsage;
 
   /// These settings with the ones [other] gives over them.
   GlassPlatformSettings merge(GlassPlatformSettings? other) {
@@ -576,7 +550,7 @@ final class GlassPlatformSettings {
 ///
 /// It notifies when something changed that no change of the window's metrics
 /// reports: the hinge, a setting.
-abstract interface class GlassPlatformReader implements Listenable {
+abstract interface class GlassPlatformReader() implements Listenable {
   /// What the platform reports about the window now.
   GlassPlatformReport read();
 
@@ -605,9 +579,9 @@ abstract interface class GlassPlatformReader implements Listenable {
 }
 
 /// A reader that reports nothing, for platforms that have nothing to read.
-final class GlassSilentPlatformReader implements GlassPlatformReader {
+final class const GlassSilentPlatformReader() implements GlassPlatformReader {
   /// The reader.
-  const GlassSilentPlatformReader();
+  this;
 
   @override
   GlassPlatformReport read() => GlassPlatformReport.none;

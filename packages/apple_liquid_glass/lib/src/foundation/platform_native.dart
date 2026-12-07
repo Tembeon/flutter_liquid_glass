@@ -27,9 +27,7 @@ MotionHapticPlayer createGlassHapticPlayer() {
 /// Plays haptics through the generators of src/ios/glass_haptics.m and
 /// src/macos/glass_haptics.m, which number the kinds as [MotionHaptic]
 /// orders them.
-final class _NativeHapticPlayer implements MotionHapticPlayer {
-  const _NativeHapticPlayer();
-
+final class const _NativeHapticPlayer() implements MotionHapticPlayer {
   @override
   void touchBegan() => glass_haptic_touch_began();
 
@@ -53,7 +51,8 @@ GlassPlatformReader createGlassPlatformReader() {
 }
 
 /// Reads the settings, and observes them from the first read on.
-abstract base class _NativeReader extends ChangeNotifier
+abstract base class _NativeReader()
+    extends ChangeNotifier
     implements GlassPlatformReader {
   bool _observing = false;
 
@@ -84,9 +83,7 @@ abstract base class _NativeReader extends ChangeNotifier
   static bool? _flag(int value) => value < 0 ? null : value != 0;
 }
 
-final class _AppKitReader extends _NativeReader {
-  _AppKitReader._();
-
+final class _AppKitReader._() extends _NativeReader {
   static final instance = _AppKitReader._();
 
   @override
@@ -111,9 +108,7 @@ final class _AppKitReader extends _NativeReader {
 
 /// One per isolate: UIKit keeps one hinge interaction on the Flutter view,
 /// and one answer to the side column, for the whole app.
-final class _UIKitReader extends _NativeReader {
-  _UIKitReader._();
-
+final class _UIKitReader._() extends _NativeReader {
   static final instance = _UIKitReader._();
 
   static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));

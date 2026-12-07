@@ -11,7 +11,7 @@ import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 ///
 ///  * [FollowInteraction], which feeds it from a region.
 ///  * [Interaction], for input that decides about a touch.
-abstract class PointerFollower {
+abstract class PointerFollower() {
   /// A finger touched at [input]'s position.
   void down(PointerDownInput input);
 
@@ -39,12 +39,13 @@ abstract class PointerFollower {
 ///
 ///  * [PointerFollower], what it feeds.
 ///  * `DragInteraction`, which claims the touch once it travels.
-final class FollowInteraction extends Interaction {
-  /// Creates an interaction that feeds [follower].
-  FollowInteraction(this.follower, {super.role});
-
+final class FollowInteraction(
   /// What hears the touch.
-  final PointerFollower follower;
+  final PointerFollower follower, {
+  super.role,
+}) extends Interaction {
+  /// Creates an interaction that feeds [follower].
+  this;
 
   int? _pointer;
 

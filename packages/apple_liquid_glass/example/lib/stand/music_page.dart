@@ -5,9 +5,7 @@ import 'package:flutter/widgets.dart';
 
 /// A music app of its own: its tab bar tucks away as the page scrolls down
 /// and carries a mini player.
-class MusicPage extends StatelessWidget {
-  const MusicPage({super.key});
-
+class const MusicPage({super.key}) extends StatelessWidget {
   static const _tabs = [
     ('Home', CupertinoIcons.house, CupertinoIcons.house_fill),
     (
@@ -59,9 +57,7 @@ class MusicPage extends StatelessWidget {
   );
 }
 
-class _Album extends StatelessWidget {
-  const _Album({required this.index});
-
+class const _Album({required final int index}) extends StatelessWidget {
   static const _titles = [
     'Liquid Dreams',
     'Refraction',
@@ -71,8 +67,6 @@ class _Album extends StatelessWidget {
     'Frost',
     'Meniscus',
   ];
-
-  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -106,14 +100,12 @@ class _Album extends StatelessWidget {
 }
 
 /// A mini player in the tab bar's accessory, like Music's.
-class _NowPlaying extends StatefulWidget {
-  const _NowPlaying();
-
+class const _NowPlaying() extends StatefulWidget {
   @override
   State<_NowPlaying> createState() => _NowPlayingState();
 }
 
-class _NowPlayingState extends State<_NowPlaying> {
+class _NowPlayingState() extends State<_NowPlaying> {
   var _playing = true;
 
   @override

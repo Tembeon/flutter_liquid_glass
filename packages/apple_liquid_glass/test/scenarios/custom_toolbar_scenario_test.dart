@@ -18,28 +18,22 @@ const double _itemWidth = 44;
 const double _height = 48;
 const double _capsuleGap = 12;
 
-class CustomToolbar extends StatefulWidget {
-  const CustomToolbar({
-    required this.capsules,
-    this.slides = false,
-    this.variant = GlassContainerVariant.standard,
-    super.key,
-  });
-
-  final List<Capsule> capsules;
+class const CustomToolbar({
+  required final List<Capsule> capsules,
 
   /// Whether the items sit in a MotionLayout, so a change made inside
   /// withSpring slides them; in a plain Row they jump.
-  final bool slides;
+  final bool slides = false,
 
   /// The container's animation: GlassToolbar's is the toolbar's.
-  final GlassContainerVariant variant;
-
+  final GlassContainerVariant variant = GlassContainerVariant.standard,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<CustomToolbar> createState() => CustomToolbarState();
 }
 
-class CustomToolbarState extends State<CustomToolbar> {
+class CustomToolbarState() extends State<CustomToolbar> {
   late List<Capsule> capsules = widget.capsules;
 
   void show(List<Capsule> next) => setState(() => capsules = next);

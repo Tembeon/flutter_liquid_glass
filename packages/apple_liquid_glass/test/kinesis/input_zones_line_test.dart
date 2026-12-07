@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Writes the phases of the touch it follows.
-final class _Follows extends Interaction {
+final class _Follows() extends Interaction {
   final List<String> heard = [];
 
   @override

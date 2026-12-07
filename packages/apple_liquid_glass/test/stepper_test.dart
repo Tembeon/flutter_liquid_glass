@@ -14,7 +14,7 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
     );
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   GlassStepperHalf? pressed;
   GlassStepperDetails? details;
@@ -695,9 +695,7 @@ void main() {
   });
 }
 
-class _French extends DefaultGlassLocalizations {
-  const _French();
-
+class const _French() extends DefaultGlassLocalizations {
   @override
   String get decrementLabel => 'Moins';
 
@@ -705,9 +703,8 @@ class _French extends DefaultGlassLocalizations {
   String get incrementLabel => 'Plus';
 }
 
-class _FrenchDelegate extends LocalizationsDelegate<GlassLocalizations> {
-  const _FrenchDelegate();
-
+class const _FrenchDelegate()
+    extends LocalizationsDelegate<GlassLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

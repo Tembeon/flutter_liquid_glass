@@ -19,16 +19,12 @@ Widget _app(GlassRenderer renderer, Widget child) => Directionality(
   ),
 );
 
-class _Counted extends StatefulWidget {
-  const _Counted(this.builds);
-
-  final List<int> builds;
-
+class const _Counted(final List<int> builds) extends StatefulWidget {
   @override
   State<_Counted> createState() => _CountedState();
 }
 
-class _CountedState extends State<_Counted> {
+class _CountedState() extends State<_Counted> {
   late final int id = widget.builds.length;
 
   @override
@@ -1306,7 +1302,7 @@ void main() {
   });
 }
 
-final class _NoContext extends Fake implements BuildContext {}
+final class _NoContext() extends Fake implements BuildContext {}
 
 const _capable = LiquidGlassSupport.available(
   deviceClass: LiquidGlassDeviceClass.capable,
@@ -1320,10 +1316,7 @@ const _touch = GlassTouchGlow(
 );
 
 /// Frames a test writes; the surface follows them as a selection.
-final class _Frames {
-  _Frames(this._frame);
-
-  GlassFrame _frame;
+final class _Frames(var GlassFrame _frame) {
   final _version = MotionValue<double>(0);
 
   late final MotionSelection<GlassFrame> selection = MotionSelection(() {
@@ -1341,33 +1334,25 @@ final class _Frames {
 
 /// Paints the left edge of its surface's frame in a layer of its own,
 /// marked only by a listener added to the details' frame.
-final class _Listening extends GlassRenderer {
-  const _Listening(this.painted);
-
-  final List<double> painted;
-
+final class const _Listening(final List<double> painted) extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
       _FrameProbe(frame: details.frame, painted: painted);
 }
 
-class _FrameProbe extends LeafRenderObjectWidget {
-  const _FrameProbe({required this.frame, required this.painted});
-
-  final ValueListenable<GlassFrame> frame;
-  final List<double> painted;
-
+class const _FrameProbe({
+  required final ValueListenable<GlassFrame> frame,
+  required final List<double> painted,
+}) extends LeafRenderObjectWidget {
   @override
   _RenderFrameProbe createRenderObject(BuildContext context) =>
       _RenderFrameProbe(frame, painted);
 }
 
-class _RenderFrameProbe extends RenderBox {
-  _RenderFrameProbe(this.frame, this.painted);
-
-  final ValueListenable<GlassFrame> frame;
-  final List<double> painted;
-
+class _RenderFrameProbe(
+  final ValueListenable<GlassFrame> frame,
+  final List<double> painted,
+) extends RenderBox {
   @override
   bool get isRepaintBoundary => true;
 
@@ -1392,11 +1377,8 @@ class _RenderFrameProbe extends RenderBox {
 }
 
 /// Runs [onResolve] in the resolve phase of every frame that lays it out.
-class _Resolving extends LeafRenderObjectWidget {
-  const _Resolving({required this.onResolve});
-
-  final VoidCallback onResolve;
-
+class const _Resolving({required final VoidCallback onResolve})
+    extends LeafRenderObjectWidget {
   @override
   _RenderResolving createRenderObject(BuildContext context) =>
       _RenderResolving(onResolve);
@@ -1408,11 +1390,9 @@ class _Resolving extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderResolving extends RenderBox with MotionResolveHost {
-  _RenderResolving(this.onResolve);
-
-  VoidCallback onResolve;
-
+class _RenderResolving(var VoidCallback onResolve)
+    extends RenderBox
+    with MotionResolveHost {
   @override
   void performLayout() {
     size = constraints.constrain(const Size(10, 10));
@@ -1424,14 +1404,12 @@ class _RenderResolving extends RenderBox with MotionResolveHost {
 }
 
 /// Content whose state shows whether it was kept.
-class _Kept extends StatefulWidget {
-  const _Kept({super.key});
-
+class const _Kept({super.key}) extends StatefulWidget {
   @override
   State<_Kept> createState() => _KeptState();
 }
 
-class _KeptState extends State<_Kept> {
+class _KeptState() extends State<_Kept> {
   @override
   Widget build(BuildContext context) => const SizedBox(width: 44, height: 44);
 }

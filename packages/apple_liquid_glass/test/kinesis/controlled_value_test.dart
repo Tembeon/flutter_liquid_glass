@@ -7,17 +7,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A control that shows a number its app owns.
-class _Control extends StatefulWidget {
-  const _Control({required this.value, required this.onChanged, super.key});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
+class const _Control({
+  required final int value,
+  required final ValueChanged<int> onChanged,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Control> createState() => _ControlState();
 }
 
-class _ControlState extends State<_Control> with ControlledValue<_Control> {
+class _ControlState() extends State<_Control> with ControlledValue<_Control> {
   late int shown = widget.value;
   final ValueNotifier<bool> leads = ValueNotifier(false);
 
@@ -160,22 +159,20 @@ void main() {
   });
 }
 
-final class _WatchedClock extends ManualMotionClock {
+final class _WatchedClock() extends ManualMotionClock {
   bool get busy => needsFrame;
 }
 
 /// A control whose lead is [driving], on [clock].
-class _Driven extends StatefulWidget {
-  const _Driven({required this.clock, required this.driving});
-
-  final MotionClock clock;
-  final ValueListenable<bool> driving;
-
+class const _Driven({
+  required final MotionClock clock,
+  required final ValueListenable<bool> driving,
+}) extends StatefulWidget {
   @override
   State<_Driven> createState() => _DrivenState();
 }
 
-class _DrivenState extends State<_Driven> with ControlledValue<_Driven> {
+class _DrivenState() extends State<_Driven> with ControlledValue<_Driven> {
   @override
   MotionClock get valueClock => widget.clock;
 

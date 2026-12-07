@@ -19,39 +19,31 @@ typedef MenuHeaderValues = ({double bold, double turn, double separator});
 /// turning bold and its chevron turning down as the card opens, each read
 /// again on every frame of [frames].
 @internal
-class MenuCardHeader extends StatelessWidget {
-  /// Creates the header [header] of a card.
-  const MenuCardHeader({
-    required this.frames,
-    required this.header,
-    required this.placed,
-    required this.values,
-    required this.style,
-    required this.width,
-    required this.content,
-    super.key,
-  });
-
+class const MenuCardHeader({
   /// The frames on which the header reads [placed] and [values] again.
-  final ValueListenable<Object?> frames;
+  required final ValueListenable<Object?> frames,
 
   /// The header as the card's layout places it.
-  final MenuPlaced header;
+  required final MenuPlaced header,
 
   /// The header now: its columns move from the row's to its own.
-  final MenuPlaced Function() placed;
+  required final MenuPlaced Function() placed,
 
   /// The header's moving values now.
-  final MenuHeaderValues Function() values;
+  required final MenuHeaderValues Function() values,
 
   /// The colors.
-  final GlassMenuStyle style;
+  required final GlassMenuStyle style,
 
   /// The card's width.
-  final double width;
+  required final double width,
 
   /// The menu's entries and their state.
-  final MenuContent content;
+  required final MenuContent content,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the header [header] of a card.
+  this;
 
   Color get _title => style.textStyle!.color!;
 

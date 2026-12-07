@@ -5,8 +5,8 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 // A navigator asks its scope for the focus as it adds a page, whatever
 // holds it: while a control outside the scope holds it, such as a sidebar
 // row the keyboard selects tabs with, the tab built for it leaves it there.
-class _TabFocus extends FocusScopeNode {
-  _TabFocus(String debugLabel)
+class _TabFocus(String debugLabel) extends FocusScopeNode {
+  this
     : super(
         debugLabel: debugLabel,
         traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
@@ -28,11 +28,8 @@ class _TabFocus extends FocusScopeNode {
 }
 
 // Selects a tab for [GlassSelectTabIntent] while it can be selected.
-class _SelectTab extends Action<GlassSelectTabIntent> {
-  _SelectTab(this._state);
-
-  final _GlassTabScaffoldState _state;
-
+class _SelectTab(final _GlassTabScaffoldState _state)
+    extends Action<GlassSelectTabIntent> {
   @override
   bool isEnabled(GlassSelectTabIntent intent) {
     final tabs = _state.widget.tabs;
@@ -58,12 +55,12 @@ class _SelectTab extends Action<GlassSelectTabIntent> {
 ///
 ///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
 ///  * [GlassTabController], which holds the selected tab.
-class GlassSelectTabIntent extends Intent {
-  /// Creates the intent of selecting the tab at [index].
-  const GlassSelectTabIntent(this.index);
-
+class const GlassSelectTabIntent(
   /// The position of the tab in [GlassTabScaffold.tabs].
-  final int index;
+  final int index,
+) extends Intent {
+  /// Creates the intent of selecting the tab at [index].
+  this;
 
   /// Command-1 to command-9 to the first nine tabs, as a desktop app binds
   /// them, for [GlassTabScaffold.shortcuts].

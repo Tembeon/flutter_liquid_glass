@@ -514,18 +514,16 @@ void main() {
   });
 }
 
-final class _ClockedOwner extends Motion {
-  _ClockedOwner({super.clock});
-
+final class _ClockedOwner({super.clock}) extends Motion {
   late final x = own(MotionValue<double>(0));
 }
 
-final class _WatchedClock extends ManualMotionClock {
+final class _WatchedClock() extends ManualMotionClock {
   bool get busy => needsFrame;
 }
 
-final class _Adopter extends Motion {
-  _Adopter(MotionClock clock) : super(clock: clock);
+final class _Adopter(MotionClock clock) extends Motion {
+  this : super(clock: clock);
 
   void adopt(MotionPart part) => own(part);
 

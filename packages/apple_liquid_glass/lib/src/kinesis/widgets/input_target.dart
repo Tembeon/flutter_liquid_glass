@@ -20,15 +20,15 @@ import 'package:flutter/widgets.dart';
 /// input is the same in every host. Its pointers reach it through its
 /// [line].
 @internal
-abstract class InputTarget {
+abstract class InputTarget(
+  var List<Interaction> _interactions, {
+  var bool _enabled = true,
+  var ValueListenable<AdjustRange>? _adjustRange,
+}) {
   /// Creates a target over [interactions], as [update] describes.
-  InputTarget(
-    List<Interaction> interactions, {
-    this._enabled = true,
-    this._adjustRange,
-  }) : _interactions = interactions,
-       _takes = _takesOf(interactions),
-       session = InteractionSession(interactions) {
+  this
+    : _takes = _takesOf(_interactions),
+      session = InteractionSession(_interactions) {
     _adjustRange?.addListener(rangeChanged);
   }
 
@@ -50,12 +50,8 @@ abstract class InputTarget {
   /// The line that brings the target its pointers.
   PointerLine<InputTarget> get line;
 
-  bool _enabled;
-
   /// Whether the target takes input now.
   bool get enabled => _enabled;
-
-  ValueListenable<AdjustRange>? _adjustRange;
 
   /// Takes what the host says at a build, in this order: other
   /// [interactions] end the touches the target follows
@@ -128,8 +124,6 @@ abstract class InputTarget {
 
   /// The interactions' session.
   InteractionSession session;
-
-  List<Interaction> _interactions;
 
   Set<InputKind> _takes;
 
@@ -411,9 +405,7 @@ abstract class InputTarget {
   }
 }
 
-class _Activate<I extends Intent> extends _HostAction<I> {
-  _Activate(super.target);
-
+class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
   @override
   bool takes(I intent) =>
       target.enabled && target.takes.contains(InputKind.activation);
@@ -422,9 +414,7 @@ class _Activate<I extends Intent> extends _HostAction<I> {
   void run(I intent) => target.activate(ActivationSource.keyboard);
 }
 
-class _Adjust extends _HostAction<AdjustValueIntent> {
-  _Adjust(super.target);
-
+class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {
   @override
   bool takes(AdjustValueIntent intent) =>
       target.enabled &&
@@ -436,9 +426,7 @@ class _Adjust extends _HostAction<AdjustValueIntent> {
       target.adjust(intent.command, ActivationSource.keyboard);
 }
 
-class _ContextMenu extends _HostAction<ContextMenuIntent> {
-  _ContextMenu(super.target);
-
+class _ContextMenu(super.target) extends _HostAction<ContextMenuIntent> {
   @override
   bool takes(ContextMenuIntent intent) =>
       target.enabled && target.takes.contains(InputKind.contextMenu);
@@ -463,11 +451,8 @@ class _ContextMenu extends _HostAction<ContextMenuIntent> {
 /// is anywhere inside it. The focused, innermost host that takes the intent
 /// handles it, and a host around it handles it only when it is focused
 /// itself, or holds the focus and [answersWithin].
-abstract class _HostAction<I extends Intent> extends Action<I> {
-  _HostAction(this.target);
-
-  final InputTarget target;
-
+abstract class _HostAction<I extends Intent>(final InputTarget target)
+    extends Action<I> {
   /// Whether the host takes the intent now: it is enabled and one of its
   /// interactions takes it.
   bool takes(I intent);

@@ -2,15 +2,13 @@ part of 'selector.dart';
 
 /// What a selector shows of its motion, laid out left to right or
 /// mirrored.
-final class _SelectorFrames {
-  _SelectorFrames(this._motion, {required this.mirrored, this.collapse});
-
-  final SelectorMotion _motion;
-  final bool mirrored;
+final class _SelectorFrames(
+  final SelectorMotion _motion, {
+  required final bool mirrored,
 
   /// What collapses the bar, when something does.
-  final GlassSelectorCollapse? collapse;
-
+  final GlassSelectorCollapse? collapse,
+}) {
   late final MotionSelection<GlassFrame> lens = collapse == null
       ? _lens
       : MotionSelection(clock: _lens.clock, () {

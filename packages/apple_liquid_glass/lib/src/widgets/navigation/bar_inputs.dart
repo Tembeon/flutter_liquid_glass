@@ -3,12 +3,8 @@ part of 'bar.dart';
 /// One item's input: a press that lifts its capsule under the finger and
 /// calls the item, or, for an item with a menu, the lift alone (the menu's
 /// source takes the touch) and the keys that open the menu.
-final class _ItemInput extends PointerFollower {
-  _ItemInput(this.bar, this.id);
-
-  final _Bar bar;
-  final Object id;
-
+final class _ItemInput(final _Bar bar, final Object id)
+    extends PointerFollower {
   /// What a tap, Space or Enter calls; for an item with a menu, null opens
   /// the menu.
   VoidCallback? onPressed;

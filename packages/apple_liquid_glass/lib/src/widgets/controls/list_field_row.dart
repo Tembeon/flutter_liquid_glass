@@ -43,27 +43,22 @@ part of 'list.dart';
 ///  * `GlassTextField`, the field it usually holds.
 ///  * [GlassListRow], a row of text and accessories.
 ///  * [GlassListSection], the card it stands on.
-class GlassTextFieldRow extends StatelessWidget {
-  /// Puts [field] in a list row.
-  const GlassTextFieldRow({
-    required this.field,
-    this.leading,
-    this.showsSeparator,
-    this.style,
-    super.key,
-  });
-
+class const GlassTextFieldRow({
   /// The text field, usually a `GlassTextField`.
-  final Widget field;
+  required final Widget field,
 
   /// A symbol before the field.
-  final Widget? leading;
+  final Widget? leading,
 
   /// Whether the row draws its separator, or null for its section's rule.
-  final bool? showsSeparator;
+  final bool? showsSeparator,
 
   /// The row's look over its section's.
-  final GlassListStyle? style;
+  final GlassListStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Puts [field] in a list row.
+  this;
 
   /// The height of a form row holding a text field.
   static const double rowHeight = 52;

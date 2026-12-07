@@ -23,9 +23,9 @@ import 'package:flutter/widgets.dart';
 ///  * [AdjustValueIntent], the intent that steps a value.
 ///  * `ContextMenuInput`, what a host turns it into.
 ///  * `SecondaryClickInteraction`, which answers it.
-class ContextMenuIntent extends Intent {
+class const ContextMenuIntent() extends Intent {
   /// Asks for the context menu.
-  const ContextMenuIntent();
+  this;
 
   /// The keys a host binds: the context menu key and Shift+F10, as on
   /// Windows and Linux desktops.
@@ -53,12 +53,12 @@ class ContextMenuIntent extends Intent {
 ///  * [ContextMenuIntent], the intent that asks for a menu.
 ///  * `AdjustInput`, what a region turns it into.
 ///  * `ValueCommand`, the steps there are.
-class AdjustValueIntent extends Intent {
-  /// Asks for [command].
-  const AdjustValueIntent(this.command);
-
+class const AdjustValueIntent(
   /// The step asked for.
-  final ValueCommand command;
+  final ValueCommand command,
+) extends Intent {
+  /// Asks for [command].
+  this;
 
   static const Map<ShortcutActivator, Intent> _vertical = {
     SingleActivator(LogicalKeyboardKey.arrowUp): AdjustValueIntent(

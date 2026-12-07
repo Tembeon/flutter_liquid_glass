@@ -14,7 +14,7 @@ import 'package:meta/meta.dart';
 /// UISearchController placed in the bottom toolbar, and the tab bar's
 /// search tab.
 @internal
-abstract final class SearchTuning {
+abstract final class SearchTuning() {
   /// The spring of the focus transition: the field widens, the toolbar's other
   /// items leave, the close button arrives.
   ///
@@ -133,50 +133,36 @@ abstract final class SearchTuning {
 ///  * [searchTabLayout], which lays it out.
 ///  * [SearchBarGeometry], the toolbar's search.
 @immutable
-class SearchTabGeometry {
-  /// Creates a geometry.
-  const SearchTabGeometry({
-    required this.bar,
-    required this.search,
-    required this.minimizedSearch,
-    required this.tab,
-    required this.field,
-    required this.focusedField,
-    required this.close,
-    required this.accessory,
-    required this.inlineAccessory,
-    required this.searchingAccessory,
-  });
-
+class const SearchTabGeometry({
   /// The tab bar at rest.
-  final Rect bar;
+  required final Rect bar,
 
   /// The search tab's circle at rest.
-  final Rect search;
+  required final Rect search,
 
   /// The search tab's circle while the bar is minimized: the minimized
   /// bar's circle mirrored at the group's trailing end.
-  final Rect minimizedSearch;
+  required final Rect minimizedSearch,
 
   /// The circle the tab bar becomes while searching: the selected tab's
   /// glyph.
-  final Rect tab;
+  required final Rect tab,
 
   /// The search field while searching.
-  final Rect field;
+  required final Rect field,
 
   /// The search field focused above the keyboard.
-  final Rect focusedField;
+  required final Rect focusedField,
 
   /// The close button next to the focused field.
-  final Rect close;
+  required final Rect close,
 
   /// A bottom accessory at rest: across the group, 8 above the bar.
-  final Rect accessory;
+  required final Rect accessory,
 
   /// A bottom accessory beside the minimized bar: between its circle and
   /// the minimized search circle, 14 from each, as tall as they are.
-  final Rect inlineAccessory;
+  required final Rect inlineAccessory,
 
   /// A bottom accessory while searching: 8 above the tab circle, from its
   /// leading edge to as far inside the group's trailing end (in landscape
@@ -184,7 +170,10 @@ class SearchTabGeometry {
   ///
   /// Measured on the iOS 27.2 simulator (search-tab-bar passport, "Search
   /// with `bottomAccessory`, landscape, and iPad").
-  final Rect searchingAccessory;
+  required final Rect searchingAccessory,
+}) {
+  /// Creates a geometry.
+  this;
 
   /// The bar group of a tab bar with a search tab in a box [width] wide,
   /// by [metrics]: the box less the bar's side inset at each side, at most
@@ -359,12 +348,12 @@ SearchTabGeometry searchTabLayout({
 ///  * [searchBarLayout], the bar it moves between its two configurations.
 ///  * `SearchTabMotion`, the focus of a tab bar's search.
 ///  * `StackedSearchMotion`, a field stacked under a navigation bar.
-final class SearchMotion extends Motion {
+final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   /// Creates the motion of a resting field, stepped by [clock] on screen.
   SearchMotion({MotionClock? clock})
     : this._(SearchTuning.transitionSpring, clock: clock);
 
-  SearchMotion._(Spring spring, {super.clock})
+  this
     : _progress = MotionValue<double>(0, spring: spring, restDistance: _rest) {
     own(_progress);
   }
@@ -508,26 +497,21 @@ extension SearchMotionInternal on SearchMotion {
 ///  * [searchBarLayout], which lays it out.
 ///  * [SearchMotion], which moves between two of them.
 @immutable
-class SearchBarGeometry {
-  /// Creates a geometry.
-  const SearchBarGeometry({
-    required this.field,
-    required this.close,
-    required this.leading,
-    required this.trailing,
-  });
-
+class const SearchBarGeometry({
   /// The field's capsule.
-  final Rect field;
+  required final Rect field,
 
   /// Where the close button sits in this configuration.
-  final Rect close;
+  required final Rect close,
 
   /// The items before the field, in order.
-  final List<Rect> leading;
+  required final List<Rect> leading,
 
   /// The items after the field, in order.
-  final List<Rect> trailing;
+  required final List<Rect> trailing,
+}) {
+  /// Creates a geometry.
+  this;
 
   /// The height of the field, the close button and the toolbar's items.
   ///

@@ -13,9 +13,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// See also:
 ///
 ///  * `GlassActivityIndicator`, the widget that runs it.
-final class ActivityMotion extends Motion {
+final class ActivityMotion({super.clock}) extends Motion {
   /// Creates the motion, stepped by [clock] or the ambient one.
-  ActivityMotion({super.clock});
+  this;
 
   /// The number of spokes the indicator draws.
   static const spokes = 8;
@@ -73,8 +73,8 @@ final class ActivityMotion extends Motion {
   }
 }
 
-final class _ActivityLoop extends MotionLoop {
-  _ActivityLoop() : super(rate: ActivityMotion.images / ActivityMotion.turn);
+final class _ActivityLoop() extends MotionLoop {
+  this : super(rate: ActivityMotion.images / ActivityMotion.turn);
 
   double start = 0;
   int from = 0;

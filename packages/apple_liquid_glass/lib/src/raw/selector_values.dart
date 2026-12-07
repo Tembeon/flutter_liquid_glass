@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `RawGlassSelector`, which takes one.
 ///  * `GlassTabBar`, which collapses its selector as the page scrolls.
-abstract interface class GlassSelectorCollapse {
+abstract interface class GlassSelectorCollapse() {
   /// The way from the bar (0) to the circle (1); a spring may overshoot both.
   MotionSelection<double> get morph;
 
@@ -65,17 +65,17 @@ typedef GlassSelectorItemBuilder = Widget Function(
 ///  * `RawGlassSelector`, which describes its items with these.
 ///  * [GlassSelectorItemBuilder], which builds from them.
 @immutable
-final class GlassSelectorItemDetails {
-  /// Describes item [index] in [states].
-  const GlassSelectorItemDetails({required this.index, required this.states});
-
+final class const GlassSelectorItemDetails({
   /// Which item this is, from 0.
-  final int index;
+  required final int index,
 
   /// The item's own states: [WidgetState.selected] for the selected item's
   /// copy under the lens, [WidgetState.disabled] for one that cannot be
   /// selected, and the pressed, hovered and focused states of its target.
-  final Set<WidgetState> states;
+  required final Set<WidgetState> states,
+}) {
+  /// Describes item [index] in [states].
+  this;
 }
 
 /// Builds a glass selector from [details]; it runs again when the

@@ -16,47 +16,30 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, which wear it.
 ///  * [MenuMetrics], the layout of the inside of a menu.
 @immutable
-class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
-  /// Creates a style.
-  const GlassMenuStyle({
-    this.textStyle,
-    this.destructiveColor,
-    this.highlightColor,
-    this.secondaryColor,
-    this.disabledColor,
-    this.separatorColor,
-    this.paletteSelectionColor,
-    this.metrics,
-  });
-
-  /// The theme's [GlassMenuStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassMenuStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassMenuStyle>(context);
-
+class const GlassMenuStyle({
   /// The row titles, whose color also draws row glyphs, over the default 17
   /// points in label at 96 percent.
   ///
   /// The menu measures its titles in it to lay out the rows.
-  final TextStyle? textStyle;
+  final TextStyle? textStyle,
 
   /// The titles and glyphs of destructive rows; systemRed by default.
-  final Color? destructiveColor;
+  final Color? destructiveColor,
 
   /// The pill under the highlighted row.
-  final Color? highlightColor;
+  final Color? highlightColor,
 
   /// Subtitles and section headers; secondaryLabel by default.
-  final Color? secondaryColor;
+  final Color? secondaryColor,
 
   /// Disabled rows and the loading row; tertiaryLabel by default.
-  final Color? disabledColor;
+  final Color? disabledColor,
 
   /// The hairline between groups of rows.
-  final Color? separatorColor;
+  final Color? separatorColor,
 
   /// The platter under the selected palette cell.
-  final Color? paletteSelectionColor;
+  final Color? paletteSelectionColor,
 
   /// The layout of the menu's inside: its width, its rows, its header, its
   /// separators and its cells; [MenuMetrics.standard], the measured iOS 27
@@ -65,7 +48,15 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// The menu grows it with the text size as it grows the standard one
   /// ([MenuMetrics.scaled]). UIKit gives an app no say over these, so a menu
   /// laid out by other metrics no longer matches iOS's.
-  final MenuMetrics? metrics;
+  final MenuMetrics? metrics,
+}) extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassMenuStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassMenuStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassMenuStyle>(context);
 }
 
 /// Package-internal members of [GlassMenuStyle].
@@ -118,7 +109,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
 /// Fidelity. Measured on an iPhone 16 Pro, iOS 27, unless a value says
 /// otherwise (menu API passport, "Measured").
 @internal
-abstract final class MenuLook {
+abstract final class MenuLook() {
   /// The style of a row's subtitle and of a section header: 13 points.
   static const subtitleStyle = TextStyle(fontSize: 13);
 

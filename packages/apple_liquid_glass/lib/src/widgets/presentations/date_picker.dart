@@ -23,7 +23,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/date_picker_look.dart
 part 'package:apple_liquid_glass/src/widgets/presentations/date_picker_overlay.dart';
 
 /// What a [GlassCompactDatePicker] picks.
-enum GlassDatePickerMode {
+enum GlassDatePickerMode() {
   /// A day: one label that opens a month calendar.
   date,
 
@@ -99,31 +99,19 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 ///  * [GlassDatePicker], the calendar it opens.
 ///  * [GlassTimePicker], the wheels of a time.
 ///  * [GlassCountDownPicker], a picker of a duration.
-class GlassCompactDatePicker extends StatefulWidget {
-  /// Creates a picker.
-  const GlassCompactDatePicker({
-    required this.value,
-    required this.onChanged,
-    this.mode = GlassDatePickerMode.date,
-    this.style,
-    this.minuteInterval = 1,
-    this.roundsToMinuteInterval = true,
-    this.minimumDate,
-    this.maximumDate,
-    this.use24HourFormat,
-    this.firstDayOfWeek,
-    this.today,
-    this.semanticLabel,
-    super.key,
-  }) : assert(
-         minuteInterval >= 1 &&
-             minuteInterval <= 30 &&
-             60 % minuteInterval == 0,
-         'minuteInterval must divide 60 and lie in 1 to 30.',
-       );
+class const GlassCompactDatePicker({
+  /// The picked moment.
+  required final DateTime value,
+
+  /// Called with the new moment when the user picks one; null disables
+  /// the picker.
+  required final ValueChanged<DateTime>? onChanged,
+
+  /// What the picker picks.
+  final GlassDatePickerMode mode = GlassDatePickerMode.date,
 
   /// The colors, over the theme's and the picker's defaults.
-  final GlassDatePickerStyle? style;
+  final GlassDatePickerStyle? style,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to 30
   /// (UIKit `minuteInterval`).
@@ -134,7 +122,7 @@ class GlassCompactDatePicker extends StatefulWidget {
   ///
   /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
   /// layout, rounding off").
-  final int minuteInterval;
+  final int minuteInterval = 1,
 
   /// Whether a time between two multiples of [minuteInterval] shows floored in
   /// the label (UIKit `roundsToMinuteInterval`, true by default).
@@ -145,55 +133,56 @@ class GlassCompactDatePicker extends StatefulWidget {
   ///
   /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
   /// layout, rounding off").
-  final bool roundsToMinuteInterval;
-
-  /// The picked moment.
-  final DateTime value;
-
-  /// Called with the new moment when the user picks one; null disables
-  /// the picker.
-  final ValueChanged<DateTime>? onChanged;
-
-  /// What the picker picks.
-  final GlassDatePickerMode mode;
+  final bool roundsToMinuteInterval = true,
 
   /// The earliest moment that can be picked; null for no limit.
   ///
   /// The calendar disables earlier days and the time wheels honor the time on
   /// the boundary day. Later than [maximumDate], both are ignored, as UIKit
   /// ignores them.
-  final DateTime? minimumDate;
+  final DateTime? minimumDate,
 
   /// The latest moment that can be picked; null for no limit.
   ///
   /// The time wheels honor its time on the boundary day.
-  final DateTime? maximumDate;
+  final DateTime? maximumDate,
 
   /// Whether times use 24 hours; null follows the platform's
   /// [MediaQueryData.alwaysUse24HourFormat] (the device's 24-Hour Time
   /// setting on iOS), as UIKit follows the locale's.
-  final bool? use24HourFormat;
+  final bool? use24HourFormat,
 
   /// The first column of the calendar, as a [DateTime] weekday; null for
   /// the locale's ([GlassLocalizations.firstDayOfWeek]).
-  final int? firstDayOfWeek;
+  final int? firstDayOfWeek,
 
   /// The day to tint as today; null for the current day.
-  final DateTime? today;
+  final DateTime? today,
 
   /// The label screen readers announce before the value.
-  final String? semanticLabel;
+  final String? semanticLabel,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a picker.
+  this
+    : assert(
+        minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
+        'minuteInterval must divide 60 and lie in 1 to 30.',
+      );
 
   @override
   State<GlassCompactDatePicker> createState() => _GlassCompactDatePickerState();
 }
 
-enum _Part { date, time }
+enum _Part() {
+  date,
+  time,
+}
 
 // What the open overlay shows of its picker; null once the picker is gone.
 typedef _PickerConfig = ({GlassCompactDatePicker picker, bool twentyFour});
 
-class _GlassCompactDatePickerState extends State<GlassCompactDatePicker> {
+class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   _Part? _open;
   DatePickerMotion? _overlay;
   final _config = ValueNotifier<_PickerConfig?>(null);

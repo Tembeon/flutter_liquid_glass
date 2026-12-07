@@ -1,6 +1,11 @@
 part of 'tab_bar.dart';
 
-enum _SearchSlot { bar, circle, field, close }
+enum _SearchSlot() {
+  bar,
+  circle,
+  field,
+  close,
+}
 
 /// Builds a tab bar's selector under [collapse], hosting [host].
 typedef _BarBuilder = Widget Function(
@@ -11,25 +16,15 @@ typedef _BarBuilder = Widget Function(
 /// A tab bar and its search tab, laid out over the screen's bottom, with
 /// the bottom accessory and the minimizing of the bar it carries under
 /// [minimize].
-class _SearchTabBar extends StatefulWidget {
-  const _SearchTabBar({
-    required this.controller,
-    required this.metrics,
-    required this.minimize,
-    required this.accessory,
-    required this.look,
-    required this.bar,
-    this.accessoryBuilder,
-  });
-
-  final GlassSearchController controller;
-  final GlassTabBarMetrics metrics;
-  final _MinimizeFrames minimize;
-  final Widget? accessory;
-  final GlassTabBarAccessoryBuilder? accessoryBuilder;
-  final GlassTabBarStyle look;
-  final _BarBuilder bar;
-
+class const _SearchTabBar({
+  required final GlassSearchController controller,
+  required final GlassTabBarMetrics metrics,
+  required final _MinimizeFrames minimize,
+  required final Widget? accessory,
+  required final GlassTabBarStyle look,
+  required final _BarBuilder bar,
+  final GlassTabBarAccessoryBuilder? accessoryBuilder,
+}) extends StatefulWidget {
   @override
   State<_SearchTabBar> createState() => _SearchTabBarState();
 }
@@ -37,13 +32,11 @@ class _SearchTabBar extends StatefulWidget {
 /// The collapse a search tab bar gives its bar: one unified morph and circle
 /// interaction across both scroll-minimized and searching states, so a finger
 /// on the collapsed circle lifts it and drags into tab scrubbing either way.
-final class _SearchCollapse implements GlassSelectorCollapse {
-  _SearchCollapse(this.motion, this.minimize, this.onClose);
-
-  final SearchTabMotion motion;
-  final _MinimizeFrames minimize;
-  final VoidCallback onClose;
-
+final class _SearchCollapse(
+  final SearchTabMotion motion,
+  final _MinimizeFrames minimize,
+  final VoidCallback onClose,
+) implements GlassSelectorCollapse {
   @override
   MotionSelection<double> get morph => minimize.morph;
 
@@ -96,7 +89,7 @@ final class _SearchCollapse implements GlassSelectorCollapse {
   }
 }
 
-class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
+class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   late final _motion = SearchTabMotion(
     open: widget.controller.isOpen,
     clock: MotionClockScope.of(context),
@@ -346,19 +339,12 @@ class _SearchTabBarState extends State<_SearchTabBar> with SearchLaw {
 
 /// Places the tab bar once when viewport or metrics change, never relayouting
 /// it on animation frames of search or minimize.
-class _SearchBarStaticLayout extends MultiChildLayoutDelegate {
-  _SearchBarStaticLayout({
-    required this.rtl,
-    required this.metrics,
-    required this.bottomInset,
-    required this.onGroup,
-  });
-
-  final ValueChanged<double> onGroup;
-  final bool rtl;
-  final GlassTabBarMetrics metrics;
-  final double bottomInset;
-
+class _SearchBarStaticLayout({
+  required final bool rtl,
+  required final GlassTabBarMetrics metrics,
+  required final double bottomInset,
+  required final ValueChanged<double> onGroup,
+}) extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final group = SearchTabGeometry.groupIn(size.width, metrics).width;
@@ -387,24 +373,16 @@ class _SearchBarStaticLayout extends MultiChildLayoutDelegate {
 
 /// Places the animated search circle, field, and close button from [q], [p],
 /// [minimized], and [keyboard] without relayouting the tab bar or accessory.
-class _SearchOverlayLayout extends MultiChildLayoutDelegate {
-  _SearchOverlayLayout({
-    required this.q,
-    required this.p,
-    required this.minimized,
-    required this.keyboard,
-    required this.rtl,
-    required this.metrics,
-    required this.bottomInset,
-  }) : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
-
-  final ValueListenable<double> q;
-  final ValueListenable<double> p;
-  final ValueListenable<double> minimized;
-  final ValueListenable<double> keyboard;
-  final bool rtl;
-  final GlassTabBarMetrics metrics;
-  final double bottomInset;
+class _SearchOverlayLayout({
+  required final ValueListenable<double> q,
+  required final ValueListenable<double> p,
+  required final ValueListenable<double> minimized,
+  required final ValueListenable<double> keyboard,
+  required final bool rtl,
+  required final GlassTabBarMetrics metrics,
+  required final double bottomInset,
+}) extends MultiChildLayoutDelegate {
+  this : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
 
   @override
   void performLayout(Size size) {

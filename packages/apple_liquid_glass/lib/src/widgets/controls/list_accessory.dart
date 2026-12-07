@@ -11,7 +11,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 ///
 /// Measured on the iOS 27.2 simulator (lists passport, "Accessory glyphs,
 /// outline rows and expand animation").
-enum GlassListAccessory {
+enum GlassListAccessory() {
   /// The disclosure chevron of a row that pushes a screen.
   disclosureIndicator,
 

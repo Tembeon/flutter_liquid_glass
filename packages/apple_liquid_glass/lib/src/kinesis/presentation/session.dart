@@ -13,22 +13,19 @@ import 'package:flutter/widgets.dart';
 /// completes with, the dismissal policy, the dismissal when its scrollable
 /// scrolls and its single end.
 @internal
-final class PresentationSession {
+final class PresentationSession({
+  required final Presentation<Object?, Presented> Function() _presentation,
+  required MotionClock Function() scopeClock,
+  required final void Function(DismissTrigger trigger) _dismiss,
+}) {
   /// A session for the shell's `presentation`, read at each use, since a
   /// portal's can change while it shows; the motion runs on `scopeClock` until
   /// the commit makes one.
   ///
   /// `dismiss` is the shell's gate.
-  PresentationSession({
-    required this._presentation,
-    required MotionClock Function() scopeClock,
-    required this._dismiss,
-  }) : _scopeClockOf = scopeClock;
+  this : _scopeClockOf = scopeClock;
 
-  final Presentation<Object?, Presented> Function() _presentation;
   final MotionClock Function() _scopeClockOf;
-  final void Function(DismissTrigger trigger) _dismiss;
-
   Presented? _motion;
   VoidCallback? _lease;
   MotionClock? _scopeClock;

@@ -19,52 +19,44 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassSwipeActions], the row that shows it.
 ///  * `SlidableAction` of flutter_slidable.
 @immutable
-final class GlassSwipeAction {
-  /// Creates an action titled [title].
-  const GlassSwipeAction({
-    required this.title,
-    required this.onPressed,
-    this.icon,
-    this.showsTitle = true,
-    this.destructive = false,
-    this.backgroundColor,
-    this.foregroundColor,
-  });
-
+final class const GlassSwipeAction({
   /// What the action is called: its label, after its [icon] when it has
   /// one unless [showsTitle] is false, and what accessibility reads.
-  final String title;
+  required final String title,
+
+  /// Called when the action is pressed, or performed by a full swipe.
+  required final VoidCallback onPressed,
 
   /// Shown before [title], usually an [Icon]: the button is then a capsule 12 +
   /// 20 + 4 + the title's width + 12 points wide, the icon centered in a 20
   /// point room, as UIKit draws an action with an image and a title.
   ///
   /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
-  final Widget? icon;
+  final Widget? icon,
 
   /// Whether an action with an [icon] shows its [title] beside it; false draws
   /// the icon alone in a capsule 60 points wide, as UIKit draws an action with
   /// an image and no title.
   ///
   /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
-  final bool showsTitle;
-
-  /// Called when the action is pressed, or performed by a full swipe.
-  final VoidCallback onPressed;
+  final bool showsTitle = true,
 
   /// Whether the action destroys, as a delete does (UIKit `.destructive`):
   /// systemRed by default.
-  final bool destructive;
+  final bool destructive = false,
 
   /// The action's fill: systemRed for a destructive action, systemGray3
   /// otherwise, by default.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// The color of the action's label: by default white on the system fills,
   /// as UIKit draws it, and on a [backgroundColor] of the app's white or
   /// black, whichever reads on it (the prominent glass button's rule, not
   /// measured on an action).
-  final Color? foregroundColor;
+  final Color? foregroundColor,
+}) {
+  /// Creates an action titled [title].
+  this;
 }
 
 /// The color the open strip of a swiped row shows behind its buttons: the
@@ -72,16 +64,14 @@ final class GlassSwipeAction {
 ///
 /// A list section gives it to its rows.
 @internal
-class SwipeRevealColor extends InheritedWidget {
-  /// Gives the rows below [color].
-  const SwipeRevealColor({
-    required this.color,
-    required super.child,
-    super.key,
-  });
-
+class const SwipeRevealColor({
   /// The color behind an open strip.
-  final Color color;
+  required final Color color,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives the rows below [color].
+  this;
 
   /// The color around [context], or null.
   static Color? maybeOf(BuildContext context) =>
@@ -291,7 +281,11 @@ extension GlassSwipeActionsInternal on GlassSwipeActions {
 }
 
 /// What an action shows: a title alone, an icon alone, or both.
-enum _ActionKind { title, icon, iconAndTitle }
+enum _ActionKind() {
+  title,
+  icon,
+  iconAndTitle,
+}
 
 _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
     ? _ActionKind.title
@@ -315,26 +309,19 @@ Color _fillOf(GlassSwipeAction action, BuildContext context) =>
 /// also builds its icon alone and its title beneath, which [_ActionLayout]
 /// stands as the room calls for. The core's zone for it takes its input and
 /// speaks for it.
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.action,
-    required this.details,
-    required this.maxHeight,
-    required this.stacks,
-  });
-
-  final GlassSwipeAction action;
-  final GlassSwipeActionDetails details;
+class const _ActionButton({
+  required final GlassSwipeAction action,
+  required final GlassSwipeActionDetails details,
 
   /// The tallest the button stands beside its title: 80 where its side has
   /// an action with a title alone, which also gives every button of the
   /// side corners of 16; else 50, a capsule.
-  final double maxHeight;
+  required final double maxHeight,
 
   /// Whether every action of its side has an icon and a title, so that
   /// their titles may stand beneath their icons.
-  final bool stacks;
-
+  required final bool stacks,
+}) extends StatelessWidget {
   /// How far a stretched destructive action's content stands in from its
   /// edge toward the row: a title's, and an icon's alone.
   static const double _stretchedInset = 16;
@@ -490,26 +477,18 @@ class _ActionButton extends StatelessWidget {
 /// Its children: the button beside its title (none for an icon alone), the
 /// button with the icon alone (none for a title alone), and the title
 /// beneath (only with both).
-class _ActionLayout extends MultiChildRenderObjectWidget {
-  const _ActionLayout({
-    required this.kind,
-    required this.maxHeight,
-    required this.stacks,
-    required this.compact,
-    required this.stretched,
-    required super.children,
-  });
-
-  final _ActionKind kind;
-  final double maxHeight;
-  final bool stacks;
-  final ValueListenable<bool> compact;
+class const _ActionLayout({
+  required final _ActionKind kind,
+  required final double maxHeight,
+  required final bool stacks,
+  required final ValueListenable<bool> compact,
 
   /// Whether a full swipe stretches the action with its content at its
   /// edge toward the row, a destructive one's: an icon over its title then
   /// takes the room and the title hides.
-  final ValueListenable<bool>? stretched;
-
+  required final ValueListenable<bool>? stretched,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   MultiChildRenderObjectElement createElement() => _ActionLayoutElement(this);
 
@@ -541,9 +520,8 @@ class _ActionLayout extends MultiChildRenderObjectWidget {
 
 // What the layout does not stand is offstage to finders, as an
 // IndexedStack's hidden children are.
-class _ActionLayoutElement extends MultiChildRenderObjectElement {
-  _ActionLayoutElement(_ActionLayout super.widget);
-
+class _ActionLayoutElement(_ActionLayout super.widget)
+    extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     final layout = renderObject as _RenderActionLayout;
@@ -555,21 +533,21 @@ class _ActionLayoutElement extends MultiChildRenderObjectElement {
   }
 }
 
-class _ActionLayoutParentData extends ContainerBoxParentData<RenderBox> {}
+class _ActionLayoutParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderActionLayout extends RenderBox
+class _RenderActionLayout({
+  required var _ActionKind _kind,
+  required var double _maxHeight,
+  required var bool _stacks,
+  required var ValueListenable<bool> _compact,
+  required var ValueListenable<bool>? _stretched,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ActionLayoutParentData>,
         RenderMotionFollowMixin {
-  _RenderActionLayout({
-    required this._kind,
-    required this._maxHeight,
-    required this._stacks,
-    required this._compact,
-    required this._stretched,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
@@ -586,7 +564,6 @@ class _RenderActionLayout extends RenderBox
   /// How much shorter the strip's room is than the strip.
   static const double _roomInset = 8;
 
-  _ActionKind _kind;
   _ActionKind get kind => _kind;
   set kind(_ActionKind value) {
     if (value == _kind) return;
@@ -594,7 +571,6 @@ class _RenderActionLayout extends RenderBox
     markNeedsLayout();
   }
 
-  double _maxHeight;
   double get maxHeight => _maxHeight;
   set maxHeight(double value) {
     if (value == _maxHeight) return;
@@ -602,7 +578,6 @@ class _RenderActionLayout extends RenderBox
     markNeedsLayout();
   }
 
-  bool _stacks;
   bool get stacks => _stacks;
   set stacks(bool value) {
     if (value == _stacks) return;
@@ -612,7 +587,6 @@ class _RenderActionLayout extends RenderBox
 
   // Heard as a plain listener, muted ticker or not: the row writes it as it
   // lays out, before it lays this out.
-  ValueListenable<bool> _compact;
   ValueListenable<bool> get compact => _compact;
   set compact(ValueListenable<bool> value) {
     if (identical(value, _compact)) return;
@@ -624,7 +598,6 @@ class _RenderActionLayout extends RenderBox
     markNeedsLayout();
   }
 
-  ValueListenable<bool>? _stretched;
   ValueListenable<bool>? get stretched => _stretched;
   set stretched(ValueListenable<bool>? value) {
     if (identical(value, _stretched)) return;

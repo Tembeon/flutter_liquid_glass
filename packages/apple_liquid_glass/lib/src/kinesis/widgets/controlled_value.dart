@@ -109,9 +109,7 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   }
 }
 
-final class _Never implements ValueListenable<bool> {
-  const _Never();
-
+final class const _Never() implements ValueListenable<bool> {
   @override
   bool get value => false;
 

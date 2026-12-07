@@ -12,14 +12,14 @@ import 'package:flutter/painting.dart';
 /// The shared menu host keeps one content model, so entries behave the
 /// same in a menu button and a context menu.
 @internal
-class MenuContent {
+class MenuContent({
+  /// Called when the content changed outside a rebuild of the entries.
+  required final void Function({required bool animate}) onChanged,
+}) {
   /// Creates the content; [onChanged] runs when it changes on its own (a
   /// deferred group answered, a free-form row measured), with whether the
   /// change should animate the menu's size.
-  MenuContent({required this.onChanged});
-
-  /// Called when the content changed outside a rebuild of the entries.
-  final void Function({required bool animate}) onChanged;
+  this;
 
   /// The entries, top to bottom.
   List<GlassMenuEntry> entries = const [];

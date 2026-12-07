@@ -12,30 +12,21 @@ const _frame = Duration(milliseconds: 16);
 /// [gap] apart, in a container of [variant] with a spacing of 12; in a
 /// MotionLayout when [slides], all in one union when [united], under Reduce
 /// Motion when [reduceMotion].
-class _Row extends StatefulWidget {
-  const _Row({
-    required this.ids,
-    this.gap = 8,
-    this.variant = GlassContainerVariant.standard,
-    this.slides = false,
-    this.united = false,
-    this.reduceMotion = false,
-  });
-
-  final List<String> ids;
-  final double gap;
-  final GlassContainerVariant variant;
-  final bool slides;
-  final bool united;
-  final bool reduceMotion;
-
+class const _Row({
+  required final List<String> ids,
+  final double gap = 8,
+  final GlassContainerVariant variant = GlassContainerVariant.standard,
+  final bool slides = false,
+  final bool united = false,
+  final bool reduceMotion = false,
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
 
 const double _width = 20;
 
-class _RowState extends State<_Row> {
+class _RowState() extends State<_Row> {
   late List<String> ids = widget.ids;
 
   void change(List<String> next) => setState(() => ids = next);
@@ -154,14 +145,12 @@ Future<void> _add(
 
 /// The pill of two chips, 'a' and 'b': the island of the selected one holds
 /// the id 'pill', the other none.
-class _Pill extends StatefulWidget {
-  const _Pill();
-
+class const _Pill() extends StatefulWidget {
   @override
   State<_Pill> createState() => _PillState();
 }
 
-class _PillState extends State<_Pill> {
+class _PillState() extends State<_Pill> {
   String selected = 'a';
 
   void select(String chip) => setState(() => selected = chip);

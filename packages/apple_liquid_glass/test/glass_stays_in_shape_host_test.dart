@@ -10,8 +10,8 @@ const _size = Size(420, 240);
 const _dpr = 2.625;
 const _background = Color(0xFF2080D0);
 
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
+class _CapturingView(WidgetTester tester) extends TestFlutterView {
+  this
     : super(
         view: tester.view,
         platformDispatcher: tester.platformDispatcher,

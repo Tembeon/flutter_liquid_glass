@@ -44,19 +44,22 @@ void main() {
     expect(motion.overlayOpacityAt(doneAt), 0);
   });
 
-  test('drag lift motion uses symmetric mass 1 / stiffness 195 / damping 19.75', () {
-    final clock = ManualMotionClock();
-    final lift = DragLiftMotion(clock: clock);
-    expect(lift.progress, 0);
+  test(
+    'drag lift motion uses symmetric mass 1 / stiffness 195 / damping 19.75',
+    () {
+      final clock = ManualMotionClock();
+      final lift = DragLiftMotion(clock: clock);
+      expect(lift.progress, 0);
 
-    lift.lift(0);
-    clock.advanceTo(0.2);
-    lift.advance(0.2);
-    expect(lift.progress, greaterThan(0.7));
+      lift.lift(0);
+      clock.advanceTo(0.2);
+      lift.advance(0.2);
+      expect(lift.progress, greaterThan(0.7));
 
-    lift.cancel(0.2);
-    clock.advanceTo(1.0);
-    lift.advance(1.0);
-    expect(lift.progress, closeTo(0, 0.01));
-  });
+      lift.cancel(0.2);
+      clock.advanceTo(1.0);
+      lift.advance(1.0);
+      expect(lift.progress, closeTo(0, 0.01));
+    },
+  );
 }

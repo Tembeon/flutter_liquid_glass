@@ -6,15 +6,15 @@ import 'package:meta/meta.dart';
 /// resolved in the states, then, when it gives a [GlassDynamicColor], at
 /// [context].
 @internal
-final class StateColors {
-  /// The colors of the widget at [context] in [states].
-  const StateColors(this.context, this.states);
-
+final class const StateColors(
   /// Where dynamic colors resolve.
-  final BuildContext context;
+  final BuildContext context,
 
   /// The widget's states.
-  final Set<WidgetState> states;
+  final Set<WidgetState> states,
+) {
+  /// The colors of the widget at [context] in [states].
+  this;
 
   /// [property] in [states], or [fallback] where it gives no color.
   Color call(WidgetStateProperty<Color?>? property, [Color? fallback]) =>

@@ -16,14 +16,12 @@ const _device = MenuMetrics(topInset: 41);
 
 /// A capture of UIKit's open-menu flex: its touches and, per 120 Hz lab
 /// tick, the list view's frame and the flex's state.
-class _Capture {
-  _Capture(this.name, this.button);
-
-  final String name;
+class _Capture(
+  final String name,
 
   /// The button that opened the menu, in the capture's coordinates.
-  final Rect button;
-
+  final Rect button,
+) {
   late final List<Map<String, Object?>> rows = [
     for (final line in Fixtures.lines(
       'test/fixtures/ios27-device/menu/$name.jsonl',

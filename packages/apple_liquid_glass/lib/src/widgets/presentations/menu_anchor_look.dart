@@ -67,15 +67,16 @@ GlassFrame menuSourceFrame(MenuMotion motion, {Color? sourceTint}) {
 /// A menu's glass over its whole box, whose frame is [frameOf], read again
 /// on every step [live] publishes and on every rebuild.
 @internal
-class MenuLiveGlass extends StatelessWidget {
-  /// Creates glass framed by [frameOf] as [live] steps.
-  const MenuLiveGlass({required this.live, required this.frameOf, super.key});
-
+class const MenuLiveGlass({
   /// The steps that frame the glass again.
-  final MotionSelection<Object?> live;
+  required final MotionSelection<Object?> live,
 
   /// The glass's frame now.
-  final GlassFrame Function() frameOf;
+  required final GlassFrame Function() frameOf,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates glass framed by [frameOf] as [live] steps.
+  this;
 
   @override
   Widget build(BuildContext context) => GlassSurface.live(

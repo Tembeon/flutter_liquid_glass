@@ -21,9 +21,17 @@ import 'package:flutter/foundation.dart';
 ///  * `PressInteraction`, which answers touches as well as keys.
 ///  * [ActivateInput], the command that reaches its activation.
 ///  * [AdjustInput], the command that reaches its value steps.
-final class CommandInteraction extends Interaction {
+final class CommandInteraction({
+  super.role,
+
+  /// Called with each activation.
+  final ValueChanged<ActivateInput>? onActivate,
+
+  /// Called with each value command.
+  final ValueChanged<AdjustInput>? onAdjust,
+}) extends Interaction {
   /// Creates an interaction for [onActivate], [onAdjust] or both.
-  CommandInteraction({super.role, this.onActivate, this.onAdjust})
+  this
     : assert(
         onActivate != null || onAdjust != null,
         'A CommandInteraction answers an activation, a value command or '
@@ -33,12 +41,6 @@ final class CommandInteraction extends Interaction {
         if (onActivate != null) InputKind.activation,
         if (onAdjust != null) InputKind.adjustment,
       };
-
-  /// Called with each activation.
-  final ValueChanged<ActivateInput>? onActivate;
-
-  /// Called with each value command.
-  final ValueChanged<AdjustInput>? onAdjust;
 
   @override
   final Set<InputKind> takes;

@@ -16,9 +16,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 ///  * `MenuMotion.context`, the menu the hold opens.
 ///  * `GlassContextMenu`, the widget that runs both.
-final class ContextHold extends Motion {
+final class ContextHold({super.clock}) extends Motion {
   /// Creates a hold no finger rests on.
-  ContextHold({super.clock});
+  this;
 
   /// UIKit's growth of a held view before its menu opens, in points along
   /// its longest side, after [held] seconds: nothing for 0.184 s, then 32

@@ -18,47 +18,30 @@ part 'package:apple_liquid_glass/src/widgets/controls/stepper.style.g.dart';
 ///  * [GlassStepper], the stepper it styles.
 ///  * [GlassStepperMetrics], its geometry.
 @immutable
-class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
-    with _$GlassStepperStyle {
-  /// Creates a style.
-  const GlassStepperStyle({
-    this.backgroundColor,
-    this.foregroundColor,
-    this.dividerColor,
-    this.focusColor,
-    this.hoverColor,
-    this.metrics,
-    this.builder,
-  });
-
-  /// The theme's [GlassStepperStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassStepperStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassStepperStyle>(context);
-
+class const GlassStepperStyle({
   /// The fill of each half; by default UIStepper's.
   ///
   /// Measured on an iPhone 16 Pro (stepper passport, "Device").
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The minus and plus glyphs; label by default.
   ///
   /// A half that cannot step further draws its glyph in tertiaryLabel.
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The line between the halves; tertiaryLabel by default.
   ///
   /// Measured on an iPhone 16 Pro (stepper passport, "Device").
-  final Color? dividerColor;
+  final Color? dividerColor,
 
   /// The ring around a stepper focused from the keyboard; null derives it
   /// from systemBlue as Flutter's Cupertino controls do, and a transparent
   /// color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the stepper fills under its halves; null for half
   /// the darkening of a held half, and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// The stepper's geometry: its box, its divider and its signs; null leaves it
   /// to the theme, then iOS's ([GlassStepperMetrics.ios]).
@@ -67,13 +50,21 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   ///
   /// Fidelity. Only iOS's metrics are measured; others draw iOS's look
   /// scaled to their box.
-  final GlassStepperMetrics? metrics;
+  final GlassStepperMetrics? metrics,
 
   /// Builds the stepper's look in place of the default one; the stepper then
   /// ignores the colors.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassStepperBuilder? builder;
+  final GlassStepperBuilder? builder,
+}) extends GlassStyle<GlassStepperStyle> with _$GlassStepperStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassStepperStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassStepperStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassStepperStyle>(context);
 }
 
 /// An iOS 27 stepper: a capsule of minus and plus halves that step a value
@@ -357,19 +348,12 @@ class GlassStepper extends StatelessWidget {
   }
 }
 
-class _StepperLook extends StatelessWidget {
-  const _StepperLook({
-    required this.details,
-    required this.look,
-    required this.decrementIcon,
-    required this.incrementIcon,
-  });
-
-  final GlassStepperDetails details;
-  final GlassStepperStyle look;
-  final Widget? decrementIcon;
-  final Widget? incrementIcon;
-
+class const _StepperLook({
+  required final GlassStepperDetails details,
+  required final GlassStepperStyle look,
+  required final Widget? decrementIcon,
+  required final Widget? incrementIcon,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = StateColors(context, details.states);
@@ -439,35 +423,28 @@ class _StepperLook extends StatelessWidget {
 ///
 ///  * [GlassStepperSign], the signs on it.
 ///  * [RawGlassStepper], whose builder may keep it.
-class GlassStepperPlatter extends StatelessWidget {
-  /// Draws the platter of the stepper [details] describes.
-  const GlassStepperPlatter({
-    required this.details,
-    required this.color,
-    required this.dividerColor,
-    this.focusColor,
-    this.hoverColor,
-    this.child,
-    super.key,
-  });
-
+class const GlassStepperPlatter({
   /// The stepper, as its raw core describes it.
-  final GlassStepperDetails details;
+  required final GlassStepperDetails details,
 
   /// The capsule's fill, resolved.
-  final Color color;
+  required final Color color,
 
   /// The divider's color, resolved.
-  final Color dividerColor;
+  required final Color dividerColor,
 
   /// The focus ring's color, or null for the renderer's.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// The hover response's color, or null for the held half's shade.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// What the halves show, laid over the platter.
-  final Widget? child;
+  final Widget? child,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the platter of the stepper [details] describes.
+  this;
 
   /// The held half's shade.
   static const pressedShade = Color(0x14000000);
@@ -497,23 +474,14 @@ class GlassStepperPlatter extends StatelessWidget {
   }
 }
 
-class _PlatterPainter extends CustomPainter {
-  _PlatterPainter({
-    required this.pressed,
-    required this.direction,
-    required this.fill,
-    required this.divider,
-    required this.dividerHeight,
-    required this.replacesFill,
-  });
-
-  final GlassStepperHalf? pressed;
-  final TextDirection direction;
-  final Color fill;
-  final Color divider;
-  final double dividerHeight;
-  final bool replacesFill;
-
+class _PlatterPainter({
+  required final GlassStepperHalf? pressed,
+  required final TextDirection direction,
+  required final Color fill,
+  required final Color divider,
+  required final double dividerHeight,
+  required final bool replacesFill,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final halves = {
@@ -577,27 +545,22 @@ class _PlatterPainter extends CustomPainter {
 ///
 ///  * [GlassStepperPlatter], the platter under it.
 ///  * [RawGlassStepper], whose builder may keep it.
-class GlassStepperSign extends StatelessWidget {
-  /// Draws the sign of [half] of the stepper [details] describes.
-  const GlassStepperSign({
-    required this.half,
-    required this.details,
-    required this.color,
-    required this.limitColor,
-    super.key,
-  });
-
+class const GlassStepperSign({
   /// The half whose sign this is.
-  final GlassStepperHalf half;
+  required final GlassStepperHalf half,
 
   /// The stepper, as its raw core describes it.
-  final GlassStepperDetails details;
+  required final GlassStepperDetails details,
 
   /// The sign's color, resolved.
-  final Color color;
+  required final Color color,
 
   /// The sign's color where the step would pass a limit, resolved.
-  final Color limitColor;
+  required final Color limitColor,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the sign of [half] of the stepper [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -621,23 +584,14 @@ class GlassStepperSign extends StatelessWidget {
   }
 }
 
-class _SignPainter extends CustomPainter {
-  _SignPainter({
-    required this.plus,
-    required this.atLimit,
-    required this.bold,
-    required this.color,
-    required this.lengthScale,
-    required this.thicknessScale,
-  });
-
-  final bool plus;
-  final bool atLimit;
-  final bool bold;
-  final Color color;
-  final double lengthScale;
-  final double thicknessScale;
-
+class _SignPainter({
+  required final bool plus,
+  required final bool atLimit,
+  required final bool bold,
+  required final Color color,
+  required final double lengthScale,
+  required final double thicknessScale,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final thickness = (bold ? 2.67 : 2.0) * thicknessScale;

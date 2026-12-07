@@ -16,23 +16,18 @@ import 'package:flutter/foundation.dart';
 ///  * [MotionRect], the rect that moves on them.
 ///  * `MatchPolicy`, which flies a matched rect on them.
 @immutable
-final class RectSprings {
+final class const RectSprings({
+  /// The spring of the center.
+  required final Spring center,
+  final Spring? _width,
+  final Spring? _height,
+}) {
   /// Creates springs for the [center], the [width] and the [height]; an
   /// axis without a spring moves on the center's.
-  const RectSprings({
-    required this.center,
-    this._width,
-    this._height,
-  });
+  this;
 
   /// One [spring] for every axis.
   const RectSprings.all(Spring spring) : this(center: spring);
-
-  /// The spring of the center.
-  final Spring center;
-
-  final Spring? _width;
-  final Spring? _height;
 
   /// The spring of the width.
   Spring get width => _width ?? center;
@@ -65,33 +60,33 @@ final class RectSprings {
 ///
 ///  * [RectSprings], its springs.
 ///  * [MotionValue], which moves a [Rect] on one spring.
-final class MotionRect extends MotionPart {
+final class MotionRect(
+  Rect value, {
+
+  /// The springs a retarget without its own moves on.
+  required final RectSprings springs,
+  ValueGetter<double>? restDistance,
+}) extends MotionPart {
   /// Creates a rect resting at [value] on [springs].
   ///
   /// [restDistance] answers how far its center, width and height may still
   /// swing before the rect counts as at rest, asked each time rest is;
   /// [MotionRest.length] when it is null.
-  MotionRect(
-    Rect value, {
-    required this.springs,
-    ValueGetter<double>? restDistance,
-  }) : _rest = restDistance,
-       _center = MotionValue<Offset>(value.center, spring: springs.center),
-       _width = MotionValue<double>(
-         value.width,
-         spring: springs.width,
-         restDistance: _length,
-       ),
-       _height = MotionValue<double>(
-         value.height,
-         spring: springs.height,
-         restDistance: _length,
-       );
+  this
+    : _rest = restDistance,
+      _center = MotionValue<Offset>(value.center, spring: springs.center),
+      _width = MotionValue<double>(
+        value.width,
+        spring: springs.width,
+        restDistance: _length,
+      ),
+      _height = MotionValue<double>(
+        value.height,
+        spring: springs.height,
+        restDistance: _length,
+      );
 
   static double _length() => MotionRest.length;
-
-  /// The springs a retarget without its own moves on.
-  final RectSprings springs;
 
   final ValueGetter<double>? _rest;
 

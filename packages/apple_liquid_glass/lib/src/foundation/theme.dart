@@ -17,24 +17,20 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassThemeData.colorScheme], where a theme holds it.
 ///  * [GlassColors], the native colors it overrides.
 @immutable
-final class GlassColorScheme {
-  /// Creates a scheme; every field defaults to the native color.
-  const GlassColorScheme({
-    this.surfaces = const {},
-    this.label,
-    this.tertiaryLabel,
-  });
-
+final class const GlassColorScheme({
   /// The fill of flat surfaces per role; glass keeps its own material and
   /// takes a color only as its tint.
-  final Map<GlassRole, Color> surfaces;
+  final Map<GlassRole, Color> surfaces = const {},
 
   /// Primary text, in place of [GlassColors.label].
-  final Color? label;
+  final Color? label,
 
   /// Tertiary text and disabled labels, in place of
   /// [GlassColors.tertiaryLabel].
-  final Color? tertiaryLabel;
+  final Color? tertiaryLabel,
+}) {
+  /// Creates a scheme; every field defaults to the native color.
+  this;
 
   /// This scheme with the non-null fields of [other] over it.
   GlassColorScheme merge(GlassColorScheme? other) {
@@ -98,9 +94,9 @@ final class GlassColorScheme {
 ///  * [GlassThemeData.styles], where a theme keeps styles.
 ///  * [GlassTheme.styleOf], which reads one and rebuilds when it changes.
 @immutable
-abstract class GlassStyle<T extends Object> with Diagnosticable {
+abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   /// Creates a style.
-  const GlassStyle();
+  this;
 
   /// The key the theme keeps this style under: [T], unless a component
   /// keeps two looks of one style class apart.
@@ -177,12 +173,10 @@ abstract class GlassStyle<T extends Object> with Diagnosticable {
 }
 
 @immutable
-final class _MergedStates<T> implements WidgetStateProperty<T?> {
-  const _MergedStates(this.first, this.second);
-
-  final WidgetStateProperty<T?> first;
-  final WidgetStateProperty<T?> second;
-
+final class const _MergedStates<T>(
+  final WidgetStateProperty<T?> first,
+  final WidgetStateProperty<T?> second,
+) implements WidgetStateProperty<T?> {
   @override
   T? resolve(Set<WidgetState> states) =>
       first.resolve(states) ?? second.resolve(states);
@@ -212,16 +206,43 @@ final class _MergedStates<T> implements WidgetStateProperty<T?> {
 ///  * `GlassScope`, an app's root, which also animates a theme change.
 ///  * [GlassStyle], the look of one component.
 @immutable
-class GlassThemeData {
+class const GlassThemeData({
+  /// Light or dark, or null to follow the platform.
+  final Brightness? brightness,
+
+  /// The accent, UIKit's `tintColor`; [GlassColors.systemBlue] when null.
+  final Color? primaryColor,
+
+  /// The text and glyphs on a fill of [primaryColor] (Flutter:
+  /// `CupertinoThemeData.primaryContrastingColor`, `ColorScheme.onPrimary`),
+  /// such as a prominent button's label, the selected row of a tab sidebar,
+  /// a prominent bar item, an alert's default action and a calendar's
+  /// chosen day when it is today.
+  ///
+  /// Null draws white, or black on a fill too light for white, by UIKit's
+  /// rule for a prominent glass button's title: black once the fill's luma
+  /// (the Rec. 709 weights of its gamma-encoded channels, times its alpha)
+  /// passes 195 / 255, or 120 / 255 under Increase Contrast. Content on
+  /// any other fill keeps that rule, and a component's own foreground color
+  /// wins over both.
+  ///
+  /// Measured through `UIButton.Configuration`'s public API with UIKit 27.2
+  /// under Mac Catalyst (glass-button passport, "Prominent title on a light
+  /// tint").
+  final Color? primaryContrastingColor,
+
+  /// The font of every label, or null for the system font.
+  final String? fontFamily,
+
+  /// The app's semantic colors.
+  final GlassColorScheme? colorScheme,
+
+  /// The looks of the components, one per [GlassStyle.type]; of two with
+  /// one type, the later wins.
+  final List<GlassStyle<Object>> styles = const [],
+}) {
   /// Creates a theme.
-  const GlassThemeData({
-    this.brightness,
-    this.primaryColor,
-    this.primaryContrastingColor,
-    this.fontFamily,
-    this.colorScheme,
-    this.styles = const [],
-  });
+  this;
 
   /// The theme between [a] and [b] at [t]: colors and styles interpolate;
   /// brightness and font take [b]'s at once, and a style only one of the
@@ -256,40 +277,6 @@ class GlassThemeData {
       ],
     );
   }
-
-  /// Light or dark, or null to follow the platform.
-  final Brightness? brightness;
-
-  /// The accent, UIKit's `tintColor`; [GlassColors.systemBlue] when null.
-  final Color? primaryColor;
-
-  /// The text and glyphs on a fill of [primaryColor] (Flutter:
-  /// `CupertinoThemeData.primaryContrastingColor`, `ColorScheme.onPrimary`),
-  /// such as a prominent button's label, the selected row of a tab sidebar,
-  /// a prominent bar item, an alert's default action and a calendar's
-  /// chosen day when it is today.
-  ///
-  /// Null draws white, or black on a fill too light for white, by UIKit's
-  /// rule for a prominent glass button's title: black once the fill's luma
-  /// (the Rec. 709 weights of its gamma-encoded channels, times its alpha)
-  /// passes 195 / 255, or 120 / 255 under Increase Contrast. Content on
-  /// any other fill keeps that rule, and a component's own foreground color
-  /// wins over both.
-  ///
-  /// Measured through `UIButton.Configuration`'s public API with UIKit 27.2
-  /// under Mac Catalyst (glass-button passport, "Prominent title on a light
-  /// tint").
-  final Color? primaryContrastingColor;
-
-  /// The font of every label, or null for the system font.
-  final String? fontFamily;
-
-  /// The app's semantic colors.
-  final GlassColorScheme? colorScheme;
-
-  /// The looks of the components, one per [GlassStyle.type]; of two with
-  /// one type, the later wins.
-  final List<GlassStyle<Object>> styles;
 
   /// The style in [styles] kept under [type], or under [T] without one;
   /// null when there is none.
@@ -373,15 +360,16 @@ class GlassThemeData {
 ///  * [GlassThemeData], what it applies.
 ///  * `GlassScope`, the root that also sets the renderer.
 ///  * [GlassTraits], which reads the theme's brightness.
-class GlassTheme extends StatelessWidget {
-  /// Applies [data] to [child].
-  const GlassTheme({required this.data, required this.child, super.key});
-
+class const GlassTheme({
   /// The theme.
-  final GlassThemeData data;
+  required final GlassThemeData data,
 
   /// The subtree the theme applies to.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Applies [data] to [child].
+  this;
 
   /// The merged theme at [context], or an empty one.
   static GlassThemeData of(BuildContext context) =>
@@ -534,17 +522,15 @@ extension GlassThemeInternal on GlassTheme {
       GlassTintOcclusion(child: child);
 }
 
-enum _GlassThemeAspect {
+enum _GlassThemeAspect(
+  /// The field of a theme a dependent on this aspect reads.
+  final Object? Function(GlassThemeData data) read,
+) {
   brightness(_brightness),
   primaryColor(_primaryColor),
   primaryContrastingColor(_primaryContrastingColor),
   fontFamily(_fontFamily),
   colorScheme(_colorScheme);
-
-  const _GlassThemeAspect(this.read);
-
-  /// The field of a theme a dependent on this aspect reads.
-  final Object? Function(GlassThemeData data) read;
 
   static Object? _brightness(GlassThemeData data) => data.brightness;
   static Object? _primaryColor(GlassThemeData data) => data.primaryColor;
@@ -554,11 +540,10 @@ enum _GlassThemeAspect {
   static Object? _colorScheme(GlassThemeData data) => data.colorScheme;
 }
 
-class _GlassThemeScope extends InheritedModel<Object> {
-  const _GlassThemeScope({required this.data, required super.child});
-
-  final GlassThemeData data;
-
+class const _GlassThemeScope({
+  required final GlassThemeData data,
+  required super.child,
+}) extends InheritedModel<Object> {
   @override
   bool updateShouldNotify(_GlassThemeScope oldWidget) => data != oldWidget.data;
 

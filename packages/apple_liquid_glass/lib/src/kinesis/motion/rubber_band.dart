@@ -20,32 +20,27 @@ import 'package:flutter/foundation.dart';
 ///  * `Projection`, for where a release lands.
 ///  * `ScrollDeceleration`, the scroll view's own bounce.
 @immutable
-final class RubberBand {
+final class const RubberBand(
+  /// The lower end; `double.negativeInfinity` for none.
+  final double min,
+
+  /// The upper end; `double.infinity` for none.
+  final double max, {
+
+  /// How far past an end a raw position can ever show.
+  required final double dimension,
+
+  /// The slope at the edge.
+  final double coefficient = defaultCoefficient,
+}) {
   /// Creates a band from [min] to [max] that resists over [dimension]
   /// pixels past either end.
-  const RubberBand(
-    this.min,
-    this.max, {
-    required this.dimension,
-    this.coefficient = defaultCoefficient,
-  }) : assert(min <= max, 'a band runs from min to max');
+  this : assert(min <= max, 'a band runs from min to max');
 
   /// UIKit's standard rubber-band slope at the edge.
   ///
   /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss").
   static const double defaultCoefficient = 0.55;
-
-  /// The lower end; `double.negativeInfinity` for none.
-  final double min;
-
-  /// The upper end; `double.infinity` for none.
-  final double max;
-
-  /// How far past an end a raw position can ever show.
-  final double dimension;
-
-  /// The slope at the edge.
-  final double coefficient;
 
   /// Maps [raw] through the rubber band: unchanged inside `[min, max]`,
   /// resisted asymptotically past either end.

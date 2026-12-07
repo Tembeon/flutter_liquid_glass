@@ -18,9 +18,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [DefaultGlassLocalizations], the English strings.
 ///  * [Localizations], through which an app loads a translation.
-abstract class GlassLocalizations {
+abstract class const GlassLocalizations() {
   /// Creates the strings; for a subclass.
-  const GlassLocalizations();
+  this;
 
   /// The strings of the closest [Localizations] that loaded a
   /// [GlassLocalizations], or the English [DefaultGlassLocalizations] when
@@ -229,9 +229,9 @@ abstract class GlassLocalizations {
 ///
 ///  * [GlassLocalizations], whose strings it gives in English.
 ///  * [DefaultWidgetsLocalizations], Flutter's English strings for widgets.
-class DefaultGlassLocalizations extends GlassLocalizations {
+class const DefaultGlassLocalizations() extends GlassLocalizations {
   /// Creates the English strings.
-  const DefaultGlassLocalizations();
+  this;
 
   /// A delegate that loads the English strings for every locale, for an
   /// app that lists its delegates and wants the package's English ones.
@@ -455,10 +455,8 @@ class DefaultGlassLocalizations extends GlassLocalizations {
   String get columnDividerLabel => 'Column divider';
 }
 
-class _DefaultGlassLocalizationsDelegate
+class const _DefaultGlassLocalizationsDelegate()
     extends LocalizationsDelegate<GlassLocalizations> {
-  const _DefaultGlassLocalizationsDelegate();
-
   @override
   bool isSupported(Locale locale) => true;
 

@@ -32,26 +32,17 @@ const double popoverCornerRadius = 34;
 ///  * [showGlassPopover], which wears it.
 ///  * [GlassSheetStyle], the style of the sheet a popover adapts to.
 @immutable
-class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
-    with _$GlassPopoverStyle {
-  /// Creates a style.
-  const GlassPopoverStyle({this.textStyle, this.backgroundColor, this.margin});
-
-  /// The theme's [GlassPopoverStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPopoverStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPopoverStyle>(context);
-
+class const GlassPopoverStyle({
   /// The default text of the content, over 17 points in label.
   ///
   /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size
   /// (typography passport, "Text styles and Dynamic Type").
-  final TextStyle? textStyle;
+  final TextStyle? textStyle,
 
   /// The tint of the popover's glass, or null for clear glass
   /// (`popoverPresentationController.backgroundColor`); on a phone, where
   /// the popover presents as a sheet, the sheet's background.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// How much further in from the screen's sides the popover keeps, past the 10
   /// points it always keeps and the safe area, as UIKit's
@@ -60,7 +51,15 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   /// A popover that adapts to a sheet takes none: the sheet spans the screen.
   ///
   /// From UIKit's code: the 10 points (popover passport, "Sizes").
-  final EdgeInsets? margin;
+  final EdgeInsets? margin,
+}) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassPopoverStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassPopoverStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassPopoverStyle>(context);
 }
 
 /// Shows [builder]'s content in an iOS 27 popover next to its source and
@@ -304,28 +303,19 @@ Rect popoverSource({
   );
 }
 
-class _PopoverView extends StatefulWidget {
-  const _PopoverView({
-    required this.motion,
-    required this.source,
-    required this.permitted,
-    required this.canOverlapSource,
-    required this.style,
-    required this.builder,
-  });
-
-  final PopoverMotion motion;
-  final Rect source;
-  final Set<PopoverArrowDirection> permitted;
-  final bool canOverlapSource;
-  final GlassPopoverStyle? style;
-  final WidgetBuilder builder;
-
+class const _PopoverView({
+  required final PopoverMotion motion,
+  required final Rect source,
+  required final Set<PopoverArrowDirection> permitted,
+  required final bool canOverlapSource,
+  required final GlassPopoverStyle? style,
+  required final WidgetBuilder builder,
+}) extends StatefulWidget {
   @override
   State<_PopoverView> createState() => _PopoverViewState();
 }
 
-class _PopoverViewState extends State<_PopoverView> {
+class _PopoverViewState() extends State<_PopoverView> {
   late final MotionSelection<double> _scale = widget.motion.select(
     (m) => m.pose.scale,
   );
@@ -412,66 +402,57 @@ class _PopoverViewState extends State<_PopoverView> {
 /// both paint scaled by [scale] about the arrow's tip, and nothing paints
 /// or takes touches while [opacity] is 0.
 @internal
-class PopoverLayout extends MultiChildRenderObjectWidget {
-  /// Creates the layout of a popover pointing at [source], in global
-  /// coordinates.
-  PopoverLayout({
-    required this.source,
-    required this.scale,
-    required this.opacity,
-    required this.maxWidth,
-    required this.padding,
-    required this.direction,
-    required Widget card,
-    this.defaultContentSize,
-    this.permitted = PopoverArrowDirection.any,
-    this.canOverlapSource = false,
-    Color? tint,
-    super.key,
-  }) : super(
-         children: [
-           LayoutBuilder(
-             builder: (context, box) => _PopoverGlass(
-               shape: (box as _PopoverConstraints).shape,
-               opacity: opacity,
-               tint: tint,
-             ),
-           ),
-           card,
-         ],
-       );
-
+class PopoverLayout({
   /// The rect the popover points at, in global coordinates.
-  final Rect source;
+  required final Rect source,
 
   /// The popover's scale about its arrow's tip.
-  final ValueListenable<double> scale;
+  required final ValueListenable<double> scale,
 
   /// The opacity the popover's glass paints at; at 0 the popover neither
   /// paints nor takes touches.
-  final MotionSelection<double> opacity;
+  required final MotionSelection<double> opacity,
 
   /// The widest the card may be.
-  final double maxWidth;
+  required final double maxWidth,
+
+  /// The insets the popover stays inside: the safe area and the keyboard.
+  required final EdgeInsets padding,
+
+  /// The direction that orders the sides the popover tries.
+  required final TextDirection direction,
+  required Widget card,
 
   /// The size of a card along a side where it takes all the room it is
   /// offered, however much; a card of its own size there keeps it, at most
   /// [PopoverMotion.maxContentExtent]. Null lays the card out within the
   /// room alone.
-  final Size? defaultContentSize;
-
-  /// The insets the popover stays inside: the safe area and the keyboard.
-  final EdgeInsets padding;
-
-  /// The direction that orders the sides the popover tries.
-  final TextDirection direction;
+  final Size? defaultContentSize,
 
   /// The sides of its source the popover may sit on.
-  final Set<PopoverArrowDirection> permitted;
+  final Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
 
   /// Whether a popover no side holds keeps its size over its source rather
   /// than being squeezed beside or below it.
-  final bool canOverlapSource;
+  final bool canOverlapSource = false,
+  Color? tint,
+  super.key,
+}) extends MultiChildRenderObjectWidget {
+  /// Creates the layout of a popover pointing at [source], in global
+  /// coordinates.
+  this
+    : super(
+        children: [
+          LayoutBuilder(
+            builder: (context, box) => _PopoverGlass(
+              shape: (box as _PopoverConstraints).shape,
+              opacity: opacity,
+              tint: tint,
+            ),
+          ),
+          card,
+        ],
+      );
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderPopover(
@@ -504,23 +485,16 @@ class PopoverLayout extends MultiChildRenderObjectWidget {
 }
 
 /// The glass of a popover: its content box and arrow as one outline.
-class _PopoverGlass extends StatefulWidget {
-  const _PopoverGlass({
-    required this.shape,
-    required this.opacity,
-    required this.tint,
-  });
-
-  final Color? tint;
-
-  final PopoverShape shape;
-  final MotionSelection<double> opacity;
-
+class const _PopoverGlass({
+  required final PopoverShape shape,
+  required final MotionSelection<double> opacity,
+  required final Color? tint,
+}) extends StatefulWidget {
   @override
   State<_PopoverGlass> createState() => _PopoverGlassState();
 }
 
-class _PopoverGlassState extends State<_PopoverGlass> {
+class _PopoverGlassState() extends State<_PopoverGlass> {
   late MotionSelection<GlassFrame> _frame = _frameNow();
 
   @override
@@ -564,10 +538,8 @@ class _PopoverGlassState extends State<_PopoverGlass> {
   );
 }
 
-class _PopoverConstraints extends BoxConstraints {
-  _PopoverConstraints(this.shape) : super.tight(shape.bounds.size);
-
-  final PopoverShape shape;
+class _PopoverConstraints(final PopoverShape shape) extends BoxConstraints {
+  this : super.tight(shape.bounds.size);
 
   @override
   bool operator ==(Object other) =>
@@ -581,42 +553,31 @@ class _PopoverConstraints extends BoxConstraints {
       Object.hash(shape.content, shape.direction, shape.arrowCenter);
 }
 
-class _PopoverParentData extends ContainerBoxParentData<RenderBox> {}
+class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderPopover extends RenderBox
+class _RenderPopover({
+  required var Rect _source,
+  required final ValueListenable<double> scale,
+  required final ValueListenable<double> opacity,
+  required var double _maxWidth,
+  required var Size? _defaultContentSize,
+  required var EdgeInsets _padding,
+  required var TextDirection _direction,
+  required var Set<PopoverArrowDirection> _permitted,
+  required var bool _canOverlapSource,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _PopoverParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _PopoverParentData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
-  _RenderPopover({
-    required this._source,
-    required this.scale,
-    required this.opacity,
-    required this._maxWidth,
-    required this._defaultContentSize,
-    required this._padding,
-    required this._direction,
-    required this._permitted,
-    required this._canOverlapSource,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     motionFollow.hear([(scale, markNeedsPaint), (opacity, markNeedsPaint)]);
   }
 
   // The view's own selections, which live as long as the view.
-  final ValueListenable<double> scale;
-  final ValueListenable<double> opacity;
-
-  Rect _source;
-  double _maxWidth;
-  Size? _defaultContentSize;
-  EdgeInsets _padding;
-  TextDirection _direction;
-  Set<PopoverArrowDirection> _permitted;
-  bool _canOverlapSource;
-
   void update({
     required Rect source,
     required double maxWidth,

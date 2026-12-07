@@ -178,11 +178,8 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
       'MotionSelection<$T>(${_hasValue ? _value : 'not computed'})';
 }
 
-final class _SelectionDerived<T> implements MotionDerived {
-  _SelectionDerived(this._host);
-
-  final MotionSelection<T> _host;
-
+final class _SelectionDerived<T>(final MotionSelection<T> _host)
+    implements MotionDerived {
   @override
   bool get hasWidgetFollowers => _host._listeners.isNotEmpty;
 
@@ -207,7 +204,7 @@ MotionSelection<T> createMotionSelectionOf<T>(
   equals: equals,
 );
 
-class _Published<T> {
+class _Published<T>() {
   bool has = false;
   late T value;
 

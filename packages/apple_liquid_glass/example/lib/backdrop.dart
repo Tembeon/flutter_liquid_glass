@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-enum Wallpaper {
+enum Wallpaper(final String title) {
   aurora('Aurora'),
   alpine('Alpine'),
   bloom('Bloom'),
@@ -10,30 +10,22 @@ enum Wallpaper {
   city('City'),
   dunes('Dunes');
 
-  const Wallpaper(this.title);
-
-  final String title;
-
   ImageProvider get image => AssetImage('assets/backdrops/$name.webp');
 }
 
 /// A wallpaper that drifts and breathes slowly while [drifts], so the glass
 /// over it has something moving to bend.
-class DriftingWallpaper extends StatefulWidget {
-  const DriftingWallpaper({
-    required this.wallpaper,
-    this.drifts = true,
-    super.key,
-  });
-
-  final Wallpaper wallpaper;
-  final bool drifts;
-
+class const DriftingWallpaper({
+  required final Wallpaper wallpaper,
+  final bool drifts = true,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<DriftingWallpaper> createState() => _DriftingWallpaperState();
 }
 
-class _DriftingWallpaperState extends State<DriftingWallpaper>
+class _DriftingWallpaperState()
+    extends State<DriftingWallpaper>
     with SingleTickerProviderStateMixin {
   late final AnimationController _drift = AnimationController(
     vsync: this,

@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 /// See also:
 ///
 ///  * `GlassListSection`, whose rows are reordered.
-abstract final class ListReorder {
+abstract final class ListReorder() {
   // UIKit's table spring, critically damped.
   static const _giveWay = Spring.response(0.3, dampingRatio: 1);
 

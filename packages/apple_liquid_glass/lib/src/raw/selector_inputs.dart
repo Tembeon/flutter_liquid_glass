@@ -2,10 +2,8 @@ part of 'selector.dart';
 
 /// An item's press: it holds no touch, so the selector's lens drag takes a
 /// finger that moves, and a key or a screen reader activates the item.
-final class _ItemPress extends PressInteraction {
-  _ItemPress(this.onActivate) : super(role: InteractionRole.content);
-
-  final VoidCallback onActivate;
+final class _ItemPress(final VoidCallback onActivate) extends PressInteraction {
+  this : super(role: InteractionRole.content);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -17,10 +15,10 @@ final class _ItemPress extends PressInteraction {
 /// A selector's touch: the lens follows it from its first event, and it
 /// takes the touch from the items once it moves, which holds it against a
 /// scroll.
-final class _SelectorInput extends Interaction {
-  _SelectorInput(this._owner) : super(role: InteractionRole.control);
+final class _SelectorInput(final _RawGlassSelectorState _owner)
+    extends Interaction {
+  this : super(role: InteractionRole.control);
 
-  final _RawGlassSelectorState _owner;
   int? _following;
   bool _claimed = false;
 

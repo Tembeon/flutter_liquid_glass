@@ -14,21 +14,14 @@ import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
 @immutable
-final class Demo {
-  const Demo(this.title, this.summary, this.builder);
-
-  final String title;
-  final String summary;
-  final WidgetBuilder builder;
-}
+final class const Demo(
+  final String title,
+  final String summary,
+  final WidgetBuilder builder,
+) {}
 
 @immutable
-final class DemoGroup {
-  const DemoGroup(this.title, this.demos);
-
-  final String title;
-  final List<Demo> demos;
-}
+final class const DemoGroup(final String title, final List<Demo> demos) {}
 
 final List<DemoGroup> demoGroups = [
   DemoGroup('Motion', [
@@ -94,9 +87,7 @@ final List<DemoGroup> demoGroups = [
   ]),
 ];
 
-class KinesisGallery extends StatelessWidget {
-  const KinesisGallery({super.key});
-
+class const KinesisGallery({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WidgetsApp(
     title: 'kinesis',
@@ -112,11 +103,7 @@ class KinesisGallery extends StatelessWidget {
   );
 }
 
-class _Ambient extends StatelessWidget {
-  const _Ambient({required this.child});
-
-  final Widget child;
-
+class const _Ambient({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DefaultTextStyle.merge(
     style: TextStyles.body.copyWith(color: Palette.of(context).label),
@@ -124,10 +111,8 @@ class _Ambient extends StatelessWidget {
   );
 }
 
-class DemoRoute extends PresentationPageRoute<void> {
-  DemoRoute(this.demo) : super(settings: RouteSettings(name: demo.title));
-
-  final Demo demo;
+class DemoRoute(final Demo demo) extends PresentationPageRoute<void> {
+  this : super(settings: RouteSettings(name: demo.title));
 
   @override
   late final Presentation<void, Presented> presentation =
@@ -143,8 +128,8 @@ class DemoRoute extends PresentationPageRoute<void> {
       );
 }
 
-final class PageSlide extends PresentedProgress {
-  PageSlide({super.clock})
+final class PageSlide({super.clock}) extends PresentedProgress {
+  this
     : super(
         openSpring: const Spring(duration: 0.45),
         restDistance: 1e-3,
@@ -155,9 +140,7 @@ final class PageSlide extends PresentedProgress {
   );
 }
 
-class CatalogPage extends StatelessWidget {
-  const CatalogPage({super.key});
-
+class const CatalogPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -214,11 +197,7 @@ class CatalogPage extends StatelessWidget {
   }
 }
 
-class _DemoRow extends StatelessWidget {
-  const _DemoRow(this.demo);
-
-  final Demo demo;
-
+class const _DemoRow(final Demo demo) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);

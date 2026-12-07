@@ -10,34 +10,30 @@ import 'package:flutter/widgets.dart';
 /// capsule of its own, at the end, beside the page's own items. An item
 /// [beforeBack] stands on every page's bar.
 @internal
-class GlassBarSupplement extends InheritedWidget {
-  /// Adds [leading] and [trailing] to the bar of the first page of [child],
-  /// and [beforeBack] to the bar of every page of it.
-  const GlassBarSupplement({
-    required super.child,
-    this.leading,
-    this.trailing,
-    this.back,
-    this.beforeBack,
-    super.key,
-  });
+class const GlassBarSupplement({
+  required super.child,
 
   /// The item at the leading end, or null for none.
-  final GlassBarItem? leading;
+  final GlassBarItem? leading,
 
   /// The item at the trailing end, or null for none.
-  final GlassBarItem? trailing;
+  final GlassBarItem? trailing,
 
   /// Goes back from the first page of [child], which gets a back button
   /// for it, such as a tab scaffold pushed as a page gives the first pages
   /// of its tabs; null for none.
-  final VoidCallback? back;
+  final VoidCallback? back,
 
   /// The item at the leading end of every page's bar, before its back
   /// button or its own leading items, as UIKit's split view keeps its
   /// sidebar button there at every depth of the secondary column while the
   /// primary column is hidden (split view passport); null for none.
-  final GlassBarItem? beforeBack;
+  final GlassBarItem? beforeBack,
+  super.key,
+}) extends InheritedWidget {
+  /// Adds [leading] and [trailing] to the bar of the first page of [child],
+  /// and [beforeBack] to the bar of every page of it.
+  this;
 
   /// The supplement around [context], or null for none.
   static GlassBarSupplement? maybeOf(BuildContext context) =>
@@ -58,16 +54,14 @@ class GlassBarSupplement extends InheritedWidget {
 /// container keeps the supplement in place with a null [field] where its
 /// own bar holds the field, so its pages keep their state.
 @internal
-class GlassSearchSupplement extends InheritedWidget {
-  /// Gives [field] to the pages of [child].
-  const GlassSearchSupplement({
-    required this.field,
-    required super.child,
-    super.key,
-  });
-
+class const GlassSearchSupplement({
   /// The field, usually a [GlassSearchField], or null for none.
-  final Widget? field;
+  required final Widget? field,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives [field] to the pages of [child].
+  this;
 
   /// The field around [context], or null for none.
   static Widget? fieldOf(BuildContext context) => context

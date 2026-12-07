@@ -7,14 +7,12 @@ import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-class ActivityIndicatorPage extends StatefulWidget {
-  const ActivityIndicatorPage({super.key});
-
+class const ActivityIndicatorPage({super.key}) extends StatefulWidget {
   @override
   State<ActivityIndicatorPage> createState() => _ActivityIndicatorPageState();
 }
 
-class _ActivityIndicatorPageState extends State<ActivityIndicatorPage> {
+class _ActivityIndicatorPageState() extends State<ActivityIndicatorPage> {
   var _animating = true;
   var _hides = true;
   var _size = GlassActivityIndicatorSize.medium;
@@ -82,14 +80,12 @@ class _ActivityIndicatorPageState extends State<ActivityIndicatorPage> {
   );
 }
 
-class ProgressViewPage extends StatefulWidget {
-  const ProgressViewPage({super.key});
-
+class const ProgressViewPage({super.key}) extends StatefulWidget {
   @override
   State<ProgressViewPage> createState() => _ProgressViewPageState();
 }
 
-class _ProgressViewPageState extends State<ProgressViewPage> {
+class _ProgressViewPageState() extends State<ProgressViewPage> {
   var _value = 0.4;
   var _animated = true;
   var _bar = false;
@@ -215,14 +211,12 @@ class _ProgressViewPageState extends State<ProgressViewPage> {
   );
 }
 
-class RefreshControlPage extends StatefulWidget {
-  const RefreshControlPage({super.key});
-
+class const RefreshControlPage({super.key}) extends StatefulWidget {
   @override
   State<RefreshControlPage> createState() => _RefreshControlPageState();
 }
 
-class _RefreshControlPageState extends State<RefreshControlPage> {
+class _RefreshControlPageState() extends State<RefreshControlPage> {
   var _titled = false;
   var _brand = Brand.system;
 
@@ -263,17 +257,13 @@ class _RefreshControlPageState extends State<RefreshControlPage> {
 
 /// A page of letters to pull down for more: the refresh control needs the
 /// page's own scroll view, whose height its pull is measured against.
-class _Letters extends StatefulWidget {
-  const _Letters({required this.titled, required this.color});
-
-  final bool titled;
-  final Color? color;
-
+class const _Letters({required final bool titled, required final Color? color})
+    extends StatefulWidget {
   @override
   State<_Letters> createState() => _LettersState();
 }
 
-class _LettersState extends State<_Letters> {
+class _LettersState() extends State<_Letters> {
   var _letters = 6;
 
   Future<void> _refresh() async {
@@ -321,14 +311,12 @@ class _LettersState extends State<_Letters> {
   );
 }
 
-class PageViewPage extends StatefulWidget {
-  const PageViewPage({super.key});
-
+class const PageViewPage({super.key}) extends StatefulWidget {
   @override
   State<PageViewPage> createState() => _PageViewPageState();
 }
 
-class _PageViewPageState extends State<PageViewPage> {
+class _PageViewPageState() extends State<PageViewPage> {
   final _pages = PageController();
   var _page = 0;
   var _uikit = true;

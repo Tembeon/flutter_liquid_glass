@@ -10,7 +10,7 @@ bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// The layout of the calendar at 320 points wide, as iOS 27 draws it.
-abstract final class _Metrics {
+abstract final class _Metrics() {
   static const double top = 16;
   static const double headerHeight = 37.67;
   static const double titleInset = 20.33;

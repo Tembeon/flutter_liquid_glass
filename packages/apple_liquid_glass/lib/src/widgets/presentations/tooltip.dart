@@ -52,35 +52,29 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 ///  * `GlassButton`, whose glyph it can name.
 ///  * `Tooltip`, Flutter's hint.
-class GlassTooltip extends StatefulWidget {
-  /// Names [child] with [message].
-  const GlassTooltip({
-    required this.message,
-    required this.child,
-    this.shortcut,
-    this.enabled = true,
-    this.delay,
-    super.key,
-  });
-
+class const GlassTooltip({
   /// What the hint says, and what screen readers read as the tooltip of
   /// [child].
-  final String message;
+  required final String message,
+
+  /// What the hint names.
+  required final Widget child,
 
   /// What follows [message] in the hint, such as the keys of the command,
   /// in the secondary label color; null for none.
-  final Widget? shortcut;
-
-  /// What the hint names.
-  final Widget child;
+  final Widget? shortcut,
 
   /// Whether a resting mouse shows the hint; screen readers read [message]
   /// either way.
-  final bool enabled;
+  final bool enabled = true,
 
   /// How long a mouse rests on the child before the hint shows; defaults to
   /// [waitDuration].
-  final Duration? delay;
+  final Duration? delay,
+  super.key,
+}) extends StatefulWidget {
+  /// Names [child] with [message].
+  this;
 
   /// How long a mouse rests on the child before the hint shows.
   static const Duration waitDuration = Duration(milliseconds: 500);
@@ -95,7 +89,7 @@ class GlassTooltip extends StatefulWidget {
   State<GlassTooltip> createState() => _GlassTooltipState();
 }
 
-class _GlassTooltipState extends State<GlassTooltip> {
+class _GlassTooltipState() extends State<GlassTooltip> {
   final _portal = OverlayPortalController();
   final _claims = ValueNotifier(0);
   late final _follow = FollowInteraction(
@@ -230,11 +224,8 @@ class _GlassTooltipState extends State<GlassTooltip> {
 
 /// Hears the mouse come over a tooltip's child and leave it, and the
 /// presses on it.
-final class _HoverFollower extends PointerFollower {
-  _HoverFollower(this.state);
-
-  final _GlassTooltipState state;
-
+final class _HoverFollower(final _GlassTooltipState state)
+    extends PointerFollower {
   @override
   void down(PointerDownInput input) => state._down();
 
@@ -253,12 +244,10 @@ final class _HoverFollower extends PointerFollower {
 
 /// Places a tooltip's hint under [anchor], or over it where the room under
 /// it runs out, inside the overlay less [padding] and the margin.
-class _TipLayout extends SingleChildLayoutDelegate {
-  _TipLayout({required this.anchor, required this.padding});
-
-  final Rect anchor;
-  final EdgeInsets padding;
-
+class _TipLayout({
+  required final Rect anchor,
+  required final EdgeInsets padding,
+}) extends SingleChildLayoutDelegate {
   Rect _room(Size size) => padding
       .add(const EdgeInsets.all(GlassTooltip.margin))
       .resolve(TextDirection.ltr)
@@ -302,16 +291,11 @@ class _TipLayout extends SingleChildLayoutDelegate {
 
 // Names the node [child] stands in with [message] while no control under
 // it has taken the message as its own.
-class _TooltipSemantics extends SingleChildRenderObjectWidget {
-  const _TooltipSemantics({
-    required this.message,
-    required this.claims,
-    required super.child,
-  });
-
-  final String message;
-  final ValueNotifier<int> claims;
-
+class const _TooltipSemantics({
+  required final String message,
+  required final ValueNotifier<int> claims,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderTooltipSemantics createRenderObject(BuildContext context) =>
       _RenderTooltipSemantics(message, claims);
@@ -327,10 +311,10 @@ class _TooltipSemantics extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderTooltipSemantics extends RenderProxyBox {
-  _RenderTooltipSemantics(this._message, this._claims);
-
-  String _message;
+class _RenderTooltipSemantics(
+  var String _message,
+  var ValueNotifier<int> _claims,
+) extends RenderProxyBox {
   String get message => _message;
   set message(String value) {
     if (value == _message) return;
@@ -338,7 +322,6 @@ class _RenderTooltipSemantics extends RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
-  ValueNotifier<int> _claims;
   ValueNotifier<int> get claims => _claims;
   set claims(ValueNotifier<int> value) {
     if (identical(value, _claims)) return;

@@ -1,13 +1,8 @@
 part of 'list.dart';
 
-class _Chevron extends StatelessWidget {
-  const _Chevron({required this.color, required this.size});
-
-  final Color color;
-
+class const _Chevron({required final Color color, required final Size size})
+    extends StatelessWidget {
   // The box at the text size.
-  final Size size;
-
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: size,
@@ -23,12 +18,8 @@ class _Chevron extends StatelessWidget {
 
 /// [painter], drawn for a [base] box, scaled uniformly to the box it is
 /// given by its height and centered across it.
-class _Scaled extends CustomPainter {
-  const _Scaled(this.painter, {required this.base});
-
-  final CustomPainter painter;
-  final Size base;
-
+class const _Scaled(final CustomPainter painter, {required final Size base})
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.height / base.height;
@@ -45,15 +36,10 @@ class _Scaled extends CustomPainter {
       oldDelegate.base != base || painter.shouldRepaint(oldDelegate.painter);
 }
 
-class _DisclosureChevronPainter extends CustomPainter {
-  const _DisclosureChevronPainter({
-    required this.color,
-    required this.mirrored,
-  });
-
-  final Color color;
-  final bool mirrored;
-
+class const _DisclosureChevronPainter({
+  required final Color color,
+  required final bool mirrored,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     double x(double v) => mirrored ? size.width - v : v;
@@ -77,12 +63,10 @@ class _DisclosureChevronPainter extends CustomPainter {
 
 /// The chevron of an outline row's disclosure button, centered in the
 /// button and turned a quarter toward pointing down by [turn].
-class _OutlineChevron extends StatelessWidget {
-  const _OutlineChevron({required this.turn, required this.color});
-
-  final ValueListenable<double> turn;
-  final Color color;
-
+class const _OutlineChevron({
+  required final ValueListenable<double> turn,
+  required final Color color,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: const Size.square(_Metrics.outlineSize),
@@ -94,16 +78,12 @@ class _OutlineChevron extends StatelessWidget {
   );
 }
 
-class _OutlineChevronPainter extends CustomPainter {
-  _OutlineChevronPainter({
-    required this.turn,
-    required this.color,
-    required this.mirrored,
-  }) : super(repaint: turn);
-
-  final ValueListenable<double> turn;
-  final Color color;
-  final bool mirrored;
+class _OutlineChevronPainter({
+  required final ValueListenable<double> turn,
+  required final Color color,
+  required final bool mirrored,
+}) extends CustomPainter {
+  this : super(repaint: turn);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -145,11 +125,7 @@ class _Glyph extends StatelessWidget {
       CustomPaint(size: size, painter: painter);
 }
 
-class _CheckPainter extends CustomPainter {
-  const _CheckPainter(this.color);
-
-  final Color color;
-
+class const _CheckPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path();
@@ -169,11 +145,7 @@ class _CheckPainter extends CustomPainter {
   bool shouldRepaint(_CheckPainter oldDelegate) => color != oldDelegate.color;
 }
 
-class _InfoPainter extends CustomPainter {
-  const _InfoPainter(this.color);
-
-  final Color color;
-
+class const _InfoPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
@@ -213,18 +185,16 @@ class _InfoPainter extends CustomPainter {
 
 /// A row's edit control over the first 60 points of its leading side: the
 /// delete or insert disc, which takes a tap, or the selection ring.
-class _EditMark extends StatefulWidget {
-  const _EditMark({required this.kind, required this.picked, this.onPressed});
-
-  final _EditKind kind;
-  final bool picked;
-  final VoidCallback? onPressed;
-
+class const _EditMark({
+  required final _EditKind kind,
+  required final bool picked,
+  final VoidCallback? onPressed,
+}) extends StatefulWidget {
   @override
   State<_EditMark> createState() => _EditMarkState();
 }
 
-class _EditMarkState extends State<_EditMark> {
+class _EditMarkState() extends State<_EditMark> {
   late final _tap = TapInteraction(onTap: (_) => widget.onPressed?.call());
   late final List<Interaction> _interactions = [_tap];
 
@@ -270,17 +240,11 @@ class _EditMarkState extends State<_EditMark> {
   }
 }
 
-class _EditMarkPainter extends CustomPainter {
-  const _EditMarkPainter({
-    required this.kind,
-    required this.picked,
-    required this.fill,
-  });
-
-  final _EditKind kind;
-  final bool picked;
-  final Color fill;
-
+class const _EditMarkPainter({
+  required final _EditKind kind,
+  required final bool picked,
+  required final Color fill,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(const Offset(0, 1));
@@ -334,11 +298,7 @@ class _EditMarkPainter extends CustomPainter {
 /// UIKit's reorder control in the first 27 points of its region: three
 /// lines 20.67 long and 1.33 thick, 4.67 apart, centered on the row (list
 /// API passport, simulator pixels).
-class _Grip extends StatelessWidget {
-  const _Grip({required this.color});
-
-  final Color color;
-
+class const _Grip({required final Color color}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.expand(
     child: Align(
@@ -351,11 +311,7 @@ class _Grip extends StatelessWidget {
   );
 }
 
-class _GripPainter extends CustomPainter {
-  const _GripPainter(this.color);
-
-  final Color color;
-
+class const _GripPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
@@ -380,7 +336,11 @@ class _GripPainter extends CustomPainter {
   bool shouldRepaint(_GripPainter oldDelegate) => color != oldDelegate.color;
 }
 
-enum _MarkKind { chevron, checkmark, info }
+enum _MarkKind() {
+  chevron,
+  checkmark,
+  info,
+}
 
 /// A mark at the end of a glass list row, a part of its look a raw list row's
 /// builder may keep: the disclosure chevron, the checkmark or the info button's

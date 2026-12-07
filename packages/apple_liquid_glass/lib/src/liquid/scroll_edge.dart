@@ -10,12 +10,13 @@ import 'package:meta/meta.dart';
 /// A scroll edge effect as [details] describe it, whose band blurs the
 /// content under it before the content dissolves toward the background.
 @internal
-class ScrollEdge extends StatelessWidget {
-  /// Creates the effect.
-  const ScrollEdge({required this.details, super.key});
-
+class const ScrollEdge({
   /// What to draw.
-  final GlassScrollEdgeDetails details;
+  required final GlassScrollEdgeDetails details,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the effect.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -31,17 +32,11 @@ class ScrollEdge extends StatelessWidget {
   }
 }
 
-class _EdgePaint extends LeafRenderObjectWidget {
-  const _EdgePaint({
-    required this.details,
-    required this.brightness,
-    required this.devicePixelRatio,
-  });
-
-  final GlassScrollEdgeDetails details;
-  final Brightness brightness;
-  final double devicePixelRatio;
-
+class const _EdgePaint({
+  required final GlassScrollEdgeDetails details,
+  required final Brightness brightness,
+  required final double devicePixelRatio,
+}) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) {
     useLiquidComposer();
@@ -66,14 +61,12 @@ class _EdgePaint extends LeafRenderObjectWidget {
 /// presence fades the blurred backdrop through its alpha, as an opacity
 /// layer above a blur would read an empty backdrop. The blur reads a copy
 /// of the backdrop only as far around the band as its kernel reaches.
-class _RenderEdge extends RenderScrollEdge with LiquidGlassBackdropFilterHost {
-  _RenderEdge({
-    required super.details,
-    required super.brightness,
-    required super.devicePixelRatio,
-    required super.following,
-  });
-
+class _RenderEdge({
+  required super.details,
+  required super.brightness,
+  required super.devicePixelRatio,
+  required super.following,
+}) extends RenderScrollEdge with LiquidGlassBackdropFilterHost {
   final _blur = LayerHandle<LiquidGlassBackdropFilterLayer>();
 
   @override

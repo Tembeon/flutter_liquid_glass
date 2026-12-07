@@ -15,10 +15,7 @@ Widget field(Widget child) {
 Widget switchTrack(Widget knob) {
   return SizedBox.fromSize(
     size: RawGlassSwitch.size,
-    child: Padding(
-      padding: EdgeInsets.all(SwitchMotion.inset),
-      child: knob,
-    ),
+    child: Padding(padding: EdgeInsets.all(SwitchMotion.inset), child: knob),
   );
 }
 
@@ -54,7 +51,8 @@ Size sliderThumb({required bool lifted}) =>
 
 double firstTick() => SliderMotion.tickInset;
 
-double segmentWidth(double label) => label + 2 * SelectorGeometry.segmentedPadding;
+double segmentWidth(double label) =>
+    label + 2 * SelectorGeometry.segmentedPadding;
 
 EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
 

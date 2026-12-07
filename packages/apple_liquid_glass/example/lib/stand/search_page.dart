@@ -6,12 +6,11 @@ import 'package:flutter/widgets.dart';
 
 /// The page of the tab bar's search tab: everything the gallery shows,
 /// filtered as you type, each a tap away.
-class SearchPage extends StatelessWidget {
-  const SearchPage({required this.controller, required this.onOpen, super.key});
-
-  final GlassSearchController controller;
-  final ValueChanged<StandTab> onOpen;
-
+class const SearchPage({
+  required final GlassSearchController controller,
+  required final ValueChanged<StandTab> onOpen,
+  super.key,
+}) extends StatelessWidget {
   static const _features = [
     (
       'Glass drops',

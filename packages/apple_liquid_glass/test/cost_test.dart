@@ -422,7 +422,7 @@ const _header = [
 
 /// The worst frame since the last [take]: passes, reads, filters built,
 /// pictures recorded, layers replayed, each its own worst.
-final class _Worst {
+final class _Worst() {
   var _passes = 0;
   var _reads = 0;
   var _filters = 0;
@@ -605,19 +605,15 @@ Widget _islandScene({required bool islands}) {
   );
 }
 
-class _Islands extends StatefulWidget {
-  const _Islands({this.united = false, this.reduceMotion = false});
-
-  // Whether islands 0 and 1 are one union.
-  final bool united;
-
-  final bool reduceMotion;
-
+class const _Islands({
+  final bool united = false,
+  final bool reduceMotion = false,
+}) extends StatefulWidget {
   @override
   State<_Islands> createState() => _IslandsState();
 }
 
-class _IslandsState extends State<_Islands> {
+class _IslandsState() extends State<_Islands> {
   var _ids = [0, 1, 2];
 
   void show(List<int> ids) => setState(() => _ids = ids);
@@ -658,14 +654,12 @@ class _IslandsState extends State<_Islands> {
   );
 }
 
-class _BarIsland extends StatefulWidget {
-  const _BarIsland();
-
+class const _BarIsland() extends StatefulWidget {
   @override
   State<_BarIsland> createState() => _BarIslandState();
 }
 
-class _BarIslandState extends State<_BarIsland> {
+class _BarIslandState() extends State<_BarIsland> {
   bool _inBar = false;
 
   void move({required bool inBar}) => setState(() => _inBar = inBar);

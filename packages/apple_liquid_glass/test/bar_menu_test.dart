@@ -47,9 +47,7 @@ Widget _app(Widget page) => MediaQuery(
 
 var _paintsInBar = 0;
 
-class _Probe extends CustomPainter {
-  const _Probe();
-
+class const _Probe() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) => _paintsInBar++;
 
@@ -57,14 +55,12 @@ class _Probe extends CustomPainter {
   bool shouldRepaint(_Probe oldDelegate) => false;
 }
 
-class _Page extends StatefulWidget {
-  const _Page();
-
+class const _Page() extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
 }
 
-class _PageState extends State<_Page> {
+class _PageState() extends State<_Page> {
   var _on = false;
   var _menu = true;
 

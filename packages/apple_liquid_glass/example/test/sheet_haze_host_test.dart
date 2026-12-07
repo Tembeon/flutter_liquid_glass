@@ -17,11 +17,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
-class _Capturing extends Fake implements ui.SceneBuilder {
-  _Capturing(this._builder);
-
-  final ui.SceneBuilder _builder;
-
+class _Capturing(final ui.SceneBuilder _builder)
+    extends Fake
+    implements ui.SceneBuilder {
   @override
   Object? noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #build) {
@@ -62,7 +60,7 @@ class _Capturing extends Fake implements ui.SceneBuilder {
   }
 }
 
-class _Binding extends AutomatedTestWidgetsFlutterBinding {
+class _Binding() extends AutomatedTestWidgetsFlutterBinding {
   static bool capture = false;
   static Size size = Size.zero;
   static final shots = <Future<ui.Image>>[];

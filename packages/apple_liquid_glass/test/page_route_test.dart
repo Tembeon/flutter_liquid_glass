@@ -112,23 +112,15 @@ Widget _scrolling(
 /// A control that follows a sideways drag: how it is built around its value,
 /// where a finger takes it, how far a rightward drag goes and the value the
 /// drag leaves.
-final class _Tracking {
-  const _Tracking(
-    this.name, {
-    required this.initial,
-    required this.dragged,
-    required this.build,
-    required this.grab,
-    required this.travel,
-  });
-
-  final String name;
-  final Object? initial;
-  final Object? dragged;
-  final Widget Function(Object? value, ValueChanged<Object?> changed) build;
-  final Offset Function(Rect box) grab;
-  final double Function(Rect box) travel;
-}
+final class const _Tracking(
+  final String name, {
+  required final Object? initial,
+  required final Object? dragged,
+  required final Widget Function(Object? value, ValueChanged<Object?> changed)
+  build,
+  required final Offset Function(Rect box) grab,
+  required final double Function(Rect box) travel,
+}) {}
 
 final _tracking = [
   _Tracking(

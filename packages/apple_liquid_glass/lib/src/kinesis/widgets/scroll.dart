@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 /// UIKit: a `UIScrollView`'s `isTracking`, `isDecelerating` and
 /// `setContentOffset(_:animated:)`. SwiftUI: `ScrollPhase`. Flutter: the
 /// scroll activity behind `ScrollPosition`.
-enum MotionScrollPhase {
+enum MotionScrollPhase() {
   /// At rest.
   idle,
 
@@ -50,16 +50,15 @@ enum MotionScrollPhase {
 ///  * `MotionSignal`, which its metrics and phase are.
 ///  * `MotionSelection`, which derives a look from them.
 ///  * [NotificationListener], which hands it the notifications.
-final class MotionScroll extends Motion {
+final class MotionScroll({
+  /// Which scroll notifications the motion follows.
+  final ScrollNotificationPredicate predicate =
+      defaultScrollNotificationPredicate,
+  super.clock,
+}) extends Motion {
   /// Creates the motion of the scroll view whose notifications [predicate]
   /// accepts.
-  MotionScroll({
-    this.predicate = defaultScrollNotificationPredicate,
-    super.clock,
-  });
-
-  /// Which scroll notifications the motion follows.
-  final ScrollNotificationPredicate predicate;
+  this;
 
   late final MotionSignal<ScrollMetrics?> _metrics = own(MotionSignal(null));
   late final MotionSignal<MotionScrollPhase> _phase = own(

@@ -3,10 +3,8 @@ part of 'tab_bar.dart';
 /// What a minimizing bar reads of its motion: the hint scale, the morph to
 /// the circle, the accessory's two axes and whether the bar is minimized;
 /// and the collapse it gives the bar below it.
-final class _MinimizeFrames implements GlassSelectorCollapse {
-  _MinimizeFrames(this.motion);
-
-  final TabBarMinimizeMotion motion;
+final class _MinimizeFrames(final TabBarMinimizeMotion motion)
+    implements GlassSelectorCollapse {
   late final hint = motion.select((m) => m.hint);
   @override
   late final morph = motion.select((m) => m.morph);
@@ -79,32 +77,21 @@ Rect _circleIn(Rect group, GlassTabBarMetrics metrics, {required bool rtl}) {
 
 /// A tab bar that minimizes into a circle as the followed content scrolls,
 /// with its bottom accessory and search tab under the same motion.
-class _MinimizingBar extends StatefulWidget {
-  const _MinimizingBar({
-    required this.behavior,
-    required this.accessory,
-    required this.search,
-    required this.metrics,
-    required this.look,
-    required this.bar,
-    this.accessoryBuilder,
-    this.circleBuilder,
-  });
-
-  final GlassTabBarMinimizeBehavior behavior;
-  final Widget? accessory;
-  final GlassTabBarAccessoryBuilder? accessoryBuilder;
-  final GlassSearchController? search;
-  final Widget? Function(ValueListenable<double> minimized)? circleBuilder;
-  final GlassTabBarMetrics metrics;
-  final GlassTabBarStyle look;
-  final _BarBuilder bar;
-
+class const _MinimizingBar({
+  required final GlassTabBarMinimizeBehavior behavior,
+  required final Widget? accessory,
+  required final GlassSearchController? search,
+  required final GlassTabBarMetrics metrics,
+  required final GlassTabBarStyle look,
+  required final _BarBuilder bar,
+  final GlassTabBarAccessoryBuilder? accessoryBuilder,
+  final Widget? Function(ValueListenable<double> minimized)? circleBuilder,
+}) extends StatefulWidget {
   @override
   State<_MinimizingBar> createState() => _MinimizingBarState();
 }
 
-class _MinimizingBarState extends State<_MinimizingBar> {
+class _MinimizingBarState() extends State<_MinimizingBar> {
   late final _MinimizeFrames _body = _MinimizeFrames(
     TabBarMinimizeMotion(
       behavior: widget.behavior,

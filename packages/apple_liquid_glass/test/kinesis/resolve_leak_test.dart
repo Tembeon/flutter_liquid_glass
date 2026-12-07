@@ -4,14 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
-class _Host extends SingleChildRenderObjectWidget {
-  const _Host();
-
+class const _Host() extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderHost();
 }
 
-class _RenderHost extends RenderProxyBox with MotionResolveHost {
+class _RenderHost() extends RenderProxyBox with MotionResolveHost {
   @override
   void performLayout() {
     super.performLayout();

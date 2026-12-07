@@ -21,27 +21,80 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.
 ///  * [GlassDatePicker] and [GlassTimePicker], which it styles.
 ///  * `GlassCompactDatePicker`, whose labels and wheels it styles too.
 @immutable
-class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
-    with _$GlassDatePickerStyle {
+class const GlassDatePickerStyle({
+  /// The accent: the text of an open label, the month title's chevron,
+  /// today's number and, when today is the chosen day, its disc, with the
+  /// number on it in the color that reads on it
+  /// ([GlassThemeData.primaryContrastingColor]); the theme's primary color,
+  /// then systemBlue, by default.
+  final Color? accentColor,
+
+  /// The text of a compact label, the month title, a day, the month
+  /// chevrons, the wheels' rows and the disc behind the chosen day when it
+  /// is not today; label by default.
+  final Color? labelColor,
+
+  /// The fill of a compact label; tertiarySystemFill by default.
+  final Color? labelFillColor,
+
+  /// The weekday initials; secondaryLabel by default.
+  final Color? weekdayColor,
+
+  /// The fill behind today when it is not selected; the accent at the
+  /// default's opacity by default.
+  final Color? todayFillColor,
+
+  /// The chosen day's number on its [labelColor] disc; by default white,
+  /// or black on a [labelColor] too light for white, which is the opposite
+  /// of label, and the theme's [GlassThemeData.primaryContrastingColor] on
+  /// its accent.
+  final Color? selectedDayTextColor,
+
+  /// The number of a day the picker does not offer, drawn with no disc, so that
+  /// neither today's nor the chosen day's shows on it; quaternaryLabel by
+  /// default, as UIKit draws a day its delegate cannot select.
+  ///
+  /// From UIKit's code (calendar passport, "Decorations, multi-date selection
+  /// and unselectable days").
+  final Color? unavailableDayTextColor,
+
+  /// The band behind the wheels' selected row; tertiarySystemFill by
+  /// default.
+  final Color? wheelBandColor,
+
+  /// The keyboard focus ring of a part; by default the ring Flutter's
+  /// Cupertino controls derive from the accent.
+  final Color? focusColor,
+
+  /// What a part adds under the pointer; by default the wash of a glass
+  /// body.
+  final Color? hoverColor,
+
+  /// The month title, over the default 17 points, semibold.
+  final TextStyle? titleTextStyle,
+
+  /// The weekday initials, over the default 13 points, semibold, in
+  /// [weekdayColor].
+  final TextStyle? weekdayTextStyle,
+
+  /// A day's number, over the default 20 points.
+  ///
+  /// The calendar draws it in the color the day's state gives.
+  final TextStyle? dayTextStyle,
+
+  /// The chosen day's number, over the default 20 points, semibold.
+  final TextStyle? selectedDayTextStyle,
+
+  /// A compact label, over the default 17 points.
+  ///
+  /// The label draws it in [labelColor], or the accent while it is open.
+  final TextStyle? labelTextStyle,
+
+  /// A row of a wheel, over the default 21 points in [labelColor].
+  final TextStyle? wheelTextStyle,
+}) extends GlassStyle<GlassDatePickerStyle> with _$GlassDatePickerStyle {
   /// Creates a style.
-  const GlassDatePickerStyle({
-    this.accentColor,
-    this.labelColor,
-    this.labelFillColor,
-    this.weekdayColor,
-    this.todayFillColor,
-    this.selectedDayTextColor,
-    this.unavailableDayTextColor,
-    this.wheelBandColor,
-    this.focusColor,
-    this.hoverColor,
-    this.titleTextStyle,
-    this.weekdayTextStyle,
-    this.dayTextStyle,
-    this.selectedDayTextStyle,
-    this.labelTextStyle,
-    this.wheelTextStyle,
-  });
+  this;
 
   /// [style] over the theme's style over the measured defaults at
   /// [context], with every color but [focusColor] and [hoverColor] and
@@ -105,77 +158,6 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   /// look between a widget's own style and its defaults.
   static GlassDatePickerStyle? maybeOf(BuildContext context) =>
       GlassTheme.styleOf<GlassDatePickerStyle>(context);
-
-  /// The accent: the text of an open label, the month title's chevron,
-  /// today's number and, when today is the chosen day, its disc, with the
-  /// number on it in the color that reads on it
-  /// ([GlassThemeData.primaryContrastingColor]); the theme's primary color,
-  /// then systemBlue, by default.
-  final Color? accentColor;
-
-  /// The text of a compact label, the month title, a day, the month
-  /// chevrons, the wheels' rows and the disc behind the chosen day when it
-  /// is not today; label by default.
-  final Color? labelColor;
-
-  /// The fill of a compact label; tertiarySystemFill by default.
-  final Color? labelFillColor;
-
-  /// The weekday initials; secondaryLabel by default.
-  final Color? weekdayColor;
-
-  /// The fill behind today when it is not selected; the accent at the
-  /// default's opacity by default.
-  final Color? todayFillColor;
-
-  /// The chosen day's number on its [labelColor] disc; by default white,
-  /// or black on a [labelColor] too light for white, which is the opposite
-  /// of label, and the theme's [GlassThemeData.primaryContrastingColor] on
-  /// its accent.
-  final Color? selectedDayTextColor;
-
-  /// The number of a day the picker does not offer, drawn with no disc, so that
-  /// neither today's nor the chosen day's shows on it; quaternaryLabel by
-  /// default, as UIKit draws a day its delegate cannot select.
-  ///
-  /// From UIKit's code (calendar passport, "Decorations, multi-date selection
-  /// and unselectable days").
-  final Color? unavailableDayTextColor;
-
-  /// The band behind the wheels' selected row; tertiarySystemFill by
-  /// default.
-  final Color? wheelBandColor;
-
-  /// The keyboard focus ring of a part; by default the ring Flutter's
-  /// Cupertino controls derive from the accent.
-  final Color? focusColor;
-
-  /// What a part adds under the pointer; by default the wash of a glass
-  /// body.
-  final Color? hoverColor;
-
-  /// The month title, over the default 17 points, semibold.
-  final TextStyle? titleTextStyle;
-
-  /// The weekday initials, over the default 13 points, semibold, in
-  /// [weekdayColor].
-  final TextStyle? weekdayTextStyle;
-
-  /// A day's number, over the default 20 points.
-  ///
-  /// The calendar draws it in the color the day's state gives.
-  final TextStyle? dayTextStyle;
-
-  /// The chosen day's number, over the default 20 points, semibold.
-  final TextStyle? selectedDayTextStyle;
-
-  /// A compact label, over the default 17 points.
-  ///
-  /// The label draws it in [labelColor], or the accent while it is open.
-  final TextStyle? labelTextStyle;
-
-  /// A row of a wheel, over the default 21 points in [labelColor].
-  final TextStyle? wheelTextStyle;
 
   // UIKit's fonts for the date picker.
   static const _title = TextStyle(

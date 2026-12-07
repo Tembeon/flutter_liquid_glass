@@ -10,22 +10,16 @@ import 'package:flutter/widgets.dart';
 /// A photo library: every photo zooms into its own page, which shrinks back
 /// into the grid when it closes. Select swaps the bar's items and brings a
 /// toolbar whose items change with the selection.
-class PhotosPage extends StatefulWidget {
-  const PhotosPage({super.key});
-
+class const PhotosPage({super.key}) extends StatefulWidget {
   @override
   State<PhotosPage> createState() => _PhotosPageState();
 }
 
-class _Photo {
-  _Photo(this.wallpaper, this.alignment);
-
-  final Wallpaper wallpaper;
-  final Alignment alignment;
+class _Photo(final Wallpaper wallpaper, final Alignment alignment) {
   final source = MotionSource();
 }
 
-class _PhotosPageState extends State<PhotosPage> {
+class _PhotosPageState() extends State<PhotosPage> {
   static const _crops = [
     Alignment.center,
     Alignment(-0.8, -0.4),
@@ -194,16 +188,12 @@ class _PhotosPageState extends State<PhotosPage> {
   );
 }
 
-class _PhotoPage extends StatefulWidget {
-  const _PhotoPage({required this.photo});
-
-  final _Photo photo;
-
+class const _PhotoPage({required final _Photo photo}) extends StatefulWidget {
   @override
   State<_PhotoPage> createState() => _PhotoPageState();
 }
 
-class _PhotoPageState extends State<_PhotoPage> {
+class _PhotoPageState() extends State<_PhotoPage> {
   var _favorite = false;
 
   @override

@@ -4,20 +4,22 @@ import 'package:apple_liquid_glass_example/gallery_bar.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum _Outline { circle, capsule, squircle }
+enum _Outline() {
+  circle,
+  capsule,
+  squircle,
+}
 
 /// A lens to drag over a page of text and a photo, to see what glass does
 /// to what lies under it: the bend at its rim, the frost of regular glass,
 /// a tint. The bar below changes its outline, size and glass, and adds a
 /// second lens, which fuses with the first where they come close.
-class LensPage extends StatefulWidget {
-  const LensPage({super.key});
-
+class const LensPage({super.key}) extends StatefulWidget {
   @override
   State<LensPage> createState() => _LensPageState();
 }
 
-class _LensPageState extends State<LensPage> {
+class _LensPageState() extends State<LensPage> {
   static const _tints = <Color?>[
     null,
     Color(0x660A84FF),
@@ -176,21 +178,13 @@ class _LensPageState extends State<LensPage> {
 }
 
 /// One lens: a glass body the finger drags about the page.
-class _Lens extends StatelessWidget {
-  const _Lens({
-    required this.center,
-    required this.area,
-    required this.size,
-    required this.shape,
-    required this.glass,
-  });
-
-  final ValueNotifier<Alignment> center;
-  final Size area;
-  final Size size;
-  final LiquidShape shape;
-  final Glass glass;
-
+class const _Lens({
+  required final ValueNotifier<Alignment> center,
+  required final Size area,
+  required final Size size,
+  required final LiquidShape shape,
+  required final Glass glass,
+}) extends StatelessWidget {
   void _drag(DragUpdateDetails details) {
     final reach = Size(
       (area.width - size.width) / 2,
@@ -222,17 +216,11 @@ class _Lens extends StatelessWidget {
   );
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final Color? color;
-  final bool selected;
-  final VoidCallback onPressed;
-
+class const _Swatch({
+  required final Color? color,
+  required final bool selected,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(GlassColors.label, context);
@@ -265,9 +253,7 @@ class _Swatch extends StatelessWidget {
 }
 
 /// Something worth bending: lines of text at several sizes and a photo.
-class _Article extends StatelessWidget {
-  const _Article();
-
+class const _Article() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(GlassColors.label, context);
@@ -341,9 +327,7 @@ class _Article extends StatelessWidget {
 }
 
 /// Straight lines, which show a bend best.
-class _Rules extends StatelessWidget {
-  const _Rules();
-
+class const _Rules() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 220,
@@ -356,11 +340,7 @@ class _Rules extends StatelessWidget {
   );
 }
 
-class _RulesPainter extends CustomPainter {
-  const _RulesPainter(this.color);
-
-  final Color color;
-
+class const _RulesPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final thin = Paint()

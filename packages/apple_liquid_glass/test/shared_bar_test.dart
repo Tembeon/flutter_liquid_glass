@@ -1226,8 +1226,8 @@ extension on GlassBarItem {
   };
 }
 
-class _NamedPage extends Page<void> {
-  _NamedPage(String name) : super(key: ValueKey(name), name: name);
+class _NamedPage(String name) extends Page<void> {
+  this : super(key: ValueKey(name), name: name);
 
   @override
   Route<void> createRoute(BuildContext context) =>

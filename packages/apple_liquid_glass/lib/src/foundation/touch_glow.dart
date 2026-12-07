@@ -28,28 +28,23 @@ import 'package:flutter/painting.dart';
 ///  * `GlassSurface.interactive`, a surface that a touch lights.
 ///  * `GlassHighlights`, whose hover response is a share of its wash.
 @immutable
-class GlassTouchGlow {
-  /// Creates a glow description.
-  const GlassTouchGlow({
-    required this.wash,
-    required this.center,
-    required this.sigma,
-    required this.spot,
-  });
-
+class const GlassTouchGlow({
   /// How much every color channel rises across the whole surface, in
   /// `[0, 1]` units.
-  final double wash;
+  required final double wash,
 
   /// The center of the spot, in the body's own coordinates.
-  final Offset center;
+  required final Offset center,
 
   /// The standard deviation of the spot's falloff, in pixels.
-  final double sigma;
+  required final double sigma,
 
   /// How strongly the spot lights its center, as a share of the glass's
   /// own spot gain.
-  final double spot;
+  required final double spot,
+}) {
+  /// Creates a glow description.
+  this;
 
   /// How much the spot brightens its center on [glass] in [brightness]:
   /// there the channels are multiplied by `1 + gainOn(glass, brightness)`.
@@ -86,7 +81,7 @@ class GlassTouchGlow {
 ///
 /// From UIKit's code (glass-button passport, "API gaps").
 @internal
-abstract final class TouchGlowGain {
+abstract final class TouchGlowGain() {
   /// The gain of the spot's color matrix over a gray backdrop, less one: 3 in
   /// the dark appearance, 0.667 in the light one.
   ///

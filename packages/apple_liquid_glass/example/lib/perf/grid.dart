@@ -21,7 +21,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// What lies under the glass.
-enum GridContent {
+enum GridContent() {
   /// A grid of photos.
   photos,
 
@@ -45,7 +45,7 @@ enum GridContent {
 }
 
 /// The glass over it.
-enum GridGlass {
+enum GridGlass() {
   /// A navigation bar and a tab bar.
   chrome,
 
@@ -68,19 +68,19 @@ enum GridGlass {
 
 /// One scene of the grid.
 @immutable
-class GridCell {
-  /// A scene of [content] under [glass]; [speed] is in logical pixels a
-  /// second, and zero holds it still.
-  const GridCell(this.content, this.glass, {this.speed = 600});
-
+class const GridCell(
   /// What lies under the glass.
-  final GridContent content;
+  final GridContent content,
 
   /// The glass over it.
-  final GridGlass glass;
+  final GridGlass glass, {
 
   /// How fast the content scrolls.
-  final double speed;
+  final double speed = 600,
+}) {
+  /// A scene of [content] under [glass]; [speed] is in logical pixels a
+  /// second, and zero holds it still.
+  this;
 
   /// The cell's name in reports.
   String get name =>
@@ -107,7 +107,7 @@ const gridCells = [
 ];
 
 /// The scene a [GridStage] shows and what moves it.
-class GridStageController {
+class GridStageController() {
   final _cell = ValueNotifier<GridCell>(gridCells.first);
   final _scroll = ScrollController();
   BuildContext? _context;
@@ -115,16 +115,17 @@ class GridStageController {
 
 /// The root both ways of running the grid share, so that what they measure
 /// holds the same tree: nothing of the gallery stays behind it.
-class GridApp extends StatelessWidget {
-  /// An app that shows [home] with the glass of [renderer].
-  const GridApp({required this.renderer, required this.home, super.key});
-
+class const GridApp({
   /// Holds flat or glass; a change reaches the scene and its sheet in one
   /// frame.
-  final ValueListenable<GlassRenderer> renderer;
+  required final ValueListenable<GlassRenderer> renderer,
 
   /// The first page.
-  final Widget home;
+  required final Widget home,
+  super.key,
+}) extends StatelessWidget {
+  /// An app that shows [home] with the glass of [renderer].
+  this;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -151,12 +152,13 @@ class GridApp extends StatelessWidget {
 }
 
 /// Shows the current cell of [controller].
-class GridStage extends StatelessWidget {
-  /// Creates a stage.
-  const GridStage({required this.controller, super.key});
-
+class const GridStage({
   /// The scene to show.
-  final GridStageController controller;
+  required final GridStageController controller,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a stage.
+  this;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -169,12 +171,11 @@ class GridStage extends StatelessWidget {
   );
 }
 
-class _Scene extends StatelessWidget {
-  const _Scene({required this.cell, required this.controller, super.key});
-
-  final GridCell cell;
-  final GridStageController controller;
-
+class const _Scene({
+  required final GridCell cell,
+  required final GridStageController controller,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     controller._context = context;
@@ -351,11 +352,7 @@ class _Scene extends StatelessWidget {
   }
 }
 
-class _MixedRow extends StatelessWidget {
-  const _MixedRow(this.index);
-
-  final int index;
-
+class const _MixedRow(final int index) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -389,9 +386,7 @@ class _MixedRow extends StatelessWidget {
   );
 }
 
-class _VideoRow extends StatelessWidget {
-  const _VideoRow();
-
+class const _VideoRow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(8),
@@ -416,9 +411,7 @@ class _VideoRow extends StatelessWidget {
   );
 }
 
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard();
-
+class const _SettingsCard() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(16),
@@ -451,14 +444,13 @@ class _SettingsCard extends StatelessWidget {
   );
 }
 
-class _FadingPage extends StatefulWidget {
-  const _FadingPage();
-
+class const _FadingPage() extends StatefulWidget {
   @override
   State<_FadingPage> createState() => _FadingPageState();
 }
 
-class _FadingPageState extends State<_FadingPage>
+class _FadingPageState()
+    extends State<_FadingPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _fade;
 
@@ -498,14 +490,12 @@ class _FadingPageState extends State<_FadingPage>
   );
 }
 
-class _Video extends StatefulWidget {
-  const _Video();
-
+class const _Video() extends StatefulWidget {
   @override
   State<_Video> createState() => _VideoState();
 }
 
-class _VideoState extends State<_Video> with SingleTickerProviderStateMixin {
+class _VideoState() extends State<_Video> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _time = ValueNotifier<double>(0);
 
@@ -530,10 +520,8 @@ class _VideoState extends State<_Video> with SingleTickerProviderStateMixin {
       CustomPaint(painter: _VideoPainter(_time));
 }
 
-class _VideoPainter extends CustomPainter {
-  _VideoPainter(this.time) : super(repaint: time);
-
-  final ValueNotifier<double> time;
+class _VideoPainter(final ValueNotifier<double> time) extends CustomPainter {
+  this : super(repaint: time);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -559,7 +547,7 @@ const _dropMs = 200;
 // part shows in the frame rate only.
 const _lateMs = 16.67;
 
-class _Arm {
+class _Arm() {
   final build = <double>[];
   final raster = <double>[];
   int late = 0;
@@ -567,7 +555,7 @@ class _Arm {
   int get frames => raster.length;
 }
 
-class _Pair {
+class _Pair() {
   late _Arm a;
   late _Arm b;
 }
@@ -587,16 +575,16 @@ void _tagFrames() {
 }
 
 /// One run over cells of a [GridStage].
-class GridRunner {
-  /// A run on [stage]. [setGlass] switches the renderer between flat and
-  /// glass, whichever theme holds it.
-  GridRunner({required this.stage, required this.setGlass});
-
+class GridRunner({
   /// The stage the cells show on.
-  final GridStageController stage;
+  required final GridStageController stage,
 
   /// Switches the renderer: glass when true, flat when not.
-  final void Function({required bool on}) setGlass;
+  required final void Function({required bool on}) setGlass,
+}) {
+  /// A run on [stage]. [setGlass] switches the renderer between flat and
+  /// glass, whichever theme holds it.
+  this;
 
   /// Errors the framework reported since [start].
   int errors = 0;
@@ -869,11 +857,7 @@ double _standardError(List<double> values) {
 
 // Moves the content at a fixed speed, back and forth over its extent, from
 // the frame's own clock.
-class _Mover {
-  _Mover(this.speed, this.scroll);
-
-  final double speed;
-  final ScrollController scroll;
+class _Mover(final double speed, final ScrollController scroll) {
   Ticker? _ticker;
 
   void start() {

@@ -13,27 +13,22 @@ import 'package:meta/meta.dart';
 /// The dim's springs are the menu's presentation: a context menu's content
 /// moves on them too, between its dismissed layout and its frame.
 @immutable
-class MenuDim {
-  /// Creates a dim from explicit values.
-  const MenuDim({
-    required this.openSpring,
-    required this.openDelay,
-    required this.closeSpring,
-    required this.closeDelay,
-  });
-
+class const MenuDim({
   /// The spring the dim comes in on.
-  final Spring openSpring;
+  required final Spring openSpring,
 
   /// Seconds from the menu's open to the dim's.
-  final double openDelay;
+  required final double openDelay,
 
   /// The spring the dim goes on; the menu's glass fades on it too as the
   /// menu closes.
-  final Spring closeSpring;
+  required final Spring closeSpring,
 
   /// Seconds from the menu's close to the dim's.
-  final double closeDelay;
+  required final double closeDelay,
+}) {
+  /// Creates a dim from explicit values.
+  this;
 
   /// The dim of an iOS 27 context menu: in on a response of 0.32 s at damping
   /// 0.8, out on 0.35 s at 0.85.
@@ -54,24 +49,20 @@ class MenuDim {
 /// full size, and fades there instead of morphing out of its source or
 /// back into it.
 @immutable
-class MenuReducedMotion {
-  /// Creates a reduced motion from explicit values.
-  const MenuReducedMotion({
-    required this.close,
-    this.open,
-    this.closeSlide = 0,
-  });
+class const MenuReducedMotion({
+  /// The spring the menu fades out on in place.
+  required final Spring close,
 
   /// The spring the menu fades in on in place, or null for a menu whose
   /// open keeps its morph under Reduce Motion.
-  final Spring? open;
-
-  /// The spring the menu fades out on in place.
-  final Spring close;
+  final Spring? open,
 
   /// How far, in points, the fading menu slides toward its source as it
   /// closes: its frame moves by this times how far it has faded.
-  final double closeSlide;
+  final double closeSlide = 0,
+}) {
+  /// Creates a reduced motion from explicit values.
+  this;
 
   /// A menu out of a bar item or a button: the menu and its source
   /// cross-fade in place, no frame moving, both ways on one critically
@@ -107,12 +98,12 @@ class MenuReducedMotion {
 /// ([MenuTuning.fusionEnvelope]), and the fusion radius is the
 /// largest envelope still running, limited to
 /// [MenuTuning.fusionRadius], so a reversal never makes it jump.
-class FusionTurns {
-  /// Fuses with [tuning]'s envelope.
-  FusionTurns(this.tuning);
-
+class FusionTurns(
   /// The envelope every turn follows.
-  final MenuTuning tuning;
+  final MenuTuning tuning,
+) {
+  /// Fuses with [tuning]'s envelope.
+  this;
 
   final List<({double start, bool opening})> _turns = [];
 
@@ -160,33 +151,27 @@ class FusionTurns {
 ///  * [MenuSource], what a button's menu grows out of instead.
 ///  * `GlassContextMenu`, the widget that holds the preview.
 @immutable
-class MenuAttachment {
-  /// Creates an attachment to the lifted [preview] of the view [held].
-  const MenuAttachment({
-    required this.held,
-    required this.preview,
-    this.accessory = 0,
-    this.gap = measuredGap,
-    this.margin = MenuTuning.contextMargin,
-  });
-
+class const MenuAttachment({
   /// The held view's frame at rest, in the menu's coordinates; the menu
   /// grows out of its center.
-  final Rect held;
+  required final Rect held,
 
   /// The lifted preview's frame before any shift, in the menu's
   /// coordinates.
-  final Rect preview;
+  required final Rect preview,
 
   /// The extent above the preview taken by an accessory and its gap, which
   /// shifts with the preview and must stay inside the safe area too.
-  final double accessory;
+  final double accessory = 0,
 
   /// The space between the preview and the menu.
-  final double gap;
+  final double gap = measuredGap,
 
   /// The distance the preview and the menu keep from the safe area's edges.
-  final double margin;
+  final double margin = MenuTuning.contextMargin,
+}) {
+  /// Creates an attachment to the lifted [preview] of the view [held].
+  this;
 
   /// Fits the preferred preview uniformly inside the safe area's margins.
   ///
@@ -260,26 +245,21 @@ class MenuAttachment {
 /// See also:
 ///
 ///  * `MenuMotion`, which gives the two of a morph.
-class MenuBlob {
-  /// Creates a blob.
-  const MenuBlob({
-    required this.rect,
-    required this.radius,
-    required this.scale,
-    required this.localSize,
-  });
-
+class const MenuBlob({
   /// The visible frame.
-  final Rect rect;
+  required final Rect rect,
 
   /// The visible corner radius.
-  final double radius;
+  required final double radius,
 
   /// The uniform scale from [localSize] to [rect].
-  final double scale;
+  required final double scale,
 
   /// The frame before scaling.
-  final Size localSize;
+  required final Size localSize,
+}) {
+  /// Creates a blob.
+  this;
 
   /// The visible shape as a rounded rectangle.
   RRect get rrect => RRect.fromRectAndRadius(rect, Radius.circular(radius));
@@ -294,7 +274,7 @@ class MenuBlob {
 
 /// Where a point lies on an open menu, as a touch that lands there finds
 /// it ([MenuMotion.areaAt]).
-enum MenuArea {
+enum MenuArea() {
   /// The top card's list: its rows, its headers and the gaps between its
   /// sections, which a finger slides over.
   list,
@@ -316,64 +296,55 @@ enum MenuArea {
 ///
 ///  * `MenuLayout`, the content of a card.
 ///  * `MenuMotion`, which moves the cards.
-class MenuCard {
-  /// Creates a card.
-  const MenuCard({
-    required this.layout,
-    required this.rect,
-    required this.scale,
-    required this.rowOpacity,
-    required this.progress,
-    this.contentTop = 0,
-    this.rowsOpacity = 1,
-    this.platterOpacity = 1,
-    this.headerBold = 1,
-    this.chevronTurn = 1,
-    this.closeOpacity = 1,
-    this.backing = false,
-    this.source,
-  });
-
+class const MenuCard({
   /// The content of the card.
-  final MenuLayout layout;
+  required final MenuLayout layout,
 
   /// The frame of the card in the menu's content coordinates, before
   /// [scale].
-  final Rect rect;
+  required final Rect rect,
 
   /// The scale of the card about the top center of the menu content.
-  final double scale;
+  required final double scale,
 
   /// The opacity of the card's rows; cards under an open card dim.
-  final double rowOpacity;
+  required final double rowOpacity,
 
   /// How far the card has grown out of its row, 1 for the root list.
-  final double progress;
+  required final double progress,
 
   /// The top of the card's content in the coordinates of [rect]: the
   /// content rides the row the card grew out of, so the header lies on
   /// that row while the card is small and the card hands it back to the
   /// row without a jump.
-  final double contentTop;
+  final double contentTop = 0,
 
   /// The opacity of the card's rows other than its header.
-  final double rowsOpacity;
+  final double rowsOpacity = 1,
 
   /// The opacity of the card's platter.
-  final double platterOpacity;
+  final double platterOpacity = 1,
 
   /// How bold the header title is, 0 the row's weight and 1 the header's.
-  final double headerBold;
+  final double headerBold = 1,
 
   /// How far the header chevron has turned, 0 pointing at the trailing
   /// edge like the row's and 1 pointing down.
-  final double chevronTurn;
+  final double chevronTurn = 1,
 
   /// The opacity of the whole card while the menu closes, 1 otherwise.
-  final double closeOpacity;
+  final double closeOpacity = 1,
 
   /// Whether the card is on its way back into its row.
-  final bool backing;
+  final bool backing = false,
+
+  /// The target of the card below that opened this one, null for the root list.
+  ///
+  /// Its header stands in for that row while the card shows.
+  final int? source,
+}) {
+  /// Creates a card.
+  this;
 
   /// The opacity the card's rows other than its header draw at: theirs,
   /// the card's and the close's together, within 0 and 1 where the
@@ -396,11 +367,6 @@ class MenuCard {
 
   /// [platterOpacity] within 0 and 1.
   double get shownPlatterOpacity => platterOpacity.clamp(0.0, 1.0);
-
-  /// The target of the card below that opened this one, null for the root list.
-  ///
-  /// Its header stands in for that row while the card shows.
-  final int? source;
 }
 
 /// What a menu grows out of, in an overlay's coordinates.
@@ -453,17 +419,16 @@ class MenuSource {
 ///
 /// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
 /// where it lands").
-final class MenuCapsuleSource extends MenuSource {
+final class MenuCapsuleSource({
+  required Rect capsule,
+  required Rect item,
+  required super.height,
+
+  /// Whether the tapped item is the only one in the capsule.
+  required final bool alone,
+}) extends MenuSource {
   /// The capsule's [capsule] rect with its tapped [item]'s slot in it.
   ///
   /// [alone] says that the item is the only one in the capsule.
-  MenuCapsuleSource({
-    required Rect capsule,
-    required Rect item,
-    required super.height,
-    required this.alone,
-  }) : super._capsule(shape: capsule, body: item, origin: item.center);
-
-  /// Whether the tapped item is the only one in the capsule.
-  final bool alone;
+  this : super._capsule(shape: capsule, body: item, origin: item.center);
 }

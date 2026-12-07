@@ -9,25 +9,21 @@ import 'package:flutter/widgets.dart';
 ///
 /// [hit] answers what lies under a position in the region's coordinates
 /// (a slot map the layout writes, a motion's row at a point), or null.
-class ScrubInteraction extends Interaction {
-  /// Creates a scrub over what [hit] answers.
-  ScrubInteraction({
-    required this.hit,
-    super.role,
-    this.onChanged,
-    this.onCommit,
-  });
-
+class ScrubInteraction({
   /// What lies under a position, or null.
-  Object? Function(Offset position) hit;
+  required var Object? Function(Offset position) hit,
+  super.role,
 
   /// Called when the finger touches or moves onto something else, or off
   /// everything, with the input's time; with null when the scrub is
   /// cancelled or the finger lifts over nothing.
-  void Function(Object? selected, double t)? onChanged;
+  var void Function(Object? selected, double t)? onChanged,
 
   /// Called with what lies under a release, and its time.
-  void Function(Object selected, double t)? onCommit;
+  var void Function(Object selected, double t)? onCommit,
+}) extends Interaction {
+  /// Creates a scrub over what [hit] answers.
+  this;
 
   int? _pointer;
   Object? _selected;

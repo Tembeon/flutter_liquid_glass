@@ -63,9 +63,7 @@ const _spread = bool.fromEnvironment('BENCH_CROWD_SPREAD');
 // lies behind it once.
 const _grouped = bool.fromEnvironment('BENCH_CROWD_GROUPED');
 
-class _Crowd extends StatelessWidget {
-  const _Crowd();
-
+class const _Crowd() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final crowd = Stack(
@@ -102,12 +100,9 @@ void main() {
   unawaited(_Journey().run());
 }
 
-class _Window {
-  _Window(this.step, this.start)
-    : wallStart = DateTime.now().millisecondsSinceEpoch / 1e3;
+class _Window(final String step, final double start) {
+  this : wallStart = DateTime.now().millisecondsSinceEpoch / 1e3;
 
-  final String step;
-  final double start;
   final double wallStart;
   double end = 0;
   double wallEnd = 0;
@@ -121,13 +116,11 @@ class _Window {
 
 /// One step of the journey: [enter] brings the app to the screen, [act]
 /// keeps using it until the window closes.
-class _Step {
-  const _Step(this.name, {this.enter, this.act});
-
-  final String name;
-  final Future<void> Function(_Journey)? enter;
-  final Future<void> Function(_Journey, bool Function() open)? act;
-}
+class const _Step(
+  final String name, {
+  final Future<void> Function(_Journey)? enter,
+  final Future<void> Function(_Journey, bool Function() open)? act,
+}) {}
 
 final _steps = <_Step>[
   _Step('photos_still', enter: (j) => j.tapTab('Photos')),
@@ -254,7 +247,7 @@ final _steps = <_Step>[
   _Step('motion_scroll', act: (j, open) => j.scrolling(open)),
 ];
 
-class _Journey {
+class _Journey() {
   final _windows = <_Window>[];
   _Window? _open;
   var _pointer = 1;

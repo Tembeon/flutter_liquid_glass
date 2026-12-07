@@ -1,18 +1,16 @@
 part of 'page_route.dart';
 
-class _Zoom extends StatefulWidget {
-  const _Zoom({required this.route, required this.motion, required this.child});
-
-  final GlassPageRoute<Object?> route;
-  final ZoomPageMotion motion;
-  final Widget child;
-
+class const _Zoom({
+  required final GlassPageRoute<Object?> route,
+  required final ZoomPageMotion motion,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_Zoom> createState() => _ZoomState();
 }
 
 /// The page's zoom out of its source and back, and its drag to dismiss.
-class _ZoomState extends State<_Zoom> {
+class _ZoomState() extends State<_Zoom> {
   late final _input = _ZoomDrag(this);
   late final _pinch = _ZoomPinch(this);
   late final List<Interaction> _interactions = [_input, _pinch];
@@ -205,11 +203,7 @@ class _ZoomState extends State<_Zoom> {
   }
 }
 
-class _Place extends SingleChildLayoutDelegate {
-  _Place(this.rect);
-
-  final Rect rect;
-
+class _Place(final Rect rect) extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints.tight(rect.size);
@@ -223,18 +217,13 @@ class _Place extends SingleChildLayoutDelegate {
 
 /// The shadow the zooming card casts on the page underneath, faded with
 /// the dimming.
-class _ZoomShadow extends CustomPainter {
-  _ZoomShadow(
-    this.shadow, {
-    required this.color,
-    required this.sigma,
-    required this.offset,
-  }) : super(repaint: shadow);
-
-  final ValueListenable<(Rect, double, double)> shadow;
-  final Color color;
-  final double sigma;
-  final double offset;
+class _ZoomShadow(
+  final ValueListenable<(Rect, double, double)> shadow, {
+  required final Color color,
+  required final double sigma,
+  required final double offset,
+}) extends CustomPainter {
+  this : super(repaint: shadow);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -265,10 +254,9 @@ class _ZoomShadow extends CustomPainter {
 /// one on the leading edge that moves inward as the navigation's edge pan
 /// does ([NavigationPopMotion.edgeHysteresis], no cones); the page follows
 /// the finger and, on release, pops into its source or returns.
-final class _ZoomDrag extends Interaction {
-  _ZoomDrag(this._zoom) : super(role: InteractionRole.gesture);
+final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
+  this : super(role: InteractionRole.gesture);
 
-  final _ZoomState _zoom;
   bool _touching = false;
   bool _rtl = false;
   Offset _start = Offset.zero;
@@ -369,10 +357,9 @@ final class _ZoomDrag extends Interaction {
 /// page shrinks with them about the point between them, as UIKit's pinch
 /// does; on release it pops into its source or returns. It hears every
 /// finger beside the page's other input, which hears only the first.
-final class _ZoomPinch extends Interaction {
-  _ZoomPinch(this._zoom) : super(role: InteractionRole.observer);
+final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
+  this : super(role: InteractionRole.observer);
 
-  final _ZoomState _zoom;
   final Map<int, Offset> _fingers = {};
   double _span = 0;
   Offset _focal = Offset.zero;
@@ -433,7 +420,7 @@ final class _ZoomPinch extends Interaction {
 }
 
 // The zoom's dimming and the container's shadow (navigation passport).
-abstract final class _ZoomLook {
+abstract final class _ZoomLook() {
   /// The opacity of the black dimming over the page underneath (a 50
   /// percent grey reads 128 -> 109 on the device, whatever the drag).
   static const double dimmingOpacity = 0.15;

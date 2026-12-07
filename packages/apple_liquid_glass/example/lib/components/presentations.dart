@@ -8,18 +8,26 @@ import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum _AlertKind { two, destructive, three, field, sheet }
+enum _AlertKind() {
+  two,
+  destructive,
+  three,
+  field,
+  sheet,
+}
 
-enum _Sides { any, aboveOrBelow, beside }
+enum _Sides() {
+  any,
+  aboveOrBelow,
+  beside,
+}
 
-class AlertPage extends StatefulWidget {
-  const AlertPage({super.key});
-
+class const AlertPage({super.key}) extends StatefulWidget {
   @override
   State<AlertPage> createState() => _AlertPageState();
 }
 
-class _AlertPageState extends State<AlertPage> {
+class _AlertPageState() extends State<AlertPage> {
   var _kind = _AlertKind.two;
   var _message = true;
   var _brand = Brand.system;
@@ -158,16 +166,19 @@ class _AlertPageState extends State<AlertPage> {
   );
 }
 
-enum _Detents { bar, medium, both, fitted }
+enum _Detents() {
+  bar,
+  medium,
+  both,
+  fitted,
+}
 
-class SheetPage extends StatefulWidget {
-  const SheetPage({super.key});
-
+class const SheetPage({super.key}) extends StatefulWidget {
   @override
   State<SheetPage> createState() => _SheetPageState();
 }
 
-class _SheetPageState extends State<SheetPage> {
+class _SheetPageState() extends State<SheetPage> {
   var _detents = _Detents.both;
   var _handle = true;
   var _undimmed = true;
@@ -354,11 +365,7 @@ class _SheetPageState extends State<SheetPage> {
   );
 }
 
-class _Plants extends StatelessWidget {
-  const _Plants({this.inSheet = true});
-
-  final bool inSheet;
-
+class const _Plants({final bool inSheet = true}) extends StatelessWidget {
   static const _plants = [
     ('Monstera', 'Living room', CupertinoIcons.tree),
     ('Jade plant', 'Study', CupertinoIcons.circle_fill),
@@ -409,9 +416,7 @@ class _Plants extends StatelessWidget {
   );
 }
 
-class _Note extends StatelessWidget {
-  const _Note();
-
+class const _Note() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
@@ -441,14 +446,12 @@ class _Note extends StatelessWidget {
   );
 }
 
-class PopoverPage extends StatefulWidget {
-  const PopoverPage({super.key});
-
+class const PopoverPage({super.key}) extends StatefulWidget {
   @override
   State<PopoverPage> createState() => _PopoverPageState();
 }
 
-class _PopoverPageState extends State<PopoverPage> {
+class _PopoverPageState() extends State<PopoverPage> {
   var _adapts = false;
   var _tinted = false;
   var _live = false;
@@ -577,14 +580,12 @@ class _PopoverPageState extends State<PopoverPage> {
   );
 }
 
-class ToastPage extends StatefulWidget {
-  const ToastPage({super.key});
-
+class const ToastPage({super.key}) extends StatefulWidget {
   @override
   State<ToastPage> createState() => _ToastPageState();
 }
 
-class _ToastPageState extends State<ToastPage> {
+class _ToastPageState() extends State<ToastPage> {
   var _stays = false;
   var _archived = 0;
   GlassToastEntry? _retry;
@@ -698,14 +699,12 @@ class _ToastPageState extends State<ToastPage> {
   );
 }
 
-class TooltipPage extends StatefulWidget {
-  const TooltipPage({super.key});
-
+class const TooltipPage({super.key}) extends StatefulWidget {
   @override
   State<TooltipPage> createState() => _TooltipPageState();
 }
 
-class _TooltipPageState extends State<TooltipPage> {
+class _TooltipPageState() extends State<TooltipPage> {
   var _shortcut = true;
   var _enabled = true;
 

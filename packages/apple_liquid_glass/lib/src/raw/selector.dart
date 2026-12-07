@@ -303,7 +303,8 @@ extension RawGlassSelectorInternal on RawGlassSelector {
   GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
 }
 
-class _RawGlassSelectorState extends State<RawGlassSelector>
+class _RawGlassSelectorState()
+    extends State<RawGlassSelector>
     with ControlStates<RawGlassSelector>, ControlledValue<RawGlassSelector> {
   late SelectorMotion _motion = _create(widget.selectedIndex ?? 0);
   late _SelectorFrames _frames = _SelectorFrames(

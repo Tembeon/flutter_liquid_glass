@@ -9,11 +9,14 @@ import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum _Outline { capsule, squircle, rounded, oval }
+enum _Outline() {
+  capsule,
+  squircle,
+  rounded,
+  oval,
+}
 
-class SurfacePage extends StatefulWidget {
-  const SurfacePage({super.key});
-
+class const SurfacePage({super.key}) extends StatefulWidget {
   /// Pages built from surfaces alone, with no control of the package.
   static const toys = <(IconData, Color, String, String, Widget Function())>[
     (
@@ -43,7 +46,7 @@ class SurfacePage extends StatefulWidget {
   State<SurfacePage> createState() => _SurfacePageState();
 }
 
-class _SurfacePageState extends State<SurfacePage> {
+class _SurfacePageState() extends State<SurfacePage> {
   var _clear = false;
   var _outline = _Outline.squircle;
   var _brand = Brand.system;
@@ -168,14 +171,12 @@ class _SurfacePageState extends State<SurfacePage> {
   );
 }
 
-class IslandPage extends StatefulWidget {
-  const IslandPage({super.key});
-
+class const IslandPage({super.key}) extends StatefulWidget {
   @override
   State<IslandPage> createState() => _IslandPageState();
 }
 
-class _IslandPageState extends State<IslandPage> {
+class _IslandPageState() extends State<IslandPage> {
   static const _white = Color(0xFFFFFFFF);
 
   // Where the islands of the stage go: each new spot stands 14 points from

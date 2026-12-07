@@ -29,9 +29,21 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassMaterialScope], which says it for a subtree.
 ///  * [GlassVibrantFill], a fill that follows it.
 @immutable
-final class GlassMaterialContext {
-  const GlassMaterialContext._(this.glass, this.isGlass, this._opaqueShare);
+final class const GlassMaterialContext._(
+  /// How much of what the content sits on is glass: 1 on glass, 0 on an opaque
+  /// fill, and between while a fill fades in over glass.
+  ///
+  /// It moves every frame of a sheet's docking with no build: read it where a
+  /// motion value is read, as a `MotionTransition` does.
+  final ValueListenable<double> glass,
 
+  /// Whether the content counts as on glass: more than half of what it sits on
+  /// is.
+  ///
+  /// What cannot fade with [glass] switches here, as a list row's press does.
+  final bool isGlass,
+  final ValueListenable<double> _opaqueShare,
+) {
   /// Content on an opaque fill, as content is where no scope says
   /// otherwise.
   static const GlassMaterialContext opaque = GlassMaterialContext._(
@@ -39,21 +51,6 @@ final class GlassMaterialContext {
     false,
     AlwaysStoppedAnimation<double>(1),
   );
-
-  /// How much of what the content sits on is glass: 1 on glass, 0 on an opaque
-  /// fill, and between while a fill fades in over glass.
-  ///
-  /// It moves every frame of a sheet's docking with no build: read it where a
-  /// motion value is read, as a `MotionTransition` does.
-  final ValueListenable<double> glass;
-
-  /// Whether the content counts as on glass: more than half of what it sits on
-  /// is.
-  ///
-  /// What cannot fade with [glass] switches here, as a list row's press does.
-  final bool isGlass;
-
-  final ValueListenable<double> _opaqueShare;
 
   bool get _alwaysOpaque => identical(glass, opaque.glass);
 
@@ -113,7 +110,7 @@ class GlassMaterialScope extends StatefulWidget {
   State<GlassMaterialScope> createState() => _GlassMaterialScopeState();
 }
 
-class _GlassMaterialScopeState extends State<GlassMaterialScope> {
+class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
   late GlassMaterialContext _material = _materialOf(widget.glass);
 
   static GlassMaterialContext _materialOf(ValueListenable<double> glass) =>
@@ -182,21 +179,17 @@ class _GlassMaterialScopeState extends State<GlassMaterialScope> {
       _MaterialScope(material: _material, child: widget.child);
 }
 
-class _MaterialScope extends InheritedWidget {
-  const _MaterialScope({required this.material, required super.child});
-
-  final GlassMaterialContext material;
-
+class const _MaterialScope({
+  required final GlassMaterialContext material,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_MaterialScope oldWidget) =>
       oldWidget.material != material;
 }
 
-final class _OpaqueShare implements ValueListenable<double> {
-  _OpaqueShare(this._glass);
-
-  final ValueListenable<double> _glass;
-
+final class _OpaqueShare(final ValueListenable<double> _glass)
+    implements ValueListenable<double> {
   @override
   double get value => 1 - _glass.value;
 
@@ -216,15 +209,15 @@ final class _OpaqueShare implements ValueListenable<double> {
 ///  * [GlassVibrantFill], the fill that shifts the glass by it.
 ///  * [ColorFilter.matrix], the form it takes.
 @immutable
-final class GlassVibrancy {
-  /// A shift of [light] levels in light and [dark] in dark.
-  const GlassVibrancy({required this.light, required this.dark});
-
+final class const GlassVibrancy({
   /// The shift of each channel in the light appearance, of 255.
-  final double light;
+  required final double light,
 
   /// The shift of each channel in the dark appearance, of 255.
-  final double dark;
+  required final double dark,
+}) {
+  /// A shift of [light] levels in light and [dark] in dark.
+  this;
 
   /// UIKit's fixed vibrant shadow 4x5 color matrix (`+_vibrantShadowEffect`;
   /// vibrancy-glass passport, "Vibrant shadow matrix").
@@ -281,30 +274,25 @@ final class GlassVibrancy {
 ///  * [GlassVibrancy], how it shifts the glass.
 ///  * [GlassMaterialScope], which says what it sits on.
 ///  * [GlassBackdropFill], the fill it asks the renderer for.
-class GlassVibrantFill extends StatelessWidget {
-  /// A fill of [color] that shows the glass under it on glass.
-  const GlassVibrantFill({
-    required this.color,
-    this.vibrancy,
-    this.strength,
-    this.child,
-    super.key,
-  });
-
+class const GlassVibrantFill({
   /// The colour of the fill on an opaque fill.
-  final Color color;
+  required final Color color,
 
   /// How the fill shifts the glass under it, or null to leave it as it is.
-  final GlassVibrancy? vibrancy;
+  final GlassVibrancy? vibrancy,
 
   /// How much of the fill shows, 0 to 1, or null for all of it.
   ///
   /// Read it in a motion template: a motion value keeps the fill following with
   /// no build.
-  final ValueListenable<double>? strength;
+  final ValueListenable<double>? strength,
 
   /// The content, laid out as the fill.
-  final Widget? child;
+  final Widget? child,
+  super.key,
+}) extends StatelessWidget {
+  /// A fill of [color] that shows the glass under it on glass.
+  this;
 
   @override
   Widget build(BuildContext context) {

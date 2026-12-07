@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 /// When a [GlassPageView] shows its page control.
 ///
 /// SwiftUI: `PageTabViewStyle.IndexDisplayMode`.
-enum GlassPageIndexDisplay {
+enum GlassPageIndexDisplay() {
   /// Only with more than one page.
   automatic,
 
@@ -47,60 +47,52 @@ enum GlassPageIndexDisplay {
 ///  * [GlassPageScrollPhysics], the physics its pages turn on.
 ///  * [GlassPageControl], the control over its pages.
 ///  * [PageView], Flutter's pages without a control.
-class GlassPageView extends StatefulWidget {
+class const GlassPageView({
+  /// The pages.
+  required final List<Widget> children,
+
+  /// Which page shows and turns them from code, or null for the view's
+  /// own.
+  final PageController? controller,
+
+  /// Called with the page that shows as a turning page passes halfway.
+  final ValueChanged<int>? onPageChanged,
+
+  /// The axis the pages turn along.
+  ///
+  /// Vertical pages show no page control, as UIKit's vertical page view
+  /// controller draws none.
+  final Axis scrollDirection = Axis.horizontal,
+
+  /// The space between two pages as they turn, each page as large as the
+  /// view (UIKit `interPageSpacing`): 20 turns a 402 point page on a pitch
+  /// of 422.
+  final double pageSpacing = 0,
+
+  /// When the page control shows.
+  final GlassPageIndexDisplay indexDisplay = GlassPageIndexDisplay.automatic,
+
+  /// When the page control's platter shows.
+  final GlassPageControlBackground backgroundStyle =
+      GlassPageControlBackground.automatic,
+
+  /// What screen readers read for the page control.
+  final String? semanticLabel,
+  super.key,
+}) extends StatefulWidget {
   /// Creates pages of [children].
-  const GlassPageView({
-    required this.children,
-    this.controller,
-    this.onPageChanged,
-    this.scrollDirection = Axis.horizontal,
-    this.pageSpacing = 0,
-    this.indexDisplay = GlassPageIndexDisplay.automatic,
-    this.backgroundStyle = GlassPageControlBackground.automatic,
-    this.semanticLabel,
-    super.key,
-  }) : assert(pageSpacing >= 0, 'a spacing of zero or more');
+  this : assert(pageSpacing >= 0, 'a spacing of zero or more');
 
   /// The points a finger travels before a drag moves the pages.
   ///
   /// Measured on the iOS 27.2 simulator (page view passport, "Paging motion").
   static const touchSlop = 10.0;
 
-  /// The pages.
-  final List<Widget> children;
-
-  /// The axis the pages turn along.
-  ///
-  /// Vertical pages show no page control, as UIKit's vertical page view
-  /// controller draws none.
-  final Axis scrollDirection;
-
-  /// The space between two pages as they turn, each page as large as the
-  /// view (UIKit `interPageSpacing`): 20 turns a 402 point page on a pitch
-  /// of 422.
-  final double pageSpacing;
-
-  /// Which page shows and turns them from code, or null for the view's
-  /// own.
-  final PageController? controller;
-
-  /// Called with the page that shows as a turning page passes halfway.
-  final ValueChanged<int>? onPageChanged;
-
-  /// When the page control shows.
-  final GlassPageIndexDisplay indexDisplay;
-
-  /// When the page control's platter shows.
-  final GlassPageControlBackground backgroundStyle;
-
-  /// What screen readers read for the page control.
-  final String? semanticLabel;
-
   @override
   State<GlassPageView> createState() => _GlassPageViewState();
 }
 
-class _GlassPageViewState extends State<GlassPageView> {
+class _GlassPageViewState() extends State<GlassPageView> {
   final _hold = _ArenaHold();
   PageController? _own;
   late int _page = _controller.initialPage;
@@ -204,8 +196,8 @@ class _GlassPageViewState extends State<GlassPageView> {
 // Takes every touch on the pages and fails it at the lift without ever
 // claiming it, so the pages' drag waits for its slop even with nothing
 // else under the finger, as a UIKit scroll view's pan does.
-final class _ArenaHold extends Interaction {
-  _ArenaHold() : super(role: InteractionRole.content);
+final class _ArenaHold() extends Interaction {
+  this : super(role: InteractionRole.content);
 
   @override
   InteractionUpdate handle(InteractionInput input) => switch (input) {

@@ -18,10 +18,16 @@ import 'package:flutter/foundation.dart';
 ///  * `MotionTraitsOverride`, which gives a subtree its preferences.
 ///  * `MotionScope`, which hands them to a motion.
 @immutable
-final class MotionTraits {
+final class const MotionTraits({
+  /// Whether motion values move on their springs' Reduce Motion
+  /// alternatives (`Spring.reduced`): a change inside `withSpring` and a
+  /// `MotionValue.retarget` alike.
+  final bool reduceMotion = false,
+  final bool? _prefersCrossFade,
+}) {
   /// Creates motion preferences; [prefersCrossFade] unset follows
   /// [reduceMotion].
-  const MotionTraits({this.reduceMotion = false, this._prefersCrossFade});
+  this;
 
   /// The platform's preferences: Reduce Motion, which animations the platform
   /// disables count as, and so do [disableAnimations] (a `MediaQuery`'s).
@@ -39,11 +45,6 @@ final class MotionTraits {
     return platform.copyWith(reduceMotion: true);
   }
 
-  /// Whether motion values move on their springs' Reduce Motion
-  /// alternatives (`Spring.reduced`): a change inside `withSpring` and a
-  /// `MotionValue.retarget` alike.
-  final bool reduceMotion;
-
   /// Prefer Cross-Fade Transitions: a transition that would move a view
   /// from one place to another, such as a page's push or a matched
   /// identity's flight, cross-fades the two instead.
@@ -52,7 +53,6 @@ final class MotionTraits {
   /// default: it is false without [reduceMotion], and unset it follows
   /// [reduceMotion].
   bool get prefersCrossFade => reduceMotion && (_prefersCrossFade ?? true);
-  final bool? _prefersCrossFade;
 
   /// A copy with the given fields replaced.
   MotionTraits copyWith({bool? reduceMotion, bool? prefersCrossFade}) =>
@@ -110,15 +110,15 @@ extension MotionTraitsSettings on MotionTraits {
 ///
 ///  * [withTransaction], which gives a key its value for some changes.
 ///  * [MotionTransaction.layoutValue], which reads it.
-final class MotionTransactionKey<T> {
-  /// Creates a key that reads [defaultValue] where no transaction sets it.
-  MotionTransactionKey(this.defaultValue, {this.debugLabel});
-
+final class MotionTransactionKey<T>(
   /// What the key reads where no transaction sets it.
-  final T defaultValue;
+  final T defaultValue, {
 
   /// A name for the key in debug output.
-  final String? debugLabel;
+  final String? debugLabel,
+}) {
+  /// Creates a key that reads [defaultValue] where no transaction sets it.
+  this;
 
   @override
   String toString() =>
@@ -127,17 +127,11 @@ final class MotionTransactionKey<T> {
 
 /// What the latest outermost transaction gave a frame's layout.
 @immutable
-final class _LayoutTransaction {
-  const _LayoutTransaction({
-    required this.spring,
-    required this.values,
-    required this.start,
-  });
-
-  final Spring? spring;
-  final Map<MotionTransactionKey<Object?>, Object?> values;
-  final double start;
-}
+final class const _LayoutTransaction({
+  required final Spring? spring,
+  required final Map<MotionTransactionKey<Object?>, Object?> values,
+  required final double start,
+}) {}
 
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
 /// `withTransaction` bodies leave for layout: a layout host reads
@@ -155,7 +149,7 @@ final class _LayoutTransaction {
 ///  * [withSpring], which opens one.
 ///  * [withTransaction], which gives it a value.
 ///  * `MotionLayout`, which slides on the spring left for layout.
-abstract final class MotionTransaction {
+abstract final class MotionTransaction() {
   static final List<OpenTransaction> _stack = [];
 
   // How many transaction bodies run now, value ones included, and what the
@@ -308,24 +302,18 @@ void clearLayoutTransaction() => MotionTransaction._layout = null;
 /// `withoutAnimation` body move.
 @internal
 @immutable
-final class OpenTransaction {
-  const OpenTransaction({
-    required this.animation,
-    this.tracking = false,
-    this.delay = 0,
-  });
-
+final class const OpenTransaction({
   /// The animation the changes follow, resolved for Reduce Motion by each
   /// value from its motion's traits; [Spring.immediate] when they jump.
-  final MotionAnimation animation;
+  required final MotionAnimation animation,
 
   /// Whether a finger drives the changes, so values follow the spring's
   /// tracking spring.
-  final bool tracking;
+  final bool tracking = false,
 
   /// Seconds before the values turn toward their new targets.
-  final double delay;
-}
+  final double delay = 0,
+}) {}
 
 /// The innermost open transaction, or null outside a transaction body.
 @internal

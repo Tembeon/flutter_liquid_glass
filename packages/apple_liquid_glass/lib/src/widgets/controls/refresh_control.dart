@@ -67,24 +67,20 @@ typedef GlassRefreshCallback = Future<void> Function();
 ///  * `GlassActivityIndicator`, the spinner of a task with no pull.
 ///  * [RefreshMotion], how it pulls, spins and ends.
 ///  * `CupertinoSliverRefreshControl`, Flutter's iOS control.
-class GlassSliverRefreshControl extends StatefulWidget {
-  /// Creates a refresh control that calls [onRefresh].
-  const GlassSliverRefreshControl({
-    required this.onRefresh,
-    this.color,
-    this.title,
-    super.key,
-  });
-
+class const GlassSliverRefreshControl({
   /// Refreshes the content; the control spins until the future completes.
-  final GlassRefreshCallback onRefresh;
+  required final GlassRefreshCallback onRefresh,
 
   /// The ticks' color, or null for the label's while pulled and the
   /// secondary label's while refreshing.
-  final Color? color;
+  final Color? color,
 
   /// What stands under the ticks, or null for nothing.
-  final Widget? title;
+  final Widget? title,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a refresh control that calls [onRefresh].
+  this;
 
   /// The control's height without a title.
   static const double height = 60;
@@ -97,7 +93,8 @@ class GlassSliverRefreshControl extends StatefulWidget {
       _GlassSliverRefreshControlState();
 }
 
-class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
+class _GlassSliverRefreshControlState()
+    extends State<GlassSliverRefreshControl> {
   late final _motion = RefreshMotion(clock: MotionClockScope.of(context));
   late final _drawn = _motion.select(
     (motion) => (
@@ -276,8 +273,8 @@ class _GlassSliverRefreshControlState extends State<GlassSliverRefreshControl> {
 }
 
 // Whether a finger is down, for the control's capture.
-final class _Finger extends Interaction {
-  _Finger() : super(role: InteractionRole.observer);
+final class _Finger() extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   bool down = false;
 
@@ -295,7 +292,7 @@ final class _Finger extends Interaction {
 }
 
 /// The refresh control passport's numbers.
-abstract final class _Metrics {
+abstract final class _Metrics() {
   // The ticks: 3.67 by 10, from 5 to 15 off the center, the center 30
   // under the control's top (40.67 with a title).
   static const Size tick = Size(3.67, 10);
@@ -320,16 +317,12 @@ typedef _Drawn = ({
   List<double> ticks,
 });
 
-class _Ticks extends CustomPainter {
-  _Ticks({
-    required this.drawn,
-    required this.pulled,
-    required this.refreshing,
-  }) : super(repaint: drawn);
-
-  final MotionSelection<_Drawn> drawn;
-  final Color pulled;
-  final Color refreshing;
+class _Ticks({
+  required final MotionSelection<_Drawn> drawn,
+  required final Color pulled,
+  required final Color refreshing,
+}) extends CustomPainter {
+  this : super(repaint: drawn);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -369,29 +362,20 @@ class _Ticks extends CustomPainter {
       refreshing != oldDelegate.refreshing;
 }
 
-class _RefreshSliver extends SingleChildRenderObjectWidget {
-  const _RefreshSliver({
-    required this.inset,
-    required this.extent,
-    required this.holds,
-    required this.dragging,
-    required this.onPull,
-    required this.onOpen,
-    required super.child,
-  });
-
-  final double inset;
-  final double extent;
-  final bool holds;
-  final bool Function() dragging;
-  final void Function(
+class const _RefreshSliver({
+  required final double inset,
+  required final double extent,
+  required final bool holds,
+  required final bool Function() dragging,
+  required final void Function(
     double pull, {
     required bool triggered,
     required double full,
   })
-  onPull;
-  final ValueChanged<double> onOpen;
-
+  onPull,
+  required final ValueChanged<double> onOpen,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderRefreshSliver createRenderObject(BuildContext context) =>
       _RenderRefreshSliver(
@@ -421,18 +405,19 @@ class _RefreshSliver extends SingleChildRenderObjectWidget {
 /// The control's sliver: the inset over the content, the control's
 /// height in it while it refreshes, and the control painted pinned under
 /// the inset, cut where the content starts.
-class _RenderRefreshSliver extends RenderSliver
-    with RenderObjectWithChildMixin<RenderBox> {
-  _RenderRefreshSliver({
-    required this._inset,
-    required this._extent,
-    required this._holds,
-    required this.dragging,
-    required this.onPull,
-    required this.onOpen,
-  });
-
-  double _inset;
+class _RenderRefreshSliver({
+  required var double _inset,
+  required var double _extent,
+  required var bool _holds,
+  required var bool Function() dragging,
+  required var void Function(
+    double pull, {
+    required bool triggered,
+    required double full,
+  })
+  onPull,
+  required var ValueChanged<double> onOpen,
+}) extends RenderSliver with RenderObjectWithChildMixin<RenderBox> {
   double get inset => _inset;
   set inset(double value) {
     if (value == _inset) return;
@@ -440,7 +425,6 @@ class _RenderRefreshSliver extends RenderSliver
     markNeedsLayout();
   }
 
-  double _extent;
   double get extent => _extent;
   set extent(double value) {
     if (value == _extent) return;
@@ -448,18 +432,12 @@ class _RenderRefreshSliver extends RenderSliver
     markNeedsLayout();
   }
 
-  bool _holds;
   bool get holds => _holds;
   set holds(bool value) {
     if (value == _holds) return;
     _holds = value;
     markNeedsLayout();
   }
-
-  bool Function() dragging;
-  void Function(double pull, {required bool triggered, required double full})
-  onPull;
-  ValueChanged<double> onOpen;
 
   // The control's height the scroll offset was last corrected for, so a
   // change of it leaves the content where it shows.

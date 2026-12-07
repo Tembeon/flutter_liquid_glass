@@ -22,7 +22,7 @@ typedef FlexValues = ({
 /// Each of the four channels moves on the spec's [FlexSpec.channelSpring]
 /// ([chaseFlexChannel]).
 @internal
-abstract final class FlexInteraction {
+abstract final class FlexInteraction() {
   /// The share of the stretch threshold a finger travelling inside the surface
   /// counts: inside, the stretch grows by a quarter of what the same travel
   /// beyond the edge adds.
@@ -286,18 +286,18 @@ extension FlexLean on FlexValues {
 /// ([holdsStill]): every chase heads to rest, so a finger neither lifts,
 /// stretches nor shifts the surface.
 @internal
-final class FlexChannels {
+final class FlexChannels(
+  P Function<P extends MotionPart>(P part) own, {
+  required double Function() rest,
+  required double Function() extent,
+  final MotionTraits Function()? _traits,
+}) {
   /// Channels at rest, registered with [own], the owning motion's own.
   ///
   /// A drift rests within [rest] points, a scale within [rest] points of a
   /// surface whose larger side is [extent]. `traits` reads the owner's traits,
   /// or is null for a flex that moves under Reduce Motion.
-  FlexChannels(
-    P Function<P extends MotionPart>(P part) own, {
-    required double Function() rest,
-    required double Function() extent,
-    this._traits,
-  }) {
+  this {
     double scaleRest() => rest() / math.max(extent(), 1);
     _scaleX = own(MotionValue<double>(1, restDistance: scaleRest));
     _scaleY = own(MotionValue<double>(1, restDistance: scaleRest));
@@ -309,7 +309,6 @@ final class FlexChannels {
   late final MotionValue<double> _scaleY;
   late final MotionValue<double> _driftX;
   late final MotionValue<double> _driftY;
-  final MotionTraits Function()? _traits;
 
   /// Whether the flex holds still: under Reduce Motion in the owner's
   /// traits.

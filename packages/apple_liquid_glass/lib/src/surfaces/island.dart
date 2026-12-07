@@ -119,19 +119,14 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// holds (content scale 0.2 to 1, blur 10 to 0); how iOS moves a member's
 /// content is not captured. A union that comes in whole draws nothing in
 /// the change's first frame, before the container builds its body.
-class GlassContainer extends StatefulWidget {
-  /// Groups the islands in [child].
-  const GlassContainer({
-    required this.child,
-    this.spacing,
-    this.variant = GlassContainerVariant.standard,
-    super.key,
-  });
+class const GlassContainer({
+  /// The subtree holding the islands.
+  required final Widget child,
 
   /// How close islands come before they fuse and how far an island looks
   /// for a neighbour to grow out of, in points; null fuses none and grows
   /// an island only out of one it touches.
-  final double? spacing;
+  final double? spacing,
 
   /// The animation the islands run where a change asks for the container's
   /// own: a bare `setState`, or [withGlassContainerAnimation] with a change
@@ -140,10 +135,11 @@ class GlassContainer extends StatefulWidget {
   /// UIKit: [GlassContainerVariant.toolbar] and
   /// [GlassContainerVariant.search] are what its bars and search field
   /// run; an app's container runs [GlassContainerVariant.standard].
-  final GlassContainerVariant variant;
-
-  /// The subtree holding the islands.
-  final Widget child;
+  final GlassContainerVariant variant = GlassContainerVariant.standard,
+  super.key,
+}) extends StatefulWidget {
+  /// Groups the islands in [child].
+  this;
 
   /// The bodies [context]'s container draws itself, rather than inside an
   /// island: the glass of each union and of each island leaving that shows,
@@ -197,16 +193,7 @@ class GlassContainer extends StatefulWidget {
 ///  * [withGlassContainerAnimation], which runs changes with one.
 ///  * [GlassContainerVariant], the animations a change can ask for.
 @immutable
-final class GlassContainerChange {
-  /// Creates a change; by default each container runs its own variant,
-  /// islands match their neighbours, and the change starts at once.
-  const GlassContainerChange({
-    this.variant,
-    this.matches = true,
-    this.cutsUnmatchedInserts = false,
-    this.delay = 0,
-  }) : assert(delay >= 0, 'A change starts now or later.');
-
+final class const GlassContainerChange({
   /// The variant whose animation runs, or null for each container's own
   /// ([GlassContainer.variant]).
   ///
@@ -214,13 +201,13 @@ final class GlassContainerChange {
   /// children included; with none named that is the standard variant's, so
   /// a host whose content must move with the glass of a container of
   /// another variant, as a bar's does, names that variant here.
-  final GlassContainerVariant? variant;
+  final GlassContainerVariant? variant,
 
   /// Whether an island that comes or goes with no island handing it its
   /// identity grows out of a neighbour or shrinks into one; false
   /// materializes every one, as a page that cross-fades does. An identity
   /// that one island hands another flies either way.
-  final bool matches;
+  final bool matches = true,
 
   /// Whether an island that comes in with no neighbour to grow out of
   /// appears at once instead of materializing, as a toolbar's items do
@@ -228,12 +215,16 @@ final class GlassContainerChange {
   /// does, and an island that leaves is not affected. With [matches] false
   /// no island grows out of a neighbour, so every one that comes in
   /// appears at once.
-  final bool cutsUnmatchedInserts;
+  final bool cutsUnmatchedInserts = false,
 
   /// Seconds from the call until the change starts: the islands, the
   /// values the changes set and the layout they cause all keep their
   /// course until then.
-  final double delay;
+  final double delay = 0,
+}) {
+  /// Creates a change; by default each container runs its own variant,
+  /// islands match their neighbours, and the change starts at once.
+  this : assert(delay >= 0, 'A change starts now or later.');
 
   @override
   bool operator ==(Object other) =>
@@ -301,37 +292,21 @@ void withGlassContainerAnimation(
 
 /// What the frame's change asks of one container, read from the
 /// transaction it was made in.
-final class _FrameChange {
-  const _FrameChange({
-    required this.springs,
-    required this.variant,
-    this.moveSprings,
-    this.byContainer = false,
-    this.matches = true,
-    this.cutsUnmatchedInserts = false,
-    this.wait = 0,
-  });
-
-  // The springs the glass moves on, or null for a cut.
-  final RectSprings? springs;
-
+final class const _FrameChange({
+  required final RectSprings? springs,
+  required final GlassContainerVariant variant,
+  final RectSprings? moveSprings,
+  final bool byContainer = false,
+  final bool matches = true,
+  final bool cutsUnmatchedInserts = false,
+  final double wait = 0,
+}) {
   // The springs an island that layout moved slides on, the layout's own as
   // a MotionLayout's children take them, or null for a cut.
-  final RectSprings? moveSprings;
-
   // The variant whose law runs: its stagger and its partner's swell.
-  final GlassContainerVariant variant;
-
   // Whether the change runs the container's own animation, with its swell,
   // push and stagger.
-  final bool byContainer;
-
-  final bool matches;
-  final bool cutsUnmatchedInserts;
-
   // Seconds from now until the change starts.
-  final double wait;
-
   // The transition an island takes in this change.
   GlassIslandTransition transitionOf(GlassIslandTransition transition) =>
       matches || transition != GlassIslandTransition.matched
@@ -342,16 +317,13 @@ final class _FrameChange {
 /// Where one island's glass is drawn as it leaves: a body the container
 /// builds hidden for each island, in the island's glass, so any number of
 /// islands leave in the frame they go.
-final class _LeaveSlot {
-  _LeaveSlot(MotionClock clock, this.glass)
-    : motion = GlassIslandLeaveMotion(clock: clock);
+final class _LeaveSlot(MotionClock clock, var Glass glass) {
+  this : motion = GlassIslandLeaveMotion(clock: clock);
 
   final GlassIslandLeaveMotion motion;
   late final MotionSelection<GlassFrame> frame = motion.select(
     (motion) => motion.frame,
   );
-  Glass glass;
-
   // The island's content as it last drew, where it drew it, while it
   // leaves.
   final content = ValueNotifier<_LeavingContent?>(null);
@@ -372,12 +344,7 @@ final class _LeaveSlot {
 
 /// A leaving island's content: an image of it as it last drew, and the
 /// rect it drew in, in the container's coordinates.
-final class _LeavingContent {
-  const _LeavingContent(this.image, this.rect);
-
-  final ui.Image image;
-  final Rect rect;
-}
+final class const _LeavingContent(final ui.Image image, final Rect rect) {}
 
 /// A union in a container: its namespace, its id and whether its glass is
 /// clear.
@@ -386,9 +353,8 @@ typedef _UnionKey = (MotionNamespace, Object, bool);
 /// The one glass body of the islands of a union: drawn by the container
 /// under their content, over their bounding box, in its first member's
 /// shape and glass.
-final class _UnionSlot {
-  _UnionSlot(MotionClock clock, this.glass)
-    : motion = GlassUnionMotion(clock: clock);
+final class _UnionSlot(MotionClock clock, var Glass glass) {
+  this : motion = GlassUnionMotion(clock: clock);
 
   final members = <_GlassIslandState>[];
   final GlassUnionMotion motion;
@@ -399,8 +365,6 @@ final class _UnionSlot {
   final frame = ValueNotifier<GlassFrame>(
     const GlassFrame(rect: Rect.zero, opacity: 0),
   );
-  Glass glass;
-
   // Whether the container builds the body: until it does, the members draw
   // their own glass.
   final built = ValueNotifier<bool>(false);
@@ -416,64 +380,39 @@ final class _UnionSlot {
 
 /// An island leaving while it owned its identity, as its container sees it
 /// until the frame's resolve phase decides what to draw.
-final class _Departure {
-  _Departure({
-    required this.island,
-    required this.slot,
-    required this.identity,
-    required this.presented,
-    required this.springs,
-    required this.transition,
-    required this.shape,
-    required this.hasId,
-    required this.content,
-    required this.tint,
-    required this.union,
-    required this.holds,
-    required this.momentum,
-    this.box,
-    this.drawn,
-    this.live,
-  });
-
-  final _GlassIslandState island;
-  final _LeaveSlot slot;
-  final (MotionNamespace, Object) identity;
-  final SourceGeometry presented;
-  final RectSprings? springs;
-  final GlassIslandTransition transition;
-  final LiquidShape shape;
-  final bool hasId;
-  final Color? tint;
-
+final class _Departure({
+  required final _GlassIslandState island,
+  required final _LeaveSlot slot,
+  required final (MotionNamespace, Object) identity,
+  required final SourceGeometry presented,
+  required final RectSprings? springs,
+  required final GlassIslandTransition transition,
+  required final LiquidShape shape,
+  required final bool hasId,
+  required final ui.Image? Function() content,
+  required final Color? tint,
+  required final _UnionSlot? union,
+  required final bool holds,
+  required final GlassIslandMomentum? momentum,
+  var Rect? box,
+  var Rect? drawn,
+  final _GlassIslandState? live,
+}) {
   // The union whose body drew the island's glass, if any: while the union
   // keeps another member, the island leaves no glass of its own.
-  final _UnionSlot? union;
-
   // Whether the island still held its appearance as it turned to leave: it
   // leaves from where it stood as the last frame ended, at its full size and
   // presence, not from where it was presented.
-  final bool holds;
-
   // How the island came in as it turned to leave, if a leave picks it up.
-  final GlassIslandMomentum? momentum;
-
   // An image of the content as it last drew, taken only for an island that
   // draws leaving: the content's layer lives until the frame ends.
-  final ui.Image? Function() content;
-
   // The island itself, where its presence owner keeps it built as it
   // leaves: it draws its own leave, with its content live.
-  final _GlassIslandState? live;
-
   // Where the island's box stood and its body was drawn as the last frame
   // ended, in the container, unless its identity flew: [presented] is read
   // in the build, where a scroll since the last layout has not moved the
   // screen's coordinates yet, and these are read so that it moves neither.
   // The container moves them as it re-anchors what it keeps.
-  Rect? box;
-  Rect? drawn;
-
   // Where the island was drawn, on screen through [toGlobal].
   Rect shownThrough(Matrix4 toGlobal) => switch (drawn) {
     final drawn? => MatrixUtils.transformRect(toGlobal, drawn),
@@ -485,16 +424,14 @@ final class _Departure {
 /// under the container's own animation, as the partner reacts to it: an
 /// island's state or a union's slot, [rect] the partner as the law read it,
 /// [center] the island's, where it rests or was last presented.
-final class _Match {
-  const _Match(this.partner, this.rect, this.center, {required this.inserted});
+final class const _Match(
+  final Object partner,
+  final Rect rect,
+  final Offset center, {
+  required final bool inserted,
+}) {}
 
-  final Object partner;
-  final Rect rect;
-  final Offset center;
-  final bool inserted;
-}
-
-class _GlassContainerState extends State<GlassContainer> {
+class _GlassContainerState() extends State<GlassContainer> {
   final _namespace = MotionNamespace(debugLabel: 'GlassContainer');
   final _islands = <_GlassIslandState>{};
   final _slots = <_LeaveSlot>[];
@@ -1940,38 +1877,29 @@ class _GlassContainerState extends State<GlassContainer> {
   }
 }
 
-class _ContainerScope extends InheritedWidget {
-  const _ContainerScope({
-    required this.state,
-    required this.variant,
-    required super.child,
-  });
-
-  final _GlassContainerState state;
-
+class const _ContainerScope({
+  required final _GlassContainerState state,
+  required final GlassContainerVariant variant,
+  required super.child,
+}) extends InheritedWidget {
   // The islands fly their identities on its match policy.
-  final GlassContainerVariant variant;
-
   @override
   bool updateShouldNotify(_ContainerScope oldWidget) =>
       !identical(state, oldWidget.state) || variant != oldWidget.variant;
 }
 
-class _IslandHost extends SingleChildRenderObjectWidget {
-  const _IslandHost({required this.state, required super.child});
-
-  final _GlassContainerState state;
-
+class const _IslandHost({
+  required final _GlassContainerState state,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderIslandHost(state);
 }
 
-class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
-  _RenderIslandHost(this._state);
-
-  final _GlassContainerState _state;
-
+class _RenderIslandHost(final _GlassContainerState _state)
+    extends RenderProxyBox
+    with MotionResolveHost {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -2013,11 +1941,9 @@ class _RenderIslandHost extends RenderProxyBox with MotionResolveHost {
 
 /// Paints the contents of union members that left with no presence owner,
 /// each from its image where its motion has it.
-class _MemberLeavesView extends LeafRenderObjectWidget {
-  const _MemberLeavesView(this.drawn);
-
-  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> drawn;
-
+class const _MemberLeavesView(
+  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> drawn,
+) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderMemberLeaves(drawn, following: followsMotion(context));
@@ -2031,13 +1957,14 @@ class _MemberLeavesView extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderMemberLeaves extends RenderBox with RenderMotionFollowMixin {
-  _RenderMemberLeaves(this._drawn, {required bool following}) {
+class _RenderMemberLeaves(
+  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> _drawn, {
+  required bool following,
+}) extends RenderBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     motionFollow.hear([(_drawn, markNeedsPaint)]);
   }
-
-  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> _drawn;
 
   @override
   bool get sizedByParent => true;
@@ -2082,11 +2009,9 @@ class _RenderMemberLeaves extends RenderBox with RenderMotionFollowMixin {
 }
 
 /// Paints a leaving island's content where it drew.
-class _LeavingContentImage extends LeafRenderObjectWidget {
-  const _LeavingContentImage(this.content);
-
-  final ValueListenable<_LeavingContent?> content;
-
+class const _LeavingContentImage(
+  final ValueListenable<_LeavingContent?> content,
+) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderLeavingContent(content);
@@ -2100,10 +2025,8 @@ class _LeavingContentImage extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderLeavingContent extends RenderBox {
-  _RenderLeavingContent(this._content);
-
-  ValueListenable<_LeavingContent?> _content;
+class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
+    extends RenderBox {
   ValueListenable<_LeavingContent?> get content => _content;
   set content(ValueListenable<_LeavingContent?> value) {
     if (identical(value, _content)) return;
@@ -2185,25 +2108,15 @@ class _RenderLeavingContent extends RenderBox {
 /// once. The flight is this package's. The glass keeps this island's
 /// [shape] through it, its corners following the size rather than turning
 /// from the other island's.
-class GlassIsland extends StatefulWidget {
-  /// Draws [child] on a glass island.
-  const GlassIsland({
-    required this.child,
-    this.id,
-    this.namespace,
-    this.union,
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.glass = const Glass.regular(),
-    this.transition = GlassIslandTransition.matched,
-    this.interactive = false,
-    super.key,
-  });
+class const GlassIsland({
+  /// The content drawn over the glass.
+  required final Widget child,
 
   /// The identity the island morphs by, equal by `==`, or null for none.
-  final Object? id;
+  final Object? id,
 
   /// The space of [id], or null for the container's.
-  final MotionNamespace? namespace;
+  final MotionNamespace? namespace,
 
   /// The union the island joins, equal by `==` in [namespace], or null for
   /// none: the islands of one union in a container draw one glass body
@@ -2221,25 +2134,26 @@ class GlassIsland extends StatefulWidget {
   /// pressed member" is about separate islands).
   ///
   /// SwiftUI: `glassEffectUnion(id:namespace:)`.
-  final Object? union;
+  final Object? union,
 
   /// The outline of the glass.
-  final LiquidShape shape;
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 
   /// The glass it is made of.
-  final Glass glass;
+  final Glass glass = const Glass.regular(),
 
   /// How the island comes and goes when no island hands it its identity.
-  final GlassIslandTransition transition;
+  final GlassIslandTransition transition = GlassIslandTransition.matched,
 
   /// Whether a touch lifts the glass: it grows, stretches and leans after a
   /// finger and glows under it, and the content takes the touch.
   ///
   /// SwiftUI: `.glassEffect(.regular.interactive())`.
-  final bool interactive;
-
-  /// The content drawn over the glass.
-  final Widget child;
+  final bool interactive = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Draws [child] on a glass island.
+  this;
 
   /// How many images of leaving content islands have taken: a test's check
   /// that an island its presence owner keeps built leaves with its content
@@ -2251,7 +2165,7 @@ class GlassIsland extends StatefulWidget {
   State<GlassIsland> createState() => _GlassIslandState();
 }
 
-class _GlassIslandState extends State<GlassIsland> {
+class _GlassIslandState() extends State<GlassIsland> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motion = GlassIslandMotion(widget.shape, clock: _clock);
   late final MotionSelection<GlassFrame> _frame = _motion.select(
@@ -2693,10 +2607,8 @@ typedef _Lift = ({
 /// Feeds a touch on an island to the press it lifts: the union's body,
 /// where the union draws the island's glass, the touch moved into the
 /// body's box, or the island's own.
-final class _IslandPress implements PointerFollower {
-  _IslandPress(this._island);
-
-  final _GlassIslandState _island;
+final class _IslandPress(final _GlassIslandState _island)
+    implements PointerFollower {
   GlassPress? _press;
   Offset _shift = Offset.zero;
 
@@ -2732,11 +2644,10 @@ final class _IslandPress implements PointerFollower {
 
 /// A union member's content, which has no body of its own: drawn where the
 /// member's [frame] places it, as an island's content rides its body.
-class _MemberContent extends SingleChildRenderObjectWidget {
-  const _MemberContent({required this.frame, required super.child});
-
-  final ValueListenable<GlassFrame> frame;
-
+class const _MemberContent({
+  required final ValueListenable<GlassFrame> frame,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderMemberContent(frame, following: followsMotion(context));
@@ -2752,14 +2663,15 @@ class _MemberContent extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderMemberContent extends RenderProxyBox
-    with RenderMotionFollowMixin, RenderGlassBodyContent {
-  _RenderMemberContent(this._frame, {required bool following}) {
+class _RenderMemberContent(
+  var ValueListenable<GlassFrame> _frame, {
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
+  this {
     this.following = following;
     _hear();
   }
 
-  ValueListenable<GlassFrame> _frame;
   ValueListenable<GlassFrame> get frame => _frame;
   set frame(ValueListenable<GlassFrame> value) {
     if (identical(value, _frame)) return;
@@ -2848,22 +2760,21 @@ class _RenderMemberContent extends RenderProxyBox
 
 /// An island's content, drawn in a layer of its own so the island can keep
 /// an image of it as it leaves.
-class _IslandContent extends SingleChildRenderObjectWidget {
-  const _IslandContent({required this.handle, required super.child});
-
-  final _ContentHandle handle;
-
+class const _IslandContent({
+  required final _ContentHandle handle,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       handle.box = _RenderIslandContent();
 }
 
 // Holds the island's content box past the build it left the tree in.
-final class _ContentHandle {
+final class _ContentHandle() {
   _RenderIslandContent? box;
 }
 
-class _RenderIslandContent extends RenderProxyBox {
+class _RenderIslandContent() extends RenderProxyBox {
   @override
   bool get isRepaintBoundary => true;
 
@@ -2892,9 +2803,8 @@ class _RenderIslandContent extends RenderProxyBox {
 }
 
 // Paints content that never painted into a layer of its own.
-class _ContentPainting extends PaintingContext {
-  _ContentPainting(super.containerLayer, super.estimatedBounds);
-
+class _ContentPainting(super.containerLayer, super.estimatedBounds)
+    extends PaintingContext {
   void paintAll(RenderObject child) {
     paintChild(child, Offset.zero);
     stopRecordingIfNeeded();

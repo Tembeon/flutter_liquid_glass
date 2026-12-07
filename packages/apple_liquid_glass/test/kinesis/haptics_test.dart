@@ -213,10 +213,8 @@ void main() {
   });
 }
 
-final class _Spy implements MotionHapticPlayer {
-  _Spy(this.played);
-
-  final List<MotionHaptic> played;
+final class _Spy(final List<MotionHaptic> played)
+    implements MotionHapticPlayer {
   final List<double> intensities = [];
   final List<MotionHaptic> prepared = [];
   int touches = 0;

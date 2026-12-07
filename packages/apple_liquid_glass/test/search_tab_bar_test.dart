@@ -6,19 +6,12 @@ import 'support/keyboard.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _Shell extends StatelessWidget {
-  const _Shell(
-    this.search, {
-    this.tabs = 2,
-    this.minimizes = false,
-    this.accessory = false,
-  });
-
-  final GlassSearchController search;
-  final int tabs;
-  final bool minimizes;
-  final bool accessory;
-
+class const _Shell(
+  final GlassSearchController search, {
+  final int tabs = 2,
+  final bool minimizes = false,
+  final bool accessory = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     searchController: search,
@@ -89,9 +82,7 @@ Widget _app(
   ),
 );
 
-class _Placement extends StatelessWidget {
-  const _Placement();
-
+class const _Placement() extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Text(GlassTabBar.accessoryPlacementOf(context).name);

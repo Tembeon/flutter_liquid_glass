@@ -27,17 +27,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassTextField`, which takes it as its context menu.
 ///  * [SystemContextMenu], Flutter's menu it shows.
-class GlassEditMenu extends StatelessWidget {
-  /// The edit menu of [editableTextState], with [buttonItems] or, when
-  /// null, the input's own items.
-  const GlassEditMenu.editableText({
-    required this.editableTextState,
-    this.buttonItems,
-    super.key,
-  });
-
+class const GlassEditMenu.editableText({
   /// The input whose selection the menu points at.
-  final EditableTextState editableTextState;
+  required final EditableTextState editableTextState,
 
   /// The actions, in order: Cut, Copy, Paste, Select All, Look Up, Search Web,
   /// Share and Live Text as the system's own, any other with a label as an item
@@ -45,7 +37,12 @@ class GlassEditMenu extends StatelessWidget {
   /// no disabled item.
   ///
   /// Null shows the input's own items.
-  final List<ContextMenuButtonItem>? buttonItems;
+  final List<ContextMenuButtonItem>? buttonItems,
+  super.key,
+}) extends StatelessWidget {
+  /// The edit menu of [editableTextState], with [buttonItems] or, when
+  /// null, the input's own items.
+  this;
 
   /// Whether the system's edit menu can show for [editableTextState].
   static bool isShownFor(EditableTextState editableTextState) =>

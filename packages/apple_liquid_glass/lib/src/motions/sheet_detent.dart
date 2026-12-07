@@ -117,4 +117,11 @@ class GlassSheetDetent {
   };
 }
 
-enum _DetentKind { height, fraction, medium, large, custom, fitted }
+enum _DetentKind() {
+  height,
+  fraction,
+  medium,
+  large,
+  custom,
+  fitted,
+}

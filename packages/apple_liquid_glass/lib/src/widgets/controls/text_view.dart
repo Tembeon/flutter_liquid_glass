@@ -35,60 +35,47 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * `GlassTextField`, a field of a few lines.
 ///  * [RawGlassTextField], the core it is built on.
 ///  * `TextField`, whose `expands` form Flutter offers.
-class GlassTextView extends StatefulWidget {
-  /// Creates a text view.
-  const GlassTextView({
-    this.controller,
-    this.focusNode,
-    this.onChanged,
-    this.keyboardType = TextInputType.multiline,
-    this.textCapitalization = TextCapitalization.sentences,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
-    this.enabled = true,
-    this.readOnly = false,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.restorationId,
-    super.key,
-  });
-
+class const GlassTextView({
   /// The text, or null for the view's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// The view's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Called with the text as the user edits it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// The keyboard the view raises: multiline by default.
-  final TextInputType keyboardType;
+  final TextInputType keyboardType = TextInputType.multiline,
 
   /// What the keyboard capitalizes: sentences by default.
-  final TextCapitalization textCapitalization;
+  final TextCapitalization textCapitalization = TextCapitalization.sentences,
 
   /// Whether the keyboard corrects spelling.
-  final bool autocorrect;
+  final bool autocorrect = true,
 
   /// Whether the keyboard suggests words.
-  final bool enableSuggestions;
+  final bool enableSuggestions = true,
 
   /// Whether the view takes input.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the text can be selected and copied but not edited.
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Whether the view takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the view, or null for nothing.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Restores the view's own text, with no [controller], under this id;
   /// null restores nothing.
-  final String? restorationId;
+  final String? restorationId,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a text view.
+  this;
 
   /// The space between the view's edges and its text: 8 at the top and the
   /// bottom, 5 at the sides.
@@ -110,7 +97,7 @@ class GlassTextView extends StatefulWidget {
   State<GlassTextView> createState() => _GlassTextViewState();
 }
 
-class _GlassTextViewState extends State<GlassTextView> {
+class _GlassTextViewState() extends State<GlassTextView> {
   final _scroll = ScrollController();
 
   @override

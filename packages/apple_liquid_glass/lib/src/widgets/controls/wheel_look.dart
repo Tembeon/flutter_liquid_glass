@@ -8,7 +8,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
 @internal
-abstract final class WheelLook {
+abstract final class WheelLook() {
   /// The size of a row's title.
   static const double titleSize = 21;
 
@@ -38,9 +38,12 @@ Widget glassPickerHighlight(
 /// top of the rows' own faded opacity.
 @internal
 @immutable
-final class WheelFade {
+final class const WheelFade(
+  /// The pairs, by growing distance.
+  final List<(double, double)> stops,
+) {
   /// Fades the rows by [stops].
-  const WheelFade(this.stops);
+  this;
 
   /// A 216 point picker's fade, over rows faded to 0.4; a `UIPickerView` fades
   /// by the same mask over its own 0.447.
@@ -55,9 +58,6 @@ final class WheelFade {
     (87.1, 0.23),
     (96, 0),
   ]);
-
-  /// The pairs, by growing distance.
-  final List<(double, double)> stops;
 
   /// The alpha at [y] from the middle.
   double at(double y) {

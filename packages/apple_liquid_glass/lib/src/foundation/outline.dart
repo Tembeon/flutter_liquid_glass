@@ -21,14 +21,14 @@ import 'package:meta/meta.dart';
 ///  * [LiquidShape], the shapes a body usually draws.
 ///  * `GlassFrame.outline`, which draws a body by an outline.
 ///  * [LiquidGlassField], the distance field the liquid renderer shades from.
-final class GlassOutline {
+final class GlassOutline(
+  /// The edge of the body.
+  final Path path, {
+  LiquidGlassField? Function()? field,
+}) {
   /// Creates the outline whose edge is [path] and whose field, if any,
   /// [field] computes when first read.
-  GlassOutline(this.path, {LiquidGlassField? Function()? field})
-    : _fieldOf = field;
-
-  /// The edge of the body.
-  final Path path;
+  this : _fieldOf = field;
 
   final LiquidGlassField? Function()? _fieldOf;
 

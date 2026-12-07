@@ -7,14 +7,12 @@ import 'package:flutter/widgets.dart';
 GlassMenuItemState _on(bool on) =>
     on ? GlassMenuItemState.on : GlassMenuItemState.off;
 
-class MenuPage extends StatefulWidget {
-  const MenuPage({super.key});
-
+class const MenuPage({super.key}) extends StatefulWidget {
   @override
   State<MenuPage> createState() => _MenuPageState();
 }
 
-class _MenuPageState extends State<MenuPage> {
+class _MenuPageState() extends State<MenuPage> {
   var _size = GlassMenuElementSize.large;
   var _icons = true;
   var _sections = true;
@@ -256,24 +254,17 @@ class _MenuPageState extends State<MenuPage> {
   );
 }
 
-class _PopUpRow extends StatefulWidget {
-  const _PopUpRow({
-    required this.title,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final List<String> options;
-  final String value;
-  final ValueChanged<String> onChanged;
-
+class const _PopUpRow({
+  required final String title,
+  required final List<String> options,
+  required final String value,
+  required final ValueChanged<String> onChanged,
+}) extends StatefulWidget {
   @override
   State<_PopUpRow> createState() => _PopUpRowState();
 }
 
-class _PopUpRowState extends State<_PopUpRow> {
+class _PopUpRowState() extends State<_PopUpRow> {
   final _menu = GlassMenuController();
 
   @override

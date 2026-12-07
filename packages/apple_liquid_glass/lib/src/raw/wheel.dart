@@ -27,15 +27,15 @@ typedef GlassWheelSelectionBuilder = Widget Function(
 ///  * [RawGlassWheel], which describes its selected row with these.
 ///  * [GlassWheelSelectionBuilder], which builds from them.
 @immutable
-final class GlassWheelSelectionDetails {
-  /// Describes the overlay of a wheel in [states].
-  const GlassWheelSelectionDetails({required this.states});
-
+final class const GlassWheelSelectionDetails({
   /// The wheel's states as they change: focused and hovered.
   ///
   /// A look hands it to what draws the focus ring and the hover wash, which
   /// follow it without a rebuild.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
+}) {
+  /// Describes the overlay of a wheel in [states].
+  this;
 }
 
 /// One of iOS 27's picker wheels with no look of its own: a column of
@@ -82,97 +82,83 @@ final class GlassWheelSelectionDetails {
 ///  * `GlassTimePicker` and `GlassCountDownPicker`, date wheels built on it.
 ///  * [GlassPickerCylinder], the cylinder its rows turn on.
 ///  * [ListWheelScrollView], Flutter's wheel.
-class RawGlassWheel extends StatefulWidget {
-  /// Creates a wheel of [count] rows showing [value].
-  const RawGlassWheel({
-    required this.count,
-    required this.value,
-    required this.onChanged,
-    required this.rowBuilder,
-    this.cylinder = const GlassPickerCylinder(height: 216, row: 32),
-    this.looping = true,
-    this.onWrapped,
-    this.magnification = 1,
-    this.overAndUnderCenterOpacity = 1,
-    this.rowsKey,
-    this.animatesValue = false,
-    this.selectionBuilder,
-    this.semanticLabel,
-    this.rowLabel,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    super.key,
-  }) : assert(count > 0, 'A wheel has a row.');
-
+class const RawGlassWheel({
   /// How many rows the wheel has.
-  final int count;
+  required final int count,
 
   /// The selected row, from 0 to [count] less one.
-  final int value;
+  required final int value,
 
   /// Called with the row the wheel comes to as the user turns it; null
   /// disables the wheel.
-  final ValueChanged<int>? onChanged;
-
-  /// Called before [onChanged] with how many times a looping wheel passed
-  /// from its last row to its first (positive) or back (negative) on its
-  /// way to the new row.
-  final ValueChanged<int>? onWrapped;
+  required final ValueChanged<int>? onChanged,
 
   /// Builds each row.
-  final GlassWheelRowBuilder rowBuilder;
-
-  /// Whether the rows repeat past the last one, as an hour wheel's do.
-  final bool looping;
+  required final GlassWheelRowBuilder rowBuilder,
 
   /// The cylinder the rows turn on, and how far apart they are; a 216 point
   /// picker's by default.
   ///
   /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
-  final GlassPickerCylinder cylinder;
+  final GlassPickerCylinder cylinder = const GlassPickerCylinder(
+    height: 216,
+    row: 32,
+  ),
+
+  /// Whether the rows repeat past the last one, as an hour wheel's do.
+  final bool looping = true,
+
+  /// Called before [onChanged] with how many times a looping wheel passed
+  /// from its last row to its first (positive) or back (negative) on its
+  /// way to the new row.
+  final ValueChanged<int>? onWrapped,
 
   /// How much larger the selected row draws than the others.
-  final double magnification;
+  final double magnification = 1,
 
   /// The opacity of the rows outside the selected one.
-  final double overAndUnderCenterOpacity;
+  final double overAndUnderCenterOpacity = 1,
 
   /// What the rows show, or null to build them each time the wheel builds:
   /// while it stays equal, along with [count], [looping] and the cylinder,
   /// a new [value] or a rebuild of the wheel builds no row.
-  final Object? rowsKey;
+  final Object? rowsKey,
 
   /// Whether a new [value] turns the wheel in a short step instead of
   /// jumping to it.
-  final bool animatesValue;
+  final bool animatesValue = false,
 
   /// Builds what the wheel draws over its selected row, or null for
   /// nothing.
-  final GlassWheelSelectionBuilder? selectionBuilder;
+  final GlassWheelSelectionBuilder? selectionBuilder,
 
   /// What accessibility reads for the wheel.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// What accessibility reads for a row, or null for no value.
-  final String Function(int row)? rowLabel;
+  final String Function(int row)? rowLabel,
 
   /// Where the wheel publishes its states, or null for its own.
   ///
   /// The wheel is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The wheel's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the wheel takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a wheel of [count] rows showing [value].
+  this : assert(count > 0, 'A wheel has a row.');
 
   @override
   State<RawGlassWheel> createState() => _RawGlassWheelState();
 }
 
-class _RawGlassWheelState extends State<RawGlassWheel>
+class _RawGlassWheelState()
+    extends State<RawGlassWheel>
     with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
   // A looping wheel lays out this many laps of its rows and starts in the
   // middle one, so a finger never reaches an end.
@@ -417,10 +403,9 @@ class _RawGlassWheelState extends State<RawGlassWheel>
 
 /// A wheel's value commands, for the keyboard and accessibility; touches
 /// are the wheel's own scrolling.
-final class _WheelInput extends Interaction {
-  _WheelInput(this.onCommand) : super(role: InteractionRole.control);
-
-  final ValueChanged<ValueCommand> onCommand;
+final class _WheelInput(final ValueChanged<ValueCommand> onCommand)
+    extends Interaction {
+  this : super(role: InteractionRole.control);
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};

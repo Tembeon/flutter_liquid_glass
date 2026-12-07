@@ -19,60 +19,43 @@ import 'package:meta/meta.dart';
 ///  * [GlassBarButtonSpec] and [GlassBarCapsuleSpec], what it sizes.
 ///  * [layoutGlassBar], which lays a bar out with it.
 @immutable
-class GlassBarMetrics {
-  /// Creates metrics from explicit values.
-  const GlassBarMetrics({
-    required this.capsuleHeight,
-    required this.buttonHeight,
-    required this.capsulePadding,
-    required this.buttonGap,
-    required this.labelPadding,
-    required this.iconPadding,
-    required this.iconSize,
-    this.groupGap = 12,
-    this.backChevronInset = 12,
-    this.backChevronWidth = 16.33,
-    this.backChevronGap = 6,
-    this.backTrailingPadding = 17,
-    this.loneIconHugsGlyph = false,
-  });
-
+class const GlassBarMetrics({
   /// The height of a capsule; no capsule is narrower.
-  final double capsuleHeight;
+  required final double capsuleHeight,
 
   /// The height of a button inside its capsule.
-  final double buttonHeight;
+  required final double buttonHeight,
 
   /// The space between a capsule's edge and its first and last buttons.
-  final double capsulePadding;
+  required final double capsulePadding,
 
   /// The space between two buttons of one capsule.
-  final double buttonGap;
-
-  /// The space between two capsules of one run.
-  final double groupGap;
+  required final double buttonGap,
 
   /// The space on each side of a button's label.
-  final double labelPadding;
+  required final double labelPadding,
 
   /// The space on each side of a button's icon.
-  final double iconPadding;
+  required final double iconPadding,
 
   /// The box icons are laid out in: a lone icon's capsule is round, the
   /// button [iconSize] plus twice [iconPadding] wide.
-  final double iconSize;
+  required final double iconSize,
+
+  /// The space between two capsules of one run.
+  final double groupGap = 12,
 
   /// The space between a back button's leading edge and its chevron.
-  final double backChevronInset;
+  final double backChevronInset = 12,
 
   /// The width of the back chevron.
-  final double backChevronWidth;
+  final double backChevronWidth = 16.33,
 
   /// The space between the back chevron and its label.
-  final double backChevronGap;
+  final double backChevronGap = 6,
 
   /// The space after the back button's label.
-  final double backTrailingPadding;
+  final double backTrailingPadding = 17,
 
   /// Whether a lone icon's capsule stays round while its glyph fits its button,
   /// and a wider glyph widens it unpadded: true for navigation bars.
@@ -80,7 +63,10 @@ class GlassBarMetrics {
   /// Toolbars pad a lone icon as any other (no toolbar read).
   ///
   /// Measured on the iOS 27.2 iPad Pro 11 inch simulator.
-  final bool loneIconHugsGlyph;
+  final bool loneIconHugsGlyph = false,
+}) {
+  /// Creates metrics from explicit values.
+  this;
 
   /// The narrowest a button gets: as wide as a lone icon's.
   double get minButtonWidth => iconSize + 2 * iconPadding;
@@ -248,7 +234,7 @@ class GlassBarMetrics {
 }
 
 /// What a bar button shows, which sets how its content is padded.
-enum GlassBarButtonKind {
+enum GlassBarButtonKind() {
   /// An icon, padded by [GlassBarMetrics.iconPadding].
   icon,
 
@@ -270,19 +256,19 @@ enum GlassBarButtonKind {
 ///  * [GlassBarCapsuleSpec], the capsule its buttons share.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class GlassBarButtonSpec {
-  /// A button [id] whose content is [contentWidth] wide.
-  const GlassBarButtonSpec(this.id, this.contentWidth, this.kind);
-
+class const GlassBarButtonSpec(
   /// The button's identity across layouts.
-  final Object id;
+  final Object id,
 
   /// The width of its content: the icon, the label, or for a back button
   /// its label alone (0 for none).
-  final double contentWidth;
+  final double contentWidth,
 
   /// What the button shows.
-  final GlassBarButtonKind kind;
+  final GlassBarButtonKind kind,
+) {
+  /// A button [id] whose content is [contentWidth] wide.
+  this;
 }
 
 /// One capsule to lay out: adjacent buttons sharing one piece of glass.
@@ -292,32 +278,32 @@ class GlassBarButtonSpec {
 ///  * [GlassBarButtonSpec], one of its buttons.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class GlassBarCapsuleSpec {
-  /// A capsule of [buttons], [spaceBefore] further from the capsule before
-  /// it than the bar's gap.
-  const GlassBarCapsuleSpec(this.buttons, {this.spaceBefore = 0});
-
+class const GlassBarCapsuleSpec(
   /// The buttons, in reading order.
-  final List<GlassBarButtonSpec> buttons;
+  final List<GlassBarButtonSpec> buttons, {
 
   /// The room a fixed space leaves before the capsule, on top of the
   /// bar's gap.
-  final double spaceBefore;
+  final double spaceBefore = 0,
+}) {
+  /// A capsule of [buttons], [spaceBefore] further from the capsule before
+  /// it than the bar's gap.
+  this;
 }
 
 /// The identity of a button whose id another button of the same bar took
 /// before it: the [index]-th repeat of [id] in reading order (from 1), as
 /// UIKit's unique semantic id pairs a semantic id with an index.
 @immutable
-class GlassBarItemId {
-  /// Identifies the [index]-th repeat of [id].
-  const GlassBarItemId(this.id, this.index);
-
+class const GlassBarItemId(
   /// The id the button carries.
-  final Object id;
+  final Object id,
 
   /// How many buttons of the bar carry [id] before this one.
-  final int index;
+  final int index,
+) {
+  /// Identifies the [index]-th repeat of [id].
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -337,7 +323,7 @@ class GlassBarItemId {
 /// It is the [GlassBarCapsuleLayout.segment] of a leading or trailing
 /// capsule; a capsule of the center runs carries the pair of [center] and
 /// the run's index, so a change pairs capsules only within one run.
-enum GlassBarSegment {
+enum GlassBarSegment() {
   /// The run that starts at the leading side.
   leading,
 

@@ -3,13 +3,16 @@ part of 'date_picker.dart';
 /// The overlay's box at one time: where it sits, how it scales about its
 /// anchor and how far it shows.
 @immutable
-class _BoxFrame {
-  const _BoxFrame({
-    required this.box,
-    required this.transform,
-    required this.opacity,
-  });
+class const _BoxFrame({
+  /// The box before the scale, in the overlay's coordinates.
+  required final Rect box,
 
+  /// The scale about the anchor, in the overlay's coordinates.
+  required final Matrix4 transform,
+
+  /// The platter's and the content's opacity.
+  required final double opacity,
+}) {
   factory _BoxFrame.of(
     DatePickerMotion motion,
     DatePickerPlacement placement, {
@@ -38,15 +41,6 @@ class _BoxFrame {
     );
   }
 
-  /// The box before the scale, in the overlay's coordinates.
-  final Rect box;
-
-  /// The scale about the anchor, in the overlay's coordinates.
-  final Matrix4 transform;
-
-  /// The platter's and the content's opacity.
-  final double opacity;
-
   @override
   bool operator ==(Object other) =>
       other is _BoxFrame &&
@@ -58,21 +52,13 @@ class _BoxFrame {
   int get hashCode => Object.hash(box, transform, opacity);
 }
 
-class _Crossfade extends StatelessWidget {
-  const _Crossfade({
-    required this.fadeIn,
-    required this.fadeOut,
-    required this.from,
-    required this.to,
-    required this.alignment,
-  });
-
-  final AlignmentDirectional alignment;
-  final ValueListenable<double> fadeIn;
-  final ValueListenable<double> fadeOut;
-  final Widget from;
-  final Widget to;
-
+class const _Crossfade({
+  required final ValueListenable<double> fadeIn,
+  required final ValueListenable<double> fadeOut,
+  required final Widget from,
+  required final Widget to,
+  required final AlignmentDirectional alignment,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     alignment: alignment,
@@ -86,7 +72,7 @@ class _Crossfade extends StatelessWidget {
   );
 }
 
-abstract final class _DatePickerLook {
+abstract final class _DatePickerLook() {
   static const double cornerRadius = 28;
 
   // Each label is its text with 12 points on either side and 7 above and

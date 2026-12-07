@@ -12,8 +12,8 @@ MotionAnimator _linear(ManualMotionClock clock, MotionValue<double> value) {
   return animator;
 }
 
-final class _Heard {
-  _Heard(this.value) {
+final class _Heard(final MotionValue<double> value) {
+  this {
     value
       ..addRenderListener(_render)
       ..addListener(_plain);
@@ -24,7 +24,6 @@ final class _Heard {
     });
   }
 
-  final MotionValue<double> value;
   final List<double> render = [];
   final List<double> plain = [];
 

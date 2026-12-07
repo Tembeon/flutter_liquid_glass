@@ -11,7 +11,7 @@ import 'package:flutter/painting.dart';
 part 'package:apple_liquid_glass/src/kinesis/input/interaction_relations.dart';
 
 /// A kind of input an [Interaction] takes ([Interaction.takes]).
-enum InputKind {
+enum InputKind() {
   /// Touches, the mouse and the stylus: [PointerDownInput] and the inputs
   /// of its touch.
   pointer,
@@ -48,12 +48,12 @@ enum InputKind {
 ///    hears.
 ///  * [InteractionUpdate], what an interaction answers an input with.
 ///  * `InputRegion`, the widget that runs interactions over its box.
-abstract class Interaction {
-  /// Creates an interaction with [role].
-  Interaction({this.role = InteractionRole.gesture});
-
+abstract class Interaction({
   /// How the interaction takes part in a touch that may also scroll.
-  final InteractionRole role;
+  final InteractionRole role = InteractionRole.gesture,
+}) {
+  /// Creates an interaction with [role].
+  this;
 
   /// Whether the interaction takes a touch that starts with [down]; none
   /// when it does not take [InputKind.pointer].

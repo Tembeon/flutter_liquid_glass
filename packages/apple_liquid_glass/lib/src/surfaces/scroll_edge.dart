@@ -16,7 +16,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// passport, "Scroll edge pocket: how UIKit's pocket settings produce the
 /// measured bands" and "Scroll edge pocket, measured layer by layer").
 @internal
-abstract final class ScrollEdgeTuning {
+abstract final class ScrollEdgeTuning() {
   /// The longest the soft band dissolves over past the system's own inset
   /// at its edge, in points.
   static const double softPocket = 120;
@@ -101,9 +101,16 @@ abstract final class ScrollEdgeTuning {
 ///
 ///  * [GlassScrollEdgeDetails], the effect it lays out.
 ///  * [RenderScrollEdge], the render object that draws its fade.
-class ScrollEdgeBand extends StatelessWidget {
+class const ScrollEdgeBand({
+  /// What to draw.
+  required final GlassScrollEdgeDetails details,
+
+  /// The render object widget that draws the band.
+  required final Widget paint,
+  super.key,
+}) extends StatelessWidget {
   /// Lays [paint] out where the band of [details] lies.
-  const ScrollEdgeBand({required this.details, required this.paint, super.key});
+  this;
 
   /// How far the soft band reaches past its bar, as on iOS 27, for content
   /// that must stand clear of it, such as a banner scrolled into view below
@@ -112,12 +119,6 @@ class ScrollEdgeBand extends StatelessWidget {
   /// Measured on the iOS 27.2 simulator (bars passport, "Scroll edge pocket,
   /// measured layer by layer").
   static const double softReach = 40;
-
-  /// What to draw.
-  final GlassScrollEdgeDetails details;
-
-  /// The render object widget that draws the band.
-  final Widget paint;
 
   @override
   Widget build(BuildContext context) {
@@ -144,12 +145,13 @@ class ScrollEdgeBand extends StatelessWidget {
 ///
 /// Every renderer draws it unless it draws its own.
 @internal
-class FlatScrollEdge extends StatelessWidget {
-  /// Creates the effect [details] describe.
-  const FlatScrollEdge({required this.details, super.key});
-
+class const FlatScrollEdge({
   /// What to draw.
-  final GlassScrollEdgeDetails details;
+  required final GlassScrollEdgeDetails details,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the effect [details] describe.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -166,19 +168,12 @@ class FlatScrollEdge extends StatelessWidget {
   }
 }
 
-class _FlatEdgePaint extends LeafRenderObjectWidget {
-  const _FlatEdgePaint({
-    required this.details,
-    required this.brightness,
-    required this.devicePixelRatio,
-    required this.reduceTransparency,
-  });
-
-  final GlassScrollEdgeDetails details;
-  final Brightness brightness;
-  final double devicePixelRatio;
-  final bool reduceTransparency;
-
+class const _FlatEdgePaint({
+  required final GlassScrollEdgeDetails details,
+  required final Brightness brightness,
+  required final double devicePixelRatio,
+  required final bool reduceTransparency,
+}) extends LeafRenderObjectWidget {
   @override
   RenderScrollEdge createRenderObject(BuildContext context) => RenderScrollEdge(
     details: details,
@@ -208,15 +203,15 @@ class _FlatEdgePaint extends LeafRenderObjectWidget {
 ///
 ///  * [ScrollEdgeBand], the widget that lays its band out.
 ///  * [GlassScrollEdgeDetails], what it draws.
-class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
+class RenderScrollEdge({
+  required var GlassScrollEdgeDetails _details,
+  required var Brightness _brightness,
+  required var double _devicePixelRatio,
+  required bool following,
+  var bool _reduceTransparency = false,
+}) extends RenderBox with RenderMotionFollowMixin {
   /// Creates the band.
-  RenderScrollEdge({
-    required this._details,
-    required this._brightness,
-    required this._devicePixelRatio,
-    required bool following,
-    this._reduceTransparency = false,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
@@ -226,7 +221,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
 
   /// What to draw.
   GlassScrollEdgeDetails get details => _details;
-  GlassScrollEdgeDetails _details;
   set details(GlassScrollEdgeDetails value) {
     if (value == _details) return;
     _details = value;
@@ -236,7 +230,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
 
   /// The brightness the fade and hairline follow.
   Brightness get brightness => _brightness;
-  Brightness _brightness;
   set brightness(Brightness value) {
     if (value == _brightness) return;
     _brightness = value;
@@ -246,7 +239,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
   /// The device pixels per logical pixel of the view, which the hairline
   /// is one of.
   double get devicePixelRatio => _devicePixelRatio;
-  double _devicePixelRatio;
   set devicePixelRatio(double value) {
     if (value == _devicePixelRatio) return;
     _devicePixelRatio = value;
@@ -255,7 +247,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin {
 
   /// Whether the band is drawn as under Reduce Transparency ([bandAt]).
   bool get reduceTransparency => _reduceTransparency;
-  bool _reduceTransparency;
   set reduceTransparency(bool value) {
     if (value == _reduceTransparency) return;
     _reduceTransparency = value;

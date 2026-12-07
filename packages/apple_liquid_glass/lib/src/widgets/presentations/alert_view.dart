@@ -1,6 +1,6 @@
 part of 'alert.dart';
 
-class _AlertViewState extends State<_AlertView> {
+class _AlertViewState() extends State<_AlertView> {
   late final _press = GlassPress(clock: MotionClockScope.of(context));
   late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
@@ -552,11 +552,8 @@ class _AlertViewState extends State<_AlertView> {
 /// the group's outer corners round and the joints square, a hairline under
 /// every row but the last (alerts passport, 27.2); the first takes the
 /// focus, as UIKit's raises the keyboard.
-class _AlertFields extends StatelessWidget {
-  const _AlertFields({required this.fields});
-
-  final List<GlassAlertTextField> fields;
-
+class const _AlertFields({required final List<GlassAlertTextField> fields})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -590,19 +587,12 @@ class _AlertFields extends StatelessWidget {
   );
 }
 
-class _AlertFieldLook extends StatelessWidget {
-  const _AlertFieldLook({
-    required this.details,
-    required this.placeholder,
-    required this.first,
-    required this.last,
-  });
-
-  final GlassTextFieldDetails details;
-  final String? placeholder;
-  final bool first;
-  final bool last;
-
+class const _AlertFieldLook({
+  required final GlassTextFieldDetails details,
+  required final String? placeholder,
+  required final bool first,
+  required final bool last,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = GlassTextScale.of(context, max: _AlertLook.maxTextScale);
@@ -693,12 +683,10 @@ class _AlertFieldLook extends StatelessWidget {
   }
 }
 
-class _FieldSeparator extends CustomPainter {
-  const _FieldSeparator({required this.color, required this.direction});
-
-  final Color color;
-  final TextDirection direction;
-
+class const _FieldSeparator({
+  required final Color color,
+  required final TextDirection direction,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final inset = GlassTextFieldBorderStyle.filled.textInset;
@@ -716,10 +704,8 @@ class _FieldSeparator extends CustomPainter {
 /// The shade at the bottom of an alert whose content scrolls: black from 0 to
 /// 0.045 over its last 2 points, faded in over the last 6 points of scroll
 /// left, gone with none left (iOS 27.2 simulator).
-class _ScrollEdge extends CustomPainter {
-  _ScrollEdge(this.scroll) : super(repaint: scroll);
-
-  final ScrollController scroll;
+class _ScrollEdge(final ScrollController scroll) extends CustomPainter {
+  this : super(repaint: scroll);
 
   @override
   void paint(Canvas canvas, Size size) {

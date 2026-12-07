@@ -22,16 +22,28 @@ import 'package:flutter/foundation.dart';
 ///    goes.
 ///  * `SymbolEffectMotion`, which composes one from effects.
 @immutable
-final class MotionPose {
+final class const MotionPose({
+  /// A move, in logical pixels.
+  final Offset offset = Offset.zero,
+
+  /// A move in fractions of the content's own size, added to [offset]:
+  /// `Offset(0, -1)` moves content up by its height.
+  final Offset offsetFraction = Offset.zero,
+
+  /// A uniform scale about the pivot.
+  final double scale = 1,
+
+  /// A turn about the pivot, in radians.
+  final double rotation = 0,
+
+  /// The opacity, from 0 to 1.
+  final double opacity = 1,
+
+  /// The blur sigma, in logical pixels.
+  final double blur = 0,
+}) {
   /// Creates a pose; every field defaults to identity.
-  const MotionPose({
-    this.offset = Offset.zero,
-    this.offsetFraction = Offset.zero,
-    this.scale = 1,
-    this.rotation = 0,
-    this.opacity = 1,
-    this.blur = 0,
-  }) : assert(blur >= 0, 'blur is a sigma and cannot be negative');
+  this : assert(blur >= 0, 'blur is a sigma and cannot be negative');
 
   /// The pose [t] of the way from [a] to [b]; a field equal at both ends
   /// keeps its value.
@@ -49,25 +61,6 @@ final class MotionPose {
 
   static Offset _lerpOffset(Offset a, Offset b, double t) =>
       a == b ? a : Offset.lerp(a, b, t)!;
-
-  /// A move, in logical pixels.
-  final Offset offset;
-
-  /// A move in fractions of the content's own size, added to [offset]:
-  /// `Offset(0, -1)` moves content up by its height.
-  final Offset offsetFraction;
-
-  /// A uniform scale about the pivot.
-  final double scale;
-
-  /// A turn about the pivot, in radians.
-  final double rotation;
-
-  /// The opacity, from 0 to 1.
-  final double opacity;
-
-  /// The blur sigma, in logical pixels.
-  final double blur;
 
   /// Whether this pose changes nothing.
   bool get isIdentity => this == identity;

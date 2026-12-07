@@ -12,9 +12,9 @@ import 'package:meta/meta.dart';
 /// It blurs the content alone: SwiftUI blurs the partner's host layer,
 /// while the container's group draws its glass.
 @internal
-final class GlassIslandPulseBlur extends Motion {
+final class GlassIslandPulseBlur({super.clock}) extends Motion {
   /// Creates the blur, at none.
-  GlassIslandPulseBlur({super.clock});
+  this;
 
   /// The blur a step comes to, in points.
   static const double amount = 10;

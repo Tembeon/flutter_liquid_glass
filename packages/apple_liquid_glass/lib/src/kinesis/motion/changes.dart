@@ -29,16 +29,18 @@ MotionPose wornDuringChange({
 /// rests within `MotionRest.opacity`. `NumericTextMotion` owns one;
 /// `MotionContentTransition` holds one in a `MotionScope`.
 @internal
-final class MotionChanges extends Motion {
+final class MotionChanges({
+  super.clock,
+
+  /// Called with each change as it retires.
+  final void Function(MotionValue<double> change)? onRetire,
+}) extends Motion {
   /// Creates the changes, none running; [onRetire] hears each change as it
   /// retires.
-  MotionChanges({super.clock, this.onRetire});
+  this;
 
   /// How many changes run at once.
   static const int maxChanges = 3;
-
-  /// Called with each change as it retires.
-  final void Function(MotionValue<double> change)? onRetire;
 
   final List<MotionValue<double>> _running = [];
   int _retired = 0;

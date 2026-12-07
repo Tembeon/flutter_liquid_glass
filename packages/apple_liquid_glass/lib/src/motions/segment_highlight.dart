@@ -23,7 +23,7 @@ import 'package:flutter/animation.dart';
 ///
 ///  * `SelectorMotion`, which holds one.
 ///  * `GlassSegmentedControl`, the widget that shows it.
-final class SegmentHighlight extends Motion {
+final class SegmentHighlight() extends Motion {
   /// The opacity a pressed label dims to in light.
   static const double dimmedOpacity = 0.2;
 

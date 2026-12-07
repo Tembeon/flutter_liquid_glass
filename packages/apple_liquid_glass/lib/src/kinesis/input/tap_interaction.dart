@@ -12,31 +12,28 @@ import 'package:flutter/gestures.dart';
 ///
 ///  * `PressInteraction`, a press that highlights and activates.
 ///  * `LongPressInteraction`, a press held still.
-class TapInteraction extends Interaction {
-  /// Creates a tap of [count] taps, each within [slop] of the first and
-  /// [interval] seconds of the last; the interval defaults to Flutter's
-  /// `kDoubleTapTimeout`.
-  TapInteraction({
-    super.role,
-    this.count = 1,
-    this.slop,
-    double? interval,
-    this.onTap,
-  }) : interval = interval ?? kDoubleTapTimeout.inMicroseconds / 1e6;
+class TapInteraction({
+  super.role,
 
   /// How many taps make the gesture.
-  int count;
+  var int count = 1,
 
   /// How far a tap may land from the first, or null for the slop of the
   /// touch ([PointerDownInput.tapSlop]).
-  double? slop;
-
-  /// The longest pause between taps, in seconds.
-  double interval;
+  var double? slop,
+  double? interval,
 
   /// Called when the taps complete, or on an activation input, with the
   /// time.
-  void Function(double t)? onTap;
+  var void Function(double t)? onTap,
+}) extends Interaction {
+  /// Creates a tap of [count] taps, each within [slop] of the first and
+  /// [interval] seconds of the last; the interval defaults to Flutter's
+  /// `kDoubleTapTimeout`.
+  this : interval = interval ?? kDoubleTapTimeout.inMicroseconds / 1e6;
+
+  /// The longest pause between taps, in seconds.
+  double interval;
 
   int? _pointer;
   double _slop = 0;

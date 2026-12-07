@@ -41,7 +41,7 @@ final class Glass {
 /// The UIKit glass family a surface belongs to.
 ///
 /// Renderers read it to give each family its look (fill, shadow).
-enum GlassRole {
+enum GlassRole() {
   /// A tab bar, toolbar or navigation bar platter.
   bar,
 
@@ -132,7 +132,7 @@ final class GlassLens {
 ///
 ///  * [GlassLens], what a lens asks of its glass.
 ///  * `GlassSurfaceDetails.lensContent`, where a renderer reports it.
-abstract interface class GlassLensContent {
+abstract interface class GlassLensContent() {
   /// Paints what [content] paints as the lens of [frame], drawn in a box
   /// of [size] at [offset], shows it; a resting lens shows it as it is.
   ///

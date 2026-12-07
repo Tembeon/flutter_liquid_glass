@@ -10,30 +10,27 @@ import 'package:flutter/widgets.dart';
 
 /// Menus that grow out of their buttons, and every presentation: alerts,
 /// action sheets, popovers, sheets and context menus.
-class PresentPage extends StatefulWidget {
-  const PresentPage({super.key});
-
+class const PresentPage({super.key}) extends StatefulWidget {
   @override
   State<PresentPage> createState() => _PresentPageState();
 }
 
-enum _Sort { date, name, size }
+enum _Sort() {
+  date,
+  name,
+  size,
+}
 
-enum _Tag {
+enum _Tag(final String title, final Color color) {
   red('Red', Color(0xFFFF3B30)),
   orange('Orange', Color(0xFFFF9500)),
   yellow('Yellow', Color(0xFFFFCC00)),
   green('Green', Color(0xFF34C759)),
   blue('Blue', Color(0xFF007AFF)),
-  purple('Purple', Color(0xFFAF52DE));
-
-  const _Tag(this.title, this.color);
-
-  final String title;
-  final Color color;
+  purple('Purple', Color(0xFFAF52DE)),
 }
 
-class _PresentPageState extends State<PresentPage> {
+class _PresentPageState() extends State<PresentPage> {
   var _sort = _Sort.date;
   var _ascending = false;
   var _tag = _Tag.blue;
@@ -626,9 +623,7 @@ class _PresentPageState extends State<PresentPage> {
   }
 }
 
-class _PlacesSheet extends StatelessWidget {
-  const _PlacesSheet();
-
+class const _PlacesSheet() extends StatelessWidget {
   static const _places = [
     ('Golden Gate Park', 'Park', CupertinoIcons.tree),
     ('Ferry Building', 'Market', CupertinoIcons.cart_fill),
@@ -672,9 +667,7 @@ class _PlacesSheet extends StatelessWidget {
   );
 }
 
-class _ComposeSheet extends StatelessWidget {
-  const _ComposeSheet();
-
+class const _ComposeSheet() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -719,14 +712,12 @@ class _ComposeSheet extends StatelessWidget {
   );
 }
 
-class _RecipeSheet extends StatefulWidget {
-  const _RecipeSheet();
-
+class const _RecipeSheet() extends StatefulWidget {
   @override
   State<_RecipeSheet> createState() => _RecipeSheetState();
 }
 
-class _RecipeSheetState extends State<_RecipeSheet> {
+class _RecipeSheetState() extends State<_RecipeSheet> {
   var _steps = false;
 
   @override

@@ -136,9 +136,7 @@ void main() {
   });
 }
 
-class _ArabicDigits extends DefaultGlassLocalizations {
-  const _ArabicDigits();
-
+class const _ArabicDigits() extends DefaultGlassLocalizations {
   static const delegate = _ArabicDigitsDelegate();
 
   @override
@@ -149,9 +147,8 @@ class _ArabicDigits extends DefaultGlassLocalizations {
       .join();
 }
 
-class _ArabicDigitsDelegate extends LocalizationsDelegate<GlassLocalizations> {
-  const _ArabicDigitsDelegate();
-
+class const _ArabicDigitsDelegate()
+    extends LocalizationsDelegate<GlassLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

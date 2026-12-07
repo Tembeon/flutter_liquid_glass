@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
 /// Where a released swiped row goes.
-enum SwipeRelease {
+enum SwipeRelease() {
   /// It closes.
   closes,
 
@@ -65,9 +65,9 @@ enum SwipeRelease {
 ///
 ///  * [SwipeRelease], where a release sends the row.
 ///  * `GlassSwipeActions`, the widget that runs it.
-final class SwipeActionsMotion extends Motion {
+final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Creates the motion of a row at rest.
-  SwipeActionsMotion({super.clock});
+  this;
 
   static const _spring = Spring.response(0.49, dampingRatio: 1.02);
   static const _appearSpring = Spring.response(0.49, dampingRatio: 0.71);

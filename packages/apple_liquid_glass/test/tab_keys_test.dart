@@ -9,11 +9,7 @@ const _landscape = Size(1210, 834);
 const _portrait = Size(1032, 1376);
 const _phone = Size(402, 874);
 
-class _Page extends StatelessWidget {
-  const _Page(this.name);
-
-  final String name;
-
+class const _Page(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text('$name bar')),

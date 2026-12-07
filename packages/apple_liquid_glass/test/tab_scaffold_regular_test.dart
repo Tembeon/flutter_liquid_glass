@@ -35,12 +35,8 @@ final _overInPortrait = GlassTabLayoutPolicy.custom((environment, size) {
   );
 });
 
-class _Page extends StatelessWidget {
-  const _Page(this.name, {this.hidesTabBar = false});
-
-  final String name;
-  final bool hidesTabBar;
-
+class const _Page(final String name, {final bool hidesTabBar = false})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     _padding[name] = MediaQuery.paddingOf(context);
@@ -181,7 +177,7 @@ Rect _glass(WidgetTester tester) => tester
     .rect!;
 
 // A clock that notes each read made while the sidebar chrome builds.
-base class _BuildSpyClock extends ManualMotionClock {
+base class _BuildSpyClock() extends ManualMotionClock {
   final reads = <String>[];
 
   @override

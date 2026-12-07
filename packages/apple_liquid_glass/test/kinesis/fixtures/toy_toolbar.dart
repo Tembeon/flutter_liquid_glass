@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 /// The motion of a toy toolbar's three items: they slide along the bar by
 /// [shift], fade by [opacity] and stop taking input while [leaving], all
 /// without a rebuild.
-class ToyMotion extends ChangeNotifier {
+class ToyMotion() extends ChangeNotifier {
   /// The items, in reading order.
   static const List<String> items = ['a', 'b', 'c'];
 
@@ -56,7 +56,7 @@ class ToyMotion extends ChangeNotifier {
 }
 
 /// How often the toy toolbar built and laid out.
-class ToyCounts {
+class ToyCounts() {
   /// Builds of the toolbar and of its painted content.
   int builds = 0;
 
@@ -68,69 +68,55 @@ class ToyCounts {
 /// zone of [InputZones]: a press per item, a 44 point target, a click
 /// cursor, a button label for accessibility, and the item states painted
 /// from the zones' controller.
-class ToyToolbar extends StatefulWidget {
-  /// Creates the toolbar over [motion].
-  const ToyToolbar({
-    required this.motion,
-    required this.controller,
-    this.onPressed,
-    this.disabled = const {},
-    this.slides = false,
-    this.extra = const {},
-    this.counts,
-    this.feedback,
-    this.port,
-    this.arrows = InputZoneArrows.horizontal,
-    this.stops = InputZoneStops.each,
-    this.current,
-    this.activatesOnMove = false,
-    super.key,
-  });
-
+class const ToyToolbar({
   /// The items' motion.
-  final ToyMotion motion;
+  required final ToyMotion motion,
 
   /// The items' states.
-  final InputZonesController<String> controller;
+  required final InputZonesController<String> controller,
 
   /// Called with the item a tap or a key activates.
-  final ValueChanged<String>? onPressed;
+  final ValueChanged<String>? onPressed,
 
   /// The items that are disabled.
-  final Set<String> disabled;
+  final Set<String> disabled = const {},
 
   /// Whether a finger moves its press across the items.
-  final bool slides;
+  final bool slides = false,
 
   /// More interactions for some items, after their press.
-  final Map<String, List<Interaction>> extra;
+  final Map<String, List<Interaction>> extra = const {},
 
   /// Where the toolbar counts its builds and layouts.
-  final ToyCounts? counts;
+  final ToyCounts? counts,
 
   /// The haptics of the items' events.
-  final MotionHaptic? Function(String item, InteractionEvent event)? feedback;
+  final MotionHaptic? Function(String item, InteractionEvent event)? feedback,
 
   /// Where handed-on touches arrive.
-  final InputPort? port;
+  final InputPort? port,
 
   /// How the arrows move.
-  final InputZoneArrows arrows;
+  final InputZoneArrows arrows = InputZoneArrows.horizontal,
 
   /// Where Tab stops among the items.
-  final InputZoneStops stops;
+  final InputZoneStops stops = InputZoneStops.each,
 
   /// The item Tab enters a single stop at.
-  final String? current;
+  final String? current,
 
   /// Whether an arrow activates the item it moves to.
-  final bool activatesOnMove;
+  final bool activatesOnMove = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates the toolbar over [motion].
+  this;
 
   @override
   State<ToyToolbar> createState() => _ToyToolbarState();
 }
 
-class _ToyToolbarState extends State<ToyToolbar> {
+class _ToyToolbarState() extends State<ToyToolbar> {
   late final Map<String, List<Interaction>> _interactions = {
     for (final item in ToyMotion.items)
       item: [
@@ -191,12 +177,11 @@ class _ToyToolbarState extends State<ToyToolbar> {
   }
 }
 
-class _ToyPainter extends CustomPainter {
-  _ToyPainter(this.motion, this.states)
-    : super(repaint: Listenable.merge([motion, states]));
-
-  final ToyMotion motion;
-  final InputZonesController<String> states;
+class _ToyPainter(
+  final ToyMotion motion,
+  final InputZonesController<String> states,
+) extends CustomPainter {
+  this : super(repaint: Listenable.merge([motion, states]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -218,11 +203,8 @@ class _ToyPainter extends CustomPainter {
       oldDelegate.motion != motion || oldDelegate.states != states;
 }
 
-class _Counted extends SingleChildRenderObjectWidget {
-  const _Counted({required this.counts, required super.child});
-
-  final ToyCounts? counts;
-
+class const _Counted({required final ToyCounts? counts, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) {
     counts?.builds++;
@@ -236,11 +218,7 @@ class _Counted extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderCounted extends RenderProxyBox {
-  _RenderCounted(this.counts);
-
-  ToyCounts? counts;
-
+class _RenderCounted(var ToyCounts? counts) extends RenderProxyBox {
   @override
   void performLayout() {
     counts?.layouts++;

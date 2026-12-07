@@ -16,12 +16,12 @@ import 'package:flutter/painting.dart';
 ///  * [TouchInput], the inputs of one touch.
 ///  * [Interaction], which answers them.
 @immutable
-sealed class InteractionInput {
-  /// Creates an input at [time].
-  const InteractionInput({required this.time});
-
+sealed class const InteractionInput({
   /// The motion time of the input, in seconds.
-  final double time;
+  required final double time,
+}) {
+  /// Creates an input at [time].
+  this;
 }
 
 /// An input of one touch, from its [PointerDownInput] to its
@@ -31,12 +31,14 @@ sealed class InteractionInput {
 ///
 ///  * [InteractionInput], every input, with the ones that need no touch.
 ///  * [InteractionSession], which follows one touch at a time.
-sealed class TouchInput extends InteractionInput {
-  /// Creates an input of the touch of [pointer] at [time].
-  const TouchInput({required super.time, required this.pointer});
+sealed class const TouchInput({
+  required super.time,
 
   /// The pointer.
-  final int pointer;
+  required final int pointer,
+}) extends InteractionInput {
+  /// Creates an input of the touch of [pointer] at [time].
+  this;
 }
 
 /// A pointer touched the region.
@@ -46,32 +48,30 @@ sealed class TouchInput extends InteractionInput {
 ///  * [PointerMoveInput], the moves that follow.
 ///  * [PointerUpInput], the lift.
 ///  * [PointerCancelInput], the end without a lift.
-final class PointerDownInput extends TouchInput {
-  /// Creates a down input.
-  const PointerDownInput({
-    required super.time,
-    required super.pointer,
-    required this.position,
-    required this.regionSize,
-    double? contactTime,
-    this.reach = PressReach.box,
-    this._globalPosition,
-    this.kind = PointerDeviceKind.touch,
-    this.buttons = kPrimaryButton,
-    this.scrollAxes = const {},
-    this.contested = false,
-    this.gestureSettings,
-    this.textDirection = TextDirection.ltr,
-  }) : contactTime = contactTime ?? time;
+final class const PointerDownInput({
+  required super.time,
+  required super.pointer,
 
   /// Where it touched, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
-  final Offset? _globalPosition;
+  /// The size of the region.
+  required final Size regionSize,
+  double? contactTime,
 
-  /// Where it touched, in global coordinates; [position] when the input
-  /// did not say, as a replay recorded in the region's coordinates.
-  Offset get globalPosition => _globalPosition ?? position;
+  /// Where the region takes pointers and where a press on it holds the
+  /// finger.
+  final PressReach reach = PressReach.box,
+  final Offset? _globalPosition,
+
+  /// What touched.
+  final PointerDeviceKind kind = PointerDeviceKind.touch,
+
+  /// The buttons it pressed.
+  final int buttons = kPrimaryButton,
+
+  /// The axes of the scroll views around the region.
+  final Set<Axis> scrollAxes = const {},
 
   /// Whether an interaction around the region takes touches from the controls
   /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
@@ -81,18 +81,22 @@ final class PointerDownInput extends TouchInput {
   ///
   /// A control that recognizes its gesture first, as a slider's pan along its
   /// track does, holds the touch all the same.
-  final bool contested;
-
-  /// The size of the region.
-  final Size regionSize;
-
-  /// Where the region takes pointers and where a press on it holds the
-  /// finger.
-  final PressReach reach;
+  final bool contested = false,
 
   /// The device's gesture settings where the region sits, or null where
   /// the platform gives none.
-  final DeviceGestureSettings? gestureSettings;
+  final DeviceGestureSettings? gestureSettings,
+
+  /// The reading direction around the region where it touched; a
+  /// right-to-left touch is heard [mirrored] where travel follows it.
+  final TextDirection textDirection = TextDirection.ltr,
+}) extends TouchInput {
+  /// Creates a down input.
+  this : contactTime = contactTime ?? time;
+
+  /// Where it touched, in global coordinates; [position] when the input
+  /// did not say, as a replay recorded in the region's coordinates.
+  Offset get globalPosition => _globalPosition ?? position;
 
   /// How far a tap's finger may stray and still tap: the device's touch
   /// slop, Flutter's `kTouchSlop` where the platform gives none.
@@ -106,19 +110,6 @@ final class PointerDownInput extends TouchInput {
 
   /// When it touched; differs from [time] when the delivery was held back.
   final double contactTime;
-
-  /// What touched.
-  final PointerDeviceKind kind;
-
-  /// The buttons it pressed.
-  final int buttons;
-
-  /// The axes of the scroll views around the region.
-  final Set<Axis> scrollAxes;
-
-  /// The reading direction around the region where it touched; a
-  /// right-to-left touch is heard [mirrored] where travel follows it.
-  final TextDirection textDirection;
 
   /// This input as a right-to-left layout of the region hears it:
   /// [position] reflected about the middle of a [width] wide box, the
@@ -139,24 +130,20 @@ Rect _boxMirroredIn(Rect box, double width) =>
 ///
 ///  * [PointerDownInput], which starts the touch.
 ///  * [PointerUpInput], which ends it.
-final class PointerMoveInput extends TouchInput {
-  /// Creates a move input.
-  const PointerMoveInput({
-    required super.time,
-    required super.pointer,
-    required this.position,
-    required this.regionBox,
-    this._globalPosition,
-  });
+final class const PointerMoveInput({
+  required super.time,
+  required super.pointer,
 
   /// Where it is, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// The region's box as it is at this input, in the coordinates of
   /// [position]: those of the region at the touch-down.
-  final Rect regionBox;
-
-  final Offset? _globalPosition;
+  required final Rect regionBox,
+  final Offset? _globalPosition,
+}) extends TouchInput {
+  /// Creates a move input.
+  this;
 
   /// Where it is, in global coordinates; [position] when the input did not
   /// say.
@@ -178,30 +165,21 @@ final class PointerMoveInput extends TouchInput {
 ///  * [PointerDownInput], which starts the touch.
 ///  * [PanVelocityTracker], which measures the velocity of the lift.
 ///  * [PointerCancelInput], the end without a lift.
-final class PointerUpInput extends TouchInput {
-  /// Creates an up input.
-  const PointerUpInput({
-    required super.time,
-    required super.pointer,
-    required this.position,
-    required this.regionBox,
-    this.velocity = Offset.zero,
-    this.heldStill = false,
-    this._globalPosition,
-    this._globalVelocity,
-  });
+final class const PointerUpInput({
+  required super.time,
+  required super.pointer,
 
   /// Where it lifted, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// The region's box as it is at this input, in the coordinates of
   /// [position] (see [PointerMoveInput.regionBox]).
-  final Rect regionBox;
+  required final Rect regionBox,
 
   /// Its velocity at the lift, in logical pixels per second, as a pan
   /// reports it ([PanVelocityTracker]): a finger that stopped before it
   /// lifted releases at the speed it last moved at.
-  final Offset velocity;
+  final Offset velocity = Offset.zero,
 
   /// Whether the finger stayed still before it lifted
   /// ([PanVelocityTracker.heldStillAt]).
@@ -209,10 +187,12 @@ final class PointerUpInput extends TouchInput {
   /// A scroll view lets such a touch go at rest: UIKit hands
   /// `scrollViewWillEndDragging(_:withVelocity:targetContentOffset:)` zero
   /// while the pan still reports [velocity].
-  final bool heldStill;
-
-  final Offset? _globalPosition;
-  final Offset? _globalVelocity;
+  final bool heldStill = false,
+  final Offset? _globalPosition,
+  final Offset? _globalVelocity,
+}) extends TouchInput {
+  /// Creates an up input.
+  this;
 
   /// Where it lifted, in global coordinates; [position] when the input did
   /// not say.
@@ -245,9 +225,12 @@ final class PointerUpInput extends TouchInput {
 ///  * [PointerDownInput], which starts the touch.
 ///  * `DragInteraction.contends`, a drag that waits for the arena's slop until
 ///    this arrives.
-final class PointerAcceptedInput extends TouchInput {
+final class const PointerAcceptedInput({
+  required super.time,
+  required super.pointer,
+}) extends TouchInput {
   /// Creates an acceptance of [pointer].
-  const PointerAcceptedInput({required super.time, required super.pointer});
+  this;
 }
 
 /// A tracked pointer ended without a release.
@@ -256,16 +239,15 @@ final class PointerAcceptedInput extends TouchInput {
 ///
 ///  * [PointerUpInput], the end of a touch that lifts.
 ///  * [PointerCancelReason], why the touch ended.
-final class PointerCancelInput extends TouchInput {
-  /// Creates a cancel input.
-  const PointerCancelInput({
-    required super.time,
-    required super.pointer,
-    required this.reason,
-  });
+final class const PointerCancelInput({
+  required super.time,
+  required super.pointer,
 
   /// Why it ended.
-  final PointerCancelReason reason;
+  required final PointerCancelReason reason,
+}) extends TouchInput {
+  /// Creates a cancel input.
+  this;
 }
 
 /// The mouse moved over the region, or left it.
@@ -274,19 +256,17 @@ final class PointerCancelInput extends TouchInput {
 ///
 ///  * `DwellInteraction`, which waits on a resting mouse.
 ///  * [PointerScrollInput], the other input of a mouse without a touch.
-final class PointerHoverInput extends InteractionInput {
-  /// Creates a hover input.
-  const PointerHoverInput({
-    required super.time,
-    required this.position,
-    required this.inside,
-  });
+final class const PointerHoverInput({
+  required super.time,
 
   /// Where the mouse is, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// Whether the mouse is over the region.
-  final bool inside;
+  required final bool inside,
+}) extends InteractionInput {
+  /// Creates a hover input.
+  this;
 }
 
 /// A scroll wheel or a trackpad scrolled over the region.
@@ -299,24 +279,21 @@ final class PointerHoverInput extends InteractionInput {
 ///
 ///  * [PointerHoverInput], the other input of a mouse without a touch.
 ///  * [AdjustInput], a value step asked for without a pointer.
-final class PointerScrollInput extends InteractionInput {
-  /// Creates a scroll input.
-  const PointerScrollInput({
-    required super.time,
-    required this.position,
-    required this.scrollDelta,
-    this.kind = PointerDeviceKind.mouse,
-  });
+final class const PointerScrollInput({
+  required super.time,
 
   /// Where the pointer is, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// How far the content would scroll, in logical pixels: positive `dy`
   /// scrolls down, toward the end.
-  final Offset scrollDelta;
+  required final Offset scrollDelta,
 
   /// What scrolled.
-  final PointerDeviceKind kind;
+  final PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) extends InteractionInput {
+  /// Creates a scroll input.
+  this;
 }
 
 /// The region was activated without a touch.
@@ -326,15 +303,14 @@ final class PointerScrollInput extends InteractionInput {
 ///  * [AdjustInput], a value step asked for without a touch.
 ///  * [ContextMenuInput], a context menu asked for without a pointer.
 ///  * `ActivationEvent`, what an interaction answers an activation with.
-final class ActivateInput extends InteractionInput {
-  /// Creates an activation.
-  const ActivateInput({
-    required super.time,
-    this.source = ActivationSource.keyboard,
-  });
+final class const ActivateInput({
+  required super.time,
 
   /// Where it came from.
-  final ActivationSource source;
+  final ActivationSource source = ActivationSource.keyboard,
+}) extends InteractionInput {
+  /// Creates an activation.
+  this;
 }
 
 /// The region's value was asked to step without a touch: by a key or an
@@ -345,19 +321,17 @@ final class ActivateInput extends InteractionInput {
 ///  * [ValueCommand], the steps it asks for.
 ///  * [ActivateInput], an activation without a touch.
 ///  * `AdjustValueIntent`, the intent a region turns into this input.
-final class AdjustInput extends InteractionInput {
-  /// Creates a value command.
-  const AdjustInput({
-    required super.time,
-    required this.command,
-    this.source = ActivationSource.keyboard,
-  });
+final class const AdjustInput({
+  required super.time,
 
   /// The step asked for.
-  final ValueCommand command;
+  required final ValueCommand command,
 
   /// Where it came from: the keyboard or accessibility.
-  final ActivationSource source;
+  final ActivationSource source = ActivationSource.keyboard,
+}) extends InteractionInput {
+  /// Creates a value command.
+  this;
 }
 
 /// The region was asked for its context menu without a pointer: a key of
@@ -371,13 +345,15 @@ final class AdjustInput extends InteractionInput {
 ///
 ///  * [ActivateInput], an activation without a touch.
 ///  * `SecondaryClickInteraction`, which answers it.
-final class ContextMenuInput extends InteractionInput {
-  /// Creates a request at [position].
-  const ContextMenuInput({required super.time, required this.position});
+final class const ContextMenuInput({
+  required super.time,
 
   /// Where a menu opened for it anchors, in the region's coordinates: the
   /// centre of the region an input host was asked through.
-  final Offset position;
+  required final Offset position,
+}) extends InteractionInput {
+  /// Creates a request at [position].
+  this;
 }
 
 /// Package-internal moves of an [InteractionInput] into other coordinates.

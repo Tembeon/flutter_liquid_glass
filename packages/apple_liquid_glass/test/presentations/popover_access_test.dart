@@ -8,11 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-class _Content extends StatelessWidget {
-  const _Content({required this.taps});
-
-  final List<String> taps;
-
+class const _Content({required final List<String> taps})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 200,

@@ -2,7 +2,7 @@ part of 'date_picker.dart';
 
 /// The states of the header's parts, one controller for each part's input
 /// region.
-final class _HeaderStates {
+final class _HeaderStates() {
   final WidgetStatesController title = WidgetStatesController();
   final WidgetStatesController previous = WidgetStatesController();
   final WidgetStatesController next = WidgetStatesController();
@@ -18,15 +18,15 @@ final class _HeaderStates {
 /// [LayoutBuilder] is: a rebuild of its subtree lays out and repaints
 /// from here down, where the overlay's [LayoutBuilder] above would lay
 /// itself out and repaint the overlay's box around it.
-class _ScopedRepaintBoundary extends ConstrainedLayoutBuilder<BoxConstraints> {
-  const _ScopedRepaintBoundary({required super.builder});
-
+class const _ScopedRepaintBoundary({required super.builder})
+    extends ConstrainedLayoutBuilder<BoxConstraints> {
   @override
   RenderAbstractLayoutBuilderMixin<BoxConstraints, RenderBox>
   createRenderObject(BuildContext context) => _RenderScopedRepaintBoundary();
 }
 
-class _RenderScopedRepaintBoundary extends RenderBox
+class _RenderScopedRepaintBoundary()
+    extends RenderBox
     with
         RenderObjectWithChildMixin<RenderBox>,
         RenderObjectWithLayoutCallbackMixin,
@@ -81,21 +81,14 @@ class _RenderScopedRepaintBoundary extends RenderBox
 /// takes hits and bounds semantics in its whole box: the outer days'
 /// targets reach past the grid that the paging months must not paint
 /// beyond.
-class _PageClip extends SingleChildRenderObjectWidget {
-  const _PageClip({required this.inset, super.child});
-
-  final double inset;
-
+class const _PageClip({required final double inset, super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderPageClip createRenderObject(BuildContext context) =>
       _RenderPageClip(inset);
 }
 
-class _RenderPageClip extends RenderProxyBox {
-  _RenderPageClip(this._inset);
-
-  final double _inset;
-
+class _RenderPageClip(final double _inset) extends RenderProxyBox {
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
 
   @override

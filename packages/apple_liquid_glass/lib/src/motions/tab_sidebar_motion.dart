@@ -9,7 +9,7 @@ import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 ///
 ///  * `ColumnFold`, the drag that folds a side.
 ///  * `GlassTabScaffold`, the scaffold that runs it.
-abstract final class TabSidebarMotion {
+abstract final class TabSidebarMotion() {
   /// Moves the glass between the sidebar's button and the sidebar: [across],
   /// how far its place and width have gone from the button's to the sidebar's,
   /// and [down], how far its top and height have, each 0 at the button and 1 at

@@ -14,7 +14,7 @@ import 'package:meta/meta.dart';
 ///
 /// Fitted to an iPhone 16 Pro (tab-bar passport, "Spec - touch glow").
 @internal
-abstract final class TouchGlowTuning {
+abstract final class TouchGlowTuning() {
   /// The spring the glows rise on.
   static const riseSpring = Spring.response(0.1);
 
@@ -63,14 +63,21 @@ abstract final class TouchGlowTuning {
 ///
 ///  * [GlassPress], which runs it under a finger.
 ///  * `GlassTouchGlow`, what the renderer draws.
-final class TouchGlowMotion extends Motion {
-  TouchGlowMotion._({
-    required this._flex,
-    required this.diameter,
-    required this.riseLag,
-    this.minimumLit = 0,
-  });
+final class TouchGlowMotion._({
+  required var FlexSpec _flex,
 
+  /// The diameter of the spot before it grows, in pixels.
+  required final double diameter,
+
+  /// How long after the touch the glows start to rise, in seconds.
+  required final double riseLag,
+
+  /// The least time, in seconds, the glow rises before a release lets it fall:
+  /// a lift sooner than that starts the fall this long after the rise began.
+  ///
+  /// Zero lets the fall follow the lift after [releaseLag].
+  final double minimumLit = 0,
+}) extends Motion {
   /// Creates the glow of a floating tab bar: the peaks of the flex spec of
   /// a 274 x 62 pt bar until its own size sets [flex], a [tabBarDiameter]
   /// spot and [tabBarRiseLag].
@@ -80,35 +87,21 @@ final class TouchGlowMotion extends Motion {
     riseLag: tabBarRiseLag,
   );
 
-  FlexSpec _flex;
-
   /// The opacity the wash rises to.
   double get washPeak => _flex.bigGlowOpacity;
 
   /// The opacity the spot rises to.
   double get spotPeak => _flex.littleGlowOpacity;
 
-  /// How long after the touch the glows start to rise, in seconds.
-  final double riseLag;
-
   /// The tab bar's [riseLag].
   ///
   /// Fitted to an iPhone 16 Pro (tab-bar passport, "Spec - touch glow").
   static const double tabBarRiseLag = 0.042;
 
-  /// The least time, in seconds, the glow rises before a release lets it fall:
-  /// a lift sooner than that starts the fall this long after the rise began.
-  ///
-  /// Zero lets the fall follow the lift after [releaseLag].
-  final double minimumLit;
-
   double _riseAt = 0;
 
   /// How long after the release the glows start to fall, in seconds.
   static const double releaseLag = 0.02;
-
-  /// The diameter of the spot before it grows, in pixels.
-  final double diameter;
 
   /// The tab bar's [diameter]: the diameter of its small glow's disc.
   ///

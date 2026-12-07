@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _frame = Duration(milliseconds: 16);
 const _spring = Spring.response(0.4);
 
-class _Probe {
+class _Probe() {
   GlassSelectorDetails? details;
 
   Widget build(BuildContext context, GlassSelectorDetails details) {
@@ -18,17 +18,15 @@ class _Probe {
   GlassFrame get body => details!.body.value;
 }
 
-class _Segments extends StatefulWidget {
-  const _Segments({required this.values, required this.probe});
-
-  final List<String> values;
-  final _Probe probe;
-
+class const _Segments({
+  required final List<String> values,
+  required final _Probe probe,
+}) extends StatefulWidget {
   @override
   State<_Segments> createState() => _SegmentsState();
 }
 
-class _SegmentsState extends State<_Segments> {
+class _SegmentsState() extends State<_Segments> {
   late List<String> values = widget.values;
 
   void change(List<String> next) => setState(() => values = next);

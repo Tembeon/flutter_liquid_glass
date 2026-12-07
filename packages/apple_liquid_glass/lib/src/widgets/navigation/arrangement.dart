@@ -44,23 +44,19 @@ import 'package:flutter/widgets.dart';
 ///  * `GlassSplitView`, two columns with bars of their own.
 ///  * [GlassArrangementLayout], the layouts it takes.
 ///  * [resolveGlassArrangement], the law that places the two children.
-class GlassArrangement extends StatelessWidget {
-  /// Arranges [primary] and [secondary] by [layout].
-  const GlassArrangement({
-    required this.primary,
-    required this.secondary,
-    this.layout = const GlassArrangementLayout.split(),
-    super.key,
-  });
-
+class const GlassArrangement({
   /// The child that leads, on top in an overlay.
-  final Widget primary;
+  required final Widget primary,
 
   /// The other child.
-  final Widget secondary;
+  required final Widget secondary,
 
   /// How the children are placed.
-  final GlassArrangementLayout layout;
+  final GlassArrangementLayout layout = const GlassArrangementLayout.split(),
+  super.key,
+}) extends StatelessWidget {
+  /// Arranges [primary] and [secondary] by [layout].
+  this;
 
   @override
   Widget build(BuildContext context) => _Arrangement(
@@ -71,18 +67,12 @@ class GlassArrangement extends StatelessWidget {
   );
 }
 
-class _Arrangement extends MultiChildRenderObjectWidget {
-  const _Arrangement({
-    required this.layout,
-    required this.regularWidth,
-    required this.rtl,
-    required super.children,
-  });
-
-  final GlassArrangementLayout layout;
-  final bool regularWidth;
-  final bool rtl;
-
+class const _Arrangement({
+  required final GlassArrangementLayout layout,
+  required final bool regularWidth,
+  required final bool rtl,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderArrangement createRenderObject(BuildContext context) =>
       _RenderArrangement(
@@ -103,22 +93,19 @@ class _Arrangement extends MultiChildRenderObjectWidget {
   }
 }
 
-class _ArrangementParentData extends ContainerBoxParentData<RenderBox> {
+class _ArrangementParentData() extends ContainerBoxParentData<RenderBox> {
   // Whether the child shows: a hidden one is laid out at nothing.
   bool shown = true;
 }
 
-class _RenderArrangement extends RenderBox
+class _RenderArrangement({
+  required var GlassArrangementLayout _arrangement,
+  required var bool _regularWidth,
+  required var bool _rtl,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ArrangementParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ArrangementParentData> {
-  _RenderArrangement({
-    required this._arrangement,
-    required this._regularWidth,
-    required this._rtl,
-  });
-
-  GlassArrangementLayout _arrangement;
   GlassArrangementLayout get arrangement => _arrangement;
   set arrangement(GlassArrangementLayout value) {
     if (value == _arrangement) return;
@@ -126,7 +113,6 @@ class _RenderArrangement extends RenderBox
     markNeedsLayout();
   }
 
-  bool _regularWidth;
   bool get regularWidth => _regularWidth;
   set regularWidth(bool value) {
     if (value == _regularWidth) return;
@@ -134,7 +120,6 @@ class _RenderArrangement extends RenderBox
     markNeedsLayout();
   }
 
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;

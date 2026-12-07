@@ -19,47 +19,24 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassTouchGlow], the glow a finger raises on it.
 ///  * `GlassSurface.live`, the surface that follows frames.
 @immutable
-final class GlassFrame {
-  /// Creates a frame of a body of [shape].
-  const GlassFrame({
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.rect,
-    this.scaleX = 1,
-    this.scaleY = 1,
-    this.restingSize,
-    this.tint,
-    this.tintAmount = 1,
-    this.lift = 0,
-    this.glow,
-    this.opacity = 1,
-    this.outline,
-    this.apart = false,
-    this.blur = 0,
-    this.contentBlur = 0,
-  }) : assert(
-         outline == null || (rect == null && scaleX == 1 && scaleY == 1),
-         'An outline body is drawn where its path is.',
-       ),
-       assert(blur >= 0, 'A blur has no negative sigma.'),
-       assert(contentBlur >= 0, 'A blur has no negative sigma.');
-
+final class const GlassFrame({
   /// The outline of the body.
-  final LiquidShape shape;
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 
   /// Where the body is drawn in the box the surface was laid out in, or null to
   /// fill that box.
   ///
   /// Hit testing keeps that box, as UIKit hit-tests a view's model rather than
   /// its presentation.
-  final Rect? rect;
+  final Rect? rect,
 
   /// The horizontal scale of the body and its content about the center of
   /// [rect].
-  final double scaleX;
+  final double scaleX = 1,
 
   /// The vertical scale of the body and its content about the center of
   /// [rect].
-  final double scaleY;
+  final double scaleY = 1,
 
   /// The size the body rests at while [rect] and the scale carry it there
   /// or away, or null for the size of the box the surface was laid out in:
@@ -70,32 +47,32 @@ final class GlassFrame {
   /// Its container sizes the lens and blur of all its glass by the bodies'
   /// resting sizes, as iOS 27 sizes a container's recipe by its elements'
   /// frames, so a body that grows into place or leaves moves no other glass.
-  final Size? restingSize;
+  final Size? restingSize,
 
   /// A color, already resolved for the context, that the body draws in
   /// place of its glass's tint in this frame, or null to keep it: a
   /// switch's track turning on.
-  final Color? tint;
+  final Color? tint,
 
   /// How much of [tint] the body takes in place of its glass's own look,
   /// 0 none to 1 all: a body that crosses from a tinted source into its
   /// own glass, as a tinted button's glass grows into its menu.
-  final double tintAmount;
+  final double tintAmount = 1,
 
   /// How far a lens or knob is lifted, 0 resting and 1 lifted: a resting one is
   /// an opaque platter, a lifted one clear glass.
   ///
   /// Other roles ignore it.
-  final double lift;
+  final double lift = 0,
 
   /// The glow a finger raises on the body, in the body's own coordinates
   /// ([GlassBody]), or null for none.
-  final GlassTouchGlow? glow;
+  final GlassTouchGlow? glow,
 
   /// How present the body and its content are, 0 gone to 1 fully there:
   /// a body appearing or leaving in place fades its glass, refraction and
   /// lighting included, with its content.
-  final double opacity;
+  final double opacity = 1,
 
   /// The body's own edge when [shape] does not describe it, or null to draw
   /// [shape].
@@ -103,23 +80,32 @@ final class GlassFrame {
   /// With an outline, [shape] still rounds the corners of the box the outline
   /// spans for what a renderer cannot draw from the outline, and [rect],
   /// [scaleX] and [scaleY] keep their defaults.
-  final GlassOutline? outline;
+  final GlassOutline? outline,
 
   /// Whether the body draws as a group of its own: it fuses with no other
   /// body of its group, as an island fuses with none while it materializes
   /// in or out.
-  final bool apart;
+  final bool apart = false,
 
   /// The sigma, in logical pixels, of a Gaussian blur over the body and its
   /// content together, 0 for none: a body appearing or leaving in place
   /// blurs as it fades. A body that blurs draws apart from its group, as
   /// one blur covers one group's glass.
-  final double blur;
+  final double blur = 0,
 
   /// The sigma, in logical pixels, of a Gaussian blur over the body's
   /// content alone, 0 for none: the glass stays as it is, in its group, as
   /// the content of an island blurs while it pulses for a neighbour.
-  final double contentBlur;
+  final double contentBlur = 0,
+}) {
+  /// Creates a frame of a body of [shape].
+  this
+    : assert(
+        outline == null || (rect == null && scaleX == 1 && scaleY == 1),
+        'An outline body is drawn where its path is.',
+      ),
+      assert(blur >= 0, 'A blur has no negative sigma.'),
+      assert(contentBlur >= 0, 'A blur has no negative sigma.');
 
   /// Below this [lift] a lens or knob draws no glass.
   ///

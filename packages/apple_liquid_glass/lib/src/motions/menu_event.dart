@@ -7,41 +7,38 @@ import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 /// See also:
 ///
 ///  * `MenuMotion.drainEvents`, which hands them out.
-sealed class MenuEvent {
-  const MenuEvent(this.time);
-
+sealed class const MenuEvent(
   /// The motion time of the reaction that raised the event, in seconds.
-  final double time;
-}
+  final double time,
+) {}
 
 /// The highlighted target changed from [from] to [to] (null for none).
-final class MenuHighlightChanged extends MenuEvent {
-  /// Creates the event.
-  const MenuHighlightChanged(super.time, this.from, this.to);
+final class const MenuHighlightChanged(
+  super.time,
 
   /// The target highlighted before, or null.
-  final MenuTarget? from;
+  final MenuTarget? from,
 
   /// The target highlighted now, or null.
-  final MenuTarget? to;
+  final MenuTarget? to,
+) extends MenuEvent {
+  /// Creates the event.
+  this;
 }
 
 /// The action of [target] runs, before the menu starts closing.
-final class MenuActivated extends MenuEvent {
-  /// Creates the event.
-  const MenuActivated(
-    super.time,
-    this.target, {
-    required this.card,
-    required this.index,
-  });
+final class const MenuActivated(
+  super.time,
 
   /// The target whose action runs.
-  final MenuTarget target;
+  final MenuTarget target, {
 
   /// The card [target] is on, 0 for the root list.
-  final int card;
+  required final int card,
 
   /// The index of [target] on its card.
-  final int index;
+  required final int index,
+}) extends MenuEvent {
+  /// Creates the event.
+  this;
 }

@@ -18,15 +18,25 @@ import 'package:flutter/widgets.dart';
 ///  * [InputZone], whose place it is.
 ///  * [InputZones.frameOf], which answers it.
 @immutable
-final class InputZoneFrame {
+final class const InputZoneFrame(
+  /// The zone's box as painted, in the coordinates of the [InputZones]
+  /// host, which are those of its child.
+  final Rect rect, {
+
+  /// How opaque the zone is painted, from 0 to 1.
+  final double opacity = 1,
+
+  /// Whether the control lets the zone take input in this frame: false
+  /// for a zone that is leaving, covered or not yet shown.
+  final bool interactive = true,
+
+  /// The corners of the zone as painted: the shape a presentation that
+  /// grows out of the zone starts from.
+  final BorderRadius borderRadius = BorderRadius.zero,
+}) {
   /// Places a zone at [rect] with [borderRadius] corners, painted at [opacity],
   /// taking input while [interactive] holds.
-  const InputZoneFrame(
-    this.rect, {
-    this.opacity = 1,
-    this.interactive = true,
-    this.borderRadius = BorderRadius.zero,
-  });
+  this;
 
   /// UIKit's hit-testing rule: a view painted with an alpha below 0.01
   /// takes no touch (`UIView.hitTest(_:with:)`).
@@ -38,21 +48,6 @@ final class InputZoneFrame {
   ///
   /// Source not recorded.
   static const double minimumOpacity = 0.01;
-
-  /// The zone's box as painted, in the coordinates of the [InputZones]
-  /// host, which are those of its child.
-  final Rect rect;
-
-  /// How opaque the zone is painted, from 0 to 1.
-  final double opacity;
-
-  /// Whether the control lets the zone take input in this frame: false
-  /// for a zone that is leaving, covered or not yet shown.
-  final bool interactive;
-
-  /// The corners of the zone as painted: the shape a presentation that
-  /// grows out of the zone starts from.
-  final BorderRadius borderRadius;
 
   /// Whether the zone is painted enough to be seen: at [minimumOpacity] or
   /// more, with an area.
@@ -93,26 +88,12 @@ final class InputZoneFrame {
 ///  * [InputZoneFrame], where a zone lies in a frame.
 ///  * `InputRegion`, the same for a box.
 @immutable
-class InputZone<T extends Object> {
-  /// Describes the zone [id].
-  const InputZone({
-    required this.id,
-    this.interactions = const [],
-    this.enabled = true,
-    this.states = const {},
-    this.mouseCursor,
-    this.reach = PressReach.box,
-    this.autofocus = false,
-    this.focusable = true,
-    this.semantics,
-    this.adjustRange,
-  });
-
+class const InputZone<T extends Object>({
   /// What the zone stands for; unique among the host's zones.
   ///
   /// The host keeps the zone's focus node, session and states across rebuilds
   /// by this id.
-  final T id;
+  required final T id,
 
   /// The zone's interactions; when two recognize on one input, the first wins.
   ///
@@ -120,21 +101,21 @@ class InputZone<T extends Object> {
   ///
   /// A press with [InteractionRole.content] lets a gesture around the host
   /// (a row that slides, a selector's drag) take the touch once it moves.
-  final List<Interaction> interactions;
+  final List<Interaction> interactions = const [],
 
   /// Whether the zone takes input.
   ///
   /// A disabled zone is still hit, so it keeps a touch from what lies below it,
   /// shows its cursor and is read by accessibility as disabled; disabling it
   /// ends its touch.
-  final bool enabled;
+  final bool enabled = true,
 
   /// What the zone's control says of it, such as selected: never disabled,
   /// which is [enabled], nor a state input keeps.
   ///
   /// The zone publishes them with its other states
   /// (`InputZonesController.states`).
-  final Set<WidgetState> states;
+  final Set<WidgetState> states = const {},
 
   /// The cursor over the zone, or null for the default.
   ///
@@ -142,17 +123,17 @@ class InputZone<T extends Object> {
   /// default is `WidgetStateMouseCursor.adaptiveClickable` when an
   /// interaction takes [InputKind.activation] or takes [InputKind.adjustment],
   /// `MouseCursor.defer` otherwise, as for `InputRegion.mouseCursor`.
-  final MouseCursor? mouseCursor;
+  final MouseCursor? mouseCursor,
 
   /// Where the zone takes pointers and where a press on it holds the finger, as
   /// `InputRegion.reach`.
   ///
   /// A zone whose own rect holds the pointer wins over one whose extension
   /// does. The semantics rectangle grows the same way.
-  final PressReach reach;
+  final PressReach reach = PressReach.box,
 
   /// Whether the zone takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// Whether the zone is a focus target of its own.
   ///
@@ -162,7 +143,7 @@ class InputZone<T extends Object> {
   /// stop and its value commands, and whose halves are just targets with a
   /// 44 point area and a semantic button each. The focus and the keys then
   /// belong to a region around the host.
-  final bool focusable;
+  final bool focusable = true,
 
   /// What accessibility reads for the zone, or null for a node with only
   /// what the zone does: Flutter's description of a rectangle that has no
@@ -186,12 +167,15 @@ class InputZone<T extends Object> {
   /// [InputKind.activation], increase and decrease of one that takes
   /// [InputKind.adjustment]. A zone that adjusts and has a value also says its
   /// increased and decreased values, as Flutter requires.
-  final SemanticsProperties? semantics;
+  final SemanticsProperties? semantics,
 
   /// Which ways the value of a zone that adjusts can move now, or null when
   /// it always can; as `InputRegion.adjustRange`, followed without a
   /// rebuild.
-  final ValueListenable<AdjustRange>? adjustRange;
+  final ValueListenable<AdjustRange>? adjustRange,
+}) {
+  /// Describes the zone [id].
+  this;
 }
 
 /// Where Tab stops among the zones of an [InputZones] host.
@@ -199,7 +183,7 @@ class InputZone<T extends Object> {
 /// WAI-ARIA: the tab sequence of a composite widget, every item or one
 /// roving stop. Flutter: a `FocusTraversalGroup` whose items are all in
 /// traversal, or a `RadioGroup`, whose radios Tab treats as one.
-enum InputZoneStops {
+enum InputZoneStops() {
   /// Every zone that takes a key is a stop of its own: the buttons of a
   /// dialog, the items of a toolbar.
   each,
@@ -213,7 +197,7 @@ enum InputZoneStops {
 }
 
 /// How the arrow keys move focus among the zones of an [InputZones].
-enum InputZoneArrows {
+enum InputZoneArrows() {
   /// Left and right move along the zones in their order, mirrored in
   /// right-to-left: a toolbar, a segmented control.
   horizontal,

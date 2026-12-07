@@ -15,30 +15,27 @@ typedef GlassSpringLoadingBuilder = Widget Function(
 
 /// Headless spring-loading interaction core wrapping [SpringLoadingMotion]
 /// (`UISpringLoadedInteraction`; `drag-and-spring-loading` passport).
-class RawGlassSpringLoading extends StatefulWidget {
-  /// Creates a spring-loading target that calls [onActivate] after UIKit's
-  /// `0.8 s` dwell + `0.4 s` blink sequence.
-  const RawGlassSpringLoading({
-    required this.onActivate,
-    required this.builder,
-    this.enabled = true,
-    super.key,
-  });
-
+class const RawGlassSpringLoading({
   /// Called when spring-loading activates.
-  final VoidCallback? onActivate;
-
-  /// Whether spring-loading responds to pointer dwell.
-  final bool enabled;
+  required final VoidCallback? onActivate,
 
   /// Builds the target given the blink overlay opacity listenable.
-  final GlassSpringLoadingBuilder builder;
+  required final GlassSpringLoadingBuilder builder,
+
+  /// Whether spring-loading responds to pointer dwell.
+  final bool enabled = true,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a spring-loading target that calls [onActivate] after UIKit's
+  /// `0.8 s` dwell + `0.4 s` blink sequence.
+  this;
 
   @override
   State<RawGlassSpringLoading> createState() => _RawGlassSpringLoadingState();
 }
 
-class _RawGlassSpringLoadingState extends State<RawGlassSpringLoading>
+class _RawGlassSpringLoadingState()
+    extends State<RawGlassSpringLoading>
     implements PointerFollower {
   late final _motion = SpringLoadingMotion(
     clock: MotionClockScope.of(context),

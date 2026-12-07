@@ -3,38 +3,24 @@ part of 'date_picker.dart';
 /// The largest text scale the overlay's fixed-size content follows.
 const double _overlayMaxTextScale = 1.2;
 
-class _OverlayView extends StatefulWidget {
-  const _OverlayView({
-    required this.config,
-    required this.labelRect,
-    required this.onSwitched,
-    required this.onChanged,
-    required this.motion,
-    required this.part,
-    required this.label,
-    required this.days,
-  });
-
-  final ValueListenable<_PickerConfig?> config;
-  final Rect? Function(_Part part) labelRect;
-  final ValueChanged<_Part> onSwitched;
-  final ValueChanged<DateTime> onChanged;
-  final DatePickerMotion motion;
-  final _Part part;
-  final Rect label;
-  final FocusNode days;
-
+class const _OverlayView({
+  required final ValueListenable<_PickerConfig?> config,
+  required final Rect? Function(_Part part) labelRect,
+  required final ValueChanged<_Part> onSwitched,
+  required final ValueChanged<DateTime> onChanged,
+  required final DatePickerMotion motion,
+  required final _Part part,
+  required final Rect label,
+  required final FocusNode days,
+}) extends StatefulWidget {
   @override
   State<_OverlayView> createState() => _OverlayViewState();
 }
 
 /// Hears where a touch outside the overlay's box lifts, in global
 /// coordinates.
-final class _OutsideTap extends Interaction {
-  _OutsideTap(this.onTap);
-
-  final void Function(Offset position) onTap;
-
+final class _OutsideTap(final void Function(Offset position) onTap)
+    extends Interaction {
   @override
   bool accepts(PointerDownInput down) => true;
 
@@ -49,7 +35,7 @@ final class _OutsideTap extends Interaction {
   }
 }
 
-class _OverlayViewState extends State<_OverlayView> {
+class _OverlayViewState() extends State<_OverlayView> {
   // The picker as the overlay opened, kept once the picker is gone.
   late _PickerConfig _config = widget.config.value!;
   late DateTime _value = _bounded(_picker.value);

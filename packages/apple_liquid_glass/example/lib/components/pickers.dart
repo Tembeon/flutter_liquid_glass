@@ -6,16 +6,20 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-enum _DateForm { compact, inline, wheels, timer, month }
+enum _DateForm() {
+  compact,
+  inline,
+  wheels,
+  timer,
+  month,
+}
 
-class DatePickerPage extends StatefulWidget {
-  const DatePickerPage({super.key});
-
+class const DatePickerPage({super.key}) extends StatefulWidget {
   @override
   State<DatePickerPage> createState() => _DatePickerPageState();
 }
 
-class _DatePickerPageState extends State<DatePickerPage> {
+class _DatePickerPageState() extends State<DatePickerPage> {
   var _date = DateTime(2026, 6, 12, 8, 30);
   var _mode = GlassDatePickerMode.date;
   var _form = _DateForm.compact;
@@ -142,14 +146,12 @@ class _DatePickerPageState extends State<DatePickerPage> {
   }
 }
 
-class SearchFieldPage extends StatefulWidget {
-  const SearchFieldPage({super.key});
-
+class const SearchFieldPage({super.key}) extends StatefulWidget {
   @override
   State<SearchFieldPage> createState() => _SearchFieldPageState();
 }
 
-class _SearchFieldPageState extends State<SearchFieldPage> {
+class _SearchFieldPageState() extends State<SearchFieldPage> {
   static const _plants = [
     'Boston fern',
     'Calathea',
@@ -228,9 +230,7 @@ class _SearchFieldPageState extends State<SearchFieldPage> {
   );
 }
 
-class TextFieldPage extends StatefulWidget {
-  const TextFieldPage({super.key});
-
+class const TextFieldPage({super.key}) extends StatefulWidget {
   @override
   State<TextFieldPage> createState() => _TextFieldPageState();
 }
@@ -239,7 +239,7 @@ const _rounded = GlassTextFieldStyle(
   borderStyle: GlassTextFieldBorderStyle.roundedRect,
 );
 
-class _TextFieldPageState extends State<TextFieldPage> {
+class _TextFieldPageState() extends State<TextFieldPage> {
   final _email = TextEditingController();
   final _quote = TextEditingController(
     text: 'A fern needs shade, damp soil and patience.',
@@ -467,16 +467,18 @@ class _TextFieldPageState extends State<TextFieldPage> {
   );
 }
 
-enum _BadgeKind { count, text, dot }
+enum _BadgeKind() {
+  count,
+  text,
+  dot,
+}
 
-class BadgePage extends StatefulWidget {
-  const BadgePage({super.key});
-
+class const BadgePage({super.key}) extends StatefulWidget {
   @override
   State<BadgePage> createState() => _BadgePageState();
 }
 
-class _BadgePageState extends State<BadgePage> {
+class _BadgePageState() extends State<BadgePage> {
   var _kind = _BadgeKind.count;
   var _count = 3.0;
   var _brand = Brand.system;

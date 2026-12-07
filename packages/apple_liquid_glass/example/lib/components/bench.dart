@@ -7,12 +7,7 @@ import 'package:flutter/widgets.dart';
 /// One level a control is built at on a [BenchPage]: its name and what
 /// of the library it takes there.
 @immutable
-final class BenchLevel {
-  const BenchLevel(this.name, this.note);
-
-  final String name;
-  final String note;
-}
+final class const BenchLevel(final String name, final String note) {}
 
 /// What a [BenchPage] builds its control with: the level, and whether
 /// X-ray outlines the control's parts.
@@ -23,47 +18,32 @@ typedef BenchBuilder = Widget Function(
 );
 
 /// A parameter of a [BenchPage]'s control that the panel sets.
-sealed class BenchKnob {
-  const BenchKnob(this.label);
-
+sealed class const BenchKnob(
   /// What the knob sets, in a few words.
-  final String label;
-}
+  final String label,
+) {}
 
 /// A knob that turns one thing on or off: a round button that fills while
 /// it is on, its [label] under it.
-final class BenchToggle extends BenchKnob {
-  const BenchToggle(
-    super.label, {
-    required this.icon,
-    required this.value,
-    required this.onChanged,
-    this.semanticLabel,
-  });
-
-  final IconData icon;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+final class const BenchToggle(
+  super.label, {
+  required final IconData icon,
+  required final bool value,
+  required final ValueChanged<bool> onChanged,
 
   /// The knob's name for a screen reader, where [label] shortens it.
-  final String? semanticLabel;
-}
+  final String? semanticLabel,
+}) extends BenchKnob {}
 
 /// A knob that picks one of a few values, as a segmented control.
-final class BenchChoice<T extends Object> extends BenchKnob {
-  const BenchChoice(
-    super.label, {
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final T value;
+final class const BenchChoice<T extends Object>(
+  super.label, {
+  required final T value,
 
   /// Each value and what it is called.
-  final Map<T, String> options;
-  final ValueChanged<T> onChanged;
-
+  required final Map<T, String> options,
+  required final ValueChanged<T> onChanged,
+}) extends BenchKnob {
   Widget _build() => GlassSegmentedControl<T>(
     groupValue: value,
     semanticLabel: label,
@@ -77,24 +57,16 @@ final class BenchChoice<T extends Object> extends BenchKnob {
 
 /// A measured law of a [BenchPage]'s control, as a card: what it does in a
 /// line, and a button that sets the control up to show it.
-class BenchNote extends StatelessWidget {
-  const BenchNote(
-    this.title,
-    this.note, {
-    required this.icon,
-    this.action,
-    this.onAction,
-    super.key,
-  });
-
-  final String title;
-  final String note;
-  final IconData icon;
+class const BenchNote(
+  final String title,
+  final String note, {
+  required final IconData icon,
 
   /// What the button that sets the control up says, or null for none.
-  final String? action;
-  final VoidCallback? onAction;
-
+  final String? action,
+  final VoidCallback? onAction,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Card(
     child: Row(
@@ -152,73 +124,50 @@ class BenchNote extends StatelessWidget {
 /// built at (each a live preview of the control), the page's own [knobs],
 /// the parts under X-ray, its measured laws ([notes]), the ground it stands
 /// on, and the system's traits, which the bench sets on the control alone.
-class BenchPage extends StatefulWidget {
-  const BenchPage({
-    required this.name,
-    required this.summary,
-    required this.levels,
-    required this.builder,
-    this.knobs = const [],
-    this.notes = const [],
-    this.legend = const [],
-    this.stageHeight = 180,
-    this.onReset,
-    super.key,
-  });
-
-  /// The band the control stands in.
-  static const stageKey = ValueKey<String>('bench stage');
-
+class const BenchPage({
   /// The class the page is about, as an app writes it.
-  final String name;
+  required final String name,
 
   /// What the component is, in a sentence.
-  final String summary;
-
-  final List<BenchLevel> levels;
-  final BenchBuilder builder;
-  final List<BenchKnob> knobs;
+  required final String summary,
+  required final List<BenchLevel> levels,
+  required final BenchBuilder builder,
+  final List<BenchKnob> knobs = const [],
 
   /// The control's measured laws, each a [BenchNote].
-  final List<Widget> notes;
+  final List<Widget> notes = const [],
 
   /// The parts X-ray names, as (color, class, what replaces it).
-  final List<(Color, String, String)> legend;
+  final List<(Color, String, String)> legend = const [],
 
   /// The height of the band the control stands in on a phone.
-  final double stageHeight;
+  final double stageHeight = 180,
 
   /// Sets the page's own knobs back, when the bar's Reset sets the bench's.
-  final VoidCallback? onReset;
+  final VoidCallback? onReset,
+  super.key,
+}) extends StatefulWidget {
+  /// The band the control stands in.
+  static const stageKey = ValueKey<String>('bench stage');
 
   @override
   State<BenchPage> createState() => _BenchPageState();
 }
 
-enum _Trait {
+enum _Trait(final String title, final IconData icon) {
   reduceMotion('Reduce Motion', CupertinoIcons.slowmo),
   boldText('Bold Text', CupertinoIcons.bold),
   contrast('Contrast', CupertinoIcons.circle_lefthalf_fill),
   largeText('Largest text', CupertinoIcons.textformat_size),
   dark('Dark', CupertinoIcons.moon_fill),
-  rtl('Right to left', CupertinoIcons.text_alignright);
-
-  const _Trait(this.title, this.icon);
-
-  final String title;
-  final IconData icon;
+  rtl('Right to left', CupertinoIcons.text_alignright),
 }
 
-enum _Ground {
+enum _Ground(final String title, final Wallpaper? wallpaper) {
   plain('Plain', null),
   alpine('Alpine', Wallpaper.alpine),
   aurora('Aurora', Wallpaper.aurora),
-  city('City', Wallpaper.city);
-
-  const _Ground(this.title, this.wallpaper);
-
-  final String title;
-  final Wallpaper? wallpaper;
+  city('City', Wallpaper.city),
 }
 
 Color _color(BuildContext context, GlassDynamicColor color) =>
@@ -229,7 +178,7 @@ Color _accent(BuildContext context) => GlassDynamicColor.resolve(
   context,
 );
 
-class _BenchPageState extends State<BenchPage> {
+class _BenchPageState() extends State<BenchPage> {
   late BenchLevel _level = widget.levels.first;
   bool _xray = false;
   _Ground _ground = _Ground.plain;
@@ -688,11 +637,10 @@ class _BenchPageState extends State<BenchPage> {
 // The bench to the panel wherever it is built: the sheet stands on a
 // navigator of its own, so a knob turned in it rebuilds the panel through
 // this scope, in the same frame as the control.
-class _BenchScope extends InheritedWidget {
-  const _BenchScope({required this.bench, required super.child});
-
-  final _BenchPageState bench;
-
+class const _BenchScope({
+  required final _BenchPageState bench,
+  required super.child,
+}) extends InheritedWidget {
   static _BenchPageState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_BenchScope>()!.bench;
 
@@ -702,9 +650,7 @@ class _BenchScope extends InheritedWidget {
 
 // The band under the page's bar the control stands in, over the ground,
 // with the sheet's navigator above it.
-class _StageBand extends StatelessWidget {
-  const _StageBand();
-
+class const _StageBand() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bench = _BenchScope.of(context);
@@ -721,11 +667,7 @@ class _StageBand extends StatelessWidget {
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-
-  final Widget child;
-
+class const _Card({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -739,11 +681,7 @@ class _Card extends StatelessWidget {
   );
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.icon});
-
-  final IconData icon;
-
+class const _Badge({required final IconData icon}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _accent(context);
@@ -763,26 +701,17 @@ class _Badge extends StatelessWidget {
 const _roundSize = 56.0;
 
 // A knob, a trait or a ground: a round button over its label.
-class _Round extends StatelessWidget {
-  const _Round({
-    required this.label,
-    required this.on,
-    required this.onPressed,
-    this.semanticLabel,
-    this.child,
-    this.swatch,
-  });
-
-  final String label;
-  final bool on;
-  final VoidCallback onPressed;
-  final String? semanticLabel;
-  final Widget? child;
+class const _Round({
+  required final String label,
+  required final bool on,
+  required final VoidCallback onPressed,
+  final String? semanticLabel,
+  final Widget? child,
 
   /// What fills the circle in place of the button's own fill, ringed
   /// while [on].
-  final Widget? swatch;
-
+  final Widget? swatch,
+}) extends StatelessWidget {
   static final _style = GlassButton.styleFrom(
     shape: const LiquidOval(),
     padding: EdgeInsets.zero,
@@ -866,19 +795,12 @@ class _Round extends StatelessWidget {
 
 // A level the control is built at: a live preview of it at that level and
 // its name, tinted while chosen.
-class _LevelCard extends StatelessWidget {
-  const _LevelCard({
-    required this.name,
-    required this.selected,
-    required this.onPressed,
-    required this.preview,
-  });
-
-  final String name;
-  final bool selected;
-  final VoidCallback onPressed;
-  final Widget preview;
-
+class const _LevelCard({
+  required final String name,
+  required final bool selected,
+  required final VoidCallback onPressed,
+  required final Widget preview,
+}) extends StatelessWidget {
   static final _style = GlassButton.styleFrom(
     shape: const LiquidRoundedSuperellipse(radius: 22),
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),

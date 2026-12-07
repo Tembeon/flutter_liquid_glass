@@ -8,7 +8,7 @@ import 'support/keyboard.dart';
 const _bar = Key('bar');
 const _frame = Duration(milliseconds: 16);
 
-final class _Content {
+final class _Content() {
   EdgeInsets padding = EdgeInsets.zero;
   EdgeInsets viewInsets = EdgeInsets.zero;
   double keyboard = -1;

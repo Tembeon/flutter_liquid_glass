@@ -24,32 +24,27 @@ typedef GlassButtonBuilder = Widget Function(
 ///  * [RawGlassButton], which describes its look with these.
 ///  * `GlassButtonLabel` and `GlassButtonFill`, parts a builder may keep.
 @immutable
-final class GlassButtonDetails {
-  /// Describes a button.
-  const GlassButtonDetails({
-    required this.body,
-    required this.states,
-    required this.label,
-    this.statesListenable,
-  });
-
+final class const GlassButtonDetails({
   /// The frames of the button's body: the measured lift, lean and touch glow,
   /// in the button's own box.
   ///
   /// A builder hands it to a `GlassSurface.live` that fills the button.
-  final MotionSelection<GlassFrame> body;
+  required final MotionSelection<GlassFrame> body,
 
   /// The states the button is in.
-  final Set<WidgetState> states;
+  required final Set<WidgetState> states,
+
+  /// The button's label.
+  required final Widget label,
 
   /// The button's states as they change, or null for a body that shows
   /// neither focus nor hover: a builder hands it to the `GlassSurface`
   /// of its body, whose renderer then draws the focus ring and the hover
   /// response.
-  final ValueListenable<Set<WidgetState>>? statesListenable;
-
-  /// The button's label.
-  final Widget label;
+  final ValueListenable<Set<WidgetState>>? statesListenable,
+}) {
+  /// Describes a button.
+  this;
 }
 
 /// Anything pressable with the measured press of an iOS 27 glass button and
@@ -102,23 +97,15 @@ final class GlassButtonDetails {
 ///  * `GlassButton`, the glass button built on it.
 ///  * `GlassButtonStyle`, the look of that button.
 ///  * [GlassPress], the press its body moves by.
-class RawGlassButton extends StatefulWidget {
-  /// Creates a button labeled [child] whose look [builder] builds.
-  const RawGlassButton({
-    required this.onPressed,
-    required this.builder,
-    required this.child,
-    this.repeats = false,
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    super.key,
-  });
-
+class const RawGlassButton({
   /// Called when the button is pressed; null disables it.
-  final VoidCallback? onPressed;
+  required final VoidCallback? onPressed,
+
+  /// Builds the button's look.
+  required final GlassButtonBuilder builder,
+
+  /// The button's label.
+  required final Widget child,
 
   /// Whether a held button presses again 0.5 s after the touch and on UIKit's
   /// autorepeat clock after, while the finger stays on it, as SwiftUI's
@@ -127,36 +114,35 @@ class RawGlassButton extends StatefulWidget {
   ///
   /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
   /// clock").
-  final bool repeats;
-
-  /// Builds the button's look.
-  final GlassButtonBuilder builder;
-
-  /// The button's label.
-  final Widget child;
+  final bool repeats = false,
 
   /// The outline of the button's body.
-  final LiquidShape shape;
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 
   /// Where the button publishes its states, or null for its own.
   ///
   /// The button is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The button's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the button takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the button; null lets its label speak.
-  final String? semanticLabel;
+  final String? semanticLabel,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a button labeled [child] whose look [builder] builds.
+  this;
 
   @override
   State<RawGlassButton> createState() => _RawGlassButtonState();
 }
 
-class _RawGlassButtonState extends State<RawGlassButton>
+class _RawGlassButtonState()
+    extends State<RawGlassButton>
     with ControlStates<RawGlassButton>, RawTooltipClaim<RawGlassButton> {
   late final GlassPress _press = GlassPress(
     clock: MotionClockScope.of(context),
@@ -255,12 +241,11 @@ class _RawGlassButtonState extends State<RawGlassButton>
 /// ([HoldRepeat]) while the finger stays on the button, as SwiftUI's
 /// `buttonRepeatBehavior(.enabled)`; a release after a repeat presses nothing
 /// more.
-final class _HoldRepeat extends Interaction {
-  _HoldRepeat({required this.repeats, required this.onRepeat})
-    : super(role: InteractionRole.content);
-
-  final bool Function() repeats;
-  final VoidCallback onRepeat;
+final class _HoldRepeat({
+  required final bool Function() repeats,
+  required final VoidCallback onRepeat,
+}) extends Interaction {
+  this : super(role: InteractionRole.content);
 
   /// Whether the finger is on the button, from its press's highlight.
   bool inside = false;

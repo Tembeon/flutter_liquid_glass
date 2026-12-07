@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 ///
 ///  * [TabBarLayout], which lays tabs out for one.
 ///  * [GlassTabBarMetrics], the numbers it lays out by.
-enum TabBarHost {
+enum TabBarHost() {
   /// Nothing: up to three tabs take only the width they need, centered.
   none,
 
@@ -66,29 +66,75 @@ enum TabBarHost {
 ///  * [TabBarLayout], which lays tabs out with them.
 ///  * `GlassTabBar`, the bar drawn at them.
 @immutable
-final class GlassTabBarMetrics {
+final class const GlassTabBarMetrics({
+  /// The bar's height, whatever its titles.
+  required final double height,
+
+  /// The space between the bar and the window's bottom.
+  required final double bottomInset,
+
+  /// The least space between the bar group and the window's sides.
+  required final double sideInset,
+
+  /// Whether a tab's title stands beside its glyph rather than under it.
+  required final bool titlesBeside,
+
+  /// The size of a tab's glyph: 24 under the title, 20 beside it.
+  ///
+  /// Measured on the iOS 27.2 simulator: the 20 (tab-bar passport,
+  /// "Landscape on the iPhone").
+  required final double glyphSize,
+
+  /// The height of a tab's glyph center in the bar: 24 points under the title;
+  /// the bar's middle beside it.
+  required final double glyphCenter,
+
+  /// The space between the bar's edge and its first tab's slot.
+  required final double slotInset,
+
+  /// [slotInset] for a bar of more than four tabs.
+  required final double crowdedSlotInset,
+
+  /// The space between two tabs' slots where the tabs do not share the bar.
+  required final double gap,
+
+  /// What a tab claims past its content where the tabs share the bar.
+  required final double fillAdjustment,
+
+  /// Whether a bar that hosts nothing is as wide as its tabs' content.
+  required final bool sizesToContent,
+
+  /// The widest a bar group hosting an accessory or a circle goes, or null
+  /// for no limit.
+  required final double? hostedMaximum,
+
+  /// The width of a bar without a bound: an iPhone's 402 points less 21 at
+  /// each side, or a hosted wide group's limit.
+  required final double unboundWidth,
+
+  /// The diameter of a search tab's or an action's circle beside the bar.
+  required final double circleSize,
+
+  /// The diameter of the circle the minimized bar becomes.
+  required final double minimizedSize,
+
+  /// The space between the minimized circle and the expanded bar's leading
+  /// and bottom edges.
+  required final double minimizedInset,
+
+  /// The height of the accessory beside the minimized bar.
+  required final double inlineAccessoryHeight,
+
+  /// The height of a focused search tab's field and of its close button.
+  required final double searchFieldHeight,
+
+  /// The share of the window's width a focused search tab's field and its
+  /// close button take together at the middle, or null for the width less
+  /// 8 points at each side.
+  required final double? searchFieldShare,
+}) {
   /// Describes a tab bar's geometry.
-  const GlassTabBarMetrics({
-    required this.height,
-    required this.bottomInset,
-    required this.sideInset,
-    required this.titlesBeside,
-    required this.glyphSize,
-    required this.glyphCenter,
-    required this.slotInset,
-    required this.crowdedSlotInset,
-    required this.gap,
-    required this.fillAdjustment,
-    required this.sizesToContent,
-    required this.hostedMaximum,
-    required this.unboundWidth,
-    required this.circleSize,
-    required this.minimizedSize,
-    required this.minimizedInset,
-    required this.inlineAccessoryHeight,
-    required this.searchFieldHeight,
-    required this.searchFieldShare,
-  });
+  this;
 
   /// A phone's bar: 62 points tall, the title under the glyph, 21 points
   /// from the window's sides and bottom; a focused search tab's field as
@@ -156,72 +202,6 @@ final class GlassTabBarMetrics {
   ///
   /// From UIKit's code (tab-bar passport, "Spec - geometry and look").
   static const double wideFrom = 568;
-
-  /// The bar's height, whatever its titles.
-  final double height;
-
-  /// The space between the bar and the window's bottom.
-  final double bottomInset;
-
-  /// The least space between the bar group and the window's sides.
-  final double sideInset;
-
-  /// Whether a tab's title stands beside its glyph rather than under it.
-  final bool titlesBeside;
-
-  /// The size of a tab's glyph: 24 under the title, 20 beside it.
-  ///
-  /// Measured on the iOS 27.2 simulator: the 20 (tab-bar passport,
-  /// "Landscape on the iPhone").
-  final double glyphSize;
-
-  /// The height of a tab's glyph center in the bar: 24 points under the title;
-  /// the bar's middle beside it.
-  final double glyphCenter;
-
-  /// The space between the bar's edge and its first tab's slot.
-  final double slotInset;
-
-  /// [slotInset] for a bar of more than four tabs.
-  final double crowdedSlotInset;
-
-  /// The space between two tabs' slots where the tabs do not share the bar.
-  final double gap;
-
-  /// What a tab claims past its content where the tabs share the bar.
-  final double fillAdjustment;
-
-  /// Whether a bar that hosts nothing is as wide as its tabs' content.
-  final bool sizesToContent;
-
-  /// The widest a bar group hosting an accessory or a circle goes, or null
-  /// for no limit.
-  final double? hostedMaximum;
-
-  /// The width of a bar without a bound: an iPhone's 402 points less 21 at
-  /// each side, or a hosted wide group's limit.
-  final double unboundWidth;
-
-  /// The diameter of a search tab's or an action's circle beside the bar.
-  final double circleSize;
-
-  /// The diameter of the circle the minimized bar becomes.
-  final double minimizedSize;
-
-  /// The space between the minimized circle and the expanded bar's leading
-  /// and bottom edges.
-  final double minimizedInset;
-
-  /// The height of the accessory beside the minimized bar.
-  final double inlineAccessoryHeight;
-
-  /// The height of a focused search tab's field and of its close button.
-  final double searchFieldHeight;
-
-  /// The share of the window's width a focused search tab's field and its
-  /// close button take together at the middle, or null for the width less
-  /// 8 points at each side.
-  final double? searchFieldShare;
 
   /// The height of a tab's button, and of the resting lens on it.
   double get buttonHeight => height - 2 * TabBarLayout.buttonInset;
@@ -372,9 +352,14 @@ final class GlassTabBarMetrics {
 ///  * [GlassTabBarMetrics], the numbers it lays out by.
 ///  * [TabBarHost], what stands beside the tabs.
 @immutable
-final class TabBarLayout {
-  const TabBarLayout._({required this.width, required this.buttons});
+final class const TabBarLayout._({
+  /// The bar's width.
+  required final double width,
 
+  /// Each tab's button along the bar: UIKit's buttons, and the lens that
+  /// rests on them, overlap their neighbours.
+  required final List<({double center, double width})> buttons,
+}) {
   /// Lays out tabs whose content is [naturals] wide in [available] points
   /// for a bar hosting [host], by [metrics].
   ///
@@ -575,13 +560,6 @@ final class TabBarLayout {
   ///
   /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double titleMargin = 21.72;
-
-  /// The bar's width.
-  final double width;
-
-  /// Each tab's button along the bar: UIKit's buttons, and the lens that
-  /// rests on them, overlap their neighbours.
-  final List<({double center, double width})> buttons;
 }
 
 /// The rectangles of a floating tab bar group in a box of a given size:
@@ -589,37 +567,30 @@ final class TabBarLayout {
 /// (expanded and minimized), and the bottom accessory (expanded above the bar
 /// and inline beside the minimized circle(s)).
 @immutable
-final class TabBarGroupGeometry {
-  /// Creates a tab bar group geometry record.
-  const TabBarGroupGeometry({
-    required this.group,
-    required this.leadingCircle,
-    required this.trailingCircle,
-    required this.minimizedTrailingCircle,
-    required this.expandedAccessory,
-    required this.inlineAccessory,
-  });
-
+final class const TabBarGroupGeometry({
   /// The bar group span inside its box (bounded by `metrics.hostedMaximum`
   /// when hosted).
-  final Rect group;
+  required final Rect group,
 
   /// The minimized bar's circle at the leading edge of [group].
-  final Rect leadingCircle;
+  required final Rect leadingCircle,
 
   /// The trailing circle (prominent tab, action, search, or custom trailing)
   /// at rest.
-  final Rect trailingCircle;
+  required final Rect trailingCircle,
 
   /// The trailing circle when the bar is minimized.
-  final Rect minimizedTrailingCircle;
+  required final Rect minimizedTrailingCircle,
 
   /// The bottom accessory standing above the bar across [group].
-  final Rect expandedAccessory;
+  required final Rect expandedAccessory,
 
   /// The bottom accessory standing inline beside [leadingCircle] (and before
   /// [minimizedTrailingCircle] when a trailing slot is present).
-  final Rect inlineAccessory;
+  required final Rect inlineAccessory,
+}) {
+  /// Creates a tab bar group geometry record.
+  this;
 }
 
 /// Computes the canonical [TabBarGroupGeometry] for a box of [size] under

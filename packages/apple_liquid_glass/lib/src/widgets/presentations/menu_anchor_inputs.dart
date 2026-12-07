@@ -11,11 +11,8 @@ part of 'menu_anchor.dart';
 /// on a condition of its host. A release before the menu shows ends here,
 /// as the port drops a touch that ends before a layer hears it, and the
 /// menu keeps that release for its opening ([MenuMotion.releaseBeforeOpen]).
-final class _EarlyTouch extends Interaction {
-  _EarlyTouch(this._host);
-
-  final _MenuHost<StatefulWidget> _host;
-
+final class _EarlyTouch(final _MenuHost<StatefulWidget> _host)
+    extends Interaction {
   int? _pointer;
   bool _recognized = false;
 
@@ -80,10 +77,9 @@ final class _EarlyTouch extends Interaction {
 /// top list wherever it rests. It decides by where the touch the menu
 /// follows landed and lifted, and never claims, so the rows and a scroll
 /// view under it keep their own.
-final class _OffRows extends Interaction {
-  _OffRows(this._host) : super(role: InteractionRole.content);
-
-  final _MenuHost<StatefulWidget> _host;
+final class _OffRows(final _MenuHost<StatefulWidget> _host)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
 
   int? _pointer;
   MenuArea _from = MenuArea.list;
@@ -166,18 +162,16 @@ final class _OffRows extends Interaction {
 /// controls in the source once it arms or is recognized. A touch that ends
 /// without a release, such as one a scroll view takes, ends the menu's
 /// touch too, unless the press has given it up first.
-final class _SourceHold extends LongPressInteraction {
-  _SourceHold(
-    this._host, {
-    super.duration,
-    super.allowableMovement,
-    super.armAfter,
-    super.onStart,
-    super.onCommit,
-    super.onFail,
-  }) : super(contends: true);
-
-  final _MenuHost<StatefulWidget> _host;
+final class _SourceHold(
+  final _MenuHost<StatefulWidget> _host, {
+  super.duration,
+  super.allowableMovement,
+  super.armAfter,
+  super.onStart,
+  super.onCommit,
+  super.onFail,
+}) extends LongPressInteraction {
+  this : super(contends: true);
 
   @override
   bool accepts(PointerDownInput down) =>
@@ -195,11 +189,7 @@ final class _SourceHold extends LongPressInteraction {
 /// Escape on an open submenu card sends it back; on the root list it
 /// dismisses the menu through the presentation, as an app's remapping of
 /// `DismissIntent` does.
-class _MenuEscape extends Action<DismissIntent> {
-  _MenuEscape(this.layer);
-
-  final _MenuLayerState layer;
-
+class _MenuEscape(final _MenuLayerState layer) extends Action<DismissIntent> {
   @override
   bool isEnabled(DismissIntent intent) => layer.mounted;
 
@@ -215,12 +205,10 @@ class _MenuEscape extends Action<DismissIntent> {
 
 /// The mouse moving over the open menu or one of its rows, in the coordinates
 /// of the region it moves over.
-final class _HoverInput extends Interaction {
-  _HoverInput({required this.onHover, this.onExit});
-
-  final ValueChanged<Offset> onHover;
-  final VoidCallback? onExit;
-
+final class _HoverInput({
+  required final ValueChanged<Offset> onHover,
+  final VoidCallback? onExit,
+}) extends Interaction {
   @override
   bool accepts(PointerDownInput down) => false;
 
@@ -239,14 +227,12 @@ final class _HoverInput extends Interaction {
 
 /// A touch the menu follows, handed on in global coordinates at its
 /// stamps.
-final class _FollowedTouch extends PointerFollower {
-  _FollowedTouch({required this.onDown, this.onMove, this.onUp, this.onCancel});
-
-  final void Function(int pointer, double t, Offset global) onDown;
-  final void Function(int pointer, double t, Offset global)? onMove;
-  final void Function(int pointer, double t, Offset global)? onUp;
-  final void Function(int pointer, double t)? onCancel;
-
+final class _FollowedTouch({
+  required final void Function(int pointer, double t, Offset global) onDown,
+  final void Function(int pointer, double t, Offset global)? onMove,
+  final void Function(int pointer, double t, Offset global)? onUp,
+  final void Function(int pointer, double t)? onCancel,
+}) extends PointerFollower {
   @override
   void down(PointerDownInput input) =>
       onDown(input.pointer, input.time, input.globalPosition);

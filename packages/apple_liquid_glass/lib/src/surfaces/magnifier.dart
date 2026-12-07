@@ -18,17 +18,17 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassMagnifier], the widget that asks a renderer for it.
 ///  * `GlassRenderer.buildMagnifier`, where a renderer draws it.
 @immutable
-final class GlassMagnifierDetails {
-  /// Describes a magnifier over the body of [frame] that shows what [lens]
-  /// maps there.
-  const GlassMagnifierDetails({required this.frame, required this.lens});
-
+final class const GlassMagnifierDetails({
   /// The frames of the body the magnifier fills.
-  final MotionSelection<GlassFrame> frame;
+  required final MotionSelection<GlassFrame> frame,
 
   /// The magnification, in the coordinates of the view: a point of the
   /// screen goes where it shows in the magnifier.
-  final MotionSelection<Matrix4> lens;
+  required final MotionSelection<Matrix4> lens,
+}) {
+  /// Describes a magnifier over the body of [frame] that shows what [lens]
+  /// maps there.
+  this;
 
   /// The filter that magnifies and fades what lies under the body now.
   ImageFilter get filter => ImageFilter.compose(
@@ -76,15 +76,16 @@ final class GlassMagnifierDetails {
 ///  * [GlassMagnifierDetails], what it hands the renderer.
 ///  * [FlatMagnifier], the flat renderer's.
 ///  * [RawMagnifier], Flutter's magnifier, which draws no glass.
-class GlassMagnifier extends StatelessWidget {
-  /// A magnifier over the body of [frame].
-  const GlassMagnifier({required this.frame, required this.lens, super.key});
-
+class const GlassMagnifier({
   /// The frames of the body.
-  final MotionSelection<GlassFrame> frame;
+  required final MotionSelection<GlassFrame> frame,
 
   /// The magnification, in the coordinates of the view.
-  final MotionSelection<Matrix4> lens;
+  required final MotionSelection<Matrix4> lens,
+  super.key,
+}) extends StatelessWidget {
+  /// A magnifier over the body of [frame].
+  this;
 
   @override
   Widget build(BuildContext context) => GlassRendererScope.of(
@@ -100,12 +101,13 @@ class GlassMagnifier extends StatelessWidget {
 ///
 ///  * [GlassMagnifier], which asks the renderer above.
 ///  * [GlassMagnifierDetails], what it draws.
-class FlatMagnifier extends StatelessWidget {
-  /// The magnifier [details] describes.
-  const FlatMagnifier({required this.details, super.key});
-
+class const FlatMagnifier({
   /// What to magnify.
-  final GlassMagnifierDetails details;
+  required final GlassMagnifierDetails details,
+  super.key,
+}) extends StatelessWidget {
+  /// The magnifier [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => ClipPath(
@@ -117,10 +119,9 @@ class FlatMagnifier extends StatelessWidget {
   );
 }
 
-class _MagnifierClip extends CustomClipper<Path> {
-  _MagnifierClip(this.frame) : super(reclip: frame);
-
-  final ValueListenable<GlassFrame> frame;
+class _MagnifierClip(final ValueListenable<GlassFrame> frame)
+    extends CustomClipper<Path> {
+  this : super(reclip: frame);
 
   @override
   Path getClip(Size size) => frame.value.bodyIn(size).edgeInBox;

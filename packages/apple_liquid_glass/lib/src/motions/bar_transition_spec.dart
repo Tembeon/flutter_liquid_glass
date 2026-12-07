@@ -24,86 +24,60 @@ import 'package:meta/meta.dart';
 ///  * `GlassBarMotion`, the motion that runs it.
 ///  * `GlassNavigationBar` and `GlassToolbar`, the bars that change.
 @immutable
-class GlassBarTransitionSpec {
-  const GlassBarTransitionSpec._({
-    this._frameSpring = GlassContainerTuning.toolbar,
-    this.frameDelay = 0.05,
-    this.birthStaggerDelay = 0.1,
-    this._contentSpring = GlassContainerTuning.toolbar,
-    this.contentDelay = 0.05,
-    this.appearScale = 0.2,
-    this.appearBlur = 10,
-    this.pulseDelay = 0.065,
-    this._pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
-    this.pulseMaxScale = 1.2,
-    this.pulseMaxPoints = 16,
-    this.pulseHeightDownDelay = 0.113,
-    this._pulseHeightDownSpring = const Spring.response(
-      0.416,
-      dampingRatio: 0.584,
-    ),
-    this.pulseWidthDownDelay = 0.142,
-    this._pulseWidthDownSpring = const Spring.response(
-      0.416,
-      dampingRatio: 0.5,
-    ),
-    this.segmentDelay = 0.030,
-    this.oversizedInPlace = true,
-    this.inPlace = false,
-    this.appearsAtOnce = false,
-  });
-
-  final Spring _frameSpring;
+class const GlassBarTransitionSpec._({
+  final Spring _frameSpring = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the frame motion, in seconds,
   /// from the call.
-  final double frameDelay;
+  final double frameDelay = 0.05,
 
   /// The time from the change to the start of the frame motion of a
   /// capsule that moves while a capsule of its side grows out of a
   /// survivor, in seconds: the survivor waits for the newborn.
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
-  final double birthStaggerDelay;
-
-  final Spring _contentSpring;
+  final double birthStaggerDelay = 0.1,
+  final Spring _contentSpring = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the item motion, in
   /// seconds.
-  final double contentDelay;
+  final double contentDelay = 0.05,
 
   /// The scale an item or a capsule is born at and leaves at.
-  final double appearScale;
+  final double appearScale = 0.2,
 
   /// The blur of an item that is born or leaves, at its smallest.
-  final double appearBlur;
+  final double appearBlur = 10,
 
   /// The time from the change to the start of the size pulse, in seconds,
   /// from the call: a frame or two before UIKit's own delay, which counts
   /// from the commit.
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
-  final double pulseDelay;
-
-  final Spring _pulseUpSpring;
+  final double pulseDelay = 0.065,
+  final Spring _pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
 
   /// The largest relative swell.
-  final double pulseMaxScale;
+  final double pulseMaxScale = 1.2,
 
   /// The largest swell in points.
-  final double pulseMaxPoints;
+  final double pulseMaxPoints = 16,
 
   /// The time from the start of the swell to the return of the height, in
   /// seconds.
-  final double pulseHeightDownDelay;
-
-  final Spring _pulseHeightDownSpring;
+  final double pulseHeightDownDelay = 0.113,
+  final Spring _pulseHeightDownSpring = const Spring.response(
+    0.416,
+    dampingRatio: 0.584,
+  ),
 
   /// The time from the start of the swell to the return of the width, in
   /// seconds.
-  final double pulseWidthDownDelay;
-
-  final Spring _pulseWidthDownSpring;
+  final double pulseWidthDownDelay = 0.142,
+  final Spring _pulseWidthDownSpring = const Spring.response(
+    0.416,
+    dampingRatio: 0.5,
+  ),
 
   /// The time from the change to the start of a group that appears or
   /// leaves in place, in seconds: on a side of the bar that had no group
@@ -117,7 +91,7 @@ class GlassBarTransitionSpec {
   /// Fitted to `setToolbarItems(_:animated:)` filling and emptying a toolbar
   /// side on an iPhone 16 Pro (bars passport, "Spec - per-segment
   /// transitions").
-  final double segmentDelay;
+  final double segmentDelay = 0.030,
 
   /// Whether a group too large for the group it would grow out of (or
   /// shrink into) appears (or leaves) in place instead.
@@ -132,16 +106,16 @@ class GlassBarTransitionSpec {
   ///
   /// Measured on an iPhone 16 Pro (bars passport, "Spec - the birth and
   /// death law").
-  final bool oversizedInPlace;
+  final bool oversizedInPlace = true,
 
   /// Whether every group appears and leaves in place, none growing out of
   /// a survivor or shrinking into one: a bar fading as its page cross-fades.
-  final bool inPlace;
+  final bool inPlace = false,
 
   /// Whether a group that appears in place shows at once at its full size,
   /// as a toolbar's items do when a pop brings them back.
-  final bool appearsAtOnce;
-
+  final bool appearsAtOnce = false,
+}) {
   /// iOS 27's values for a toolbar whose items are replaced.
   static const standard = GlassBarTransitionSpec._();
 

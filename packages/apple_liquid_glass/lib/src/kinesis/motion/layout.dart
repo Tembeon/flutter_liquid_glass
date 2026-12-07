@@ -26,13 +26,14 @@ import 'package:flutter/foundation.dart';
 ///  * `MotionLayout`, its host for the children of a widget.
 ///  * `SliverMotionList`, its host for a lazy list.
 ///  * [LayoutPlanner], which says how each change animates.
-final class LayoutMotion extends Motion {
+final class LayoutMotion({
+  /// Plans each change of layout.
+  var LayoutPlanner planner = const LayoutPlanner.flip(),
+  super.clock,
+}) extends Motion {
   /// Creates a layout motion that plans its changes with [planner], on
   /// [clock] (`MotionClock.instance` when null).
-  LayoutMotion({this.planner = const LayoutPlanner.flip(), super.clock});
-
-  /// Plans each change of layout.
-  LayoutPlanner planner;
+  this;
 
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
@@ -408,8 +409,8 @@ final class LayoutMotion extends Motion {
   }
 }
 
-final class _Slot {
-  _Slot(Rect rect) {
+final class _Slot(Rect rect) {
+  this {
     frame = MotionRect(
       rect,
       springs: const RectSprings.all(Spring.smooth),
@@ -484,9 +485,9 @@ extension LayoutMotionHosting on LayoutMotion {
 ///  * [LayoutMotion], which asks it about every change.
 ///  * [LayoutChange], what it is asked about.
 ///  * [LayoutPlan], what it answers for an item.
-abstract class LayoutPlanner {
+abstract class const LayoutPlanner() {
   /// Creates a planner.
-  const LayoutPlanner();
+  this;
 
   /// Moves each item from where it was drawn to where layout puts it, an
   /// entering item from the pose [insert] and a leaving one into the pose
@@ -509,21 +510,12 @@ abstract class LayoutPlanner {
   Map<Object, LayoutPlan> plan(LayoutChange change);
 }
 
-final class _FlipPlanner extends LayoutPlanner {
-  const _FlipPlanner({
-    this.spring,
-    this.insert = _fade,
-    this.remove = _fade,
-  });
-
+final class const _FlipPlanner({
+  @override final Spring? spring,
+  final MotionPose insert = _fade,
+  final MotionPose remove = _fade,
+}) extends LayoutPlanner {
   static const _fade = MotionPose(opacity: 0);
-
-  @override
-  final Spring? spring;
-
-  final MotionPose insert;
-
-  final MotionPose remove;
 
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) => {
@@ -547,9 +539,7 @@ final class _FlipPlanner extends LayoutPlanner {
 ///  * [LayoutChange], which lists the entries of one layout.
 ///  * [LayoutPlanner], which plans each of them.
 @immutable
-sealed class LayoutEntry {
-  const LayoutEntry();
-}
+sealed class const LayoutEntry();
 
 /// An item that arrived in a change, or came back while it left.
 ///
@@ -557,17 +547,17 @@ sealed class LayoutEntry {
 ///
 ///  * [LayoutStaying], an item that stayed.
 ///  * [LayoutLeaving], an item that left.
-final class LayoutEntering extends LayoutEntry {
-  /// Describes an item that arrived.
-  const LayoutEntering({required this.to, this.shown});
-
+final class const LayoutEntering({
   /// Where layout puts the item now.
-  final Rect to;
+  required final Rect to,
 
   /// Where an item coming back was drawn when the change came, or null for
   /// one that arrived fresh: what a planner pairing items by where they
   /// show reads.
-  final Rect? shown;
+  final Rect? shown,
+}) extends LayoutEntry {
+  /// Describes an item that arrived.
+  this;
 }
 
 /// An item that was there before and is still there.
@@ -576,22 +566,18 @@ final class LayoutEntering extends LayoutEntry {
 ///
 ///  * [LayoutEntering], an item that arrived.
 ///  * [LayoutLeaving], an item that left.
-final class LayoutStaying extends LayoutEntry {
-  /// Describes an item that stayed.
-  const LayoutStaying({
-    required this.from,
-    required this.to,
-    required this.shown,
-  });
-
+final class const LayoutStaying({
   /// Where layout put the item before.
-  final Rect from;
+  required final Rect from,
 
   /// Where layout puts the item now.
-  final Rect to;
+  required final Rect to,
 
   /// Where the item was drawn when the change came.
-  final Rect shown;
+  required final Rect shown,
+}) extends LayoutEntry {
+  /// Describes an item that stayed.
+  this;
 }
 
 /// An item that left in a change.
@@ -600,15 +586,15 @@ final class LayoutStaying extends LayoutEntry {
 ///
 ///  * [LayoutEntering], an item that arrived.
 ///  * [LayoutStaying], an item that stayed.
-final class LayoutLeaving extends LayoutEntry {
-  /// Describes an item that left.
-  const LayoutLeaving({required this.from, required this.shown});
-
+final class const LayoutLeaving({
   /// Where layout put the item before.
-  final Rect from;
+  required final Rect from,
 
   /// Where the item was drawn when the change came.
-  final Rect shown;
+  required final Rect shown,
+}) extends LayoutEntry {
+  /// Describes an item that left.
+  this;
 }
 
 /// What one layout did to the items of a [LayoutMotion].
@@ -618,25 +604,21 @@ final class LayoutLeaving extends LayoutEntry {
 ///  * [LayoutEntry], one item of it.
 ///  * [LayoutPlanner.plan], which reads it.
 @immutable
-final class LayoutChange {
-  /// Describes a change of layout.
-  const LayoutChange({
-    required this.time,
-    required this.entries,
-    this.spring,
-  });
-
+final class const LayoutChange({
   /// The time of the change, in seconds.
-  final double time;
+  required final double time,
 
   /// Every item laid out, by key, and the items that left: an item whose
   /// rect did not change stays with [LayoutStaying.from] equal to its
   /// [LayoutStaying.to] and keeps its course.
-  final Map<Object, LayoutEntry> entries;
+  required final Map<Object, LayoutEntry> entries,
 
   /// The spring of the change (the planner's or a transaction's), or null
   /// when it jumps.
-  final Spring? spring;
+  final Spring? spring,
+}) {
+  /// Describes a change of layout.
+  this;
 }
 
 /// How one item of a change animates.
@@ -646,56 +628,46 @@ final class LayoutChange {
 ///  * [LayoutPlanner], which makes the plans.
 ///  * [MotionPose], what an absent item wears.
 @immutable
-final class LayoutPlan {
-  /// Describes how an item animates.
-  const LayoutPlan({
-    this.spring,
-    this.springs,
-    this.curve,
-    this.delay = 0,
-    this.origin,
-    this.destination,
-    this.absent = MotionPose.identity,
-    this.restDistance = MotionRest.length,
-    this.mask,
-  });
-
+final class const LayoutPlan({
   /// The spring of the presence and, without [springs], of the rect; null
   /// jumps.
-  final Spring? spring;
+  final Spring? spring,
 
   /// The springs of the rect's center, width and height, when they differ.
-  final RectSprings? springs;
+  final RectSprings? springs,
 
   /// The timing curve the rect and the presence move on in place of
   /// [spring] and [springs], as a UIView animation of a duration moves its
   /// layers; null moves on the springs.
-  final TimingCurve? curve;
+  final TimingCurve? curve,
 
   /// Seconds the item keeps its course before it moves.
-  final double delay;
+  final double delay = 0,
 
   /// Where an entering item starts, instead of where layout puts it.
-  final Rect? origin;
+  final Rect? origin,
 
   /// Where a leaving item goes while it leaves, instead of staying where
   /// it was laid out.
-  final Rect? destination;
+  final Rect? destination,
 
   /// The pose the item wears while absent: an entering item starts in it
   /// and a leaving one ends in it.
-  final MotionPose absent;
+  final MotionPose absent = MotionPose.identity,
 
   /// The distance, in logical pixels, within which the item's rect rests;
   /// a leaving item goes once its presence and its rect both rest, so a
   /// finer [restDistance] keeps an item that shrinks into a [destination] drawn
   /// until it lands.
-  final double restDistance;
+  final double restDistance = MotionRest.length,
 
   /// Where, in the layout's rects, an entering or leaving item shows until
   /// it rests: what lies outside is hidden, as UIKit's hiding mask reveals
   /// rows sliding out from under a row; null shows it all.
-  final Rect? mask;
+  final Rect? mask,
+}) {
+  /// Describes how an item animates.
+  this;
 }
 
 /// Where an item of a [LayoutMotion] is drawn: the rect its springs have
@@ -706,24 +678,20 @@ final class LayoutPlan {
 ///  * [LayoutMotion.itemAt], which answers one.
 ///  * [MotionPose], the look it carries.
 @immutable
-final class LayoutItem {
-  /// Describes where an item is drawn.
-  const LayoutItem({
-    required this.rect,
-    this.pose = MotionPose.identity,
-    this.mask,
-  });
-
+final class const LayoutItem({
   /// Where the item's springs have it, size included.
-  final Rect rect;
+  required final Rect rect,
 
   /// The pose the item wears on [rect], about its center; its
   /// `offsetFraction` is of the box that wears it.
-  final MotionPose pose;
+  final MotionPose pose = MotionPose.identity,
 
   /// Where the item shows, in the layout's coordinates, while its plan's
   /// [LayoutPlan.mask] hides the rest; null shows it all.
-  final Rect? mask;
+  final Rect? mask,
+}) {
+  /// Describes where an item is drawn.
+  this;
 
   @override
   bool operator ==(Object other) =>

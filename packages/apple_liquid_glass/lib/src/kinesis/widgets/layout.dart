@@ -51,35 +51,29 @@ typedef MotionLayoutBuilder = Widget Function(
 ///  * `SliverMotionList`, for a lazy list.
 ///  * `LayoutMotion`, the motion underneath, without widgets.
 ///  * `Matched`, for an identity that moves across the tree.
-class MotionLayout extends StatefulWidget {
-  /// Creates a layout that animates its [children].
-  const MotionLayout({
-    required this.layoutBuilder,
-    required this.children,
-    this.planner = const LayoutPlanner.flip(),
-    this.motion,
-    this.onLayout,
-    super.key,
-  });
-
+class const MotionLayout({
   /// Lays the wrapped children out.
-  final MotionLayoutBuilder layoutBuilder;
+  required final MotionLayoutBuilder layoutBuilder,
 
   /// The children, in layout order.
-  final List<Widget> children;
+  required final List<Widget> children,
 
   /// How a change of layout animates, when the layout keeps its own
   /// motion.
-  final LayoutPlanner planner;
+  final LayoutPlanner planner = const LayoutPlanner.flip(),
 
   /// The motion the layout drives, kept by an owner that also reads or
   /// leans it; the layout keeps one of its own on [planner] when null.
-  final LayoutMotion? motion;
+  final LayoutMotion? motion,
 
   /// Called with each change of layout, after the planner planned it, in
   /// the frame's resolve phase before paint: it must not rebuild; what it
   /// marks for layout is laid out again in that frame.
-  final ValueChanged<LayoutChange>? onLayout;
+  final ValueChanged<LayoutChange>? onLayout,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a layout that animates its [children].
+  this;
 
   /// Where the nearest child of a [MotionLayout] is drawn, in the layout's
   /// coordinates, or null outside one.
@@ -141,7 +135,8 @@ class MotionLayout extends StatefulWidget {
   State<MotionLayout> createState() => _MotionLayoutState();
 }
 
-class _MotionLayoutState extends State<MotionLayout>
+class _MotionLayoutState()
+    extends State<MotionLayout>
     with LayoutMotionOwner<MotionLayout> {
   List<Object> _ids = const [];
 
@@ -217,11 +212,10 @@ class _MotionLayoutState extends State<MotionLayout>
   });
 }
 
-class _Host extends MultiChildRenderObjectWidget {
-  const _Host({required this.state, required super.children});
-
-  final _MotionLayoutState state;
-
+class const _Host({
+  required final _MotionLayoutState state,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderHost createRenderObject(BuildContext context) => _RenderHost(state);
 
@@ -231,18 +225,15 @@ class _Host extends MultiChildRenderObjectWidget {
   }
 }
 
-class _HostParentData extends ContainerBoxParentData<RenderBox> {}
+class _HostParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderHost extends RenderBox
+class _RenderHost(var _MotionLayoutState state)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _HostParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _HostParentData>,
         MotionResolveHost,
         LayoutProbeHost {
-  _RenderHost(this.state);
-
-  _MotionLayoutState state;
-
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _HostParentData) {
@@ -319,9 +310,8 @@ class _RenderHost extends RenderBox
       firstChild?.getDryLayout(constraints) ?? constraints.smallest;
 }
 
-class _RenderProbe extends LayoutProbeBox {
-  _RenderProbe(super.motion, super.entry, {required super.ghost});
-
+class _RenderProbe(super.motion, super.entry, {required super.ghost})
+    extends LayoutProbeBox {
   BoxConstraints? lastConstraints;
 
   @override
@@ -454,12 +444,10 @@ class _RenderProbe extends LayoutProbeBox {
 /// A kind of parent data a layout gives its children, which a probe takes
 /// on and copies from its child: what to make and how to copy, where the
 /// copy says whether anything changed.
-final class _ParentDataKind<T extends BoxParentData> {
-  const _ParentDataKind(this.create, this._copy);
-
-  final T Function() create;
-  final bool Function(T from, T to) _copy;
-
+final class const _ParentDataKind<T extends BoxParentData>(
+  final T Function() create,
+  final bool Function(T from, T to) _copy,
+) {
   bool owns(ParentData? data) => data is T;
 
   bool copyInto(ParentData from, ParentData? to) =>

@@ -14,7 +14,7 @@ import 'package:flutter/foundation.dart';
 /// From UIKit's code, checked on an iPhone 16 Pro: the springs and the push
 /// speed (navigation-pages passport, "Spec - push/pop and edge swipe").
 @internal
-abstract final class NavigationTuning {
+abstract final class NavigationTuning() {
   /// The spring a page slides in and out on without a finger: critically
   /// damped, response 0.3.
   static const pushSpring = Spring.response(0.3);
@@ -74,12 +74,12 @@ abstract final class NavigationTuning {
 /// See also:
 ///
 ///  * [PageSlideMotion], whose released drag it decides.
-class NavigationPopMotion {
-  /// Creates a predictor for a page [width] points wide.
-  NavigationPopMotion(this.width) : assert(width > 0, 'a page has a width');
-
+class NavigationPopMotion(
   /// The page width captured when the pointer starts.
-  final double width;
+  final double width,
+) {
+  /// Creates a predictor for a page [width] points wide.
+  this : assert(width > 0, 'a page has a width');
 
   /// The native prediction interval, in seconds.
   static const double predictionTime = 0.35;
@@ -311,9 +311,9 @@ typedef PageFadeOpacity = ({double page, double below});
 ///
 ///  * [PageSlideMotion], the sliding transition.
 ///  * `ZoomPageMotion`, the zoom out of a source.
-abstract base class PageMotion extends Motion with Presented {
+abstract base class PageMotion({super.clock}) extends Motion with Presented {
   /// Creates a page's motion on [clock].
-  PageMotion({super.clock});
+  this;
 
   @override
   bool get needsFullFrameRate => true;
@@ -393,9 +393,11 @@ extension PageMotionInternal on PageMotion {
 ///
 ///  * [PageMotion], what a navigator reads of it.
 ///  * [NavigationPopMotion], whether a released drag pops.
-final class PageSlideMotion extends PageMotion with PredictiveBack {
+final class PageSlideMotion({super.clock})
+    extends PageMotion
+    with PredictiveBack {
   /// Creates the slide of a page that is not shown yet, on [clock].
-  PageSlideMotion({super.clock});
+  this;
 
   /// The page's width, which sets how close to its end the slide rests.
   double width = 400;

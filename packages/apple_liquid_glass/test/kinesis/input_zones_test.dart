@@ -23,7 +23,7 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
 Offset _at(ToyMotion motion, String item) => motion.rectOf(item).center;
 
 /// Takes value commands and activations, as a stepper's interaction does.
-class _Values extends Interaction {
+class _Values() extends Interaction {
   final List<Object> heard = [];
 
   @override
@@ -50,7 +50,7 @@ class _Values extends Interaction {
   }
 }
 
-class _Downs extends Interaction {
+class _Downs() extends Interaction {
   final List<double> touchSlops = [];
 
   @override
@@ -64,7 +64,7 @@ class _Downs extends Interaction {
 }
 
 /// A card that records where its source is.
-final class _Card extends Motion with Presented, Sourced {
+final class _Card() extends Motion with Presented, Sourced {
   late final Presence _show = own(Presence(openSpring: Spring.snappy));
   final List<SourceGeometry?> sources = [];
 
@@ -1435,7 +1435,7 @@ void main() {
   });
 }
 
-final class _Hovers extends Interaction {
+final class _Hovers() extends Interaction {
   final List<Offset> heard = [];
 
   @override

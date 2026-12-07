@@ -11,44 +11,26 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
-sealed class _Origin {}
+sealed class _Origin() {}
 
 // A touch whose velocity the line tracks from its own events.
-sealed class _Tracked extends _Origin {
-  _Tracked(this.tracker);
-
-  final PanVelocityTracker tracker;
-}
+sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin {}
 
 // On the box, with the gesture arena and the scroll views around it.
-final class _Landed extends _Tracked {
-  _Landed(super.tracker);
-}
+final class _Landed(super.tracker) extends _Tracked;
 
 // Outside any box, on a screen of [screen], with no scroll view, host or
 // arena around it.
-final class _Captured extends _Tracked {
-  _Captured(this.screen, super.tracker);
-
-  final Size screen;
-}
+final class _Captured(final Size screen, super.tracker) extends _Tracked {}
 
 // Handed on by another region: [toLocal] maps its later global events into
 // the coordinates of its down, and its release brings its own velocity.
-final class _HandedOn extends _Origin {
-  _HandedOn(this.toLocal);
+final class _HandedOn(final Matrix4 toLocal) extends _Origin {}
 
-  final Matrix4 toLocal;
-}
-
-final class _Touch<P extends InputTarget> {
-  _Touch(this.down, this.origin);
-
-  // In the coordinates of the line's box.
-  final PointerDownInput down;
-
-  final _Origin origin;
-
+final class _Touch<P extends InputTarget>(
+  final PointerDownInput down,
+  final _Origin origin,
+) {
   // Null while only observers hear a landed touch, and for any other.
   _ArenaMember? member;
 
@@ -128,7 +110,7 @@ final class _Touch<P extends InputTarget> {
 /// timer or disable: target -> line.due / line.drop -> target.answer
 /// ```
 @internal
-abstract class PointerLine<P extends InputTarget> {
+abstract class PointerLine<P extends InputTarget>() {
   final Map<int, _Touch<P>> _touches = {};
   final _PointerSpeed _speed = _PointerSpeed();
   InputPort? _port;
@@ -698,16 +680,16 @@ abstract class PointerLine<P extends InputTarget> {
 /// An input host's place in the gesture arena for one pointer: it waits for
 /// the host to resolve it and tells the host when it won the pointer and
 /// when another gesture took it.
-final class _ArenaMember extends GestureArenaMember {
-  /// Creates a member that calls [onRejected] when it loses its pointer and
-  /// [onAccepted] when it wins it.
-  _ArenaMember(this.onRejected, this.onAccepted);
-
+final class _ArenaMember(
   /// Called with the pointer another gesture took.
-  final void Function(int pointer) onRejected;
+  final void Function(int pointer) onRejected,
 
   /// Called with the pointer the arena gave the host.
-  final void Function(int pointer) onAccepted;
+  final void Function(int pointer) onAccepted,
+) extends GestureArenaMember {
+  /// Creates a member that calls [onRejected] when it loses its pointer and
+  /// [onAccepted] when it wins it.
+  this;
 
   /// The arena entry, once the member joined.
   GestureArenaEntry? entry;
@@ -742,7 +724,7 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
 }
 
 /// Tells the frame cadence how fast a followed pointer moves.
-final class _PointerSpeed {
+final class _PointerSpeed() {
   Duration? _movedAt;
 
   /// A pointer touched at [stamp].

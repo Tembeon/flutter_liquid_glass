@@ -6,33 +6,31 @@ import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 /// See also:
 ///
 ///  * `SheetMotion.drainEvents`, which hands them out.
-sealed class SheetEvent {
-  const SheetEvent();
-}
+sealed class const SheetEvent();
 
 /// A settle picked detent [index]; [byUser] when a drag or a grabber tap
 /// picked it, not the app.
-final class SheetDetentChanged extends SheetEvent {
-  /// Creates the event.
-  const SheetDetentChanged(this.index, {required this.byUser});
-
+final class const SheetDetentChanged(
   /// The detent index, in the motion's ascending order.
-  final int index;
+  final int index, {
 
   /// Whether the user picked the detent.
-  final bool byUser;
+  required final bool byUser,
+}) extends SheetEvent {
+  /// Creates the event.
+  this;
 }
 
 /// A released drag dismisses the sheet.
-final class SheetDismissed extends SheetEvent {
+final class const SheetDismissed() extends SheetEvent {
   /// Creates the event.
-  const SheetDismissed();
+  this;
 }
 
 /// A released drag pulled a sheet that is not dismissible further than
 /// [SheetTuning.dismissAttemptShare] of [SheetTuning.refusedPullExtent];
 /// the sheet returns to its smallest detent.
-final class SheetDismissRefused extends SheetEvent {
+final class const SheetDismissRefused() extends SheetEvent {
   /// Creates the event.
-  const SheetDismissRefused();
+  this;
 }

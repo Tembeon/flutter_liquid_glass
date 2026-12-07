@@ -1064,14 +1064,12 @@ void main() {
   });
 }
 
-class _Counter extends StatefulWidget {
-  const _Counter({super.key});
-
+class const _Counter({super.key}) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   var _count = 0;
 
   @override

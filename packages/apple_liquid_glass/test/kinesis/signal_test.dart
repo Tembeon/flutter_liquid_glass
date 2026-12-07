@@ -2,9 +2,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Bar extends Motion {
-  _Bar({super.clock});
-
+final class _Bar({super.clock}) extends Motion {
   late final pixels = own(MotionSignal<double>(0));
 }
 

@@ -7,15 +7,15 @@ import 'package:meta/meta.dart';
 ///
 /// Source not recorded.
 @internal
-class GlassChevronPainter extends CustomPainter {
-  /// Paints a chevron in [color] whose tip points left, or right.
-  const GlassChevronPainter({required this.color, required this.pointsLeft});
-
+class const GlassChevronPainter({
   /// The stroke's color.
-  final Color color;
+  required final Color color,
 
   /// Whether the tip points to the left side.
-  final bool pointsLeft;
+  required final bool pointsLeft,
+}) extends CustomPainter {
+  /// Paints a chevron in [color] whose tip points left, or right.
+  this;
 
   @override
   void paint(Canvas canvas, Size size) {

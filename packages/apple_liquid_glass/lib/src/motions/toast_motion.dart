@@ -10,7 +10,7 @@ import 'package:flutter/painting.dart';
 /// See also:
 ///
 ///  * `GlassToaster`, the widget that runs it.
-abstract final class ToastMotion {
+abstract final class ToastMotion() {
   /// How the toasts of a toaster come, go and make room: a toast drops in
   /// from half its height above at nine tenths of its size, and leaves the
   /// same way.

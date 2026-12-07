@@ -52,7 +52,7 @@ PointerUpInput _up(
   velocity: velocity,
 );
 
-final class _Value extends Interaction {
+final class _Value() extends Interaction {
   final List<(ValueCommand, ActivationSource)> heard = [];
 
   @override
@@ -66,14 +66,12 @@ final class _Value extends Interaction {
 }
 
 /// A press whose finger the region follows sideways, as a switch's knob.
-final class _Knob extends PressInteraction {
-  _Knob({super.onHighlightChanged});
-
+final class _Knob({super.onHighlightChanged}) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
 }
 
-final class _Wheel extends Interaction {
+final class _Wheel() extends Interaction {
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.wheel};
 
@@ -995,7 +993,7 @@ void main() {
   });
 }
 
-class _Log extends PointerFollower {
+class _Log() extends PointerFollower {
   final List<String> log = [];
 
   @override
@@ -1012,11 +1010,7 @@ class _Log extends PointerFollower {
   void cancel(PointerCancelInput input) => log.add('cancel');
 }
 
-class _Count extends PointerFollower {
-  _Count(this.heard);
-
-  final VoidCallback heard;
-
+class _Count(final VoidCallback heard) extends PointerFollower {
   @override
   void down(PointerDownInput input) => heard();
 

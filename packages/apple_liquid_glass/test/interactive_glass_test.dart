@@ -9,11 +9,8 @@ const _frame = Duration(milliseconds: 16);
 const _size = Size(120, 44);
 
 /// Draws flat glass and keeps the frames of every surface it builds.
-final class _Recording extends GlassRenderer {
-  const _Recording(this.seen);
-
-  final List<ValueListenable<GlassFrame>> seen;
-
+final class const _Recording(final List<ValueListenable<GlassFrame>> seen)
+    extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     seen.add(details.frame);

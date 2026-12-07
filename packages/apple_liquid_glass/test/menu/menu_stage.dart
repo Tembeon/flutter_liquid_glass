@@ -27,13 +27,11 @@ double recorded(Map<String, Object?> row, String key) =>
 /// stamps, as a device recording has them, and reads what the user sees:
 /// the menu open or not, the rows shown, the actions run and the haptics
 /// played, each with its time.
-class MenuStage {
+class MenuStage(final WidgetTester tester) {
   /// Puts every motion of [tester]'s tree on [clock].
-  MenuStage(this.tester) {
+  this {
     MotionClock.instance = clock;
   }
-
-  final WidgetTester tester;
 
   /// The clock every motion runs on.
   final clock = ManualMotionClock();

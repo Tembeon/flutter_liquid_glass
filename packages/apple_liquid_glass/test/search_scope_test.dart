@@ -2,9 +2,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Results extends StatelessWidget {
-  const _Results();
-
+class const _Results() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final search = GlassSearchController.of(context);
@@ -126,14 +124,12 @@ void main() {
   });
 }
 
-class _Counter extends StatefulWidget {
-  const _Counter();
-
+class const _Counter() extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   int count = 0;
 
   @override

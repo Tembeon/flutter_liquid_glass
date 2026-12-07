@@ -16,7 +16,7 @@ import 'package:flutter/physics.dart';
 ///
 ///  * `StackedSearchMotion`, a field that folds with the title.
 ///  * `GlassNavigationBar`, which snaps its title.
-abstract final class LargeTitleSnap {
+abstract final class LargeTitleSnap() {
   static const _spring = Spring.response(0.33);
 
   /// How near an end, in points, a release may come to rest without a snap.

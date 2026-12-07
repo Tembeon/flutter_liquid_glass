@@ -5,18 +5,25 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 /// Every control of the package in grouped lists, as an iOS Settings page.
-class ControlsPage extends StatefulWidget {
-  const ControlsPage({super.key});
-
+class const ControlsPage({super.key}) extends StatefulWidget {
   @override
   State<ControlsPage> createState() => _ControlsPageState();
 }
 
-enum _Range { day, week, month, year }
+enum _Range() {
+  day,
+  week,
+  month,
+  year,
+}
 
-enum _Layout { list, grid, gallery }
+enum _Layout() {
+  list,
+  grid,
+  gallery,
+}
 
-class _ControlsPageState extends State<ControlsPage> {
+class _ControlsPageState() extends State<ControlsPage> {
   final _query = GlassSearchController();
   final _pages = PageController();
   var _page = 0;

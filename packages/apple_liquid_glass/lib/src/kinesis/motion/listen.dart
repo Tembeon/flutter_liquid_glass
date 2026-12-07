@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 ///
 ///  * [ValueListenable], which hears the publish phase alone.
 ///  * `MotionFollow`, what a host hears of its motion.
-abstract interface class RenderListenable implements Listenable {
+abstract interface class RenderListenable() implements Listenable {
   /// The clock that publishes it.
   MotionClock get clock;
 

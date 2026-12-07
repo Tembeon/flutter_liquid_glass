@@ -16,10 +16,14 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 ///
 ///  * [SearchMotion], the toolbar's search field.
 ///  * `GlassNavigationBar`, the bar the field is stacked under.
-final class StackedSearchMotion extends Motion {
+final class StackedSearchMotion({
+  /// The opacity of the navigation bar's large title and items.
+  required final MotionValue<double> barFade,
+  super.clock,
+}) extends Motion {
   /// Creates the motion of a resting field that fades the bar through
   /// [barFade], 1 there to 0 gone.
-  StackedSearchMotion({required this.barFade, super.clock}) {
+  this {
     shown = own(
       MotionValue<double>(0, spring: SearchTuning.stackedSpring),
     );
@@ -34,9 +38,6 @@ final class StackedSearchMotion extends Motion {
 
   /// How far the field's plain fill has turned to glass, 0 to 1.
   late final MotionValue<double> glass;
-
-  /// The opacity of the navigation bar's large title and items.
-  final MotionValue<double> barFade;
 
   /// Presents the field at time [t].
   void present(double t) {

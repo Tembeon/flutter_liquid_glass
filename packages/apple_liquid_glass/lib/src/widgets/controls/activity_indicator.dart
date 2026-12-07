@@ -10,7 +10,20 @@ import 'package:flutter/widgets.dart';
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the medium and large sizes and
 /// spokes (activity indicator passport, "Recheck").
-enum GlassActivityIndicatorSize {
+enum GlassActivityIndicatorSize(
+  /// The indicator's width and height.
+  final double extent, {
+
+  /// How far from the center a spoke starts and ends, its rounded ends
+  /// included.
+  required final double inner,
+
+  /// How far from the center a spoke ends.
+  required final double outer,
+
+  /// The width of a spoke.
+  required final double spoke,
+}) {
   /// 14 points across: SwiftUI's mini and small `ProgressView`, spokes from 3
   /// to 7 points out, 2 wide.
   ///
@@ -22,27 +35,7 @@ enum GlassActivityIndicatorSize {
   medium(20, inner: 3.5, outer: 10.17, spoke: 2.5),
 
   /// 37 points across (`UIActivityIndicatorView.Style.large`).
-  large(37, inner: 5.9, outer: 17.4, spoke: 5);
-
-  const GlassActivityIndicatorSize(
-    this.extent, {
-    required this.inner,
-    required this.outer,
-    required this.spoke,
-  });
-
-  /// The indicator's width and height.
-  final double extent;
-
-  /// How far from the center a spoke starts and ends, its rounded ends
-  /// included.
-  final double inner;
-
-  /// How far from the center a spoke ends.
-  final double outer;
-
-  /// The width of a spoke.
-  final double spoke;
+  large(37, inner: 5.9, outer: 17.4, spoke: 5),
 }
 
 /// An iOS activity indicator: eight spokes whose brightest one turns
@@ -80,47 +73,39 @@ enum GlassActivityIndicatorSize {
 ///  * `GlassProgressView`, for a task whose progress is known.
 ///  * `GlassSliverRefreshControl`, which spins while a pulled list refreshes.
 ///  * [ActivityMotion], the turn of its spokes.
-class GlassActivityIndicator extends StatefulWidget {
-  /// Creates an activity indicator.
-  const GlassActivityIndicator({
-    this.animating = true,
-    this.size = GlassActivityIndicatorSize.medium,
-    this.color,
-    this.hidesWhenStopped = true,
-    this.semanticLabel,
-    this.label,
-    this.currentValueLabel,
-    super.key,
-  });
-
+class const GlassActivityIndicator({
   /// Whether it turns.
-  final bool animating;
+  final bool animating = true,
 
   /// How large it is.
-  final GlassActivityIndicatorSize size;
+  final GlassActivityIndicatorSize size = GlassActivityIndicatorSize.medium,
 
   /// The spokes' color, or null for [GlassColors.secondaryLabel].
-  final Color? color;
+  final Color? color,
 
   /// Whether it draws nothing while it does not turn.
-  final bool hidesWhenStopped;
+  final bool hidesWhenStopped = true,
 
   /// What screen readers read for it, or null for the localized loading
   /// label.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// What it waits for, shown under it, as SwiftUI's `label`.
-  final Widget? label;
+  final Widget? label,
 
   /// The progress in words, shown under the [label], as SwiftUI's
   /// `currentValueLabel`.
-  final Widget? currentValueLabel;
+  final Widget? currentValueLabel,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates an activity indicator.
+  this;
 
   @override
   State<GlassActivityIndicator> createState() => _GlassActivityIndicatorState();
 }
 
-class _GlassActivityIndicatorState extends State<GlassActivityIndicator> {
+class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
   late final _spin = ActivityMotion(clock: MotionClockScope.of(context));
   late final _image = _spin.select((spin) => spin.image);
 
@@ -196,19 +181,12 @@ class _GlassActivityIndicatorState extends State<GlassActivityIndicator> {
 const double _labelGap = 6.33;
 const double _valueGap = 2;
 
-class _Spokes extends LeafRenderObjectWidget {
-  const _Spokes({
-    required this.image,
-    required this.size,
-    required this.color,
-    required this.shown,
-  });
-
-  final ValueListenable<int> image;
-  final GlassActivityIndicatorSize size;
-  final Color color;
-  final bool shown;
-
+class const _Spokes({
+  required final ValueListenable<int> image,
+  required final GlassActivityIndicatorSize size,
+  required final Color color,
+  required final bool shown,
+}) extends LeafRenderObjectWidget {
   @override
   _RenderSpokes createRenderObject(BuildContext context) => _RenderSpokes(
     image: image,
@@ -228,20 +206,18 @@ class _Spokes extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderSpokes extends RenderBox with RenderMotionFollowMixin {
-  _RenderSpokes({
-    required ValueListenable<int> image,
-    required this._size,
-    required this._color,
-    required this._shown,
-    required bool following,
-  }) : _image = image {
+class _RenderSpokes({
+  required final ValueListenable<int> _image,
+  required var GlassActivityIndicatorSize _size,
+  required var Color _color,
+  required var bool _shown,
+  required bool following,
+}) extends RenderBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
-    motionFollow.hear([(image, markNeedsPaint)]);
+    motionFollow.hear([(_image, markNeedsPaint)]);
   }
 
-  final ValueListenable<int> _image;
-  GlassActivityIndicatorSize _size;
   GlassActivityIndicatorSize get indicatorSize => _size;
   set indicatorSize(GlassActivityIndicatorSize value) {
     if (value == _size) return;
@@ -249,7 +225,6 @@ class _RenderSpokes extends RenderBox with RenderMotionFollowMixin {
     markNeedsLayoutForSizedByParentChange();
   }
 
-  Color _color;
   Color get color => _color;
   set color(Color value) {
     if (value == _color) return;
@@ -257,7 +232,6 @@ class _RenderSpokes extends RenderBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  bool _shown;
   bool get shown => _shown;
   set shown(bool value) {
     if (value == _shown) return;

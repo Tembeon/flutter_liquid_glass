@@ -23,57 +23,39 @@ part 'package:apple_liquid_glass/src/widgets/controls/slider.style.g.dart';
 ///  * [GlassSlider], the slider it styles.
 ///  * [GlassSliderMetrics], its geometry.
 @immutable
-class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
-    with _$GlassSliderStyle {
-  /// Creates a style.
-  const GlassSliderStyle({
-    this.thumbColor,
-    this.activeTrackColor,
-    this.inactiveTrackColor,
-    this.tickColor,
-    this.focusColor,
-    this.hoverColor,
-    this.metrics,
-    this.builder,
-  });
-
-  /// The theme's [GlassSliderStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSliderStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSliderStyle>(context);
-
+class const GlassSliderStyle({
   /// The fill of the resting thumb (UIKit `thumbTintColor`); white in both
   /// appearances by default.
   ///
   /// Measured on iOS 27 (slider passport, "Spec").
-  final WidgetStateProperty<Color?>? thumbColor;
+  final WidgetStateProperty<Color?>? thumbColor,
 
   /// The track below the value (UIKit `minimumTrackTintColor`); the theme's
   /// primary color by default, else [GlassColors.systemBlue].
-  final WidgetStateProperty<Color?>? activeTrackColor;
+  final WidgetStateProperty<Color?>? activeTrackColor,
 
   /// The track above the value (UIKit `maximumTrackTintColor`); by default
   /// black or white at 10 percent.
   ///
   /// Measured on iOS 27 (slider passport, "Spec").
-  final WidgetStateProperty<Color?>? inactiveTrackColor;
+  final WidgetStateProperty<Color?>? inactiveTrackColor,
 
   /// The tick marks of a stepped slider; by default 0xC6C6C8 in light and
   /// 0x38383A in dark.
   ///
   /// Measured on iOS 27 (slider passport, "Spec").
-  final WidgetStateProperty<Color?>? tickColor;
+  final WidgetStateProperty<Color?>? tickColor,
 
   /// The ring around the thumb of a slider focused from the keyboard; null
   /// derives it from the thumb's color as Flutter's Cupertino controls do,
   /// from systemBlue for a white or gray thumb, and a transparent color
   /// draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the slider adds to its track and thumb; null for a
   /// pressed glass's wash at half strength, and a transparent color shows
   /// none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// The slider's geometry: its box, its track, its thumb at rest and lifted
   /// and its ticks; null leaves it to the theme, then iOS's
@@ -84,13 +66,21 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   ///
   /// Fidelity. Only iOS's metrics are measured; others carry the measured
   /// motion scaled to their box.
-  final GlassSliderMetrics? metrics;
+  final GlassSliderMetrics? metrics,
 
   /// Builds the slider's look in place of the default one; the slider then
   /// ignores the other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassSliderBuilder? builder;
+  final GlassSliderBuilder? builder,
+}) extends GlassStyle<GlassSliderStyle> with _$GlassSliderStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassSliderStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassSliderStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassSliderStyle>(context);
 }
 
 /// An iOS 27 slider: a value between [min] and [max], set by dragging a
@@ -140,128 +130,106 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
 ///  * [GlassSliderStyle], its look.
 ///  * `GlassStepper`, which steps a value instead.
 ///  * `CupertinoSlider`, Flutter's iOS slider.
-class GlassSlider extends StatefulWidget {
-  /// Creates a slider showing [value] between [min] and [max].
-  const GlassSlider({
-    required this.value,
-    required this.onChanged,
-    this.onChangeStart,
-    this.onChangeEnd,
-    this.min = 0,
-    this.max = 1,
-    this.ticks = 0,
-    this.neutralValue,
-    this.snapsToTicks = true,
-    this.enabledBounds,
-    this.adjustmentStep,
-    this.animated = false,
-    this.style,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.semanticFormatterCallback,
-    this.minimumValueLabel,
-    this.maximumValueLabel,
-    this.showsThumb = true,
-    super.key,
-  });
-
+class const GlassSlider({
   /// The value shown.
   ///
   /// See [RawGlassSlider.value].
-  final double value;
+  required final double value,
 
   /// Called with each new value as the user sets it; null disables the slider.
   ///
   /// See [RawGlassSlider.onChanged].
-  final ValueChanged<double>? onChanged;
+  required final ValueChanged<double>? onChanged,
 
   /// Called with the value as the user starts to set it.
   ///
   /// See [RawGlassSlider.onChangeStart].
-  final ValueChanged<double>? onChangeStart;
+  final ValueChanged<double>? onChangeStart,
 
   /// Called with the final value once the user is done.
   ///
   /// See [RawGlassSlider.onChangeEnd].
-  final ValueChanged<double>? onChangeEnd;
+  final ValueChanged<double>? onChangeEnd,
 
   /// The value at the track's start.
   ///
   /// See [RawGlassSlider.min].
-  final double min;
+  final double min = 0,
 
   /// The value at the track's end.
   ///
   /// See [RawGlassSlider.max].
-  final double max;
+  final double max = 1,
 
   /// The number of stops the value snaps to; below two it is continuous.
   ///
   /// See [RawGlassSlider.ticks].
-  final int ticks;
+  final int ticks = 0,
 
   /// The value the fill starts from, or null for [min].
   ///
   /// See [RawGlassSlider.neutralValue].
-  final double? neutralValue;
+  final double? neutralValue,
 
   /// Whether the value snaps to [ticks].
   ///
   /// See [RawGlassSlider.snapsToTicks].
-  final bool snapsToTicks;
+  final bool snapsToTicks = true,
 
   /// The least and the most a drag can take the value to.
   ///
   /// See [RawGlassSlider.enabledBounds].
-  final (double, double)? enabledBounds;
+  final (double, double)? enabledBounds,
 
   /// How much a key or a screen reader's step changes the value.
   ///
   /// See [RawGlassSlider.adjustmentStep].
-  final double? adjustmentStep;
+  final double? adjustmentStep,
 
   /// Whether a new [value] from outside moves the thumb on a spring instead of
   /// jumping.
   ///
   /// See [RawGlassSlider.animated].
-  final bool animated;
+  final bool animated = false,
 
   /// The look, over the theme's and the slider's defaults.
-  final GlassSliderStyle? style;
+  final GlassSliderStyle? style,
 
   /// Where the slider writes its states, or null for its own.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The slider's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the slider takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the slider.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Formats the value screen readers read.
   ///
   /// See [RawGlassSlider.semanticFormatterCallback].
-  final String Function(double value)? semanticFormatterCallback;
+  final String Function(double value)? semanticFormatterCallback,
 
   /// What stands at the minimum end, at its own size, usually an icon (UIKit
   /// `minimumValueImage`, SwiftUI `minimumValueLabel`): icons take the slider's
   /// tint, and the track ends 11 points from it.
   ///
   /// Screen readers skip it.
-  final Widget? minimumValueLabel;
+  final Widget? minimumValueLabel,
 
   /// What stands at the maximum end, as [minimumValueLabel] does.
-  final Widget? maximumValueLabel;
+  final Widget? maximumValueLabel,
 
   /// Whether the thumb shows.
   ///
   /// See [RawGlassSlider.showsThumb].
-  final bool showsThumb;
+  final bool showsThumb = true,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a slider showing [value] between [min] and [max].
+  this;
 
   /// A style from plain colors and metrics; a null value leaves the field
   /// to the theme, then the default.
@@ -311,7 +279,7 @@ class GlassSlider extends StatefulWidget {
 /// beside its value images (iOS 27.2 simulator).
 const double _labelGap = 11;
 
-class _GlassSliderState extends State<GlassSlider> {
+class _GlassSliderState() extends State<GlassSlider> {
   GlassSliderStyle? _look;
   late GlassSliderBuilder _builder;
 
@@ -403,12 +371,10 @@ const _thumbLens = GlassLens.thumb(
   ),
 );
 
-class _SliderLook extends StatelessWidget {
-  const _SliderLook({required this.details, required this.look});
-
-  final GlassSliderDetails details;
-  final GlassSliderStyle look;
-
+class const _SliderLook({
+  required final GlassSliderDetails details,
+  required final GlassSliderStyle look,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final states = details.states;
@@ -459,31 +425,25 @@ class _SliderLook extends StatelessWidget {
 ///
 ///  * [GlassSliderThumb], the thumb over it.
 ///  * [RawGlassSlider], whose builder may keep it.
-class GlassSliderTrack extends StatelessWidget {
-  /// Draws the track of the slider [details] describes.
-  const GlassSliderTrack({
-    required this.details,
-    required this.inactiveColor,
-    required this.activeColor,
-    required this.tickColor,
-    this.hoverColor,
-    super.key,
-  });
-
+class const GlassSliderTrack({
   /// The slider, as its raw core describes it.
-  final GlassSliderDetails details;
+  required final GlassSliderDetails details,
 
   /// The track's tint past the value, resolved.
-  final Color inactiveColor;
+  required final Color inactiveColor,
 
   /// The fill's tint up to the value, resolved.
-  final Color activeColor;
+  required final Color activeColor,
 
   /// The color of the stops' dots, resolved.
-  final Color tickColor;
+  required final Color tickColor,
 
   /// The hover response's color, or null for the renderer's.
-  final Color? hoverColor;
+  final Color? hoverColor,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the track of the slider [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -529,27 +489,22 @@ class GlassSliderTrack extends StatelessWidget {
 ///
 ///  * [GlassSliderTrack], the track under it.
 ///  * [RawGlassSlider], whose builder may keep it.
-class GlassSliderThumb extends StatelessWidget {
-  /// Draws the thumb of the slider [details] describes.
-  const GlassSliderThumb({
-    required this.details,
-    this.color = const Color(0xFFFFFFFF),
-    this.focusColor,
-    this.hoverColor,
-    super.key,
-  });
-
+class const GlassSliderThumb({
   /// The slider, as its raw core describes it.
-  final GlassSliderDetails details;
+  required final GlassSliderDetails details,
 
   /// The resting thumb's color, resolved.
-  final Color color;
+  final Color color = const Color(0xFFFFFFFF),
 
   /// The focus ring's color, or null for the renderer's.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// The hover response's color, or null for the renderer's.
-  final Color? hoverColor;
+  final Color? hoverColor,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the thumb of the slider [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => GlassSurface.live(
@@ -564,13 +519,11 @@ class GlassSliderThumb extends StatelessWidget {
   );
 }
 
-class _TickPainter extends CustomPainter {
-  _TickPainter(this.ticks, this.diameter, this.color);
-
-  final List<Offset> ticks;
-  final double diameter;
-  final Color color;
-
+class _TickPainter(
+  final List<Offset> ticks,
+  final double diameter,
+  final Color color,
+) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();

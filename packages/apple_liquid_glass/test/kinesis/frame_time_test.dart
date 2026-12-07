@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 Duration _us(num micros) => Duration(microseconds: micros.round());
 
-class _Engine {
+class _Engine() {
   Duration now = Duration.zero;
   Duration offset = Duration.zero;
   double dilation = 1;

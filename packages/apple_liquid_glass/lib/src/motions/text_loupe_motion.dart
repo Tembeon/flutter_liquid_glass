@@ -58,10 +58,10 @@ import 'package:flutter/painting.dart';
 ///
 ///  * `GlassTextLoupeBuilder`, which draws the loupe it moves.
 ///  * [FlexSpec.loupeForSize], the spec of its flex.
-final class TextLoupeMotion extends Motion {
+final class TextLoupeMotion({super.clock}) extends Motion {
   /// Creates a closed loupe, stepped by [clock] ([MotionClock.instance]
   /// when null) when it is a root on screen.
-  TextLoupeMotion({super.clock}) {
+  this {
     _loop = own(_TrackLoop(this));
   }
 
@@ -316,11 +316,7 @@ final class TextLoupeMotion extends Motion {
 
 /// Moves the loupe's goal toward the point it heads for and steps its flex
 /// once per frame of its clock, until the loupe is still.
-final class _TrackLoop extends MotionLoop {
-  _TrackLoop(this._loupe);
-
-  final TextLoupeMotion _loupe;
-
+final class _TrackLoop(final TextLoupeMotion _loupe) extends MotionLoop {
   @override
   bool step(double t) => _loupe._step(t);
 }

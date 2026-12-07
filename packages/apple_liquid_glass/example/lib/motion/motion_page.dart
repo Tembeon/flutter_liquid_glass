@@ -10,18 +10,17 @@ import 'package:flutter/widgets.dart';
 
 /// What kinesis gives an app: layouts that animate, presentations and a
 /// control of its own, and a replay of a touch.
-class MotionPage extends StatefulWidget {
-  const MotionPage({this.after = const [], super.key});
-
+class const MotionPage({
   /// Slivers after the stories: the gallery lists the motion engine's own
   /// demos there; the stand shows the stories alone.
-  final List<Widget> after;
-
+  final List<Widget> after = const [],
+  super.key,
+}) extends StatefulWidget {
   @override
   State<MotionPage> createState() => _MotionPageState();
 }
 
-class _MotionPageState extends State<MotionPage> {
+class _MotionPageState() extends State<MotionPage> {
   final _recording = KnobRecording(KnobMotion());
   var _reduceMotion = false;
 

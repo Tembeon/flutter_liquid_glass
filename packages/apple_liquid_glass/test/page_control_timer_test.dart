@@ -3,23 +3,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Stories extends StatefulWidget {
-  const _Stories({
-    required this.timer,
-    required this.picks,
-    this.page = 0,
-    super.key,
-  });
-
-  final GlassPageControlTimer timer;
-  final List<int> picks;
-  final int page;
-
+class const _Stories({
+  required final GlassPageControlTimer timer,
+  required final List<int> picks,
+  final int page = 0,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Stories> createState() => _StoriesState();
 }
 
-class _StoriesState extends State<_Stories> {
+class _StoriesState() extends State<_Stories> {
   late int page = widget.page;
   ValueListenable<GlassPageControlPose>? pose;
 

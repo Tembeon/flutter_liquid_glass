@@ -35,32 +35,23 @@ import 'package:flutter/widgets.dart';
 ///  * `GlassPageScaffold`, the page whose bars follow it.
 ///  * [GlassScrollEdgeEffects], the effects it draws.
 ///  * `GlassSafeAreaBar`, a bar of an app that it draws an edge effect under.
-class GlassContentScroll extends StatefulWidget {
-  /// Marks [child] as the page's scroll view.
-  const GlassContentScroll({
-    required this.child,
-    this.edgeEffects = const GlassScrollEdgeEffects(),
-    this.notificationPredicate = defaultScrollNotificationPredicate,
-    this.onScrollToTop,
-    this.keyboardDismissBehavior = GlassKeyboardDismissBehavior.manual,
-    super.key,
-  });
-
+class const GlassContentScroll({
   /// The scroll view.
-  final Widget child;
+  required final Widget child,
 
   /// The effects at its top and bottom edges.
-  final GlassScrollEdgeEffects edgeEffects;
+  final GlassScrollEdgeEffects edgeEffects = const GlassScrollEdgeEffects(),
 
   /// Which scroll notifications come from the page's scroll view.
-  final ScrollNotificationPredicate notificationPredicate;
+  final ScrollNotificationPredicate notificationPredicate =
+      defaultScrollNotificationPredicate,
 
   /// Called in place of scrolling the content to its top when the status bar
   /// is tapped, for content whose top is not a scroll offset, such as a feed
   /// laid out from estimated heights; null scrolls to the top end, the start
   /// of a list or the far end of a list that grows from the bottom, as
   /// UIKit's `scrollsToTop` does.
-  final VoidCallback? onScrollToTop;
+  final VoidCallback? onScrollToTop,
 
   /// How a drag on the scroll view lets the software keyboard go, as
   /// `UIScrollView.keyboardDismissMode` does; manual by default.
@@ -68,7 +59,12 @@ class GlassContentScroll extends StatefulWidget {
   /// [GlassKeyboardDismissBehavior.interactive] wraps the scroll view in a
   /// [GlassKeyboardDismissRegion]: the keyboard follows a finger that drags
   /// down into it, and [GlassKeyboard.heightOf] with it.
-  final GlassKeyboardDismissBehavior keyboardDismissBehavior;
+  final GlassKeyboardDismissBehavior keyboardDismissBehavior =
+      GlassKeyboardDismissBehavior.manual,
+  super.key,
+}) extends StatefulWidget {
+  /// Marks [child] as the page's scroll view.
+  this;
 
   @override
   State<GlassContentScroll> createState() => _GlassContentScrollState();
@@ -78,7 +74,7 @@ class GlassContentScroll extends StatefulWidget {
 @internal
 final scrollToTopCallbacks = Expando<VoidCallback>('onScrollToTop');
 
-class _GlassContentScrollState extends State<GlassContentScroll> {
+class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final MotionClock _clock;
   late MotionScroll _scroll = MotionScroll(
     predicate: widget.notificationPredicate,
@@ -332,21 +328,18 @@ class _GlassContentScrollState extends State<GlassContentScroll> {
 /// the title partly away springs to the nearer end; content the app moves
 /// stays where it is put.
 @internal
-class LargeTitleScrollPhysics extends ScrollPhysics {
-  /// Creates the physics for a bar whose collapsing part is
-  /// [collapseExtent] tall.
-  const LargeTitleScrollPhysics({
-    required this.collapseExtent,
-    required this.released,
-    super.parent,
-  });
-
+class const LargeTitleScrollPhysics({
   /// The scroll distance over which the bar's collapsing part (a stacked
   /// search field, then the large title) goes under the row.
-  final double collapseExtent;
+  required final double collapseExtent,
 
   /// Whether a glide that starts now starts at a finger's release.
-  final bool Function() released;
+  required final bool Function() released,
+  super.parent,
+}) extends ScrollPhysics {
+  /// Creates the physics for a bar whose collapsing part is
+  /// [collapseExtent] tall.
+  this;
 
   @override
   LargeTitleScrollPhysics applyTo(ScrollPhysics? ancestor) =>

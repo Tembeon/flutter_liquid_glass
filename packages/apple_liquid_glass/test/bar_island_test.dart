@@ -10,22 +10,15 @@ const _island = Rect.fromLTWH(40, 300, 120, 60);
 
 const _neighbour = Rect.fromLTWH(170, 300, 60, 60);
 
-class _Page extends StatefulWidget {
-  const _Page({this.contained = false, this.deep = false});
-
-  // The island stands in a container beside a neighbour it would shrink
-  // into if it left alone.
-  final bool contained;
-
+class const _Page({final bool contained = false, final bool deep = false})
+    extends StatefulWidget {
   // The container lies deeper than the bar's items, so the bar resolves
   // first in a round.
-  final bool deep;
-
   @override
   State<_Page> createState() => _PageState();
 }
 
-class _PageState extends State<_Page> {
+class _PageState() extends State<_Page> {
   bool island = true;
   bool item = false;
 

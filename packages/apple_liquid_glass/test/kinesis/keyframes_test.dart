@@ -3,8 +3,9 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Blinker extends Motion {
-  _Blinker(MotionKeyframes<double> frames, {super.clock}) {
+final class _Blinker(MotionKeyframes<double> frames, {super.clock})
+    extends Motion {
+  this {
     opacity = own(KeyframeValue<double>(frames));
   }
 

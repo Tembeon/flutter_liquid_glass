@@ -8,9 +8,9 @@ import 'package:meta/meta.dart';
 ///
 /// Its strokes are not measured.
 @internal
-class GlassSidebarGlyph extends StatelessWidget {
+class const GlassSidebarGlyph({super.key}) extends StatelessWidget {
   /// Creates the glyph.
-  const GlassSidebarGlyph({super.key});
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +29,8 @@ class GlassSidebarGlyph extends StatelessWidget {
   }
 }
 
-class _SidebarPainter extends CustomPainter {
-  const _SidebarPainter(this.color, this.direction);
-
-  final Color color;
-  final TextDirection direction;
-
+class const _SidebarPainter(final Color color, final TextDirection direction)
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.height / 22;

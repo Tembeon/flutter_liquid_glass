@@ -1,23 +1,17 @@
 part of 'page_route.dart';
 
-class _Slide extends StatefulWidget {
-  const _Slide({
-    required this.route,
-    required this.motion,
-    required this.child,
-  });
-
-  final GlassPageRoute<Object?> route;
-  final PageSlideMotion motion;
-  final Widget child;
-
+class const _Slide({
+  required final GlassPageRoute<Object?> route,
+  required final PageSlideMotion motion,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_Slide> createState() => _SlideState();
 }
 
 /// The page's slide, its cross-fade for Prefer Cross-Fade Transitions and its
 /// interactive pop.
-class _SlideState extends State<_Slide> {
+class _SlideState() extends State<_Slide> {
   late final _input = _SwipePop(this);
   late final List<Interaction> _interactions = [_input];
   bool _phone = true;
@@ -123,10 +117,9 @@ BorderRadius _cardRadius(BuildContext context) =>
 /// UIKit's content swipe, after [NavigationPopMotion.contentHysteresis]
 /// inside its funnel, so the page's own drags and scrolls take the touches
 /// they claim first.
-final class _SwipePop extends Interaction {
-  _SwipePop(this._slide) : super(role: InteractionRole.gesture);
+final class _SwipePop(final _SlideState _slide) extends Interaction {
+  this : super(role: InteractionRole.gesture);
 
-  final _SlideState _slide;
   double _width = 400;
   bool _touching = false;
   bool _rtl = false;

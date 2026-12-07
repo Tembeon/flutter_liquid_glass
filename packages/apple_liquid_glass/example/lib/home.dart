@@ -9,7 +9,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 /// The gallery's tabs.
-enum GalleryTab {
+enum GalleryTab() {
   /// Every component, live, with its parameters to try.
   components,
 
@@ -23,14 +23,12 @@ enum GalleryTab {
 /// The gallery: a catalog of components first, the material and the motion
 /// beside it, and a search over all of it. On a wider window the catalog is
 /// a list and the component open stands beside it.
-class GalleryHome extends StatefulWidget {
-  const GalleryHome({super.key});
-
+class const GalleryHome({super.key}) extends StatefulWidget {
   @override
   State<GalleryHome> createState() => _GalleryHomeState();
 }
 
-class _GalleryHomeState extends State<GalleryHome> {
+class _GalleryHomeState() extends State<GalleryHome> {
   final _tabs = GlassTabController();
   final _search = GlassSearchController();
 

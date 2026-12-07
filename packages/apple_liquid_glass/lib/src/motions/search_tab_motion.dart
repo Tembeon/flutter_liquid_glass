@@ -13,12 +13,13 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 ///
 ///  * [SearchMotion], the focus of its field.
 ///  * `searchTabLayout`, the rects it morphs between.
-final class SearchTabMotion extends Motion {
+final class SearchTabMotion({required var bool _open, super.clock})
+    extends Motion {
   /// Creates the motion of a bar that is [open] or not, at rest.
-  SearchTabMotion({required bool open, super.clock}) : _open = open {
+  this {
     _morph = own(
       MotionValue<double>(
-        open ? 1 : 0,
+        _open ? 1 : 0,
         spring: SearchTuning.tabSpring,
         restDistance: _morphRest,
       ),
@@ -31,7 +32,6 @@ final class SearchTabMotion extends Motion {
   /// The field's focus transition.
   late final SearchMotion focus;
 
-  bool _open;
   bool _activated = false;
 
   // NEAR: the shapes land by up to 0.001 of their travel.

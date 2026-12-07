@@ -26,11 +26,9 @@ const _screen = Size(402, 874);
 // Builds every scene through the engine's builder and, when a capture is
 // asked for, renders the frame's scene to an image: what the frame put on
 // the screen, glass included, which a repaint boundary's image is not.
-class _Capturing extends Fake implements ui.SceneBuilder {
-  _Capturing(this._builder);
-
-  final ui.SceneBuilder _builder;
-
+class _Capturing(final ui.SceneBuilder _builder)
+    extends Fake
+    implements ui.SceneBuilder {
   @override
   Object? noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #build) {
@@ -73,7 +71,7 @@ class _Capturing extends Fake implements ui.SceneBuilder {
   }
 }
 
-class _Binding extends AutomatedTestWidgetsFlutterBinding {
+class _Binding() extends AutomatedTestWidgetsFlutterBinding {
   static Size? wanted;
   static Future<ui.Image>? captured;
 

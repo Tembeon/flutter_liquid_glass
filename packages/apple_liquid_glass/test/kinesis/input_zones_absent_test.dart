@@ -5,10 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A label whose node tells when it is described: only describing a node
 /// reads whether it is checked.
-class _Counted extends SemanticsProperties {
-  const _Counted(String label, this.described) : super(label: label);
-
-  final VoidCallback described;
+class const _Counted(String label, final VoidCallback described)
+    extends SemanticsProperties {
+  this : super(label: label);
 
   @override
   bool? get checked {

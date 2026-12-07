@@ -5,14 +5,12 @@ import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-class TimelinesDemo extends StatefulWidget {
-  const TimelinesDemo({super.key});
-
+class const TimelinesDemo({super.key}) extends StatefulWidget {
   @override
   State<TimelinesDemo> createState() => _TimelinesDemoState();
 }
 
-class _TimelinesDemoState extends State<TimelinesDemo> {
+class _TimelinesDemoState() extends State<TimelinesDemo> {
   static const _pop = MotionKeyframes<double>(
     duration: 0.45,
     mode: KeyframeMode.cubic,
@@ -246,17 +244,11 @@ class _TimelinesDemoState extends State<TimelinesDemo> {
   }
 }
 
-class _KeyframeTile extends StatelessWidget {
-  const _KeyframeTile({
-    required this.label,
-    required this.onTap,
-    required this.child,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final Widget child;
-
+class const _KeyframeTile({
+  required final String label,
+  required final VoidCallback onTap,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tappable(
     onTap: onTap,
@@ -276,11 +268,8 @@ class _KeyframeTile extends StatelessWidget {
   );
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.progress});
-
-  final ValueListenable<double> progress;
-
+class const _ProgressBar({required final ValueListenable<double> progress})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);

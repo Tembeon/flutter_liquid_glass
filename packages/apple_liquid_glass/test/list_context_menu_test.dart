@@ -2,17 +2,13 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Plants extends StatefulWidget {
-  const _Plants({this.editing = false, this.empty = false});
-
-  final bool editing;
-  final bool empty;
-
+class const _Plants({final bool editing = false, final bool empty = false})
+    extends StatefulWidget {
   @override
   State<_Plants> createState() => _PlantsState();
 }
 
-class _PlantsState extends State<_Plants> {
+class _PlantsState() extends State<_Plants> {
   Set<Object> selection = {'Fern', 'Fig'};
   final List<Set<Object>> built = [];
   final List<String> log = [];

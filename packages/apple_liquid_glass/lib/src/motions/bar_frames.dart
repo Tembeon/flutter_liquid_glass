@@ -6,15 +6,15 @@ import 'package:meta/meta.dart';
 /// Where one item of a bar sits in a layout handed to [GlassBarMotion].
 @internal
 @immutable
-class GlassBarItemLayout {
-  /// Creates an item layout.
-  const GlassBarItemLayout(this.id, this.rect);
-
+class const GlassBarItemLayout(
   /// The identity of the item across layouts.
-  final Object id;
+  final Object id,
 
   /// The item's box in the bar's coordinates.
-  final Rect rect;
+  final Rect rect,
+) {
+  /// Creates an item layout.
+  this;
 }
 
 /// One glass capsule of a bar layout handed to [GlassBarMotion]: a group
@@ -99,36 +99,29 @@ extension GlassBarCapsuleLayoutInternal on GlassBarCapsuleLayout {
 ///  * [GlassBarCapsuleLayout], the layout it comes from.
 ///  * [GlassBarItemFrame], an item in the same frame.
 @immutable
-class GlassBarCapsuleFrame {
-  /// Creates a frame.
-  const GlassBarCapsuleFrame(
-    this.id,
-    this.rect, {
-    required this.leaving,
-    this.segment,
-    this.opacity = 1,
-    this.apart = false,
-  });
-
+class const GlassBarCapsuleFrame(
   /// The identity of the capsule.
-  final Object id;
+  final Object id,
 
   /// The capsule's box, swell included.
-  final Rect rect;
+  final Rect rect, {
 
   /// Whether the capsule is on its way out.
-  final bool leaving;
+  required final bool leaving,
 
   /// The segment of the capsule's layout.
-  final Object? segment;
+  final Object? segment,
 
   /// How present the capsule's glass is, 0 to 1.
-  final double opacity;
+  final double opacity = 1,
 
   /// Whether the capsule appears or leaves in place: UIKit draws it in a
   /// glass container of its own, so it never fuses with the other
   /// capsules of the bar.
-  final bool apart;
+  final bool apart = false,
+}) {
+  /// Creates a frame.
+  this;
 }
 
 /// An item of a bar in one frame.
@@ -138,50 +131,42 @@ class GlassBarCapsuleFrame {
 ///  * [GlassBarCapsuleFrame], the capsule it stands in.
 ///  * `GlassBarMotion`, which reads both out.
 @immutable
-class GlassBarItemFrame {
-  /// Creates a frame.
-  const GlassBarItemFrame(
-    this.id, {
-    required this.center,
-    required this.size,
-    required this.scale,
-    required this.presence,
-    required this.blur,
-    required this.leaving,
-  });
-
+class const GlassBarItemFrame(
   /// The identity of the item.
-  final Object id;
+  final Object id, {
 
   /// The center of the item.
-  final Offset center;
+  required final Offset center,
 
   /// The item's laid-out size; [scale] applies on top.
-  final Size size;
+  required final Size size,
 
   /// The scale the item is drawn at.
-  final double scale;
+  required final double scale,
 
   /// How present the item is, 0 gone and 1 fully there; UIKit draws it at
   /// this opacity.
-  final double presence;
+  required final double presence,
 
   /// The blur the item is drawn with, in logical pixels.
-  final double blur;
+  required final double blur,
 
   /// Whether the item is on its way out.
-  final bool leaving;
+  required final bool leaving,
+}) {
+  /// Creates a frame.
+  this;
 }
 
 /// The identity a capsule on its way out takes when a capsule of the new
 /// layout carries the id it had.
 @internal
-class GlassBarDepartedId {
-  /// Wraps the [id] a leaving capsule had.
-  GlassBarDepartedId(this.id);
-
+class GlassBarDepartedId(
   /// The id the capsule had.
-  final Object id;
+  final Object id,
+) {
+  /// Wraps the [id] a leaving capsule had.
+  this;
 
   @override
   String toString() => 'GlassBarDepartedId($id)';

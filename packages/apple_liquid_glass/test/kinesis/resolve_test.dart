@@ -8,12 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 final List<String> _log = [];
 
-class _Probe extends SingleChildRenderObjectWidget {
-  const _Probe(this.name, {this.onResolve, super.child});
-
-  final String name;
-  final void Function(_RenderProbe probe)? onResolve;
-
+class const _Probe(
+  final String name, {
+  final void Function(_RenderProbe probe)? onResolve,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderProbe createRenderObject(BuildContext context) =>
       _RenderProbe(name, onResolve);
@@ -25,12 +24,10 @@ class _Probe extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderProbe extends RenderProxyBox with MotionResolveHost {
-  _RenderProbe(this.name, this.onResolve);
-
-  final String name;
-  void Function(_RenderProbe probe)? onResolve;
-
+class _RenderProbe(
+  final String name,
+  var void Function(_RenderProbe probe)? onResolve,
+) extends RenderProxyBox with MotionResolveHost {
   @override
   void performLayout() {
     super.performLayout();
@@ -51,20 +48,14 @@ class _RenderProbe extends RenderProxyBox with MotionResolveHost {
   }
 }
 
-class _Follower extends LeafRenderObjectWidget {
-  const _Follower(this.value);
-
-  final MotionValue<double> value;
-
+class const _Follower(final MotionValue<double> value)
+    extends LeafRenderObjectWidget {
   @override
   _RenderFollower createRenderObject(BuildContext context) =>
       _RenderFollower(value);
 }
 
-class _RenderFollower extends RenderBox {
-  _RenderFollower(this.value);
-
-  final MotionValue<double> value;
+class _RenderFollower(final MotionValue<double> value) extends RenderBox {
   final List<double> painted = [];
 
   @override
@@ -375,9 +366,7 @@ void main() {
   });
 }
 
-class _ScreenPlaced extends LeafRenderObjectWidget {
-  const _ScreenPlaced();
-
+class const _ScreenPlaced() extends LeafRenderObjectWidget {
   @override
   _RenderScreenPlaced createRenderObject(BuildContext context) =>
       _RenderScreenPlaced();
@@ -385,7 +374,7 @@ class _ScreenPlaced extends LeafRenderObjectWidget {
 
 // Lays out an inner offset that puts a mark at screen x 100, from where the
 // resolve phase saw its box: a popover's placement in small.
-class _RenderScreenPlaced extends RenderBox with MotionResolveHost {
+class _RenderScreenPlaced() extends RenderBox with MotionResolveHost {
   double _seen = 0;
   double _inner = 0;
   final List<double> painted = [];

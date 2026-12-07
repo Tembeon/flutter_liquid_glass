@@ -15,9 +15,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 ///  * `TabBarHidingMotion`, the bar fading away.
 ///  * `GlassTabBar`, the bar it stands beside.
-final class TabCircleMotion extends Motion {
+final class TabCircleMotion({required bool shown, super.clock}) extends Motion {
   /// Creates the motion of a circle that [shown] or not.
-  TabCircleMotion({required bool shown, super.clock}) : _shown = shown ? 1 : 0;
+  this : _shown = shown ? 1 : 0;
 
   final double _shown;
 

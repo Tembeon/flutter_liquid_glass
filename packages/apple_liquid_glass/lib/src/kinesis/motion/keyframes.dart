@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 /// How a [MotionKeyframes] sequence interpolates between consecutive stops.
 ///
 /// UIKit: `CAAnimationCalculationMode` (`linear`, `discrete`, `cubic`).
-enum KeyframeMode {
+enum KeyframeMode() {
   /// Interpolates linearly (or with each stop's [KeyframeStop.curve]) between
   /// consecutive stops.
   linear,
@@ -30,22 +30,21 @@ enum KeyframeMode {
 ///  * [MotionKeyframes], the sequence it belongs to.
 ///  * [KeyframeValue], which plays the sequence.
 @immutable
-final class KeyframeStop<T> {
+final class const KeyframeStop<T>(
+  /// Normalized position in the cycle, `0..1`.
+  final double time,
+
+  /// The value at [time].
+  final T value, {
+
+  /// Optional easing curve for the segment leaving this stop toward the next.
+  final Curve? curve,
+}) {
   /// Creates a stop at normalized [time] in `0..1` with [value].
   ///
   /// When [MotionKeyframes.mode] is [KeyframeMode.linear], [curve] eases the
   /// segment from this stop to the next stop (linear when null).
-  const KeyframeStop(this.time, this.value, {this.curve})
-    : assert(time >= 0 && time <= 1, 'stop time must be in 0..1');
-
-  /// Normalized position in the cycle, `0..1`.
-  final double time;
-
-  /// The value at [time].
-  final T value;
-
-  /// Optional easing curve for the segment leaving this stop toward the next.
-  final Curve? curve;
+  this : assert(time >= 0 && time <= 1, 'stop time must be in 0..1');
 
   @override
   bool operator ==(Object other) =>
@@ -74,41 +73,34 @@ final class KeyframeStop<T> {
 ///  * [KeyframeStop], one of its stops.
 ///  * [KeyframeValue], which plays it on a clock.
 @immutable
-final class MotionKeyframes<T> {
-  /// Creates a keyframe sequence over [duration] seconds per cycle.
-  const MotionKeyframes({
-    required this.duration,
-    required this.stops,
-    this.mode = KeyframeMode.linear,
-    this.curve = Curves.linear,
-    this.repeatCount = 1,
-    this.autoreverses = false,
-    this.converter,
-  }) : assert(duration > 0, 'duration must be positive'),
-       assert(repeatCount > 0, 'repeatCount must be positive');
-
+final class const MotionKeyframes<T>({
   /// Duration of one forward cycle, in seconds.
-  final double duration;
+  required final double duration,
 
   /// Ordered keyframe stops with times in `0..1`.
-  final List<KeyframeStop<T>> stops;
+  required final List<KeyframeStop<T>> stops,
 
   /// How consecutive stops are joined.
-  final KeyframeMode mode;
+  final KeyframeMode mode = KeyframeMode.linear,
 
   /// Whole-cycle timing function applied to normalized cycle progress
   /// (defaults to linear; `UIView.animateKeyframes` uses ease-in-out).
-  final Curve curve;
+  final Curve curve = Curves.linear,
 
   /// Number of cycles to play, or [double.infinity] to repeat forever.
-  final double repeatCount;
+  final double repeatCount = 1,
 
   /// Whether odd cycles play backward from `1` to `0`.
-  final bool autoreverses;
+  final bool autoreverses = false,
 
   /// Optional converter used to interpolate [T] components; defaults to
   /// `MotionConverter.of<T>()` for non-discrete modes.
-  final MotionConverter<T>? converter;
+  final MotionConverter<T>? converter,
+}) {
+  /// Creates a keyframe sequence over [duration] seconds per cycle.
+  this
+    : assert(duration > 0, 'duration must be positive'),
+      assert(repeatCount > 0, 'repeatCount must be positive');
 
   /// Total duration across all cycles, or [double.infinity] when repeating
   /// indefinitely.
@@ -269,25 +261,20 @@ final class MotionKeyframes<T> {
 ///
 ///  * [MotionKeyframes], the timeline it plays.
 ///  * `MotionValue`, a value that moves to a target instead.
-final class KeyframeValue<T> extends MotionPart
-    implements ValueListenable<T>, RenderListenable {
+final class KeyframeValue<T>(
+  var MotionKeyframes<T> _keyframes, {
+  MotionClock? clock,
+  var bool _playing = true,
+  var double _startTime = 0,
+}) extends MotionPart implements ValueListenable<T>, RenderListenable {
   /// Creates a keyframe player for [keyframes].
   ///
   /// When `playing` is true (default), playback begins at `startTime`.
-  KeyframeValue(
-    MotionKeyframes<T> keyframes, {
-    MotionClock? clock,
-    this._playing = true,
-    this._startTime = 0,
-  }) : _keyframes = keyframes,
-       _givenClock = clock;
+  this : _givenClock = clock;
 
-  MotionKeyframes<T> _keyframes;
   final MotionClock? _givenClock;
   _KeyframePublisher<T>? _publisher;
 
-  bool _playing;
-  double _startTime;
   double _pausedElapsed = 0;
 
   /// The active keyframe sequence.
@@ -424,11 +411,10 @@ final class KeyframeValue<T> extends MotionPart
   }
 }
 
-final class _KeyframePublisher<T> extends ClockPublisher {
-  _KeyframePublisher(this._host)
-    : super('while notifying a KeyframeValue listener');
+final class _KeyframePublisher<T>(final KeyframeValue<T> _host)
+    extends ClockPublisher {
+  this : super('while notifying a KeyframeValue listener');
 
-  final KeyframeValue<T> _host;
   double? _wakeTime;
 
   @override

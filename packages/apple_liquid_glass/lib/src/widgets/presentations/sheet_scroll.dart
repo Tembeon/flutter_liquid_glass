@@ -1,10 +1,7 @@
 part of 'sheet.dart';
 
-class _SheetScrollController extends ScrollController {
-  _SheetScrollController(this.sheet);
-
-  final _SheetViewState sheet;
-
+class _SheetScrollController(final _SheetViewState sheet)
+    extends ScrollController {
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
@@ -23,15 +20,12 @@ class _SheetScrollController extends ScrollController {
 /// A scroll position that hands its drags to the sheet: a drag down on
 /// content at its top moves the sheet, and a drag up expands it first when
 /// it may; the content scrolls once the sheet has nowhere to go.
-class _SheetScrollPosition extends ScrollPositionWithSingleContext {
-  _SheetScrollPosition({
-    required this.sheet,
-    required super.physics,
-    required super.context,
-    super.oldPosition,
-  });
-
-  final _SheetViewState sheet;
+class _SheetScrollPosition({
+  required final _SheetViewState sheet,
+  required super.physics,
+  required super.context,
+  super.oldPosition,
+}) extends ScrollPositionWithSingleContext {
   bool _owns = false;
 
   @override

@@ -4,12 +4,11 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 /// The rounded square icon of an iOS Settings row.
-class SettingsIcon extends StatelessWidget {
-  const SettingsIcon({required this.icon, required this.color, super.key});
-
-  final IconData icon;
-  final Color color;
-
+class const SettingsIcon({
+  required final IconData icon,
+  required final Color color,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: ShapeDecoration(
@@ -31,13 +30,12 @@ GlassBarItem settingsItem(BuildContext context) => GlassBarItem(
 );
 
 /// Text that stays legible on a photo.
-class PhotoText extends StatelessWidget {
-  const PhotoText(this.text, {this.size = 15, this.weight, super.key});
-
-  final String text;
-  final double size;
-  final FontWeight? weight;
-
+class const PhotoText(
+  final String text, {
+  final double size = 15,
+  final FontWeight? weight,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,

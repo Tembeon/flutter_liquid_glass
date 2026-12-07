@@ -83,9 +83,9 @@ void main() {
   });
 }
 
-final class _Signals extends Motion {
-  _Signals(MotionSignal<double> signal, MotionClock clock)
-    : super(clock: clock) {
+final class _Signals(MotionSignal<double> signal, MotionClock clock)
+    extends Motion {
+  this : super(clock: clock) {
     own(signal);
   }
 }

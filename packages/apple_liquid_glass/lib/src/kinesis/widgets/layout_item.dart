@@ -12,15 +12,14 @@ import 'package:flutter/widgets.dart';
 /// One item of a layout host: where it is drawn, which descendants draw it
 /// themselves, and which hold its leave.
 @internal
-final class LayoutItemEntry {
-  /// Follows [id] of the motion.
-  LayoutItemEntry(this._motion, this.id)
-    : item = _motion.select((m) => m.hostItemAt(id));
-
-  final LayoutMotion _motion;
+final class LayoutItemEntry(
+  final LayoutMotion _motion,
 
   /// The item's key.
-  final Object id;
+  final Object id,
+) {
+  /// Follows [id] of the motion.
+  this : item = _motion.select((m) => m.hostItemAt(id));
 
   /// Where the item is drawn.
   final MotionSelection<LayoutItem> item;
@@ -69,20 +68,17 @@ const Object _holdsLeave = #holdsLeave;
 /// Hands an item's [entry] to the item's content, and whether it is
 /// [leaving].
 @internal
-class LayoutItemScope extends InheritedWidget {
-  /// Scopes [child] to [entry].
-  const LayoutItemScope({
-    required this.entry,
-    required super.child,
-    this.leaving = false,
-    super.key,
-  });
-
+class const LayoutItemScope({
   /// The item.
-  final LayoutItemEntry entry;
+  required final LayoutItemEntry entry,
+  required super.child,
 
   /// Whether the item left the layout and is drawn leaving.
-  final bool leaving;
+  final bool leaving = false,
+  super.key,
+}) extends InheritedWidget {
+  /// Scopes [child] to [entry].
+  this;
 
   /// The item around [context], or null; with [adopt] the dependent draws
   /// it itself.
@@ -126,9 +122,7 @@ class LayoutItemScope extends InheritedWidget {
   InheritedElement createElement() => _LayoutItemScopeElement(this);
 }
 
-class _LayoutItemScopeElement extends InheritedElement {
-  _LayoutItemScopeElement(super.widget);
-
+class _LayoutItemScopeElement(super.widget) extends InheritedElement {
   LayoutItemEntry get _entry => (widget as LayoutItemScope).entry;
 
   @override
@@ -308,33 +302,28 @@ mixin LayoutProbeHost on MotionResolveHost {
 /// The widget of one item of a layout host, which [create] makes the render
 /// object of.
 @internal
-class LayoutProbe extends SingleChildRenderObjectWidget {
-  /// Draws the item [entry] of [motion] around [child].
-  const LayoutProbe({
-    required this.create,
-    required this.motion,
-    required this.entry,
-    required this.ghost,
-    required Widget super.child,
-    super.key,
-  });
-
+class const LayoutProbe({
   /// Makes the host's kind of probe.
-  final LayoutProbeBox Function(
+  required final LayoutProbeBox Function(
     LayoutMotion motion,
     LayoutItemEntry entry, {
     required bool ghost,
   })
-  create;
+  create,
 
   /// The motion that places the item.
-  final LayoutMotion motion;
+  required final LayoutMotion motion,
 
   /// The item.
-  final LayoutItemEntry entry;
+  required final LayoutItemEntry entry,
 
   /// Whether the item left and is drawn leaving.
-  final bool ghost;
+  required final bool ghost,
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Draws the item [entry] of [motion] around [child].
+  this;
 
   @override
   LayoutProbeBox createRenderObject(BuildContext context) =>
@@ -353,17 +342,16 @@ class LayoutProbe extends SingleChildRenderObjectWidget {
 /// where its motion puts it, through one composited layer, unless a
 /// descendant draws the item itself.
 @internal
-abstract class LayoutProbeBox extends RenderProxyBox {
-  /// Draws the item [entry] of [motion].
-  LayoutProbeBox(this.motion, this._entry, {required this.ghost});
-
+abstract class LayoutProbeBox(
   /// The motion that places the item.
-  LayoutMotion motion;
+  var LayoutMotion motion,
+  var LayoutItemEntry _entry, {
 
   /// Whether the item left and is drawn leaving.
-  bool ghost;
-
-  LayoutItemEntry _entry;
+  required var bool ghost,
+}) extends RenderProxyBox {
+  /// Draws the item [entry] of [motion].
+  this;
 
   /// The item.
   LayoutItemEntry get entry => _entry;

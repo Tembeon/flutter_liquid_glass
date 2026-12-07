@@ -25,9 +25,12 @@ const _toRest = MenuTuning(sourceReturnTolerance: 0);
 
 /// A compact menu recording: touches, actions and per-frame values, each
 /// frame carrying every value last reported.
-class _Capture {
-  _Capture(this.name, this.touches, this.actions, this.frames);
-
+class _Capture(
+  final String name,
+  final List<({double t, int phase, Offset at})> touches,
+  final List<({double t, String title})> actions,
+  final List<Map<String, Object?>> frames,
+) {
   factory _Capture.load(String name, {String dir = _dir}) {
     final touches = <({double t, int phase, Offset at})>[];
     final actions = <({double t, String title})>[];
@@ -56,11 +59,6 @@ class _Capture {
     }
     return _Capture(name, touches, actions, frames);
   }
-
-  final String name;
-  final List<({double t, int phase, Offset at})> touches;
-  final List<({double t, String title})> actions;
-  final List<Map<String, Object?>> frames;
 }
 
 double _d(Map<String, Object?> frame, String key) =>
@@ -90,8 +88,8 @@ double _timeToReach(Spring spring, double value) {
 
 /// The recorded geometry of one capture and the times its open and close
 /// started, solved from the progress the recording shows.
-class _Replay {
-  _Replay(this.capture) {
+class _Replay(final _Capture capture) {
+  this {
     final first = capture.frames.first;
     final menu = (first['menu']! as List).cast<num>();
     height = menu[3].toDouble();
@@ -144,7 +142,6 @@ class _Replay {
     closeStart = _solveClose();
   }
 
-  final _Capture capture;
   late final double height;
   late final Offset menuCenter;
   late final Size buttonSize;
@@ -261,7 +258,7 @@ class _Replay {
   }
 }
 
-class _Rms {
+class _Rms() {
   double _sum = 0;
   int _n = 0;
 
@@ -275,7 +272,7 @@ class _Rms {
   int get count => _n;
 }
 
-class _Errors {
+class _Errors() {
   final center = _Rms();
   final size = _Rms();
   final radius = _Rms();

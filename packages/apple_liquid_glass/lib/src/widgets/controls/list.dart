@@ -45,19 +45,16 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 ///  * [GlassListSection] and [GlassSliverListSection], the sections it stands
 ///    behind.
 ///  * [GlassColors.systemGroupedBackground], its color.
-class GlassListBackground extends StatelessWidget {
-  /// Creates the background.
-  const GlassListBackground({
-    this.color = GlassColors.systemGroupedBackground,
-    this.child,
-    super.key,
-  });
-
+class const GlassListBackground({
   /// The color of the page.
-  final Color color;
+  final Color color = GlassColors.systemGroupedBackground,
 
   /// The list.
-  final Widget? child;
+  final Widget? child,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the background.
+  this;
 
   @override
   Widget build(BuildContext context) => GlassVibrantFill(
@@ -101,25 +98,21 @@ class GlassListBackground extends StatelessWidget {
 ///  * [GlassListRow], whose controls it shows.
 ///  * [GlassSliverListSection], whose rows reorder under it.
 ///  * [GlassListContextMenu], which acts on its selection.
-class GlassListEditing extends InheritedWidget {
-  /// Puts the rows below into editing while [editing].
-  const GlassListEditing({
-    required this.editing,
-    required super.child,
-    this.selection = const {},
-    this.onSelectionChanged,
-    super.key,
-  });
-
+class const GlassListEditing({
   /// Whether the rows are in editing.
-  final bool editing;
+  required final bool editing,
+  required super.child,
 
   /// The values of the selected rows, while [onSelectionChanged] selects.
-  final Set<Object> selection;
+  final Set<Object> selection = const {},
 
   /// Called with the new selection as a tap selects or deselects a row;
   /// null for editing that does not select.
-  final ValueChanged<Set<Object>>? onSelectionChanged;
+  final ValueChanged<Set<Object>>? onSelectionChanged,
+  super.key,
+}) extends InheritedWidget {
+  /// Puts the rows below into editing while [editing].
+  this;
 
   /// Whether editing selects rows.
   bool get selects => onSelectionChanged != null;
@@ -165,23 +158,23 @@ class GlassListEditing extends InheritedWidget {
 ///
 ///  * `GlassContextMenu`, the menu it opens.
 ///  * [GlassListEditing], whose selection it acts on.
-class GlassListContextMenu extends InheritedWidget {
-  /// Gives the rows below context menus of [menuBuilder]'s entries.
-  const GlassListContextMenu({
-    required this.menuBuilder,
-    required super.child,
-    this.onPrimaryAction,
-    super.key,
-  });
-
+class const GlassListContextMenu({
   /// The entries of the menu over the values of the rows a held row acts
   /// on.
-  final List<GlassMenuEntry> Function(BuildContext context, Set<Object> values)
-  menuBuilder;
+  required final List<GlassMenuEntry> Function(
+    BuildContext context,
+    Set<Object> values,
+  )
+  menuBuilder,
+  required super.child,
 
   /// Called with a tapped row's value, out of editing, for a row without
   /// an `onPressed` of its own; null for rows a tap leaves alone.
-  final ValueChanged<Set<Object>>? onPrimaryAction;
+  final ValueChanged<Set<Object>>? onPrimaryAction,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives the rows below context menus of [menuBuilder]'s entries.
+  this;
 
   /// The menus around [context], or null.
   static GlassListContextMenu? maybeOf(BuildContext context) =>
@@ -217,7 +210,7 @@ EdgeInsets _sectionMargin(
 /// passport, "Table constants from UIKit's code"). Measured on the iOS 27.2
 /// simulator: the grouped and plain layouts (lists passport, "Recheck: grouped
 /// and plain tables").
-enum GlassListLayout {
+enum GlassListLayout() {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
   /// with 26 point corners, their text [GlassListSection.contentInset]
   /// into it (UIKit `.insetGrouped`).
@@ -262,13 +255,11 @@ extension on GlassListLayout {
 
 // A grouped card's separators across its whole width at its top and
 // bottom.
-class _EdgeLines extends CustomPainter {
-  _EdgeLines(this.color, {required this.top, required this.bottom});
-
-  final Color color;
-  final bool top;
-  final bool bottom;
-
+class _EdgeLines(
+  final Color color, {
+  required final bool top,
+  required final bool bottom,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint();
@@ -414,27 +405,52 @@ Widget _card(
 ///  * [GlassListRow], its usual rows.
 ///  * [GlassListStyle], its look.
 ///  * `CupertinoListSection`, Flutter's iOS section.
-class GlassListSection extends StatelessWidget {
+class const GlassListSection({
+  /// The rows on the card.
+  required final List<Widget> children,
+
+  /// The identity of each row, in the order of [children], which lets the
+  /// rows animate as they come, go and move, and reorder (see
+  /// [GlassSliverListSection.ids]); null for rows known by their place.
+  final List<Object>? ids,
+
+  /// How rows animate as they come, go and move, with [ids].
+  final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
+
+  /// Called when the user drags a row from `fromIndex` to `toIndex`; the
+  /// rows need [ids].
+  final void Function(int fromIndex, int toIndex)? onReorderItem,
+
+  /// The label above the card, usually a [Text]: 17 points semibold in the
+  /// secondary color unless it sets its own style.
+  final Widget? header,
+
+  /// The label below the card, usually a [Text]: 13 points in the
+  /// secondary color unless it sets its own style.
+  final Widget? footer,
+
+  /// Whether the rows draw the separators between them (UIKit
+  /// `showsSeparators`, SwiftUI `listRowSeparator`); a row can say
+  /// otherwise for itself ([GlassListRow.showsSeparator]).
+  final bool showsSeparators = true,
+
+  /// How the section lays out its card and rows.
+  final GlassListLayout layout = GlassListLayout.insetGrouped,
+
+  /// The look of the section and its rows, over the theme's.
+  final GlassListStyle? style,
+  super.key,
+}) extends StatelessWidget {
   /// Creates a section.
-  const GlassListSection({
-    required this.children,
-    this.ids,
-    this.rowAnimation = GlassListRowAnimation.automatic,
-    this.onReorderItem,
-    this.header,
-    this.footer,
-    this.showsSeparators = true,
-    this.layout = GlassListLayout.insetGrouped,
-    this.style,
-    super.key,
-  }) : assert(
-         ids == null || ids.length == children.length,
-         'One id per row.',
-       ),
-       assert(
-         onReorderItem == null || ids != null,
-         'Rows reorder by their ids.',
-       );
+  this
+    : assert(
+        ids == null || ids.length == children.length,
+        'One id per row.',
+      ),
+      assert(
+        onReorderItem == null || ids != null,
+        'Rows reorder by their ids.',
+      );
 
   /// How far a section's card stands in from the list's edges, past the
   /// safe area's sides, in points: what to line up a page's own content
@@ -445,40 +461,6 @@ class GlassListSection extends StatelessWidget {
   /// stand in from the card's leading edge, in points; and a row without an
   /// accessory ends its text as far in from the trailing edge.
   static const double contentInset = 20;
-
-  /// The rows on the card.
-  final List<Widget> children;
-
-  /// The identity of each row, in the order of [children], which lets the
-  /// rows animate as they come, go and move, and reorder (see
-  /// [GlassSliverListSection.ids]); null for rows known by their place.
-  final List<Object>? ids;
-
-  /// How rows animate as they come, go and move, with [ids].
-  final GlassListRowAnimation rowAnimation;
-
-  /// Called when the user drags a row from `fromIndex` to `toIndex`; the
-  /// rows need [ids].
-  final void Function(int fromIndex, int toIndex)? onReorderItem;
-
-  /// The label above the card, usually a [Text]: 17 points semibold in the
-  /// secondary color unless it sets its own style.
-  final Widget? header;
-
-  /// The label below the card, usually a [Text]: 13 points in the
-  /// secondary color unless it sets its own style.
-  final Widget? footer;
-
-  /// Whether the rows draw the separators between them (UIKit
-  /// `showsSeparators`, SwiftUI `listRowSeparator`); a row can say
-  /// otherwise for itself ([GlassListRow.showsSeparator]).
-  final bool showsSeparators;
-
-  /// How the section lays out its card and rows.
-  final GlassListLayout layout;
-
-  /// The look of the section and its rows, over the theme's.
-  final GlassListStyle? style;
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
@@ -545,35 +527,16 @@ bool _endSeparator(GlassListLayout layout, Widget? footer) =>
 ///  * [RawGlassList], the rows it animates and reorders.
 ///  * [GlassListEditing], which puts its rows into editing.
 ///  * [SliverList], Flutter's lazy list.
-class GlassSliverListSection extends StatelessWidget {
-  /// Creates a section of [itemCount] rows built by [itemBuilder].
-  const GlassSliverListSection({
-    required this.itemBuilder,
-    required this.itemCount,
-    this.ids,
-    this.rowAnimation = GlassListRowAnimation.automatic,
-    this.onReorderItem,
-    this.header,
-    this.footer,
-    this.showsSeparators = true,
-    this.layout = GlassListLayout.insetGrouped,
-    this.style,
-    super.key,
-  }) : assert(ids == null || ids.length == itemCount, 'One id per row.'),
-       assert(
-         onReorderItem == null || ids != null,
-         'Rows reorder by their ids.',
-       );
-
+class const GlassSliverListSection({
   /// Builds the row at an index, usually a [GlassListRow].
-  final IndexedWidgetBuilder itemBuilder;
+  required final IndexedWidgetBuilder itemBuilder,
 
   /// The number of rows.
-  final int itemCount;
+  required final int itemCount,
 
   /// What identifies each row across changes of the rows, or null to
   /// identify them by position, which animates nothing.
-  final List<Object>? ids;
+  final List<Object>? ids,
 
   /// How a deleted row leaves and an inserted one arrives when [ids] change
   /// inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row
@@ -581,33 +544,42 @@ class GlassSliverListSection extends StatelessWidget {
   /// change came with.
   ///
   /// From UIKit's code (list API passport, "Table animations").
-  final GlassListRowAnimation rowAnimation;
+  final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
 
   /// Called when a row dragged by its reorder control is dropped somewhere
   /// else, with the index it had and the index it takes once moved; null for
   /// rows that do not reorder.
   ///
   /// Needs [ids].
-  final void Function(int fromIndex, int toIndex)? onReorderItem;
+  final void Function(int fromIndex, int toIndex)? onReorderItem,
 
   /// The label above the card; see [GlassListSection.header].
-  final Widget? header;
+  final Widget? header,
 
   /// The label below the card; see [GlassListSection.footer].
-  final Widget? footer;
+  final Widget? footer,
 
   /// Whether the rows draw the separators between them.
   ///
   /// See [GlassListSection.showsSeparators].
-  final bool showsSeparators;
+  final bool showsSeparators = true,
 
   /// How the section lays out its card and rows.
   ///
   /// See [GlassListSection.layout].
-  final GlassListLayout layout;
+  final GlassListLayout layout = GlassListLayout.insetGrouped,
 
   /// The look of the section and its rows, over the theme's.
-  final GlassListStyle? style;
+  final GlassListStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a section of [itemCount] rows built by [itemBuilder].
+  this
+    : assert(ids == null || ids.length == itemCount, 'One id per row.'),
+      assert(
+        onReorderItem == null || ids != null,
+        'Rows reorder by their ids.',
+      );
 
   @override
   Widget build(BuildContext context) => _section(
@@ -722,25 +694,15 @@ Widget _section(
 /// A row of a [GlassSliverListSection] on its piece of the card: the
 /// corners and separator of the place it stands in, a dragged row's new
 /// place counted, and a lifted row's look.
-class _SliverRow extends StatelessWidget {
-  const _SliverRow({
-    required this.index,
-    required this.count,
-    required this.layout,
-    required this.look,
-    required this.separators,
-    required this.endSeparator,
-    required this.row,
-  });
-
-  final int index;
-  final int count;
-  final GlassListLayout layout;
-  final GlassListStyle look;
-  final bool separators;
-  final bool endSeparator;
-  final Widget row;
-
+class const _SliverRow({
+  required final int index,
+  required final int count,
+  required final GlassListLayout layout,
+  required final GlassListStyle look,
+  required final bool separators,
+  required final bool endSeparator,
+  required final Widget row,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = Radius.circular(_Metrics.cornerRadius);
@@ -817,7 +779,7 @@ GlassListStyle _sectionLook(
 
 /// The metrics of an inset grouped list on a 402 point screen (list
 /// passport, simulator view tree and screenshots).
-abstract final class _Metrics {
+abstract final class _Metrics() {
   /// The corner radius of a section's card, fitted to its outline (0.3
   /// pt).
   static const double cornerRadius = 26;

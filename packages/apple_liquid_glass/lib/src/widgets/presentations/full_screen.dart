@@ -111,22 +111,14 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   onDismissed: onDismissed,
 );
 
-class _FullScreenRoute<T> extends PresentationPageRoute<T> {
-  _FullScreenRoute({
-    required this.builder,
-    required this.isDismissible,
-    super.settings,
-    this.semanticLabel,
-    this.onDismissAttempt,
-    this.onDismissed,
-  });
-
-  final WidgetBuilder builder;
-  final String? semanticLabel;
-  final bool isDismissible;
-  final VoidCallback? onDismissAttempt;
-  final VoidCallback? onDismissed;
-
+class _FullScreenRoute<T>({
+  required final WidgetBuilder builder,
+  required final bool isDismissible,
+  super.settings,
+  final String? semanticLabel,
+  final VoidCallback? onDismissAttempt,
+  final VoidCallback? onDismissed,
+}) extends PresentationPageRoute<T> {
   @override
   late final Presentation<T, FullScreenMotion> presentation = Presentation(
     motion: (environment) => FullScreenMotion(
@@ -150,17 +142,15 @@ class _FullScreenRoute<T> extends PresentationPageRoute<T> {
   );
 }
 
-class _FullScreenPage extends StatefulWidget {
-  const _FullScreenPage({required this.motion, required this.builder});
-
-  final FullScreenMotion motion;
-  final WidgetBuilder builder;
-
+class const _FullScreenPage({
+  required final FullScreenMotion motion,
+  required final WidgetBuilder builder,
+}) extends StatefulWidget {
   @override
   State<_FullScreenPage> createState() => _FullScreenPageState();
 }
 
-class _FullScreenPageState extends State<_FullScreenPage> {
+class _FullScreenPageState() extends State<_FullScreenPage> {
   double _height = 0;
   late MotionSelection<double> _drop = _dropOf();
 

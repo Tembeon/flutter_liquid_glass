@@ -22,9 +22,9 @@ import 'package:flutter/widgets.dart';
 ///  * [MotionNumericText], which wears it.
 ///  * `ContentTransition`, the same for whole content.
 @immutable
-abstract class NumericTextTransition {
+abstract class const NumericTextTransition() {
   /// Allows subclasses to have const constructors.
-  const NumericTextTransition();
+  this;
 
   /// SwiftUI's `.numericText` roll: a glyph slides [travel] of its line
   /// height toward the count (up when counting up), fading, blurring up to
@@ -120,54 +120,44 @@ final class _RollTransition extends NumericTextTransition {
 ///  * [NumericTextTransition], how a glyph comes and goes.
 ///  * `MotionText`, for a style on a spring.
 ///  * `MotionContentTransition`, which swaps whole content.
-class MotionNumericText extends LeafRenderObjectWidget {
-  /// Creates a rolling numeric text.
-  const MotionNumericText(
-    this.text, {
-    this.style,
-    this.roll,
-    this.animation = defaultAnimation,
-    this.transition = const NumericTextTransition.roll(),
-    this.textDirection,
-    this.textScaler,
-    this.locale,
-    this.semanticsLabel,
-    super.key,
-  });
-
+class const MotionNumericText(
   /// The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
-  final String text;
+  final String text, {
 
   /// The text style, merged over the ambient [DefaultTextStyle].
-  final TextStyle? style;
+  final TextStyle? style,
 
   /// Which way the glyphs roll, or null to compare the old and new numbers:
   /// down when the new one is smaller.
-  final NumericRollDirection? roll;
+  final NumericRollDirection? roll,
 
   /// The [Spring] or [TimingCurve] a change runs on.
-  final MotionAnimation animation;
+  final MotionAnimation animation = defaultAnimation,
+
+  /// How glyphs come and go.
+  final NumericTextTransition transition = const NumericTextTransition.roll(),
+
+  /// The text direction; [Directionality.of] when null.
+  final TextDirection? textDirection,
+
+  /// The text scaling; [MediaQuery.textScalerOf] when null.
+  final TextScaler? textScaler,
+
+  /// The locale for font selection; [Localizations.maybeLocaleOf] when
+  /// null.
+  final Locale? locale,
+
+  /// What screen readers read instead of [text].
+  final String? semanticsLabel,
+  super.key,
+}) extends LeafRenderObjectWidget {
+  /// Creates a rolling numeric text.
+  this;
 
   /// The animation a change runs on by default: a crisp, nearly critical
   /// spring.
   static const MotionAnimation defaultAnimation =
       NumericTextMotion.defaultAnimation;
-
-  /// How glyphs come and go.
-  final NumericTextTransition transition;
-
-  /// The text direction; [Directionality.of] when null.
-  final TextDirection? textDirection;
-
-  /// The text scaling; [MediaQuery.textScalerOf] when null.
-  final TextScaler? textScaler;
-
-  /// The locale for font selection; [Localizations.maybeLocaleOf] when
-  /// null.
-  final Locale? locale;
-
-  /// What screen readers read instead of [text].
-  final String? semanticsLabel;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
@@ -241,21 +231,21 @@ typedef _NumericAmbient = ({
 
 /// The render object of a [MotionNumericText].
 @internal
-class RenderMotionNumericText extends RenderBox with RenderMotionFollowMixin {
+class RenderMotionNumericText({
+  required String text,
+  required var TextStyle _style,
+  required var TextDirection _textDirection,
+  required var TextScaler _textScaler,
+  required var Locale? _locale,
+  required MotionAnimation animation,
+  required var NumericTextTransition _transition,
+  required MotionTraits traits,
+  required var String? _semanticsLabel,
+  required bool following,
+  required final MotionClock _clock,
+}) extends RenderBox with RenderMotionFollowMixin {
   /// Lays [text] out and starts its motion on `clock`.
-  RenderMotionNumericText({
-    required String text,
-    required this._style,
-    required this._textDirection,
-    required this._textScaler,
-    required this._locale,
-    required MotionAnimation animation,
-    required this._transition,
-    required MotionTraits traits,
-    required this._semanticsLabel,
-    required bool following,
-    required this._clock,
-  }) {
+  this {
     this.following = following;
     _laidOut = _layOut(text);
     _motion = NumericTextMotion(
@@ -270,18 +260,11 @@ class RenderMotionNumericText extends RenderBox with RenderMotionFollowMixin {
     motionFollow.hear([(_frame, _read)]);
   }
 
-  final MotionClock _clock;
   late final NumericTextMotion _motion;
   late final MotionSelection<NumericTextFrame> _frame;
   late NumericTextFrame _shown;
   late TextPainter _laidOut;
   final Map<String, _Glyph> _glyphs = {};
-  TextStyle _style;
-  TextDirection _textDirection;
-  TextScaler _textScaler;
-  Locale? _locale;
-  NumericTextTransition _transition;
-  String? _semanticsLabel;
   int _debugLayers = 0;
 
   /// What the last paint showed.

@@ -7,12 +7,14 @@ import 'package:meta/meta.dart';
 /// bars of a tab left behind withdraw from the page's shared bar, and a
 /// tab without bars of its own shows none.
 @internal
-class GlassTabShown extends InheritedWidget {
-  /// Tells the bars below whether their tab shows.
-  const GlassTabShown({required this.shown, required super.child, super.key});
-
+class const GlassTabShown({
   /// Whether the tab shows.
-  final bool shown;
+  required final bool shown,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the bars below whether their tab shows.
+  this;
 
   /// Whether the tab around [context] shows; true outside a tab.
   static bool of(BuildContext context) =>
@@ -30,23 +32,19 @@ class GlassTabShown extends InheritedWidget {
 /// one that blocked, would pop too; this one pops only while it is the one
 /// asked.
 @internal
-class GlassNestedPop extends StatelessWidget {
-  /// Hands the system back to [navigator], the navigator in [child].
-  const GlassNestedPop({
-    required this.navigator,
-    required this.child,
-    this.active = true,
-    super.key,
-  });
-
+class const GlassNestedPop({
   /// The navigator that pops.
-  final GlobalKey<NavigatorState> navigator;
-
-  /// Whether the back goes to [navigator] while its tab shows.
-  final bool active;
+  required final GlobalKey<NavigatorState> navigator,
 
   /// The content holding [navigator].
-  final Widget child;
+  required final Widget child,
+
+  /// Whether the back goes to [navigator] while its tab shows.
+  final bool active = true,
+  super.key,
+}) extends StatelessWidget {
+  /// Hands the system back to [navigator], the navigator in [child].
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -72,19 +70,19 @@ class GlassNestedPop extends StatelessWidget {
 /// sends the framework's geometry pass into the tree it left, which
 /// asserts. Cleared, the subtree waits as any blocked branch does.
 @internal
-class GlassMovableSubtree extends SingleChildRenderObjectWidget {
+class const GlassMovableSubtree({
+  required GlobalKey super.key,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
   /// Creates a subtree that [key] moves.
-  const GlassMovableSubtree({
-    required GlobalKey super.key,
-    required Widget super.child,
-  });
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderMovableSubtree();
 }
 
-class _RenderMovableSubtree extends RenderProxyBox {
+class _RenderMovableSubtree() extends RenderProxyBox {
   bool _placed = false;
 
   @override

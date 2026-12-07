@@ -12,26 +12,21 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassPopUpButton], which shows items.
 ///  * [GlassMenuItem], a row of any menu.
 @immutable
-class GlassPopUpItem<T> {
-  /// Creates a choice of [value], shown as [title].
-  const GlassPopUpItem({
-    required this.value,
-    required this.title,
-    this.icon,
-    this.enabled = true,
-  });
-
+class const GlassPopUpItem<T>({
   /// What the choice stands for.
-  final T value;
+  required final T value,
 
   /// What the menu row and, once chosen, the button show.
-  final String title;
+  required final String title,
 
   /// The row's icon, or null for none.
-  final Widget? icon;
+  final Widget? icon,
 
   /// Whether the row can be chosen.
-  final bool enabled;
+  final bool enabled = true,
+}) {
+  /// Creates a choice of [value], shown as [title].
+  this;
 }
 
 /// Builds the button of a [GlassPopUpButton] from [details]: its label and
@@ -48,15 +43,15 @@ typedef GlassPopUpButtonBuilder = Widget Function(
 ///  * [GlassPopUpButtonBuilder], which gets them.
 ///  * [GlassPopUpButton], which fills them in.
 @immutable
-final class GlassPopUpButtonDetails {
-  /// Describes a button showing [label] that [onPressed] opens.
-  const GlassPopUpButtonDetails({required this.onPressed, required this.label});
-
+final class const GlassPopUpButtonDetails({
   /// Opens the menu, or null while the button is disabled.
-  final VoidCallback? onPressed;
+  required final VoidCallback? onPressed,
 
   /// The chosen value's title with the pop-up chevrons.
-  final Widget label;
+  required final Widget label,
+}) {
+  /// Describes a button showing [label] that [onPressed] opens.
+  this;
 }
 
 /// A button that shows its chosen value and opens a menu of the others.
@@ -93,45 +88,36 @@ final class GlassPopUpButtonDetails {
 ///  * [GlassMenuAnchor], which opens its menu.
 ///  * `GlassPicker`, wheels that pick a value in place.
 ///  * `DropdownButton`, Flutter's button with a menu of values.
-class GlassPopUpButton<T> extends StatelessWidget {
-  /// Creates a pop-up button showing the item of [value].
-  const GlassPopUpButton({
-    required this.value,
-    required this.items,
-    required this.onChanged,
-    this.builder,
-    this.style,
-    this.order = GlassMenuOrder.automatic,
-    this.controller,
-    this.semanticLabel,
-    super.key,
-  });
-
+class const GlassPopUpButton<T>({
   /// The chosen value; the item that holds it shows on the button.
-  final T value;
+  required final T value,
 
   /// The choices, in the menu's order.
-  final List<GlassPopUpItem<T>> items;
+  required final List<GlassPopUpItem<T>> items,
 
   /// Called with the value of a row chosen from the menu; null disables
   /// the button.
-  final ValueChanged<T>? onChanged;
+  required final ValueChanged<T>? onChanged,
 
   /// Builds the button around its label, or null for a [GlassButton].
-  final GlassPopUpButtonBuilder? builder;
+  final GlassPopUpButtonBuilder? builder,
 
   /// The look of the menu this button opens, over the theme's [GlassMenuStyle].
-  final GlassMenuStyle? style;
+  final GlassMenuStyle? style,
 
   /// The order of the menu's items when opening upward or downward.
-  final GlassMenuOrder order;
+  final GlassMenuOrder order = GlassMenuOrder.automatic,
 
   /// Opens and closes the button's menu from code, or null.
-  final GlassMenuController? controller;
+  final GlassMenuController? controller,
 
   /// What the menu is called for screen readers, or null for the button's
   /// label.
-  final String? semanticLabel;
+  final String? semanticLabel,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a pop-up button showing the item of [value].
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -182,9 +168,7 @@ class GlassPopUpButton<T> extends StatelessWidget {
 /// wide and 5 tall in a 12.33 by 14.67 box, 1.67 in from its leading side,
 /// the upper from 1 point down, the lower from 8.67 (screenshot of the iOS
 /// 27.2 simulator at 3x).
-class _PopUpChevrons extends StatelessWidget {
-  const _PopUpChevrons();
-
+class const _PopUpChevrons() extends StatelessWidget {
   static const double gap = 4;
   static const Size size = Size(12.33, 14.67);
 
@@ -200,11 +184,7 @@ class _PopUpChevrons extends StatelessWidget {
   }
 }
 
-class _ChevronsPainter extends CustomPainter {
-  _ChevronsPainter(this.color);
-
-  final Color color;
-
+class _ChevronsPainter(final Color color) extends CustomPainter {
   static const double _stroke = 1.5;
 
   @override

@@ -109,7 +109,7 @@ List<GlassBarCapsuleLayout> _toolbar(String set) {
 /// The glass of a bar replayed against the probe's rows: every capsule
 /// element frame (center x, width, height) and every group that appears
 /// or leaves in place (its scale per axis and opacity).
-class _Replay {
+class _Replay() {
   final dx = <double>[];
   final dw = <double>[];
   final dh = <double>[];

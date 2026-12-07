@@ -10,7 +10,12 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
 /// A button's constructor: whether it is prominent and how it draws.
-enum _Variant {
+enum _Variant(
+  final _Drawn drawn, {
+
+  /// Whether the button takes the accent as its glass's tint.
+  final bool isProminent = false,
+}) {
   regular(_Drawn.glass),
   prominent(_Drawn.glass, isProminent: true),
   clear(_Drawn.clearGlass),
@@ -18,19 +23,17 @@ enum _Variant {
   plain(_Drawn.plain),
   gray(_Drawn.flat),
   tinted(_Drawn.flat),
-  filled(_Drawn.flat);
-
-  const _Variant(this.drawn, {this.isProminent = false});
-
-  final _Drawn drawn;
-
-  /// Whether the button takes the accent as its glass's tint.
-  final bool isProminent;
+  filled(_Drawn.flat),
 }
 
 /// How a button's body draws: on glass, on clear glass, as its content
 /// alone, or on a flat fill.
-enum _Drawn { glass, clearGlass, plain, flat }
+enum _Drawn() {
+  glass,
+  clearGlass,
+  plain,
+  flat,
+}
 
 /// The preset sizes of a button: its text, insets and corners (UIKit
 /// `UIButton.Configuration.Size`, SwiftUI `controlSize`).
@@ -41,7 +44,7 @@ enum _Drawn { glass, clearGlass, plain, flat }
 ///
 /// Measured on the iOS 27.2 simulator for every preset (button passport,
 /// "Sizes").
-enum GlassControlSize {
+enum GlassControlSize() {
   /// 28 points tall for one line of 15 point text.
   small,
 
@@ -693,13 +696,11 @@ class GlassButton extends StatelessWidget {
 // A gray, tinted or filled button's fill: the style's shape, else UIKit's
 // dynamic corner, 14 on a small button, 17 on a medium one and 25 on a
 // large one, at most half the height (button passport).
-class _FillPainter extends CustomPainter {
-  _FillPainter(this.color, this.dim, this.shape);
-
-  final Color? color;
-  final double dim;
-  final LiquidShape? shape;
-
+class _FillPainter(
+  final Color? color,
+  final double dim,
+  final LiquidShape? shape,
+) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final color = this.color;
@@ -746,44 +747,35 @@ class _FillPainter extends CustomPainter {
 ///  * [GlassButtonFill], the fill under a gray, tinted or filled button's
 ///    label.
 ///  * [RawGlassButton], whose builder may keep it.
-class GlassButtonLabel extends StatelessWidget {
-  /// Lays out [child] as a glass button's label.
-  const GlassButtonLabel({
-    required this.foregroundColor,
-    required this.child,
-    this.iconColor,
-    this.textStyle = GlassButton._labelStyle,
-    this.iconSize = GlassButton._iconSize,
-    this.padding = GlassButton._padding,
-    this.minimumSize = glassMinimumTarget,
-    this.loading = false,
-    super.key,
-  });
+class const GlassButtonLabel({
+  /// The text's color, and the icons' without [iconColor], resolved.
+  required final Color foregroundColor,
 
   /// The label: a [Text], an [Icon] or a row of both.
-  final Widget child;
-
-  /// The text's color, and the icons' without [iconColor], resolved.
-  final Color foregroundColor;
+  required final Widget child,
 
   /// The icons' color, resolved, or null for [foregroundColor].
-  final Color? iconColor;
+  final Color? iconColor,
 
   /// The text's style before the text size scales it.
-  final TextStyle textStyle;
+  final TextStyle textStyle = GlassButton._labelStyle,
 
   /// The icons' size.
-  final double iconSize;
+  final double iconSize = GlassButton._iconSize,
 
   /// The space around the label.
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry padding = GlassButton._padding,
 
   /// The least size of the label with its padding.
-  final Size minimumSize;
+  final Size minimumSize = glassMinimumTarget,
 
   /// Whether an activity indicator stands before the text, in place of an
   /// icon.
-  final bool loading;
+  final bool loading = false,
+  super.key,
+}) extends StatelessWidget {
+  /// Lays out [child] as a glass button's label.
+  this;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -834,27 +826,22 @@ class GlassButtonLabel extends StatelessWidget {
 ///  * [GlassButton.gray], [GlassButton.tinted] and [GlassButton.filled], which
 ///    draw it.
 ///  * [GlassButtonLabel], which usually stands on it.
-class GlassButtonFill extends StatelessWidget {
-  /// Fills the button's box under [child].
-  const GlassButtonFill({
-    required this.color,
-    this.opacity = 1,
-    this.shape,
-    this.child,
-    super.key,
-  });
-
+class const GlassButtonFill({
   /// The fill, resolved.
-  final Color color;
+  required final Color color,
 
   /// How much of [color]'s alpha shows: a pressed button's dimming.
-  final double opacity;
+  final double opacity = 1,
 
   /// The fill's shape, or null for iOS's rounded rectangle.
-  final LiquidShape? shape;
+  final LiquidShape? shape,
 
   /// What stands over the fill, usually a [GlassButtonLabel].
-  final Widget? child;
+  final Widget? child,
+  super.key,
+}) extends StatelessWidget {
+  /// Fills the button's box under [child].
+  this;
 
   @override
   Widget build(BuildContext context) => CustomPaint(

@@ -6,18 +6,26 @@ import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum _Accessory { none, disclosure, checkmark, detail }
+enum _Accessory() {
+  none,
+  disclosure,
+  checkmark,
+  detail,
+}
 
-enum _Edit { off, delete, insert, select }
+enum _Edit() {
+  off,
+  delete,
+  insert,
+  select,
+}
 
-class ListPage extends StatefulWidget {
-  const ListPage({super.key});
-
+class const ListPage({super.key}) extends StatefulWidget {
   @override
   State<ListPage> createState() => _ListPageState();
 }
 
-class _ListPageState extends State<ListPage> {
+class _ListPageState() extends State<ListPage> {
   static const _more = ['Mist the fern', 'Turn the fig', 'Feed the lily'];
 
   var _accessory = _Accessory.disclosure;

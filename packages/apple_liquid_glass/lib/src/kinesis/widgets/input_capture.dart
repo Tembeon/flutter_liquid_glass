@@ -35,21 +35,18 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `InputRegion`, which takes the touches that land in it.
 ///  * [PointerRouter], where Flutter routes pointers.
-final class InputCapture {
+final class InputCapture({
+  required final BuildContext _context,
+  required List<Interaction> interactions,
+  final MotionHaptic? Function(InteractionEvent event)? _feedback,
+}) {
   /// Creates a disarmed capture that runs touches through [interactions],
   /// plays haptics and reads its clock at [context].
-  InputCapture({
-    required BuildContext context,
-    required List<Interaction> interactions,
-    this._feedback,
-  }) : _context = context,
-       _clock = MotionClockScope.of(context) {
+  this : _clock = MotionClockScope.of(_context) {
     _target = _CaptureTarget(this, interactions);
     _line = _CaptureLine(_target);
   }
 
-  final BuildContext _context;
-  final MotionHaptic? Function(InteractionEvent event)? _feedback;
   MotionClock _clock;
   late final _CaptureTarget _target;
   late final _CaptureLine _line;
@@ -113,11 +110,8 @@ final class InputCapture {
   }
 }
 
-final class _CaptureTarget extends InputTarget {
-  _CaptureTarget(this.capture, super.interactions);
-
-  final InputCapture capture;
-
+final class _CaptureTarget(final InputCapture capture, super.interactions)
+    extends InputTarget {
   @override
   BuildContext get context => capture._context;
 
@@ -139,12 +133,8 @@ final class _CaptureTarget extends InputTarget {
       capture._feedback?.call(event);
 }
 
-final class _CaptureLine extends PointerLine<InputTarget> {
-  _CaptureLine(this.base);
-
-  @override
-  final InputTarget base;
-
+final class _CaptureLine(@override final InputTarget base)
+    extends PointerLine<InputTarget> {
   @override
   RenderBox? get box => null;
 }

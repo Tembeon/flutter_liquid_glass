@@ -10,13 +10,7 @@ import 'support/trace.dart';
 const _dir = 'test/fixtures/ios27/lens';
 
 /// One recorded tap on a segmented control and the lens it moved.
-class _Tap {
-  _Tap(this.down, this.up, this.frames);
-
-  final double down;
-  final double up;
-  final List<TraceFrame> frames;
-}
+class _Tap(final double down, final double up, final List<TraceFrame> frames) {}
 
 /// Splits a recording into taps on [control], keeping the lens frames of
 /// each tap until the next touch-down.

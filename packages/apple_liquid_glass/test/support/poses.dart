@@ -6,13 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// (tool/audit/2026-11-24-duo/report.md, glass-lab spec/fold.md and
 /// spec/ipad-window.md).
 @immutable
-final class Pose {
-  const Pose(this.name, this.window, this.padding, {Size? display})
-    : display = display ?? window;
+final class const Pose(
+  final String name,
+  final Size window,
+  final EdgeInsets padding, {
+  Size? display,
+}) {
+  this : display = display ?? window;
 
-  final String name;
-  final Size window;
-  final EdgeInsets padding;
   final Size display;
 
   /// Lays the test view and its display out as this pose, at a pixel ratio
@@ -47,7 +48,7 @@ final class Pose {
   String toString() => name;
 }
 
-abstract final class Poses {
+abstract final class Poses() {
   static const iPhone = Pose(
     'iPhone portrait',
     Size(402, 874),

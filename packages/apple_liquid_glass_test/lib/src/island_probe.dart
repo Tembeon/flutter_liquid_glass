@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What drew a [GlassBody].
-enum GlassBodyKind {
+enum GlassBodyKind() {
   /// A [GlassIsland] that draws a glass body of its own.
   island,
 
@@ -23,30 +23,25 @@ enum GlassBodyKind {
 ///
 ///  * [GlassContainerProbe], which lists them.
 @immutable
-final class GlassBody {
-  /// Creates a body of [kind] drawn in [frame], globally at [rect].
-  const GlassBody({
-    required this.kind,
-    required this.frame,
-    required this.rect,
-    this.id,
-  });
-
+final class const GlassBody({
   /// What drew the body.
-  final GlassBodyKind kind;
-
-  /// The [GlassIsland.id] of an [GlassBodyKind.island], or null for a body
-  /// that has none or of another kind.
-  final Object? id;
+  required final GlassBodyKind kind,
 
   /// The frame the body draws, as the surface under it follows it.
-  final GlassFrame frame;
+  required final GlassFrame frame,
 
   /// Where the body is drawn, in global coordinates, before [scaleX] and
   /// [scaleY].
   ///
   /// The box of the island where its frame has no rect of its own.
-  final Rect rect;
+  required final Rect rect,
+
+  /// The [GlassIsland.id] of an [GlassBodyKind.island], or null for a body
+  /// that has none or of another kind.
+  final Object? id,
+}) {
+  /// Creates a body of [kind] drawn in [frame], globally at [rect].
+  this;
 
   /// How present the body is, 0 gone to 1 fully there.
   double get opacity => frame.opacity;
@@ -86,15 +81,12 @@ final class GlassBody {
 /// See also:
 ///
 ///  * [GlassContainerProbing.probeGlassContainer], which makes one.
-final class GlassContainerProbe {
-  const GlassContainerProbe._(this.bodies, this._ofIsland);
-
+final class const GlassContainerProbe._(
   /// Every body the container draws now: islands that draw their own glass,
   /// then unions, then islands leaving, whatever their opacity.
-  final List<GlassBody> bodies;
-
-  final Map<Element, GlassBody> _ofIsland;
-
+  final List<GlassBody> bodies,
+  final Map<Element, GlassBody> _ofIsland,
+) {
   /// The bodies of the islands that draw glass of their own.
   List<GlassBody> get islands => _of(GlassBodyKind.island);
 

@@ -4,10 +4,8 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Filter extends MotionLoop {
-  _Filter(this.input, {super.rate = 120});
-
-  final MotionValue<double> input;
+final class _Filter(final MotionValue<double> input, {super.rate = 120})
+    extends MotionLoop {
   double value = 0;
   final List<double> frames = [];
   int primed = 0;
@@ -26,10 +24,7 @@ final class _Filter extends MotionLoop {
   }
 }
 
-final class _Lens extends Motion {
-  _Lens({super.clock, this.rate = 120});
-
-  final double? rate;
+final class _Lens({super.clock, final double? rate = 120}) extends Motion {
   late final knob = own(MotionValue<double>(0, spring: Spring.snappy));
   late final filter = own(_Filter(knob, rate: rate));
   final List<(double, double)> seen = [];

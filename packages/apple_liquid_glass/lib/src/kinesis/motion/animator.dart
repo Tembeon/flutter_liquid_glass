@@ -11,7 +11,7 @@ import 'package:flutter/physics.dart';
 /// Lifecycle state of a [MotionAnimator].
 ///
 /// UIKit: `UIViewAnimatingState` (`inactive`, `active`, `stopped`).
-enum MotionAnimatorState {
+enum MotionAnimatorState() {
   /// Not started yet, or already finished/stopped without finishing.
   inactive,
 
@@ -25,7 +25,7 @@ enum MotionAnimatorState {
 /// Terminal position handed to [MotionAnimator.finish] and completion handlers.
 ///
 /// UIKit: `UIViewAnimatingPosition` (`start`, `current`, `end`).
-enum MotionAnimatorPosition {
+enum MotionAnimatorPosition() {
   /// The values at the start of the animation.
   start,
 
@@ -59,19 +59,29 @@ enum MotionAnimatorPosition {
 ///  * [withAnimation], for changes that need no pausing or scrubbing.
 ///  * [MotionValue], what it drives.
 ///  * `Motion`, for a motion of many parts written as one class.
-final class MotionAnimator {
+final class MotionAnimator({
+  required MotionAnimation animation,
+  MotionClock? clock,
+
+  /// Whether scrubbing while paused maps [fractionComplete] linearly across
+  /// properties instead of evaluating the animation's curve or spring.
+  final bool scrubsLinearly = true,
+
+  /// Whether reaching the end leaves the animator [MotionAnimatorState.active]
+  /// and paused at `fractionComplete == 1` instead of completing immediately.
+  final bool pausesOnCompletion = false,
+
+  /// Whether [pause] and [stop] are permitted; when false, calling them throws
+  /// [StateError], matching UIKit's `isInterruptible = false`.
+  final bool isInterruptible = true,
+}) {
   /// Creates an animator driven by [animation] on [clock] (defaults to
   /// [MotionClock.instance]).
-  MotionAnimator({
-    required MotionAnimation animation,
-    MotionClock? clock,
-    this.scrubsLinearly = true,
-    this.pausesOnCompletion = false,
-    this.isInterruptible = true,
-  }) : _animation = animation,
-       _running = animation,
-       _originalDuration = _durationOf(animation),
-       _clock = clock ?? MotionClock.instance;
+  this
+    : _animation = animation,
+      _running = animation,
+      _originalDuration = _durationOf(animation),
+      _clock = clock ?? MotionClock.instance;
 
   static double _durationOf(MotionAnimation animation) => switch (animation) {
     final TimingCurve curve => curve.duration,
@@ -81,18 +91,6 @@ final class MotionAnimator {
 
   final MotionClock _clock;
   final double _originalDuration;
-
-  /// Whether scrubbing while paused maps [fractionComplete] linearly across
-  /// properties instead of evaluating the animation's curve or spring.
-  final bool scrubsLinearly;
-
-  /// Whether reaching the end leaves the animator [MotionAnimatorState.active]
-  /// and paused at `fractionComplete == 1` instead of completing immediately.
-  final bool pausesOnCompletion;
-
-  /// Whether [pause] and [stop] are permitted; when false, calling them throws
-  /// [StateError], matching UIKit's `isInterruptible = false`.
-  final bool isInterruptible;
 
   MotionAnimation _animation;
   MotionAnimation _running;
@@ -463,8 +461,12 @@ double _progressOf(MotionAnimation animation, double u, double seconds) {
 /// run. From the anchor the path goes on to the end at higher fractions and
 /// back to the start at lower ones, so pausing, reversing and continuing
 /// never jump.
-final class _Track<T> {
-  _Track(this.value, T endValue, this.delayFactor)
+final class _Track<T>(
+  final MotionValue<T> value,
+  T endValue,
+  final double delayFactor,
+) {
+  this
     : _n = value.converter.dimensions,
       _start = Float64List(value.converter.dimensions),
       _end = Float64List(value.converter.dimensions),
@@ -473,8 +475,6 @@ final class _Track<T> {
     value.converter.write(endValue, _end);
   }
 
-  final MotionValue<T> value;
-  final double delayFactor;
   final int _n;
   final Float64List _start;
   final Float64List _end;
@@ -543,11 +543,8 @@ final class _Track<T> {
   }
 }
 
-final class _AnimatorFollower implements MotionFollowed {
-  _AnimatorFollower(this._animator);
-
-  final MotionAnimator _animator;
-
+final class _AnimatorFollower(final MotionAnimator _animator)
+    implements MotionFollowed {
   @override
   double? get wakeTime =>
       _animator._isRunning && _animator._clock.now < _animator._segmentStartTime

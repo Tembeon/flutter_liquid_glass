@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Records which listenables a computation reads, so a derived value
 /// follows exactly its inputs.
 @internal
-abstract final class ReadTracker {
+abstract final class ReadTracker() {
   static Set<Listenable>? _reads;
 
   /// Notes that [source] was read by the computation being tracked.

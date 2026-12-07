@@ -13,56 +13,36 @@ import 'package:flutter/painting.dart';
 ///  * [GlassSheetDetent], the heights it lists.
 ///  * [SheetPlacement], where a sheet stands in its window.
 @immutable
-final class SheetLayout {
-  /// Creates a layout.
-  const SheetLayout({
-    required this.size,
-    required this.detents,
-    required this.selected,
-    this.padding = EdgeInsets.zero,
-    this.keyboard = 0,
-    this.fittedHeight,
-    this.largestUndimmed,
-    this.fullScreen = false,
-    this.edgeAttached = true,
-    this.topOffset = phoneTopOffset,
-  });
-
+final class const SheetLayout({
   /// The container the sheet is laid out in, in pixels.
-  final Size size;
-
-  /// The safe area of the container; only its top and bottom count.
-  final EdgeInsets padding;
-
-  /// The height of the keyboard over the container's bottom, 0 without
-  /// one.
-  final double keyboard;
-
-  /// The height of the keyboard over the sheet's bottom edge: [keyboard],
-  /// less the bottom safe area a sheet that is not [edgeAttached] stands
-  /// above.
-  double get keyboardOverSheet =>
-      edgeAttached ? keyboard : math.max<double>(0, keyboard - padding.bottom);
-
-  /// The height of the content a [GlassSheetDetent.fitted] detent follows,
-  /// null until the content has laid out.
-  final double? fittedHeight;
+  required final Size size,
 
   /// The sheet's detents, in the app's order.
-  final List<GlassSheetDetent> detents;
+  required final List<GlassSheetDetent> detents,
 
   /// The detent the app's sheet rests at: the sheet's first layout rests
   /// there, and the sheet returns there when a keyboard hides.
-  final GlassSheetDetent selected;
+  required final GlassSheetDetent selected,
+
+  /// The safe area of the container; only its top and bottom count.
+  final EdgeInsets padding = EdgeInsets.zero,
+
+  /// The height of the keyboard over the container's bottom, 0 without
+  /// one.
+  final double keyboard = 0,
+
+  /// The height of the content a [GlassSheetDetent.fitted] detent follows,
+  /// null until the content has laid out.
+  final double? fittedHeight,
 
   /// The largest detent that leaves the page undimmed, or null when every
   /// detent dims.
-  final GlassSheetDetent? largestUndimmed;
+  final GlassSheetDetent? largestUndimmed,
 
   /// Whether the sheet covers the whole container at every detent, as
   /// UIKit's does where the window is compact in height (a phone in
   /// landscape): docked, its corners the display's, no grabber.
-  final bool fullScreen;
+  final bool fullScreen = false,
 
   /// Whether the sheet hangs from the container's bottom edge across it, as
   /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
@@ -72,13 +52,22 @@ final class SheetLayout {
   /// Such a sheet stands on the container's bottom safe area, rests at its
   /// detents with no bottom safe area under it, never docks and keeps glass and
   /// [detachedRadius] at every corner.
-  final bool edgeAttached;
+  final bool edgeAttached = true,
 
   /// UIKit's top offset, in points: how far below a docked sheet's top a
   /// sheet stacked on it docks, so a band of the lower one shows above it,
   /// and how far short of the large detent a drag finishes docking the
   /// sheet ([topOffsetFor]).
-  final double topOffset;
+  final double topOffset = phoneTopOffset,
+}) {
+  /// Creates a layout.
+  this;
+
+  /// The height of the keyboard over the sheet's bottom edge: [keyboard],
+  /// less the bottom safe area a sheet that is not [edgeAttached] stands
+  /// above.
+  double get keyboardOverSheet =>
+      edgeAttached ? keyboard : math.max<double>(0, keyboard - padding.bottom);
 
   /// [topOffset] on a phone with a home indicator, compact in width.
   ///
@@ -359,7 +348,7 @@ final class SheetLayout {
 /// See also:
 ///
 ///  * [SheetPlacement], which picks one.
-enum SheetMode {
+enum SheetMode() {
   /// Hangs from the window's bottom edge across it, as every sheet on a
   /// phone in portrait does (UIKit's edge-attached sheet).
   edgeAttached,
@@ -382,9 +371,18 @@ enum SheetMode {
 ///  * [SheetMode], the three ways a sheet stands.
 ///  * [SheetLayout], what the sheet's law is told afterwards.
 @immutable
-final class SheetPlacement {
-  const SheetPlacement._(this.mode, {this.frame, this.form = false});
+final class const SheetPlacement._(
+  /// How the sheet stands.
+  final SheetMode mode, {
 
+  /// Where a [SheetMode.floating] sheet stands in the window; null for the
+  /// other modes.
+  final Rect? frame,
+
+  /// Whether the sheet is a form sheet: a card that never follows a finger
+  /// and leaves on [SheetLayout.formReleaseDismisses].
+  final bool form = false,
+}) {
   /// A sheet with detents that floats at [frame], as a form sheet with
   /// detents does in a tablet's regular window.
   const SheetPlacement.at(Rect frame)
@@ -429,17 +427,6 @@ final class SheetPlacement {
     }
     return const SheetPlacement._(SheetMode.edgeAttached);
   }
-
-  /// How the sheet stands.
-  final SheetMode mode;
-
-  /// Where a [SheetMode.floating] sheet stands in the window; null for the
-  /// other modes.
-  final Rect? frame;
-
-  /// Whether the sheet is a form sheet: a card that never follows a finger
-  /// and leaves on [SheetLayout.formReleaseDismisses].
-  final bool form;
 
   /// A form sheet's card on a screen whose longer side is [screen] points:
   /// UIKit's table, 540 x 600 up to 1024, 580 x 640 up to 1590 and

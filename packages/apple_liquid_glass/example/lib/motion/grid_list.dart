@@ -9,16 +9,17 @@ import 'package:flutter/widgets.dart';
 /// Each tile adopts its layout item: the layout draws it in place, and its
 /// glass takes the item's rect, scale and opacity as its frame, so the
 /// glass slides and stretches while nothing lays out again.
-class GridListSection extends StatefulWidget {
-  const GridListSection({super.key});
-
+class const GridListSection({super.key}) extends StatefulWidget {
   @override
   State<GridListSection> createState() => _GridListSectionState();
 }
 
-enum _Arrangement { grid, list }
+enum _Arrangement() {
+  grid,
+  list,
+}
 
-class _GridListSectionState extends State<GridListSection> {
+class _GridListSectionState() extends State<GridListSection> {
   static const _tiles = [
     (CupertinoIcons.sun_max_fill, 'Sun'),
     (CupertinoIcons.moon_fill, 'Moon'),
@@ -140,12 +141,10 @@ class _GridListSectionState extends State<GridListSection> {
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.frame, required this.child});
-
-  final MotionSelection<GlassFrame> frame;
-  final Widget child;
-
+class const _Tile({
+  required final MotionSelection<GlassFrame> frame,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     MotionLayout.adoptItemOf(context);

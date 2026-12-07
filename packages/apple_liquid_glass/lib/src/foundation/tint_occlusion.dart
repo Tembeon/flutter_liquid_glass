@@ -11,12 +11,13 @@ import 'package:flutter/widgets.dart';
 /// under half, a switch each way, as iOS switches the colour of a label's
 /// text. What the presentation draws itself stays undimmed under [clear].
 @internal
-class GlassTintOcclusion extends StatefulWidget {
-  /// Dims the tint of [child] while a registered presentation is up.
-  const GlassTintOcclusion({required this.child, super.key});
-
+class const GlassTintOcclusion({
   /// The window.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Dims the tint of [child] while a registered presentation is up.
+  this;
 
   /// Whether the tint at [context] shows dimmed.
   static bool occludedOf(BuildContext context) =>
@@ -43,7 +44,7 @@ class GlassTintOcclusion extends StatefulWidget {
   State<GlassTintOcclusion> createState() => _GlassTintOcclusionState();
 }
 
-class _GlassTintOcclusionState extends State<GlassTintOcclusion> {
+class _GlassTintOcclusionState() extends State<GlassTintOcclusion> {
   final List<ValueListenable<double>> _occluders = [];
   bool _occluded = false;
 
@@ -91,11 +92,8 @@ class _GlassTintOcclusionState extends State<GlassTintOcclusion> {
       _Occluded(occluded: _occluded, child: widget.child);
 }
 
-class _Occluded extends InheritedWidget {
-  const _Occluded({required this.occluded, required super.child});
-
-  final bool occluded;
-
+class const _Occluded({required final bool occluded, required super.child})
+    extends InheritedWidget {
   @override
   bool updateShouldNotify(_Occluded oldWidget) =>
       occluded != oldWidget.occluded;

@@ -5,14 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Counted extends LeafRenderObjectWidget {
-  const _Counted();
-
+class const _Counted() extends LeafRenderObjectWidget {
   @override
   _RenderCounted createRenderObject(BuildContext context) => _RenderCounted();
 }
 
-class _RenderCounted extends RenderBox {
+class _RenderCounted() extends RenderBox {
   int layouts = 0;
   int paints = 0;
 

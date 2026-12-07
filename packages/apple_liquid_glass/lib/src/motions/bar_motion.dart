@@ -9,21 +9,17 @@ import 'package:flutter/painting.dart';
 
 // A capsule's identity across layouts: the key of its item in the
 // capsules' layout motion.
-final class _Capsule {
-  _Capsule(this.id, this.segment, {required this.anonymous});
-
-  Object id;
-  final Object? segment;
-  final bool anonymous;
-
+final class _Capsule(
+  var Object id,
+  final Object? segment, {
+  required final bool anonymous,
+}) {
   bool apart = false;
 }
 
-final class _Planner extends LayoutPlanner {
-  _Planner(this._plan);
-
-  final Map<Object, LayoutPlan> Function(LayoutChange change) _plan;
-
+final class _Planner(
+  final Map<Object, LayoutPlan> Function(LayoutChange change) _plan,
+) extends LayoutPlanner {
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) => _plan(change);
 }
@@ -83,12 +79,13 @@ final class _Planner extends LayoutPlanner {
 ///  * [GlassBarTransitionSpec], the values it runs on.
 ///  * [GlassBarCapsuleLayout], the layout it is fed.
 ///  * [GlassBarCapsuleFrame] and [GlassBarItemFrame], what it reads out.
-final class GlassBarMotion extends Motion {
-  /// Creates the motion with [spec].
-  GlassBarMotion({this.spec = GlassBarTransitionSpec.standard, super.clock});
-
+final class GlassBarMotion({
   /// The tuning of the latest change.
-  GlassBarTransitionSpec spec;
+  var GlassBarTransitionSpec spec = GlassBarTransitionSpec.standard,
+  super.clock,
+}) extends Motion {
+  /// Creates the motion with [spec].
+  this;
 
   // The spec a change runs on: [spec], or its reduced form under Reduce
   // Motion.

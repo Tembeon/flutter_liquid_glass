@@ -4,14 +4,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class ReleaseDemo extends StatefulWidget {
-  const ReleaseDemo({super.key});
-
+class const ReleaseDemo({super.key}) extends StatefulWidget {
   @override
   State<ReleaseDemo> createState() => _ReleaseDemoState();
 }
 
-class _ReleaseDemoState extends State<ReleaseDemo> {
+class _ReleaseDemoState() extends State<ReleaseDemo> {
   static const _knob = 36.0;
   static const _stops = [0.0, 0.5, 1.0];
   static const _band = RubberBand(0, 1, dimension: 1);
@@ -270,7 +268,7 @@ class _ReleaseDemoState extends State<ReleaseDemo> {
   }
 }
 
-final class _Glide extends Motion {
+final class _Glide() extends Motion {
   late final _loop = own(_GlideLoop());
 
   late final MotionSelection<double> offset = select((m) => m._loop.offset);
@@ -297,7 +295,7 @@ final class _Glide extends Motion {
   }
 }
 
-final class _GlideLoop extends MotionLoop {
+final class _GlideLoop() extends MotionLoop {
   double offset = 0;
   double velocity = 0;
   double end = 0;
@@ -319,12 +317,8 @@ final class _GlideLoop extends MotionLoop {
   }
 }
 
-class _Ring extends StatelessWidget {
-  const _Ring({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
+class const _Ring({required final Color color, required final double size})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
@@ -337,12 +331,8 @@ class _Ring extends StatelessWidget {
   );
 }
 
-class _PageCard extends StatelessWidget {
-  const _PageCard({required this.index, required this.color});
-
-  final int index;
-  final Color color;
-
+class const _PageCard({required final int index, required final Color color})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -361,12 +351,10 @@ class _PageCard extends StatelessWidget {
   );
 }
 
-class _RulerPainter extends CustomPainter {
-  const _RulerPainter({required this.color, required this.accent});
-
-  final Color color;
-  final Color accent;
-
+class const _RulerPainter({
+  required final Color color,
+  required final Color accent,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final tick = Paint()

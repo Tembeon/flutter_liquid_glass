@@ -28,9 +28,9 @@ import 'package:meta/meta.dart';
 ///    recognizes.
 ///  * `InputRegion.port`, the receiving side on a box.
 ///  * `InputZones.port`, the receiving side on zones.
-final class InputPort {
+final class InputPort() {
   /// Creates a port with no receiver.
-  InputPort();
+  this;
 
   final List<PortEvent> _waiting = [];
   void Function(PortEvent event)? _receiver;
@@ -78,7 +78,7 @@ extension InputPortReceiving on InputPort {
   }
 }
 
-enum _PortPhase {
+enum _PortPhase() {
   /// The hand-off.
   down,
 
@@ -95,35 +95,23 @@ enum _PortPhase {
 /// One pointer input an [InputPort] hands on, in global coordinates, as its
 /// receiver hears it ([InputPortReceiving.attach]).
 @immutable
-final class PortEvent {
-  const PortEvent._({
-    required this._phase,
-    required this.time,
-    required this.pointer,
-    this.position = Offset.zero,
-    this._velocity = Offset.zero,
-    this._heldStill = false,
-    this._kind = PointerDeviceKind.touch,
-    this._buttons = kPrimaryButton,
-    this._reason = PointerCancelReason.platform,
-  });
-
-  final _PortPhase _phase;
-  final Offset _velocity;
-  final bool _heldStill;
-  final PointerDeviceKind _kind;
-  final int _buttons;
-  final PointerCancelReason _reason;
+final class const PortEvent._({
+  required final _PortPhase _phase,
 
   /// The input's stamp.
-  final double time;
+  required final double time,
 
   /// The pointer.
-  final int pointer;
+  required final int pointer,
 
   /// Where it is, in global coordinates; zero for a cancel.
-  final Offset position;
-
+  final Offset position = Offset.zero,
+  final Offset _velocity = Offset.zero,
+  final bool _heldStill = false,
+  final PointerDeviceKind _kind = PointerDeviceKind.touch,
+  final int _buttons = kPrimaryButton,
+  final PointerCancelReason _reason = PointerCancelReason.platform,
+}) {
   /// Whether this is the hand-off: the down that starts the touch in the
   /// receiver.
   ///
@@ -193,10 +181,8 @@ extension PortEventInternal on PortEvent {
 }
 
 /// Forwards what it hears to its port, in global coordinates.
-final class _PortForward extends Interaction {
-  _PortForward(this.port) : super(role: InteractionRole.gesture);
-
-  final InputPort port;
+final class _PortForward(final InputPort port) extends Interaction {
+  this : super(role: InteractionRole.gesture);
 
   @override
   InteractionUpdate handle(InteractionInput input) {

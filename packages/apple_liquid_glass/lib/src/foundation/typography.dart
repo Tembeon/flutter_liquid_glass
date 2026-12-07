@@ -13,7 +13,18 @@ import 'package:flutter/widgets.dart';
 ///
 /// Measured on the iOS 27.2 simulator (typography passport, "Text styles and
 /// Dynamic Type").
-enum GlassTextRole {
+enum GlassTextRole(
+  /// The weight of the style.
+  final FontWeight weight,
+
+  /// The size at every text size setting, extra small to the largest
+  /// accessibility size.
+  final List<double> sizes,
+
+  /// The height of one line at every text size setting, as [sizes] has them:
+  /// what iOS 27 lays a single-line label of this style out to.
+  final List<double> lineHeights,
+) {
   /// UIKit's extra large title text style, bold.
   extraLargeTitle(
     FontWeight.w700,
@@ -184,19 +195,6 @@ enum GlassTextRole {
     [13.33, 13.33, 13.33, 13.33, 15.67, 18, 20.33, 24, 28.67, 34.67, 40.67, 48],
   );
 
-  const GlassTextRole(this.weight, this.sizes, this.lineHeights);
-
-  /// The weight of the style.
-  final FontWeight weight;
-
-  /// The size at every text size setting, extra small to the largest
-  /// accessibility size.
-  final List<double> sizes;
-
-  /// The height of one line at every text size setting, as [sizes] has them:
-  /// what iOS 27 lays a single-line label of this style out to.
-  final List<double> lineHeights;
-
   /// The size at the default setting, large.
   double get size => sizes[3];
 
@@ -256,19 +254,16 @@ enum GlassTextRole {
 ///  * [GlassTextRole], the styles it applies.
 ///  * [GlassTextScale], the scale glass text draws at.
 ///  * [DefaultTextStyle], Flutter's, which it merges into.
-class GlassDefaultTextStyle extends StatelessWidget {
-  /// Applies [role] to the text in [child].
-  const GlassDefaultTextStyle({
-    required this.role,
-    required this.child,
-    super.key,
-  });
-
+class const GlassDefaultTextStyle({
   /// The text style.
-  final GlassTextRole role;
+  required final GlassTextRole role,
 
   /// The subtree the style applies to.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Applies [role] to the text in [child].
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -282,12 +277,10 @@ class GlassDefaultTextStyle extends StatelessWidget {
 }
 
 @immutable
-final class _RoleTextScaler extends TextScaler {
-  _RoleTextScaler(this.base, this.role)
-    : factor = role.sizeFor(base) / role.size;
+final class _RoleTextScaler(final TextScaler base, final GlassTextRole role)
+    extends TextScaler {
+  this : factor = role.sizeFor(base) / role.size;
 
-  final TextScaler base;
-  final GlassTextRole role;
   final double factor;
 
   @override
@@ -336,15 +329,14 @@ final class _RoleTextScaler extends TextScaler {
 ///  * [GlassDefaultTextStyle], which scales text on a role's curve.
 ///  * [TextScaler], the scale it holds.
 @immutable
-final class GlassTextScale {
-  const GlassTextScale._(
-    this.scaler,
-    this._fontFamily,
-    this._boldText,
-    this._unbolds,
-    this._defaultSize,
-  );
-
+final class const GlassTextScale._(
+  /// How text sizes scale.
+  final TextScaler scaler,
+  final String? _fontFamily,
+  final bool _boldText,
+  final bool _unbolds,
+  final double _defaultSize,
+) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
   factory GlassTextScale.of(
@@ -391,9 +383,6 @@ final class GlassTextScale {
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
   );
 
-  /// How text sizes scale.
-  final TextScaler scaler;
-
   /// Whether the text size setting is one of the five accessibility sizes,
   /// where body text is drawn larger than at the largest standard setting,
   /// 23 points.
@@ -411,11 +400,6 @@ final class GlassTextScale {
   // What floating point leaves of a scale that draws body text at exactly
   // a setting's size.
   static const double _sizeTolerance = 1e-3;
-
-  final String? _fontFamily;
-  final bool _boldText;
-  final bool _unbolds;
-  final double _defaultSize;
 
   /// [style] as glass widgets draw it at this scale: in the theme's font,
   /// and, for the system font on Apple platforms, with what CoreText
@@ -495,17 +479,11 @@ final class GlassTextScale {
       Object.hash(scaler, _fontFamily, _boldText, _unbolds, _defaultSize);
 }
 
-class _Scaled extends StatelessWidget {
-  const _Scaled({
-    required this.scaler,
-    required this.unbolds,
-    required this.child,
-  });
-
-  final TextScaler scaler;
-  final bool unbolds;
-  final Widget child;
-
+class const _Scaled({
+  required final TextScaler scaler,
+  required final bool unbolds,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MediaQuery(
     data: MediaQuery.of(

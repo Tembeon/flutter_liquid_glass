@@ -7,14 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-enum _Palette {
+enum _Palette(final List<Color> tints) {
   lava([Color(0xB3FF375F), Color(0xB3FF9F0A), Color(0xB3BF5AF2)]),
   ocean([Color(0xB30A84FF), Color(0xB364D2FF), Color(0xB330D158)]),
-  aurora([Color(0xB330D158), Color(0xB3BF5AF2), Color(0xB364D2FF)]);
-
-  const _Palette(this.tints);
-
-  final List<Color> tints;
+  aurora([Color(0xB330D158), Color(0xB3BF5AF2), Color(0xB364D2FF)]),
 }
 
 /// A lava lamp of glass. Drops warm at the bottom and rise, cool at the top
@@ -26,14 +22,12 @@ enum _Palette {
 /// Nothing of the drops is drawn by the page: each is a glass surface that
 /// reads its frame from the lamp's motion, a loop of sixty steps a second,
 /// and one group fuses them and reads the lamp's light behind them once.
-class LavaPage extends StatefulWidget {
-  const LavaPage({super.key});
-
+class const LavaPage({super.key}) extends StatefulWidget {
   @override
   State<LavaPage> createState() => _LavaPageState();
 }
 
-class _LavaPageState extends State<LavaPage> {
+class _LavaPageState() extends State<LavaPage> {
   final _lamp = _Lamp();
   var _palette = _Palette.lava;
 
@@ -162,8 +156,8 @@ class _LavaPageState extends State<LavaPage> {
 
 /// The lamp: its drops and the loop that moves them, sixty steps a second
 /// of motion time whatever the screen renders.
-final class _Lamp extends Motion {
-  _Lamp() {
+final class _Lamp() extends Motion {
+  this {
     own(_loop);
   }
 
@@ -265,11 +259,9 @@ final class _Lamp extends Motion {
   }
 }
 
-final class _Convection extends MotionLoop {
+final class _Convection(final _Lamp _lamp) extends MotionLoop {
   // A lamp that was off the screen picks up where it stood.
-  _Convection(this._lamp) : super(rate: 60, maxFrames: 4);
-
-  final _Lamp _lamp;
+  this : super(rate: 60, maxFrames: 4);
 
   @override
   bool step(double t) {
@@ -279,24 +271,19 @@ final class _Convection extends MotionLoop {
 }
 
 /// A drop of the lamp: where it is, how fast it moves and how warm it is.
-final class _Drop {
-  _Drop(
-    _Lamp lamp, {
-    required this.radius,
-    required this.color,
-    required this.position,
-    required this.heat,
-  }) {
+final class _Drop(
+  _Lamp lamp, {
+  required final double radius,
+  required final int color,
+  required var Offset position,
+  required var double heat,
+}) {
+  this {
     selection = lamp.select((_) => _frame);
   }
 
-  final double radius;
-  final int color;
   late final MotionSelection<GlassFrame> selection;
-  Offset position;
   Offset velocity = Offset.zero;
-  double heat;
-
   // A moving drop draws out along its way.
   GlassFrame get _frame {
     final stretch = math.min(velocity.dy.abs() / 420, 0.16);
@@ -311,11 +298,9 @@ final class _Drop {
 
 /// The lamp behind the drops: its light at the bottom and motes of dust
 /// rising through it, for the glass to bend.
-class _Light extends CustomPainter {
-  _Light(this.time, this.light) : super(repaint: time);
-
-  final ValueListenable<double> time;
-  final Color light;
+class _Light(final ValueListenable<double> time, final Color light)
+    extends CustomPainter {
+  this : super(repaint: time);
 
   @override
   void paint(Canvas canvas, Size size) {

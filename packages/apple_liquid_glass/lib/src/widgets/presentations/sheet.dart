@@ -30,40 +30,25 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_view.dart';
 ///  * [showGlassSheet], which wears it.
 ///  * `GlassPopoverStyle`, the style of popovers.
 @immutable
-class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
-    with _$GlassSheetStyle {
-  /// Creates a style.
-  const GlassSheetStyle({
-    this.backgroundColor,
-    this.dragHandleColor,
-    this.textStyle,
-    this.cornerRadius,
-    this.formSize,
-  });
-
-  /// The theme's [GlassSheetStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSheetStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSheetStyle>(context);
-
+class const GlassSheetStyle({
   /// The opaque fill of a sheet that fills the screen or sits under another;
   /// white in light and 0x1C1C1E in dark by default.
   ///
   /// Measured on the iOS simulator (sheets passport, "Background").
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30
   /// percent in dark, tertiaryLabel's color, by default.
   ///
   /// Measured on the iOS 27.2 simulator (colors passport, "Labels and
   /// separators").
-  final Color? dragHandleColor;
+  final Color? dragHandleColor,
 
   /// The default text of the content, over 17 points in label.
   ///
   /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size
   /// (typography passport, "Text styles and Dynamic Type").
-  final TextStyle? textStyle;
+  final TextStyle? textStyle,
 
   /// The radius of the sheet's corners, or null for UIKit's: 38 at the top and,
   /// below the large detent, the display's less 8 at the bottom (UIKit
@@ -75,7 +60,7 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   ///
   /// From UIKit's code, checked on the iOS 27.2 simulator (sheets passport,
   /// "Corner radii").
-  final double? cornerRadius;
+  final double? cornerRadius,
 
   /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's window
   /// regular in width and height, as UIKit's form sheet takes the
@@ -90,7 +75,15 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   ///
   /// From UIKit's code: its table of sizes, taken 20 points taller as the 11
   /// and 13 inch iPads draw it on the iOS 27.2 simulator.
-  final Size? formSize;
+  final Size? formSize,
+}) extends GlassStyle<GlassSheetStyle> with _$GlassSheetStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassSheetStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassSheetStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassSheetStyle>(context);
 }
 
 /// Shows an iOS 27 sheet over the page and completes with the result it
@@ -439,37 +432,21 @@ PresentationRoute<T> glassSheetRoute<T>(
 
 /// What [showGlassSheet] was asked for.
 @immutable
-class _SheetSpec {
-  const _SheetSpec({
-    required this.builder,
-    required this.detents,
-    required this.initialDetent,
-    required this.largestUndimmedDetent,
-    required this.showDragHandle,
-    required this.isDismissible,
-    required this.scrollingExpandsSheet,
-    required this.style,
-    required this.onDetentChanged,
-    required this.controller,
-    required this.restorationId,
-    required this.sizing,
-    required this.placement,
-  });
-
-  final WidgetBuilder builder;
-  final List<GlassSheetDetent> detents;
-  final GlassSheetDetent? initialDetent;
-  final GlassSheetDetent? largestUndimmedDetent;
-  final bool showDragHandle;
-  final bool isDismissible;
-  final bool scrollingExpandsSheet;
-  final GlassSheetStyle? style;
-  final ValueChanged<GlassSheetDetent>? onDetentChanged;
-  final GlassSheetController? controller;
-  final String? restorationId;
-  final GlassSheetSizing sizing;
-  final GlassSheetPlacement placement;
-
+class const _SheetSpec({
+  required final WidgetBuilder builder,
+  required final List<GlassSheetDetent> detents,
+  required final GlassSheetDetent? initialDetent,
+  required final GlassSheetDetent? largestUndimmedDetent,
+  required final bool showDragHandle,
+  required final bool isDismissible,
+  required final bool scrollingExpandsSheet,
+  required final GlassSheetStyle? style,
+  required final ValueChanged<GlassSheetDetent>? onDetentChanged,
+  required final GlassSheetController? controller,
+  required final String? restorationId,
+  required final GlassSheetSizing sizing,
+  required final GlassSheetPlacement placement,
+}) {
   GlassSheetStyle lookOf(BuildContext context) =>
       (style ?? const GlassSheetStyle()).merge(
         GlassSheetStyle.maybeOf(context),
@@ -482,7 +459,7 @@ class _SheetSpec {
 ///
 ///  * [showGlassSheet], which shows one.
 ///  * [GlassSheetController], the same from the code that showed it.
-abstract interface class GlassSheet {
+abstract interface class GlassSheet() {
   /// The detent the sheet rests at or heads to.
   GlassSheetDetent get detent;
 
@@ -565,7 +542,7 @@ extension GlassSheetInternal on GlassSheet {
 ///
 ///  * [GlassSheet.of], the same from inside the sheet.
 ///  * [showGlassSheet], which takes it.
-class GlassSheetController extends ChangeNotifier {
+class GlassSheetController() extends ChangeNotifier {
   _SheetHost? _sheet;
 
   /// Whether a sheet shown with this controller is up.
@@ -647,56 +624,42 @@ mixin _RestoresDetent<W extends StatefulWidget>
 
 /// What a sheet's scope gives its content past [GlassSheet]: the
 /// controller of its main scrollable.
-abstract interface class _SheetHost implements GlassSheet {
+abstract interface class _SheetHost() implements GlassSheet {
   ScrollController get _scroll;
   ValueListenable<int> get _detent;
 }
 
-class _SheetScope extends InheritedWidget {
-  const _SheetScope({required this.state, required super.child});
-
-  final _SheetHost state;
-
+class const _SheetScope({required final _SheetHost state, required super.child})
+    extends InheritedWidget {
   @override
   bool updateShouldNotify(_SheetScope oldWidget) => false;
 }
 
 /// Rebuilds what read the sheet with [GlassSheet.of] when its detent
 /// changes, and nothing else.
-class _DetentScope extends InheritedNotifier<ValueNotifier<int>> {
-  const _DetentScope({
-    required this.state,
-    required ValueNotifier<int> detent,
-    required super.child,
-  }) : super(notifier: detent);
-
-  final GlassSheet state;
+class const _DetentScope({
+  required final GlassSheet state,
+  required ValueNotifier<int> detent,
+  required super.child,
+}) extends InheritedNotifier<ValueNotifier<int>> {
+  this : super(notifier: detent);
 }
 
 /// The sheet's geometry in one frame.
 @immutable
-class _Frame {
-  const _Frame({
-    required this.height,
-    required this.transform,
-    required this.body,
-    this.hidden = false,
-    this.cover = 0,
-  });
-
-  final double height;
-  final Matrix4 transform;
-  final RSuperellipse body;
-
+class const _Frame({
+  required final double height,
+  required final Matrix4 transform,
+  required final RSuperellipse body,
+  final bool hidden = false,
+  final double cover = 0,
+}) {
   // Whether a sheet stacked over this one hides it.
-  final bool hidden;
-
   // The opacity of the black a sheet stacked over this one dims it with.
-  final double cover;
 }
 
 /// The colors of a sheet, light and dark (simulator).
-abstract final class _Colors {
+abstract final class _Colors() {
   static const docked = GlassDynamicColor.withBrightness(
     color: Color(0xFFFFFFFF),
     darkColor: Color(0xFF1C1C1E),

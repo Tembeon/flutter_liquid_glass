@@ -17,23 +17,16 @@ part of 'tab_bar.dart';
 /// [morph] takes the title away by [titleGoneAt] as the bar turns into
 /// its circle; without [titleGoneAt] the title stays, to go with the rest
 /// of the bar's content.
-class _TabItem extends MultiChildRenderObjectWidget {
-  const _TabItem({
-    required this.morph,
-    required this.titleGoneAt,
-    required this.metrics,
-    required super.children,
-    this.circleBadge = false,
-  });
-
-  final ValueListenable<double>? morph;
-  final double? titleGoneAt;
-  final GlassTabBarMetrics metrics;
+class const _TabItem({
+  required final ValueListenable<double>? morph,
+  required final double? titleGoneAt,
+  required final GlassTabBarMetrics metrics,
+  required super.children,
 
   /// Whether the badge moves to its place on the minimized circle as the
   /// bar turns into it: on the selected tab's copy, which travels there.
-  final bool circleBadge;
-
+  final bool circleBadge = false,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderTabItem createRenderObject(BuildContext context) => _RenderTabItem(
     morph,
@@ -55,21 +48,21 @@ class _TabItem extends MultiChildRenderObjectWidget {
   }
 }
 
-class _TabItemParentData extends ContainerBoxParentData<RenderBox> {}
+class _TabItemParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderTabItem extends RenderBox
+class _RenderTabItem(
+  var ValueListenable<double>? _morph,
+  var double? _titleGoneAt,
+  var GlassTabBarMetrics _metrics,
+  var TextDirection _direction, {
+  required bool following,
+  var bool _circleBadge = false,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TabItemParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TabItemParentData>,
         RenderMotionFollowMixin {
-  _RenderTabItem(
-    this._morph,
-    this._titleGoneAt,
-    this._metrics,
-    this._direction, {
-    required bool following,
-    this._circleBadge = false,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
@@ -84,7 +77,6 @@ class _RenderTabItem extends RenderBox
   static const double _besideGap = 8;
   static const double _besideBadgeOverlap = 6;
 
-  ValueListenable<double>? _morph;
   ValueListenable<double>? get morph => _morph;
   set morph(ValueListenable<double>? value) {
     if (identical(value, _morph)) return;
@@ -97,7 +89,6 @@ class _RenderTabItem extends RenderBox
     if (_morph case final morph?) (morph, markNeedsPaint),
   ]);
 
-  bool _circleBadge;
   bool get circleBadge => _circleBadge;
   set circleBadge(bool value) {
     if (value == _circleBadge) return;
@@ -105,7 +96,6 @@ class _RenderTabItem extends RenderBox
     markNeedsPaint();
   }
 
-  double? _titleGoneAt;
   double? get titleGoneAt => _titleGoneAt;
   set titleGoneAt(double? value) {
     if (value == _titleGoneAt) return;
@@ -113,7 +103,6 @@ class _RenderTabItem extends RenderBox
     markNeedsPaint();
   }
 
-  GlassTabBarMetrics _metrics;
   GlassTabBarMetrics get metrics => _metrics;
   set metrics(GlassTabBarMetrics value) {
     if (value == _metrics) return;
@@ -121,7 +110,6 @@ class _RenderTabItem extends RenderBox
     markNeedsLayout();
   }
 
-  TextDirection _direction;
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -315,17 +303,15 @@ class _RenderTabItem extends RenderBox
 ///
 /// Fidelity. NEAR: CoreText's kern also turns pair kerning off, which the
 /// tightening here leaves on.
-class _TabTitle extends StatefulWidget {
-  const _TabTitle({required this.scale, required this.child});
-
-  final GlassTextScale scale;
-  final Widget child;
-
+class const _TabTitle({
+  required final GlassTextScale scale,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_TabTitle> createState() => _TabTitleState();
 }
 
-class _TabTitleState extends State<_TabTitle> {
+class _TabTitleState() extends State<_TabTitle> {
   /// The most a title tightens each glyph, and the step the search for the
   /// least tightening that fits stops at.
   static const double _most = 1.2;
@@ -460,11 +446,8 @@ class _TabTitleState extends State<_TabTitle> {
 
 /// Answers a row's question about a title's own size with the size of its
 /// text set untightened, where the title lays out in a builder that cannot.
-class _TitleSize extends SingleChildRenderObjectWidget {
-  const _TitleSize({required this.size, required super.child});
-
-  final Size size;
-
+class const _TitleSize({required final Size size, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderTitleSize createRenderObject(BuildContext context) =>
       _RenderTitleSize(size);
@@ -475,10 +458,7 @@ class _TitleSize extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderTitleSize extends RenderProxyBox {
-  _RenderTitleSize(this._size);
-
-  Size _size;
+class _RenderTitleSize(var Size _size) extends RenderProxyBox {
   Size get textSize => _size;
   set textSize(Size value) {
     if (value == _size) return;

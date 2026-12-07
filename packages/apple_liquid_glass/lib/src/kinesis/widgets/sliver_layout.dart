@@ -43,49 +43,42 @@ import 'package:flutter/widgets.dart';
 ///  * `MotionLayout`, for the children of a box.
 ///  * `LayoutMotion`, the motion underneath.
 ///  * [SliverAnimatedList], the Flutter counterpart.
-class SliverMotionList extends StatefulWidget {
-  /// Creates a list of the rows of [ids].
-  const SliverMotionList({
-    required this.ids,
-    required this.itemBuilder,
-    this.planner = const LayoutPlanner.flip(),
-    this.motion,
-    this.onLayout,
-    this.raised,
-    this.lowered = const {},
-    super.key,
-  });
-
+class const SliverMotionList({
   /// The rows' ids, in order: the whole data, built or not.
-  final List<Object> ids;
+  required final List<Object> ids,
 
   /// Builds the row of an id.
-  final Widget Function(BuildContext context, Object id) itemBuilder;
+  required final Widget Function(BuildContext context, Object id) itemBuilder,
 
   /// How a change animates, when the list keeps its own motion.
-  final LayoutPlanner planner;
+  final LayoutPlanner planner = const LayoutPlanner.flip(),
 
   /// The motion the list drives, kept by an owner that also reads it; the
   /// list keeps one of its own on [planner] when null.
-  final LayoutMotion? motion;
+  final LayoutMotion? motion,
 
   /// Called with each change of the rows in view, after the planner planned
   /// it, in the frame's resolve phase before paint: it must not rebuild;
   /// what it marks for layout is laid out again in that frame.
-  final ValueChanged<LayoutChange>? onLayout;
+  final ValueChanged<LayoutChange>? onLayout,
 
   /// The id of the row drawn above the others, or null to draw them in
   /// order.
-  final Object? raised;
+  final Object? raised,
 
   /// The ids of the rows drawn below the others.
-  final Set<Object> lowered;
+  final Set<Object> lowered = const {},
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a list of the rows of [ids].
+  this;
 
   @override
   State<SliverMotionList> createState() => _SliverMotionListState();
 }
 
-class _SliverMotionListState extends State<SliverMotionList>
+class _SliverMotionListState()
+    extends State<SliverMotionList>
     with LayoutMotionOwner<SliverMotionList> {
   List<Object> _ids = const [];
   List<Object> _order = const [];
@@ -198,17 +191,13 @@ class _SliverMotionListState extends State<SliverMotionList>
   }
 }
 
-class _SliverHost extends SingleChildRenderObjectWidget {
-  const _SliverHost({
-    required this.state,
-    required this.raised,
-    required this.lowered,
-    required Widget sliver,
-  }) : super(child: sliver);
-
-  final _SliverMotionListState state;
-  final Object? raised;
-  final Set<Object> lowered;
+class const _SliverHost({
+  required final _SliverMotionListState state,
+  required final Object? raised,
+  required final Set<Object> lowered,
+  required Widget sliver,
+}) extends SingleChildRenderObjectWidget {
+  this : super(child: sliver);
 
   @override
   _RenderSliverHost createRenderObject(BuildContext context) =>
@@ -226,13 +215,11 @@ class _SliverHost extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderSliverHost extends RenderProxySliver
-    with MotionResolveHost, LayoutProbeHost {
-  _RenderSliverHost(this.state, this._raised, this._lowered);
-
-  _SliverMotionListState state;
-
-  Object? _raised;
+class _RenderSliverHost(
+  var _SliverMotionListState state,
+  var Object? _raised,
+  var Set<Object> _lowered,
+) extends RenderProxySliver with MotionResolveHost, LayoutProbeHost {
   Object? get raised => _raised;
   set raised(Object? value) {
     if (value == _raised) return;
@@ -240,7 +227,6 @@ class _RenderSliverHost extends RenderProxySliver
     markNeedsPaint();
   }
 
-  Set<Object> _lowered;
   Set<Object> get lowered => _lowered;
   set lowered(Set<Object> value) {
     if (setEquals(value, _lowered)) return;
@@ -298,9 +284,8 @@ class _RenderSliverHost extends RenderProxySliver
   void resolve() => state._resolve(this);
 }
 
-class _RenderProbe extends LayoutProbeBox {
-  _RenderProbe(super.motion, super.entry, {required super.ghost});
-
+class _RenderProbe(super.motion, super.entry, {required super.ghost})
+    extends LayoutProbeBox {
   BoxConstraints? _lastConstraints;
 
   // A sliver ghost takes no room and is not read, so its flip lays it out

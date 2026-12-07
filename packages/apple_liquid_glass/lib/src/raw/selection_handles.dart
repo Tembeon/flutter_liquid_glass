@@ -9,13 +9,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// Measured on the iOS 27.2 simulator (text field passport, "Selection").
 @internal
-class LollipopControls extends TextSelectionControls
-    with TextSelectionHandleControls {
-  /// Creates handles drawn in [color].
-  LollipopControls(this.color);
-
+class LollipopControls(
   /// The color of the stem and its dot.
-  final Color color;
+  final Color color,
+) extends TextSelectionControls with TextSelectionHandleControls {
+  /// Creates handles drawn in [color].
+  this;
 
   static const double _dot = 16.5;
   static const double _stem = 2;
@@ -61,17 +60,11 @@ class LollipopControls extends TextSelectionControls
   }
 }
 
-class _Lollipop extends CustomPainter {
-  const _Lollipop({
-    required this.color,
-    required this.line,
-    required this.dotFirst,
-  });
-
-  final Color color;
-  final double line;
-  final bool dotFirst;
-
+class const _Lollipop({
+  required final Color color,
+  required final double line,
+  required final bool dotFirst,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const dot = LollipopControls._dot;

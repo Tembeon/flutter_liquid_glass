@@ -8,21 +8,25 @@ import 'package:apple_liquid_glass_example/stand/search_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum StandTab { liquid, controls, present, motion, photos }
+enum StandTab() {
+  liquid,
+  controls,
+  present,
+  motion,
+  photos,
+}
 
 /// The pages the device benches drive (lib/perf/app_bench.dart) and the
 /// glass budgets count: five tabs kept as they are, so a number measured
 /// on them compares with the one before. The gallery people see is
 /// `GalleryHome`.
 
-class StandHome extends StatefulWidget {
-  const StandHome({super.key});
-
+class const StandHome({super.key}) extends StatefulWidget {
   @override
   State<StandHome> createState() => _StandHomeState();
 }
 
-class _StandHomeState extends State<StandHome> {
+class _StandHomeState() extends State<StandHome> {
   final _tabs = GlassTabController();
   final _search = GlassSearchController();
 

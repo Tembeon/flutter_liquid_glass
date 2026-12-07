@@ -37,41 +37,22 @@ const double _clearInset = 13.33;
 ///  * [GlassSearchField], the field it styles.
 ///  * [RawGlassSearchField], its core.
 @immutable
-class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
-    with _$GlassSearchFieldStyle {
-  /// Creates a style.
-  const GlassSearchFieldStyle({
-    this.backgroundColor,
-    this.foregroundColor,
-    this.placeholderColor,
-    this.iconColor,
-    this.cursorColor,
-    this.textStyle,
-    this.focusColor,
-    this.hoverColor,
-    this.builder,
-  });
-
-  /// The theme's [GlassSearchFieldStyle] at [context], or null without one:
-  /// the look between a widget's own style and its defaults.
-  static GlassSearchFieldStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSearchFieldStyle>(context);
-
+class const GlassSearchFieldStyle({
   /// A tint over the field's glass, or, disabled, the plain fill that
   /// replaces it; [GlassSearchField.disabledFill] when disabled and no tint
   /// otherwise, by default.
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The color of the text; [GlassColors.label] by default.
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of the placeholder; [GlassSearchField.placeholderColors]
   /// by default.
-  final WidgetStateProperty<Color?>? placeholderColor;
+  final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the magnifier and of the clear button's disc;
   /// [GlassColors.label] by default.
-  final WidgetStateProperty<Color?>? iconColor;
+  final WidgetStateProperty<Color?>? iconColor,
 
   /// The color of the text cursor; by default the tint's, 66, 107, 242 in light
   /// and dark with the default system tint ([GlassTheme.caretColorOf]).
@@ -82,31 +63,39 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   ///
   /// From UIKit's code (text field passport, "Caret, selection, marked text
   /// colours").
-  final WidgetStateProperty<Color?>? cursorColor;
+  final WidgetStateProperty<Color?>? cursorColor,
 
   /// The text style of the text and the placeholder: 17 points, medium, by
   /// default.
   ///
   /// Measured on iOS 27 (search passport, "Spec - field").
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The ring around the clear button focused from the keyboard; null derives
   /// it from systemBlue as Flutter's Cupertino controls do, and a transparent
   /// color draws none.
   ///
   /// The field itself shows its focus by its cursor.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the field adds to its glass, and over the clear
   /// button to its disc; null for a pressed glass's wash at half strength,
   /// and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassSearchFieldBuilder? builder;
+  final GlassSearchFieldBuilder? builder,
+}) extends GlassStyle<GlassSearchFieldStyle> with _$GlassSearchFieldStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassSearchFieldStyle] at [context], or null without one:
+  /// the look between a widget's own style and its defaults.
+  static GlassSearchFieldStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassSearchFieldStyle>(context);
 }
 
 /// An iOS 27 search field: a glass capsule with a magnifier, the query and
@@ -149,84 +138,68 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
 ///  * [GlassSearchFieldStyle], its look.
 ///  * `GlassTextField`, a field that is not a search.
 ///  * `CupertinoSearchTextField`, Flutter's iOS search field.
-class GlassSearchField extends StatelessWidget {
-  /// Creates a search field.
-  const GlassSearchField({
-    this.controller,
-    this.focusNode,
-    this.placeholder,
-    this.onChanged,
-    this.onSubmitted,
-    this.textInputAction = TextInputAction.search,
-    this.inputFormatters,
-    this.enabled = true,
-    this.autofocus = false,
-    this.style,
-    this.semanticLabel,
-    this.restorationId,
-    this.clearSemanticLabel,
-    this.statesController,
-    this.contextMenuBuilder = _editMenu,
-    super.key,
-  });
-
+class const GlassSearchField({
   /// The text, or null for the field's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// The field's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// What the empty field shows; the localized "Search" when null.
-  final Widget? placeholder;
+  final Widget? placeholder,
 
   /// Called with the text as the user edits it or clears it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// Called with the text when the user submits it from the keyboard.
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onSubmitted,
 
   /// The keyboard's action key.
   ///
   /// See [RawGlassSearchField.textInputAction].
-  final TextInputAction textInputAction;
+  final TextInputAction textInputAction = TextInputAction.search,
 
   /// What the field passes its text through as the user edits it.
   ///
   /// See [RawGlassSearchField.inputFormatters].
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// Whether the field takes input.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the field takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// The look, over the theme's and the field's defaults.
-  final GlassSearchFieldStyle? style;
+  final GlassSearchFieldStyle? style,
 
   /// What accessibility reads for the field; the localized "Search" when
   /// null.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Restores the field's own text, with no [controller], under this id;
   /// null restores nothing.
-  final String? restorationId;
+  final String? restorationId,
 
   /// What accessibility reads for the clear button; the localized "Clear
   /// text" when null.
-  final String? clearSemanticLabel;
+  final String? clearSemanticLabel,
+
+  /// The field's states, or null for its own: the field writes focused,
+  /// pressed, hovered and disabled to it.
+  final WidgetStatesController? statesController,
 
   /// Builds the edit menu of the field's selection: by default
   /// [GlassEditMenu.editableText], UIKit's own menu where Flutter can show
   /// it, on iOS, and none elsewhere.
-  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final EditableTextContextMenuBuilder? contextMenuBuilder = _editMenu,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a search field.
+  this;
 
   static Widget _editMenu(BuildContext context, EditableTextState state) =>
       GlassEditMenu.editableText(editableTextState: state);
-
-  /// The field's states, or null for its own: the field writes focused,
-  /// pressed, hovered and disabled to it.
-  final WidgetStatesController? statesController;
 
   /// The space between the field's leading edge and the magnifier.
   ///
@@ -316,24 +289,17 @@ class GlassSearchField extends StatelessWidget {
   }
 }
 
-class _SearchFieldLook extends StatefulWidget {
-  const _SearchFieldLook({
-    required this.details,
-    required this.style,
-    required this.placeholder,
-    required this.clearSemanticLabel,
-  });
-
-  final GlassSearchFieldDetails details;
-  final GlassSearchFieldStyle style;
-  final Widget? placeholder;
-  final String? clearSemanticLabel;
-
+class const _SearchFieldLook({
+  required final GlassSearchFieldDetails details,
+  required final GlassSearchFieldStyle style,
+  required final Widget? placeholder,
+  required final String? clearSemanticLabel,
+}) extends StatefulWidget {
   @override
   State<_SearchFieldLook> createState() => _SearchFieldLookState();
 }
 
-class _SearchFieldLookState extends State<_SearchFieldLook> {
+class _SearchFieldLookState() extends State<_SearchFieldLook> {
   late final List<Interaction> _clearInteractions = [
     PressInteraction(onTap: (t) => widget.details.clear?.call()),
   ];
@@ -518,12 +484,10 @@ class _SearchFieldLookState extends State<_SearchFieldLook> {
   }
 }
 
-class _ClearPainter extends CustomPainter {
-  const _ClearPainter({required this.fill, required this.cross});
-
-  final Color fill;
-  final Color cross;
-
+class const _ClearPainter({
+  required final Color fill,
+  required final Color cross,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);

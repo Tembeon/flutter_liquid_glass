@@ -5,22 +5,14 @@ import 'package:flutter/widgets.dart';
 
 /// Notes that insert, expand and swipe away; the rows below and the card
 /// behind them follow, each change one `withSpring` around a `setState`.
-class NotesSection extends StatefulWidget {
-  const NotesSection({super.key});
-
+class const NotesSection({super.key}) extends StatefulWidget {
   @override
   State<NotesSection> createState() => _NotesSectionState();
 }
 
-final class _Note {
-  const _Note(this.id, this.title, this.body);
+final class const _Note(final int id, final String title, final String body) {}
 
-  final int id;
-  final String title;
-  final String body;
-}
-
-class _NotesSectionState extends State<NotesSection> {
+class _NotesSectionState() extends State<NotesSection> {
   static const _spring = Spring.smooth;
   static const _add = #add;
   static const _drafts = [

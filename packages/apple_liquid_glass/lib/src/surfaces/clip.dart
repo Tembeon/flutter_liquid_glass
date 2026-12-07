@@ -53,10 +53,9 @@ class GlassClip extends StatelessWidget {
   }
 }
 
-class _FrameClip extends CustomClipper<Path> {
-  _FrameClip(this.frame) : super(reclip: frame);
-
-  final ValueListenable<GlassFrame> frame;
+class _FrameClip(final ValueListenable<GlassFrame> frame)
+    extends CustomClipper<Path> {
+  this : super(reclip: frame);
 
   @override
   Path getClip(Size size) {

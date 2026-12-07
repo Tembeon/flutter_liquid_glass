@@ -7,39 +7,31 @@ import 'package:flutter/widgets.dart';
 /// One part of a date picker's header, the month title or an arrow: a
 /// button of its own for input, focus and accessibility, with a target of
 /// 44 points.
-class DatePickerHeaderPart extends StatelessWidget {
-  /// Creates a header part whose [interactions] answer input on [child].
-  const DatePickerHeaderPart({
-    required this.states,
-    required this.interactions,
-    required this.enabled,
-    required this.label,
-    required this.child,
-    this.value,
-    this.liveRegion = false,
-    super.key,
-  });
-
+class const DatePickerHeaderPart({
   /// Where the part's region writes its states.
-  final WidgetStatesController states;
+  required final WidgetStatesController states,
 
   /// The part's interactions.
-  final List<Interaction> interactions;
+  required final List<Interaction> interactions,
 
   /// Whether the part takes input.
-  final bool enabled;
+  required final bool enabled,
 
   /// What accessibility reads for the part.
-  final String label;
+  required final String label,
 
   /// The part's look; accessibility reads [label] in its place.
-  final Widget child;
+  required final Widget child,
 
   /// What accessibility reads as the part's value, or null.
-  final String? value;
+  final String? value,
 
   /// Whether accessibility announces a change of [value].
-  final bool liveRegion;
+  final bool liveRegion = false,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a header part whose [interactions] answer input on [child].
+  this;
 
   @override
   Widget build(BuildContext context) => InputRegion(

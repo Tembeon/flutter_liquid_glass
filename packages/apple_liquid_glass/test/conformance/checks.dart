@@ -13,18 +13,18 @@ import '../support/motion_clock.dart';
 import 'harness.dart';
 
 /// One rule of the bar, run for every entry it applies to.
-final class Check {
-  /// A check named [name] that runs [run] on the entries [applies] accepts.
-  const Check(this.name, this.applies, this.run);
-
+final class const Check(
   /// The stable name used in `known_failures.txt`.
-  final String name;
+  final String name,
 
   /// Whether the check applies to an entry.
-  final bool Function(Entry entry) applies;
+  final bool Function(Entry entry) applies,
 
   /// Throws when the entry fails the check.
-  final Future<void> Function(WidgetTester tester, Entry entry) run;
+  final Future<void> Function(WidgetTester tester, Entry entry) run,
+) {
+  /// A check named [name] that runs [run] on the entries [applies] accepts.
+  this;
 }
 
 /// The checks, in the order they are reported.

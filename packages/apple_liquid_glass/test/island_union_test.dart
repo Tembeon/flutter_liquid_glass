@@ -17,24 +17,17 @@ const double _height = 48;
 /// Capsules in a row, each a union named by its first string of 44 x 48
 /// items, 12 apart, or [gap] apart, in a container with a spacing of 12; in
 /// a MotionLayout when [slides].
-class _Bar extends StatefulWidget {
-  const _Bar({
-    required this.capsules,
-    this.slides = false,
-    this.gap = 12,
-    this.reduceMotion = false,
-  });
-
-  final List<(String, List<String>)> capsules;
-  final bool slides;
-  final double gap;
-  final bool reduceMotion;
-
+class const _Bar({
+  required final List<(String, List<String>)> capsules,
+  final bool slides = false,
+  final double gap = 12,
+  final bool reduceMotion = false,
+}) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
 }
 
-class _BarState extends State<_Bar> {
+class _BarState() extends State<_Bar> {
   late List<(String, List<String>)> capsules = widget.capsules;
 
   void show(List<(String, List<String>)> next) =>

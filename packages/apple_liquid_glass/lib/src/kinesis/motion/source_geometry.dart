@@ -9,18 +9,15 @@ import 'package:meta/meta.dart';
 ///  * [Sourced], a motion that is told the geometry.
 ///  * `MotionSource`, which says where the source is.
 @immutable
-final class SourceGeometry {
-  /// Creates the geometry of a source at [rect] with [borderRadius].
-  const SourceGeometry({
-    required this.rect,
-    this.borderRadius = BorderRadius.zero,
-  });
-
+final class const SourceGeometry({
   /// The source's bounds, in global coordinates.
-  final Rect rect;
+  required final Rect rect,
 
   /// The source's corners.
-  final BorderRadius borderRadius;
+  final BorderRadius borderRadius = BorderRadius.zero,
+}) {
+  /// Creates the geometry of a source at [rect] with [borderRadius].
+  this;
 
   @override
   bool operator ==(Object other) =>

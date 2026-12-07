@@ -19,19 +19,17 @@ import 'package:flutter/foundation.dart';
 ///  * `LongPressInteraction`, a press held still.
 ///  * `TapInteraction`, which counts taps in a row.
 ///  * [PressReach], where a press counts.
-class PressInteraction extends Interaction {
-  /// Creates a press.
-  PressInteraction({
-    super.role = InteractionRole.control,
-    this.onHighlightChanged,
-    this.onTap,
-  });
+class PressInteraction({
+  super.role = InteractionRole.control,
 
   /// Called when the highlight turns on or off, with the input's time.
-  void Function(double t, {required bool highlighted})? onHighlightChanged;
+  var void Function(double t, {required bool highlighted})? onHighlightChanged,
 
   /// Called on a release inside, or an activation input, with its time.
-  void Function(double t)? onTap;
+  var void Function(double t)? onTap,
+}) extends Interaction {
+  /// Creates a press.
+  this;
 
   int? _pointer;
   PressReach _reach = PressReach.box;

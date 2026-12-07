@@ -26,18 +26,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 ///  * [GlassBarItemStyle], the look of the toolbar's items.
 ///  * `GlassNavigationBarStyle`, the style of the navigation bar.
 @immutable
-class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
-    with _$GlassToolbarStyle {
-  /// Creates a style.
-  const GlassToolbarStyle({this.itemStyle, this.metrics});
-
-  /// The theme's [GlassToolbarStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassToolbarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassToolbarStyle>(context);
-
+class const GlassToolbarStyle({
   /// The look of the toolbar's items and of its search's close button.
-  final GlassBarItemStyle? itemStyle;
+  final GlassBarItemStyle? itemStyle,
 
   /// The geometry of the toolbar's capsules and buttons; null for iOS's,
   /// [GlassBarMetrics.toolbar], or [GlassBarMetrics.compactToolbar] in a window
@@ -49,7 +40,15 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   /// ([GlassToolbar.heightOf]), which the page lays its content out by.
   ///
   /// Fidelity. Only iOS's metrics are measured.
-  final GlassBarMetrics? metrics;
+  final GlassBarMetrics? metrics,
+}) extends GlassStyle<GlassToolbarStyle> with _$GlassToolbarStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassToolbarStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassToolbarStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassToolbarStyle>(context);
 }
 
 /// An iOS 27 toolbar: glass capsules floating over the bottom of the
@@ -103,24 +102,20 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
 ///  * `GlassNavigationBar`, the bar at the top.
 ///  * [GlassToolbarStyle], its look.
 ///  * `GlassSafeAreaBar`, a bar of an app's own at an edge.
-class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
-  /// Creates a toolbar of [items].
-  const GlassToolbar({
-    required this.items,
-    this.style,
-    this.closeSemanticLabel,
-    super.key,
-  });
-
+class const GlassToolbar({
   /// The capsules' items, leading to trailing.
-  final List<GlassBarEntry> items;
+  required final List<GlassBarEntry> items,
 
   /// The look of this toolbar, over the theme's [GlassToolbarStyle].
-  final GlassToolbarStyle? style;
+  final GlassToolbarStyle? style,
 
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
-  final String? closeSemanticLabel;
+  final String? closeSemanticLabel,
+  super.key,
+}) extends StatefulWidget implements PreferredSizeWidget {
+  /// Creates a toolbar of [items].
+  this;
 
   /// The height of the toolbar's items in a window regular in height
   /// ([heightOf]).
@@ -184,7 +179,7 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget {
   State<GlassToolbar> createState() => _GlassToolbarState();
 }
 
-class _GlassToolbarState extends State<GlassToolbar> {
+class _GlassToolbarState() extends State<GlassToolbar> {
   late final _bar = GlassBarClient(this);
 
   @override
@@ -206,21 +201,23 @@ class _GlassToolbarState extends State<GlassToolbar> {
       :final icon,
       :final label,
       :final semanticLabel,
-    ) => GlassButton(
-      onPressed: onPressed,
-      semanticLabel: semanticLabel,
-      child: icon ?? label!,
-    ),
+    ) =>
+      GlassButton(
+        onPressed: onPressed,
+        semanticLabel: semanticLabel,
+        child: icon ?? label!,
+      ),
     GlassBarProminentButton(
       :final onPressed,
       :final icon,
       :final label,
       :final semanticLabel,
-    ) => GlassButton.prominent(
-      onPressed: onPressed,
-      semanticLabel: semanticLabel,
-      child: icon ?? label!,
-    ),
+    ) =>
+      GlassButton.prominent(
+        onPressed: onPressed,
+        semanticLabel: semanticLabel,
+        child: icon ?? label!,
+      ),
   };
 
   @override
@@ -277,24 +274,17 @@ class _GlassToolbarState extends State<GlassToolbar> {
   }
 }
 
-class _SearchBar extends StatefulWidget {
-  const _SearchBar({
-    required this.leading,
-    required this.field,
-    required this.trailing,
-    required this.closeSemanticLabel,
-  });
-
-  final List<Widget> leading;
-  final Widget field;
-  final List<Widget> trailing;
-  final String closeSemanticLabel;
-
+class const _SearchBar({
+  required final List<Widget> leading,
+  required final Widget field,
+  required final List<Widget> trailing,
+  required final String closeSemanticLabel,
+}) extends StatefulWidget {
   @override
   State<_SearchBar> createState() => _SearchBarState();
 }
 
-class _SearchBarState extends State<_SearchBar> with SearchLaw {
+class _SearchBarState() extends State<_SearchBar> with SearchLaw {
   late final MotionClock _clock;
   late final _motion = SearchMotion(clock: _clock);
   late final _progress = _motion.select((m) => m.progress);
@@ -425,7 +415,12 @@ class _SearchBarState extends State<_SearchBar> with SearchLaw {
   }
 }
 
-enum _SlotKind { leading, trailing, field, close }
+enum _SlotKind() {
+  leading,
+  trailing,
+  field,
+  close,
+}
 
 typedef _Slot = (_SlotKind, int);
 
@@ -436,22 +431,15 @@ typedef _Slot = (_SlotKind, int);
 /// coming back from the focused layout without a keyboard. It stands as
 /// tall as the field above the keyboard needs, and lays out again as the
 /// progress or the keyboard moves, without a build.
-class _SearchLayout extends MultiChildLayoutDelegate {
-  _SearchLayout({
-    required this.progress,
-    required this.leading,
-    required this.trailing,
-    required this.keyboard,
-    required this.returning,
-    required this.rtl,
-  }) : super(relayout: Listenable.merge([progress, keyboard, returning]));
-
-  final ValueListenable<double> progress;
-  final int leading;
-  final int trailing;
-  final ValueListenable<double> keyboard;
-  final ValueListenable<bool> returning;
-  final bool rtl;
+class _SearchLayout({
+  required final ValueListenable<double> progress,
+  required final int leading,
+  required final int trailing,
+  required final ValueListenable<double> keyboard,
+  required final ValueListenable<bool> returning,
+  required final bool rtl,
+}) extends MultiChildLayoutDelegate {
+  this : super(relayout: Listenable.merge([progress, keyboard, returning]));
 
   @override
   Size getSize(BoxConstraints constraints) => constraints.constrain(

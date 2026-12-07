@@ -14,52 +14,43 @@ typedef GlassTabSidebarRowBuilder = Widget Function(
 ///  * [GlassTabSidebar.rowBuilder], which gets them.
 ///  * [GlassTabSidebarRow], the row drawn from them by default.
 @immutable
-final class GlassTabSidebarRowDetails {
-  /// Describes a row.
-  const GlassTabSidebarRowDetails({
-    required this.destination,
-    required this.index,
-    required this.selected,
-    required this.quietSelection,
-    required this.states,
-    required this.open,
-    required this.openWidth,
-    this.style = const GlassTabSidebarStyle(),
-  });
-
+final class const GlassTabSidebarRowDetails({
   /// The tab the row shows; on the action's row, the action's icon with its
   /// semantic label for a title.
-  final GlassTabDestination destination;
+  required final GlassTabDestination destination,
 
   /// The tab's position in [GlassTabSidebar.destinations], or null on the
   /// action's row.
-  final int? index;
+  required final int? index,
 
   /// Whether the row's tab is the selected one.
-  final bool selected;
+  required final bool selected,
 
   /// Whether the selection is quiet ([GlassTabSidebar.quietSelection]).
-  final bool quietSelection;
+  required final bool quietSelection,
 
   /// The row's states as they change: pressed, hovered, focused, disabled.
   ///
   /// The sidebar does not build the row again as they change, so what follows
   /// them listens to them.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
 
   /// How far the sidebar stands open: 0 on the rail, where the row is a
   /// circle's width, 1 from [GlassTabSidebar.minimumWidth] up, and between
   /// them while a fold springs the sidebar's width.
-  final double open;
+  required final double open,
 
   /// The row's width at the narrowest sidebar with titles: content laid out
   /// at it and clipped by the row folds into the rail without reflowing, as
   /// the default row's title does.
-  final double openWidth;
+  required final double openWidth,
 
   /// The sidebar's style, its own over the theme's and the defaults, which
   /// a [GlassTabSidebarRow] draws the row in.
-  final GlassTabSidebarStyle style;
+  final GlassTabSidebarStyle style = const GlassTabSidebarStyle(),
+}) {
+  /// Describes a row.
+  this;
 }
 
 /// The look of a [GlassTabSidebar]'s panel and rows, like Flutter's
@@ -88,37 +79,16 @@ final class GlassTabSidebarRowDetails {
 ///  * [GlassTabSidebar], which wears it.
 ///  * [GlassTabBarStyle], the style of the tab bar.
 @immutable
-class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
-    with _$GlassTabSidebarStyle {
-  /// Creates a style.
-  const GlassTabSidebarStyle({
-    this.backgroundColor,
-    this.separatorColor,
-    this.indicatorColor,
-    this.quietIndicatorColor,
-    this.foregroundColor,
-    this.iconColor,
-    this.overlayColor,
-    this.textStyle,
-    this.iconSize,
-    this.rowHeight,
-    this.padding,
-  });
-
-  /// The theme's [GlassTabSidebarStyle] at [context], or null without one:
-  /// the look between a sidebar's own style and its defaults.
-  static GlassTabSidebarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTabSidebarStyle>(context);
-
+class const GlassTabSidebarStyle({
   /// What the sidebar's panel is filled with: the opaque fill of a
   /// [GlassTabSidebarPanel.flush] panel, the scaffold's background by
   /// default, and a tint over a glass one, which the button's glass
   /// crosses into as it morphs into the sidebar, none by default.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// The hairline a [GlassTabSidebarPanel.flush] panel draws on the
   /// content's side; [GlassColors.separator] by default.
-  final Color? separatorColor;
+  final Color? separatorColor,
 
   /// The pill of the selected row; the accent by default.
   ///
@@ -126,19 +96,19 @@ class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
   /// ([GlassThemeData.primaryContrastingColor] on the accent); on a
   /// translucent one, a wash, it keeps its own colors, as on the quiet
   /// pill.
-  final Color? indicatorColor;
+  final Color? indicatorColor,
 
   /// The pill of the selected row while the selection is quiet
   /// ([GlassTabSidebar.quietSelection]); UIKit's gray by default.
-  final Color? quietIndicatorColor;
+  final Color? quietIndicatorColor,
 
   /// The color of a row's title: [GlassColors.label] by default, and on an
   /// opaque pill of the selected row the color that reads on it.
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of a row's glyph: the accent by default, and on an opaque
   /// pill of the selected row the color that reads on it.
-  final WidgetStateProperty<Color?>? iconColor;
+  final WidgetStateProperty<Color?>? iconColor,
 
   /// The wash over a row under a finger, a pointer or the focus, resolved
   /// with [WidgetState.pressed], [WidgetState.hovered] or
@@ -146,24 +116,32 @@ class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
   /// gray by default, which reads on the page's ground; a row drawn on a
   /// fill of its own, such as an action on a capsule of the accent, gives
   /// one that reads there.
-  final WidgetStateProperty<Color?>? overlayColor;
+  final WidgetStateProperty<Color?>? overlayColor,
 
   /// The text style of a row's title: 17 points, medium on the selected
   /// row, by default.
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The size of a row's glyph: 24 by default.
-  final double? iconSize;
+  final double? iconSize,
 
   /// The height of a row, and the width of its circle on the rail: 44 by
   /// default.
-  final double? rowHeight;
+  final double? rowHeight,
 
   /// The room around the rows inside the sidebar: from its leading and
   /// trailing sides, from the top of its safe area, which leaves the
   /// sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20
   /// by default; the rail centers its rows instead of [padding]'s sides.
-  final EdgeInsetsDirectional? padding;
+  final EdgeInsetsDirectional? padding,
+}) extends GlassStyle<GlassTabSidebarStyle> with _$GlassTabSidebarStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassTabSidebarStyle] at [context], or null without one:
+  /// the look between a sidebar's own style and its defaults.
+  static GlassTabSidebarStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassTabSidebarStyle>(context);
 }
 
 GlassTabSidebarStyle _sidebarLook(
@@ -222,15 +200,16 @@ extension on GlassTabSidebarStyle {
 ///  * [GlassTabSidebar], which lays its rows out.
 ///  * [GlassTabSidebarRowDetails], what a row is built from.
 ///  * [GlassTabSidebarStyle], the rows' look.
-class GlassTabSidebarRow extends StatelessWidget {
-  /// Creates the default row for [details].
-  const GlassTabSidebarRow({required this.details, this.style, super.key});
-
+class const GlassTabSidebarRow({
   /// The row it draws.
-  final GlassTabSidebarRowDetails details;
+  required final GlassTabSidebarRowDetails details,
 
   /// The row's own look over the sidebar's, or null for the sidebar's.
-  final GlassTabSidebarStyle? style;
+  final GlassTabSidebarStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the default row for [details].
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -378,16 +357,17 @@ class GlassTabSidebarRow extends StatelessWidget {
   }
 }
 
-enum _RowPart { glyph, title }
+enum _RowPart() {
+  glyph,
+  title,
+}
 
 // A badge on the rail: a dot centered on the row circle's rim, up and
 // toward the end at 45 degrees from the glyph's center, clear of the glyph.
-class _RailBadgeLayout extends SingleChildLayoutDelegate {
-  _RailBadgeLayout({required this.reach, required this.direction});
-
-  final double reach;
-  final TextDirection direction;
-
+class _RailBadgeLayout({
+  required final double reach,
+  required final TextDirection direction,
+}) extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       constraints.loosen();
@@ -411,19 +391,12 @@ class _RailBadgeLayout extends SingleChildLayoutDelegate {
 // A default row: its glyph centered where the fold has carried it, and its
 // title after it, laid out on the open row's width at least so it folds
 // under the row's clip instead of reflowing.
-class _RowLayout extends MultiChildLayoutDelegate {
-  _RowLayout({
-    required this.open,
-    required this.openWidth,
-    required this.direction,
-    required this.look,
-  });
-
-  final double open;
-  final double openWidth;
-  final TextDirection direction;
-  final GlassTabSidebarStyle look;
-
+class _RowLayout({
+  required final double open,
+  required final double openWidth,
+  required final TextDirection direction,
+  required final GlassTabSidebarStyle look,
+}) extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     double from(double start, double extent) =>

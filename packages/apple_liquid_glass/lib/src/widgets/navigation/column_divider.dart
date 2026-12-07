@@ -30,20 +30,39 @@ import 'package:meta/meta.dart';
 ///
 ///  * `GlassSplitView`, which resizes its columns by it.
 ///  * `GlassTabScaffold`, which resizes its sidebar by it.
-class GlassColumnDivider extends StatefulWidget {
+class const GlassColumnDivider({
+  /// The column's width and its limits, as a screen reader's slider.
+  required final AdjustRange range,
+
+  /// What a screen reader reads as the slider's value, and what it reads
+  /// after a step up and down.
+  required final String value,
+
+  /// What a screen reader reads after a step up.
+  required final String increasedValue,
+
+  /// What a screen reader reads after a step down.
+  required final String decreasedValue,
+
+  /// Called when a hand starts dragging the divider.
+  required final VoidCallback onDragStart,
+
+  /// Called with the hand's travel since the start, toward the trailing
+  /// side.
+  required final ValueChanged<double> onDragUpdate,
+
+  /// Called when the hand lets go or the drag is cancelled.
+  required final VoidCallback onDragEnd,
+
+  /// Called with a step of the keyboard or a screen reader.
+  required final ValueChanged<ValueCommand> onStep,
+
+  /// Called on a double tap: the column returns to its preferred width.
+  required final VoidCallback onReset,
+  super.key,
+}) extends StatefulWidget {
   /// Creates the divider of a column whose width lies in [range].
-  const GlassColumnDivider({
-    required this.range,
-    required this.value,
-    required this.increasedValue,
-    required this.decreasedValue,
-    required this.onDragStart,
-    required this.onDragUpdate,
-    required this.onDragEnd,
-    required this.onStep,
-    required this.onReset,
-    super.key,
-  });
+  this;
 
   /// The width of the zone a hand grabs: the package's own.
   static const double width = 16;
@@ -54,35 +73,6 @@ class GlassColumnDivider extends StatefulWidget {
 
   /// The length of the grabber a mouse over the divider shows.
   static const double grabberLength = 36;
-
-  /// The column's width and its limits, as a screen reader's slider.
-  final AdjustRange range;
-
-  /// What a screen reader reads as the slider's value, and what it reads
-  /// after a step up and down.
-  final String value;
-
-  /// What a screen reader reads after a step up.
-  final String increasedValue;
-
-  /// What a screen reader reads after a step down.
-  final String decreasedValue;
-
-  /// Called when a hand starts dragging the divider.
-  final VoidCallback onDragStart;
-
-  /// Called with the hand's travel since the start, toward the trailing
-  /// side.
-  final ValueChanged<double> onDragUpdate;
-
-  /// Called when the hand lets go or the drag is cancelled.
-  final VoidCallback onDragEnd;
-
-  /// Called with a step of the keyboard or a screen reader.
-  final ValueChanged<ValueCommand> onStep;
-
-  /// Called on a double tap: the column returns to its preferred width.
-  final VoidCallback onReset;
 
   @override
   State<GlassColumnDivider> createState() => _GlassColumnDividerState();
@@ -124,7 +114,7 @@ extension GlassColumnDividerInternal on GlassColumnDivider {
   }
 }
 
-class _GlassColumnDividerState extends State<GlassColumnDivider> {
+class _GlassColumnDividerState() extends State<GlassColumnDivider> {
   late final _range = ValueNotifier(widget.range);
   final _states = WidgetStatesController();
   late final _drag = DragInteraction(
@@ -193,8 +183,8 @@ class _GlassColumnDividerState extends State<GlassColumnDivider> {
 
 // A double tap of a pointer alone: a slider takes no Space, Enter or
 // screen reader tap.
-class _PointerTaps extends TapInteraction {
-  _PointerTaps({super.onTap}) : super(count: 2);
+class _PointerTaps({super.onTap}) extends TapInteraction {
+  this : super(count: 2);
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer};

@@ -40,8 +40,8 @@ final _heights = [
   GlassSheetDetent.large.resolve(_maximum) + 34,
 ];
 
-class _Capture {
-  _Capture(String name, {String dir = _dir, double frame = _frame}) {
+class _Capture(String name, {String dir = _dir, double frame = _frame}) {
+  this {
     for (final line in Fixtures.lines('$dir/$name.jsonl')) {
       if (line.trim().isEmpty) continue;
       final r = (jsonDecode(line) as Map).cast<String, Object?>();

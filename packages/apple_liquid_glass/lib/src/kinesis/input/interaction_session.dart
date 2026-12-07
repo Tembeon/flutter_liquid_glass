@@ -16,20 +16,20 @@ import 'package:meta/meta.dart';
 ///  * [InteractionSession], which makes it.
 ///  * [InteractionUpdate], the answer of one interaction.
 @immutable
-final class SessionOutput {
-  /// Describes a session's answer.
-  const SessionOutput({this.disposition, this.events = const []});
-
-  /// Nothing to do.
-  static const SessionOutput none = SessionOutput();
-
+final class const SessionOutput({
   /// What the region does with the touch in the gesture arena:
   /// [GestureDisposition.accepted] holds it against other gestures,
   /// [GestureDisposition.rejected] gives it up, null leaves it be.
-  final GestureDisposition? disposition;
+  final GestureDisposition? disposition,
 
   /// What the interactions did, for haptics.
-  final List<InteractionEvent> events;
+  final List<InteractionEvent> events = const [],
+}) {
+  /// Describes a session's answer.
+  this;
+
+  /// Nothing to do.
+  static const SessionOutput none = SessionOutput();
 }
 
 /// One region's input policy without widgets: who hears which input when,
@@ -74,10 +74,9 @@ final class SessionOutput {
 ///  * [Interaction], what a session runs.
 ///  * [InteractionInput], what it takes.
 ///  * [SessionOutput], what it answers.
-class InteractionSession {
+class InteractionSession(List<Interaction> interactions) {
   /// Creates a session over [interactions].
-  InteractionSession(List<Interaction> interactions)
-    : interactions = List.unmodifiable(interactions) {
+  this : interactions = List.unmodifiable(interactions) {
     _observers = [
       for (final i in this.interactions)
         if (i.role == InteractionRole.observer) i,

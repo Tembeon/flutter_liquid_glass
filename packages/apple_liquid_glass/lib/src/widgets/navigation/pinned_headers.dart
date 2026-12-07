@@ -10,27 +10,23 @@ import 'package:flutter/widgets.dart';
 /// rises as a large title collapses, and grows the bar's band by the
 /// header's height while a header is pinned (list passport).
 @internal
-class PinnedHeaderScope extends InheritedWidget {
-  /// Pins headers [top] points down the scroll view, rising by up to
-  /// [collapse] as the content scrolls, and tells [headers] of them.
-  const PinnedHeaderScope({
-    required this.top,
-    required this.collapse,
-    required this.headers,
-    required super.child,
-    super.key,
-  });
-
+class const PinnedHeaderScope({
   /// The distance from the scroll view's top to the bar's far edge with
   /// the content at rest.
-  final double top;
+  required final double top,
 
   /// How far the bar's far edge rises as the content scrolls: its large
   /// title and stacked search field going away.
-  final double collapse;
+  required final double collapse,
 
   /// Where pinned headers tell the band how far past the bar they reach.
-  final PinnedHeaders headers;
+  required final PinnedHeaders headers,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Pins headers [top] points down the scroll view, rising by up to
+  /// [collapse] as the content scrolls, and tells [headers] of them.
+  this;
 
   /// Where a header pins with the content scrolled [scrolled] points: at
   /// the bar's far edge.
@@ -50,9 +46,9 @@ class PinnedHeaderScope extends InheritedWidget {
 /// How far past the bar the pinned headers reach: the tallest pinned
 /// header's height, 0 with none pinned.
 @internal
-final class PinnedHeaders extends ValueNotifier<double> {
+final class PinnedHeaders() extends ValueNotifier<double> {
   /// Creates the registry with no header pinned.
-  PinnedHeaders() : super(0);
+  this : super(0);
 
   final Map<Object, double> _heights = {};
 

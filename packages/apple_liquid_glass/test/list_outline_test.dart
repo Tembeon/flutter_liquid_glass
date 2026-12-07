@@ -18,14 +18,12 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
-class _Outline extends StatefulWidget {
-  const _Outline();
-
+class const _Outline() extends StatefulWidget {
   @override
   State<_Outline> createState() => _OutlineState();
 }
 
-class _OutlineState extends State<_Outline> {
+class _OutlineState() extends State<_Outline> {
   bool expanded = false;
 
   @override
@@ -45,20 +43,15 @@ class _OutlineState extends State<_Outline> {
   );
 }
 
-class _Garden extends StatefulWidget {
-  const _Garden({
-    this.animation = GlassListRowAnimation.automatic,
-    this.discloses = true,
-  });
-
-  final GlassListRowAnimation animation;
-  final bool discloses;
-
+class const _Garden({
+  final GlassListRowAnimation animation = GlassListRowAnimation.automatic,
+  final bool discloses = true,
+}) extends StatefulWidget {
   @override
   State<_Garden> createState() => _GardenState();
 }
 
-class _GardenState extends State<_Garden> {
+class _GardenState() extends State<_Garden> {
   static const plants = ['Fern', 'Moss', 'Ivy'];
   bool expanded = false;
 

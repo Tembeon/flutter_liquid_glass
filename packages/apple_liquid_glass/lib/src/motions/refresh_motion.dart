@@ -25,10 +25,10 @@ import 'package:meta/meta.dart';
 /// See also:
 ///
 ///  * `GlassSliverRefreshControl`, the widget that runs it.
-final class RefreshMotion extends Motion {
+final class RefreshMotion({super.clock}) extends Motion {
   /// Creates the motion of a control at rest, stepped by [clock] or the
   /// ambient one.
-  RefreshMotion({super.clock});
+  this;
 
   /// The pull, in points, below which the control counts as not showing:
   /// the ticks begin to show past it, and an ending control hides once no
@@ -161,8 +161,8 @@ extension RefreshMotionInternal on RefreshMotion {
   );
 }
 
-final class _SpinLoop extends MotionLoop {
-  _SpinLoop() : super(rate: RefreshMotion.steps / RefreshMotion.turn);
+final class _SpinLoop() extends MotionLoop {
+  this : super(rate: RefreshMotion.steps / RefreshMotion.turn);
 
   double _start = 0;
   bool _spinning = false;

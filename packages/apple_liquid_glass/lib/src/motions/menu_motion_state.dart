@@ -1,23 +1,22 @@
 part of 'menu_motion.dart';
 
-enum _Phase { idle, opening, closing }
+enum _Phase() {
+  idle,
+  opening,
+  closing,
+}
 
-class _Pointer {
-  _Pointer({
-    required this.fromButton,
-    required this.position,
-    this.touchesTopList = true,
-  });
-
-  final bool fromButton;
-  Offset position;
-  bool openedByHold = false;
-  bool leftButton = false;
+class _Pointer({
+  required final bool fromButton,
+  required var Offset position,
 
   /// Whether the touch started on the top list, and so stretches and lights
   /// it. A touch elsewhere does neither wherever it goes (an iPhone 16 Pro);
   /// a touch from before the menu showed is on the list wherever it rests.
-  final bool touchesTopList;
+  final bool touchesTopList = true,
+}) {
+  bool openedByHold = false;
+  bool leftButton = false;
 
   /// The flex this finger stretches, once it does.
   MenuFlex? flex;
@@ -61,14 +60,12 @@ class _DrivenKick {
 /// keeping what is left (below [MenuTuning.kickRestValue]), and wakes when
 /// the menu opens, closes or kicks. It steps up to three seconds of a
 /// longer gap, in which every kick rings out.
-final class _KickLoop extends MotionLoop {
-  _KickLoop(this.tuning)
+final class _KickLoop(final MenuTuning tuning) extends MotionLoop {
+  this
     : super(
         rate: 1 / MenuTuning.kickIntegrationStep,
         maxFrames: (3 / MenuTuning.kickIntegrationStep).round(),
       );
-
-  final MenuTuning tuning;
 
   final menu = _DrivenKick();
   final button = _DrivenKick();
@@ -202,17 +199,15 @@ double _interpolate(List<(double, double)> table, double height) {
 /// A frame ahead of [MenuMotion.now] is given the [kicks] the loop will
 /// have stepped to by its time; the frame at the motion's time reads the
 /// loop's own.
-final class _MenuFrame {
-  _MenuFrame(this._motion, this.time, {this.kicks});
-
-  final MenuMotion _motion;
+final class _MenuFrame(
+  final MenuMotion _motion,
 
   /// The time the values are at.
-  final double time;
+  final double time, {
 
   /// The kicks at [time], or null to read the loop's.
-  final ({double menu, double button})? kicks;
-
+  final ({double menu, double button})? kicks,
+}) {
   double get menuKick => kicks?.menu ?? _motion._kicks.menu.value;
 
   double get buttonKick => kicks?.button ?? _motion._kicks.button.value;

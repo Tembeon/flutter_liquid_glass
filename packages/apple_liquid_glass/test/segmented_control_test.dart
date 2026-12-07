@@ -45,17 +45,15 @@ const _segments = [
   GlassSegment(value: 'c', label: Text('Three')),
 ];
 
-class _Controlled extends StatefulWidget {
-  const _Controlled({this.onChanged, this.onReselected});
-
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onReselected;
-
+class const _Controlled({
+  final ValueChanged<String>? onChanged,
+  final ValueChanged<String>? onReselected,
+}) extends StatefulWidget {
   @override
   State<_Controlled> createState() => _ControlledState();
 }
 
-class _ControlledState extends State<_Controlled> {
+class _ControlledState() extends State<_Controlled> {
   String value = 'a';
 
   @override
@@ -70,7 +68,7 @@ class _ControlledState extends State<_Controlled> {
   );
 }
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   GlassSelectorDetails? details;
 
@@ -1130,12 +1128,10 @@ void main() {
   });
 }
 
-class _ShowingLens extends StatelessWidget {
-  const _ShowingLens(this.report, this.content);
-
-  final ValueNotifier<GlassLensContent?> report;
-  final GlassLensContent content;
-
+class const _ShowingLens(
+  final ValueNotifier<GlassLensContent?> report,
+  final GlassLensContent content,
+) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     report.value = content;
@@ -1143,7 +1139,7 @@ class _ShowingLens extends StatelessWidget {
   }
 }
 
-class _RecordingContent implements GlassLensContent {
+class _RecordingContent() implements GlassLensContent {
   final frames = <GlassFrame>[];
   final sizes = <Size>[];
   int painted = 0;

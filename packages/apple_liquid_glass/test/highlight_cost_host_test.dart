@@ -18,8 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _viewSize = Size(402, 400);
 const _dpr = 3.0;
 
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
+class _CapturingView(WidgetTester tester) extends TestFlutterView {
+  this
     : super(
         view: tester.view,
         platformDispatcher: tester.platformDispatcher,

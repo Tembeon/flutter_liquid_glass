@@ -5,22 +5,18 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Host {
+class _Host() {
   final painter = ValueNotifier<Object?>(null);
   final key = GlobalKey();
   int mounts = 0;
 }
 
-class _View extends StatefulWidget {
-  const _View(this.host);
-
-  final _Host host;
-
+class const _View(final _Host host) extends StatefulWidget {
   @override
   State<_View> createState() => _ViewState();
 }
 
-class _ViewState extends State<_View> {
+class _ViewState() extends State<_View> {
   @override
   void initState() {
     super.initState();
@@ -34,18 +30,16 @@ class _ViewState extends State<_View> {
   );
 }
 
-class _Slot extends StatefulWidget {
-  const _Slot({required this.host, required this.route, required this.child});
-
-  final _Host host;
-  final Object route;
-  final Widget child;
-
+class const _Slot({
+  required final _Host host,
+  required final Object route,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_Slot> createState() => _SlotState();
 }
 
-class _SlotState extends State<_Slot> {
+class _SlotState() extends State<_Slot> {
   final _portal = OverlayPortalController();
 
   @override
@@ -67,12 +61,7 @@ class _SlotState extends State<_Slot> {
   );
 }
 
-class _Page<T> extends PageRoute<T> {
-  _Page(this.host, this.name);
-
-  final _Host host;
-  final String name;
-
+class _Page<T>(final _Host host, final String name) extends PageRoute<T> {
   @override
   Color? get barrierColor => null;
 

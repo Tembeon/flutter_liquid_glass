@@ -14,42 +14,74 @@ import 'package:meta/meta.dart';
 /// `UITabBar` on iOS 27: [segmented] and [tabBar] (lens-and-flex passport,
 /// "Spec").
 @internal
-class LensTuning {
-  /// Creates a tuning from explicit values.
-  const LensTuning({
-    required this.selectsOnPointerDown,
-    required this.liftWidth,
-    required this.liftHeight,
-    required this.hangTime,
-    required this.hangTimePerPixel,
-    required this.hangFromTouch,
-    required this.presentationSpring,
-    required this.followSpring,
-    required this.rubberBand,
-    required this.pressDelay,
-    this.pressHang = 0.25,
-    this.releaseDelay = 0.03,
-    this.travelSpring = const Spring.response(0.401, dampingRatio: 0.856),
-    this.liftSpring = const Spring.response(0.25),
-    this.startDelay = 0.02,
-    this.flagLead = 0.025,
-    this.hangReferenceDistance = 70,
-    this.chromeFlexes = false,
-    this.chromeLag = 0.02,
-    this.chromeReleaseLag = 0.02,
-    this.chromeLandingLag = 0.02,
-    this.stopsAtUnselectable = false,
-  });
-
+class const LensTuning({
   /// Whether a touch selects on contact (tab bar) or on release
   /// (segmented control).
-  final bool selectsOnPointerDown;
+  required final bool selectsOnPointerDown,
 
   /// How many pixels the lens widens while lifted.
-  final double liftWidth;
+  required final double liftWidth,
 
   /// How many pixels the lens grows taller while lifted.
-  final double liftHeight;
+  required final double liftHeight,
+
+  /// Seconds a tapped lens stays lifted, counted from the start of the
+  /// lift.
+  required final double hangTime,
+
+  /// Additional hang time per pixel of travel beyond
+  /// [hangReferenceDistance].
+  required final double hangTimePerPixel,
+
+  /// Whether [hangTime] counts from the touch that selected rather than
+  /// from the start of the lift; the segmented control lands a fixed time
+  /// after the release whatever the input latency.
+  required final bool hangFromTouch,
+
+  /// The spring that carries the deformation toward its target.
+  ///
+  /// The targets follow the movement law of iOS 27 for a loupe of the lens's
+  /// size ([FlexSpec.loupeForSize] of the resting lens, or of the fully lifted
+  /// one while it is lifted).
+  ///
+  /// From UIKit's code, checked on an iPhone 16 Pro (lens-and-flex passport,
+  /// "Spec").
+  required final Spring presentationSpring,
+
+  /// The spring that makes a dragged lens follow the finger, and under
+  /// Reduce Motion its [Spring.reduced] form.
+  required final Spring followSpring,
+
+  /// The rubber band past the first and last slots, in kinesis's `RubberBand`
+  /// terms: a lens dragged past an end slot travels at most dimension pixels
+  /// beyond it.
+  ///
+  /// Inside the slots the lens follows the finger's travel since the touch one
+  /// to one, in the control's own coordinates; a flexing control
+  /// ([chromeFlexes]) scales and shifts the lens with it on top of that.
+  required final ({double dimension, double coefficient}) rubberBand,
+
+  /// Seconds between a touch on the selected item and the start of its
+  /// lift, counted from the touch's own time stamp: delivery, then UIKit
+  /// setting the lift up on the main thread.
+  ///
+  /// Fitted to an iPhone 16 Pro's presses on the selected item (tab-bar
+  /// passport, "Spec - motion"; segmented-control passport, "Spec").
+  required final double pressDelay,
+
+  /// The shortest time, in seconds from the touch, a pressed selected
+  /// lens stays lifted.
+  final double pressHang = 0.25,
+
+  /// Seconds between the release of a held lens and the start of its
+  /// travel to the chosen slot and of its landing, counted from the
+  /// release's own time stamp: a release sets nothing up, so the travel
+  /// follows UIKit's delivery and begin frame, as the glass button's return
+  /// does 26 ms after the release.
+  ///
+  /// Fitted to the segmented control's device drags (segmented-control
+  /// passport, "Spec").
+  final double releaseDelay = 0.03,
 
   /// The spring that carries the lens between slots after a tap.
   ///
@@ -65,11 +97,11 @@ class LensTuning {
   /// Fitted to an iPhone 16 Pro and the simulator: 0.401 / 0.856
   /// (lens-and-flex passport, "Spec"). From UIKit's code: the Reduce Motion
   /// springs (states passport, "Reduce Motion").
-  final Spring travelSpring;
+  final Spring travelSpring = const Spring.response(0.401, dampingRatio: 0.856),
 
   /// The spring that lifts and lands the lens and resizes it between
   /// slots of different widths.
-  final Spring liftSpring;
+  final Spring liftSpring = const Spring.response(0.25),
 
   /// Seconds between a tap's selection and the start of the motion, counted
   /// from the touch's own time stamp.
@@ -81,72 +113,14 @@ class LensTuning {
   ///
   /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion";
   /// segmented-control passport, "Spec").
-  final double startDelay;
+  final double startDelay = 0.02,
 
   /// Seconds by which the deformation switches to its lifted response
   /// before the visible lift starts and before the visible landing.
-  final double flagLead;
-
-  /// Seconds a tapped lens stays lifted, counted from the start of the
-  /// lift.
-  final double hangTime;
-
-  /// Whether [hangTime] counts from the touch that selected rather than
-  /// from the start of the lift; the segmented control lands a fixed time
-  /// after the release whatever the input latency.
-  final bool hangFromTouch;
-
-  /// Additional hang time per pixel of travel beyond
-  /// [hangReferenceDistance].
-  final double hangTimePerPixel;
+  final double flagLead = 0.025,
 
   /// The travel distance at which [hangTime] applies unchanged.
-  final double hangReferenceDistance;
-
-  /// The spring that carries the deformation toward its target.
-  ///
-  /// The targets follow the movement law of iOS 27 for a loupe of the lens's
-  /// size ([FlexSpec.loupeForSize] of the resting lens, or of the fully lifted
-  /// one while it is lifted).
-  ///
-  /// From UIKit's code, checked on an iPhone 16 Pro (lens-and-flex passport,
-  /// "Spec").
-  final Spring presentationSpring;
-
-  /// The spring that makes a dragged lens follow the finger, and under
-  /// Reduce Motion its [Spring.reduced] form.
-  final Spring followSpring;
-
-  /// The rubber band past the first and last slots, in kinesis's `RubberBand`
-  /// terms: a lens dragged past an end slot travels at most dimension pixels
-  /// beyond it.
-  ///
-  /// Inside the slots the lens follows the finger's travel since the touch one
-  /// to one, in the control's own coordinates; a flexing control
-  /// ([chromeFlexes]) scales and shifts the lens with it on top of that.
-  final ({double dimension, double coefficient}) rubberBand;
-
-  /// Seconds between a touch on the selected item and the start of its
-  /// lift, counted from the touch's own time stamp: delivery, then UIKit
-  /// setting the lift up on the main thread.
-  ///
-  /// Fitted to an iPhone 16 Pro's presses on the selected item (tab-bar
-  /// passport, "Spec - motion"; segmented-control passport, "Spec").
-  final double pressDelay;
-
-  /// The shortest time, in seconds from the touch, a pressed selected
-  /// lens stays lifted.
-  final double pressHang;
-
-  /// Seconds between the release of a held lens and the start of its
-  /// travel to the chosen slot and of its landing, counted from the
-  /// release's own time stamp: a release sets nothing up, so the travel
-  /// follows UIKit's delivery and begin frame, as the glass button's return
-  /// does 26 ms after the release.
-  ///
-  /// Fitted to the segmented control's device drags (segmented-control
-  /// passport, "Spec").
-  final double releaseDelay;
+  final double hangReferenceDistance = 70,
 
   /// Whether the whole control flexes under a finger: UIKit's dynamic flex
   /// of the control's size ([FlexInteraction], spec
@@ -164,7 +138,7 @@ class LensTuning {
   ///
   /// From UIKit's code, confirmed on an iPhone 16 Pro (lens-and-flex
   /// passport, "Spec").
-  final bool chromeFlexes;
+  final bool chromeFlexes = false,
 
   /// Seconds between a touch and the start of the control's flex
   /// ([chromeFlexes]), counted from the touch's own time stamp: the bar
@@ -173,7 +147,7 @@ class LensTuning {
   ///
   /// Fitted to an iPhone 16 Pro's touches (tab-bar passport, "Spec -
   /// motion").
-  final double chromeLag;
+  final double chromeLag = 0.02,
 
   /// Seconds between the release of a touch and the return of the control's
   /// flex, counted from the release's own time stamp, when the release does not
@@ -186,7 +160,7 @@ class LensTuning {
   /// not swell the bar (unmeasured).
   ///
   /// Fitted to an iPhone 16 Pro's taps (tab-bar passport, "Spec - motion").
-  final double chromeReleaseLag;
+  final double chromeReleaseLag = 0.02,
 
   /// Seconds between a release that lands a held lens and the return of the
   /// control's flex, counted from the release's own time stamp: such a release
@@ -199,7 +173,7 @@ class LensTuning {
   ///
   /// Fitted to an iPhone 16 Pro's releases (tab-bar passport, "Spec -
   /// motion").
-  final double chromeLandingLag;
+  final double chromeLandingLag = 0.02,
 
   /// Whether a dragged lens stops at a slot it cannot select, and a release
   /// beyond that slot keeps the selection.
@@ -211,7 +185,10 @@ class LensTuning {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-api passport, "Dragging the
   /// lens toward a disabled segment").
-  final bool stopsAtUnselectable;
+  final bool stopsAtUnselectable = false,
+}) {
+  /// Creates a tuning from explicit values.
+  this;
 
   /// The lens of a UISegmentedControl.
   static const segmented = LensTuning(

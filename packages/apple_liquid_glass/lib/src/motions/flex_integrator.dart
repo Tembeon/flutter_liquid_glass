@@ -12,7 +12,7 @@ import 'package:meta/meta.dart';
 /// From UIKit's code, with the weight fitted to a device (lens-and-flex
 /// passport, "Spec").
 @internal
-class FlexIntegrator {
+class FlexIntegrator() {
   /// The weight of each new sample in all three filters.
   static const double alpha = 0.3;
 

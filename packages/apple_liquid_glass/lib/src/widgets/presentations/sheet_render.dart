@@ -3,22 +3,17 @@ part of 'sheet.dart';
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
 /// clipped to its body by the frame, laying out again only when its height
 /// changes.
-class _SheetBox extends SingleChildRenderObjectWidget {
-  const _SheetBox({required this.frame, required super.child});
-
-  final ValueListenable<_Frame> frame;
-
+class const _SheetBox({
+  required final ValueListenable<_Frame> frame,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderSheetBox createRenderObject(BuildContext context) =>
       _RenderSheetBox(frame);
 }
 
-class _RenderSheetBox extends RenderProxyBox {
-  _RenderSheetBox(this._frame);
-
-  // The view's own notifier, which lives as long as the view.
-  final ValueListenable<_Frame> _frame;
-
+class _RenderSheetBox(final ValueListenable<_Frame> _frame)
+    extends RenderProxyBox {
   double _laidOut = -1;
   Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();
@@ -144,10 +139,8 @@ class _RenderSheetBox extends RenderProxyBox {
 /// A touch on the sheet as it reaches the sheet, before any gesture in it:
 /// the press that swells the sheet, a tap on its top band, and the stamp a
 /// drag the content's scrollable hands on happens at.
-final class _SheetTouch extends Interaction {
-  _SheetTouch(this.sheet) : super(role: InteractionRole.observer);
-
-  final _SheetViewState sheet;
+final class _SheetTouch(final _SheetViewState sheet) extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -171,10 +164,9 @@ final class _SheetTouch extends Interaction {
 // sheet's capture: it picks the sheet up once the finger crosses the
 // sheet's top edge, from where the top follows the finger and lets go as a
 // drag on the sheet does.
-final class _ExteriorPan extends Interaction {
-  _ExteriorPan(this.sheet) : super(role: InteractionRole.observer);
+final class _ExteriorPan(final _SheetViewState sheet) extends Interaction {
+  this : super(role: InteractionRole.observer);
 
-  final _SheetViewState sheet;
   int? _pointer;
   bool _picked = false;
 
@@ -216,7 +208,7 @@ final class _ExteriorPan extends Interaction {
   }
 }
 
-abstract final class _SheetLook {
+abstract final class _SheetLook() {
   /// The radius of the top corners, in the sheet's unscaled points.
   static const double topRadius = 38;
 

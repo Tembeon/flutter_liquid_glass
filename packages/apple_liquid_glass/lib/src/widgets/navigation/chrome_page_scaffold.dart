@@ -21,16 +21,14 @@ import 'package:flutter/widgets.dart';
 /// own takes, given by the container it stands in, such as the tinted
 /// sidebar of a split view's primary column.
 @internal
-class GlassPageBackground extends InheritedWidget {
-  /// Gives the pages of [child] [color].
-  const GlassPageBackground({
-    required this.color,
-    required super.child,
-    super.key,
-  });
-
+class const GlassPageBackground({
   /// The pages' background.
-  final Color color;
+  required final Color color,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives the pages of [child] [color].
+  this;
 
   /// The background around [context], or null for none.
   static Color? maybeOf(BuildContext context) =>
@@ -108,32 +106,21 @@ class GlassPageBackground extends InheritedWidget {
 ///  * [GlassNavigationBar] and [GlassToolbar], its bars.
 ///  * [GlassContentScroll], which marks the page's scroll view.
 ///  * `GlassTabScaffold`, which holds a page in each tab.
-class GlassPageScaffold extends StatefulWidget {
-  /// Creates a page.
-  const GlassPageScaffold({
-    required this.child,
-    this.navigationBar,
-    this.toolbar,
-    this.backgroundColor,
-    this.resizeToAvoidBottomInset = true,
-    this.hidesTabBar = false,
-    super.key,
-  });
+class const GlassPageScaffold({
+  /// The page's content.
+  required final Widget child,
 
   /// The bar at the top, below the status bar.
-  final PreferredSizeWidget? navigationBar;
+  final PreferredSizeWidget? navigationBar,
 
   /// The bar at the bottom, such as a [GlassToolbar]; a floating one keeps
   /// its own inset from the screen's bottom edge.
-  final PreferredSizeWidget? toolbar;
+  final PreferredSizeWidget? toolbar,
 
   /// The page's background; by default the one the page's container gives,
   /// such as the tinted sidebar of a `GlassSplitView`'s primary column, and
   /// [GlassColors.systemBackground] elsewhere.
-  final Color? backgroundColor;
-
-  /// The page's content.
-  final Widget child;
+  final Color? backgroundColor,
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
   /// `CupertinoPageScaffold`, so a focused text field scrolls clear of it; true
@@ -149,7 +136,7 @@ class GlassPageScaffold extends StatefulWidget {
   /// content that keeps clear of the keyboard itself, such as a
   /// [GlassKeyboardBar], which then heads where the keyboard comes to rest
   /// as the platform announces it.
-  final bool resizeToAvoidBottomInset;
+  final bool resizeToAvoidBottomInset = true,
 
   /// Whether the floating tab bar over the page fades away while the page
   /// shows, as UIKit's `hidesBottomBarWhenPushed` and
@@ -162,13 +149,18 @@ class GlassPageScaffold extends StatefulWidget {
   /// selects its content and acts on it with a toolbar hides the bar, as
   /// Photos does. The page's bottom padding gives the bar's room back as
   /// the bar fades, as UIKit's safe area does.
-  final bool hidesTabBar;
+  final bool hidesTabBar = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a page.
+  this;
 
   @override
   State<GlassPageScaffold> createState() => _GlassPageScaffoldState();
 }
 
-class _GlassPageScaffoldState extends State<GlassPageScaffold>
+class _GlassPageScaffoldState()
+    extends State<GlassPageScaffold>
     with WidgetsBindingObserver {
   final _active = ValueNotifier<MotionScroll?>(null);
   final _statusBar = GlobalKey();
@@ -439,22 +431,19 @@ class _GlassPageScaffoldState extends State<GlassPageScaffold>
 /// navigation bar's search, followed by the page's content, its bar and the
 /// shared bar's capsules.
 @internal
-class PageLift extends InheritedWidget {
-  /// Provides [lift] to the navigation bar below.
-  const PageLift({
-    required this.lift,
-    required this.searching,
-    required super.child,
-    super.key,
-  });
-
+class const PageLift({
   /// The page's offset, 0 at rest and negative while lifted.
-  final ValueNotifier<double> lift;
+  required final ValueNotifier<double> lift,
 
   /// How far the toolbar's search has come into focus, 0 to 1: written by
   /// the toolbar's search, followed by the navigation bar, which rises out
   /// of the way with the page.
-  final ValueNotifier<double> searching;
+  required final ValueNotifier<double> searching,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Provides [lift] to the navigation bar below.
+  this;
 
   /// The lift around [context], or null.
   static ValueNotifier<double>? maybeOf(BuildContext context) =>

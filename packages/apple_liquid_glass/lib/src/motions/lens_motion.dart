@@ -46,22 +46,28 @@ import 'package:meta/meta.dart';
 ///  * [LensTuning], the springs and delays it runs.
 ///  * [LensEvent], what it tells its host.
 ///  * `SmallLens`, the lens of a switch knob or slider thumb.
-final class LensMotion extends Motion {
-  LensMotion._({
-    required this._tuning,
-    required List<LensSlot> slots,
-    required int selected,
-    required this.height,
-    Size chromeSize = Size.zero,
-    double? startDelay,
-    this.onEvent,
-    super.clock,
-  }) : startDelay = startDelay ?? _tuning.startDelay,
-       _slots = List.of(slots),
-       _selected = _index(selected, slots.length),
-       _restWidth = slots.isEmpty
-           ? 0
-           : slots[_index(selected, slots.length)].width {
+final class LensMotion._({
+  required final LensTuning _tuning,
+  required List<LensSlot> slots,
+  required int selected,
+
+  /// The resting height of the lens; a control laid out again by other
+  /// metrics sets it again.
+  required var double height,
+  Size chromeSize = Size.zero,
+  double? startDelay,
+
+  /// Hears each selection the lens makes.
+  final void Function(LensEvent event)? onEvent,
+  super.clock,
+}) extends Motion {
+  this
+    : startDelay = startDelay ?? _tuning.startDelay,
+      _slots = List.of(slots),
+      _selected = _index(selected, slots.length),
+      _restWidth = slots.isEmpty
+          ? 0
+          : slots[_index(selected, slots.length)].width {
     final slot = _slot;
     _travel = own(
       MotionValue<double>(
@@ -172,21 +178,12 @@ final class LensMotion extends Motion {
          clock: clock,
        );
 
-  final LensTuning _tuning;
-
   /// The flex of a control that no finger touches: [chrome] of a lens
   /// while it rests.
   static const FlexValues chromeAtRest = FlexInteraction.rest;
 
-  /// The resting height of the lens; a control laid out again by other
-  /// metrics sets it again.
-  double height;
-
   /// Seconds between a selecting touch and the start of the motion.
   final double startDelay;
-
-  /// Hears each selection the lens makes.
-  final void Function(LensEvent event)? onEvent;
 
   // Under Reduce Motion (the motion's traits) the lens never lifts, as UIKit's
   // lens does not, and travels on the reduced form of the tuning's travel
@@ -730,19 +727,14 @@ extension LensMotionInternal on LensMotion {
   LensTuning get tuning => _tuning;
 }
 
-class _Pointer {
-  _Pointer({
-    required this.offset,
-    required this.pressedSelected,
-    required this.x,
-  });
-
-  double offset;
-  bool pressedSelected;
+class _Pointer({
+  required var double offset,
+  required var bool pressedSelected,
+  required var double x,
+}) {
   bool dragging = false;
   bool cancelled = false;
   bool inert = false;
-  double x;
   double unliftNotBefore = 0;
   double swellsAt = 0;
 

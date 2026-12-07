@@ -7,25 +7,20 @@ import 'package:flutter/widgets.dart';
 /// one `MotionTransition` around the card. The Reduce Motion switch
 /// overrides the page's motion traits, and the lift's spring carries a
 /// `reduced` alternative that does not bounce.
-class TwoLines extends StatefulWidget {
-  const TwoLines({
-    required this.reduceMotion,
-    required this.onReduceMotion,
-    super.key,
-  });
-
-  final bool reduceMotion;
-  final ValueChanged<bool> onReduceMotion;
-
+class const TwoLines({
+  required final bool reduceMotion,
+  required final ValueChanged<bool> onReduceMotion,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<TwoLines> createState() => _TwoLinesState();
 }
 
-final class _Card extends Motion {
+final class _Card() extends Motion {
   late final lift = own(MotionValue<double>(0));
 }
 
-class _TwoLinesState extends State<TwoLines> {
+class _TwoLinesState() extends State<TwoLines> {
   static const _lift = Spring(bounce: 0.3, reduced: Spring.smooth);
 
   final _card = _Card();

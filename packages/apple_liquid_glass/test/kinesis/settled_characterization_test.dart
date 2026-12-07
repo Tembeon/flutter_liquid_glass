@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Parts extends Motion {
+final class _Parts() extends Motion {
   late final spring = own(MotionValue<double>(0, spring: Spring.snappy));
   late final curve = own(MotionValue<double>(0));
   late final frames = own(
@@ -16,10 +16,9 @@ final class _Parts extends Motion {
   late final loop = own(_Settling(spring));
 }
 
-final class _Settling extends MotionLoop {
-  _Settling(this.input) : super(rate: 60);
+final class _Settling(final MotionValue<double> input) extends MotionLoop {
+  this : super(rate: 60);
 
-  final MotionValue<double> input;
   double value = 0;
 
   @override

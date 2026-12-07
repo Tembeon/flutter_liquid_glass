@@ -25,27 +25,15 @@ typedef GlassSwipeActionBuilder = Widget Function(
 ///  * [RawGlassSwipeActions], which describes its actions with these.
 ///  * `GlassSwipeAction`, an action of the iOS look.
 @immutable
-final class GlassSwipeActionDetails {
-  /// Describes action [index] of a side.
-  const GlassSwipeActionDetails({
-    required this.index,
-    required this.states,
-    required this.fullSwiped,
-    required this.compact,
-    this.leading = false,
-  });
-
+final class const GlassSwipeActionDetails({
   /// Which action this is: 0 is the first, outermost at the row's edge.
-  final int index;
-
-  /// Whether the action is one of the leading actions.
-  final bool leading;
+  required final int index,
 
   /// The action's states as they change: pressed, hovered and focused.
   ///
   /// A look hands it to what draws the focus ring and the hover response, which
   /// follow it without a rebuild.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
 
   /// Whether a full swipe stretches the action past the others: the first of
   /// its side, once the swipe passes the commit and while the release performs
@@ -53,7 +41,7 @@ final class GlassSwipeActionDetails {
   ///
   /// UIKit then stands a destructive action's content at its edge toward the
   /// row, 16 points in (32 for an image alone). Source not recorded.
-  final ValueListenable<bool> fullSwiped;
+  required final ValueListenable<bool> fullSwiped,
 
   /// Whether the row is too narrow for the actions of this side at their own
   /// widths, so each stands as narrow as it goes: its least intrinsic width.
@@ -61,7 +49,13 @@ final class GlassSwipeActionDetails {
   /// UIKit then draws an action with an image and a title without its title. It
   /// changes as the row lays out, before the actions do, so a look that reads
   /// it in its own layout follows it in the same frame.
-  final ValueListenable<bool> compact;
+  required final ValueListenable<bool> compact,
+
+  /// Whether the action is one of the leading actions.
+  final bool leading = false,
+}) {
+  /// Describes action [index] of a side.
+  this;
 }
 
 /// A row that a finger swipes sideways to show its actions, with the
@@ -271,18 +265,19 @@ extension RawGlassSwipeActionsInternal on RawGlassSwipeActions {
 ///
 ///  * [RawGlassSwipeActions], the rows it groups.
 ///  * `GlassListSection`, which groups its rows with one.
-class SwipeGroup extends StatefulWidget {
-  /// Groups the swiped rows in [child].
-  const SwipeGroup({required this.child, super.key});
-
+class const SwipeGroup({
   /// The subtree holding the rows.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Groups the swiped rows in [child].
+  this;
 
   @override
   State<SwipeGroup> createState() => _SwipeGroupState();
 }
 
-class _SwipeGroupState extends State<SwipeGroup> {
+class _SwipeGroupState() extends State<SwipeGroup> {
   final _open = _OpenRow();
 
   @override
@@ -290,11 +285,8 @@ class _SwipeGroupState extends State<SwipeGroup> {
       _OpenRowScope(open: _open, child: widget.child);
 }
 
-class _OpenRowScope extends InheritedWidget {
-  const _OpenRowScope({required this.open, required super.child});
-
-  final _OpenRow open;
-
+class const _OpenRowScope({required final _OpenRow open, required super.child})
+    extends InheritedWidget {
   static _OpenRow? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_OpenRowScope>()?.open;
 
@@ -302,7 +294,7 @@ class _OpenRowScope extends InheritedWidget {
   bool updateShouldNotify(_OpenRowScope oldWidget) => false;
 }
 
-final class _OpenRow {
+final class _OpenRow() {
   _RawGlassSwipeActionsState? _row;
 
   void opened(_RawGlassSwipeActionsState row) {
@@ -316,7 +308,7 @@ final class _OpenRow {
   }
 }
 
-class _RawGlassSwipeActionsState extends State<RawGlassSwipeActions> {
+class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
   late final _offset = _motion.select((m) => m.offset.valueAt(m.now));
   late final _appear = _motion.select((m) => m.appear.valueAt(m.now));
@@ -578,12 +570,11 @@ class _RawGlassSwipeActionsState extends State<RawGlassSwipeActions> {
 /// A tap on an open row away from its actions: it closes the row. The row
 /// takes such a touch from its content, which it does not hit-test while
 /// open, so the content does not hear it.
-final class _CloseTap extends Interaction {
-  _CloseTap({required this.closesAt, required this.onTap})
-    : super(role: InteractionRole.content);
-
-  final bool Function(Offset position) closesAt;
-  final VoidCallback onTap;
+final class _CloseTap({
+  required final bool Function(Offset position) closesAt,
+  required final VoidCallback onTap,
+}) extends Interaction {
+  this : super(role: InteractionRole.content);
 
   bool _touching = false;
 

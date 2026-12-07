@@ -8,7 +8,7 @@ import 'package:meta/meta.dart';
 
 /// The springs of the small liquid lens.
 @internal
-abstract final class SmallLensTuning {
+abstract final class SmallLensTuning() {
   /// The spring that lifts the lens: UIKit's small lens lift tuning, which
   /// grows it past its lifted size (peak 1.12) with
   /// [SmallLens.liftVelocity].
@@ -68,16 +68,19 @@ abstract final class SmallLensTuning {
 ///  * [SmallLensTuning], its springs.
 ///  * `LensMotion`, the selection lens of a segmented control or tab bar.
 ///  * `SwitchMotion` and `SliderMotion`, which run it.
-final class SmallLens extends Motion {
+final class SmallLens({
+  /// The resting size of the lens; a new one takes effect at once.
+  required var Size restSize,
+
+  /// The size of the fully lifted lens; a new one takes effect at once.
+  required var Size liftedSize,
+  double Function(double t)? position,
+  super.clock,
+}) extends Motion {
   /// Creates a lens that rests at [restSize] and lifts to [liftedSize] at
   /// [position], stepped by [clock] ([MotionClock.instance] when null) when
   /// it is a root on screen.
-  SmallLens({
-    required this.restSize,
-    required this.liftedSize,
-    double Function(double t)? position,
-    super.clock,
-  }) : _position = position ?? _resting {
+  this : _position = position ?? _resting {
     _loop = own(
       LensDeformationLoop(
         onStep: (t) {
@@ -90,12 +93,6 @@ final class SmallLens extends Motion {
   }
 
   static double _resting(double t) => 0;
-
-  /// The resting size of the lens; a new one takes effect at once.
-  Size restSize;
-
-  /// The size of the fully lifted lens; a new one takes effect at once.
-  Size liftedSize;
 
   /// The lift's starting speed, in progress per second; it applies only to a
   /// lens at rest.

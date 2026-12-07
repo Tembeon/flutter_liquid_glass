@@ -10,11 +10,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// The menu's fused outline, the plain union of rounded boxes and the
 /// popover's field measure distances and optical corners through it.
 @internal
-class OutlineBoxes {
+class OutlineBoxes(List<RRect> shapes) {
   /// Lays out [shapes], whose corners must share one circular radius.
-  OutlineBoxes(List<RRect> shapes)
-    : length = shapes.length,
-      _data = Float64List(shapes.length * 5) {
+  this : length = shapes.length, _data = Float64List(shapes.length * 5) {
     for (var i = 0; i < shapes.length; i++) {
       final shape = shapes[i];
       assertUniformCorners(shape);

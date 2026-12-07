@@ -28,16 +28,13 @@ Widget _app(
   ),
 );
 
-class _Controlled extends StatefulWidget {
-  const _Controlled({this.onChanged});
-
-  final ValueChanged<bool>? onChanged;
-
+class const _Controlled({final ValueChanged<bool>? onChanged})
+    extends StatefulWidget {
   @override
   State<_Controlled> createState() => _ControlledState();
 }
 
-class _ControlledState extends State<_Controlled> {
+class _ControlledState() extends State<_Controlled> {
   bool value = false;
 
   @override
@@ -50,7 +47,7 @@ class _ControlledState extends State<_Controlled> {
   );
 }
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   ValueListenable<GlassFrame>? thumb;
   ValueListenable<double>? progress;

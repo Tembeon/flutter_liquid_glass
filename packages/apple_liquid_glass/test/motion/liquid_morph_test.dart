@@ -6,9 +6,7 @@ import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:apple_liquid_glass/src/motions/tab_sidebar_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Glass extends Motion {
-  _Glass({super.clock});
-
+final class _Glass({super.clock}) extends Motion {
   late final across = own(MotionValue<double>(0));
   late final down = own(MotionValue<double>(0));
 }

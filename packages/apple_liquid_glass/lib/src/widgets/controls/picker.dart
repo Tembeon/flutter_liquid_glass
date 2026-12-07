@@ -18,38 +18,32 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 ///  * [GlassPicker], which it styles.
 ///  * `GlassDatePickerStyle`, the date wheels' style.
 @immutable
-class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
-    with _$GlassPickerStyle {
-  /// Creates a style.
-  const GlassPickerStyle({
-    this.bandColor,
-    this.textStyle,
-    this.focusColor,
-    this.hoverColor,
-  });
-
-  /// The theme's [GlassPickerStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPickerStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPickerStyle>(context);
-
+class const GlassPickerStyle({
   /// The capsule behind the selected rows; quaternarySystemFill by default.
-  final Color? bandColor;
+  final Color? bandColor,
 
   /// The titles' text, over 21 points in label; the selected title draws 23.5
   /// points.
   ///
   /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
-  final TextStyle? textStyle;
+  final TextStyle? textStyle,
 
   /// The ring inside the band of a wheel focused from the keyboard; null
   /// derives it from the theme's primary color as the other controls do,
   /// and a transparent color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over a wheel washes its band with; null for the
   /// controls' own wash, and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
+}) extends GlassStyle<GlassPickerStyle> with _$GlassPickerStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassPickerStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassPickerStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassPickerStyle>(context);
 }
 
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
@@ -151,15 +145,16 @@ final class GlassPickerColumn {
 ///  * [GlassPickerStyle], its look.
 ///  * `GlassTimePicker`, the same wheels set to a time.
 ///  * `CupertinoPicker`, Flutter's iOS picker.
-class GlassPicker extends StatelessWidget {
-  /// Creates a picker of [columns].
-  const GlassPicker({required this.columns, this.style, super.key});
-
+class const GlassPicker({
   /// The wheels, from the leading side.
-  final List<GlassPickerColumn> columns;
+  required final List<GlassPickerColumn> columns,
 
   /// The look, merged over the theme's.
-  final GlassPickerStyle? style;
+  final GlassPickerStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a picker of [columns].
+  this;
 
   /// The picker's height.
   static const double height = 216;

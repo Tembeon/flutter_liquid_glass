@@ -5,47 +5,30 @@ part of 'selector.dart';
 /// lens and over it, then the items fading out, and the lens last when the
 /// look gives one; laying them out publishes the slots to the selector's
 /// motion in the resolve phase.
-class _SelectorRow extends MultiChildRenderObjectWidget {
-  const _SelectorRow({
-    required this.motion,
-    required this.frames,
-    required this.kind,
-    required this.keys,
-    required this.ghosts,
-    required this.itemWidths,
-    required this.proportional,
-    required this.segmentedMetrics,
-    required this.collapse,
-    required this.host,
-    required this.tabBarMetrics,
-    required this.hasSelection,
-    required this.hasLensChild,
-    required this.lensContent,
-    required super.children,
-  });
-
-  final SelectorMotion motion;
-  final _SelectorFrames frames;
-  final GlassSelectorMotion kind;
-  final List<Object> keys;
-  final List<Object> ghosts;
-  final List<double?>? itemWidths;
-  final bool proportional;
-  final GlassSegmentedMetrics segmentedMetrics;
-  final GlassSelectorCollapse? collapse;
-  final TabBarHost host;
-  final GlassTabBarMetrics tabBarMetrics;
+class const _SelectorRow({
+  required final SelectorMotion motion,
+  required final _SelectorFrames frames,
+  required final GlassSelectorMotion kind,
+  required final List<Object> keys,
+  required final List<Object> ghosts,
+  required final List<double?>? itemWidths,
+  required final bool proportional,
+  required final GlassSegmentedMetrics segmentedMetrics,
+  required final GlassSelectorCollapse? collapse,
+  required final TabBarHost host,
+  required final GlassTabBarMetrics tabBarMetrics,
 
   /// Whether an item is selected, so the lens shows.
-  final bool hasSelection;
+  required final bool hasSelection,
 
   /// Whether the last child is the lens.
-  final bool hasLensChild;
+  required final bool hasLensChild,
 
   /// How the lens's renderer shows the selected copies, or null as they
   /// are.
-  final ValueListenable<GlassLensContent?> lensContent;
-
+  required final ValueListenable<GlassLensContent?> lensContent,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   MultiChildRenderObjectElement createElement() => _SelectorRowElement(this);
 
@@ -97,9 +80,8 @@ class _SelectorRow extends MultiChildRenderObjectWidget {
 
 // The selected copies are drawn only inside the lens; like an
 // IndexedStack's hidden children, they are offstage to finders.
-class _SelectorRowElement extends MultiChildRenderObjectElement {
-  _SelectorRowElement(_SelectorRow super.widget);
-
+class _SelectorRowElement(_SelectorRow super.widget)
+    extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     final items =

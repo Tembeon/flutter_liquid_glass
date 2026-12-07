@@ -45,9 +45,7 @@ String _leaving(NumericTextFrame frame) => [
     if (glyph.departure != null) glyph.character,
 ].join();
 
-class _InPlace extends NumericTextTransition {
-  const _InPlace();
-
+class const _InPlace() extends NumericTextTransition {
   @override
   MotionPose poseAt(
     double progress, {

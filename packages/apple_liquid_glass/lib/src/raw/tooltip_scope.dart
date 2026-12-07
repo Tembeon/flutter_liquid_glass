@@ -14,20 +14,17 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassTooltip`, which puts one around its child.
 ///  * `RawGlassButton`, which takes the message as its tooltip.
-final class RawTooltipScope extends InheritedWidget {
-  /// Gives [message] to the controls of [child], counted in [claims].
-  const RawTooltipScope({
-    required this.message,
-    required this.claims,
-    required super.child,
-    super.key,
-  });
-
+final class const RawTooltipScope({
   /// The tooltip's message.
-  final String message;
+  required final String message,
 
   /// How many controls under the scope read [message] as their own.
-  final ValueNotifier<int> claims;
+  required final ValueNotifier<int> claims,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives [message] to the controls of [child], counted in [claims].
+  this;
 
   /// The scope around [context], or null.
   static RawTooltipScope? maybeOf(BuildContext context) =>

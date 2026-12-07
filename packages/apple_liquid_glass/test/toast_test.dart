@@ -401,21 +401,16 @@ void main() {
   });
 }
 
-class _Dismisser extends StatefulWidget {
-  const _Dismisser({
-    required this.onDependencies,
-    required this.onDispose,
-    super.key,
-  });
-
-  final VoidCallback onDependencies;
-  final VoidCallback onDispose;
-
+class const _Dismisser({
+  required final VoidCallback onDependencies,
+  required final VoidCallback onDispose,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Dismisser> createState() => _DismisserState();
 }
 
-class _DismisserState extends State<_Dismisser> {
+class _DismisserState() extends State<_Dismisser> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

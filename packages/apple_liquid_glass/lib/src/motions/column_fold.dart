@@ -8,15 +8,15 @@ import 'package:meta/meta.dart';
 ///
 ///  * [ColumnFold], which folds a column through its forms.
 @immutable
-final class ColumnForm {
+final class const ColumnForm({
+  /// The width the column takes when a hand folds it into this form.
+  required final double width,
+  double? min,
+  double? max,
+}) {
   /// Creates a form [width] wide that a drag moves between [min] and [max];
   /// without them the form keeps its width.
-  const ColumnForm({required this.width, double? min, double? max})
-    : min = min ?? width,
-      max = max ?? width;
-
-  /// The width the column takes when a hand folds it into this form.
-  final double width;
+  this : min = min ?? width, max = max ?? width;
 
   /// The narrowest a drag makes the form.
   final double min;
@@ -56,33 +56,29 @@ final class ColumnForm {
 ///
 ///  * [ColumnForm], one of the forms it folds through.
 ///  * `TabSidebarMotion`, which moves a side as it folds.
-final class ColumnFold {
+final class ColumnFold(
+  /// The column's forms, narrowest first.
+  final List<ColumnForm> forms, {
+  required var int _form,
+  required double width,
+  double position = 0,
+
+  /// How far past a form's limit the hand folds the column.
+  final double distance = defaultDistance,
+}) {
   /// Starts a drag of a column in the form at [form], [width] wide, the hand
   /// at [position] along the drag's axis.
-  ColumnFold(
-    this.forms, {
-    required int form,
-    required double width,
-    double position = 0,
-    this.distance = defaultDistance,
-  }) : assert(forms.isNotEmpty, 'a column has a form'),
-       assert(form >= 0 && form < forms.length, 'one of the forms'),
-       _form = form,
-       _width = width,
-       _anchor = position,
-       _anchorWidth = width;
+  this
+    : assert(forms.isNotEmpty, 'a column has a form'),
+      assert(_form >= 0 && _form < forms.length, 'one of the forms'),
+      _width = width,
+      _anchor = position,
+      _anchorWidth = width;
 
   /// How far past a form's limit a hand goes before the column folds,
   /// the package's own: UIKit's is not measured.
   static const double defaultDistance = 50;
 
-  /// The column's forms, narrowest first.
-  final List<ColumnForm> forms;
-
-  /// How far past a form's limit the hand folds the column.
-  final double distance;
-
-  int _form;
   double _width;
   double _anchor;
   double _anchorWidth;

@@ -21,7 +21,11 @@ part 'package:apple_liquid_glass/src/widgets/presentations/alert.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/alert_look.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/alert_view.dart';
 
-enum _Role { normal, cancel, destructive }
+enum _Role() {
+  normal,
+  cancel,
+  destructive,
+}
 
 /// The look of alerts and action sheets; a null field leaves it to the theme's
 /// style, then the default.
@@ -33,56 +37,46 @@ enum _Role { normal, cancel, destructive }
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
-class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
-    with _$GlassAlertStyle {
-  /// Creates a style.
-  const GlassAlertStyle({
-    this.titleTextStyle,
-    this.messageTextStyle,
-    this.actionTextStyle,
-    this.actionColor,
-    this.destructiveActionColor,
-    this.defaultActionColor,
-    this.actionFillColor,
-    this.defaultActionFillColor,
-  });
-
-  /// The theme's [GlassAlertStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassAlertStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassAlertStyle>(context);
-
+class const GlassAlertStyle({
   /// The title, over the default 17 points in label, semibold above a
   /// message.
-  final TextStyle? titleTextStyle;
+  final TextStyle? titleTextStyle,
 
   /// The message, over the default 15 points in secondaryLabel under a
   /// title, or the title's default (17 points in label) without one.
-  final TextStyle? messageTextStyle;
+  final TextStyle? messageTextStyle,
 
   /// The action labels, over the default 17 points, medium; an alert
   /// measures [Text] labels in it to choose a row of two buttons over a
   /// column.
-  final TextStyle? actionTextStyle;
+  final TextStyle? actionTextStyle,
 
   /// The label of an action; label by default.
-  final Color? actionColor;
+  final Color? actionColor,
 
   /// The label of a destructive action; systemRed by default.
-  final Color? destructiveActionColor;
+  final Color? destructiveActionColor,
 
   /// The label of the default action; by default the color that reads on
   /// [defaultActionFillColor], as a prominent glass button's label
   /// ([GlassThemeData.primaryContrastingColor], not measured on an
   /// alert).
-  final Color? defaultActionColor;
+  final Color? defaultActionColor,
 
   /// The capsule behind an action; tertiarySystemFill by default.
-  final Color? actionFillColor;
+  final Color? actionFillColor,
 
   /// The capsule behind the default action; the theme's primary color,
   /// then systemBlue, by default.
-  final Color? defaultActionFillColor;
+  final Color? defaultActionFillColor,
+}) extends GlassStyle<GlassAlertStyle> with _$GlassAlertStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassAlertStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassAlertStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassAlertStyle>(context);
 }
 
 /// One button of an alert or an action sheet.
@@ -172,63 +166,49 @@ class GlassAlertAction {
 ///  * [showGlassAlert], which shows the fields.
 ///  * `GlassTextField`, a text field outside an alert.
 @immutable
-class GlassAlertTextField {
-  /// Creates a field.
-  const GlassAlertTextField({
-    this.controller,
-    this.placeholder,
-    this.obscureText = false,
-    this.keyboardType,
-    this.textInputAction,
-    this.textCapitalization = TextCapitalization.sentences,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
-    this.autofillHints,
-    this.inputFormatters,
-    this.onChanged,
-    this.onSubmitted,
-    this.semanticLabel,
-  });
-
+class const GlassAlertTextField({
   /// The text, or null for the field's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// What the empty field shows, and what accessibility reads after its
   /// value; null for nothing.
-  final String? placeholder;
+  final String? placeholder,
 
   /// Whether the text shows as dots, as a password does.
-  final bool obscureText;
+  final bool obscureText = false,
 
   /// The keyboard, or null for text.
-  final TextInputType? keyboardType;
+  final TextInputType? keyboardType,
 
   /// The keyboard's action key, or null for the platform's default.
-  final TextInputAction? textInputAction;
+  final TextInputAction? textInputAction,
 
   /// How the keyboard capitalizes what the user types.
-  final TextCapitalization textCapitalization;
+  final TextCapitalization textCapitalization = TextCapitalization.sentences,
 
   /// Whether the keyboard corrects what the user types.
-  final bool autocorrect;
+  final bool autocorrect = true,
 
   /// Whether the keyboard suggests words.
-  final bool enableSuggestions;
+  final bool enableSuggestions = true,
 
   /// What the platform's autofill may fill the field with, or null.
-  final Iterable<String>? autofillHints;
+  final Iterable<String>? autofillHints,
 
   /// What the field passes its text through as the user edits it.
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// Called with the text as the user edits it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// Called with the text when the user submits it from the keyboard.
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onSubmitted,
 
   /// What accessibility reads for the field, or null for its placeholder.
-  final String? semanticLabel;
+  final String? semanticLabel,
+}) {
+  /// Creates a field.
+  this;
 }
 
 /// Shows an iOS 27 alert and completes with the action chosen, or null
@@ -610,32 +590,18 @@ extension on TextStyle {
   };
 }
 
-class _AlertView extends StatefulWidget {
-  const _AlertView({
-    required this.motion,
-    required this.title,
-    required this.message,
-    required this.textFields,
-    required this.actions,
-    required this.style,
-    required this.actionSheet,
-    required this.anchorRect,
-    required this.anchorPoint,
-    this.permitted = PopoverArrowDirection.any,
-  });
-
-  // An AlertMotion, or a PopoverMotion for an action sheet with a source.
-  final PresentedProgress motion;
-  final Widget? title;
-  final Widget? message;
-  final List<GlassAlertTextField> textFields;
-  final List<GlassAlertAction> actions;
-  final GlassAlertStyle? style;
-  final bool actionSheet;
-  final Rect? anchorRect;
-  final Offset? anchorPoint;
-  final Set<PopoverArrowDirection> permitted;
-
+class const _AlertView({
+  required final PresentedProgress motion,
+  required final Widget? title,
+  required final Widget? message,
+  required final List<GlassAlertTextField> textFields,
+  required final List<GlassAlertAction> actions,
+  required final GlassAlertStyle? style,
+  required final bool actionSheet,
+  required final Rect? anchorRect,
+  required final Offset? anchorPoint,
+  final Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+}) extends StatefulWidget {
   @override
   State<_AlertView> createState() => _AlertViewState();
 }

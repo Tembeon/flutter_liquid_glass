@@ -6,10 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _spring = Spring.response(0.35, dampingRatio: 0.8);
 const _tall = Spring.response(0.6);
 
-final class _Frame extends Motion {
-  _Frame(RectSprings springs) : _springs = springs;
-
-  final RectSprings _springs;
+final class _Frame(final RectSprings _springs) extends Motion {
   late final rect = own(MotionRect(Rect.zero, springs: _springs));
 }
 

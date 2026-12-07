@@ -10,7 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// A half of a stepper.
-enum GlassStepperHalf {
+enum GlassStepperHalf() {
   /// The minus half: on the left, on the right in a right-to-left context.
   decrement,
 
@@ -45,15 +45,26 @@ enum GlassStepperHalf {
 ///  * [RawGlassStepper], which lays out and takes touches by them.
 ///  * `GlassStepperStyle`, whose `metrics` give them to a glass stepper.
 @immutable
-final class GlassStepperMetrics {
+final class const GlassStepperMetrics({
+  /// The stepper's box, split into its two halves.
+  required final Size size,
+
+  /// The height of the line between the halves.
+  required final double dividerHeight,
+
+  /// The length of a sign's arms; iOS draws them a little longer at a limit
+  /// and under Bold Text, and a look of another length scales those too.
+  required final double signLength,
+
+  /// The thickness of a sign's arms, thicker under Bold Text by iOS's
+  /// share.
+  required final double signThickness,
+
+  /// The size of an icon a half shows in place of its sign.
+  required final double iconSize,
+}) {
   /// Describes a stepper's geometry.
-  const GlassStepperMetrics({
-    required this.size,
-    required this.dividerHeight,
-    required this.signLength,
-    required this.signThickness,
-    required this.iconSize,
-  });
+  this;
 
   /// iOS 27's stepper: a 94 x 32 box, a 1 x 24 divider, and signs whose arms
   /// are 13.33 points long and 2 thick; icons in place of the signs 17 points
@@ -68,23 +79,6 @@ final class GlassStepperMetrics {
     signThickness: 2,
     iconSize: 17,
   );
-
-  /// The stepper's box, split into its two halves.
-  final Size size;
-
-  /// The height of the line between the halves.
-  final double dividerHeight;
-
-  /// The length of a sign's arms; iOS draws them a little longer at a limit
-  /// and under Bold Text, and a look of another length scales those too.
-  final double signLength;
-
-  /// The thickness of a sign's arms, thicker under Bold Text by iOS's
-  /// share.
-  final double signThickness;
-
-  /// The size of an icon a half shows in place of its sign.
-  final double iconSize;
 
   /// These metrics with the given fields replaced.
   GlassStepperMetrics copyWith({
@@ -147,37 +141,30 @@ typedef GlassStepperBuilder = Widget Function(
 ///  * [RawGlassStepper], which describes its look with these.
 ///  * `GlassStepperPlatter` and `GlassStepperSign`, parts a builder may keep.
 @immutable
-final class GlassStepperDetails {
-  /// Describes a stepper.
-  const GlassStepperDetails({
-    required this.pressed,
-    required this.canDecrement,
-    required this.canIncrement,
-    required this.states,
-    this.metrics = GlassStepperMetrics.ios,
-    this.statesListenable,
-  });
-
+final class const GlassStepperDetails({
   /// The half a finger holds, or null.
-  final GlassStepperHalf? pressed;
+  required final GlassStepperHalf? pressed,
 
   /// Whether a step down stays at or above the minimum.
-  final bool canDecrement;
+  required final bool canDecrement,
 
   /// Whether a step up stays at or below the maximum.
-  final bool canIncrement;
+  required final bool canIncrement,
 
   /// The states the stepper is in.
-  final Set<WidgetState> states;
+  required final Set<WidgetState> states,
 
   /// The stepper's geometry: its box is [GlassStepperMetrics.size].
-  final GlassStepperMetrics metrics;
+  final GlassStepperMetrics metrics = GlassStepperMetrics.ios,
 
   /// The stepper's states as they change, or null for a look that shows
   /// neither focus nor hover: a builder hands it to the `GlassSurface` of
   /// the halves, whose renderer then draws the focus ring and the hover
   /// response.
-  final ValueListenable<Set<WidgetState>>? statesListenable;
+  final ValueListenable<Set<WidgetState>>? statesListenable,
+}) {
+  /// Describes a stepper.
+  this;
 }
 
 /// A stepper with the behavior of iOS 27's `UIStepper` and no look of its own:
@@ -382,7 +369,8 @@ class RawGlassStepper extends StatefulWidget {
   State<RawGlassStepper> createState() => _RawGlassStepperState();
 }
 
-class _RawGlassStepperState extends State<RawGlassStepper>
+class _RawGlassStepperState()
+    extends State<RawGlassStepper>
     with ControlStates<RawGlassStepper> {
   late final _StepperInput _input = _StepperInput(
     onPressed: (half) => setState(() => _pressed = half),
@@ -595,24 +583,16 @@ class _RawGlassStepperState extends State<RawGlassStepper>
 }
 
 /// A stepper's touch, its repeat and its value commands.
-final class _StepperInput extends Interaction {
-  _StepperInput({
-    required this.onPressed,
-    required this.canStep,
-    required this.onStep,
-    required this.onCommand,
-    required this.onBegin,
-    required this.onEnd,
-    required this.repeats,
-  }) : super(role: InteractionRole.control);
-
-  final ValueChanged<GlassStepperHalf?> onPressed;
-  final bool Function(GlassStepperHalf half) canStep;
-  final ValueChanged<GlassStepperHalf> onStep;
-  final ValueChanged<ValueCommand> onCommand;
-  final VoidCallback onBegin;
-  final VoidCallback onEnd;
-  final bool Function() repeats;
+final class _StepperInput({
+  required final ValueChanged<GlassStepperHalf?> onPressed,
+  required final bool Function(GlassStepperHalf half) canStep,
+  required final ValueChanged<GlassStepperHalf> onStep,
+  required final ValueChanged<ValueCommand> onCommand,
+  required final VoidCallback onBegin,
+  required final VoidCallback onEnd,
+  required final bool Function() repeats,
+}) extends Interaction {
+  this : super(role: InteractionRole.control);
 
   bool _touching = false;
   TextDirection _direction = TextDirection.ltr;

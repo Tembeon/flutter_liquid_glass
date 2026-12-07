@@ -17,23 +17,23 @@ import 'package:flutter/foundation.dart';
 ///  * `RubberBand`, a map that resists past a range.
 ///  * `Interval`, the curve it resembles.
 @immutable
-final class Ramp {
+final class const Ramp({
+  /// The value at and before [start].
+  final double from = 0,
+
+  /// The value at and after [end].
+  final double to = 1,
+
+  /// The progress where the ramp leaves [from].
+  final double start = 0,
+
+  /// The progress where the ramp reaches [to].
+  final double end = 1,
+}) {
   /// Creates a ramp from [from] at [start] to [to] at [end].
   ///
   /// [start] may be past [end]: the ramp then runs backwards in progress.
-  const Ramp({this.from = 0, this.to = 1, this.start = 0, this.end = 1});
-
-  /// The value at and before [start].
-  final double from;
-
-  /// The value at and after [end].
-  final double to;
-
-  /// The progress where the ramp leaves [from].
-  final double start;
-
-  /// The progress where the ramp reaches [to].
-  final double end;
+  this;
 
   /// The value at [progress]; [from] for a ramp with no span.
   double at(double progress) =>

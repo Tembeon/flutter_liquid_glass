@@ -14,18 +14,16 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
     );
 
-class _Pages extends StatefulWidget {
-  const _Pages({this.picks, this.accept = true, this.start = 2});
-
-  final List<int>? picks;
-  final bool accept;
-  final int start;
-
+class const _Pages({
+  final List<int>? picks,
+  final bool accept = true,
+  final int start = 2,
+}) extends StatefulWidget {
   @override
   State<_Pages> createState() => _PagesState();
 }
 
-class _PagesState extends State<_Pages> {
+class _PagesState() extends State<_Pages> {
   late int page = widget.start;
 
   @override

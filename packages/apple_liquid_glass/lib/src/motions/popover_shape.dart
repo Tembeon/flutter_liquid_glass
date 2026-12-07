@@ -36,29 +36,24 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 ///  * [PopoverArrowDirection], the edge the arrow sits on.
 ///  * `placePopover`, where the popover stands.
-class PopoverShape {
-  /// The shape of a popover whose content box is [content] and whose
-  /// arrow, on the edge [direction] names, is centered at [arrowCenter]
-  /// along that edge, in the same coordinates.
-  PopoverShape({
-    required this.content,
-    required this.direction,
-    required this.arrowCenter,
-    required this.cornerRadius,
-  });
-
+class PopoverShape({
   /// The content box, without the arrow.
-  final Rect content;
+  required final Rect content,
 
   /// The edge the arrow sits on.
-  final PopoverArrowDirection direction;
+  required final PopoverArrowDirection direction,
 
   /// The arrow's center along its edge.
-  final double arrowCenter;
+  required final double arrowCenter,
 
   /// The radius of the content's corners, where the popover is large
   /// enough to hold it.
-  final double cornerRadius;
+  required final double cornerRadius,
+}) {
+  /// The shape of a popover whose content box is [content] and whose
+  /// arrow, on the edge [direction] names, is centered at [arrowCenter]
+  /// along that edge, in the same coordinates.
+  this;
 
   /// The distance between the nodes of the shape's distance field, in
   /// logical pixels.
@@ -130,16 +125,14 @@ const double _arrowDepth = 32;
 /// The shape traced once, in a frame where the arrow hangs from the bottom
 /// edge of a `w` x `h` box at `c`: the exact path mapped onto the shape's
 /// own edge, and the edge flattened for its distance field.
-class _Trace {
-  _Trace._(
-    this._direction,
-    this._content,
-    this._w,
-    this._h,
-    this._c,
-    this._cornerRadius,
-  );
-
+class _Trace._(
+  final PopoverArrowDirection _direction,
+  final Rect _content,
+  final double _w,
+  final double _h,
+  final double _c,
+  final double _cornerRadius,
+) {
   factory _Trace.of(PopoverShape shape) {
     final content = shape.content;
     final vertical =
@@ -158,13 +151,6 @@ class _Trace {
     trace._draw();
     return trace;
   }
-
-  final PopoverArrowDirection _direction;
-  final Rect _content;
-  final double _w;
-  final double _h;
-  final double _c;
-  final double _cornerRadius;
 
   final Path path = Path()..fillType = PathFillType.evenOdd;
 

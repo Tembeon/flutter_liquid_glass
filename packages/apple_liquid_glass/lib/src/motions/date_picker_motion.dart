@@ -15,7 +15,7 @@ import 'package:meta/meta.dart';
 /// springs and delays. Measured there: its geometry (date-picker passport,
 /// "Spec - overlay").
 @internal
-abstract final class DatePickerTuning {
+abstract final class DatePickerTuning() {
   /// The spring the overlay opens on.
   static const openSpring = Spring.response(0.32, dampingRatio: 0.8);
 
@@ -154,17 +154,17 @@ abstract final class DatePickerTuning {
 ///
 ///  * [placeDatePicker], which computes it.
 @immutable
-class DatePickerPlacement {
-  /// Creates a placement.
-  const DatePickerPlacement({required this.rect, required this.anchor});
-
+class const DatePickerPlacement({
   /// The overlay's box.
-  final Rect rect;
+  required final Rect rect,
 
   /// The point the overlay grows out of and shrinks into: the label's
   /// center across (kept on the overlay's edge when the label's center is
   /// past it), the overlay's facing edge along.
-  final Offset anchor;
+  required final Offset anchor,
+}) {
+  /// Creates a placement.
+  this;
 
   /// Whether the overlay sits below its label.
   bool get below => anchor.dy <= rect.top + 0.5;
@@ -246,9 +246,9 @@ DatePickerPlacement placeDatePicker({
 /// See also:
 ///
 ///  * [DatePickerMotion], the overlay the label opens.
-final class DatePickerLabelMotion extends Motion {
+final class DatePickerLabelMotion({super.clock}) extends Motion {
   /// Creates the motion of a label at full opacity.
-  DatePickerLabelMotion({super.clock});
+  this;
 
   late final _highlight = own(MotionValue<double>(1));
 
@@ -293,15 +293,16 @@ final class DatePickerLabelMotion extends Motion {
 ///  * [DatePickerLabelMotion], the label that opens it.
 ///  * [DatePickerCalendarMotion], the calendar inside it.
 ///  * `GlassCompactDatePicker`, the widget that runs it.
-final class DatePickerMotion extends Motion with Presented {
-  /// Creates the motion of a closed overlay on [clock]; a [reopening] one
-  /// opens while an earlier overlay of the same picker still closes.
-  DatePickerMotion({this.reopening = false, super.clock});
-
+final class DatePickerMotion({
   /// Whether the overlay opens while an earlier one still closes: it opens
   /// [DatePickerTuning.reopenDelay] after the tap instead of
   /// [DatePickerTuning.openDelay].
-  final bool reopening;
+  final bool reopening = false,
+  super.clock,
+}) extends Motion with Presented {
+  /// Creates the motion of a closed overlay on [clock]; a [reopening] one
+  /// opens while an earlier overlay of the same picker still closes.
+  this;
 
   /// The size of the time overlay: the hour and minute wheels.
   ///
@@ -518,9 +519,9 @@ final class DatePickerMotion extends Motion with Presented {
 ///
 ///  * [DatePickerMotion], the overlay that holds the calendar.
 ///  * `GlassDatePicker`, the widget that runs it.
-final class DatePickerCalendarMotion extends Motion {
+final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// Creates the motion of a calendar at rest.
-  DatePickerCalendarMotion({super.clock});
+  this;
 
   /// The size of the date overlay: a month calendar, five weeks or six
   /// (see [sixWeekRowHeight]), or the month and year wheels in its place.

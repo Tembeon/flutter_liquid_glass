@@ -1,20 +1,12 @@
 part of 'tab_bar.dart';
 
-class _TabContent extends StatelessWidget {
-  const _TabContent({
-    required this.destination,
-    required this.metrics,
-    required this.look,
-    required this.states,
-    required this.morph,
-  });
-
-  final GlassTabDestination destination;
-  final GlassTabBarMetrics metrics;
-  final GlassTabBarStyle look;
-  final Set<WidgetState> states;
-  final MotionSelection<double>? morph;
-
+class const _TabContent({
+  required final GlassTabDestination destination,
+  required final GlassTabBarMetrics metrics,
+  required final GlassTabBarStyle look,
+  required final Set<WidgetState> states,
+  required final MotionSelection<double>? morph,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = StateColors(context, states)(look.foregroundColor);

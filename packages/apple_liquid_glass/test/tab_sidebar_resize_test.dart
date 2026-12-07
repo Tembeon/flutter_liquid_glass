@@ -19,12 +19,8 @@ final _touches = <String, int>{};
 
 // A page that counts its builds and records the safe area the tab gives
 // it, without depending on it itself.
-class _Page extends StatelessWidget {
-  const _Page(this.name, {this.leading = false});
-
-  final String name;
-  final bool leading;
-
+class const _Page(final String name, {final bool leading = false})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     _builds[name] = (_builds[name] ?? 0) + 1;
@@ -54,16 +50,12 @@ class _Page extends StatelessWidget {
 }
 
 // A controller whose app keeps the sidebar at the layout's width.
-class _Refusing extends GlassTabController {
+class _Refusing() extends GlassTabController {
   @override
   set sidebarWidth(double? value) {}
 }
 
-class _Probe extends StatelessWidget {
-  const _Probe(this.name);
-
-  final String name;
-
+class const _Probe(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     _padding[name] = MediaQuery.paddingOf(context);

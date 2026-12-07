@@ -9,7 +9,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// See also:
 ///
 ///  * `GlassSplitView`, the widget that runs it.
-abstract final class SplitViewMotion {
+abstract final class SplitViewMotion() {
   /// Moves [reveal], how far the primary column shows from 0 to 1, to
   /// [shown]: the column slides in or out, from the sidebar button or from
   /// code.

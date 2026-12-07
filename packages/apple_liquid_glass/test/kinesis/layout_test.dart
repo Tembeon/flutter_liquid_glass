@@ -14,20 +14,15 @@ Widget _row(String id, {VoidCallback? onTap}) => GestureDetector(
   child: const SizedBox(width: 100, height: 20),
 );
 
-class _Rows extends StatefulWidget {
-  const _Rows({
-    required this.ids,
-    this.planner = const LayoutPlanner.flip(),
-  });
-
-  final List<String> ids;
-  final LayoutPlanner planner;
-
+class const _Rows({
+  required final List<String> ids,
+  final LayoutPlanner planner = const LayoutPlanner.flip(),
+}) extends StatefulWidget {
   @override
   State<_Rows> createState() => _RowsState();
 }
 
-class _RowsState extends State<_Rows> {
+class _RowsState() extends State<_Rows> {
   late List<String> ids = widget.ids;
   final List<String> taps = [];
 
@@ -595,16 +590,13 @@ void main() {
   });
 }
 
-class _LabeledRows extends StatefulWidget {
-  const _LabeledRows({required this.ids});
-
-  final List<String> ids;
-
+class const _LabeledRows({required final List<String> ids})
+    extends StatefulWidget {
   @override
   State<_LabeledRows> createState() => _LabeledRowsState();
 }
 
-class _LabeledRowsState extends State<_LabeledRows> {
+class _LabeledRowsState() extends State<_LabeledRows> {
   late List<String> ids = widget.ids;
 
   void change(List<String> next) => setState(() => ids = next);
@@ -627,9 +619,7 @@ class _LabeledRowsState extends State<_LabeledRows> {
   );
 }
 
-class _Snapping extends LayoutPlanner {
-  const _Snapping();
-
+class const _Snapping() extends LayoutPlanner {
   @override
   Spring? get spring => const Spring.response(0.3);
 
@@ -639,7 +629,7 @@ class _Snapping extends LayoutPlanner {
   };
 }
 
-class _ById extends MultiChildLayoutDelegate {
+class _ById() extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     if (!hasChild('second')) return;

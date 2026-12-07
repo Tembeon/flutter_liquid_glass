@@ -10,7 +10,7 @@ import 'dart:io';
 /// repository and in a review. A recording is still named by the path it
 /// would have as a file of a family folder, as in
 /// `test/fixtures/ios27-device/menu/fusion.json`.
-abstract final class Fixtures {
+abstract final class Fixtures() {
   static final _families = <String, Map<String, String>>{};
 
   static Map<String, String> _family(String dir) => _families.putIfAbsent(

@@ -19,21 +19,22 @@ import 'package:flutter/widgets.dart';
 ///  * `Motion`, what it holds.
 ///  * [MotionClockScope], which gives a subtree its clock.
 ///  * [MotionTraitsOverride], which gives it motion preferences.
-class MotionScope extends StatefulWidget {
-  /// Holds [motion] for [child].
-  const MotionScope({required this.motion, required this.child, super.key});
-
+class const MotionScope({
   /// The motion held.
-  final Motion motion;
+  required final Motion motion,
 
   /// The subtree that shows the motion.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Holds [motion] for [child].
+  this;
 
   @override
   State<MotionScope> createState() => _MotionScopeState();
 }
 
-class _MotionScopeState extends State<MotionScope> {
+class _MotionScopeState() extends State<MotionScope> {
   Motion? _held;
 
   @override
@@ -80,16 +81,14 @@ class _MotionScopeState extends State<MotionScope> {
 ///  * `MotionTraits`, the preferences.
 ///  * [MotionPlatformTraits], for what Flutter does not report.
 ///  * [MotionScope], which hands them to a motion.
-class MotionTraitsOverride extends InheritedWidget {
-  /// Gives [traits] to the motions in [child].
-  const MotionTraitsOverride({
-    required this.traits,
-    required super.child,
-    super.key,
-  });
-
+class const MotionTraitsOverride({
   /// The preferences the motions below read.
-  final MotionTraits traits;
+  required final MotionTraits traits,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives [traits] to the motions in [child].
+  this;
 
   /// The preferences at [context]: the nearest override, else the platform
   /// with `MediaQuery.disableAnimations`, with the Prefer Cross-Fade setting
@@ -132,20 +131,17 @@ class MotionTraitsOverride extends InheritedWidget {
 ///
 ///  * [MotionTraitsOverride], which reads the report.
 ///  * `MotionTraits.prefersCrossFade`, the preference reported.
-class MotionPlatformTraits extends StatelessWidget {
-  /// Reports [prefersCrossFade] to [child].
-  const MotionPlatformTraits({
-    required this.child,
-    this.prefersCrossFade,
-    super.key,
-  });
+class const MotionPlatformTraits({
+  /// The subtree the report applies to.
+  required final Widget child,
 
   /// Prefer Cross-Fade Transitions as the platform reports it, or null where
   /// it reported nothing.
-  final bool? prefersCrossFade;
-
-  /// The subtree the report applies to.
-  final Widget child;
+  final bool? prefersCrossFade,
+  super.key,
+}) extends StatelessWidget {
+  /// Reports [prefersCrossFade] to [child].
+  this;
 
   @override
   Widget build(BuildContext context) => _PlatformTraitsScope(
@@ -158,14 +154,10 @@ class MotionPlatformTraits extends StatelessWidget {
   );
 }
 
-class _PlatformTraitsScope extends InheritedWidget {
-  const _PlatformTraitsScope({
-    required this.prefersCrossFade,
-    required super.child,
-  });
-
-  final bool? prefersCrossFade;
-
+class const _PlatformTraitsScope({
+  required final bool? prefersCrossFade,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_PlatformTraitsScope oldWidget) =>
       prefersCrossFade != oldWidget.prefersCrossFade;
@@ -189,16 +181,14 @@ class _PlatformTraitsScope extends InheritedWidget {
 ///  * `MotionClock`, what it gives.
 ///  * `ManualMotionClock`, a clock a test moves.
 ///  * [MotionScope], which holds a motion on its clock.
-class MotionClockScope extends InheritedWidget {
-  /// Gives [clock] to the widgets in [child].
-  const MotionClockScope({
-    required this.clock,
-    required super.child,
-    super.key,
-  });
-
+class const MotionClockScope({
   /// The clock the motions below run on.
-  final MotionClock clock;
+  required final MotionClock clock,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives [clock] to the widgets in [child].
+  this;
 
   /// The clock at [context]: the nearest scope's, else
   /// [MotionClock.instance].

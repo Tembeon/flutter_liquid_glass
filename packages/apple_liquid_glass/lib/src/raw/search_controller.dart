@@ -16,9 +16,9 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSearchScope], which hands it to the widgets below.
 ///  * `GlassSearchField`, a field whose text can be its query.
 ///  * `GlassTabBar`, which shows a search tab for it.
-class GlassSearchController extends TextEditingController {
+class GlassSearchController({super.text}) extends TextEditingController {
   /// Creates a closed search with [text] as its query.
-  GlassSearchController({super.text});
+  this;
 
   bool _isOpen = false;
 
@@ -70,13 +70,13 @@ class GlassSearchController extends TextEditingController {
 ///
 ///  * [GlassSearchController], the search it gives.
 ///  * `GlassTabScaffold`, which gives its pages its search.
-class GlassSearchScope extends InheritedNotifier<GlassSearchController> {
+class const GlassSearchScope({
+  required GlassSearchController? controller,
+  required super.child,
+  super.key,
+}) extends InheritedNotifier<GlassSearchController> {
   /// Gives [child] the search [controller]; null gives it none, where a
   /// search comes and goes without rebuilding [child]'s subtree from
   /// scratch.
-  const GlassSearchScope({
-    required GlassSearchController? controller,
-    required super.child,
-    super.key,
-  }) : super(notifier: controller);
+  this : super(notifier: controller);
 }

@@ -1,16 +1,18 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 
-enum _SideForm { hidden, rail, sidebar }
+enum _SideForm() {
+  hidden,
+  rail,
+  sidebar,
+}
 
 // The rail's width and the sidebar's narrowest, between which the side's
 // content changes from the rail's to the sidebar's.
 @immutable
-final class _SideWidths {
-  const _SideWidths({required this.rail, required this.minimum});
-
-  final double rail;
-  final double minimum;
-
+final class const _SideWidths({
+  required final double rail,
+  required final double minimum,
+}) {
   // How far the side has opened from the rail to the sidebar's narrowest,
   // 0 to 1, at [width].
   double openAt(double width) => minimum <= rail
@@ -31,18 +33,13 @@ double _lerp(double a, double b, double t) => a + (b - a) * t;
 
 // Lays the side's content out at the side's [width], at the edge it stands
 // at, or with [edge] the divider centered on the side's trailing edge.
-class _SideLayout extends SingleChildLayoutDelegate {
-  _SideLayout(
-    this.width, {
-    required this.rtl,
-    required this.margin,
-    this.edge = false,
-  }) : super(relayout: width);
-
-  final ValueListenable<double> width;
-  final bool rtl;
-  final double margin;
-  final bool edge;
+class _SideLayout(
+  final ValueListenable<double> width, {
+  required final bool rtl,
+  required final double margin,
+  final bool edge = false,
+}) extends SingleChildLayoutDelegate {
+  this : super(relayout: width);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -90,15 +87,15 @@ double _floatingRadius(BuildContext context, double margin) {
 // the glass's [frame] and as present as the side has [grown], or over the
 // whole box without them. It only paints: the scaffold's spans the whole
 // chrome, and the sidebar's rows over it take their own touches.
-class _FlushPanel extends CustomPainter {
-  _FlushPanel({
-    required this.fill,
-    required this.line,
-    required this.hairline,
-    required this.rtl,
-    this.frame,
-    this.grown,
-  }) : super(repaint: Listenable.merge([frame, grown]));
+class _FlushPanel({
+  required final Color fill,
+  required final Color line,
+  required final double hairline,
+  required final bool rtl,
+  final ValueListenable<GlassFrame>? frame,
+  final ValueListenable<double>? grown,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([frame, grown]));
 
   // The panel of [look] in [context], filled with [fill] unless [look]
   // names a fill.
@@ -119,13 +116,6 @@ class _FlushPanel extends CustomPainter {
     frame: frame,
     grown: grown,
   );
-
-  final Color fill;
-  final Color line;
-  final double hairline;
-  final bool rtl;
-  final ValueListenable<GlassFrame>? frame;
-  final ValueListenable<double>? grown;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -162,10 +152,9 @@ class _FlushPanel extends CustomPainter {
 
 // Clips the chrome's content to the glass it lies on while the glass
 // morphs.
-class _FrameClip extends CustomClipper<Rect> {
-  _FrameClip(this.frame) : super(reclip: frame);
-
-  final ValueListenable<GlassFrame> frame;
+class _FrameClip(final ValueListenable<GlassFrame> frame)
+    extends CustomClipper<Rect> {
+  this : super(reclip: frame);
 
   @override
   Rect getClip(Size size) => frame.value.rect ?? Offset.zero & size;
@@ -218,12 +207,10 @@ Color _foreground(
 
 // The button that shows the sidebar, alone on the glass circle the hidden
 // side morphs from.
-class _SidebarButton extends StatelessWidget {
-  const _SidebarButton({required this.onPressed, required this.look});
-
-  final VoidCallback onPressed;
-  final GlassTabBarStyle? look;
-
+class const _SidebarButton({
+  required final VoidCallback onPressed,
+  required final GlassTabBarStyle? look,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RawGlassButton(
     onPressed: onPressed,
@@ -241,11 +228,8 @@ class _SidebarButton extends StatelessWidget {
 
 // The bottom accessory over the content on a regular width: its own glass
 // capsule, as wide as its content and 20 a side.
-class _RegularAccessory extends StatelessWidget {
-  const _RegularAccessory({required this.child});
-
-  final Widget child;
-
+class const _RegularAccessory({required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     role: GlassRole.bar,
@@ -260,11 +244,10 @@ class _RegularAccessory extends StatelessWidget {
 
 // The leading inset the chrome gives the tab shown: the side's width while
 // it stands beside the content, moving with a hand on its edge or a fold.
-class _SideInset extends InheritedWidget {
-  const _SideInset({required this.inset, required super.child});
-
-  final ValueListenable<double> inset;
-
+class const _SideInset({
+  required final ValueListenable<double> inset,
+  required super.child,
+}) extends InheritedWidget {
   static ValueListenable<double>? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SideInset>()?.inset;
 
@@ -276,17 +259,11 @@ class _SideInset extends InheritedWidget {
 // tab shown is laid out as far toward the trailing side again as the
 // side's live edge has gone past it, so its content follows the edge
 // without a rebuild while a hand or a fold moves it.
-class _TabInset extends StatelessWidget {
-  const _TabInset({
-    required this.settled,
-    required this.live,
-    required this.child,
-  });
-
-  final double settled;
-  final bool live;
-  final Widget child;
-
+class const _TabInset({
+  required final double settled,
+  required final bool live,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomSingleChildLayout(
     delegate: _InsetShift(
@@ -300,13 +277,12 @@ class _TabInset extends StatelessWidget {
 
 // Lays a child out as far toward the trailing side as [live] stands past
 // [settled], and that much narrower.
-class _InsetShift extends SingleChildLayoutDelegate {
-  _InsetShift(this.live, {required this.settled, required this.rtl})
-    : super(relayout: live);
-
-  final ValueListenable<double>? live;
-  final double settled;
-  final bool rtl;
+class _InsetShift(
+  final ValueListenable<double>? live, {
+  required final double settled,
+  required final bool rtl,
+}) extends SingleChildLayoutDelegate {
+  this : super(relayout: live);
 
   double get _shift => (live?.value ?? settled) - settled;
 
@@ -331,12 +307,8 @@ class _InsetShift extends SingleChildLayoutDelegate {
 // A plain tab beside the sidebar: its leading safe area and its bars start
 // past the sidebar, as UIKit's content beside a tab sidebar gets the
 // sidebar's width as its leading safe area.
-class _Beside extends StatelessWidget {
-  const _Beside({required this.inset, required this.child});
-
-  final double inset;
-  final Widget child;
-
+class const _Beside({required final double inset, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);

@@ -12,18 +12,18 @@ import 'package:flutter/widgets.dart';
 /// The highlight of an open menu's cards: which row it shows on, from the
 /// focus or the motion, and where, painted as they move.
 @internal
-class MenuLayerHighlight {
-  /// Creates the highlight of the layer it is given, whose top card's rows
-  /// are the zones of [zones] under [ids].
-  MenuLayerHighlight(this._layer, {required this.zones, required this.ids});
-
-  final MenuLayerScope _layer;
+class MenuLayerHighlight(
+  final MenuLayerScope _layer, {
 
   /// The zones of the top card's rows.
-  final InputZonesController<int> zones;
+  required final InputZonesController<int> zones,
 
   /// The ids of those zones.
-  final MenuZoneIds ids;
+  required final MenuZoneIds ids,
+}) {
+  /// Creates the highlight of the layer it is given, whose top card's rows
+  /// are the zones of [zones] under [ids].
+  this;
 
   final _slides = <int, _HighlightSlide>{};
 
@@ -124,24 +124,20 @@ class MenuLayerHighlight {
 }
 
 /// Paints the highlight of one card where the layer says it is now.
-class _HighlightPainter extends CustomPainter {
-  _HighlightPainter({
-    required this.highlight,
-    required this.card,
-    required this.layout,
-    required this.color,
-  }) : super(
-         repaint: Listenable.merge([
-           highlight._layer.frames,
-           highlight.zones,
-           highlight.slidingOf(card),
-         ]),
-       );
-
-  final MenuLayerHighlight highlight;
-  final int card;
-  final MenuLayout layout;
-  final Color color;
+class _HighlightPainter({
+  required final MenuLayerHighlight highlight,
+  required final int card,
+  required final MenuLayout layout,
+  required final Color color,
+}) extends CustomPainter {
+  this
+    : super(
+        repaint: Listenable.merge([
+          highlight._layer.frames,
+          highlight.zones,
+          highlight.slidingOf(card),
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -161,14 +157,13 @@ class _HighlightPainter extends CustomPainter {
 }
 
 // The highlight of one card on its way between rows.
-final class _HighlightSlide {
-  _HighlightSlide(this._clock)
+final class _HighlightSlide(final MotionClock _clock) {
+  this
     : _left = MotionValue<double>(0, clock: _clock),
       _top = MotionValue<double>(0, clock: _clock),
       _right = MotionValue<double>(0, clock: _clock),
       _bottom = MotionValue<double>(0, clock: _clock);
 
-  final MotionClock _clock;
   final MotionValue<double> _left;
   final MotionValue<double> _top;
   final MotionValue<double> _right;

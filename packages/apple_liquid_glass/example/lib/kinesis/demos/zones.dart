@@ -6,14 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
-class ZonesDemo extends StatefulWidget {
-  const ZonesDemo({super.key});
-
+class const ZonesDemo({super.key}) extends StatefulWidget {
   @override
   State<ZonesDemo> createState() => _ZonesDemoState();
 }
 
-class _ZonesDemoState extends State<ZonesDemo> {
+class _ZonesDemoState() extends State<ZonesDemo> {
   static const _segments = ['Day', 'Week', 'Month', 'Year'];
   static const _height = 40.0;
 
@@ -222,19 +220,12 @@ class _ZonesDemoState extends State<ZonesDemo> {
   }
 }
 
-class _Segments extends StatelessWidget {
-  const _Segments({
-    required this.labels,
-    required this.selection,
-    required this.zones,
-    required this.height,
-  });
-
-  final List<String> labels;
-  final MotionValue<double> selection;
-  final InputZonesController<int> zones;
-  final double height;
-
+class const _Segments({
+  required final List<String> labels,
+  required final MotionValue<double> selection,
+  required final InputZonesController<int> zones,
+  required final double height,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -303,14 +294,12 @@ class _Segments extends StatelessWidget {
 }
 
 /// A menu a long press on its button opens beside it, chosen by sliding.
-class _PointMenu extends StatefulWidget {
-  const _PointMenu();
-
+class const _PointMenu() extends StatefulWidget {
   @override
   State<_PointMenu> createState() => _PointMenuState();
 }
 
-class _PointMenuState extends State<_PointMenu> {
+class _PointMenuState() extends State<_PointMenu> {
   static const _rows = ['Copy', 'Share', 'More', 'Rename', 'Delete'];
   static const _more = 2;
   static const _rowHeight = 44.0;
@@ -480,17 +469,11 @@ class _PointMenuState extends State<_PointMenu> {
   }
 }
 
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.label,
-    required this.states,
-    required this.height,
-  });
-
-  final String label;
-  final ValueListenable<Set<WidgetState>> states;
-  final double height;
-
+class const _MenuRow({
+  required final String label,
+  required final ValueListenable<Set<WidgetState>> states,
+  required final double height,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -516,10 +499,9 @@ class _MenuRow extends StatelessWidget {
 }
 
 /// Hears the finger lift anywhere on the menu, in the menu's coordinates.
-final class _Lift extends Interaction {
-  _Lift({required this.onLift}) : super(role: InteractionRole.observer);
-
-  final ValueChanged<Offset> onLift;
+final class _Lift({required final ValueChanged<Offset> onLift})
+    extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   @override
   InteractionUpdate handle(InteractionInput input) {

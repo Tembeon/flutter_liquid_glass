@@ -7,14 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
-class PresentationsDemo extends StatefulWidget {
-  const PresentationsDemo({super.key});
-
+class const PresentationsDemo({super.key}) extends StatefulWidget {
   @override
   State<PresentationsDemo> createState() => _PresentationsDemoState();
 }
 
-class _PresentationsDemoState extends State<PresentationsDemo> {
+class _PresentationsDemoState() extends State<PresentationsDemo> {
   static const _panelSize = Size(280, 220);
   static const _sheetHeight = 300.0;
   static final _radius = BorderRadius.circular(14);
@@ -178,8 +176,8 @@ class _PresentationsDemoState extends State<PresentationsDemo> {
   }
 }
 
-final class _Pop extends PresentedProgress {
-  _Pop({super.clock}) : super(openSpring: Spring.bouncy, restDistance: 1e-3);
+final class _Pop({super.clock}) extends PresentedProgress {
+  this : super(openSpring: Spring.bouncy, restDistance: 1e-3);
 
   late final MotionSelection<double> fade = select((m) => m.opacity);
 
@@ -188,9 +186,7 @@ final class _Pop extends PresentedProgress {
   );
 }
 
-class _Question extends StatelessWidget {
-  const _Question();
-
+class const _Question() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -237,11 +233,9 @@ class _Question extends StatelessWidget {
   }
 }
 
-final class _Grow extends Motion with Presented, Sourced {
-  _Grow({required this.target, super.clock});
-
-  final Rect target;
-
+final class _Grow({required final Rect target, super.clock})
+    extends Motion
+    with Presented, Sourced {
   late final Presence _shown = own(Presence(openSpring: Spring.snappy));
   SourceGeometry? _source;
 
@@ -288,11 +282,8 @@ final class _Grow extends Motion with Presented, Sourced {
   }
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.contentOpacity});
-
-  final ValueListenable<double> contentOpacity;
-
+class const _Panel({required final ValueListenable<double> contentOpacity})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -334,11 +325,9 @@ class _Panel extends StatelessWidget {
   }
 }
 
-final class _Sheet extends Motion with Presented {
-  _Sheet({required this.height, super.clock});
-
-  final double height;
-
+final class _Sheet({required final double height, super.clock})
+    extends Motion
+    with Presented {
   late final Presence _shown = own(Presence(openSpring: Spring.smooth));
 
   late final MotionSelection<double> drop = select(
@@ -374,16 +363,12 @@ final class _Sheet extends Motion with Presented {
   }
 }
 
-class _SheetBody extends StatefulWidget {
-  const _SheetBody({required this.motion});
-
-  final _Sheet motion;
-
+class const _SheetBody({required final _Sheet motion}) extends StatefulWidget {
   @override
   State<_SheetBody> createState() => _SheetBodyState();
 }
 
-class _SheetBodyState extends State<_SheetBody> {
+class _SheetBodyState() extends State<_SheetBody> {
   late final _drag = DragInteraction(
     axis: Axis.vertical,
     onStart: _start,

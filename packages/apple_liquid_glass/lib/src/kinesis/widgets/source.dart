@@ -23,12 +23,12 @@ import 'package:meta/meta.dart';
 ///  * [MotionSourceBox], which shows it around a box.
 ///  * `InputZonesController.sourceOf`, the source of a zone.
 ///  * [LayerLink], which is held the same way.
-final class MotionSource {
-  /// Creates a source.
-  MotionSource({this.debugLabel});
-
+final class MotionSource({
   /// A name for debugging.
-  final String? debugLabel;
+  final String? debugLabel,
+}) {
+  /// Creates a source.
+  this;
 
   static final MotionNamespace _namespace = MotionNamespace(
     debugLabel: 'MotionSource',
@@ -59,11 +59,11 @@ extension MotionSourceInternal on MotionSource {
 ///
 /// The views of one source never take it from each other nor fly.
 @internal
-abstract class MotionSourceView extends MatchParticipant {
+abstract class MotionSourceView(var MotionSource _source)
+    extends MatchParticipant {
   /// A view of [source].
-  MotionSourceView(MotionSource source) : _source = source;
+  this;
 
-  MotionSource _source;
   MatchMembership? _membership;
   PipelineOwner? _owner;
 
@@ -118,20 +118,17 @@ abstract class MotionSourceView extends MatchParticipant {
 ///  * [MotionSource], the identity it shows.
 ///  * [CompositedTransformTarget], the Flutter widget that marks a place to
 ///    follow.
-class MotionSourceBox extends SingleChildRenderObjectWidget {
-  /// Shows [source] with [borderRadius] corners around [child].
-  const MotionSourceBox({
-    required this.source,
-    this.borderRadius = BorderRadius.zero,
-    super.child,
-    super.key,
-  });
-
+class const MotionSourceBox({
   /// The source shown.
-  final MotionSource source;
+  required final MotionSource source,
 
   /// The source's corners.
-  final BorderRadius borderRadius;
+  final BorderRadius borderRadius = BorderRadius.zero,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Shows [source] with [borderRadius] corners around [child].
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -152,23 +149,21 @@ class MotionSourceBox extends SingleChildRenderObjectWidget {
 
 /// The render object of a [MotionSourceBox].
 @internal
-class RenderMotionSourceBox extends RenderProxyBox {
+class RenderMotionSourceBox({
+  required MotionSource source,
+
+  /// The source's corners.
+  required var BorderRadius borderRadius,
+
+  /// The clock of the box's place.
+  required var MotionClock clock,
+}) extends RenderProxyBox {
   /// Creates the box of [source].
-  RenderMotionSourceBox({
-    required MotionSource source,
-    required this.borderRadius,
-    required this.clock,
-  }) {
+  this {
     _view = _BoxView(this, source);
   }
 
   late final _BoxView _view;
-
-  /// The source's corners.
-  BorderRadius borderRadius;
-
-  /// The clock of the box's place.
-  MotionClock clock;
 
   /// The source shown.
   MotionSource get source => _view.source;
@@ -197,11 +192,8 @@ class RenderMotionSourceBox extends RenderProxyBox {
   }
 }
 
-final class _BoxView extends MotionSourceView {
-  _BoxView(this.box, super.source);
-
-  final RenderMotionSourceBox box;
-
+final class _BoxView(final RenderMotionSourceBox box, super.source)
+    extends MotionSourceView {
   @override
   MotionClock get clock => box.clock;
 

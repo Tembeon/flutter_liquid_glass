@@ -22,7 +22,7 @@ import 'package:meta/meta.dart';
 /// Fidelity: NEAR. A frame is sampled up to [reach] (1 ms) from its vsync
 /// time stamp, typically tens of microseconds, and shown at the same vsync.
 @internal
-class FrameGrid {
+class FrameGrid() {
   /// How far, in seconds, a time may move onto the grid.
   static const double reach = 0.001;
 

@@ -25,18 +25,18 @@ typedef OutlineGrid = ({
 /// [outlineFromParts] turns the loops into the edge, the
 /// quadratic B-spline through the crossings.
 @internal
-final class OutlineParts {
-  /// Creates the parts of an outline; without a [grid] for a flat fill.
-  const OutlineParts({required this.points, required this.loops, this.grid});
-
-  /// The field samples, or null for an edge alone.
-  final OutlineGrid? grid;
-
+final class const OutlineParts({
   /// The contour crossings, (x, y) after (x, y), loop after loop.
-  final Float64List points;
+  required final Float64List points,
 
   /// The number of crossings of each loop, in the order of [points].
-  final Int32List loops;
+  required final Int32List loops,
+
+  /// The field samples, or null for an edge alone.
+  final OutlineGrid? grid,
+}) {
+  /// Creates the parts of an outline; without a [grid] for a flat fill.
+  this;
 }
 
 /// The parts of an outline traced from sampled fields.
@@ -230,7 +230,15 @@ Path _outlinePath(Float64List xy, Int32List loops) {
 /// across calls in [_TracerBuffers] (statics are per isolate, and each
 /// isolate traces one outline at a time). They retain the largest traced
 /// grid until the isolate exits.
-class _OutlineTracer {
+class _OutlineTracer._(
+  final Int32List _stamp,
+  final Int32List _slot,
+  final int _generation,
+  var Float64List _xs,
+  var Float64List _ys,
+  var Int32List _links,
+  var Uint8List _seen,
+) {
   factory _OutlineTracer(int edges) {
     final buffers = _TracerBuffers.claim(edges);
     return _OutlineTracer._(
@@ -244,23 +252,6 @@ class _OutlineTracer {
     );
   }
 
-  _OutlineTracer._(
-    this._stamp,
-    this._slot,
-    this._generation,
-    this._xs,
-    this._ys,
-    this._links,
-    this._seen,
-  );
-
-  final Int32List _stamp;
-  final Int32List _slot;
-  final int _generation;
-  Float64List _xs;
-  Float64List _ys;
-  Int32List _links;
-  Uint8List _seen;
   int _count = 0;
 
   static (Float64List, Int32List) trace(
@@ -484,7 +475,7 @@ class _OutlineTracer {
 /// The buffers of [_OutlineTracer], kept across calls: per grid edge the
 /// generation it was last crossed in and its crossing's slot, per slot
 /// the crossing and its two neighbours along the contour.
-abstract final class _TracerBuffers {
+abstract final class _TracerBuffers() {
   static Int32List stamp = Int32List(0);
   static Int32List slot = Int32List(0);
   static int generation = 0;

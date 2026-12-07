@@ -21,34 +21,28 @@ typedef GlassSwitchBuilder = Widget Function(
 ///  * [RawGlassSwitch], which describes its look with these.
 ///  * `GlassSwitchTrack` and `GlassSwitchKnob`, parts a builder may keep.
 @immutable
-final class GlassSwitchDetails {
-  /// Describes a switch.
-  const GlassSwitchDetails({
-    required this.thumb,
-    required this.progress,
-    required this.states,
-    this.metrics = GlassSwitchMetrics.ios,
-    this.statesListenable,
-  });
-
+final class const GlassSwitchDetails({
   /// The frames of the knob in the switch's box: where it sits, how it
   /// stretches, and how far a finger has lifted it into glass.
-  final MotionSelection<GlassFrame> thumb;
-
-  /// The switch's geometry: its box is [GlassSwitchMetrics.trackSize].
-  final GlassSwitchMetrics metrics;
+  required final MotionSelection<GlassFrame> thumb,
 
   /// How far the track has turned on, 0 off and 1 on.
-  final MotionSelection<double> progress;
+  required final MotionSelection<double> progress,
 
   /// The states the switch is in; [WidgetState.selected] when it is on.
-  final Set<WidgetState> states;
+  required final Set<WidgetState> states,
+
+  /// The switch's geometry: its box is [GlassSwitchMetrics.trackSize].
+  final GlassSwitchMetrics metrics = GlassSwitchMetrics.ios,
 
   /// The switch's states as they change, or null for a look that shows
   /// neither focus nor hover: a builder hands it to the `GlassSurface` of
   /// the track, whose renderer then draws the focus ring and the hover
   /// response.
-  final ValueListenable<Set<WidgetState>>? statesListenable;
+  final ValueListenable<Set<WidgetState>>? statesListenable,
+}) {
+  /// Describes a switch.
+  this;
 }
 
 /// A switch with the measured motion of iOS 27's `UISwitch` and no look of
@@ -106,55 +100,47 @@ final class GlassSwitchDetails {
 ///  * `GlassSwitchStyle`, the look of that switch.
 ///  * [SwitchMotion], how its knob and track move.
 ///  * [GlassSwitchMetrics], its geometry.
-class RawGlassSwitch extends StatefulWidget {
-  /// Creates a switch showing [value].
-  const RawGlassSwitch({
-    required this.value,
-    required this.onChanged,
-    required this.builder,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.metrics = GlassSwitchMetrics.ios,
-    super.key,
-  });
-
+class const RawGlassSwitch({
   /// Whether the switch is on.
-  final bool value;
+  required final bool value,
 
   /// Called with the new value when the user toggles the switch; null disables
   /// it.
   ///
   /// A switch whose [value] does not follow returns to it.
-  final ValueChanged<bool>? onChanged;
+  required final ValueChanged<bool>? onChanged,
 
   /// Builds the switch's look.
-  final GlassSwitchBuilder builder;
+  required final GlassSwitchBuilder builder,
 
   /// Where the switch publishes its states, or null for its own.
   ///
   /// The switch is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The switch's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the switch takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the switch.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// The switch's geometry, iOS's by default: a look of another size gives
   /// its own, and the knob's travel and the drag's distances follow it.
-  final GlassSwitchMetrics metrics;
+  final GlassSwitchMetrics metrics = GlassSwitchMetrics.ios,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a switch showing [value].
+  this;
 
   @override
   State<RawGlassSwitch> createState() => _RawGlassSwitchState();
 }
 
-class _RawGlassSwitchState extends State<RawGlassSwitch>
+class _RawGlassSwitchState()
+    extends State<RawGlassSwitch>
     with ControlStates<RawGlassSwitch>, ControlledValue<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
@@ -279,16 +265,15 @@ class _RawGlassSwitchState extends State<RawGlassSwitch>
 
 /// Centres the switch in a larger box, and lets through the pointers its
 /// input region takes outside the switch's own box.
-class _Centered extends SingleChildRenderObjectWidget {
-  const _Centered({required super.child});
-
+class const _Centered({required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderPositionedBox createRenderObject(BuildContext context) =>
       _RenderCentered();
 }
 
-class _RenderCentered extends RenderPositionedBox {
-  _RenderCentered() : super(widthFactor: 1, heightFactor: 1);
+class _RenderCentered() extends RenderPositionedBox {
+  this : super(widthFactor: 1, heightFactor: 1);
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -301,11 +286,10 @@ class _RenderCentered extends RenderPositionedBox {
 /// A switch's touch: the press tracks the highlight and holds the touch
 /// against a scroll, the motion follows the finger, and an activation
 /// toggles.
-final class _SwitchInput extends PressInteraction {
-  _SwitchInput({required this.motion, required this.toggle});
-
-  final SwitchMotion motion;
-  final VoidCallback toggle;
+final class _SwitchInput({
+  required final SwitchMotion motion,
+  required final VoidCallback toggle,
+}) extends PressInteraction {
   bool _mirrored = false;
   double _width = 0;
 

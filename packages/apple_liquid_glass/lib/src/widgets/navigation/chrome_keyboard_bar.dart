@@ -57,26 +57,22 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSafeAreaBar], a bar of an app at an edge of the page.
 ///  * [GlassPageScaffold], the page it stands in.
 ///  * [GlassKeyboardDismissRegion], where a finger drags the keyboard away.
-class GlassKeyboardBar extends StatelessWidget {
-  /// Puts [bar] on the keyboard over [child].
-  const GlassKeyboardBar({
-    required this.bar,
-    required this.child,
-    this.gap = 8,
-    super.key,
-  });
-
+class const GlassKeyboardBar({
   /// The bar.
-  final Widget bar;
+  required final Widget bar,
 
   /// The content, usually a [GlassContentScroll].
-  final Widget child;
+  required final Widget child,
 
   /// The space between the keyboard and the bar; 8 points by default.
   ///
   /// Measured: the space iOS 27 leaves between a tab bar's search field and the
   /// keyboard (search tab bar passport, "Spec").
-  final double gap;
+  final double gap = 8,
+  super.key,
+}) extends StatelessWidget {
+  /// Puts [bar] on the keyboard over [child].
+  this;
 
   @override
   Widget build(BuildContext context) {

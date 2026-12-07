@@ -6,7 +6,7 @@ import 'package:flutter/painting.dart';
 /// One of the two children of an arrangement.
 ///
 /// UIKit: `UIArrangementViewController.ViewPlacement`.
-enum GlassArrangementPlacement {
+enum GlassArrangementPlacement() {
   /// The child that leads, on top in an overlay, and survives a collapse
   /// unless the secondary has the higher layout priority.
   primary,
@@ -24,9 +24,7 @@ enum GlassArrangementPlacement {
 ///  * [GlassDimensionRange], the bounds built from them.
 ///  * [GlassSplitProperties], how a child takes its share.
 @immutable
-sealed class GlassDimension {
-  const GlassDimension();
-
+sealed class const GlassDimension() {
   /// [fraction] of the arrangement's length along the axis.
   const factory GlassDimension.fractional(double fraction) = _Fractional;
 
@@ -44,25 +42,17 @@ sealed class GlassDimension {
   double? _resolve(double extent, double Function() intrinsic);
 }
 
-final class _Automatic extends GlassDimension {
-  const _Automatic();
-
+final class const _Automatic() extends GlassDimension {
   @override
   double? _resolve(double extent, double Function() intrinsic) => null;
 }
 
-final class _Intrinsic extends GlassDimension {
-  const _Intrinsic();
-
+final class const _Intrinsic() extends GlassDimension {
   @override
   double? _resolve(double extent, double Function() intrinsic) => intrinsic();
 }
 
-final class _Fractional extends GlassDimension {
-  const _Fractional(this.fraction);
-
-  final double fraction;
-
+final class const _Fractional(final double fraction) extends GlassDimension {
   @override
   double? _resolve(double extent, double Function() intrinsic) =>
       extent * fraction;
@@ -75,11 +65,7 @@ final class _Fractional extends GlassDimension {
   int get hashCode => fraction.hashCode;
 }
 
-final class _Absolute extends GlassDimension {
-  const _Absolute(this.points);
-
-  final double points;
-
+final class const _Absolute(final double points) extends GlassDimension {
   @override
   double? _resolve(double extent, double Function() intrinsic) => points;
 
@@ -102,22 +88,18 @@ final class _Absolute extends GlassDimension {
 ///  * [GlassDimension], one of its bounds.
 ///  * [GlassSplitProperties], which holds a range per axis.
 @immutable
-final class GlassDimensionRange {
-  /// A range; every bound automatic by default.
-  const GlassDimensionRange({
-    this.minimum = GlassDimension.automatic,
-    this.preferred = GlassDimension.automatic,
-    this.maximum = GlassDimension.automatic,
-  });
-
+final class const GlassDimensionRange({
   /// The least length.
-  final GlassDimension minimum;
+  final GlassDimension minimum = GlassDimension.automatic,
 
   /// The length the child asks for.
-  final GlassDimension preferred;
+  final GlassDimension preferred = GlassDimension.automatic,
 
   /// The most length.
-  final GlassDimension maximum;
+  final GlassDimension maximum = GlassDimension.automatic,
+}) {
+  /// A range; every bound automatic by default.
+  this;
 
   // The length in [extent], or null where the range leaves it to the
   // arrangement.
@@ -152,22 +134,18 @@ final class GlassDimensionRange {
 ///  * [GlassSplitArrangement], whose children take them.
 ///  * [GlassDimensionRange], the width and height they hold.
 @immutable
-final class GlassSplitProperties {
-  /// The properties; the arrangement's own choices by default.
-  const GlassSplitProperties({
-    this.width = const GlassDimensionRange(),
-    this.height = const GlassDimensionRange(),
-    this.layoutPriority = 0,
-  });
-
+final class const GlassSplitProperties({
   /// The child's width where the children stand side by side.
-  final GlassDimensionRange width;
+  final GlassDimensionRange width = const GlassDimensionRange(),
 
   /// The child's height where the children stack.
-  final GlassDimensionRange height;
+  final GlassDimensionRange height = const GlassDimensionRange(),
 
   /// Which child survives where the arrangement shows only one: the higher.
-  final double layoutPriority;
+  final double layoutPriority = 0,
+}) {
+  /// The properties; the arrangement's own choices by default.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -188,9 +166,7 @@ final class GlassSplitProperties {
 ///
 ///  * [resolveGlassArrangement], which places the children.
 @immutable
-sealed class GlassArrangementLayout {
-  const GlassArrangementLayout();
-
+sealed class const GlassArrangementLayout() {
   /// The children side by side, or stacked, as UIKit's split arrangement places
   /// them by its [axes] and the window's horizontal size class: along the
   /// horizontal axis a regular width stands them side by side, the primary
@@ -212,22 +188,18 @@ sealed class GlassArrangementLayout {
 }
 
 /// [GlassArrangementLayout.split].
-final class GlassSplitArrangement extends GlassArrangementLayout {
-  /// Creates the split.
-  const GlassSplitArrangement({
-    this.axes = const {Axis.horizontal},
-    this.primary = const GlassSplitProperties(),
-    this.secondary = const GlassSplitProperties(),
-  });
-
+final class const GlassSplitArrangement({
   /// The axes the children may split along.
-  final Set<Axis> axes;
+  final Set<Axis> axes = const {Axis.horizontal},
 
   /// How the primary takes its share.
-  final GlassSplitProperties primary;
+  final GlassSplitProperties primary = const GlassSplitProperties(),
 
   /// How the secondary takes its share.
-  final GlassSplitProperties secondary;
+  final GlassSplitProperties secondary = const GlassSplitProperties(),
+}) extends GlassArrangementLayout {
+  /// Creates the split.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -242,9 +214,9 @@ final class GlassSplitArrangement extends GlassArrangementLayout {
 }
 
 /// [GlassArrangementLayout.overlay].
-final class GlassOverlayArrangement extends GlassArrangementLayout {
+final class const GlassOverlayArrangement() extends GlassArrangementLayout {
   /// Creates the overlay.
-  const GlassOverlayArrangement();
+  this;
 
   @override
   bool operator ==(Object other) => other is GlassOverlayArrangement;

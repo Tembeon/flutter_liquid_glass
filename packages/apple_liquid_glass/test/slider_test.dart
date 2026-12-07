@@ -31,18 +31,16 @@ Widget _app(
   ),
 );
 
-class _Controlled extends StatefulWidget {
-  const _Controlled({this.ticks = 0, this.builder, this.onChanged});
-
-  final int ticks;
-  final GlassSliderBuilder? builder;
-  final ValueChanged<double>? onChanged;
-
+class const _Controlled({
+  final int ticks = 0,
+  final GlassSliderBuilder? builder,
+  final ValueChanged<double>? onChanged,
+}) extends StatefulWidget {
   @override
   State<_Controlled> createState() => _ControlledState();
 }
 
-class _ControlledState extends State<_Controlled> {
+class _ControlledState() extends State<_Controlled> {
   double value = 0;
 
   void _set(double next) {
@@ -65,7 +63,7 @@ class _ControlledState extends State<_Controlled> {
   }
 }
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   ValueListenable<GlassFrame>? thumb;
   ValueListenable<GlassFrame>? fill;
@@ -1175,14 +1173,12 @@ void main() {
   });
 }
 
-class _Focused extends StatefulWidget {
-  const _Focused();
-
+class const _Focused() extends StatefulWidget {
   @override
   State<_Focused> createState() => _FocusedState();
 }
 
-class _FocusedState extends State<_Focused> {
+class _FocusedState() extends State<_Focused> {
   double value = 0;
 
   @override

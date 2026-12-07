@@ -7,20 +7,17 @@ import 'package:meta/meta.dart';
 /// Keeps [motion] told where [source] is, in every frame's resolve phase
 /// while it is shown.
 @internal
-class SourceFollower extends SingleChildRenderObjectWidget {
-  /// Tells [motion] where [source] is.
-  const SourceFollower({
-    required this.source,
-    required this.motion,
-    super.child,
-    super.key,
-  });
-
+class const SourceFollower({
   /// The source followed.
-  final MotionSource source;
+  required final MotionSource source,
 
   /// The motion told.
-  final Sourced motion;
+  required final Sourced motion,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Tells [motion] where [source] is.
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -34,11 +31,9 @@ class SourceFollower extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderSourceFollower extends RenderProxyBox with MotionResolveHost {
-  _RenderSourceFollower(this.source, this.motion);
-
-  MotionSource source;
-  Sourced motion;
+class _RenderSourceFollower(var MotionSource source, var Sourced motion)
+    extends RenderProxyBox
+    with MotionResolveHost {
   SourceGeometry? _told;
   bool _first = true;
 

@@ -19,22 +19,21 @@ const _containerSpring = Spring.response(
   reduced: Spring.response(0.5),
 );
 
-class ActionCluster extends StatefulWidget {
-  const ActionCluster({this.gap = 8, this.wraps = false, super.key});
-
+class const ActionCluster({
   /// The space between two buttons of the column.
-  final double gap;
+  final double gap = 8,
 
   /// Whether the container wraps the column and sits at the bottom of the
   /// room, so it grows upward as the cluster opens, rather than filling the
   /// room with the column at its bottom.
-  final bool wraps;
-
+  final bool wraps = false,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<ActionCluster> createState() => ActionClusterState();
 }
 
-class ActionClusterState extends State<ActionCluster> {
+class ActionClusterState() extends State<ActionCluster> {
   bool open = false;
 
   void toggle() => setState(() => open = !open);

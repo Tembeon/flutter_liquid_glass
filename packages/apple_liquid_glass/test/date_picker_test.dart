@@ -13,18 +13,12 @@ const _black = Color(0xFF000000);
 const _white = Color(0xFFFFFFFF);
 const _todayFill = Color(0x1F0088FF);
 
-class _App extends StatelessWidget {
-  const _App({
-    required this.home,
-    this.builder,
-    this.brightness,
-    super.key,
-  });
-
-  final Widget home;
-  final TransitionBuilder? builder;
-  final Brightness? brightness;
-
+class const _App({
+  required final Widget home,
+  final TransitionBuilder? builder,
+  final Brightness? brightness,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WidgetsApp(
     color: const Color(0xFF000000),
@@ -1654,18 +1648,15 @@ void main() {
   });
 }
 
-class _MondayFirst extends DefaultGlassLocalizations {
-  const _MondayFirst();
-
+class const _MondayFirst() extends DefaultGlassLocalizations {
   static const delegate = _MondayFirstDelegate();
 
   @override
   int get firstDayOfWeek => DateTime.monday;
 }
 
-class _MondayFirstDelegate extends LocalizationsDelegate<GlassLocalizations> {
-  const _MondayFirstDelegate();
-
+class const _MondayFirstDelegate()
+    extends LocalizationsDelegate<GlassLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

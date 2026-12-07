@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-final class _Row {
+final class _Row() {
   int pressed = 0;
   int info = 0;
   Set<WidgetState> states = const {};

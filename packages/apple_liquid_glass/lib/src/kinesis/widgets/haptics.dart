@@ -11,12 +11,10 @@ import 'package:meta/meta.dart';
 final Expando<_SelectionThrottle> _lastSelectionByClock =
     Expando<_SelectionThrottle>('kinesis.lastSelectionHaptic');
 
-final class _SelectionThrottle {
-  _SelectionThrottle(this.clockTime, this.frameStamp);
-
-  double clockTime;
-  Duration? frameStamp;
-}
+final class _SelectionThrottle(
+  var double clockTime,
+  var Duration? frameStamp,
+) {}
 
 /// What plays a control's haptics.
 ///
@@ -32,7 +30,7 @@ final class _SelectionThrottle {
 ///
 ///  * [FlutterHapticPlayer], the one on Flutter's channel.
 ///  * [MotionHapticScope], which gives regions a player.
-abstract interface class MotionHapticPlayer {
+abstract interface class MotionHapticPlayer() {
   /// A finger landed on a control that plays haptics: readies the
   /// generators a touch most often plays, as UIKit's `prepare()` does, so
   /// the first one plays without the engine's start-up latency.
@@ -54,9 +52,9 @@ abstract interface class MotionHapticPlayer {
 ///
 ///  * [MotionHapticPlayer], the interface.
 ///  * [HapticFeedback], what it plays through.
-final class FlutterHapticPlayer implements MotionHapticPlayer {
+final class const FlutterHapticPlayer() implements MotionHapticPlayer {
   /// Creates the player.
-  const FlutterHapticPlayer();
+  this;
 
   @override
   void touchBegan() {}
@@ -102,25 +100,21 @@ final class FlutterHapticPlayer implements MotionHapticPlayer {
 ///
 ///  * [MotionHapticPlayer], what plays.
 ///  * [MotionHapticPlay], which plays for a control.
-class MotionHapticScope extends StatelessWidget {
-  /// Turns the haptics of [child] on or off, played by [player] when given.
-  const MotionHapticScope({
-    required this.enabled,
-    required this.child,
-    this.player,
-    super.key,
-  });
-
+class const MotionHapticScope({
   /// Whether the regions below play their haptics.
-  final bool enabled;
+  required final bool enabled,
+
+  /// The subtree the scope governs.
+  required final Widget child,
 
   /// What plays the haptics below, or null for the enclosing scope's,
   /// [FlutterHapticPlayer] at the top: the platform's generators, or a
   /// test's spy.
-  final MotionHapticPlayer? player;
-
-  /// The subtree the scope governs.
-  final Widget child;
+  final MotionHapticPlayer? player,
+  super.key,
+}) extends StatelessWidget {
+  /// Turns the haptics of [child] on or off, played by [player] when given.
+  this;
 
   /// Whether haptics are on at [context]: false below any scope that turns them
   /// off, true otherwise.
@@ -199,16 +193,11 @@ MotionHapticPlayer? _playerAt(BuildContext context) {
   return scope?.player ?? const FlutterHapticPlayer();
 }
 
-class _HapticScope extends InheritedWidget {
-  const _HapticScope({
-    required this.enabled,
-    required this.player,
-    required super.child,
-  });
-
-  final bool enabled;
-  final MotionHapticPlayer? player;
-
+class const _HapticScope({
+  required final bool enabled,
+  required final MotionHapticPlayer? player,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_HapticScope oldWidget) =>
       enabled != oldWidget.enabled || player != oldWidget.player;

@@ -17,24 +17,17 @@ Widget _app(Widget child) => WidgetsApp(
 
 /// A wheel of ten rows whose app takes each value it reports, or keeps
 /// [start] when [follows] is false.
-class _Host extends StatefulWidget {
-  const _Host({
-    required this.reports,
-    this.start = 0,
-    this.follows = true,
-    this.focusNode,
-  });
-
-  final List<int> reports;
-  final int start;
-  final bool follows;
-  final FocusNode? focusNode;
-
+class const _Host({
+  required final List<int> reports,
+  final int start = 0,
+  final bool follows = true,
+  final FocusNode? focusNode,
+}) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }
 
-class _HostState extends State<_Host> {
+class _HostState() extends State<_Host> {
   late int _value = widget.start;
 
   @override

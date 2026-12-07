@@ -1,6 +1,6 @@
 part of 'selector.dart';
 
-class _RowParentData extends ContainerBoxParentData<RenderBox> {}
+class _RowParentData() extends ContainerBoxParentData<RenderBox> {}
 
 /// How much a fully lifted tab bar lens grows the items it shows: the held
 /// item shows at 1.218 of its resting size while the swollen bar carries
@@ -9,35 +9,34 @@ class _RowParentData extends ContainerBoxParentData<RenderBox> {}
 /// its label in place (0.996).
 const double _tabBarMagnification = 0.16;
 
-class _RenderSelectorRow extends RenderBox
+class _RenderSelectorRow({
+  required var SelectorMotion _motion,
+  required var _SelectorFrames _frames,
+  required var GlassSelectorMotion _kind,
+  required var List<Object> _keys,
+  required var List<Object> _ghosts,
+  required var List<double?>? _itemWidths,
+  required var bool _proportional,
+  required var GlassSegmentedMetrics _segmentedMetrics,
+  required var GlassSelectorCollapse? _collapse,
+  required var TabBarHost _host,
+  required var GlassTabBarMetrics _tabBarMetrics,
+  required var bool _hasSelection,
+  required var bool _hasLensChild,
+  required var ValueListenable<GlassLensContent?> _lensContent,
+  required var TextDirection _direction,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RowParentData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
-  _RenderSelectorRow({
-    required this._motion,
-    required this._frames,
-    required this._kind,
-    required this._keys,
-    required this._ghosts,
-    required this._itemWidths,
-    required this._proportional,
-    required this._segmentedMetrics,
-    required this._collapse,
-    required this._host,
-    required this._tabBarMetrics,
-    required this._hasSelection,
-    required this._hasLensChild,
-    required this._lensContent,
-    required this._direction,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
 
-  SelectorMotion _motion;
   SelectorMotion get motion => _motion;
   set motion(SelectorMotion value) {
     if (identical(value, _motion)) return;
@@ -45,7 +44,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  _SelectorFrames _frames;
   _SelectorFrames get frames => _frames;
   set frames(_SelectorFrames value) {
     if (identical(value, _frames)) return;
@@ -54,7 +52,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsPaint();
   }
 
-  GlassSelectorMotion _kind;
   GlassSelectorMotion get kind => _kind;
   set kind(GlassSelectorMotion value) {
     if (value == _kind) return;
@@ -62,7 +59,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  List<Object> _keys;
   List<Object> get keys => _keys;
   set keys(List<Object> value) {
     if (listEquals(value, _keys)) return;
@@ -70,7 +66,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  List<Object> _ghosts;
   List<Object> get ghosts => _ghosts;
   set ghosts(List<Object> value) {
     if (listEquals(value, _ghosts)) return;
@@ -78,7 +73,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  List<double?>? _itemWidths;
   List<double?>? get itemWidths => _itemWidths;
   set itemWidths(List<double?>? value) {
     if (listEquals(value, _itemWidths)) return;
@@ -86,7 +80,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  bool _proportional;
   bool get proportional => _proportional;
   set proportional(bool value) {
     if (value == _proportional) return;
@@ -94,7 +87,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  GlassSelectorCollapse? _collapse;
   GlassSelectorCollapse? get collapse => _collapse;
   set collapse(GlassSelectorCollapse? value) {
     if (identical(value, _collapse)) return;
@@ -105,7 +97,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsPaint();
   }
 
-  TabBarHost _host;
   TabBarHost get host => _host;
   set host(TabBarHost value) {
     if (value == _host) return;
@@ -113,7 +104,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  GlassSegmentedMetrics _segmentedMetrics;
   GlassSegmentedMetrics get segmentedMetrics => _segmentedMetrics;
   set segmentedMetrics(GlassSegmentedMetrics value) {
     if (value == _segmentedMetrics) return;
@@ -121,7 +111,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  GlassTabBarMetrics _tabBarMetrics;
   GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
   set tabBarMetrics(GlassTabBarMetrics value) {
     if (value == _tabBarMetrics) return;
@@ -129,7 +118,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  bool _hasSelection;
   bool get hasSelection => _hasSelection;
   set hasSelection(bool value) {
     if (value == _hasSelection) return;
@@ -137,7 +125,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsPaint();
   }
 
-  bool _hasLensChild;
   bool get hasLensChild => _hasLensChild;
   set hasLensChild(bool value) {
     if (value == _hasLensChild) return;
@@ -145,7 +132,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsLayout();
   }
 
-  ValueListenable<GlassLensContent?> _lensContent;
   ValueListenable<GlassLensContent?> get lensContent => _lensContent;
   set lensContent(ValueListenable<GlassLensContent?> value) {
     if (identical(value, _lensContent)) return;
@@ -154,7 +140,6 @@ class _RenderSelectorRow extends RenderBox
     markNeedsPaint();
   }
 
-  TextDirection _direction;
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;

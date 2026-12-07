@@ -34,19 +34,16 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = false}) {
 /// While the system prefers that the app reduce its resource usage
 /// (`GlassTraits.prefersReducedResourceUsage`), [fallback] draws, and full
 /// glass does not start loading.
-final class AdaptiveGlassRenderer extends GlassRenderer {
-  /// Creates an adaptive renderer, by default liquid glass where it runs
-  /// well and fake glass elsewhere.
-  const AdaptiveGlassRenderer({
-    this.capable = const LiquidGlassRenderer(),
-    this.fallback = const FakeGlassRenderer(),
-  });
-
+final class const AdaptiveGlassRenderer({
   /// The renderer for a GPU that draws full glass well.
-  final GlassRenderer capable;
+  final GlassRenderer capable = const LiquidGlassRenderer(),
 
   /// The renderer for any other device.
-  final GlassRenderer fallback;
+  final GlassRenderer fallback = const FakeGlassRenderer(),
+}) extends GlassRenderer {
+  /// Creates an adaptive renderer, by default liquid glass where it runs
+  /// well and fake glass elsewhere.
+  this;
 
   GlassRenderer _of(LiquidGlassSupport support, {required bool reduced}) =>
       switch (support) {
@@ -110,18 +107,16 @@ final class AdaptiveGlassRenderer extends GlassRenderer {
   int get hashCode => Object.hash(capable, fallback);
 }
 
-class _Resolve extends StatefulWidget {
-  const _Resolve(this.adaptive, {required this.builder});
-
-  final AdaptiveGlassRenderer adaptive;
-
-  final Widget Function(BuildContext context, GlassRenderer renderer) builder;
-
+class const _Resolve(
+  final AdaptiveGlassRenderer adaptive, {
+  required final Widget Function(BuildContext context, GlassRenderer renderer)
+  builder,
+}) extends StatefulWidget {
   @override
   State<_Resolve> createState() => _ResolveState();
 }
 
-class _ResolveState extends State<_Resolve> {
+class _ResolveState() extends State<_Resolve> {
   late bool _reduced;
 
   @override

@@ -8,30 +8,24 @@ import 'package:flutter/widgets.dart';
 /// changes.
 @internal
 @immutable
-class MenuLayerStructure {
-  /// Creates the structure of cards laid out as [layouts].
-  const MenuLayerStructure({
-    required this.layouts,
-    required this.hidden,
-    required this.open,
-    required this.scrolls,
-    required this.top,
-  });
-
+class const MenuLayerStructure({
   /// The layout of each card, the root first.
-  final List<MenuLayout> layouts;
+  required final List<MenuLayout> layouts,
 
   /// The row each card hides under the submenu card grown out of it.
-  final List<int?> hidden;
+  required final List<int?> hidden,
 
   /// Whether the menu is open.
-  final bool open;
+  required final bool open,
 
   /// Whether the root list is taller than it shows and scrolls.
-  final bool scrolls;
+  required final bool scrolls,
 
   /// The card whose rows take the keys, the mouse and the highlight.
-  final int top;
+  required final int top,
+}) {
+  /// Creates the structure of cards laid out as [layouts].
+  this;
 
   /// Target [index] of the [top] card, or null past its targets.
   MenuTarget? targetAt(int index) {
@@ -64,7 +58,7 @@ class MenuLayerStructure {
 /// The open menu's layer as its parts see it: the motion and its frames,
 /// what the layer built last, and the commands it gives the motion.
 @internal
-abstract interface class MenuLayerScope {
+abstract interface class MenuLayerScope() {
   /// The layer's context.
   BuildContext get context;
 

@@ -14,20 +14,13 @@ Future<void> showGallerySettings(BuildContext context) => showGlassSheet<void>(
   builder: (context) => const _SettingsSheet(),
 );
 
-enum _Appearance {
+enum _Appearance(final String title, final Brightness? brightness) {
   system('Auto', null),
   light('Light', Brightness.light),
-  dark('Dark', Brightness.dark);
-
-  const _Appearance(this.title, this.brightness);
-
-  final String title;
-  final Brightness? brightness;
+  dark('Dark', Brightness.dark),
 }
 
-class _SettingsSheet extends StatelessWidget {
-  const _SettingsSheet();
-
+class const _SettingsSheet() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = GallerySettingsScope.of(context).value;
@@ -229,21 +222,13 @@ class _SettingsSheet extends StatelessWidget {
   }
 }
 
-class _Toggle extends StatelessWidget {
-  const _Toggle({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
+class const _Toggle({
+  required final IconData icon,
+  required final Color color,
+  required final String title,
+  required final bool value,
+  required final ValueChanged<bool> onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassListRow(
     leading: SettingsIcon(icon: icon, color: color),
@@ -253,17 +238,11 @@ class _Toggle extends StatelessWidget {
   );
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.accent,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final GalleryAccent accent;
-  final bool selected;
-  final VoidCallback onTap;
-
+class const _Swatch({
+  required final GalleryAccent accent,
+  required final bool selected,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = GlassDynamicColor.resolve(accent.color, context);

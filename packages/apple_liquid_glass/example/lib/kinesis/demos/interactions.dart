@@ -4,14 +4,12 @@ import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
-class InteractionsDemo extends StatefulWidget {
-  const InteractionsDemo({super.key});
-
+class const InteractionsDemo({super.key}) extends StatefulWidget {
   @override
   State<InteractionsDemo> createState() => _InteractionsDemoState();
 }
 
-class _InteractionsDemoState extends State<InteractionsDemo> {
+class _InteractionsDemoState() extends State<InteractionsDemo> {
   final _log = ValueNotifier<List<String>>(const []);
   final _pressed = MotionValue<double>(0);
   late final _padScale = MotionSelection(() => 1 - 0.05 * _pressed.value);
@@ -418,7 +416,7 @@ class _InteractionsDemoState extends State<InteractionsDemo> {
   }
 }
 
-class _Spot extends PointerFollower {
+class _Spot() extends PointerFollower {
   final position = MotionValue(Offset.zero);
   final opacity = MotionValue<double>(0);
 

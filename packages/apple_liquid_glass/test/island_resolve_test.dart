@@ -4,42 +4,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-final class _Island {
-  const _Island(
-    this.id,
-    this.rect, {
-    this.union,
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.glass = const Glass.regular(),
-    this.child = const SizedBox.expand(),
-  });
+final class const _Island(
+  final String id,
+  final Rect rect, {
+  final Object? union,
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final Glass glass = const Glass.regular(),
+  final Widget child = const SizedBox.expand(),
+}) {}
 
-  final String id;
-  final Rect rect;
-  final Object? union;
-  final LiquidShape shape;
-  final Glass glass;
-  final Widget child;
-}
-
-class _Scene extends StatefulWidget {
-  const _Scene({
-    required this.islands,
-    this.reduceMotion = false,
-    this.reduceTransparency = false,
-    this.highContrast = false,
-  });
-
-  final List<_Island> islands;
-  final bool reduceMotion;
-  final bool reduceTransparency;
-  final bool highContrast;
-
+class const _Scene({
+  required final List<_Island> islands,
+  final bool reduceMotion = false,
+  final bool reduceTransparency = false,
+  final bool highContrast = false,
+}) extends StatefulWidget {
   @override
   State<_Scene> createState() => _SceneState();
 }
 
-class _SceneState extends State<_Scene> {
+class _SceneState() extends State<_Scene> {
   late List<_Island> islands = widget.islands;
 
   void change(List<_Island> next) => setState(() => islands = next);

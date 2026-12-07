@@ -3,42 +3,34 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 /// line of the capsules' centers, when it fits in the [room] between the
 /// page's capsules; else from the room's leading end, truncated at the
 /// other.
-class _TitleLayout extends SingleChildLayoutDelegate {
-  _TitleLayout(
-    this.room,
-    this.direction, {
-    required this.sides,
-    required this.inset,
-    required this.capsuleCenter,
-    required this.covered,
-    this.leading = false,
-  }) : super(relayout: room);
-
-  /// Whether the title stands at the leading side, its top
-  /// [_Metrics.inBarTitleTop] below the row's, as a large title in the bar
-  /// does, rather than centered.
-  final bool leading;
-
-  final ValueListenable<GlassTitleRoom?> room;
-  final TextDirection direction;
+class _TitleLayout(
+  final ValueListenable<GlassTitleRoom?> room,
+  final TextDirection direction, {
 
   /// Where the bar's items stand in the row.
-  final BarSides sides;
+  required final BarSides sides,
 
   /// How far the bar's items stand in from the sides of its box, before
   /// what covers them ([BarRoom.navigationInsetOf]).
-  final double inset;
+  required final double inset,
 
   /// How far below the row's top the capsules are centered, and with them
   /// a centered title: they sit at the top of the row, the title's center
   /// on theirs on an iPhone and an iPad (device recordings, iOS 27.2
   /// simulator). On iPhone Duo the title's line is not read (NEAR).
-  final double capsuleCenter;
+  required final double capsuleCenter,
 
   /// How much of the row's sides a sidebar or a hinge's band covers: the
   /// title centers on the rest, where the window buttons and the safe area
   /// leave it on the window's center.
-  final BarSides covered;
+  required final BarSides covered,
+
+  /// Whether the title stands at the leading side, its top
+  /// [_Metrics.inBarTitleTop] below the row's, as a large title in the bar
+  /// does, rather than centered.
+  final bool leading = false,
+}) extends SingleChildLayoutDelegate {
+  this : super(relayout: room);
 
   ({double left, double right}) _boxIn(Size size) =>
       (left: covered.left, right: size.width - covered.right);
@@ -104,22 +96,14 @@ class _TitleLayout extends SingleChildLayoutDelegate {
 /// Like a label in UIKit, a title takes a hit only where something in it
 /// takes input (a listener, a mouse region, an editable), so a window is
 /// dragged by a title of text as by the rest of the bar.
-class _CrampedTitleDrops extends SingleChildRenderObjectWidget {
-  const _CrampedTitleDrops({
-    required this.link,
-    required this.opensMenu,
-    required this.shown,
-    required super.child,
-  });
-
-  // The page's end of its bar, which asks the title for its width.
-  final GlassPageBarLink link;
-
+class const _CrampedTitleDrops({
+  required final GlassPageBarLink link,
+  required final bool opensMenu,
+  required final ValueListenable<double> shown,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   // Whether the title opens a menu, and so takes every hit on it while it
   // shows more than half: not under a large title at rest.
-  final bool opensMenu;
-  final ValueListenable<double> shown;
-
   @override
   _RenderCrampedTitleDrops createRenderObject(BuildContext context) =>
       _RenderCrampedTitleDrops()
@@ -139,7 +123,7 @@ class _CrampedTitleDrops extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderCrampedTitleDrops extends RenderProxyBox {
+class _RenderCrampedTitleDrops() extends RenderProxyBox {
   bool _dropped = false;
   bool opensMenu = false;
   ValueListenable<double>? shown;
@@ -241,17 +225,11 @@ class _RenderCrampedTitleDrops extends RenderProxyBox {
 /// A large title that scrolls away with the content: it paints its child
 /// moved by the content's offset and cut off at its own top, following the
 /// scroll view without building or laying out.
-class _ScrollAway extends StatelessWidget {
-  const _ScrollAway({
-    required this.shift,
-    required this.opacity,
-    required this.child,
-  });
-
-  final ValueListenable<double> shift;
-  final ValueListenable<double> opacity;
-  final Widget child;
-
+class const _ScrollAway({
+  required final ValueListenable<double> shift,
+  required final ValueListenable<double> opacity,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: ClipRect(
@@ -269,9 +247,7 @@ class _ScrollAway extends StatelessWidget {
 /// disc of secondarySystemFill with a chevron down 8.67 by 5 in the
 /// secondary label color, its middle half a point below the disc's
 /// (screenshot of the iOS 27.2 simulator at 3x).
-class _TitleMenuGlyph extends StatelessWidget {
-  const _TitleMenuGlyph();
-
+class const _TitleMenuGlyph() extends StatelessWidget {
   static const double gap = 6;
   static const double size = 20;
 
@@ -293,15 +269,14 @@ class _TitleMenuGlyph extends StatelessWidget {
 /// A title with a menu in a room narrower than its circle and the gap
 /// before it: laid out that wide, its text truncated away, and cut where
 /// the room ends (what iOS shows there is not measured).
-class _CutTitleMenu extends SingleChildRenderObjectWidget {
-  const _CutTitleMenu({required super.child});
-
+class const _CutTitleMenu({required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderCutTitleMenu createRenderObject(BuildContext context) =>
       _RenderCutTitleMenu();
 }
 
-class _RenderCutTitleMenu extends RenderProxyBox {
+class _RenderCutTitleMenu() extends RenderProxyBox {
   final _clip = LayerHandle<ClipRectLayer>();
 
   static BoxConstraints _widened(BoxConstraints constraints) =>
@@ -352,12 +327,10 @@ class _RenderCutTitleMenu extends RenderProxyBox {
   }
 }
 
-class _TitleMenuPainter extends CustomPainter {
-  _TitleMenuPainter({required this.disc, required this.chevron});
-
-  final Color disc;
-  final Color chevron;
-
+class _TitleMenuPainter({
+  required final Color disc,
+  required final Color chevron,
+}) extends CustomPainter {
   static const double _stroke = 1.4;
 
   @override

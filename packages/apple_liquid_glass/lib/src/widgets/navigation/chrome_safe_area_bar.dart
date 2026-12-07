@@ -51,33 +51,30 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassPageScaffold], the page it stands in.
 ///  * `GlassKeyboardBar`, a bar that rides on the keyboard.
 ///  * [GlassContentScroll], the content under it.
-class GlassSafeAreaBar extends StatefulWidget {
-  /// Puts [bar] at [edge] of [child].
-  const GlassSafeAreaBar({
-    required this.edge,
-    required this.bar,
-    required this.child,
-    super.key,
-  }) : assert(
-         edge == AxisDirection.up || edge == AxisDirection.down,
-         'A bar stands at the top or the bottom.',
-       );
-
+class const GlassSafeAreaBar({
   /// The edge: [AxisDirection.up] under the navigation bar,
   /// [AxisDirection.down] above the toolbar or tab bar.
-  final AxisDirection edge;
+  required final AxisDirection edge,
 
   /// The bar, as wide as the content and as tall as it lays out.
-  final Widget bar;
+  required final Widget bar,
 
   /// The content, usually a [GlassContentScroll].
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Puts [bar] at [edge] of [child].
+  this
+    : assert(
+        edge == AxisDirection.up || edge == AxisDirection.down,
+        'A bar stands at the top or the bottom.',
+      );
 
   @override
   State<GlassSafeAreaBar> createState() => _GlassSafeAreaBarState();
 }
 
-class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
+class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _rise = MotionSignal<double>(0, clock: _clock);
   ValueNotifier<MotionScroll?>? _active;
@@ -214,17 +211,15 @@ Widget clearOfBar(
   );
 }
 
-enum _SafeAreaBarSlot { content, bar }
+enum _SafeAreaBarSlot() {
+  content,
+  bar,
+}
 
-class _SafeAreaBarLayout extends MultiChildLayoutDelegate {
-  _SafeAreaBarLayout({required this.top, required this.line});
-
-  final bool top;
-
+class _SafeAreaBarLayout({required final bool top, required final double line})
+    extends MultiChildLayoutDelegate {
   // The distance of the bar's edge from the page's edge: the padding at
   // that edge, the far edge of the page's bar.
-  final double line;
-
   @override
   void performLayout(Size size) {
     final bar = layoutChild(

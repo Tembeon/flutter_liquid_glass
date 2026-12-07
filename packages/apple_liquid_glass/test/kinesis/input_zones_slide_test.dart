@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Follows the touch on the host whole, claiming it at the down, as a
 /// menu's stretch does.
-class _Host extends Interaction {
+class _Host() extends Interaction {
   final List<String> heard = [];
 
   @override
@@ -23,8 +23,8 @@ class _Host extends Interaction {
 
 /// Writes the downs a row hears: their stamp, their contact and the scroll
 /// views around them.
-class _Downs extends Interaction {
-  _Downs() : super(role: InteractionRole.observer);
+class _Downs() extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   final List<PointerDownInput> downs = [];
 
@@ -37,28 +37,19 @@ class _Downs extends Interaction {
 
 /// Three sliding rows of 100 x 40, [gap] apart at the top of each 40
 /// point band, in a menu at (50, 50), whose host follows the touch.
-class _Rows extends StatefulWidget {
-  const _Rows({
-    required this.zones,
-    required this.taps,
-    this.gap = 0,
-    this.zoneAt,
-    this.slidesFrom,
-    this.extra = const {},
-  });
-
-  final InputZonesController<int> zones;
-  final List<int> taps;
-  final double gap;
-  final int? Function(Offset position)? zoneAt;
-  final bool Function(Offset position)? slidesFrom;
-  final Map<int, List<Interaction>> extra;
-
+class const _Rows({
+  required final InputZonesController<int> zones,
+  required final List<int> taps,
+  final double gap = 0,
+  final int? Function(Offset position)? zoneAt,
+  final bool Function(Offset position)? slidesFrom,
+  final Map<int, List<Interaction>> extra = const {},
+}) extends StatefulWidget {
   @override
   State<_Rows> createState() => _RowsState();
 }
 
-class _RowsState extends State<_Rows> {
+class _RowsState() extends State<_Rows> {
   late final _rows = {
     for (var i = 0; i < 3; i++)
       i: [

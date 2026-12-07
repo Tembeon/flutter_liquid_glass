@@ -1,28 +1,17 @@
 part of 'list.dart';
 
 /// Paints a row's separator over it.
-class _RowSeparator extends SingleChildRenderObjectWidget {
-  const _RowSeparator({
-    required this.color,
-    required this.textStart,
-    required this.editTextStart,
-    required this.edit,
-    required this.indent,
-    required this.endIndent,
-    required this.leadingWidth,
-    required this.direction,
-    required super.child,
-  });
-
-  final Color color;
-  final double textStart;
-  final double editTextStart;
-  final ValueListenable<double>? edit;
-  final double? indent;
-  final double endIndent;
-  final ValueListenable<double>? leadingWidth;
-  final TextDirection direction;
-
+class const _RowSeparator({
+  required final Color color,
+  required final double textStart,
+  required final double editTextStart,
+  required final ValueListenable<double>? edit,
+  required final double? indent,
+  required final double endIndent,
+  required final ValueListenable<double>? leadingWidth,
+  required final TextDirection direction,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderRowSeparator createRenderObject(BuildContext context) =>
       _RenderRowSeparator(
@@ -55,23 +44,22 @@ class _RowSeparator extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderRowSeparator({
-    required this._color,
-    required this._textStart,
-    required this._editTextStart,
-    required this._edit,
-    required this._indent,
-    required this._endIndent,
-    required this._leadingWidth,
-    required this._direction,
-    required bool following,
-  }) {
+class _RenderRowSeparator({
+  required var Color _color,
+  required var double _textStart,
+  required var double _editTextStart,
+  required var ValueListenable<double>? _edit,
+  required var double? _indent,
+  required var double _endIndent,
+  required var ValueListenable<double>? _leadingWidth,
+  required var TextDirection _direction,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     _hear();
   }
 
-  Color _color;
   Color get color => _color;
   set color(Color value) {
     if (value == _color) return;
@@ -81,7 +69,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
 
   // Where the row's content starts, which the text starts at past a
   // leading slot.
-  double _textStart;
   double get textStart => _textStart;
   set textStart(double value) {
     if (value == _textStart) return;
@@ -91,7 +78,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
 
   // Where the content starts in editing, and how far into editing the row
   // is: the text's start moves between the two.
-  double _editTextStart;
   double get editTextStart => _editTextStart;
   set editTextStart(double value) {
     if (value == _editTextStart) return;
@@ -99,7 +85,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  ValueListenable<double>? _edit;
   ValueListenable<double>? get edit => _edit;
   set edit(ValueListenable<double>? value) {
     if (identical(value, _edit)) return;
@@ -109,7 +94,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
   }
 
   // The style's start of the separator, or null to follow the text.
-  double? _indent;
   double? get indent => _indent;
   set indent(double? value) {
     if (value == _indent) return;
@@ -117,7 +101,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  double _endIndent;
   double get endIndent => _endIndent;
   set endIndent(double value) {
     if (value == _endIndent) return;
@@ -127,7 +110,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
 
   // The width of the row's leading slot, which moves the text and the
   // separator in.
-  ValueListenable<double>? _leadingWidth;
   ValueListenable<double>? get leadingWidth => _leadingWidth;
   set leadingWidth(ValueListenable<double>? value) {
     if (identical(value, _leadingWidth)) return;
@@ -136,7 +118,6 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  TextDirection _direction;
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -182,14 +163,12 @@ class _RenderRowSeparator extends RenderProxyBox with RenderMotionFollowMixin {
 /// A row's text and its detail: side by side when each fits beside the
 /// other on one line, the detail at the trailing edge, and the detail under
 /// the text otherwise, or always while [stacked].
-class _ValueRow extends MultiChildRenderObjectWidget {
-  _ValueRow({
-    required this.stacked,
-    required Widget text,
-    required Widget detail,
-  }) : super(children: [text, detail]);
-
-  final bool stacked;
+class _ValueRow({
+  required final bool stacked,
+  required Widget text,
+  required Widget detail,
+}) extends MultiChildRenderObjectWidget {
+  this : super(children: [text, detail]);
 
   @override
   _RenderValueRow createRenderObject(BuildContext context) => _RenderValueRow(
@@ -204,18 +183,17 @@ class _ValueRow extends MultiChildRenderObjectWidget {
   }
 }
 
-class _ValueRowParentData extends ContainerBoxParentData<RenderBox> {}
+class _ValueRowParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderValueRow extends RenderBox
+class _RenderValueRow({
+  required var bool _stacked,
+  required var TextDirection _direction,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ValueRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData> {
-  _RenderValueRow({required this._stacked, required this._direction});
-
-  // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
-  bool _stacked;
   bool get stacked => _stacked;
   set stacked(bool value) {
     if (value == _stacked) return;
@@ -223,7 +201,6 @@ class _RenderValueRow extends RenderBox
     markNeedsLayout();
   }
 
-  TextDirection _direction;
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -351,12 +328,8 @@ class _RenderValueRow extends RenderBox
 
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
 /// centered, or as wide as a wider image, which it never squeezes.
-class _LeadingSlot extends SingleChildRenderObjectWidget {
-  const _LeadingSlot({required this.width, required super.child});
-
-  // The slot's least width at the text size.
-  final double width;
-
+class const _LeadingSlot({required final double width, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderLeadingSlot createRenderObject(BuildContext context) =>
       _RenderLeadingSlot(width);
@@ -368,10 +341,9 @@ class _LeadingSlot extends SingleChildRenderObjectWidget {
   ) => renderObject.width = width;
 }
 
-class _RenderLeadingSlot extends RenderShiftedBox {
-  _RenderLeadingSlot(this._width) : super(null);
+class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
+  this : super(null);
 
-  double _width;
   double get width => _width;
   set width(double value) {
     if (value == _width) return;
@@ -403,9 +375,8 @@ class _RenderLeadingSlot extends RenderShiftedBox {
 /// Sizes a label as tall as a `UILabel` with its text: each line's height
 /// rounded up to the device pixel, where the text engine rounds it to a
 /// whole point (20.33 points for 17 point SF Pro at 3x).
-class _LabelHeight extends SingleChildRenderObjectWidget {
-  const _LabelHeight({required super.child});
-
+class const _LabelHeight({required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderLabelHeight(GlassTraits.of(context).viewPixelRatio);
@@ -417,14 +388,9 @@ class _LabelHeight extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderLabelHeight extends RenderProxyBox {
-  _RenderLabelHeight(this._pixelRatio);
-
-  // The engine reports line heights in single precision: a line of
-  // exactly 47 pixels can come back a millionth of a pixel over.
+class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
   static const double _pixelTolerance = 1e-3;
 
-  double _pixelRatio;
   double get pixelRatio => _pixelRatio;
   set pixelRatio(double value) {
     if (value == _pixelRatio) return;
@@ -491,16 +457,11 @@ class _RenderLabelHeight extends RenderProxyBox {
 /// 2 down, scaled by [lift] as it lands; inside the card nothing, as the
 /// lifted fill shows what lies under it. Every row has one, so lifting a
 /// row keeps its elements, and the touch that lifted it.
-class _LiftShadow extends SingleChildRenderObjectWidget {
-  const _LiftShadow({
-    required this.lift,
-    required this.radius,
-    required Widget super.child,
-  });
-
-  final ValueListenable<double>? lift;
-  final BorderRadius radius;
-
+class const _LiftShadow({
+  required final ValueListenable<double>? lift,
+  required final BorderRadius radius,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderLiftShadow createRenderObject(BuildContext context) =>
       _RenderLiftShadow(lift, radius);
@@ -516,10 +477,10 @@ class _LiftShadow extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderLiftShadow extends RenderProxyBox {
-  _RenderLiftShadow(this._lift, this._radius);
-
-  ValueListenable<double>? _lift;
+class _RenderLiftShadow(
+  var ValueListenable<double>? _lift,
+  var BorderRadius _radius,
+) extends RenderProxyBox {
   ValueListenable<double>? get lift => _lift;
   set lift(ValueListenable<double>? value) {
     if (identical(value, _lift)) return;
@@ -529,7 +490,6 @@ class _RenderLiftShadow extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  BorderRadius _radius;
   BorderRadius get radius => _radius;
   set radius(BorderRadius value) {
     if (value == _radius) return;
@@ -586,24 +546,15 @@ class _RenderLiftShadow extends RenderProxyBox {
 /// A row's content inset at its start and end, moving from [start] and
 /// [end] to [editStart] and [editEnd] as the row goes into editing
 /// ([progress]), laid out again each frame of the change.
-class _EditPadding extends SingleChildRenderObjectWidget {
-  const _EditPadding({
-    required this.start,
-    required this.editStart,
-    required this.end,
-    required this.editEnd,
-    required this.progress,
-    required this.direction,
-    required Widget super.child,
-  });
-
-  final double start;
-  final double editStart;
-  final double end;
-  final double editEnd;
-  final ValueListenable<double> progress;
-  final TextDirection direction;
-
+class const _EditPadding({
+  required final double start,
+  required final double editStart,
+  required final double end,
+  required final double editEnd,
+  required final ValueListenable<double> progress,
+  required final TextDirection direction,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderEditPadding createRenderObject(BuildContext context) =>
       _RenderEditPadding(
@@ -632,21 +583,20 @@ class _EditPadding extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
-  _RenderEditPadding({
-    required this._start,
-    required this._editStart,
-    required this._end,
-    required this._editEnd,
-    required this._progress,
-    required this._direction,
-    required bool following,
-  }) : super(null) {
+class _RenderEditPadding({
+  required var double _start,
+  required var double _editStart,
+  required var double _end,
+  required var double _editEnd,
+  required var ValueListenable<double> _progress,
+  required var TextDirection _direction,
+  required bool following,
+}) extends RenderShiftedBox with RenderMotionFollowMixin {
+  this : super(null) {
     this.following = following;
     _hear();
   }
 
-  double _start;
   double get start => _start;
   set start(double value) {
     if (value == _start) return;
@@ -654,7 +604,6 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
     markNeedsLayout();
   }
 
-  double _editStart;
   double get editStart => _editStart;
   set editStart(double value) {
     if (value == _editStart) return;
@@ -662,7 +611,6 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
     markNeedsLayout();
   }
 
-  double _end;
   double get end => _end;
   set end(double value) {
     if (value == _end) return;
@@ -670,7 +618,6 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
     markNeedsLayout();
   }
 
-  double _editEnd;
   double get editEnd => _editEnd;
   set editEnd(double value) {
     if (value == _editEnd) return;
@@ -678,7 +625,6 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
     markNeedsLayout();
   }
 
-  ValueListenable<double> _progress;
   ValueListenable<double> get progress => _progress;
   set progress(ValueListenable<double> value) {
     if (identical(value, _progress)) return;
@@ -687,7 +633,6 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
     markNeedsLayout();
   }
 
-  TextDirection _direction;
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -755,8 +700,9 @@ class _RenderEditPadding extends RenderShiftedBox with RenderMotionFollowMixin {
 /// It has no intrinsic size and no dry layout, as a viewport has none: a
 /// sliver lays out only at a scroll offset in a viewport's extent. Asking
 /// asserts in debug and gets zero in release, as from a viewport.
-class _SliverBox extends SingleChildRenderObjectWidget {
-  const _SliverBox({required Widget sliver}) : super(child: sliver);
+class const _SliverBox({required Widget sliver})
+    extends SingleChildRenderObjectWidget {
+  this : super(child: sliver);
 
   @override
   _RenderSliverBox createRenderObject(BuildContext context) =>
@@ -768,11 +714,9 @@ class _SliverBox extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderSliverBox extends RenderBox
+class _RenderSliverBox(var TextDirection _textDirection)
+    extends RenderBox
     with RenderObjectWithChildMixin<RenderSliver> {
-  _RenderSliverBox(this._textDirection);
-
-  TextDirection _textDirection;
   TextDirection get textDirection => _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;

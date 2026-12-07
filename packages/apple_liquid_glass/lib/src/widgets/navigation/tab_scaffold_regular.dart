@@ -2,7 +2,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 
 // The chrome of a regular width as the tab sidebar passport measures it on
 // the 11 inch iPad Pro (iOS 27.2), unless a line says otherwise.
-abstract final class _Regular {
+abstract final class _Regular() {
   static const double glyphSize = 21;
 
   static const double circle = 44;
@@ -61,89 +61,52 @@ abstract final class _Regular {
 // them, each one's content over it, clipped to it and fading with it. A
 // hand on the side's edge resizes the sidebar, folds it into the rail past
 // its minimum and hides the rail past its width.
-class _RegularChrome extends StatefulWidget {
-  const _RegularChrome({
-    required this.size,
-    required this.items,
-    required this.selected,
-    required this.onSelected,
-    required this.beside,
-    required this.sidebarShown,
-    required this.onSidebar,
-    required this.rail,
-    required this.onRail,
-    required this.toggle,
-    required this.sidebarWidth,
-    required this.minSidebarWidth,
-    required this.maxSidebarWidth,
-    required this.railWidth,
-    required this.hides,
-    required this.folds,
-    required this.onSidebarWidth,
-    required this.onSidebarReset,
-    required this.resizable,
-    required this.margin,
-    required this.opaque,
-    required this.quiet,
-    required this.look,
-    required this.semanticLabel,
-    required this.accessory,
-    required this.action,
-    required this.header,
-    required this.footer,
-    required this.topBackground,
-    required this.rowBuilder,
-    required this.sidebarStyle,
-    required this.background,
-    required this.child,
-  });
-
-  // The size the scaffold lays the chrome out in.
-  final Size size;
-  final List<GlassTabDestination> items;
-  final int? selected;
-  final ValueChanged<int> onSelected;
-  final bool beside;
-  final bool sidebarShown;
-  final ValueChanged<bool> onSidebar;
-  final bool rail;
-  final ValueChanged<bool> onRail;
+class const _RegularChrome({
+  required final Size size,
+  required final List<GlassTabDestination> items,
+  required final int? selected,
+  required final ValueChanged<int> onSelected,
+  required final bool beside,
+  required final bool sidebarShown,
+  required final ValueChanged<bool> onSidebar,
+  required final bool rail,
+  required final ValueChanged<bool> onRail,
+  required final _SideToggle? toggle,
+  required final double sidebarWidth,
+  required final double minSidebarWidth,
+  required final double maxSidebarWidth,
+  required final double railWidth,
+  required final bool hides,
+  required final bool folds,
+  required final ValueChanged<double> onSidebarWidth,
+  required final VoidCallback onSidebarReset,
+  required final bool resizable,
+  required final double margin,
+  required final bool opaque,
+  required final bool quiet,
+  required final GlassTabBarStyle? look,
+  required final String? semanticLabel,
+  required final Widget? accessory,
+  required final GlassTabBarAction? action,
+  required final Widget? header,
+  required final Widget? footer,
+  required final Widget? topBackground,
+  required final GlassTabSidebarRowBuilder? rowBuilder,
+  required final GlassTabSidebarStyle? sidebarStyle,
+  required final Color background,
+  required final Widget child,
+}) extends StatefulWidget {
   // The sidebar's button: hides the side, or folds the sidebar into the
   // rail and back.
-  final _SideToggle? toggle;
   // The sidebar's width as drawn, within its limits for [size].
-  final double sidebarWidth;
-  final double minSidebarWidth;
-  final double maxSidebarWidth;
-  final double railWidth;
-  final bool hides;
-  final bool folds;
-  final ValueChanged<double> onSidebarWidth;
-  final VoidCallback onSidebarReset;
-  final bool resizable;
   // How far a floating side stands from the window's edges and the
   // content, 0 where it touches them.
-  final double margin;
   // Whether the side is a flush panel, an opaque fill the glass fades into.
-  final bool opaque;
-  final bool quiet;
-  final GlassTabBarStyle? look;
-  final String? semanticLabel;
-  final Widget? accessory;
-  final GlassTabBarAction? action;
-  final Widget? header;
-  final Widget? footer;
-  final Widget? topBackground;
-  final GlassTabSidebarRowBuilder? rowBuilder;
-  final GlassTabSidebarStyle? sidebarStyle;
-  final Color background;
-  final Widget child;
-
   @override
   State<_RegularChrome> createState() => _RegularChromeState();
 }
 
-class _RegularChromeState extends State<_RegularChrome> {
+class _RegularChromeState() extends State<_RegularChrome> {
   final _active = ValueNotifier<MotionScroll?>(null);
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _hiding = GlassTabBarHiding(clock: _clock);

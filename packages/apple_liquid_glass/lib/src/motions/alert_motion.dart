@@ -4,7 +4,7 @@ import 'package:meta/meta.dart';
 /// The measured tuning and geometry of an iOS 27 alert
 /// (UIAlertController with the alert style).
 @internal
-abstract final class AlertTuning {
+abstract final class AlertTuning() {
   /// The spring of every alert animation: the dimming, the alert's opacity and
   /// its scale, presenting and dismissing.
   ///
@@ -55,9 +55,9 @@ abstract final class AlertTuning {
 ///
 ///  * `showGlassAlert` and `glassAlertRoute`, which run it.
 ///  * `SheetMotion`, a sheet's motion.
-final class AlertMotion extends PresentedProgress {
+final class AlertMotion({super.clock}) extends PresentedProgress {
   /// Creates the motion of an alert that is not shown yet, on [clock].
-  AlertMotion({super.clock})
+  this
     : super(openSpring: AlertTuning.spring, restDistance: MotionRest.opacity);
 
   /// The width of an alert in points; the scale rests within a tolerance of

@@ -16,18 +16,19 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `Motion.needsFullFrameRate`, how a motion asks for the full rate.
 ///  * `MotionClockScope`, which gives a subtree its clock.
-class FrameCadenceScope extends StatefulWidget {
-  /// Starts the cadence for [child] unless a scope above already has.
-  const FrameCadenceScope({required this.child, super.key});
-
+class const FrameCadenceScope({
   /// The subtree whose scrolls the cadence hears.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Starts the cadence for [child] unless a scope above already has.
+  this;
 
   @override
   State<FrameCadenceScope> createState() => _FrameCadenceScopeState();
 }
 
-class _FrameCadenceScopeState extends State<FrameCadenceScope> {
+class _FrameCadenceScopeState() extends State<FrameCadenceScope> {
   bool get _outermost =>
       context.getInheritedWidgetOfExactType<_Cadenced>() == null;
 
@@ -59,9 +60,7 @@ class _FrameCadenceScopeState extends State<FrameCadenceScope> {
   }
 }
 
-class _Cadenced extends InheritedWidget {
-  const _Cadenced({required super.child});
-
+class const _Cadenced({required super.child}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_Cadenced oldWidget) => false;
 }

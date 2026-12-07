@@ -439,25 +439,18 @@ void main() {
   });
 }
 
-class _Probe extends StatefulWidget {
-  const _Probe(
-    this.label,
-    this.size, {
-    required this.inits,
-    required this.taps,
-    super.key,
-  });
-
-  final String label;
-  final double size;
-  final List<String> inits;
-  final List<String> taps;
-
+class const _Probe(
+  final String label,
+  final double size, {
+  required final List<String> inits,
+  required final List<String> taps,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Probe> createState() => _ProbeState();
 }
 
-class _ProbeState extends State<_Probe> {
+class _ProbeState() extends State<_Probe> {
   @override
   void initState() {
     super.initState();
@@ -472,9 +465,7 @@ class _ProbeState extends State<_Probe> {
   );
 }
 
-class _Turn extends ContentTransition {
-  const _Turn();
-
+class const _Turn() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>
       MotionPose(rotation: (incoming ? 1 - progress : -progress) * 0.5);
@@ -482,6 +473,6 @@ class _Turn extends ContentTransition {
 
 Widget _bare(Widget host) => host;
 
-final class _WatchedClock extends ManualMotionClock {
+final class _WatchedClock() extends ManualMotionClock {
   bool get busy => needsFrame;
 }

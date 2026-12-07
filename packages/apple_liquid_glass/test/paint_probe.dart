@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A painter that calls [onPaint] each time it paints, so a test can ask
 /// whether what holds it painted in a frame.
-class PaintProbe extends CustomPainter {
-  /// A painter that calls [onPaint] on every paint.
-  PaintProbe(this.onPaint);
-
+class PaintProbe(
   /// Runs on every paint.
-  final VoidCallback onPaint;
+  final VoidCallback onPaint,
+) extends CustomPainter {
+  /// A painter that calls [onPaint] on every paint.
+  this;
 
   @override
   void paint(Canvas canvas, Size size) => onPaint();

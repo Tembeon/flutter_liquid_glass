@@ -50,15 +50,13 @@ const double _sizeTolerance = 2.5;
 double _rms(List<double> e) => e.isEmpty ? 0 : rms(e);
 
 /// One recorded tap and the port's errors against the lens it moved.
-class _Tap {
-  _Tap(this.file, this.count, this.from, this.to, this.down);
-
-  final String file;
-  final int count;
-  final int from;
-  final int to;
-  final double down;
-
+class _Tap(
+  final String file,
+  final int count,
+  final int from,
+  final int to,
+  final double down,
+) {
   /// Seconds from the touch's stamp to the recorded lens's lift start.
   double onset = 0;
 
@@ -338,20 +336,18 @@ void _drive(
 }
 
 /// One recorded touch and the port's growth against the bar's recorded flex.
-class _Swell {
-  _Swell(this.file, this.down, this.up, this.onset, this.lensOnset);
-
-  final String file;
-  final double down;
-  final double up;
-
-  /// Seconds from the touch's stamp to the recorded lens's lift start.
-  final double lensOnset;
+class _Swell(
+  final String file,
+  final double down,
+  final double up,
 
   /// Seconds from the touch's and the release's stamps to the start and the
   /// return of the recorded swell.
-  final ({double press, double release}) onset;
+  final ({double press, double release}) onset,
 
+  /// Seconds from the touch's stamp to the recorded lens's lift start.
+  final double lensOnset,
+) {
   /// the port's growth minus the recorded one, in points of the bar's width.
   final List<double> growth = [];
 
@@ -436,11 +432,7 @@ List<_Swell> _allSwells({required bool alignToSwell}) => [
 ];
 
 /// One recorded scrub and the port's flex of the bar against the recorded one.
-class _Scrub {
-  _Scrub(this.file);
-
-  final String file;
-
+class _Scrub(final String file) {
   /// Seconds from the release's stamp to the return of the recorded swell.
   double release = 0;
 

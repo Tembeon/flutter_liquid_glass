@@ -873,19 +873,16 @@ extension GlassSemanticsFinders on CommonSemanticsFinders {
 ///  * [GlassScope], the app scope it stands in for.
 ///  * [FlatGlassRenderer], the renderer it draws with.
 ///  * [GlassTester], the actions a test takes on what it draws.
-class GlassTestScope extends StatelessWidget {
-  /// Puts [child] under a scope of [data].
-  const GlassTestScope({
-    required this.child,
-    this.data = const GlassThemeData(),
-    super.key,
-  });
+class const GlassTestScope({
+  /// The subtree under test.
+  required final Widget child,
 
   /// The theme.
-  final GlassThemeData data;
-
-  /// The subtree under test.
-  final Widget child;
+  final GlassThemeData data = const GlassThemeData(),
+  super.key,
+}) extends StatelessWidget {
+  /// Puts [child] under a scope of [data].
+  this;
 
   @override
   Widget build(BuildContext context) =>

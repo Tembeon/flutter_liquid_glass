@@ -166,7 +166,7 @@ class GlassSurface extends StatefulWidget {
   State<GlassSurface> createState() => _GlassSurfaceState();
 }
 
-class _GlassSurfaceState extends State<GlassSurface> {
+class _GlassSurfaceState() extends State<GlassSurface> {
   final _child = GlobalKey(debugLabel: 'GlassSurface.child');
   late final _press = GlassPress(clock: MotionClockScope.of(context));
   late final _follow = [FollowInteraction(_press)];
@@ -240,12 +240,10 @@ class _GlassSurfaceState extends State<GlassSurface> {
 /// A frame that never changes.
 @internal
 @immutable
-final class StillGlassFrame implements ValueListenable<GlassFrame> {
+final class const StillGlassFrame(@override final GlassFrame value)
+    implements ValueListenable<GlassFrame> {
   /// Holds [value].
-  const StillGlassFrame(this.value);
-
-  @override
-  final GlassFrame value;
+  this;
 
   @override
   void addListener(VoidCallback listener) {}
@@ -263,11 +261,11 @@ final class StillGlassFrame implements ValueListenable<GlassFrame> {
 
 /// The hairline Show Borders draws around a glass body, where the frame
 /// draws it, faded with it.
-class _Border extends CustomPainter {
-  _Border({required this.frame, required this.color}) : super(repaint: frame);
-
-  final ValueListenable<GlassFrame> frame;
-  final Color color;
+class _Border({
+  required final ValueListenable<GlassFrame> frame,
+  required final Color color,
+}) extends CustomPainter {
+  this : super(repaint: frame);
 
   @override
   void paint(Canvas canvas, Size size) {

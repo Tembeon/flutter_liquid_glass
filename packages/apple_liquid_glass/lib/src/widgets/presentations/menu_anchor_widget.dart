@@ -243,7 +243,7 @@ extension GlassMenuAnchorInternal on GlassMenuAnchor {
   bool get scalesOnPress => _scalesOnPress;
 }
 
-class _GlassMenuAnchorState extends _MenuHost<GlassMenuAnchor> {
+class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   final _ownController = GlassMenuController();
 
   // The box of the control's described body: the menu reads where it is.
@@ -503,9 +503,7 @@ class _GlassMenuAnchorState extends _MenuHost<GlassMenuAnchor> {
   }
 }
 
-final class _Shown implements ValueListenable<bool> {
-  const _Shown();
-
+final class const _Shown() implements ValueListenable<bool> {
   @override
   bool get value => true;
 

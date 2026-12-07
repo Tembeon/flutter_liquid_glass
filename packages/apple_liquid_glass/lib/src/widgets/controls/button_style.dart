@@ -24,48 +24,27 @@ part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart'
 ///    keeps for the other kinds.
 ///  * `ButtonStyle`, Flutter's style of the same shape.
 @immutable
-class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
-    with _$GlassButtonStyle {
-  /// Creates a style.
-  const GlassButtonStyle({
-    this.backgroundColor,
-    this.foregroundColor,
-    this.iconColor,
-    this.textStyle,
-    this.padding,
-    this.minimumSize,
-    this.iconSize,
-    this.shape,
-    this.focusColor,
-    this.hoverColor,
-    this.builder,
-  });
-
-  /// The theme's [GlassButtonStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassButtonStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassButtonStyle>(context);
-
+class const GlassButtonStyle({
   /// The tint of the glass; an untinted button's resolves to null.
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The color of the label's text, and of its icons without [iconColor].
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of the label's icons.
-  final WidgetStateProperty<Color?>? iconColor;
+  final WidgetStateProperty<Color?>? iconColor,
 
   /// The style of the label's text; its color comes from [foregroundColor].
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The space around the label.
-  final WidgetStateProperty<EdgeInsetsGeometry?>? padding;
+  final WidgetStateProperty<EdgeInsetsGeometry?>? padding,
 
   /// The smallest size of the button.
-  final WidgetStateProperty<Size?>? minimumSize;
+  final WidgetStateProperty<Size?>? minimumSize,
 
   /// The size of the label's icons.
-  final WidgetStateProperty<double?>? iconSize;
+  final WidgetStateProperty<double?>? iconSize,
 
   /// The outline of the button's glass, or of its fill, as UIKit's
   /// `cornerStyle` and SwiftUI's `buttonBorderShape` set it; null keeps a glass
@@ -79,22 +58,30 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   /// a [LiquidRoundedSuperellipse] of that radius draws each of them.
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Corner radius").
-  final LiquidShape? shape;
+  final LiquidShape? shape,
 
   /// The ring around a button focused from the keyboard; null derives it
   /// from the glass's tint as Flutter's Cupertino button does, and a
   /// transparent color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the button adds to its glass; null for a pressed
   /// glass's wash at half strength, and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// Builds the button's look in place of the default one; the button then
   /// ignores the other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassButtonBuilder? builder;
+  final GlassButtonBuilder? builder,
+}) extends GlassStyle<GlassButtonStyle> with _$GlassButtonStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassButtonStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassButtonStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassButtonStyle>(context);
 }
 
 /// The look of prominent glass buttons, as a theme keeps it apart from
@@ -109,22 +96,21 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
 ///
 ///  * [GlassButton.prominent], the button it styles.
 ///  * [GlassButtonStyle], the style it extends.
-class GlassProminentButtonStyle extends GlassButtonStyle
-    with _$GlassProminentButtonStyle {
+class const GlassProminentButtonStyle({
+  super.backgroundColor,
+  super.foregroundColor,
+  super.iconColor,
+  super.textStyle,
+  super.padding,
+  super.minimumSize,
+  super.iconSize,
+  super.shape,
+  super.focusColor,
+  super.hoverColor,
+  super.builder,
+}) extends GlassButtonStyle with _$GlassProminentButtonStyle {
   /// Creates a style.
-  const GlassProminentButtonStyle({
-    super.backgroundColor,
-    super.foregroundColor,
-    super.iconColor,
-    super.textStyle,
-    super.padding,
-    super.minimumSize,
-    super.iconSize,
-    super.shape,
-    super.focusColor,
-    super.hoverColor,
-    super.builder,
-  });
+  this;
 
   /// A prominent style with the fields of [style], as from
   /// [GlassButton.styleFrom].
@@ -165,22 +151,21 @@ class GlassProminentButtonStyle extends GlassButtonStyle
 ///
 ///  * [GlassButton.plain], a button it styles.
 ///  * [GlassButtonStyle], the style it extends.
-class GlassPlainButtonStyle extends GlassButtonStyle
-    with _$GlassPlainButtonStyle {
+class const GlassPlainButtonStyle({
+  super.backgroundColor,
+  super.foregroundColor,
+  super.iconColor,
+  super.textStyle,
+  super.padding,
+  super.minimumSize,
+  super.iconSize,
+  super.shape,
+  super.focusColor,
+  super.hoverColor,
+  super.builder,
+}) extends GlassButtonStyle with _$GlassPlainButtonStyle {
   /// Creates a style.
-  const GlassPlainButtonStyle({
-    super.backgroundColor,
-    super.foregroundColor,
-    super.iconColor,
-    super.textStyle,
-    super.padding,
-    super.minimumSize,
-    super.iconSize,
-    super.shape,
-    super.focusColor,
-    super.hoverColor,
-    super.builder,
-  });
+  this;
 
   /// A plain style with the fields of [style], as from
   /// [GlassButton.styleFrom].

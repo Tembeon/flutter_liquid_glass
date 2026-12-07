@@ -23,12 +23,10 @@ Widget _app(
   ),
 );
 
-final class _CountingRenderer extends GlassRenderer {
-  const _CountingRenderer(this.inner, this.onSurface);
-
-  final GlassRenderer inner;
-  final VoidCallback onSurface;
-
+final class const _CountingRenderer(
+  final GlassRenderer inner,
+  final VoidCallback onSurface,
+) extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     onSurface();
@@ -36,16 +34,12 @@ final class _CountingRenderer extends GlassRenderer {
   }
 }
 
-class _Label extends StatefulWidget {
-  const _Label(this.builds);
-
-  final List<int> builds;
-
+class const _Label(final List<int> builds) extends StatefulWidget {
   @override
   State<_Label> createState() => _LabelState();
 }
 
-class _LabelState extends State<_Label> {
+class _LabelState() extends State<_Label> {
   late final int id = widget.builds.length;
 
   @override
@@ -55,7 +49,7 @@ class _LabelState extends State<_Label> {
   }
 }
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   ValueListenable<GlassFrame>? body;
   Set<WidgetState> states = {};

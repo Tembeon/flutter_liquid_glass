@@ -15,14 +15,20 @@ part of 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 ///  * `withAnimation`, which animates changes on a curve.
 ///  * [Curve], the Flutter function of progress it wraps.
 @immutable
-final class TimingCurve extends MotionAnimation {
+final class const TimingCurve(
+  /// The duration of the curve, in seconds.
+  final double duration, {
+
+  /// The unit-interval timing function mapping `[0, 1]` to progress.
+  final Curve curve = Curves.easeInOut,
+
+  /// Whether overlapping curves sum additively instead of replacing the
+  /// running curve.
+  final bool additive = false,
+  @override final MotionAnimation? reduced,
+}) extends MotionAnimation {
   /// Creates a timed curve of [duration] seconds using [curve].
-  const TimingCurve(
-    this.duration, {
-    this.curve = Curves.easeInOut,
-    this.additive = false,
-    this.reduced,
-  }) : assert(duration >= 0, 'duration must be non-negative');
+  this : assert(duration >= 0, 'duration must be non-negative');
 
   /// UIKit's default ease-in-out curve (`UIView.AnimationCurve.easeInOut`),
   /// the SDK's [Curves.easeInOut].
@@ -123,19 +129,6 @@ final class TimingCurve extends MotionAnimation {
   /// "Animated scrolls").
   static const Curve uikitSineInOut = _SineInOutCurve();
 
-  /// The duration of the curve, in seconds.
-  final double duration;
-
-  /// The unit-interval timing function mapping `[0, 1]` to progress.
-  final Curve curve;
-
-  /// Whether overlapping curves sum additively instead of replacing the
-  /// running curve.
-  final bool additive;
-
-  @override
-  final MotionAnimation? reduced;
-
   @override
   bool get isImmediate => duration <= 0;
 
@@ -187,9 +180,7 @@ final class TimingCurve extends MotionAnimation {
       '${additive ? ', additive: true' : ''})';
 }
 
-final class _SineInOutCurve extends Curve {
-  const _SineInOutCurve();
-
+final class const _SineInOutCurve() extends Curve {
   @override
   double transformInternal(double t) => (1 - math.cos(math.pi * t)) / 2;
 

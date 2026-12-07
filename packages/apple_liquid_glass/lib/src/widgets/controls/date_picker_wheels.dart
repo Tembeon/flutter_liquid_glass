@@ -70,21 +70,19 @@ typedef _WheelColumn = ({double left, double width});
 
 /// The cylinder and the edge darkening of one of UIKit's picker wheels.
 @immutable
-class _WheelGeometry {
-  const _WheelGeometry({required this.cylinder, required this.fade});
-
+class const _WheelGeometry({
   /// The cylinder the rows turn on.
-  final GlassPickerCylinder cylinder;
+  required final GlassPickerCylinder cylinder,
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
-  final WheelFade fade;
-}
+  required final WheelFade fade,
+}) {}
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
 /// column view 218 x 172 inside, the band 200 x 32 centered, the hour and
 /// minute labels centered 73.5 and 148.5 points from the platter's leading
 /// edge, the rows 32 apart on the cylinder of a 172 point wheel.
-abstract final class _WheelMetrics {
+abstract final class _WheelMetrics() {
   static const double inset = 7;
   static const double top = 16;
   static const double band = 32;
@@ -153,7 +151,7 @@ abstract final class _WheelMetrics {
 /// picker 288 x 216 at 16 x 76.84 in the platter, the band 288 x 34 across its
 /// middle, the month names left-aligned at 54 points from the platter's leading
 /// edge in the band (57.95 outside it), the years centered 230 points in.
-abstract final class _MonthYearMetrics {
+abstract final class _MonthYearMetrics() {
   static const double height = 216;
   static const double band = 34;
 

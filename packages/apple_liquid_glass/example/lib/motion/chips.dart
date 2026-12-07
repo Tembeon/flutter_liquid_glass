@@ -7,14 +7,12 @@ import 'package:flutter/widgets.dart';
 /// A cloud of tags that reorders on a `MotionLayout`: a tapped tag moves to
 /// the front and every tag slides to its new place in the wrap, on the
 /// planner's own spring, with no `withSpring` at the change.
-class ChipsSection extends StatefulWidget {
-  const ChipsSection({super.key});
-
+class const ChipsSection({super.key}) extends StatefulWidget {
   @override
   State<ChipsSection> createState() => _ChipsSectionState();
 }
 
-class _ChipsSectionState extends State<ChipsSection> {
+class _ChipsSectionState() extends State<ChipsSection> {
   static const _planner = LayoutPlanner.flip(spring: Spring.snappy);
 
   final _random = math.Random(3);

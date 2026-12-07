@@ -17,10 +17,11 @@ import 'package:flutter/foundation.dart';
 ///
 ///  * [KeyframeValue], which plays its timeline.
 ///  * [Motion], the base of every motion.
-final class CaretBlinkMotion extends Motion {
+final class CaretBlinkMotion({var bool _visible = false, super.clock})
+    extends Motion {
   /// Creates a caret blink motion starting [visible] (hidden by default).
-  CaretBlinkMotion({bool visible = false, super.clock}) : _visible = visible {
-    _blink = own(KeyframeValue<double>(blinkKeyframes, playing: visible));
+  this {
+    _blink = own(KeyframeValue<double>(blinkKeyframes, playing: _visible));
   }
 
   /// Duration of one full blink cycle, in seconds.
@@ -46,7 +47,6 @@ final class CaretBlinkMotion extends Motion {
     ],
   );
 
-  bool _visible;
   late final KeyframeValue<double> _blink;
   late final ValueListenable<double> _opacityListenable = select(
     (m) => m.opacity,

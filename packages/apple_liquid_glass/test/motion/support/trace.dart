@@ -3,30 +3,30 @@ import 'dart:convert';
 import '../../support/fixtures.dart';
 
 /// One touch sample recorded by the UIKit probe.
-class TraceTouch {
-  /// Creates a touch sample.
-  const TraceTouch(this.t, this.phase, this.x, this.y);
-
+class const TraceTouch(
   /// Seconds on the device's media clock.
-  final double t;
+  final double t,
 
   /// UITouch.Phase: 0 began, 1 moved, 2 stationary, 3 ended, 4 cancelled.
-  final int phase;
+  final int phase,
 
   /// Window-space x, in points.
-  final double x;
+  final double x,
 
   /// Window-space y, in points.
-  final double y;
+  final double y,
+) {
+  /// Creates a touch sample.
+  this;
 }
 
 /// One presentation-layer sample of a tracked UIKit view.
-class TraceFrame {
-  /// Creates a frame sample from its decoded JSON row.
-  TraceFrame(this.raw);
-
+class TraceFrame(
   /// The decoded row.
-  final Map<String, Object?> raw;
+  final Map<String, Object?> raw,
+) {
+  /// Creates a frame sample from its decoded JSON row.
+  this;
 
   /// Seconds on the device's media clock.
   double get t => _d('t');
@@ -78,15 +78,25 @@ class TraceFrame {
 }
 
 /// A probe recording: touches and per-frame samples of tracked views.
-class Trace {
+class Trace(
+  /// Every touch sample, in recording order.
+  final List<TraceTouch> touches,
+
+  /// Every frame sample, in recording order.
+  final List<TraceFrame> frames, {
+
+  /// Every layer-tree sample, in recording order; rows are logged only
+  /// when a layer changed.
+  final List<TraceFrame> layers = const [],
+
+  /// Every control event row (`valueChanged`, `touchDown`, ...).
+  final List<Map<String, Object?>> events = const [],
+
+  /// Every control state row (`on`, `v`, ...), logged when it changed.
+  final List<Map<String, Object?>> states = const [],
+}) {
   /// Creates a trace from decoded parts.
-  Trace(
-    this.touches,
-    this.frames, {
-    this.layers = const [],
-    this.events = const [],
-    this.states = const [],
-  });
+  this;
 
   /// Loads a probe jsonl file.
   factory Trace.load(String path) {
@@ -126,22 +136,6 @@ class Trace {
       states: states,
     );
   }
-
-  /// Every touch sample, in recording order.
-  final List<TraceTouch> touches;
-
-  /// Every frame sample, in recording order.
-  final List<TraceFrame> frames;
-
-  /// Every layer-tree sample, in recording order; rows are logged only
-  /// when a layer changed.
-  final List<TraceFrame> layers;
-
-  /// Every control event row (`valueChanged`, `touchDown`, ...).
-  final List<Map<String, Object?>> events;
-
-  /// Every control state row (`on`, `v`, ...), logged when it changed.
-  final List<Map<String, Object?>> states;
 
   /// Layer samples of the layer at [path].
   List<TraceFrame> layer(String path) => [

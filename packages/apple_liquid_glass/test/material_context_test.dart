@@ -80,9 +80,7 @@ final _seen = <bool>[];
 // The share the last [_Reader] built under.
 ValueListenable<double>? _share;
 
-class _Reader extends StatelessWidget {
-  const _Reader();
-
+class const _Reader() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final material = GlassMaterialContext.of(context);

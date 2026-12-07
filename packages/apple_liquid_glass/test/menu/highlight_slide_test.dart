@@ -19,7 +19,7 @@ Rect? _highlight(WidgetTester tester) {
   return null;
 }
 
-class _Recorder implements Canvas {
+class _Recorder() implements Canvas {
   Rect? rect;
 
   @override

@@ -9,10 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A presented motion that records its commands and reports its end only
 /// when the test tells it to.
-final class _Panel extends Motion with Presented {
-  _Panel({required this.leaves});
-
-  final bool leaves;
+final class _Panel({required final bool leaves}) extends Motion with Presented {
   PresenceStatus _presence = PresenceStatus.hidden;
 
   @override
@@ -48,7 +45,7 @@ final class _Panel extends Motion with Presented {
 }
 
 /// What a test presentation reports.
-final class _Log {
+final class _Log() {
   _Panel? motion;
   final List<DismissTrigger> attempts = [];
   final List<String?> finished = [];
@@ -80,11 +77,15 @@ Presentation<T, _Panel> _presentation<T>(
   semanticsLabel: label,
 );
 
-class _Route extends PresentationRoute<String> {
+class _Route._(
+  final _Log log, {
+  required final bool allowsPop,
+  required bool outside,
+}) extends PresentationRoute<String> {
   _Route({bool allowsPop = true, bool outside = true})
     : this._(_Log(), allowsPop: allowsPop, outside: outside);
 
-  _Route._(this.log, {required this.allowsPop, required bool outside})
+  this
     : super(
         presentation: _presentation(
           log,
@@ -95,8 +96,6 @@ class _Route extends PresentationRoute<String> {
         ),
       );
 
-  final _Log log;
-  final bool allowsPop;
   final List<bool> invoked = [];
 
   List<DismissTrigger> get left => log.left;
@@ -500,7 +499,7 @@ void main() {
   });
 }
 
-class _Page extends PresentationPageRoute<String> {
+class _Page() extends PresentationPageRoute<String> {
   @override
   late final Presentation<String, Presented> presentation = _presentation(
     log,
@@ -524,10 +523,10 @@ class _Page extends PresentationPageRoute<String> {
   bool get maintainState => true;
 }
 
-class _ThemedRoute extends PresentationRoute<void> {
+class _ThemedRoute._(final _Seen _seen) extends PresentationRoute<void> {
   _ThemedRoute() : this._(_Seen());
 
-  _ThemedRoute._(this._seen)
+  this
     : super(
         presentation: _presentation(
           _Log(),
@@ -539,11 +538,9 @@ class _ThemedRoute extends PresentationRoute<void> {
         ),
       );
 
-  final _Seen _seen;
-
   double? get seen => _seen.fontSize;
 }
 
-final class _Seen {
+final class _Seen() {
   double? fontSize;
 }

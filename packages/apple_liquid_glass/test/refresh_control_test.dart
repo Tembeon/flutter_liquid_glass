@@ -320,7 +320,7 @@ void main() {
   });
 }
 
-final class _Spy implements MotionHapticPlayer {
+final class _Spy() implements MotionHapticPlayer {
   final prepared = <MotionHaptic>[];
   final played = <MotionHaptic>[];
 

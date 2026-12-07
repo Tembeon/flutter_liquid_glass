@@ -18,34 +18,28 @@ Widget glassRoot(
 
 /// The accessibility settings an entry is built under, besides the text
 /// size, the brightness and the direction.
-final class Traits {
-  /// The settings as iOS ships them, or as named.
-  const Traits({
-    this.boldText = false,
-    this.highContrast = false,
-    this.reduceTransparency = false,
-    this.showBorders = false,
-    this.level = GlassInterfaceLevel.base,
-  });
-
+final class const Traits({
   /// Bold Text.
-  final bool boldText;
+  final bool boldText = false,
 
   /// Increase Contrast.
-  final bool highContrast;
+  final bool highContrast = false,
 
   /// Reduce Transparency.
-  final bool reduceTransparency;
+  final bool reduceTransparency = false,
 
   /// Button Shapes.
-  final bool showBorders;
+  final bool showBorders = false,
 
   /// The interface level, elevated in a presentation.
-  final GlassInterfaceLevel level;
+  final GlassInterfaceLevel level = GlassInterfaceLevel.base,
+}) {
+  /// The settings as iOS ships them, or as named.
+  this;
 }
 
 /// What a registry entry is, which decides the checks that apply to it.
-enum Kind {
+enum Kind() {
   /// Activates on tap, Space and Enter: a button.
   pressable,
 
@@ -80,7 +74,7 @@ enum Kind {
 }
 
 /// Records what a subject did, so a check can compare two ways of doing it.
-final class Probe {
+final class Probe() {
   /// Callbacks the subject ran, in order.
   final List<String> events = [];
 
@@ -96,105 +90,83 @@ final class Probe {
 }
 
 /// One public interactive widget under the conformance checks.
-final class Entry {
-  /// An entry named [id] standing for the public names in [covers].
-  const Entry(
-    this.id, {
-    required this.covers,
-    required this.kind,
-    required this.build,
-    this.canDisable = true,
-    this.focusStops = 1,
-    this.marker,
-    this.inside,
-    this.dismissible = true,
-    this.contextMenu = false,
-    this.wheel = false,
-    this.openGesture = OpenGesture.tap,
-    this.part,
-    this.header,
-    this.mirrors = true,
-    this.arrowAxis = Axis.horizontal,
-    this.look = Look.own,
-    this.glassRoutes = false,
-    this.pages = false,
-    this.exempt = const {},
-    this.fails = const {},
-  });
-
+final class const Entry(
   /// The stable name used in `known_failures.txt`.
-  final String id;
+  final String id, {
 
   /// The public API names this entry holds to the bar.
-  final List<String> covers;
+  required final List<String> covers,
 
   /// What the entry is.
-  final Kind kind;
+  required final Kind kind,
 
   /// Builds the subject in its smallest sensible form.
-  final Widget Function(Probe probe, {required bool enabled}) build;
+  required final Widget Function(Probe probe, {required bool enabled}) build,
 
   /// Whether the subject has a disabled form.
-  final bool canDisable;
+  final bool canDisable = true,
 
   /// How many Tab stops the subject should take when enabled.
-  final int focusStops;
+  final int focusStops = 1,
 
   /// Finds content that is on screen only while the overlay is presented.
-  final Finder? marker;
+  final Finder? marker,
 
   /// Finds a tappable part inside the overlay that adds `inside` to the
   /// probe.
-  final Finder? inside;
+  final Finder? inside,
 
   /// Whether a tap outside the overlay closes it, so its barrier needs a
   /// label.
-  final bool dismissible;
+  final bool dismissible = true,
 
   /// Whether a secondary click should open a context menu.
-  final bool contextMenu;
+  final bool contextMenu = false,
 
   /// Whether the subject declares that the mouse wheel steps it.
-  final bool wheel;
+  final bool wheel = false,
 
   /// The gesture that presents an opener's overlay.
-  final OpenGesture openGesture;
+  final OpenGesture openGesture = OpenGesture.tap,
 
   /// Finds the part a pointer check aims at, when that is not the middle of
   /// the subject.
-  final Finder? part;
+  final Finder? part,
 
   /// The label of a node that should be announced as a header.
-  final String? header;
+  final String? header,
 
   /// Whether the arrow keys swap in right-to-left; false where the control
   /// keeps its left-to-right layout on purpose.
-  final bool mirrors;
+  final bool mirrors = true,
 
   /// The axis the arrow keys step along: horizontal for a row of items,
   /// vertical for a list, where Down steps forward in either direction.
-  final Axis arrowAxis;
+  final Axis arrowAxis = Axis.horizontal,
 
   /// Who draws the subject: the control, or the app's builder.
-  final Look look;
+  final Look look = Look.own,
 
   /// Whether the app's home page is a glass page route too, as a glass
   /// page needs one below it to show a back button.
-  final bool glassRoutes;
+  final bool glassRoutes = false,
 
   /// Whether an arrow past a grid's edge turns to the neighbouring page of
   /// items and moves the focus there, as a calendar turns its month.
-  final bool pages;
+  final bool pages = false,
 
   /// The checks this control fails on purpose, each with the reviewed
   /// reason: a deviation that matches a measured iOS value, or a rule that
   /// does not fit the control.
-  final Map<String, Exemption> exempt;
+  final Map<String, Exemption> exempt = const {},
 
   /// For a `reference.bad.*` control: the checks it breaks on purpose,
   /// each with the reason the check must give, so every check is seen to
   /// catch what it is for.
-  final Map<String, String> fails;
+  final Map<String, String> fails = const {},
+}) {
+  /// An entry named [id] standing for the public names in [covers].
+  this;
 
   /// Whether the subject presents an overlay.
   bool get presents => kind == Kind.overlay || kind == Kind.opener;
@@ -208,21 +180,21 @@ final class Entry {
 }
 
 /// A reviewed deviation: a check an entry fails, and why that is right.
-final class Exemption {
-  /// The check reports [observed]; [because] says why the control is right.
-  const Exemption(this.observed, {required this.because});
-
+final class const Exemption(
   /// What the check reports, as the suite records a failure.
-  final String observed;
+  final String observed, {
 
   /// Why the deviation is right, with its source, in words a reviewer can
   /// check: a measurement on iOS, a system colour, a rule that does not
   /// apply.
-  final String because;
+  required final String because,
+}) {
+  /// The check reports [observed]; [because] says why the control is right.
+  this;
 }
 
 /// Who draws a subject.
-enum Look {
+enum Look() {
   /// The control draws its default look; checks compare what it paints.
   own,
 
@@ -232,7 +204,7 @@ enum Look {
 }
 
 /// How an opener presents its overlay.
-enum OpenGesture {
+enum OpenGesture() {
   /// A primary tap.
   tap,
 
@@ -557,9 +529,12 @@ bool differs(Uint8List a, Uint8List b) {
 }
 
 /// Counts haptics and system sounds the platform is asked to play.
-final class FeedbackLog {
+final class FeedbackLog(
+  /// The tester whose channel is mocked.
+  final WidgetTester tester,
+) {
   /// Starts counting on [tester]'s platform channel.
-  FeedbackLog(this.tester) {
+  this {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -571,9 +546,6 @@ final class FeedbackLog {
       },
     );
   }
-
-  /// The tester whose channel is mocked.
-  final WidgetTester tester;
 
   /// How many feedback calls were made.
   int count = 0;
@@ -599,15 +571,16 @@ String reasonOf(Object error) {
 
 /// A reference button: Flutter's own building blocks, used as the overlay
 /// opener and as content inside overlays.
-class ProbeButton extends StatelessWidget {
-  /// A button labelled [label] that runs [onPressed].
-  const ProbeButton({required this.label, required this.onPressed, super.key});
-
+class const ProbeButton({
   /// The text and semantic label.
-  final String label;
+  required final String label,
 
   /// Runs on activation.
-  final VoidCallback onPressed;
+  required final VoidCallback onPressed,
+  super.key,
+}) extends StatelessWidget {
+  /// A button labelled [label] that runs [onPressed].
+  this;
 
   @override
   Widget build(BuildContext context) => FocusableActionDetector(
@@ -653,12 +626,13 @@ class ProbeButton extends StatelessWidget {
 }
 
 /// An opener that presents an overlay through [show].
-class Opener extends StatelessWidget {
-  /// An opener that calls [show] with its context.
-  const Opener({required this.show, super.key});
-
+class const Opener({
   /// Presents the overlay.
-  final void Function(BuildContext context) show;
+  required final void Function(BuildContext context) show,
+  super.key,
+}) extends StatelessWidget {
+  /// An opener that calls [show] with its context.
+  this;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -668,30 +642,30 @@ class Opener extends StatelessWidget {
 }
 
 /// Holds a value for a controlled subject and mirrors it into a probe.
-class Held<T> extends StatefulWidget {
-  /// Holds [initial] and builds with [builder].
-  const Held({
-    required this.probe,
-    required this.initial,
-    required this.builder,
-    super.key,
-  });
-
+class const Held<T>({
   /// The probe the value is mirrored into.
-  final Probe probe;
+  required final Probe probe,
 
   /// The first value.
-  final T initial;
+  required final T initial,
 
   /// Builds the subject from the value and a setter.
-  final Widget Function(BuildContext context, T value, ValueSetter<T> set)
-  builder;
+  required final Widget Function(
+    BuildContext context,
+    T value,
+    ValueSetter<T> set,
+  )
+  builder,
+  super.key,
+}) extends StatefulWidget {
+  /// Holds [initial] and builds with [builder].
+  this;
 
   @override
   State<Held<T>> createState() => _HeldState<T>();
 }
 
-class _HeldState<T> extends State<Held<T>> {
+class _HeldState<T>() extends State<Held<T>> {
   late T _value = widget.initial;
 
   @override

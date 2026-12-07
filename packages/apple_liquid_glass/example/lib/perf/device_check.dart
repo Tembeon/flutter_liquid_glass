@@ -32,18 +32,19 @@ Future<Map<String, Object?>?> _thermal() async =>
 void runDeviceCheck({required VoidCallback leave}) =>
     runApp(_DeviceCheckApp(leave: leave));
 
-class _DeviceCheckApp extends StatefulWidget {
-  const _DeviceCheckApp({required this.leave});
-
-  final VoidCallback leave;
-
+class const _DeviceCheckApp({required final VoidCallback leave})
+    extends StatefulWidget {
   @override
   State<_DeviceCheckApp> createState() => _DeviceCheckAppState();
 }
 
-enum _Stage { intro, running, done }
+enum _Stage() {
+  intro,
+  running,
+  done,
+}
 
-class _DeviceCheckAppState extends State<_DeviceCheckApp> {
+class _DeviceCheckAppState() extends State<_DeviceCheckApp> {
   static const _sustained = GridCell(GridContent.photos, GridGlass.chrome);
 
   final _controller = GridStageController();

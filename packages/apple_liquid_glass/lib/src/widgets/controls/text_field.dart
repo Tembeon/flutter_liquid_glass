@@ -21,7 +21,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_field.style.g.dart';
 ///
 /// UIKit: `UITextField.ViewMode`, set as `clearButtonMode`. Flutter:
 /// `OverlayVisibilityMode`, a `CupertinoTextField`'s `clearButtonMode`.
-enum GlassClearButtonMode {
+enum GlassClearButtonMode() {
   /// Never.
   never,
 
@@ -44,7 +44,20 @@ enum GlassClearButtonMode {
 /// (text field passport, "Geometry" and "Look"). The space a style keeps over
 /// and under the lines of a multi-line field, and around a line past the
 /// default text size, is this package's for every style but [roundedRect].
-enum GlassTextFieldBorderStyle {
+enum GlassTextFieldBorderStyle({
+  /// The height of a field of one line at the default text size, in points.
+  required final double height,
+
+  /// The space between the field's edges, or a side view, and its text.
+  required final double textInset,
+
+  /// The space over and under the lines of a field of more than one line.
+  required final double lineInset,
+
+  /// What a field of one line takes past its line where the line grows past
+  /// [height]: 57.67 around a 48 point line at AX3 for [roundedRect].
+  required final double lineRoom,
+}) {
   /// No border and no fill, UIKit's and SwiftUI's default: the text alone,
   /// 22 points tall.
   none(height: 22, textInset: 0, lineInset: 0, lineRoom: 0),
@@ -69,26 +82,6 @@ enum GlassTextFieldBorderStyle {
   ///
   /// Measured on the iOS 27.2 simulator (alerts passport, "Recheck").
   filled(height: 48, textInset: 15, lineInset: 13, lineRoom: 26);
-
-  const GlassTextFieldBorderStyle({
-    required this.height,
-    required this.textInset,
-    required this.lineInset,
-    required this.lineRoom,
-  });
-
-  /// The height of a field of one line at the default text size, in points.
-  final double height;
-
-  /// The space between the field's edges, or a side view, and its text.
-  final double textInset;
-
-  /// The space over and under the lines of a field of more than one line.
-  final double lineInset;
-
-  /// What a field of one line takes past its line where the line grows past
-  /// [height]: 57.67 around a 48 point line at AX3 for [roundedRect].
-  final double lineRoom;
 
   /// The radius of a [roundedRect] field's corners.
   static const double radius = 5;
@@ -117,40 +110,21 @@ enum GlassTextFieldBorderStyle {
 ///  * [GlassTextField], the field it styles.
 ///  * [RawGlassTextField], its core.
 @immutable
-class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
-    with _$GlassTextFieldStyle {
-  /// Creates a style.
-  const GlassTextFieldStyle({
-    this.backgroundColor,
-    this.borderColor,
-    this.foregroundColor,
-    this.placeholderColor,
-    this.cursorColor,
-    this.textStyle,
-    this.errorColor,
-    this.borderStyle,
-    this.builder,
-  });
-
-  /// The theme's [GlassTextFieldStyle] at [context], or null without one:
-  /// the look between a widget's own style and its defaults.
-  static GlassTextFieldStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTextFieldStyle>(context);
-
+class const GlassTextFieldStyle({
   /// The fill of the field; [GlassColors.systemBackground] by default and
   /// [GlassTextField.disabledFill] when disabled.
-  final WidgetStateProperty<Color?>? backgroundColor;
+  final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The hairline around the field; [GlassTextField.hairline] by default
   /// and [errorColor] with an error.
-  final WidgetStateProperty<Color?>? borderColor;
+  final WidgetStateProperty<Color?>? borderColor,
 
   /// The color of the text; [GlassColors.label] by default.
-  final WidgetStateProperty<Color?>? foregroundColor;
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of the placeholder; [GlassTextField.placeholderColor] by
   /// default.
-  final WidgetStateProperty<Color?>? placeholderColor;
+  final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the text cursor, of the selection's grabbers, and at a fifth
   /// of its alpha (0.35 in dark) of the selection; by default the tint's,
@@ -159,29 +133,37 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   ///
   /// From UIKit's code (text field passport, "Caret, selection, marked text
   /// colours").
-  final WidgetStateProperty<Color?>? cursorColor;
+  final WidgetStateProperty<Color?>? cursorColor,
 
   /// The text style of the text and the placeholder: 17 points, regular, by
   /// default.
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "Look").
-  final WidgetStateProperty<TextStyle?>? textStyle;
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The color of the error text; [GlassColors.systemRed] by default.
-  final Color? errorColor;
+  final Color? errorColor,
 
   /// The field's border; [GlassTextFieldBorderStyle.none] by default, as
   /// UIKit's and SwiftUI's.
   ///
   /// A theme's sets the border of every field below it, as SwiftUI's
   /// `textFieldStyle` does.
-  final GlassTextFieldBorderStyle? borderStyle;
+  final GlassTextFieldBorderStyle? borderStyle,
 
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassTextFieldBuilder? builder;
+  final GlassTextFieldBuilder? builder,
+}) extends GlassStyle<GlassTextFieldStyle> with _$GlassTextFieldStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassTextFieldStyle] at [context], or null without one:
+  /// the look between a widget's own style and its defaults.
+  static GlassTextFieldStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassTextFieldStyle>(context);
 }
 
 /// An iOS text field: the text on a plain rounded fill with a hairline
@@ -255,171 +237,137 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
 ///  * [GlassTextFieldStyle], its look.
 ///  * `GlassTextView`, a field for text of any length.
 ///  * `CupertinoTextField`, Flutter's iOS field.
-class GlassTextField extends StatelessWidget {
-  /// Creates a text field.
-  const GlassTextField({
-    this.controller,
-    this.focusNode,
-    this.labelText,
-    this.placeholder,
-    this.helperText,
-    this.errorText,
-    this.prefix,
-    this.suffix,
-    this.clearButtonMode = GlassClearButtonMode.never,
-    this.obscureText = false,
-    this.maxLines = 1,
-    this.minLines,
-    this.maxLength,
-    this.textAlign = TextAlign.start,
-    this.scrollPhysics,
-    this.contextMenuBuilder = _editMenu,
-    this.keyboardType,
-    this.textInputAction,
-    this.textCapitalization = TextCapitalization.sentences,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
-    this.autofillHints,
-    this.inputFormatters,
-    this.onChanged,
-    this.onEditingComplete,
-    this.onSubmitted,
-    this.onTapOutside,
-    this.enabled = true,
-    this.readOnly = false,
-    this.autofocus = false,
-    this.style,
-    this.semanticLabel,
-    this.restorationId,
-    this.statesController,
-    super.key,
-  }) : assert(
-         !obscureText || maxLines == 1,
-         'Obscured text shows one line.',
-       );
-
+class const GlassTextField({
   /// The text, or null for the field's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// The field's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// What stands above the field, naming it, and what accessibility reads
   /// for it unless [semanticLabel] says otherwise; null for nothing.
-  final String? labelText;
+  final String? labelText,
 
   /// What the empty field shows, and what accessibility reads after its
   /// value; null for nothing.
-  final String? placeholder;
+  final String? placeholder,
 
   /// What stands under the field, saying what it takes, unless
   /// [errorText] stands there; null for nothing.
-  final String? helperText;
+  final String? helperText,
 
   /// What is wrong with the text, shown under the field in place of
   /// [helperText]; null for nothing.
-  final String? errorText;
+  final String? errorText,
 
   /// What stands at the field's leading edge, or null for nothing.
-  final Widget? prefix;
+  final Widget? prefix,
 
   /// What stands at the field's trailing edge, such as a button that shows
   /// a password, or null for nothing.
-  final Widget? suffix;
+  final Widget? suffix,
 
   /// When the clear button shows, before [suffix]: a disc with a cross cut out,
   /// which clears the text and tells [onChanged].
   ///
   /// A disabled or read only field shows none.
-  final GlassClearButtonMode clearButtonMode;
+  final GlassClearButtonMode clearButtonMode = GlassClearButtonMode.never,
 
   /// Whether the text shows as dots, as a password does.
-  final bool obscureText;
+  final bool obscureText = false,
 
   /// The most lines the text shows before it scrolls, or null for as many
   /// as it holds.
-  final int? maxLines;
+  final int? maxLines = 1,
 
   /// The fewest lines the field is tall, or null for one.
-  final int? minLines;
+  final int? minLines,
 
   /// The most characters the user can type, or null for any number.
-  final int? maxLength;
+  final int? maxLength,
 
   /// How the text and the placeholder align in the field.
-  final TextAlign textAlign;
+  final TextAlign textAlign = TextAlign.start,
 
   /// How the text scrolls past [maxLines], or null for the platform's.
-  final ScrollPhysics? scrollPhysics;
+  final ScrollPhysics? scrollPhysics,
 
   /// Builds the edit menu of the field's selection: by default
   /// [GlassEditMenu.editableText], UIKit's own menu where Flutter can show
   /// it, on iOS, and none elsewhere.
-  final EditableTextContextMenuBuilder? contextMenuBuilder;
-
-  static Widget _editMenu(BuildContext context, EditableTextState state) =>
-      GlassEditMenu.editableText(editableTextState: state);
+  final EditableTextContextMenuBuilder? contextMenuBuilder = _editMenu,
 
   /// The keyboard, or null for text on one line and multiline text on more.
-  final TextInputType? keyboardType;
+  final TextInputType? keyboardType,
 
   /// The keyboard's action key, or null for the platform's default.
-  final TextInputAction? textInputAction;
+  final TextInputAction? textInputAction,
 
   /// How the keyboard capitalizes what the user types.
-  final TextCapitalization textCapitalization;
+  final TextCapitalization textCapitalization = TextCapitalization.sentences,
 
   /// Whether the keyboard corrects what the user types.
-  final bool autocorrect;
+  final bool autocorrect = true,
 
   /// Whether the keyboard suggests words.
-  final bool enableSuggestions;
+  final bool enableSuggestions = true,
 
   /// What the platform's autofill may fill the field with, such as
   /// `AutofillHints.password`, or null for nothing.
-  final Iterable<String>? autofillHints;
+  final Iterable<String>? autofillHints,
 
   /// What the field passes its text through as the user edits it.
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// Called with the text as the user edits it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// Called when the user finishes editing with the keyboard's action
   /// key, before [onSubmitted]; null lets the field submit and give up
   /// the focus.
-  final VoidCallback? onEditingComplete;
+  final VoidCallback? onEditingComplete,
 
   /// Called with the text when the user submits it from the keyboard.
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onSubmitted,
 
   /// Called for a pointer down outside the field while it has the focus;
   /// null gives up the focus where the platform does.
-  final TapRegionCallback? onTapOutside;
+  final TapRegionCallback? onTapOutside,
 
   /// Whether the field takes input.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the text shows unchanged by the user: it still takes the
   /// focus and a selection to copy, and the keyboard does not show.
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Whether the field takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// The look, over the theme's and the field's defaults.
-  final GlassTextFieldStyle? style;
+  final GlassTextFieldStyle? style,
 
   /// What accessibility reads for the field, or null for nothing.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Restores the field's own text and selection, with no [controller],
   /// under this id, as a `TextField`'s; null restores nothing.
-  final String? restorationId;
+  final String? restorationId,
 
   /// The field's states, or null for its own: the field writes focused,
   /// hovered, disabled and error to it.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a text field.
+  this
+    : assert(
+        !obscureText || maxLines == 1,
+        'Obscured text shows one line.',
+      );
+
+  static Widget _editMenu(BuildContext context, EditableTextState state) =>
+      GlassEditMenu.editableText(editableTextState: state);
 
   /// The space between the field and its label, its helper or its error.
   static const double errorGap = 6;
@@ -560,29 +508,17 @@ class GlassTextField extends StatelessWidget {
   }
 }
 
-class _TextFieldLook extends StatelessWidget {
-  const _TextFieldLook({
-    required this.details,
-    required this.style,
-    required this.labelText,
-    required this.placeholder,
-    required this.helperText,
-    required this.errorText,
-    required this.prefix,
-    required this.suffix,
-    required this.clearButtonMode,
-  });
-
-  final GlassTextFieldDetails details;
-  final GlassTextFieldStyle style;
-  final String? labelText;
-  final String? placeholder;
-  final String? helperText;
-  final String? errorText;
-  final Widget? prefix;
-  final Widget? suffix;
-  final GlassClearButtonMode clearButtonMode;
-
+class const _TextFieldLook({
+  required final GlassTextFieldDetails details,
+  required final GlassTextFieldStyle style,
+  required final String? labelText,
+  required final String? placeholder,
+  required final String? helperText,
+  required final String? errorText,
+  required final Widget? prefix,
+  required final Widget? suffix,
+  required final GlassClearButtonMode clearButtonMode,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final states = details.states;
@@ -805,12 +741,8 @@ class _TextFieldLook extends StatelessWidget {
 
 /// A bezel field's two lines: [outer] around the field and [inner] inside
 /// it, one point each.
-class _Bezel extends CustomPainter {
-  _Bezel({required this.outer, required this.inner});
-
-  final Color outer;
-  final Color inner;
-
+class _Bezel({required final Color outer, required final Color inner})
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final stroke = Paint()
@@ -847,19 +779,16 @@ class _Bezel extends CustomPainter {
 ///
 ///  * [GlassTextField], which draws it.
 ///  * [GlassTextFieldDetails.clear], which it usually calls.
-class GlassTextFieldClearButton extends StatefulWidget {
-  /// Creates a clear button for text of [fontSize] points.
-  const GlassTextFieldClearButton({
-    required this.onPressed,
-    this.fontSize = 17,
-    super.key,
-  });
-
+class const GlassTextFieldClearButton({
   /// Called when the button is tapped.
-  final VoidCallback onPressed;
+  required final VoidCallback onPressed,
 
   /// The field's font size, drawn: the glyph follows it.
-  final double fontSize;
+  final double fontSize = 17,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a clear button for text of [fontSize] points.
+  this;
 
   /// The space between the text and the button.
   static const double gap = 9.67;
@@ -878,7 +807,8 @@ class GlassTextFieldClearButton extends StatefulWidget {
       _GlassTextFieldClearButtonState();
 }
 
-class _GlassTextFieldClearButtonState extends State<GlassTextFieldClearButton> {
+class _GlassTextFieldClearButtonState()
+    extends State<GlassTextFieldClearButton> {
   late final List<Interaction> _interactions = [
     PressInteraction(onTap: (t) => widget.onPressed()),
   ];
@@ -944,17 +874,11 @@ class _GlassTextFieldClearButtonState extends State<GlassTextFieldClearButton> {
 
 /// A disc [disc] across with a cross [cross] across cut out of it, so what
 /// lies under the button shows through the cross.
-class _ClearGlyph extends CustomPainter {
-  const _ClearGlyph({
-    required this.color,
-    required this.disc,
-    required this.cross,
-  });
-
-  final Color color;
-  final double disc;
-  final double cross;
-
+class const _ClearGlyph({
+  required final Color color,
+  required final double disc,
+  required final double cross,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);

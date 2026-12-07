@@ -3,21 +3,13 @@ part of 'alert.dart';
 /// An action's capsule and label. Its zone of the alert's [InputZones]
 /// takes its input and speaks for it to assistive technology, so a label
 /// that is plain text is not read twice.
-class _AlertButton extends StatelessWidget {
-  const _AlertButton({
-    required this.action,
-    required this.states,
-    required this.highlight,
-    required this.label,
-    required this.fill,
-  });
-
-  final GlassAlertAction action;
-  final ValueListenable<Set<WidgetState>> states;
-  final GlassHighlight highlight;
-  final TextStyle label;
-  final Color fill;
-
+class const _AlertButton({
+  required final GlassAlertAction action,
+  required final ValueListenable<Set<WidgetState>> states,
+  required final GlassHighlight highlight,
+  required final TextStyle label,
+  required final Color fill,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _CapsulePainter(states: states, highlight: highlight, fill: fill),
@@ -49,16 +41,12 @@ class _AlertButton extends StatelessWidget {
 /// under the pointer, and the focus ring outside it. The hover look is an
 /// approximation by the rule of [GlassHighlights], not measured on the
 /// platform.
-class _CapsulePainter extends CustomPainter {
-  _CapsulePainter({
-    required this.states,
-    required this.highlight,
-    required this.fill,
-  }) : super(repaint: Listenable.merge([states, highlight]));
-
-  final ValueListenable<Set<WidgetState>> states;
-  final GlassHighlight highlight;
-  final Color fill;
+class _CapsulePainter({
+  required final ValueListenable<Set<WidgetState>> states,
+  required final GlassHighlight highlight,
+  required final Color fill,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([states, highlight]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -88,7 +76,7 @@ class _CapsulePainter extends CustomPainter {
       oldDelegate.states.value != states.value;
 }
 
-abstract final class _AlertLook {
+abstract final class _AlertLook() {
   /// The shade at the bottom of an alert whose content scrolls: its height,
   /// its darkest black and the scroll left over which it fades in.
   static const double scrollEdgeHeight = 2;

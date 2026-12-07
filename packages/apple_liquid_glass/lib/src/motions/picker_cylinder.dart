@@ -27,9 +27,15 @@ import 'package:flutter/foundation.dart';
 ///  * `GlassPicker` and `GlassDatePicker`, which show wheels on it.
 ///  * `RawGlassWheel`, the wheel both are built on.
 @immutable
-final class GlassPickerCylinder {
+final class const GlassPickerCylinder({
+  /// The wheel's height.
+  required final double height,
+
+  /// The distance between two rows along the wheel.
+  required final double row,
+}) {
   /// The cylinder of a wheel [height] points tall with rows [row] apart.
-  const GlassPickerCylinder({required this.height, required this.row});
+  this;
 
   /// The cylinder of a picker [height] points tall: rows 32 apart, 24
   /// under 216.
@@ -43,12 +49,6 @@ final class GlassPickerCylinder {
   static const double perspective = 0.0011;
 
   static const double _tableOverhang = 75;
-
-  /// The wheel's height.
-  final double height;
-
-  /// The distance between two rows along the wheel.
-  final double row;
 
   /// The height of the table the rows turn on.
   double get tableHeight => height + _tableOverhang;

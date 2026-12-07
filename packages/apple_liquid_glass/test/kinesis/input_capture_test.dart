@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Writes down every touch event it hears with its stamp, and raises a
 /// slide event for every move, as a menu's finger does over its rows.
-class _Recorder extends Interaction {
-  _Recorder({super.role});
-
+class _Recorder({super.role}) extends Interaction {
   final List<String> heard = [];
   final List<double> times = [];
 

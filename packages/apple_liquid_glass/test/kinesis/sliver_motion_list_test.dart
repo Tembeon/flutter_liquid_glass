@@ -6,26 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 const _spring = Spring.response(0.4);
 const _frame = Duration(milliseconds: 16);
 
-class _List extends StatefulWidget {
-  const _List({
-    required this.ids,
-    this.controller,
-    this.planner = const LayoutPlanner.flip(),
-    this.raised,
-    this.lowered = const {},
-  });
-
-  final List<String> ids;
-  final String? raised;
-  final Set<Object> lowered;
-  final ScrollController? controller;
-  final LayoutPlanner planner;
-
+class const _List({
+  required final List<String> ids,
+  final ScrollController? controller,
+  final LayoutPlanner planner = const LayoutPlanner.flip(),
+  final String? raised,
+  final Set<Object> lowered = const {},
+}) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
 }
 
-class _ListState extends State<_List> {
+class _ListState() extends State<_List> {
   late List<String> ids = widget.ids;
   final List<String> taps = [];
 

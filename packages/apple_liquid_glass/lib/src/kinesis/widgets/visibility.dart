@@ -29,28 +29,23 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `MotionTransition`, which fades rather than switches.
 ///  * [Visibility], the Flutter widget it stands in for.
-class MotionVisibility extends SingleChildRenderObjectWidget {
-  /// Shows [child] while [visible] is true.
-  const MotionVisibility({
-    required this.visible,
-    this.maintainPaint = false,
-    this.maintainInteractivity = false,
-    this.maintainSemantics = false,
-    super.child,
-    super.key,
-  });
-
+class const MotionVisibility({
   /// Whether the child is shown.
-  final ValueListenable<bool> visible;
+  required final ValueListenable<bool> visible,
 
   /// Whether a hidden child is still painted.
-  final bool maintainPaint;
+  final bool maintainPaint = false,
 
   /// Whether a hidden child still takes hits.
-  final bool maintainInteractivity;
+  final bool maintainInteractivity = false,
 
   /// Whether a hidden child still contributes semantics.
-  final bool maintainSemantics;
+  final bool maintainSemantics = false,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Shows [child] while [visible] is true.
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderVisibility(
@@ -72,19 +67,18 @@ class MotionVisibility extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderVisibility extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderVisibility(
-    this._visible, {
-    required this._maintainPaint,
-    required this._maintainInteractivity,
-    required this._maintainSemantics,
-    required bool following,
-  }) : _shown = _visible.value {
+class _RenderVisibility(
+  var ValueListenable<bool> _visible, {
+  required var bool _maintainPaint,
+  required var bool _maintainInteractivity,
+  required var bool _maintainSemantics,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this : _shown = _visible.value {
     this.following = following;
     motionFollow.hear([(_visible, _changed)]);
   }
 
-  ValueListenable<bool> _visible;
   ValueListenable<bool> get visible => _visible;
   set visible(ValueListenable<bool> value) {
     if (identical(value, _visible)) return;
@@ -93,7 +87,6 @@ class _RenderVisibility extends RenderProxyBox with RenderMotionFollowMixin {
     _changed();
   }
 
-  bool _maintainPaint;
   bool get maintainPaint => _maintainPaint;
   set maintainPaint(bool value) {
     if (value == _maintainPaint) return;
@@ -101,7 +94,6 @@ class _RenderVisibility extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  bool _maintainInteractivity;
   bool get maintainInteractivity => _maintainInteractivity;
   set maintainInteractivity(bool value) {
     if (value == _maintainInteractivity) return;
@@ -109,7 +101,6 @@ class _RenderVisibility extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsSemanticsUpdate();
   }
 
-  bool _maintainSemantics;
   bool get maintainSemantics => _maintainSemantics;
   set maintainSemantics(bool value) {
     if (value == _maintainSemantics) return;

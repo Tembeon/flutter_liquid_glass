@@ -20,8 +20,8 @@ const _origin = Offset(52, 65);
 // one before it.
 const _spots = [Offset.zero, Offset(62, 0), Offset(124, 0), Offset(124, 62)];
 
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
+class _CapturingView(WidgetTester tester) extends TestFlutterView {
+  this
     : super(
         view: tester.view,
         platformDispatcher: tester.platformDispatcher,
@@ -43,7 +43,7 @@ class _CapturingView extends TestFlutterView {
   }
 }
 
-class _Stripes extends CustomPainter {
+class _Stripes() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(

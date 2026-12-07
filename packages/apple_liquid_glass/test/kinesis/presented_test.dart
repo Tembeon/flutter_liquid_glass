@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Card extends Motion with Presented, Sourced {
+final class _Card() extends Motion with Presented, Sourced {
   late final Presence _show = own(Presence(openSpring: Spring.snappy));
   int leaves = 0;
   int tapped = 0;
@@ -40,7 +40,7 @@ final class _Card extends Motion with Presented, Sourced {
 }
 
 /// A card that follows Android's predictive back.
-final class _BackCard extends _Card with PredictiveBack {
+final class _BackCard() extends _Card with PredictiveBack {
   final List<String> back = [];
   double? velocity;
   late final MotionValue<double> drag = own(
@@ -65,7 +65,7 @@ final class _BackCard extends _Card with PredictiveBack {
 }
 
 /// A motion with nothing to close: its leave ends the presentation at once.
-final class _Instant extends Motion with Presented {
+final class _Instant() extends Motion with Presented {
   @override
   PresenceStatus presence = PresenceStatus.hidden;
 
@@ -79,8 +79,8 @@ final class _Instant extends Motion with Presented {
   bool leave(double t) => false;
 }
 
-final class _Fade extends PresentedProgress {
-  _Fade() : super(openSpring: Spring.snappy, restDistance: 1e-3);
+final class _Fade() extends PresentedProgress {
+  this : super(openSpring: Spring.snappy, restDistance: 1e-3);
 }
 
 Future<void> _backGesture(
@@ -178,7 +178,7 @@ Presentation<String, _Card> _presentation(
 
 /// One way to show a [Presentation]: a popup route, a page route or a
 /// portal.
-abstract class _Shell {
+abstract class _Shell() {
   String get name;
 
   /// Pumps an app whose page shows [page], ready to [present].
@@ -210,10 +210,7 @@ Widget _app(Widget home, {GlobalKey<NavigatorState>? key}) => WidgetsApp(
   home: home,
 );
 
-final class _RouteShell extends _Shell {
-  _RouteShell({required this.page});
-
-  final bool page;
+final class _RouteShell({required final bool page}) extends _Shell {
   final GlobalKey<NavigatorState> _nav = GlobalKey();
   PresentationRoute<String>? _route;
   PresentationPageRoute<String>? _page;
@@ -250,14 +247,10 @@ final class _RouteShell extends _Shell {
       (_page?.isActive ?? false);
 }
 
-final class _Page<T> extends PresentationPageRoute<T> {
-  _Page(this.presentation);
+final class _Page<T>(@override final Presentation<T, Presented> presentation)
+    extends PresentationPageRoute<T> {}
 
-  @override
-  final Presentation<T, Presented> presentation;
-}
-
-final class _PortalShell extends _Shell {
+final class _PortalShell() extends _Shell {
   final PresentationPortalController controller =
       PresentationPortalController();
   final ValueNotifier<Presentation<String, _Card>?> _shown = ValueNotifier(

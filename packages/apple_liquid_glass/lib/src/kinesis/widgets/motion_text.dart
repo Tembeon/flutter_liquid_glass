@@ -18,48 +18,38 @@ import 'package:flutter/widgets.dart';
 ///  * `TextStyleMotionConverter`, which moves a style on springs.
 ///  * `MotionNumericText`, which rolls the digits of a number.
 ///  * [AnimatedDefaultTextStyle], which rebuilds as the style moves.
-class MotionText extends LeafRenderObjectWidget {
-  /// Creates an animated text widget driven by [style].
-  const MotionText(
-    this.data, {
-    required this.style,
-    this.textAlign = TextAlign.start,
-    this.textDirection,
-    this.softWrap = true,
-    this.overflow = TextOverflow.clip,
-    this.maxLines,
-    this.textScaler,
-    this.semanticsLabel,
-    super.key,
-  });
-
+class const MotionText(
   /// The text string to display.
-  final String data;
+  final String data, {
 
   /// The live text style listenable; merged over the ambient
   /// [DefaultTextStyle].
-  final ValueListenable<TextStyle> style;
+  required final ValueListenable<TextStyle> style,
 
   /// How the text should be aligned horizontally.
-  final TextAlign textAlign;
+  final TextAlign textAlign = TextAlign.start,
 
   /// The directionality of the text; defaults to [Directionality.of].
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Whether the text should break at soft line breaks.
-  final bool softWrap;
+  final bool softWrap = true,
 
   /// How visual overflow should be handled.
-  final TextOverflow overflow;
+  final TextOverflow overflow = TextOverflow.clip,
 
   /// Optional maximum number of lines for the text to span.
-  final int? maxLines;
+  final int? maxLines,
 
   /// Optional text scaling strategy; defaults to [MediaQuery.textScalerOf].
-  final TextScaler? textScaler;
+  final TextScaler? textScaler,
 
   /// Optional alternative semantics label for screen readers.
-  final String? semanticsLabel;
+  final String? semanticsLabel,
+  super.key,
+}) extends LeafRenderObjectWidget {
+  /// Creates an animated text widget driven by [style].
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
@@ -126,39 +116,31 @@ typedef _Ambient = ({
   bool following,
 });
 
-final class _RenderMotionText extends RenderParagraph
-    with RenderMotionFollowMixin {
-  _RenderMotionText({
-    required String data,
-    required ValueListenable<TextStyle> styleListenable,
-    required TextStyle defaultStyle,
-    required super.textAlign,
-    required super.textDirection,
-    required super.softWrap,
-    required super.overflow,
-    required super.maxLines,
-    required super.textScaler,
-    required String? semanticsLabel,
-    required bool following,
-  }) : _data = data,
-       _styleListenable = styleListenable,
-       _defaultStyle = defaultStyle,
-       _semanticsLabel = semanticsLabel,
-       super(
-         TextSpan(
-           text: data,
-           style: defaultStyle.merge(styleListenable.value),
-           semanticsLabel: semanticsLabel,
-         ),
-       ) {
+final class _RenderMotionText({
+  required var String _data,
+  required var ValueListenable<TextStyle> _styleListenable,
+  required var TextStyle _defaultStyle,
+  required super.textAlign,
+  required super.textDirection,
+  required super.softWrap,
+  required super.overflow,
+  required super.maxLines,
+  required super.textScaler,
+  required var String? _semanticsLabel,
+  required bool following,
+}) extends RenderParagraph with RenderMotionFollowMixin {
+  this
+    : super(
+        TextSpan(
+          text: _data,
+          style: _defaultStyle.merge(_styleListenable.value),
+          semanticsLabel: _semanticsLabel,
+        ),
+      ) {
     this.following = following;
-    motionFollow.hear([(styleListenable, _syncSpan)]);
+    motionFollow.hear([(_styleListenable, _syncSpan)]);
   }
 
-  String _data;
-  ValueListenable<TextStyle> _styleListenable;
-  TextStyle _defaultStyle;
-  String? _semanticsLabel;
   void update({
     required String data,
     required ValueListenable<TextStyle> styleListenable,

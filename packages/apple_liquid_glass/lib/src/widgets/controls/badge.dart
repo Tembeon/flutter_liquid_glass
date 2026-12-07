@@ -14,34 +14,29 @@ part 'package:apple_liquid_glass/src/widgets/controls/badge.style.g.dart';
 ///  * [GlassBadge], the widget it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
-    with _$GlassBadgeStyle {
-  /// Creates a style.
-  const GlassBadgeStyle({
-    this.backgroundColor,
-    this.foregroundColor,
-    this.textStyle,
-  });
-
-  /// The theme's [GlassBadgeStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassBadgeStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassBadgeStyle>(context);
-
+class const GlassBadgeStyle({
   /// The fill of the badge; [GlassColors.systemRed] by default.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// The color of the text; by default white, or black on a
   /// [backgroundColor] too light for white, and the theme's
   /// [GlassThemeData.primaryContrastingColor] on its accent.
-  final Color? foregroundColor;
+  final Color? foregroundColor,
 
   /// The text: 12 points, medium, by default.
   ///
   /// The badge sizes its capsule to it.
   ///
   /// From UIKit's code (bars passport, "API gaps").
-  final TextStyle? textStyle;
+  final TextStyle? textStyle,
+}) extends GlassStyle<GlassBadgeStyle> with _$GlassBadgeStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassBadgeStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassBadgeStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassBadgeStyle>(context);
 }
 
 /// A badge on a tab: a count, a short text or a dot.
@@ -185,9 +180,10 @@ class GlassBadge extends StatelessWidget {
 /// Draws every [GlassBadge] under it as a dot, as a tab sidebar's rail
 /// does, where a count would cover the glyph.
 @internal
-class GlassCompactBadges extends InheritedWidget {
+class const GlassCompactBadges({required super.child, super.key})
+    extends InheritedWidget {
   /// Makes the badges of [child] dots.
-  const GlassCompactBadges({required super.child, super.key});
+  this;
 
   /// Whether the badges around [context] are dots.
   static bool of(BuildContext context) =>

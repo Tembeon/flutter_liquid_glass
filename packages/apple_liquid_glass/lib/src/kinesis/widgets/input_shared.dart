@@ -6,16 +6,14 @@ import 'package:meta/meta.dart';
 /// controls inside it ([Interaction.contendsWithControls]): their touches
 /// start [PointerDownInput.contested].
 @internal
-final class ContestScope extends InheritedWidget {
-  /// Marks [child] as [contested] or not.
-  const ContestScope({
-    required this.contested,
-    required super.child,
-    super.key,
-  });
-
+final class const ContestScope({
   /// Whether a host around contends with the controls below.
-  final bool contested;
+  required final bool contested,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Marks [child] as [contested] or not.
+  this;
 
   /// Whether a host around [context] contends with the controls below it;
   /// [listen] makes [context] depend on it.

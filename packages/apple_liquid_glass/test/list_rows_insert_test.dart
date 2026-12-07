@@ -8,24 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 const _frame = Duration(milliseconds: 16);
 const _spring = Spring.response(0.4);
 
-class _Notes extends StatefulWidget {
-  const _Notes({
-    required this.notes,
-    this.swipe = false,
-    this.animation = GlassListRowAnimation.automatic,
-    this.box = false,
-  });
-
-  final List<String> notes;
-  final bool swipe;
-  final GlassListRowAnimation animation;
-  final bool box;
-
+class const _Notes({
+  required final List<String> notes,
+  final bool swipe = false,
+  final GlassListRowAnimation animation = GlassListRowAnimation.automatic,
+  final bool box = false,
+}) extends StatefulWidget {
   @override
   State<_Notes> createState() => _NotesState();
 }
 
-class _NotesState extends State<_Notes> {
+class _NotesState() extends State<_Notes> {
   late List<String> notes = widget.notes;
   final List<String> pressed = [];
   final List<String> actions = [];

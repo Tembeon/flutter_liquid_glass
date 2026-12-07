@@ -44,25 +44,22 @@ final class GlassMerge {
 ///  * `GlassSurface`, the bodies it groups.
 ///  * `GlassContainer`, which also morphs its islands into each other by id.
 ///  * [GlassRenderer.buildGroup], where a renderer draws a group.
-class GlassGroup extends StatefulWidget {
-  /// Groups the surfaces in [child].
-  const GlassGroup({
-    required this.child,
-    this.merge = const GlassMerge.none(),
-    super.key,
-  });
+class const GlassGroup({
+  /// The subtree holding the members.
+  required final Widget child,
 
   /// How the members fuse.
-  final GlassMerge merge;
-
-  /// The subtree holding the members.
-  final Widget child;
+  final GlassMerge merge = const GlassMerge.none(),
+  super.key,
+}) extends StatefulWidget {
+  /// Groups the surfaces in [child].
+  this;
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
 }
 
-class _GlassGroupState extends State<GlassGroup> {
+class _GlassGroupState() extends State<GlassGroup> {
   final _child = GlobalKey(debugLabel: 'GlassGroup.child');
 
   @override

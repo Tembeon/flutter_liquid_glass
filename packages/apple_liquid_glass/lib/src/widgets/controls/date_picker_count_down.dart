@@ -34,34 +34,28 @@ part of 'date_picker.dart';
 ///  * [GlassTimePicker], the wheels of a time of day.
 ///  * [GlassDatePickerStyle], its look.
 ///  * [RawGlassWheel], the wheel it is built on.
-class GlassCountDownPicker extends StatefulWidget {
-  /// Creates wheels showing [value].
-  const GlassCountDownPicker({
-    required this.value,
-    required this.onChanged,
-    this.minuteInterval = 1,
-    this.style,
-    super.key,
-  }) : assert(
-         minuteInterval >= 1 &&
-             minuteInterval <= 30 &&
-             60 % minuteInterval == 0,
-         'minuteInterval must divide 60 and lie in 1 to 30.',
-       );
-
+class const GlassCountDownPicker({
   /// The duration shown, as [shownFor] gives it.
-  final Duration value;
+  required final Duration value,
 
   /// Called with the duration when a wheel comes to rest on a new row;
   /// null disables the wheels.
-  final ValueChanged<Duration>? onChanged;
+  required final ValueChanged<Duration>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to
   /// 30 (UIKit `minuteInterval`).
-  final int minuteInterval;
+  final int minuteInterval = 1,
 
   /// The look, over the theme's and the picker's defaults.
-  final GlassDatePickerStyle? style;
+  final GlassDatePickerStyle? style,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates wheels showing [value].
+  this
+    : assert(
+        minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
+        'minuteInterval must divide 60 and lie in 1 to 30.',
+      );
 
   /// The size of the wheels.
   static const Size size = Size(320, 216);
@@ -81,7 +75,7 @@ class GlassCountDownPicker extends StatefulWidget {
   State<GlassCountDownPicker> createState() => _CountDownState();
 }
 
-class _CountDownState extends State<GlassCountDownPicker> {
+class _CountDownState() extends State<GlassCountDownPicker> {
   late int _hours;
   late int _minutes;
   late (int, int) _emitted;
@@ -242,7 +236,7 @@ class _CountDownState extends State<GlassCountDownPicker> {
 /// to 243. A wheel magnifies its band about its box's middle, where UIKit
 /// grows the number from its leading edge: the band's hours stand within a
 /// point of UIKit's, its minutes about 5 points before them (NEAR).
-abstract final class _CountDownMetrics {
+abstract final class _CountDownMetrics() {
   static const double hoursEnd = 103.33;
   static const double minutesEnd = 188.33;
   static const double hoursUnit = 112.67;

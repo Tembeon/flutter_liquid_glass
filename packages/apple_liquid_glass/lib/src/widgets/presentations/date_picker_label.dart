@@ -1,35 +1,23 @@
 part of 'date_picker.dart';
 
-class _CompactLabel extends StatefulWidget {
-  const _CompactLabel({
-    required this.text,
-    required this.minHeight,
-    required this.open,
-    required this.enabled,
-    required this.look,
-    required this.semanticLabel,
-    required this.onOpen,
-    this.fallback,
-    super.key,
-  });
-
-  final String text;
-
+class const _CompactLabel({
+  required final String text,
+  required final double minHeight,
+  required final bool open,
+  required final bool enabled,
+  required final GlassDatePickerStyle look,
+  required final String? semanticLabel,
+  required final void Function(BuildContext anchor) onOpen,
+  final String? fallback,
+  super.key,
+}) extends StatefulWidget {
   // What the label shows where [text] does not fit on its line, cut short
   // in turn where it does not fit either: a date's numeric form.
-  final String? fallback;
-  final double minHeight;
-  final bool open;
-  final bool enabled;
-  final GlassDatePickerStyle look;
-  final String? semanticLabel;
-  final void Function(BuildContext anchor) onOpen;
-
   @override
   State<_CompactLabel> createState() => _CompactLabelState();
 }
 
-class _CompactLabelState extends State<_CompactLabel> {
+class _CompactLabelState() extends State<_CompactLabel> {
   late final _motion = DatePickerLabelMotion(
     clock: MotionClockScope.of(context),
   );
@@ -130,18 +118,19 @@ class _CompactLabelState extends State<_CompactLabel> {
 /// before it is cut (iOS 27.2 simulator: "Nov 14, 2026" turns "14/11/2026"
 /// in a dateAndTime picker 160 wide at XS, and is cut at 160 at L). Both
 /// lay out; only the one shown paints and takes touches.
-class _FirstThatFits extends MultiChildRenderObjectWidget {
-  const _FirstThatFits({required super.children})
-    : assert(children.length == 2, 'A text and its fallback.');
+class const _FirstThatFits({required super.children})
+    extends MultiChildRenderObjectWidget {
+  this : assert(children.length == 2, 'A text and its fallback.');
 
   @override
   _RenderFirstThatFits createRenderObject(BuildContext context) =>
       _RenderFirstThatFits();
 }
 
-class _FitsParentData extends ContainerBoxParentData<RenderBox> {}
+class _FitsParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderFirstThatFits extends RenderBox
+class _RenderFirstThatFits()
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FitsParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FitsParentData> {
@@ -214,9 +203,9 @@ class _RenderFirstThatFits extends RenderBox
 /// and the date in the width left beside it, 4 points apart at the
 /// trailing side: the date falls back and is cut, never wrapped below the
 /// time, below the accessibility sizes (iOS 27.2 simulator).
-class _LabelRow extends MultiChildRenderObjectWidget {
-  const _LabelRow({required super.children})
-    : assert(children.length == 2, 'A date and a time.');
+class const _LabelRow({required super.children})
+    extends MultiChildRenderObjectWidget {
+  this : assert(children.length == 2, 'A date and a time.');
 
   @override
   _RenderLabelRow createRenderObject(BuildContext context) =>
@@ -228,15 +217,13 @@ class _LabelRow extends MultiChildRenderObjectWidget {
   }
 }
 
-class _RenderLabelRow extends RenderBox
+class _RenderLabelRow(var TextDirection _textDirection)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FitsParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FitsParentData> {
-  _RenderLabelRow(this._textDirection);
-
   static const double _gap = _DatePickerLook.labelGap;
 
-  TextDirection _textDirection;
   TextDirection get textDirection => _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
@@ -340,16 +327,11 @@ class _RenderLabelRow extends RenderBox
 
 /// Sets the alpha of its paragraph's text color to [color]'s times
 /// [opacity] as the opacity changes, without a rebuild or a layer.
-class _Dimmed extends SingleChildRenderObjectWidget {
-  const _Dimmed({
-    required this.opacity,
-    required this.color,
-    required super.child,
-  });
-
-  final MotionSelection<double>? opacity;
-  final Color color;
-
+class const _Dimmed({
+  required final MotionSelection<double>? opacity,
+  required final Color color,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderDimmed createRenderObject(BuildContext context) => _RenderDimmed(
     opacity: opacity,
@@ -365,19 +347,16 @@ class _Dimmed extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderDimmed extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderDimmed({
-    required this._opacity,
-    required this.color,
-    required bool following,
-  }) {
+class _RenderDimmed({
+  required var MotionSelection<double>? _opacity,
+  required var Color color,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     _hear();
   }
 
-  Color color;
-
-  MotionSelection<double>? _opacity;
   MotionSelection<double>? get opacity => _opacity;
   set opacity(MotionSelection<double>? value) {
     if (identical(value, _opacity)) return;

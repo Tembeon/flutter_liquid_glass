@@ -31,9 +31,11 @@ import 'package:flutter/animation.dart';
 /// See also:
 ///
 ///  * `GlassListRow`, the row that shows it.
-final class ListRowHighlight extends Motion implements PointerFollower {
+final class ListRowHighlight({super.clock})
+    extends Motion
+    implements PointerFollower {
   /// Creates a highlight that does not show.
-  ListRowHighlight({super.clock});
+  this;
 
   /// The delay between a touch and the highlight inside a scroll view.
   static const double touchDelay = InteractionSession.scrollDelay;

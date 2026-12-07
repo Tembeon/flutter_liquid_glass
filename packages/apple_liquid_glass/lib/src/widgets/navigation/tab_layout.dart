@@ -12,26 +12,23 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassTabLayout.sidebarWidth] and [GlassTabLayout.listWidth], the widths
 ///    given as ranges.
 @immutable
-final class GlassWidthRange {
-  /// Creates a range from [minimum] to [maximum] that starts at
-  /// [preferred].
-  const GlassWidthRange({
-    required this.minimum,
-    required this.preferred,
-    required this.maximum,
-  }) : assert(
-         minimum <= preferred && preferred <= maximum,
-         'a preferred width within the range',
-       );
-
+final class const GlassWidthRange({
   /// The narrowest a hand makes it.
-  final double minimum;
+  required final double minimum,
 
   /// The width until a hand gives it another.
-  final double preferred;
+  required final double preferred,
 
   /// The widest a hand makes it.
-  final double maximum;
+  required final double maximum,
+}) {
+  /// Creates a range from [minimum] to [maximum] that starts at
+  /// [preferred].
+  this
+    : assert(
+        minimum <= preferred && preferred <= maximum,
+        'a preferred width within the range',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -48,7 +45,7 @@ final class GlassWidthRange {
 }
 
 /// Where a [GlassTabScaffold] puts its tabs.
-enum GlassTabPlacement {
+enum GlassTabPlacement() {
   /// A tab bar floating over the bottom of the content, each tab one stack
   /// or a list beside its pages, as on an iPhone.
   bottom,
@@ -65,7 +62,7 @@ enum GlassTabPlacement {
 ///
 /// A sidebar over the content, dimmed until its button hides it, floats
 /// on every panel but [glass].
-enum GlassTabSidebarPanel {
+enum GlassTabSidebarPanel() {
   /// Glass to the window's edges, one with the button it morphs from, as
   /// UIKit draws its sidebar.
   glass,
@@ -86,7 +83,7 @@ enum GlassTabSidebarPanel {
 
 /// How a tab with a [GlassTab.detailPlaceholder] shows its root page, the
 /// list, beside the pages it opens.
-enum GlassTabListMode {
+enum GlassTabListMode() {
   /// One stack: the pages cover the list.
   stacked,
 
@@ -280,9 +277,9 @@ final class GlassTabLayout {
 ///
 ///  * [GlassTabLayout], what it resolves.
 ///  * [GlassTabScaffold], which takes it as its layout.
-abstract class GlassTabLayoutPolicy {
+abstract class const GlassTabLayoutPolicy() {
   /// Lets a subclass be constant.
-  const GlassTabLayoutPolicy();
+  this;
 
   /// UIKit's layout on Apple devices, and an iPad window's rules elsewhere,
   /// without UIKit's bar of the tabs at the top.
@@ -360,18 +357,16 @@ abstract class GlassTabLayoutPolicy {
   bool get remembersSidebar => false;
 }
 
-final class _AutomaticTabLayoutPolicy extends GlassTabLayoutPolicy {
-  const _AutomaticTabLayoutPolicy({
-    this.sidebarBesideFrom = _sidebarBesideFrom,
-    this.listBesideFrom = _listBesideFrom,
-    this.sidebarWidth = GlassTabLayout.defaultSidebarWidth,
-    this.railWidth = GlassTabLayout.defaultRailWidth,
-    this.minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
-    this.sidebarPanel = GlassTabSidebarPanel.glass,
-    this.sidebarMargin = GlassTabLayout.defaultSidebarMargin,
-    this.listWidth = GlassTabLayout.defaultListWidth,
-  });
-
+final class const _AutomaticTabLayoutPolicy({
+  final double sidebarBesideFrom = _sidebarBesideFrom,
+  final double listBesideFrom = _listBesideFrom,
+  final GlassWidthRange sidebarWidth = GlassTabLayout.defaultSidebarWidth,
+  final double railWidth = GlassTabLayout.defaultRailWidth,
+  final double minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
+  final GlassTabSidebarPanel sidebarPanel = GlassTabSidebarPanel.glass,
+  final double sidebarMargin = GlassTabLayout.defaultSidebarMargin,
+  final GlassWidthRange listWidth = GlassTabLayout.defaultListWidth,
+}) extends GlassTabLayoutPolicy {
   /// Where an iPad window wider than tall stands the tab sidebar beside
   /// the content: about 1024 points wide (iPad window passport).
   static const double _sidebarBesideFrom = 1024;
@@ -382,15 +377,6 @@ final class _AutomaticTabLayoutPolicy extends GlassTabLayoutPolicy {
   /// [GlassSplitView.defaultMinimumSecondaryWidth] (iPad window passport).
   static const double _listBesideFrom =
       280 + GlassSplitView.defaultMinimumSecondaryWidth;
-
-  final double sidebarBesideFrom;
-  final double listBesideFrom;
-  final GlassWidthRange sidebarWidth;
-  final double railWidth;
-  final double minimumContentWidth;
-  final GlassTabSidebarPanel sidebarPanel;
-  final double sidebarMargin;
-  final GlassWidthRange listWidth;
 
   @override
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
@@ -420,29 +406,17 @@ final class _AutomaticTabLayoutPolicy extends GlassTabLayoutPolicy {
   }
 }
 
-final class _DesktopTabLayoutPolicy extends GlassTabLayoutPolicy {
-  const _DesktopTabLayoutPolicy({
-    this.sidebarFrom = GlassEnvironment.regularWidthFrom,
-    this.hides = false,
-    this.listBesideFrom,
-    this.sidebarWidth = GlassTabLayout.defaultSidebarWidth,
-    this.railWidth = GlassTabLayout.defaultRailWidth,
-    this.minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
-    this.sidebarPanel = GlassTabSidebarPanel.glass,
-    this.sidebarMargin = GlassTabLayout.defaultSidebarMargin,
-    this.listWidth = GlassTabLayout.defaultListWidth,
-  });
-
-  final double sidebarFrom;
-  final bool hides;
-  final double? listBesideFrom;
-  final GlassWidthRange sidebarWidth;
-  final double railWidth;
-  final double minimumContentWidth;
-  final GlassTabSidebarPanel sidebarPanel;
-  final double sidebarMargin;
-  final GlassWidthRange listWidth;
-
+final class const _DesktopTabLayoutPolicy({
+  final double sidebarFrom = GlassEnvironment.regularWidthFrom,
+  final bool hides = false,
+  final double? listBesideFrom,
+  final GlassWidthRange sidebarWidth = GlassTabLayout.defaultSidebarWidth,
+  final double railWidth = GlassTabLayout.defaultRailWidth,
+  final double minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
+  final GlassTabSidebarPanel sidebarPanel = GlassTabSidebarPanel.glass,
+  final double sidebarMargin = GlassTabLayout.defaultSidebarMargin,
+  final GlassWidthRange listWidth = GlassTabLayout.defaultListWidth,
+}) extends GlassTabLayoutPolicy {
   @override
   bool get remembersSidebar => true;
 
@@ -472,15 +446,11 @@ final class _DesktopTabLayoutPolicy extends GlassTabLayoutPolicy {
   }
 }
 
-final class _CustomTabLayoutPolicy extends GlassTabLayoutPolicy {
-  const _CustomTabLayoutPolicy(this._resolve, {this.remembersSidebar = false});
-
+final class const _CustomTabLayoutPolicy(
   final GlassTabLayout Function(GlassEnvironment environment, Size size)
-  _resolve;
-
-  @override
-  final bool remembersSidebar;
-
+  _resolve, {
+  @override final bool remembersSidebar = false,
+}) extends GlassTabLayoutPolicy {
   @override
   GlassTabLayout resolve(GlassEnvironment environment, Size size) =>
       _resolve(environment, size);
@@ -494,15 +464,23 @@ final class _CustomTabLayoutPolicy extends GlassTabLayoutPolicy {
 ///  * [GlassTabController.layoutState], which reads and sets it.
 ///  * [GlassTabListState], the part of one list tab.
 @immutable
-final class GlassTabLayoutState {
+final class const GlassTabLayoutState({
+  /// See [GlassTabController.sidebarShown].
+  final bool? sidebarShown,
+
+  /// See [GlassTabController.sidebarWidth].
+  final double? sidebarWidth,
+
+  /// See [GlassTabController.sidebarRail].
+  final bool sidebarRail = false,
+
+  /// The list of each tab that has one, by the tab's index
+  /// ([GlassTabController.splitOf]).
+  final Map<int, GlassTabListState> lists = const {},
+}) {
   /// Creates a state of the given choices; null leaves a choice to the
   /// layout.
-  const GlassTabLayoutState({
-    this.sidebarShown,
-    this.sidebarWidth,
-    this.sidebarRail = false,
-    this.lists = const {},
-  });
+  this;
 
   /// Reads a state [toJson] wrote, leaving out what it does not recognize.
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json) {
@@ -532,19 +510,6 @@ final class GlassTabLayoutState {
 
   static double? _width(Object? value) =>
       value is num && value.isFinite && value >= 0 ? value.toDouble() : null;
-
-  /// See [GlassTabController.sidebarShown].
-  final bool? sidebarShown;
-
-  /// See [GlassTabController.sidebarWidth].
-  final double? sidebarWidth;
-
-  /// See [GlassTabController.sidebarRail].
-  final bool sidebarRail;
-
-  /// The list of each tab that has one, by the tab's index
-  /// ([GlassTabController.splitOf]).
-  final Map<int, GlassTabListState> lists;
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {
@@ -590,16 +555,16 @@ final class GlassTabLayoutState {
 ///  * [GlassTabLayoutState], which holds one for each list tab.
 ///  * [GlassTabLayout.list], how the list shows.
 @immutable
-final class GlassTabListState {
-  /// Creates a state of the given choices; null leaves a choice to the
-  /// layout.
-  const GlassTabListState({this.width, this.shown});
-
+final class const GlassTabListState({
   /// See [GlassSplitViewController.primaryWidth].
-  final double? width;
+  final double? width,
 
   /// See [GlassSplitViewController.showsPrimary].
-  final bool? shown;
+  final bool? shown,
+}) {
+  /// Creates a state of the given choices; null leaves a choice to the
+  /// layout.
+  this;
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {

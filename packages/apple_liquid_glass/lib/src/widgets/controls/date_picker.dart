@@ -282,52 +282,43 @@ extension GlassDatePickerInternal on GlassDatePicker {
 ///  * [GlassCountDownPicker], the wheels of a duration.
 ///  * [GlassDatePickerStyle], its look.
 ///  * [RawGlassWheel], the wheel it is built on.
-class GlassTimePicker extends StatefulWidget {
-  /// Creates wheels showing [value]'s time.
-  const GlassTimePicker({
-    required this.value,
-    required this.onChanged,
-    this.minuteInterval = 1,
-    this.use24HourFormat,
-    this.minimumDate,
-    this.maximumDate,
-    this.style,
-    super.key,
-  }) : assert(
-         minuteInterval >= 1 &&
-             minuteInterval <= 30 &&
-             60 % minuteInterval == 0,
-         'minuteInterval must divide 60 and lie in 1 to 30.',
-       );
-
+class const GlassTimePicker({
   /// The time shown; its day is kept when a wheel turns.
-  final DateTime value;
+  required final DateTime value,
 
   /// Called with the new time when a wheel comes to rest on a new row;
   /// null disables the wheels.
-  final ValueChanged<DateTime>? onChanged;
+  required final ValueChanged<DateTime>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to 30
   /// (UIKit `minuteInterval`).
-  final int minuteInterval;
+  final int minuteInterval = 1,
 
   /// Whether times use 24 hours; null follows the platform's
   /// [MediaQueryData.alwaysUse24HourFormat] (the device's 24-Hour Time
   /// setting on iOS), as UIKit follows the locale's.
-  final bool? use24HourFormat;
+  final bool? use24HourFormat,
 
   /// The earliest moment that can be picked; null for no limit.
   ///
   /// The wheels honor its time on its day.
-  final DateTime? minimumDate;
+  final DateTime? minimumDate,
 
   /// The latest moment that can be picked; null for no limit.
   ///
   /// The wheels honor its time on its day.
-  final DateTime? maximumDate;
+  final DateTime? maximumDate,
 
   /// The look, over the theme's and the picker's defaults.
-  final GlassDatePickerStyle? style;
+  final GlassDatePickerStyle? style,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates wheels showing [value]'s time.
+  this
+    : assert(
+        minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
+        'minuteInterval must divide 60 and lie in 1 to 30.',
+      );
 
   @override
   State<GlassTimePicker> createState() => _TimeWheelsState();

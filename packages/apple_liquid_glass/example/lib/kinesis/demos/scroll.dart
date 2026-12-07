@@ -2,14 +2,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class ScrollDemo extends StatefulWidget {
-  const ScrollDemo({super.key});
-
+class const ScrollDemo({super.key}) extends StatefulWidget {
   @override
   State<ScrollDemo> createState() => _ScrollDemoState();
 }
 
-class _ScrollDemoState extends State<ScrollDemo> {
+class _ScrollDemoState() extends State<ScrollDemo> {
   static const _titleRange = 48.0;
 
   final _scroll = MotionScroll();
@@ -127,11 +125,7 @@ class _ScrollDemoState extends State<ScrollDemo> {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.index});
-
-  final int index;
-
+class const _Message({required final int index}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);

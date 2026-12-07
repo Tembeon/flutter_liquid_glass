@@ -17,16 +17,13 @@ part of 'menu_anchor.dart';
 /// menu shows under it. Off the rows, where that finger lands and lifts
 /// closes the menu or sends a submenu card back ([_OffRows]). A drag on a
 /// root list taller than the menu scrolls it instead, and chooses nothing.
-class _MenuLayer extends StatefulWidget {
-  const _MenuLayer({required this.host});
-
-  final _MenuHost<StatefulWidget> host;
-
+class const _MenuLayer({required final _MenuHost<StatefulWidget> host})
+    extends StatefulWidget {
   @override
   State<_MenuLayer> createState() => _MenuLayerState();
 }
 
-class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
+class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   late final _scroll = MenuLayerScroll(this);
   final _ids = MenuZoneIds();
   late final _highlight = MenuLayerHighlight(this, zones: _zones, ids: _ids);
@@ -382,11 +379,10 @@ class _MenuLayerState extends State<_MenuLayer> implements MenuLayerScope {
 
 /// Tells the host's motion where the source stands, in every frame's
 /// resolve phase while the menu shows.
-class _SourceFollower extends SingleChildRenderObjectWidget {
-  const _SourceFollower({required this.host, super.child});
-
-  final _MenuHost<StatefulWidget> host;
-
+class const _SourceFollower({
+  required final _MenuHost<StatefulWidget> host,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderSourceFollower(host);
@@ -398,11 +394,9 @@ class _SourceFollower extends SingleChildRenderObjectWidget {
   ) => renderObject.host = host;
 }
 
-class _RenderSourceFollower extends RenderProxyBox with MotionResolveHost {
-  _RenderSourceFollower(this.host);
-
-  _MenuHost<StatefulWidget> host;
-
+class _RenderSourceFollower(var _MenuHost<StatefulWidget> host)
+    extends RenderProxyBox
+    with MotionResolveHost {
   @override
   bool get resolvesEveryFrame => true;
 
@@ -413,11 +407,8 @@ class _RenderSourceFollower extends RenderProxyBox with MotionResolveHost {
 /// The source's content as it is now, drawn where it stands in the source,
 /// in a box of the source's size: its own layer, which leaves the hidden
 /// source for the menu's while the menu holds the source.
-class _SourceMirror extends LeafRenderObjectWidget {
-  const _SourceMirror({required this.host});
-
-  final _MenuHost<StatefulWidget> host;
-
+class const _SourceMirror({required final _MenuHost<StatefulWidget> host})
+    extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderSourceMirror(host);
@@ -429,11 +420,8 @@ class _SourceMirror extends LeafRenderObjectWidget {
   ) => renderObject.host = host;
 }
 
-class _RenderSourceMirror extends RenderBox {
-  _RenderSourceMirror(this.host);
-
-  _MenuHost<StatefulWidget> host;
-
+class _RenderSourceMirror(var _MenuHost<StatefulWidget> host)
+    extends RenderBox {
   final _transform = LayerHandle<TransformLayer>();
 
   @override

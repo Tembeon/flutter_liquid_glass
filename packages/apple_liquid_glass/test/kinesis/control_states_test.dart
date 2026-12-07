@@ -4,28 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Control extends StatefulWidget {
-  const _Control({
-    required this.enabled,
-    required this.builds,
-    this.selected = false,
-    this.statesController,
-    this.focusNode,
-    this.controlBuilds,
-  });
-
-  final bool enabled;
-  final bool selected;
-  final List<Set<WidgetState>> builds;
-  final WidgetStatesController? statesController;
-  final FocusNode? focusNode;
-  final List<void>? controlBuilds;
-
+class const _Control({
+  required final bool enabled,
+  required final List<Set<WidgetState>> builds,
+  final bool selected = false,
+  final WidgetStatesController? statesController,
+  final FocusNode? focusNode,
+  final List<void>? controlBuilds,
+}) extends StatefulWidget {
   @override
   State<_Control> createState() => _ControlState();
 }
 
-class _ControlState extends State<_Control> with ControlStates<_Control> {
+class _ControlState() extends State<_Control> with ControlStates<_Control> {
   final List<Interaction> _press = [PressInteraction(onTap: (_) {})];
 
   @override

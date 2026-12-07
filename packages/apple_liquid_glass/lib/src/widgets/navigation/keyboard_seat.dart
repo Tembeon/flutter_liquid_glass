@@ -29,12 +29,12 @@ import 'package:flutter/widgets.dart';
 /// frame it changes, from a build that moved it as well as from the motion
 /// clock's frames.
 @internal
-final class KeyboardRide extends ChangeNotifier
+final class KeyboardRide({required final MotionClock _clock})
+    extends ChangeNotifier
     implements ValueListenable<double> {
   /// Creates a ride at the bottom, stepped on `clock`.
-  KeyboardRide({required this._clock});
+  this;
 
-  final MotionClock _clock;
   late final _motion = MotionValue<double>(
     0,
     spring: SheetMotionInternal.keyboardSpring,
@@ -131,18 +131,20 @@ final class KeyboardRide extends ChangeNotifier
 /// as a `Scaffold`'s body learns its bars' heights: the content builds in
 /// layout with its padding grown to it.
 @internal
-final class BarRoomConstraints extends BoxConstraints {
+final class BarRoomConstraints.tight(
+  Size size, {
+
+  /// How far the content keeps clear of the bar.
+  required final double room,
+}) extends BoxConstraints {
   /// Constraints tight to [size] that carry [room].
-  BarRoomConstraints.tight(Size size, {required this.room})
+  this
     : super(
         minWidth: size.width,
         maxWidth: size.width,
         minHeight: size.height,
         maxHeight: size.height,
       );
-
-  /// How far the content keeps clear of the bar.
-  final double room;
 
   @override
   bool operator ==(Object other) =>
@@ -161,28 +163,23 @@ final class BarRoomConstraints extends BoxConstraints {
 /// top stands; without, it is as tall as the bar stands above its bottom.
 /// The bar takes the box's width and lays out as tall as it is.
 @internal
-class KeyboardSeat extends StatefulWidget {
-  /// Seats [bar] [gap] above the keyboard, at least [rest] above the bottom.
-  const KeyboardSeat({
-    required this.gap,
-    required this.rest,
-    required this.bar,
-    this.content,
-    super.key,
-  });
-
+class const KeyboardSeat({
   /// The space between the keyboard and the bar.
-  final double gap;
+  required final double gap,
 
   /// How far the bar stands above the box's bottom at the least.
-  final double rest;
+  required final double rest,
 
   /// The bar.
-  final Widget bar;
+  required final Widget bar,
 
   /// Builds what lies under the bar, given how far above the box's bottom
   /// the bar's top stands; null for a seat as tall as the bar stands.
-  final Widget Function(BuildContext context, double room)? content;
+  final Widget Function(BuildContext context, double room)? content,
+  super.key,
+}) extends StatefulWidget {
+  /// Seats [bar] [gap] above the keyboard, at least [rest] above the bottom.
+  this;
 
   /// How far above its box's bottom a bar seated [gap] above a keyboard
   /// [keyboard] high stands, at least [rest] above it.
@@ -196,7 +193,7 @@ class KeyboardSeat extends StatefulWidget {
   State<KeyboardSeat> createState() => _KeyboardSeatState();
 }
 
-class _KeyboardSeatState extends State<KeyboardSeat> {
+class _KeyboardSeatState() extends State<KeyboardSeat> {
   late final _ride = KeyboardRide(clock: MotionClockScope.of(context));
 
   @override
@@ -230,25 +227,19 @@ class _KeyboardSeatState extends State<KeyboardSeat> {
   }
 }
 
-enum _SeatSlot { content, bar }
+enum _SeatSlot() {
+  content,
+  bar,
+}
 
-class _Seat extends SlottedMultiChildRenderObjectWidget<_SeatSlot, RenderBox> {
-  const _Seat({
-    required this.ride,
-    required this.gap,
-    required this.rest,
-    required this.following,
-    required this.bar,
-    required this.content,
-  });
-
-  final ValueListenable<double> ride;
-  final double gap;
-  final double rest;
-  final bool following;
-  final Widget bar;
-  final Widget? content;
-
+class const _Seat({
+  required final ValueListenable<double> ride,
+  required final double gap,
+  required final double rest,
+  required final bool following,
+  required final Widget bar,
+  required final Widget? content,
+}) extends SlottedMultiChildRenderObjectWidget<_SeatSlot, RenderBox> {
   @override
   Iterable<_SeatSlot> get slots => _SeatSlot.values;
 
@@ -275,21 +266,20 @@ class _Seat extends SlottedMultiChildRenderObjectWidget<_SeatSlot, RenderBox> {
         ..following = following;
 }
 
-class _RenderSeat extends RenderBox
+class _RenderSeat({
+  required var ValueListenable<double> _ride,
+  required var double _gap,
+  required var double _rest,
+  required bool following,
+}) extends RenderBox
     with
         SlottedContainerRenderObjectMixin<_SeatSlot, RenderBox>,
         RenderMotionFollowMixin {
-  _RenderSeat({
-    required this._ride,
-    required this._gap,
-    required this._rest,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     motionFollow.hear([(_ride, markNeedsLayout)]);
   }
 
-  ValueListenable<double> _ride;
   ValueListenable<double> get ride => _ride;
   set ride(ValueListenable<double> value) {
     if (identical(value, _ride)) return;
@@ -298,7 +288,6 @@ class _RenderSeat extends RenderBox
     markNeedsLayout();
   }
 
-  double _gap;
   double get gap => _gap;
   set gap(double value) {
     if (value == _gap) return;
@@ -306,7 +295,6 @@ class _RenderSeat extends RenderBox
     markNeedsLayout();
   }
 
-  double _rest;
   double get rest => _rest;
   set rest(double value) {
     if (value == _rest) return;

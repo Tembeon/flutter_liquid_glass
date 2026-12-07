@@ -7,24 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// A sheet that the drag moves under the finger: its region lies inside
 /// the box the drag translates, as a presented sheet's does, with an
 /// optional button on it.
-class _Sheet extends StatefulWidget {
-  const _Sheet({
-    required this.drag,
-    required this.offset,
-    this.button,
-    this.scale = 1,
-  });
-
-  final DragInteraction drag;
-  final ValueNotifier<double> offset;
-  final List<Interaction>? button;
-  final double scale;
-
+class const _Sheet({
+  required final DragInteraction drag,
+  required final ValueNotifier<double> offset,
+  final List<Interaction>? button,
+  final double scale = 1,
+}) extends StatefulWidget {
   @override
   State<_Sheet> createState() => _SheetState();
 }
 
-class _SheetState extends State<_Sheet> {
+class _SheetState() extends State<_Sheet> {
   late final List<Interaction> _drag = [widget.drag];
 
   @override
@@ -84,8 +77,8 @@ DragInteraction _pan(ValueNotifier<double> offset) => DragInteraction(
 );
 
 /// Hears where each move of a touch is.
-final class _Heard extends Interaction {
-  _Heard() : super(role: InteractionRole.observer);
+final class _Heard() extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   Offset? last;
 

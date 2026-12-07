@@ -20,16 +20,14 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassSurface`, the glass it saves a read for.
 ///  * `GlassMaterialScope.opaque`, which says what content sits on.
-class GlassSolidBackdrop extends InheritedWidget {
-  /// Creates the scope.
-  const GlassSolidBackdrop({
-    required this.color,
-    required super.child,
-    super.key,
-  });
-
+class const GlassSolidBackdrop({
   /// The color under the glass, or null to read the screen.
-  final Color? color;
+  required final Color? color,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Creates the scope.
+  this;
 
   /// The color under the glass at [context], or null to read the screen.
   static Color? colorOf(BuildContext context) =>

@@ -34,28 +34,19 @@ Widget _app(
   ),
 );
 
-class _Bar extends StatefulWidget {
-  const _Bar({
-    required this.ids,
-    this.transition = GlassIslandTransition.matched,
-    this.gap = 8,
-    this.reduceMotion = false,
-    this.prefersCrossFade,
-    this.renderer = const FlatGlassRenderer(),
-  });
-
-  final List<String> ids;
-  final GlassIslandTransition transition;
-  final double gap;
-  final bool reduceMotion;
-  final bool? prefersCrossFade;
-  final GlassRenderer renderer;
-
+class const _Bar({
+  required final List<String> ids,
+  final GlassIslandTransition transition = GlassIslandTransition.matched,
+  final double gap = 8,
+  final bool reduceMotion = false,
+  final bool? prefersCrossFade,
+  final GlassRenderer renderer = const FlatGlassRenderer(),
+}) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
 }
 
-class _BarState extends State<_Bar> {
+class _BarState() extends State<_Bar> {
   late List<String> ids = widget.ids;
 
   void change(List<String> next) => setState(() => ids = next);
@@ -85,17 +76,15 @@ class _BarState extends State<_Bar> {
   );
 }
 
-class _Tints extends StatefulWidget {
-  const _Tints({required this.islands, this.gap = 8});
-
-  final List<(String, Glass)> islands;
-  final double gap;
-
+class const _Tints({
+  required final List<(String, Glass)> islands,
+  final double gap = 8,
+}) extends StatefulWidget {
   @override
   State<_Tints> createState() => _TintsState();
 }
 
-class _TintsState extends State<_Tints> {
+class _TintsState() extends State<_Tints> {
   late List<(String, Glass)> islands = widget.islands;
 
   void change(List<(String, Glass)> next) => setState(() => islands = next);
@@ -1314,16 +1303,12 @@ void main() {
   });
 }
 
-class _ClearPair extends StatefulWidget {
-  const _ClearPair({required this.both});
-
-  final bool both;
-
+class const _ClearPair({required final bool both}) extends StatefulWidget {
   @override
   State<_ClearPair> createState() => _ClearPairState();
 }
 
-class _ClearPairState extends State<_ClearPair> {
+class _ClearPairState() extends State<_ClearPair> {
   late bool both = widget.both;
 
   void drop() => setState(() => both = false);
@@ -1353,14 +1338,12 @@ class _ClearPairState extends State<_ClearPair> {
   );
 }
 
-class _Swap extends StatefulWidget {
-  const _Swap();
-
+class const _Swap() extends StatefulWidget {
   @override
   State<_Swap> createState() => _SwapState();
 }
 
-class _SwapState extends State<_Swap> {
+class _SwapState() extends State<_Swap> {
   bool right = false;
 
   void swap() => setState(() => right = !right);

@@ -8,7 +8,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-enum _Pattern { pulse, wave, rain }
+enum _Pattern() {
+  pulse,
+  wave,
+  rain,
+}
 
 /// Sixteen glass pads to play with every finger at once. A pressed pad
 /// sinks, fills with its color and glows under the finger, and springs back
@@ -19,14 +23,13 @@ enum _Pattern { pulse, wave, rain }
 /// Each pad is a `Motion` of two values, how pressed it is and where its
 /// finger lies, and its surface reads its frame from them without a
 /// rebuild.
-class PadsPage extends StatefulWidget {
-  const PadsPage({super.key});
-
+class const PadsPage({super.key}) extends StatefulWidget {
   @override
   State<PadsPage> createState() => _PadsPageState();
 }
 
-class _PadsPageState extends State<PadsPage>
+class _PadsPageState()
+    extends State<PadsPage>
     with SingleTickerProviderStateMixin {
   static const _side = 4;
   static const _gap = 10.0;
@@ -275,8 +278,8 @@ class _PadsPageState extends State<PadsPage>
 }
 
 /// The pads, one motion on screen.
-final class _Board extends Motion {
-  _Board(List<_Pad> pads) {
+final class _Board(List<_Pad> pads) extends Motion {
+  this {
     for (final pad in pads) {
       own(pad);
     }
@@ -284,12 +287,8 @@ final class _Board extends Motion {
 }
 
 /// A pad: how pressed it is and where its finger lies on it.
-final class _Pad extends Motion {
-  _Pad({required this.color, required this.note});
-
-  final Color color;
-  final String note;
-
+final class _Pad({required final Color color, required final String note})
+    extends Motion {
   late final _press = own(MotionValue<double>(0));
   late final _touch = own(MotionValue(Offset.zero));
   double _side = 0;
@@ -342,7 +341,7 @@ final class _Pad extends Motion {
 }
 
 /// The rings spreading over the floor, each for [_life] seconds.
-final class _Floor extends ChangeNotifier {
+final class _Floor() extends ChangeNotifier {
   static const _life = 1.1;
 
   final rings = <({Offset center, Color color, double born})>[];
@@ -358,16 +357,15 @@ final class _Floor extends ChangeNotifier {
   }
 }
 
-class _Rings extends CustomPainter {
-  _Rings(this.floor, this.origin, this.lamps, this.cell)
-    : super(repaint: floor);
-
-  final _Floor floor;
-  final Offset origin;
+class _Rings(
+  final _Floor floor,
+  final Offset origin,
 
   /// A light of each pad's color on the floor under it, [cell] wide.
-  final List<(Offset, Color)> lamps;
-  final double cell;
+  final List<(Offset, Color)> lamps,
+  final double cell,
+) extends CustomPainter {
+  this : super(repaint: floor);
 
   @override
   void paint(Canvas canvas, Size size) {

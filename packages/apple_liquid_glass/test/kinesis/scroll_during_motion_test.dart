@@ -151,11 +151,7 @@ _Page _matchedPage({required bool boundaries}) =>
       ),
     );
 
-class _Box extends StatelessWidget {
-  const _Box(this.size);
-
-  final double size;
-
+class const _Box(final double size) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,

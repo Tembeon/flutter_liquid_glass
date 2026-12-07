@@ -39,9 +39,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassRenderer], the seam it fills.
 ///  * `LiquidGlassRenderer`, which draws liquid glass.
 ///  * `FakeGlassRenderer`, which blurs and lights without bending.
-final class FlatGlassRenderer extends GlassRenderer {
+final class const FlatGlassRenderer() extends GlassRenderer {
   /// Creates the flat renderer.
-  const FlatGlassRenderer();
+  this;
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
@@ -84,16 +84,38 @@ extension FlatGlassRendererInternal on FlatGlassRenderer {
 /// How the flat renderer paints one surface.
 @internal
 @immutable
-final class FlatGlassLook {
+final class const FlatGlassLook({
+  /// The fill of the body.
+  required final Color fill,
+
+  /// The hairline along the outline, or null for none.
+  final Color? rim,
+
+  /// The color of the shadow under a body that does not lift, or null for
+  /// none.
+  final Color? shadow,
+
+  /// The shadow under a lifting body at rest, or null for none.
+  ///
+  /// As the body lifts its shadow darkens by a tenth and spreads, from this one
+  /// or from none.
+  final BoxShadow? restingShadow,
+
+  /// The rim of a fully lifted lens or knob, or null for a surface that
+  /// does not lift.
+  ///
+  /// A lifting look fades its fill to a fifth of its opacity as the frame
+  /// lifts ([liftedOpacity]), this rim fades in, and the shadow darkens and
+  /// spreads. Not measured.
+  final Color? liftRim,
+
+  /// Whether liquid glass covers this lifting body while it is lifted: its
+  /// fill and shadow then fade as the glass appears
+  /// ([GlassFrame.glassnessAt]), and the glass draws the rim.
+  final bool underGlass = false,
+}) {
   /// Creates a look.
-  const FlatGlassLook({
-    required this.fill,
-    this.rim,
-    this.shadow,
-    this.restingShadow,
-    this.liftRim,
-    this.underGlass = false,
-  });
+  this;
 
   /// The look of a surface of [role] made of [glass] under [traits]: the
   /// glass's tint, else the [scheme]'s surface for the role, else the
@@ -168,35 +190,6 @@ final class FlatGlassLook {
     darkColor: Color(0x40000000),
   );
 
-  /// The fill of the body.
-  final Color fill;
-
-  /// The hairline along the outline, or null for none.
-  final Color? rim;
-
-  /// The color of the shadow under a body that does not lift, or null for
-  /// none.
-  final Color? shadow;
-
-  /// The shadow under a lifting body at rest, or null for none.
-  ///
-  /// As the body lifts its shadow darkens by a tenth and spreads, from this one
-  /// or from none.
-  final BoxShadow? restingShadow;
-
-  /// The rim of a fully lifted lens or knob, or null for a surface that
-  /// does not lift.
-  ///
-  /// A lifting look fades its fill to a fifth of its opacity as the frame
-  /// lifts ([liftedOpacity]), this rim fades in, and the shadow darkens and
-  /// spreads. Not measured.
-  final Color? liftRim;
-
-  /// Whether liquid glass covers this lifting body while it is lifted: its
-  /// fill and shadow then fade as the glass appears
-  /// ([GlassFrame.glassnessAt]), and the glass draws the rim.
-  final bool underGlass;
-
   /// The share of its opacity a lens's fill keeps at [lift]: all at rest, a
   /// fifth fully lifted.
   static double liftedOpacity(double lift) => 1 - 0.8 * lift.clamp(0.0, 1.0);
@@ -216,16 +209,11 @@ final class FlatGlassLook {
       Object.hash(fill, rim, shadow, restingShadow, liftRim, underGlass);
 }
 
-class _FlatSurface extends SingleChildRenderObjectWidget {
-  const _FlatSurface({
-    required this.frame,
-    required this.look,
-    required super.child,
-  });
-
-  final ValueListenable<GlassFrame> frame;
-  final FlatGlassLook look;
-
+class const _FlatSurface({
+  required final ValueListenable<GlassFrame> frame,
+  required final FlatGlassLook look,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderFlatGlass createRenderObject(BuildContext context) => RenderFlatGlass(
     frame: frame,
@@ -243,15 +231,14 @@ class _FlatSurface extends SingleChildRenderObjectWidget {
 
 /// Paints a flat glass body under its child where the frame draws it.
 @internal
-class RenderFlatGlass extends RenderProxyBox
-    with RenderMotionFollowMixin, RenderGlassBodyContent {
+class RenderFlatGlass({
+  required var ValueListenable<GlassFrame> _frame,
+  required var FlatGlassLook _look,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
-  RenderFlatGlass({
-    required this._frame,
-    required this._look,
-    required bool following,
-  }) : _fading = _frame.value.opacity < 1,
-       _blurring = _blursIn(_frame.value) {
+  this
+    : _fading = _frame.value.opacity < 1, _blurring = _blursIn(_frame.value) {
     this.following = following;
     _hear();
   }
@@ -263,8 +250,6 @@ class RenderFlatGlass extends RenderProxyBox
 
   // The width of the rim, stroked just inside the outline.
   static const double _rimWidth = 0.5;
-
-  ValueListenable<GlassFrame> _frame;
 
   @override
   GlassFrame get bodyFrame => _frame.value;
@@ -303,8 +288,6 @@ class RenderFlatGlass extends RenderProxyBox
 
   @override
   bool get alwaysNeedsCompositing => _fading || _blurring;
-
-  FlatGlassLook _look;
 
   /// How the body is painted.
   FlatGlassLook get look => _look;

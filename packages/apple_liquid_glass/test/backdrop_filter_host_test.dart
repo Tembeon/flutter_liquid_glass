@@ -15,8 +15,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 const _viewSize = Size(300, 600);
 const _dpr = 2.0;
 
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
+class _CapturingView(WidgetTester tester) extends TestFlutterView {
+  this
     : super(
         view: tester.view,
         platformDispatcher: tester.platformDispatcher,

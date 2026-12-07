@@ -4,31 +4,17 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 // buttons at the window's edges it touches, and what the hardware covers in
 // its own coordinates: a status cluster beside the column still tells its
 // rows they share the status row. Its navigation bars keep the window's.
-class _ColumnEnvironment extends StatelessWidget {
-  const _ColumnEnvironment({
-    required this.bars,
-    required this.left,
-    required this.width,
-    required this.whole,
-    required this.ownWidth,
-    required this.child,
-  });
-
-  // The navigation bar of the window around the view.
-  final NavigationBarSize bars;
-
+class const _ColumnEnvironment({
+  required final NavigationBarSize bars,
+  required final double left,
+  required final double width,
+  required final double whole,
+  required final double ownWidth,
+  required final Widget child,
+}) extends StatelessWidget {
   // Where the column's box starts in the view's, and how wide it is.
-  final double left;
-  final double width;
-
   // The view's width.
-  final double whole;
-
   // The column's width past what covers its leading side.
-  final double ownWidth;
-
-  final Widget child;
-
   static const double _tolerance = 0.5;
 
   @override
@@ -59,16 +45,11 @@ class _ColumnEnvironment extends StatelessWidget {
 
 // A column as a glass page of the collapsed stack; the page's latest child
 // shows.
-class _SplitLayout extends MultiChildRenderObjectWidget {
-  const _SplitLayout({
-    required this.state,
-    required this.direction,
-    required super.children,
-  });
-
-  final _GlassSplitViewState state;
-  final TextDirection direction;
-
+class const _SplitLayout({
+  required final _GlassSplitViewState state,
+  required final TextDirection direction,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderSplit createRenderObject(BuildContext context) =>
       _RenderSplit(state, direction);
@@ -81,21 +62,19 @@ class _SplitLayout extends MultiChildRenderObjectWidget {
   }
 }
 
-class _SplitParentData extends ContainerBoxParentData<RenderBox> {}
+class _SplitParentData() extends ContainerBoxParentData<RenderBox> {}
 
 // Lays out the secondary column, the primary column and the divider, in
 // that order, from the split view's live widths: a frame of the sidebar's
 // slide or of a drag lays out again without a build.
-class _RenderSplit extends RenderBox
+class _RenderSplit(
+  final _GlassSplitViewState _state,
+  var TextDirection _direction,
+) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SplitParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SplitParentData> {
-  _RenderSplit(this._state, this._direction);
-
-  final _GlassSplitViewState _state;
-
   TextDirection get direction => _direction;
-  TextDirection _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
     _direction = value;

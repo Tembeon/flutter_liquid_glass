@@ -8,7 +8,7 @@ import 'package:meta/meta.dart';
 
 /// The springs of an iOS 27 slider.
 @internal
-abstract final class SliderTuning {
+abstract final class SliderTuning() {
   /// The spring the stretched track returns on.
   ///
   /// Fitted to the simulator (slider passport, "Spec").
@@ -57,18 +57,34 @@ abstract final class SliderTuning {
 ///  * [SliderMotion], which moves the thumb over it.
 ///  * `GlassSlider`, the widget drawn at it.
 @immutable
-final class GlassSliderMetrics {
+final class const GlassSliderMetrics({
+  /// The height of the slider's box; the track runs through its middle.
+  required final double height,
+
+  /// The height of the resting track.
+  required final double trackHeight,
+
+  /// The height of the track of a slider that draws no thumb.
+  required final double thumblessTrackHeight,
+
+  /// The height the track of a slider that draws no thumb grows to under a
+  /// finger.
+  required final double pressedThumblessTrackHeight,
+
+  /// The resting thumb.
+  required final Size thumbSize,
+
+  /// The thumb lifted under a finger.
+  required final Size liftedThumbSize,
+
+  /// The diameter of a tick mark.
+  required final double tickSize,
+
+  /// How far below the track's center the tick centers sit.
+  required final double tickOffset,
+}) {
   /// Describes a slider's geometry.
-  const GlassSliderMetrics({
-    required this.height,
-    required this.trackHeight,
-    required this.thumblessTrackHeight,
-    required this.pressedThumblessTrackHeight,
-    required this.thumbSize,
-    required this.liftedThumbSize,
-    required this.tickSize,
-    required this.tickOffset,
-  });
+  this;
 
   /// iOS 27's `UISlider`: a 34 point box, a 6 point track (7 without a thumb,
   /// radius 3.5, 16.8 while pressed), a 37 x 24 thumb lifted to 57.35 x 37.2
@@ -87,31 +103,6 @@ final class GlassSliderMetrics {
     tickSize: 3,
     tickOffset: 8.5,
   );
-
-  /// The height of the slider's box; the track runs through its middle.
-  final double height;
-
-  /// The height of the resting track.
-  final double trackHeight;
-
-  /// The height of the track of a slider that draws no thumb.
-  final double thumblessTrackHeight;
-
-  /// The height the track of a slider that draws no thumb grows to under a
-  /// finger.
-  final double pressedThumblessTrackHeight;
-
-  /// The resting thumb.
-  final Size thumbSize;
-
-  /// The thumb lifted under a finger.
-  final Size liftedThumbSize;
-
-  /// The diameter of a tick mark.
-  final double tickSize;
-
-  /// How far below the track's center the tick centers sit.
-  final double tickOffset;
 
   /// The scale of the visual distances against iOS's: this thumb's height
   /// over iOS's.
@@ -270,21 +261,24 @@ final class GlassSliderMetrics {
 ///  * [SliderEvent], what it tells its host.
 ///  * [GlassSliderMetrics], the geometry it moves over.
 ///  * `GlassSlider`, the widget that runs it.
-final class SliderMotion extends Motion {
+final class SliderMotion({
+  required var double _width,
+  required double value,
+  var int _ticks = 0,
+
+  /// Whether the value snaps to the ticks; without, they only catch it
+  /// within [tickZone].
+  var bool snapsToTicks = true,
+  var GlassSliderMetrics _metrics = GlassSliderMetrics.ios,
+
+  /// Hears each event the slider raises.
+  final void Function(SliderEvent event)? onEvent,
+  super.clock,
+}) extends Motion {
   /// Creates a slider of track [width] resting at [value], stepped by
   /// [clock] ([MotionClock.instance] when null) on screen; its thumb lens
   /// filters its motion once per frame of that clock.
-  SliderMotion({
-    required this._width,
-    required double value,
-    this._ticks = 0,
-    this.snapsToTicks = true,
-    GlassSliderMetrics metrics = GlassSliderMetrics.ios,
-    this.onEvent,
-    super.clock,
-  }) : _metrics = metrics,
-       _value = value.clamp(0.0, 1.0),
-       _reported = value.clamp(0.0, 1.0) {
+  this : _value = value.clamp(0.0, 1.0), _reported = value.clamp(0.0, 1.0) {
     if (_stepped) _value = _reported = _stopNear(_value);
     _stretch = own(
       MotionValue<double>(
@@ -302,14 +296,12 @@ final class SliderMotion extends Motion {
     );
     lens = own(
       SmallLens(
-        restSize: metrics.thumbSize,
-        liftedSize: metrics.liftedThumbSize,
+        restSize: _metrics.thumbSize,
+        liftedSize: _metrics.liftedThumbSize,
         position: _thumbAt,
       ),
     );
   }
-
-  GlassSliderMetrics _metrics;
 
   /// The slider's geometry; a new one takes effect at once.
   GlassSliderMetrics get metrics => _metrics;
@@ -326,9 +318,6 @@ final class SliderMotion extends Motion {
 
   @override
   bool get needsFullFrameRate => true;
-
-  /// Hears each event the slider raises.
-  final void Function(SliderEvent event)? onEvent;
 
   /// How far the finger moves before a drag begins; the value counts only the
   /// travel past it.
@@ -401,8 +390,6 @@ final class SliderMotion extends Motion {
   /// the nearest stop, a tie at the lower one, and raises no
   /// event: UIKit snaps at rest without writing back.
   int get ticks => _ticks;
-  int _ticks;
-
   set ticks(int value) {
     if (_ticks == value) return;
     final wasStepped = _stepped;
@@ -421,10 +408,6 @@ final class SliderMotion extends Motion {
   }
 
   bool get _stepped => ticks >= 2 && snapsToTicks;
-
-  /// Whether the value snaps to the ticks; without, they only catch it
-  /// within [tickZone].
-  bool snapsToTicks;
 
   /// The share of the track about each stop within which a slider that
   /// does not snap takes the stop.
@@ -450,7 +433,6 @@ final class SliderMotion extends Motion {
 
   /// The length of the track.
   double get width => _width;
-  double _width;
 
   /// Changes the track width without feeding the relayout into flex.
   set width(double value) {
@@ -838,13 +820,11 @@ final class SliderMotion extends Motion {
 
 /// The value's glide after a release: the release speed held for
 /// [SliderMotion.glideCoast], then decaying exponentially.
-class _Glide {
-  _Glide({required this.start, required this.from, required this.speed});
-
-  final double start;
-  final double from;
-  final double speed;
-
+class _Glide({
+  required final double start,
+  required final double from,
+  required final double speed,
+}) {
   static const double _coast = SliderMotion.glideCoast;
   static const double _decay = SliderMotion.glideDecay;
 
@@ -859,12 +839,11 @@ class _Glide {
   double remaining(double t) => (end - value(t)).abs();
 }
 
-class _Press {
-  _Press(double t, this.downX) {
+class _Press(double t, final double downX) {
+  this {
     _release.add(t, downX);
   }
 
-  final double downX;
   bool dragging = false;
   double anchor = 0;
   double from = 0;
@@ -877,7 +856,7 @@ class _Press {
 // VelocityTracker fits them; the lift joins the fit when it follows the
 // last move within 40 ms, and a lift after a longer stop reads the speed of
 // the moves before it.
-class _ReleaseSpeed {
+class _ReleaseSpeed() {
   static const int _history = 20;
   static const double _horizon = 0.1;
   static const double _stopped = 0.04;
@@ -924,27 +903,25 @@ class _ReleaseSpeed {
 /// See also:
 ///
 ///  * [SliderMotion], which raises them.
-sealed class SliderEvent {
-  const SliderEvent();
-}
+sealed class const SliderEvent();
 
 /// The user changed the value to [value], 0 to 1.
-final class SliderChanged extends SliderEvent {
-  /// Creates the event.
-  const SliderChanged(this.value);
-
+final class const SliderChanged(
   /// The new value, 0 to 1.
-  final double value;
+  final double value,
+) extends SliderEvent {
+  /// Creates the event.
+  this;
 }
 
 /// A drag, and the glide after it, ended on [value], 0 to 1; so does a
 /// cancelled drag.
-final class SliderChangeEnded extends SliderEvent {
-  /// Creates the event.
-  const SliderChangeEnded(this.value);
-
+final class const SliderChangeEnded(
   /// The final value, 0 to 1.
-  final double value;
+  final double value,
+) extends SliderEvent {
+  /// Creates the event.
+  this;
 }
 
 /// A dragging finger took the value onto either end, or, with [detent], onto
@@ -952,10 +929,10 @@ final class SliderChangeEnded extends SliderEvent {
 /// end and detent haptics.
 ///
 /// A fling gliding into an end raises none.
-final class SliderFelt extends SliderEvent {
-  /// Creates the event.
-  const SliderFelt({required this.detent});
-
+final class const SliderFelt({
   /// Whether the value reached an inner stop rather than an end.
-  final bool detent;
+  required final bool detent,
+}) extends SliderEvent {
+  /// Creates the event.
+  this;
 }

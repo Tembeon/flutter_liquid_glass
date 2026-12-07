@@ -43,7 +43,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassHighlightLook], the colors of the rule at a context.
 ///  * [GlassHighlightPaint], which draws it on a part that is not glass.
 ///  * [GlassHighlight], which follows a part's states.
-abstract final class GlassHighlights {
+abstract final class GlassHighlights() {
   /// The share of its pressed response a hovered part shows.
   static const double hoverGain = 0.5;
 
@@ -84,13 +84,17 @@ extension GlassHighlightsInternal on GlassHighlights {
 ///  * [GlassHighlights], the rule it resolves.
 ///  * [GlassHighlightPaint], which paints a part in it.
 @immutable
-final class GlassHighlightLook {
-  const GlassHighlightLook._(
-    this.focusColor,
-    this.hoverColor, {
-    required this.reduceMotion,
-  });
+final class const GlassHighlightLook._(
+  /// The ring's color; a transparent one draws no ring.
+  final Color focusColor,
 
+  /// The color the hover adds over a glass body, or fills under a part
+  /// that is not glass.
+  final Color hoverColor, {
+
+  /// Whether the hover switches without motion.
+  required final bool reduceMotion,
+}) {
   /// The look at [context]: the ring in [focusColor], or else the ring
   /// Cupertino derives from [base] (systemBlue by default, and for a base
   /// without a hue), opaque under Increase Contrast; the hover adds
@@ -113,16 +117,6 @@ final class GlassHighlightLook {
       reduceMotion: traits.reduceMotion,
     );
   }
-
-  /// The ring's color; a transparent one draws no ring.
-  final Color focusColor;
-
-  /// The color the hover adds over a glass body, or fills under a part
-  /// that is not glass.
-  final Color hoverColor;
-
-  /// Whether the hover switches without motion.
-  final bool reduceMotion;
 
   // `CupertinoButton`'s 3.5 point outside border (`cupertino_ui` 1.1.4,
   // `lib/src/button.dart:541`).
@@ -185,20 +179,17 @@ final class GlassHighlightLook {
 ///
 ///  * [GlassHighlights], the rule it follows.
 ///  * [GlassHighlightPaint], the widget that paints one.
-final class GlassHighlight implements Listenable {
+final class GlassHighlight({
+  required var GlassHighlightLook _look,
+  var ValueListenable<Set<WidgetState>>? _states,
+  var Set<WidgetState> _held = const {},
+  MotionClock? clock,
+}) implements Listenable {
   /// Follows [states], or else the states [held], in [look], easing the
   /// hover on [clock] ([MotionClock.instance] when null).
-  GlassHighlight({
-    required GlassHighlightLook look,
-    this._states,
-    this._held = const {},
-    MotionClock? clock,
-  }) : _look = look,
-       _hover = PartPresence.hover(clock: clock) {
-    _hover.traits = MotionTraits(reduceMotion: look.reduceMotion);
+  this : _hover = PartPresence.hover(clock: clock) {
+    _hover.traits = MotionTraits(reduceMotion: _look.reduceMotion);
   }
-
-  ValueListenable<Set<WidgetState>>? _states;
 
   /// The states of the part, or null for a part that shows neither.
   ValueListenable<Set<WidgetState>>? get states => _states;
@@ -212,8 +203,6 @@ final class GlassHighlight implements Listenable {
     }
   }
 
-  Set<WidgetState> _held;
-
   /// The states of a part whose owner builds it again when they change,
   /// followed while [states] is null.
   Set<WidgetState> get held => _held;
@@ -222,8 +211,6 @@ final class GlassHighlight implements Listenable {
     _held = value;
     if (_listeners.isNotEmpty && _states == null) _changed();
   }
-
-  GlassHighlightLook _look;
 
   /// The colors the part shows its highlights in.
   GlassHighlightLook get look => _look;
@@ -366,24 +353,20 @@ final class GlassHighlight implements Listenable {
 ///
 /// Plain painting after the body's own, so it reads nothing behind the glass.
 @internal
-class GlassHighlightBox extends SingleChildRenderObjectWidget {
-  /// Draws the highlights of the body [child].
-  const GlassHighlightBox({
-    required this.frame,
-    required this.states,
-    required this.look,
-    required super.child,
-    super.key,
-  });
-
+class const GlassHighlightBox({
   /// The body's frames.
-  final ValueListenable<GlassFrame> frame;
+  required final ValueListenable<GlassFrame> frame,
 
   /// The body's states.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
 
   /// The highlights' colors.
-  final GlassHighlightLook look;
+  required final GlassHighlightLook look,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Draws the highlights of the body [child].
+  this;
 
   /// Wraps [body] in the highlights [details] asks for, or returns it as
   /// it is when the surface reports no states.
@@ -433,21 +416,18 @@ class GlassHighlightBox extends SingleChildRenderObjectWidget {
 
 /// Paints a glass body's highlights over it; see [GlassHighlightBox].
 @internal
-class RenderGlassHighlight extends RenderProxyBox with RenderMotionFollowMixin {
+class RenderGlassHighlight({
+  required var ValueListenable<GlassFrame> _frame,
+
+  /// Whether the body shows focus and hover, and in what.
+  required final GlassHighlight highlight,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Paints the highlights of a body that follows [frame].
-  RenderGlassHighlight({
-    required this._frame,
-    required this.highlight,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
-
-  /// Whether the body shows focus and hover, and in what.
-  final GlassHighlight highlight;
-
-  ValueListenable<GlassFrame> _frame;
 
   /// The frames the body follows.
   ValueListenable<GlassFrame> get frame => _frame;
@@ -521,23 +501,43 @@ class RenderGlassHighlight extends RenderProxyBox with RenderMotionFollowMixin {
 ///
 ///  * [GlassHighlights], the rule it draws by.
 ///  * [GlassHighlightLook], the colors it takes.
-class GlassHighlightPaint extends SingleChildRenderObjectWidget {
+class const GlassHighlightPaint({
+  /// The highlights' colors.
+  required final GlassHighlightLook look,
+
+  /// The part's states, or null when [heldStates] are them.
+  final ValueListenable<Set<WidgetState>>? states,
+
+  /// The part's states when its owner builds it again as they change.
+  final Set<WidgetState> heldStates = const {},
+
+  /// The part's shape in its box.
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+
+  /// Whether the ring lies inside the part, for a part clipped at its
+  /// edge.
+  final bool inside = false,
+
+  /// Whether the hover adds to the part's colors over it, as a glass
+  /// body's does, rather than filling under it.
+  final bool wash = false,
+
+  /// What fills the part's shape under it while it is pressed, or null for
+  /// no press fill.
+  final Color? pressColor,
+
+  /// How strongly the part shows its press, 0 to 1, or null to follow the
+  /// pressed state of its states.
+  final ValueListenable<double>? pressed,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
   /// Draws the highlights of the part [child] in [look].
-  const GlassHighlightPaint({
-    required this.look,
-    this.states,
-    this.heldStates = const {},
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.inside = false,
-    this.wash = false,
-    this.pressColor,
-    this.pressed,
-    super.child,
-    super.key,
-  }) : assert(
-         states == null || heldStates.length == 0,
-         'Either the states or the held states.',
-       );
+  this
+    : assert(
+        states == null || heldStates.length == 0,
+        'Either the states or the held states.',
+      );
 
   /// Draws the highlights of [child] in [GlassHighlightLook.of] the colors
   /// given and [base].
@@ -583,34 +583,6 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     );
   }
 
-  /// The highlights' colors.
-  final GlassHighlightLook look;
-
-  /// The part's states, or null when [heldStates] are them.
-  final ValueListenable<Set<WidgetState>>? states;
-
-  /// The part's states when its owner builds it again as they change.
-  final Set<WidgetState> heldStates;
-
-  /// The part's shape in its box.
-  final LiquidShape shape;
-
-  /// Whether the ring lies inside the part, for a part clipped at its
-  /// edge.
-  final bool inside;
-
-  /// Whether the hover adds to the part's colors over it, as a glass
-  /// body's does, rather than filling under it.
-  final bool wash;
-
-  /// What fills the part's shape under it while it is pressed, or null for
-  /// no press fill.
-  final Color? pressColor;
-
-  /// How strongly the part shows its press, 0 to 1, or null to follow the
-  /// pressed state of its states.
-  final ValueListenable<double>? pressed;
-
   @override
   RenderObject createRenderObject(BuildContext context) =>
       RenderGlassHighlightPaint(
@@ -646,26 +618,21 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
 /// Paints the highlights of a part that is not glass; see
 /// [GlassHighlightPaint].
 @internal
-class RenderGlassHighlightPaint extends RenderProxyBox
-    with RenderMotionFollowMixin {
+class RenderGlassHighlightPaint({
+  /// Whether the part shows focus and hover, and in what.
+  required final GlassHighlight highlight,
+  required var LiquidShape _shape,
+  required var bool _inside,
+  required var bool _wash,
+  required bool following,
+  var Color? _pressColor,
+  var ValueListenable<double>? _pressed,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Paints the highlights a part's [highlight] shows.
-  RenderGlassHighlightPaint({
-    required this.highlight,
-    required this._shape,
-    required this._inside,
-    required this._wash,
-    required bool following,
-    this._pressColor,
-    this._pressed,
-  }) {
+  this {
     this.following = following;
     _hear();
   }
-
-  /// Whether the part shows focus and hover, and in what.
-  final GlassHighlight highlight;
-
-  LiquidShape _shape;
 
   /// The part's shape in its box.
   LiquidShape get shape => _shape;
@@ -675,8 +642,6 @@ class RenderGlassHighlightPaint extends RenderProxyBox
     markNeedsPaint();
   }
 
-  bool _inside;
-
   /// Whether the ring lies inside the part.
   bool get inside => _inside;
   set inside(bool value) {
@@ -684,8 +649,6 @@ class RenderGlassHighlightPaint extends RenderProxyBox
     _inside = value;
     markNeedsPaint();
   }
-
-  bool _wash;
 
   /// Whether the hover adds to the part's colors over it.
   bool get wash => _wash;
@@ -695,8 +658,6 @@ class RenderGlassHighlightPaint extends RenderProxyBox
     markNeedsPaint();
   }
 
-  Color? _pressColor;
-
   /// What fills the part under it while it is pressed.
   Color? get pressColor => _pressColor;
   set pressColor(Color? value) {
@@ -704,8 +665,6 @@ class RenderGlassHighlightPaint extends RenderProxyBox
     _pressColor = value;
     markNeedsPaint();
   }
-
-  ValueListenable<double>? _pressed;
 
   /// How strongly the part shows its press, or null for its pressed state.
   ValueListenable<double>? get pressed => _pressed;

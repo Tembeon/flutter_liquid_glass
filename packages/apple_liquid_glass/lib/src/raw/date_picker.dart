@@ -198,7 +198,8 @@ extension RawGlassDatePickerInternal on RawGlassDatePicker {
   bool get defersDays => _defersDays;
 }
 
-class _RawGlassDatePickerState extends State<RawGlassDatePicker>
+class _RawGlassDatePickerState()
+    extends State<RawGlassDatePicker>
     with RestorationMixin<RawGlassDatePicker> {
   late final DatePickerCalendarMotion _motion = DatePickerCalendarMotion(
     clock: MotionClockScope.of(context),

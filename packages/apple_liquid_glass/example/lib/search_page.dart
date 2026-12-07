@@ -9,22 +9,16 @@ import 'package:flutter/widgets.dart';
 /// Everything in the gallery, found by a component's name or a class
 /// name: the components, the toys built from surfaces, and the two tabs
 /// that explain.
-class GallerySearchPage extends StatelessWidget {
-  const GallerySearchPage({
-    required this.controller,
-    required this.onOpen,
-    required this.onPage,
-    super.key,
-  });
-
-  final GlassSearchController controller;
+class const GallerySearchPage({
+  required final GlassSearchController controller,
 
   /// Opens a tab.
-  final ValueChanged<GalleryTab> onOpen;
+  required final ValueChanged<GalleryTab> onOpen,
 
   /// Opens a component's page in the catalog's tab.
-  final ValueChanged<Widget> onPage;
-
+  required final ValueChanged<Widget> onPage,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = <(IconData, Color, String, String, VoidCallback)>[

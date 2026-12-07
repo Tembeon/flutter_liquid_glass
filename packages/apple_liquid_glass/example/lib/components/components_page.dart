@@ -19,9 +19,7 @@ typedef Component = (IconData, Color, String, String, Widget Function());
 /// The gallery's home: every component of the package, each a row that
 /// opens the component live, with its parameters to try and what can be
 /// made of it: over the catalog on a phone, beside it on a wider window.
-class ComponentsPage extends StatelessWidget {
-  const ComponentsPage({super.key});
-
+class const ComponentsPage({super.key}) extends StatelessWidget {
   static const sections = <(String, List<Component>)>[
     (
       'Material',
@@ -303,9 +301,7 @@ class ComponentsPage extends StatelessWidget {
 
 /// What stands beside the catalog on a wider window until a component is
 /// open.
-class ComponentsPlaceholder extends StatelessWidget {
-  const ComponentsPlaceholder({super.key});
-
+class const ComponentsPlaceholder({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = GlassDynamicColor.resolve(

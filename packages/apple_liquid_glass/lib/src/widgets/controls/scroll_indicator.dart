@@ -11,42 +11,34 @@ import 'package:flutter/widgets.dart';
 ///
 /// Renders directly in a single `RenderBox` with zero per-frame widget
 /// rebuilds.
-class GlassScrollIndicator extends LeafRenderObjectWidget {
-  /// Creates a scroll indicator for [motion].
-  const GlassScrollIndicator({
-    required this.motion,
-    required this.fraction,
-    required this.viewportFraction,
-    this.axis = Axis.vertical,
-    this.style = GlassScrollIndicatorStyle.automatic,
-    this.luma,
-    this.margin = 3,
-    super.key,
-  });
-
+class const GlassScrollIndicator({
   /// The indicator's opacity and direct-manipulation expansion motion.
-  final ScrollIndicatorMotion motion;
+  required final ScrollIndicatorMotion motion,
 
   /// Normalized scroll position (`0.0` at start, `1.0` at end; outside
   /// `0...1` during overscroll rubber-banding).
-  final ValueListenable<double> fraction;
+  required final ValueListenable<double> fraction,
 
   /// Visible viewport fraction of total content extent (`0...1`).
-  final ValueListenable<double> viewportFraction;
+  required final ValueListenable<double> viewportFraction,
 
   /// Scroll axis (`Axis.vertical` draws on the trailing edge;
   /// `Axis.horizontal` draws on the bottom edge).
-  final Axis axis;
+  final Axis axis = Axis.vertical,
 
   /// Standard indicator style when [luma] is null.
-  final GlassScrollIndicatorStyle style;
+  final GlassScrollIndicatorStyle style = GlassScrollIndicatorStyle.automatic,
 
   /// Optional backdrop luma (`0...1`); when non-null, drives UIKit's
   /// continuous Wolf luma-reactive color law instead of [style].
-  final ValueListenable<double>? luma;
+  final ValueListenable<double>? luma,
 
   /// Edge margin in points from the container edge.
-  final double margin;
+  final double margin = 3,
+  super.key,
+}) extends LeafRenderObjectWidget {
+  /// Creates a scroll indicator for [motion].
+  this;
 
   @override
   RenderGlassScrollIndicator createRenderObject(BuildContext context) =>
@@ -81,29 +73,20 @@ class GlassScrollIndicator extends LeafRenderObjectWidget {
 }
 
 /// Render object for [GlassScrollIndicator].
-class RenderGlassScrollIndicator extends RenderBox {
+class RenderGlassScrollIndicator({
+  required var ScrollIndicatorMotion _motion,
+  required var ValueListenable<double> _fraction,
+  required var ValueListenable<double> _viewportFraction,
+  required var Axis _axis,
+  required var GlassScrollIndicatorStyle _style,
+  required var Brightness _brightness,
+  required var TextDirection _textDirection,
+  required var ValueListenable<double>? _luma,
+  required var double _margin,
+}) extends RenderBox {
   /// Creates the scroll indicator render object.
-  RenderGlassScrollIndicator({
-    required ScrollIndicatorMotion motion,
-    required ValueListenable<double> fraction,
-    required ValueListenable<double> viewportFraction,
-    required Axis axis,
-    required GlassScrollIndicatorStyle style,
-    required Brightness brightness,
-    required TextDirection textDirection,
-    required ValueListenable<double>? luma,
-    required double margin,
-  }) : _motion = motion,
-       _fraction = fraction,
-       _viewportFraction = viewportFraction,
-       _axis = axis,
-       _style = style,
-       _brightness = brightness,
-       _textDirection = textDirection,
-       _luma = luma,
-       _margin = margin;
+  this;
 
-  ScrollIndicatorMotion _motion;
   late MotionSelection<(double, double)> _selection = _select(_motion);
 
   static MotionSelection<(double, double)> _select(ScrollIndicatorMotion m) =>
@@ -118,7 +101,6 @@ class RenderGlassScrollIndicator extends RenderBox {
     markNeedsPaint();
   }
 
-  ValueListenable<double> _fraction;
   set fraction(ValueListenable<double> value) {
     if (identical(_fraction, value)) return;
     if (attached) _fraction.removeListener(markNeedsPaint);
@@ -127,7 +109,6 @@ class RenderGlassScrollIndicator extends RenderBox {
     markNeedsPaint();
   }
 
-  ValueListenable<double> _viewportFraction;
   set viewportFraction(ValueListenable<double> value) {
     if (identical(_viewportFraction, value)) return;
     if (attached) _viewportFraction.removeListener(markNeedsPaint);
@@ -136,35 +117,30 @@ class RenderGlassScrollIndicator extends RenderBox {
     markNeedsPaint();
   }
 
-  Axis _axis;
   set axis(Axis value) {
     if (_axis == value) return;
     _axis = value;
     markNeedsPaint();
   }
 
-  GlassScrollIndicatorStyle _style;
   set style(GlassScrollIndicatorStyle value) {
     if (_style == value) return;
     _style = value;
     markNeedsPaint();
   }
 
-  Brightness _brightness;
   set brightness(Brightness value) {
     if (_brightness == value) return;
     _brightness = value;
     markNeedsPaint();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
     _textDirection = value;
     markNeedsPaint();
   }
 
-  ValueListenable<double>? _luma;
   set luma(ValueListenable<double>? value) {
     if (identical(_luma, value)) return;
     if (attached) _luma?.removeListener(markNeedsPaint);
@@ -173,7 +149,6 @@ class RenderGlassScrollIndicator extends RenderBox {
     markNeedsPaint();
   }
 
-  double _margin;
   set margin(double value) {
     if (_margin == value) return;
     _margin = value;

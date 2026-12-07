@@ -29,65 +29,57 @@ import 'package:flutter/painting.dart';
 ///  * [PressInteraction], a press that activates on the release.
 ///  * `TapInteraction`, which counts taps in a row.
 ///  * `DwellInteraction`, a rest that never takes the touch.
-class LongPressInteraction extends Interaction {
-  /// Creates a long press of [duration] seconds that fails beyond
-  /// [allowableMovement] of travel; the defaults are UIKit's
-  /// `UILongPressGestureRecognizer` ones.
-  ///
-  /// Source not recorded.
-  LongPressInteraction({
-    super.role,
-    this.duration = 0.5,
-    this.allowableMovement = 10,
-    this.armAfter,
-    this.contends = false,
-    this.onArmed,
-    this.onStart,
-    this.onCommit,
-    this.onCancel,
-    this.onFail,
-  }) : assert(
-         armAfter == null || (armAfter >= 0 && armAfter <= duration),
-         'a press arms before it is recognized',
-       );
+class LongPressInteraction({
+  super.role,
 
   /// How long the press is held, from contact, in seconds.
-  double duration;
+  var double duration = 0.5,
 
   /// How far the finger may travel before the press fails, or null for as
   /// far as its region holds a press: the press then fails when the finger
   /// leaves the region's [PointerDownInput.reach] around the region's box,
   /// where a [PressInteraction] would drop its highlight.
-  double? allowableMovement;
+  var double? allowableMovement = 10,
 
   /// When the press arms, in seconds from contact, or null for a press
   /// without that stage.
-  double? armAfter;
+  var double? armAfter,
 
   /// Whether the press takes touches from the controls inside its region
   /// ([contendsWithControls]): their claims do not hold a touch below it,
   /// so the press holds it once it arms or is recognized, unless a control
   /// recognizes its gesture first.
-  final bool contends;
+  final bool contends = false,
 
   /// Called when the press arms, at its due time: [armAfter] after contact.
-  void Function(double t)? onArmed;
+  var void Function(double t)? onArmed,
 
   /// Called when the press is recognized: at its due time, [duration]
   /// after contact, or at the release of an armed press.
-  void Function(double t)? onStart;
+  var void Function(double t)? onStart,
 
   /// Called on the release after the press was recognized, also when the
   /// release recognized it.
-  void Function(double t)? onCommit;
+  var void Function(double t)? onCommit,
 
   /// Called when a recognized press ends without a release.
-  void Function(double t)? onCancel;
+  var void Function(double t)? onCancel,
 
   /// Called when a press the finger started fails before it is recognized:
   /// the finger travelled or lifted too early, or the touch was cancelled
   /// or taken.
-  void Function(double t)? onFail;
+  var void Function(double t)? onFail,
+}) extends Interaction {
+  /// Creates a long press of [duration] seconds that fails beyond
+  /// [allowableMovement] of travel; the defaults are UIKit's
+  /// `UILongPressGestureRecognizer` ones.
+  ///
+  /// Source not recorded.
+  this
+    : assert(
+        armAfter == null || (armAfter >= 0 && armAfter <= duration),
+        'a press arms before it is recognized',
+      );
 
   int? _pointer;
   Offset _origin = Offset.zero;

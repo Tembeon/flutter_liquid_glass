@@ -22,12 +22,14 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `MotionDriven`, which may lay out from the size in the same frame.
 ///  * [SizeChangedLayoutNotifier], which tells a frame later.
-class MotionMeasure extends SingleChildRenderObjectWidget {
-  /// Reports the size of [child] to [onSize].
-  const MotionMeasure({required this.onSize, super.child, super.key});
-
+class const MotionMeasure({
   /// Hears the frame's time and the size of [child].
-  final void Function(double t, Size size) onSize;
+  required final void Function(double t, Size size) onSize,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Reports the size of [child] to [onSize].
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -39,11 +41,10 @@ class MotionMeasure extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderMeasure extends RenderProxyBox with MotionResolveHost {
-  _RenderMeasure(this.onSize, this._clock);
-
-  void Function(double t, Size size) onSize;
-  final MotionClock _clock;
+class _RenderMeasure(
+  var void Function(double t, Size size) onSize,
+  final MotionClock _clock,
+) extends RenderProxyBox with MotionResolveHost {
   Size? _reported;
 
   @override

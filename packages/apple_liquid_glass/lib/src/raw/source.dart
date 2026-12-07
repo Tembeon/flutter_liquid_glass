@@ -12,23 +12,19 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassSource], which publishes it.
 ///  * `GlassMenuAnchor`, whose menu grows out of what it describes.
 @immutable
-final class GlassSourceDescription {
-  /// Describes a body of [shape], tinted [tint], named [semanticLabel].
-  const GlassSourceDescription({
-    this.shape = LiquidRoundedSuperellipse.capsule,
-    this.tint,
-    this.semanticLabel,
-  });
-
+final class const GlassSourceDescription({
   /// The outline of the control's body.
-  final LiquidShape shape;
+  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 
   /// The color of the control's glass at rest, or null for untinted glass.
-  final Color? tint;
+  final Color? tint,
 
   /// What accessibility calls the control, which names the presentation;
   /// null for the presentation's own name.
-  final String? semanticLabel;
+  final String? semanticLabel,
+}) {
+  /// Describes a body of [shape], tinted [tint], named [semanticLabel].
+  this;
 }
 
 /// The body of a control that a presentation around it, such as the menu
@@ -53,19 +49,16 @@ final class GlassSourceDescription {
 ///  * [GlassSourceContent], what rides the presentation's glass.
 ///  * [GlassSourceScope], which puts a presentation's source above it.
 ///  * `GlassMenuAnchor`, a presentation that grows out of it.
-class GlassSource extends StatelessWidget {
-  /// Describes [child] as [description].
-  const GlassSource({
-    required this.description,
-    required this.child,
-    super.key,
-  });
-
+class const GlassSource({
   /// What the presentation carries of [child].
-  final GlassSourceDescription description;
+  required final GlassSourceDescription description,
 
   /// The control's body.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Describes [child] as [description].
+  this;
 
   /// Whether a presentation above [context] grows out of the control
   /// there and presses it as it measures: a control then draws its body at
@@ -104,12 +97,13 @@ class GlassSource extends StatelessWidget {
 ///
 ///  * [GlassSource], the body it stands in.
 ///  * `GlassMenuAnchor`, whose menu carries it.
-class GlassSourceContent extends StatelessWidget {
-  /// Marks [child] as the content of the glass around it.
-  const GlassSourceContent({required this.child, super.key});
-
+class const GlassSourceContent({
   /// What the control draws on its glass.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Marks [child] as the content of the glass around it.
+  this;
 
   @override
   Widget build(BuildContext context) =>
@@ -117,9 +111,7 @@ class GlassSourceContent extends StatelessWidget {
 }
 
 /// Marks the body a [GlassSource] above already describes.
-class _Described extends InheritedWidget {
-  const _Described({required super.child});
-
+class const _Described({required super.child}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_Described oldWidget) => false;
 }
@@ -132,16 +124,14 @@ class _Described extends InheritedWidget {
 ///
 ///  * [GlassSource], which shows the source.
 ///  * `GlassMenuAnchor`, which puts a scope around its control.
-class GlassSourceScope extends InheritedWidget {
-  /// Puts [source] above [child].
-  const GlassSourceScope({
-    required this.source,
-    required super.child,
-    super.key,
-  });
-
+class const GlassSourceScope({
   /// The source a [GlassSource] below shows.
-  final MotionSource source;
+  required final MotionSource source,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Puts [source] above [child].
+  this;
 
   @override
   bool updateShouldNotify(GlassSourceScope oldWidget) =>

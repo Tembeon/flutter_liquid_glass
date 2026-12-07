@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
 /// The state of a spring-loaded interaction (`UISpringLoadedInteractionEffectState`).
-enum GlassSpringLoadingState {
+enum GlassSpringLoadingState() {
   /// No drag is dwelling over the target.
   inactive,
 
@@ -28,9 +28,14 @@ enum GlassSpringLoadingState {
 /// [blinkOpacity] `0.2`) before firing [onActivate].
 ///
 /// Times are seconds on the motion's timeline.
-final class SpringLoadingMotion extends Motion {
+final class SpringLoadingMotion({
+  /// Called once when the interaction transitions to
+  /// [GlassSpringLoadingState.activated].
+  final VoidCallback? onActivate,
+  super.clock,
+}) extends Motion {
   /// Creates a spring-loading interaction motion.
-  SpringLoadingMotion({this.onActivate, super.clock});
+  this;
 
   /// Minimum display-link samples before velocity gating activates.
   static const int warmupSamples = 4;
@@ -58,10 +63,6 @@ final class SpringLoadingMotion extends Motion {
 
   static const _emphasizeSlot = #emphasize;
   static const _activateSlot = #activate;
-
-  /// Called once when the interaction transitions to
-  /// [GlassSpringLoadingState.activated].
-  final VoidCallback? onActivate;
 
   GlassSpringLoadingState _state = GlassSpringLoadingState.inactive;
   int _samples = 0;
@@ -149,9 +150,9 @@ final class SpringLoadingMotion extends Motion {
 /// `UISpringTimingParameters(mass: 1.0, stiffness: 195.0, damping: 19.75)`
 /// (damping ratio ~0.7072, response ~0.450 s), using the exact same
 /// spring on cancel/reversal.
-final class DragLiftMotion extends Motion {
+final class DragLiftMotion({super.clock}) extends Motion {
   /// Creates an unlifted drag-source lift motion.
-  DragLiftMotion({super.clock});
+  this;
 
   static const _liftSpring = Spring.mass(stiffness: 195.0, damping: 19.75);
 

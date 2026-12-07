@@ -7,30 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _List extends StatefulWidget {
-  const _List({
-    this.editing = true,
-    this.reorders = true,
-    this.grips = true,
-    this.count = 4,
-    this.deletes = false,
-    this.menus = false,
-    this.box = false,
-  });
-
-  final bool editing;
-  final bool reorders;
-  final bool grips;
-  final int count;
-  final bool deletes;
-  final bool menus;
-  final bool box;
-
+class const _List({
+  final bool editing = true,
+  final bool reorders = true,
+  final bool grips = true,
+  final int count = 4,
+  final bool deletes = false,
+  final bool menus = false,
+  final bool box = false,
+}) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
 }
 
-class _ListState extends State<_List> {
+class _ListState() extends State<_List> {
   late List<String> ids = widget.count == 4
       ? ['One', 'Two', 'Three', 'Four']
       : [for (var i = 0; i < widget.count; i++) 'Row $i'];

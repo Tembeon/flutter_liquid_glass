@@ -26,7 +26,7 @@ import 'package:meta/meta.dart';
 /// fail closed - any error stops them, and every fusion is then computed
 /// where it is needed.
 @internal
-abstract final class FusionWorker {
+abstract final class FusionWorker() {
   /// Whether this device runs the worker: only with at least six CPU
   /// cores, since on fewer the workers compete with the UI and raster
   /// threads and cost more frames than they save.
@@ -257,10 +257,7 @@ abstract final class FusionWorker {
 }
 
 /// One fusion isolate as the UI isolate sees it.
-class _Worker {
-  _Worker(this.index);
-
-  final int index;
+class _Worker(final int index) {
   SendPort? send;
   Isolate? isolate;
   bool busy = false;

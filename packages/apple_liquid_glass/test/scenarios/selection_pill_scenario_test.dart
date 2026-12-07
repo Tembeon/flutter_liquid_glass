@@ -16,18 +16,17 @@ const double _height = 36;
 
 /// The pill's id under the selected chip: the old one leaves and the new
 /// one takes the id in the same build.
-class ChipRow extends StatefulWidget {
-  const ChipRow({this.labelInside = false, super.key});
-
+class const ChipRow({
   /// Whether the selected chip's label is the pill's content, rather than
   /// a sibling drawn over the pill.
-  final bool labelInside;
-
+  final bool labelInside = false,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<ChipRow> createState() => ChipRowState();
 }
 
-class ChipRowState extends State<ChipRow> {
+class ChipRowState() extends State<ChipRow> {
   String selected = _chips.first;
 
   void select(String chip) => setState(() => selected = chip);
@@ -74,17 +73,16 @@ class ChipRowState extends State<ChipRow> {
 
 /// One pill that layout places under the selected chip, in a plain Stack or
 /// in a MotionLayout, whose item the pill draws itself.
-class PlacedPill extends StatefulWidget {
-  const PlacedPill({this.slides = true, super.key});
-
+class const PlacedPill({
   /// Whether the pill sits in a MotionLayout.
-  final bool slides;
-
+  final bool slides = true,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<PlacedPill> createState() => PlacedPillState();
 }
 
-class PlacedPillState extends State<PlacedPill> {
+class PlacedPillState() extends State<PlacedPill> {
   int selected = 0;
 
   void select(int index) => setState(() => selected = index);

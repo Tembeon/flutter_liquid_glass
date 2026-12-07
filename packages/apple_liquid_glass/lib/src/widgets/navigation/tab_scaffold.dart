@@ -207,98 +207,75 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 ///  * [GlassFloatingTabBar], a floating bar over pages an app keeps.
 ///  * [GlassTabSidebar], the sidebar as a block of its own.
 ///  * [GlassSplitView], two columns without tabs.
-class GlassTabScaffold extends StatefulWidget {
-  /// Creates an app of [tabs].
-  const GlassTabScaffold({
-    required this.tabs,
-    this.controller,
-    this.restorationId,
-    this.searchController,
-    this.searchBuilder,
-    this.bottomAccessory,
-    this.action,
-    this.sidebarHeader,
-    this.sidebarTopBackground,
-    this.sidebarFooter,
-    this.sidebarRowBuilder,
-    this.sidebarStyle,
-    this.minimizeBehavior = GlassTabBarMinimizeBehavior.automatic,
-    this.style,
-    this.semanticLabel,
-    this.backgroundColor,
-    this.resizable = true,
-    this.layout = const GlassTabLayoutPolicy.automatic(),
-    this.shortcuts = GlassToggleSidebarIntent.defaultShortcuts,
-    super.key,
-  });
-
+class const GlassTabScaffold({
   /// The tabs, two to five on a compact width.
-  final List<GlassTab> tabs;
+  required final List<GlassTab> tabs,
 
   /// The selected tab and the pages on each tab, or null for the
   /// scaffold's own.
-  final GlassTabController? controller;
+  final GlassTabController? controller,
 
   /// Restores the selected tab of the scaffold's own [controller] under this
   /// id, as a `CupertinoTabScaffold` restores its own; null restores nothing.
   ///
   /// A scaffold given a controller is restored by its owner, from the
   /// controller's `index` and `layoutState`.
-  final String? restorationId;
+  final String? restorationId,
 
   /// The search of the bar's search tab, or null for a bar without one
   /// ([GlassTabBar.searchController]).
-  final GlassSearchController? searchController;
+  final GlassSearchController? searchController,
 
   /// Builds the page of the search tab, shown while the search is open.
   ///
   /// The bar at the bottom holds the search field; under the bar at the top the
   /// page's [GlassNavigationBar] stacks one on [searchController] when it has
   /// none of its own.
-  final WidgetBuilder? searchBuilder;
+  final WidgetBuilder? searchBuilder,
 
   /// The content of the glass accessory above the bar
   /// ([GlassTabBar.bottomAccessory]), or null.
-  final Widget? bottomAccessory;
+  final Widget? bottomAccessory,
 
   /// The action of a glass circle beside the bar ([GlassTabBar.action]),
   /// or null.
-  final GlassTabBarAction? action;
+  final GlassTabBarAction? action,
 
   /// What stands above the rows of the tab sidebar, such as the app's
   /// name ([GlassTabSidebar.header]), or null.
-  final Widget? sidebarHeader;
-
-  /// What stands at the bottom of the tab sidebar, such as the account
-  /// ([GlassTabSidebar.footer]), or null.
-  final Widget? sidebarFooter;
+  final Widget? sidebarHeader,
 
   /// What fills the band at the top of the tab sidebar, under its button,
   /// such as an app's area that drags its window
   /// ([GlassTabSidebar.topBackground]), or null.
-  final Widget? sidebarTopBackground;
+  final Widget? sidebarTopBackground,
+
+  /// What stands at the bottom of the tab sidebar, such as the account
+  /// ([GlassTabSidebar.footer]), or null.
+  final Widget? sidebarFooter,
 
   /// Draws the rows of the tab sidebar an app's own way
   /// ([GlassTabSidebar.rowBuilder]), or null for [GlassTabSidebarRow]s.
-  final GlassTabSidebarRowBuilder? sidebarRowBuilder;
+  final GlassTabSidebarRowBuilder? sidebarRowBuilder,
 
   /// The look of the tab sidebar's rows ([GlassTabSidebar.style]), over the
   /// theme's [GlassTabSidebarStyle].
-  final GlassTabSidebarStyle? sidebarStyle;
+  final GlassTabSidebarStyle? sidebarStyle,
 
   /// When the bar minimizes as the content under it scrolls
   /// ([GlassTabBar.minimizeBehavior]).
-  final GlassTabBarMinimizeBehavior minimizeBehavior;
+  final GlassTabBarMinimizeBehavior minimizeBehavior =
+      GlassTabBarMinimizeBehavior.automatic,
 
   /// The bar's look, over the theme's and the bar's defaults.
-  final GlassTabBarStyle? style;
+  final GlassTabBarStyle? style,
 
   /// What accessibility reads for the bar as a whole.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// The background behind the tabs; [GlassColors.systemBackground] by
   /// default.
-  final Color? backgroundColor;
+  final Color? backgroundColor,
 
   /// Whether a hand resizes the tab sidebar and a list tab's column by
   /// their edges: the sidebar folds into a rail of icons past its minimum
@@ -306,18 +283,23 @@ class GlassTabScaffold extends StatefulWidget {
   /// ([GlassTabController.sidebarWidth], [GlassTabController.sidebarRail]),
   /// the column hides past its minimum where its button shows
   /// ([GlassTabController.splitOf]).
-  final bool resizable;
+  final bool resizable = true,
 
   /// Decides where the tabs stand and how a list tab shows its list for
   /// the environment and the scaffold's size.
-  final GlassTabLayoutPolicy layout;
+  final GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
 
   /// The keys the scaffold binds while the focus is in it: by default
   /// control-command-S to [GlassToggleSidebarIntent].
   ///
   /// A desktop app adds [GlassSelectTabIntent.numberShortcuts]; an empty map
   /// binds none.
-  final Map<ShortcutActivator, Intent> shortcuts;
+  final Map<ShortcutActivator, Intent> shortcuts =
+      GlassToggleSidebarIntent.defaultShortcuts,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates an app of [tabs].
+  this;
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its
   /// [layout] resolved it, or null outside a scaffold: where the tabs stand
@@ -330,16 +312,16 @@ class GlassTabScaffold extends StatefulWidget {
   State<GlassTabScaffold> createState() => _GlassTabScaffoldState();
 }
 
-class _LayoutScope extends InheritedWidget {
-  const _LayoutScope({required this.layout, required super.child});
-
-  final GlassTabLayout layout;
-
+class const _LayoutScope({
+  required final GlassTabLayout layout,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_LayoutScope oldWidget) => layout != oldWidget.layout;
 }
 
-class _GlassTabScaffoldState extends State<GlassTabScaffold>
+class _GlassTabScaffoldState()
+    extends State<GlassTabScaffold>
     with RestorationMixin<GlassTabScaffold> {
   GlassTabController? _own;
   final _restoredTab = RestorableInt(0);
@@ -986,9 +968,7 @@ class _GlassTabScaffoldState extends State<GlassTabScaffold>
 // The detail column swaps the page standing first in it in place, as
 // UIKit's split view replaces its secondary column; a page pushed on that
 // page slides in and goes back as in any stack.
-class _DetailTransitions extends TransitionDelegate<void> {
-  const _DetailTransitions();
-
+class const _DetailTransitions() extends TransitionDelegate<void> {
   static const _slides = DefaultTransitionDelegate<void>();
 
   @override

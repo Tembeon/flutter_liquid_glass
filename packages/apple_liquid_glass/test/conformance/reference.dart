@@ -279,21 +279,17 @@ Future<void> _dialog(
   ),
 );
 
-class _OpenMenuIntent extends Intent {
-  const _OpenMenuIntent();
-}
+class const _OpenMenuIntent() extends Intent;
 
-class _GoodContextMenu extends StatefulWidget {
-  const _GoodContextMenu({required this.enabled, required this.open});
-
-  final bool enabled;
-  final void Function(BuildContext context) open;
-
+class const _GoodContextMenu({
+  required final bool enabled,
+  required final void Function(BuildContext context) open,
+}) extends StatefulWidget {
   @override
   State<_GoodContextMenu> createState() => _GoodContextMenuState();
 }
 
-class _GoodContextMenuState extends State<_GoodContextMenu> {
+class _GoodContextMenuState() extends State<_GoodContextMenu> {
   bool _focused = false;
   bool _hovered = false;
 
@@ -372,17 +368,15 @@ Color _faint(BuildContext context) =>
     ? const Color(0xFFDDDDDD)
     : const Color(0xFF222222);
 
-class _GoodButton extends StatefulWidget {
-  const _GoodButton({required this.enabled, required this.onPressed});
-
-  final bool enabled;
-  final VoidCallback onPressed;
-
+class const _GoodButton({
+  required final bool enabled,
+  required final VoidCallback onPressed,
+}) extends StatefulWidget {
   @override
   State<_GoodButton> createState() => _GoodButtonState();
 }
 
-class _GoodButtonState extends State<_GoodButton> {
+class _GoodButtonState() extends State<_GoodButton> {
   bool _focused = false;
   bool _hovered = false;
 
@@ -450,29 +444,19 @@ class _GoodButtonState extends State<_GoodButton> {
   }
 }
 
-class _StepIntent extends Intent {
-  const _StepIntent(this.by);
+class const _StepIntent(final double by) extends Intent {}
 
-  final double by;
-}
+class const _EdgeIntent(final double to) extends Intent {}
 
-class _EdgeIntent extends Intent {
-  const _EdgeIntent(this.to);
-
-  final double to;
-}
-
-class _GoodSlider extends StatefulWidget {
-  const _GoodSlider({required this.value, required this.onChanged});
-
-  final double value;
-  final ValueChanged<double>? onChanged;
-
+class const _GoodSlider({
+  required final double value,
+  required final ValueChanged<double>? onChanged,
+}) extends StatefulWidget {
   @override
   State<_GoodSlider> createState() => _GoodSliderState();
 }
 
-class _GoodSliderState extends State<_GoodSlider> {
+class _GoodSliderState() extends State<_GoodSlider> {
   bool _focused = false;
   bool _hovered = false;
 
@@ -570,19 +554,18 @@ class _GoodSliderState extends State<_GoodSlider> {
   }
 }
 
-class _BadButton extends StatefulWidget {
-  const _BadButton({required this.enabled, required this.onPressed});
-
-  final bool enabled;
-  final VoidCallback onPressed;
-
+class const _BadButton({
+  required final bool enabled,
+  required final VoidCallback onPressed,
+}) extends StatefulWidget {
   @override
   State<_BadButton> createState() => _BadButtonState();
 }
 
 // Its press fades on a ticker of its own, which the motion clock of its
 // place does not run.
-class _BadButtonState extends State<_BadButton>
+class _BadButtonState()
+    extends State<_BadButton>
     with SingleTickerProviderStateMixin {
   late final _fade = AnimationController(
     vsync: this,
@@ -632,12 +615,10 @@ class _BadButtonState extends State<_BadButton>
   );
 }
 
-class _BadSlider extends StatelessWidget {
-  const _BadSlider({required this.value, required this.onChanged});
-
-  final double value;
-  final ValueChanged<double>? onChanged;
-
+class const _BadSlider({
+  required final double value,
+  required final ValueChanged<double>? onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Actions(
     actions: {
@@ -679,35 +660,25 @@ class _BadSlider extends StatelessWidget {
   );
 }
 
-class _MoveIntent extends Intent {
-  const _MoveIntent(this.direction);
+class const _MoveIntent(final TraversalDirection direction) extends Intent {}
 
-  final TraversalDirection direction;
-}
-
-class _EndIntent extends Intent {
-  const _EndIntent({required this.last});
-
-  final bool last;
-}
+class const _EndIntent({required final bool last}) extends Intent {}
 
 /// Numbers 1 to 27 in pages of three rows of three, one picked. The good
 /// form follows Flutter's CalendarDatePicker; the bad one moves the pick
 /// with the arrows as a radio group does, keeps its left-to-right order,
 /// stops at its page's edge, has no Home and End, announces no buttons and
 /// takes no Space or Enter.
-class _Grid extends StatefulWidget {
-  const _Grid({required this.value, required this.onChanged, this.bad = false});
-
-  final int value;
-  final ValueChanged<int>? onChanged;
-  final bool bad;
-
+class const _Grid({
+  required final int value,
+  required final ValueChanged<int>? onChanged,
+  final bool bad = false,
+}) extends StatefulWidget {
   @override
   State<_Grid> createState() => _GridState();
 }
 
-class _GridState extends State<_Grid> {
+class _GridState() extends State<_Grid> {
   static const int _count = 27;
   static const double _pitch = 48;
 

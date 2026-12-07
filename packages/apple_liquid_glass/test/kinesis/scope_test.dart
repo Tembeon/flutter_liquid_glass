@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(0.4, dampingRatio: 0.6);
 
-final class _Card extends Motion {
-  _Card({super.clock});
-
+final class _Card({super.clock}) extends Motion {
   late final x = own(MotionValue<double>(0, spring: _spring));
   late final fade = own(
     MotionValue<double>(
@@ -258,16 +256,13 @@ void main() {
   });
 }
 
-class _ClockReader extends StatefulWidget {
-  const _ClockReader(this.onClock);
-
-  final ValueChanged<MotionClock> onClock;
-
+class const _ClockReader(final ValueChanged<MotionClock> onClock)
+    extends StatefulWidget {
   @override
   State<_ClockReader> createState() => _ClockReaderState();
 }
 
-class _ClockReaderState extends State<_ClockReader> {
+class _ClockReaderState() extends State<_ClockReader> {
   @override
   void initState() {
     super.initState();

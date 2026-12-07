@@ -16,7 +16,7 @@ import 'package:meta/meta.dart';
 ///
 ///  * [ScrollAway], the interaction the scrolling behaviors run.
 ///  * [TabBarMinimizeMotion], the motion of the bar that takes one.
-enum GlassTabBarMinimizeBehavior {
+enum GlassTabBarMinimizeBehavior() {
   /// The platform's default for the context.
   ///
   /// UIKit minimizes a bar only when its layout allows it, it stands pinned to
@@ -61,7 +61,7 @@ enum GlassTabBarMinimizeBehavior {
 /// Measured on an iPhone 16 Pro: the circle (the same passport, "Spec -
 /// geometry").
 @internal
-abstract final class TabBarMinimizeTuning {
+abstract final class TabBarMinimizeTuning() {
   /// The scroll in the minimizing direction, in points, before the bar
   /// starts to respond: UIKit's activation threshold, 0.
   static const double activationDistance = 0;
@@ -200,13 +200,13 @@ abstract final class TabBarMinimizeTuning {
 ///
 ///  * [TabBarMinimizeMotion], which turns its progress into motion.
 ///  * [GlassTabBarMinimizeBehavior], which picks its direction.
-class ScrollAway {
+class ScrollAway({
+  /// Whether scrolling toward the content's start minimizes the bar.
+  var bool minimizesOnScrollUp = false,
+}) {
   /// Creates the interaction; [minimizesOnScrollUp] reverses the
   /// minimizing direction (UIKit `onScrollUp`).
-  ScrollAway({this.minimizesOnScrollUp = false});
-
-  /// Whether scrolling toward the content's start minimizes the bar.
-  bool minimizesOnScrollUp;
+  this;
 
   /// How far the bar has gone toward minimizing: 0 expanded, 1 minimized.
   double get progress => _progress;
@@ -321,7 +321,11 @@ class ScrollAway {
   }
 }
 
-enum _State { accumulating, active, idle }
+enum _State() {
+  accumulating,
+  active,
+  idle,
+}
 
 /// The motion of a minimizing tab bar: the scroll-away interaction
 /// ([ScrollAway]), the hint scale it drives and the morph between the
@@ -347,15 +351,15 @@ enum _State { accumulating, active, idle }
 ///  * [ScrollAway], the scroll-away interaction it drives.
 ///  * [GlassTabBarMinimizeBehavior], when it minimizes.
 ///  * `GlassTabBar`, the widget that runs it.
-final class TabBarMinimizeMotion extends Motion {
+final class TabBarMinimizeMotion({
+  var GlassTabBarMinimizeBehavior _behavior =
+      GlassTabBarMinimizeBehavior.onScrollDown,
+  super.clock,
+}) extends Motion {
   /// Creates the motion of a bar that minimizes as [behavior] says.
-  TabBarMinimizeMotion({
-    GlassTabBarMinimizeBehavior behavior =
-        GlassTabBarMinimizeBehavior.onScrollDown,
-    super.clock,
-  }) : _behavior = behavior {
+  this {
     scrollAway.minimizesOnScrollUp =
-        behavior == GlassTabBarMinimizeBehavior.onScrollUp;
+        _behavior == GlassTabBarMinimizeBehavior.onScrollUp;
     scrollAway.onProgress = _progressChanged;
   }
 
@@ -434,7 +438,6 @@ final class TabBarMinimizeMotion extends Motion {
 
   /// The behavior; a bar that no longer minimizes expands.
   GlassTabBarMinimizeBehavior get behavior => _behavior;
-  GlassTabBarMinimizeBehavior _behavior;
 
   /// Changes the behavior at time [t].
   void setBehavior(double t, GlassTabBarMinimizeBehavior value) {

@@ -90,7 +90,7 @@ const int resolveRounds = 8;
 /// disposes itself with the last one, so the view's owner has no children
 /// when it is disposed, and the semantics owner Flutter made for it once
 /// semantics turned on goes with it.
-final class _ResolveOwner extends PipelineOwner {
+final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   factory _ResolveOwner.of(PipelineOwner view) {
     final existing = _owners[view];
     if (existing != null) return existing;
@@ -104,12 +104,11 @@ final class _ResolveOwner extends PipelineOwner {
 
   // It owns no render objects, so it never has semantics to send; Flutter
   // still asks for the callback once semantics turn on.
-  _ResolveOwner._(this._view) : super(onSemanticsUpdate: (_) {});
+  this : super(onSemanticsUpdate: (_) {});
 
   static final Expando<_ResolveOwner> _owners = Expando<_ResolveOwner>();
   static int _live = 0;
 
-  final PipelineOwner _view;
   final Set<MotionResolveHost> _hosts = {};
   final Set<MotionResolveHost> _scheduled = {};
 

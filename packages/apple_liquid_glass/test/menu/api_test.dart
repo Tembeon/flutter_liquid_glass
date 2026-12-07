@@ -202,10 +202,7 @@ MenuMotion _motion(
 /// chooses the row it lifts from, as the menu's rows do, and one that
 /// chooses no row closes the menu or sends a card back as the layer's
 /// off-row rules do.
-final class _Touch {
-  _Touch(this.motion);
-
-  final MenuMotion motion;
+final class _Touch(final MenuMotion motion) {
   MenuArea? _from;
 
   void down(double t, Offset at) {

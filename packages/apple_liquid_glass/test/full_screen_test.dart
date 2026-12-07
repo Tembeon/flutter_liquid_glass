@@ -40,11 +40,8 @@ Widget _app({
   ),
 );
 
-class _Below extends StatelessWidget {
-  const _Below({required this.onTap});
-
-  final VoidCallback onTap;
-
+class const _Below({required final VoidCallback onTap})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       GlassButton(onPressed: onTap, child: const Text('below'));

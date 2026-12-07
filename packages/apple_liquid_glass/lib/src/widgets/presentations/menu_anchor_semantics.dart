@@ -7,17 +7,12 @@ import 'package:flutter/widgets.dart';
 /// Merges the control into one node that is expanded while the menu shows
 /// and opens it on a long press, as large as the anchor's minimum target.
 @internal
-class MenuControlSemantics extends SingleChildRenderObjectWidget {
-  const MenuControlSemantics({
-    required this.expanded,
-    required this.onLongPress,
-    required super.child,
-    super.key,
-  });
-
-  final bool expanded;
-  final VoidCallback? onLongPress;
-
+class const MenuControlSemantics({
+  required final bool expanded,
+  required final VoidCallback? onLongPress,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderProxyBox createRenderObject(BuildContext context) =>
       _RenderControlSemantics(
@@ -36,14 +31,11 @@ class MenuControlSemantics extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderControlSemantics extends RenderProxyBox {
-  _RenderControlSemantics({
-    required this._expanded,
-    required this._onLongPress,
-  });
-
+class _RenderControlSemantics({
+  required var bool _expanded,
+  required var VoidCallback? _onLongPress,
+}) extends RenderProxyBox {
   bool get expanded => _expanded;
-  bool _expanded;
   set expanded(bool value) {
     if (value == _expanded) return;
     _expanded = value;
@@ -51,7 +43,6 @@ class _RenderControlSemantics extends RenderProxyBox {
   }
 
   VoidCallback? get onLongPress => _onLongPress;
-  VoidCallback? _onLongPress;
   set onLongPress(VoidCallback? value) {
     if ((value == null) == (_onLongPress == null)) {
       _onLongPress = value;

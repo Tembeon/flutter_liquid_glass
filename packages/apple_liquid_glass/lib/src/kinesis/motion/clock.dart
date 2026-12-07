@@ -12,7 +12,7 @@ import 'package:flutter/scheduler.dart';
 /// A value the clock steps and publishes while it moves and something
 /// follows it.
 @internal
-abstract interface class MotionFollowed {
+abstract interface class MotionFollowed() {
   /// Moves to [time] in the step phase; returns whether it needs another
   /// frame.
   bool stepTo(double time);
@@ -30,7 +30,7 @@ abstract interface class MotionFollowed {
 
 /// A value derived from others and recomputed after the values publish.
 @internal
-abstract interface class MotionDerived {
+abstract interface class MotionDerived() {
   /// Recomputes and tells its render followers when the result changed,
   /// and its other followers too when [widgets].
   void recompute({required bool widgets});
@@ -84,7 +84,7 @@ void guardMotion(VoidCallback body, String context) {
 ///  * [ManualMotionClock], a clock that moves only when told to.
 ///  * `MotionClockScope`, which gives a subtree its clock.
 ///  * [SchedulerBinding], whose frames the default clock rides.
-sealed class MotionClock {
+sealed class MotionClock() {
   static MotionClock? _instance;
 
   /// The clock values use when none is given: the binding's frame clock,
@@ -490,12 +490,12 @@ void notifyGuardedWith<T>(
 /// A part reads its clock through its owner, which may change while it is
 /// followed, so [follow] leaves the clock it followed before.
 @internal
-abstract base class ClockPublisher implements MotionFollowed {
+abstract base class ClockPublisher(final String _context)
+    implements MotionFollowed {
   /// Creates a publisher that reports a failing listener as an error of
   /// [_context].
-  ClockPublisher(this._context);
+  this;
 
-  final String _context;
   final List<VoidCallback> _listeners = [];
   final List<VoidCallback> _renderListeners = [];
   MotionClock? _clock;
@@ -550,11 +550,8 @@ abstract base class ClockPublisher implements MotionFollowed {
   }
 }
 
-final class _PublishCallback implements MotionDerived {
-  _PublishCallback(this.callback);
-
-  final VoidCallback callback;
-
+final class _PublishCallback(final VoidCallback callback)
+    implements MotionDerived {
   @override
   bool get hasWidgetFollowers => true;
 
@@ -575,17 +572,14 @@ final class _PublishCallback implements MotionDerived {
 ///
 ///  * [MotionClock], the contract and the frame it runs.
 ///  * `MotionClockScope`, which puts a clock over a subtree.
-base class ManualMotionClock extends MotionClock {
+base class ManualMotionClock({
+  double start = 0,
+  @override final double frameRate = MotionClock.assumedFrameRate,
+}) extends MotionClock {
   /// Creates a clock at [start] seconds for a display at [frameRate].
-  ManualMotionClock({
-    double start = 0,
-    this.frameRate = MotionClock.assumedFrameRate,
-  }) : _now = start;
+  this : _now = start;
 
   double _now;
-
-  @override
-  final double frameRate;
 
   @override
   double get frameTime => _now;
@@ -623,7 +617,7 @@ base class ManualMotionClock extends MotionClock {
 /// draws run first. The frame's time is computed once, by whichever
 /// reads it first: a ticker that runs before the clock's callback reads the
 /// time the frame steps at.
-final class _BindingClock extends MotionClock {
+final class _BindingClock() extends MotionClock {
   late final FrameTime _frames = FrameTime(
     engineNow: _engineNow,
     pointerClockOffset: _pointerClockOffset,

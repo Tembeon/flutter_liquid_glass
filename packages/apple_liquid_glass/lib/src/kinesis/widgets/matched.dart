@@ -27,15 +27,15 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [Matched], which gives a widget an identity.
 ///  * [MotionNamespaceScope], which gives a subtree its own namespace.
-final class MotionNamespace {
+final class MotionNamespace({
+  /// A name for debugging.
+  final String? debugLabel,
+}) {
   /// Creates a namespace.
-  MotionNamespace({this.debugLabel});
+  this;
 
   /// The namespace of every [Matched] outside a [MotionNamespaceScope].
   static final MotionNamespace global = MotionNamespace(debugLabel: 'global');
-
-  /// A name for debugging.
-  final String? debugLabel;
 
   @override
   String toString() => 'MotionNamespace(${debugLabel ?? ''})';
@@ -47,16 +47,14 @@ final class MotionNamespace {
 ///
 ///  * [MotionNamespace], what it gives.
 ///  * [Matched], which reads it.
-class MotionNamespaceScope extends InheritedWidget {
-  /// Puts [child] in [namespace].
-  const MotionNamespaceScope({
-    required this.namespace,
-    required super.child,
-    super.key,
-  });
-
+class const MotionNamespaceScope({
   /// The namespace.
-  final MotionNamespace namespace;
+  required final MotionNamespace namespace,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Puts [child] in [namespace].
+  this;
 
   /// The namespace around [context], [MotionNamespace.global] outside a
   /// scope.
@@ -87,7 +85,7 @@ typedef MatchDeparted = void Function(
 );
 
 /// What a [Matched] does with its identity.
-enum MatchRole {
+enum MatchRole() {
   /// Owns the identity while it is the latest owner attached: a new owner
   /// takes it and flies from where the identity was, and the one it took
   /// it from paints nothing until the identity comes back to it.
@@ -155,44 +153,28 @@ enum MatchRole {
 ///  * [MotionNamespace], where identities live.
 ///  * [MatchParticipant], for an identity a widget does not draw.
 ///  * [Hero], the Flutter counterpart between routes.
-class Matched extends SingleChildRenderObjectWidget {
-  /// Gives [child] the identity [id].
-  const Matched({
-    required this.id,
-    this.namespace,
-    this.role = MatchRole.automatic,
-    this.policy = const MatchPolicy(),
-    this.borderRadius = BorderRadius.zero,
-    this.flightSprings,
-    this.onAppear,
-    this.onPresented,
-    this.onDeparted,
-    this.onTaken,
-    super.child,
-    super.key,
-  });
-
+class const Matched({
   /// The identity, equal by `==`.
-  final Object id;
+  required final Object id,
 
   /// The space of [id], or null for the [MotionNamespaceScope]'s.
-  final MotionNamespace? namespace;
+  final MotionNamespace? namespace,
 
   /// What this participant does with the identity.
-  final MatchRole role;
+  final MatchRole role = MatchRole.automatic,
 
   /// How the identity flies to this participant when it takes it.
-  final MatchPolicy policy;
+  final MatchPolicy policy = const MatchPolicy(),
 
   /// The corners of this participant, which a flight turns from and to.
-  final BorderRadius borderRadius;
+  final BorderRadius borderRadius = BorderRadius.zero,
 
   /// Decides the springs a flight to this participant takes in the frame's
   /// change, or null for a cut, in place of the change's spring and the
   /// [policy]'s: a glass island flies on its container's animation.
   ///
   /// Called in the frame's resolve phase, and as the participant leaves.
-  final ValueGetter<RectSprings?>? flightSprings;
+  final ValueGetter<RectSprings?>? flightSprings,
 
   /// Called in the frame's resolve phase when this participant takes an
   /// identity no participant held, with where it is laid out, in global
@@ -200,13 +182,13 @@ class Matched extends SingleChildRenderObjectWidget {
   /// where the identity flies in from, or null to show it in place.
   ///
   /// A glass island grows out of its neighbour this way, or materializes.
-  final MatchAppear? onAppear;
+  final MatchAppear? onAppear,
 
   /// Hears where the identity is presented here, in this box's own
   /// coordinates, or null at the box's own place, in the frame's resolve
   /// phase; while it is given the child paints at its own place and the
   /// caller draws the flight, as a glass island moves its glass body.
-  final ValueChanged<SourceGeometry?>? onPresented;
+  final ValueChanged<SourceGeometry?>? onPresented,
 
   /// Hears, as this participant leaves while it owns the identity, where it was
   /// presented, in global coordinates, and the springs the change it left in
@@ -215,13 +197,18 @@ class Matched extends SingleChildRenderObjectWidget {
   ///
   /// A global key that moves the participant leaves it for a moment too, so act
   /// on this in the frame's resolve phase, where one that came back is known.
-  final MatchDeparted? onDeparted;
+  final MatchDeparted? onDeparted,
 
   /// Hears, in the frame's resolve phase, that another participant took
   /// the identity this one left owning in the same frame: the identity
   /// flies on from where [onDeparted] said, so what that was told is not
   /// drawn, as a glass island's container then draws no leaving glass.
-  final VoidCallback? onTaken;
+  final VoidCallback? onTaken,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Gives [child] the identity [id].
+  this;
 
   @override
   RenderObject createRenderObject(BuildContext context) => RenderMatched(
@@ -265,26 +252,42 @@ class Matched extends SingleChildRenderObjectWidget {
 }
 
 /// The render object of a [Matched].
-class RenderMatched extends RenderProxyBox with MotionResolveHost {
-  /// Creates the participant [id] in [namespace].
-  RenderMatched({
-    required Object id,
-    required MotionNamespace namespace,
-    required this._role,
-    required this.policy,
-    required this._borderRadius,
-    required this.traits,
-    required this.clock,
-    this.flightSprings,
-    this.onAppear,
-    this._onPresented,
-    this.onDeparted,
-    this.onTaken,
-    this._onStage = true,
-    this._route,
-  }) : _identity = (namespace, id);
+class RenderMatched({
+  required Object id,
+  required MotionNamespace namespace,
+  required var MatchRole _role,
 
-  bool _onStage;
+  /// How the identity flies to this participant.
+  required var MatchPolicy policy,
+  required var BorderRadius _borderRadius,
+
+  /// The motion preferences flights to this participant honor: Reduce
+  /// Motion cuts them, and Prefer Cross-Fade Transitions cross-fades
+  /// instead.
+  required var MotionTraits traits,
+
+  /// The clock the flights step on.
+  required final MotionClock clock,
+
+  /// Decides the springs a flight to this participant takes, in place of
+  /// the change's and the [policy]'s.
+  var ValueGetter<RectSprings?>? flightSprings,
+
+  /// Answers where an identity no participant held flies in from.
+  var MatchAppear? onAppear,
+  var ValueChanged<SourceGeometry?>? _onPresented,
+
+  /// Hears where this owner was presented as it left.
+  var MatchDeparted? onDeparted,
+
+  /// Hears that another participant took the identity this one left
+  /// owning, in the frame it left in.
+  var VoidCallback? onTaken,
+  var bool _onStage = true,
+  var ModalRoute<Object?>? _route,
+}) extends RenderProxyBox with MotionResolveHost {
+  /// Creates the participant [id] in [namespace].
+  this : _identity = (namespace, id);
 
   /// Whether the participant shows; one off stage never takes the identity
   /// from one on stage.
@@ -295,7 +298,6 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     _membership?.stir();
   }
 
-  ModalRoute<Object?>? _route;
   bool _routeLeaving = false;
 
   /// The route the participant shows in: while it pops, the participant is
@@ -336,21 +338,6 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     return Matrix4.tryInvert(getTransformTo(null)) != null;
   }
 
-  /// Decides the springs a flight to this participant takes, in place of
-  /// the change's and the [policy]'s.
-  ValueGetter<RectSprings?>? flightSprings;
-
-  /// Answers where an identity no participant held flies in from.
-  MatchAppear? onAppear;
-
-  /// Hears where this owner was presented as it left.
-  MatchDeparted? onDeparted;
-
-  /// Hears that another participant took the identity this one left
-  /// owning, in the frame it left in.
-  VoidCallback? onTaken;
-
-  ValueChanged<SourceGeometry?>? _onPresented;
   SourceGeometry? _reported;
 
   /// Hears where the identity is presented here, in this box's coordinates.
@@ -363,14 +350,6 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     }
     _onPresented = value;
   }
-
-  /// The clock the flights step on.
-  final MotionClock clock;
-
-  /// The motion preferences flights to this participant honor: Reduce
-  /// Motion cuts them, and Prefer Cross-Fade Transitions cross-fades
-  /// instead.
-  MotionTraits traits;
 
   (MotionNamespace, Object) _identity;
 
@@ -387,8 +366,6 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     }
   }
 
-  MatchRole _role;
-
   /// What this participant does with the identity.
   MatchRole get role => _role;
   set role(MatchRole value) {
@@ -396,11 +373,6 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
     _role = value;
     _membership?.stir();
   }
-
-  /// How the identity flies to this participant.
-  MatchPolicy policy;
-
-  BorderRadius _borderRadius;
 
   /// The corners of this participant.
   BorderRadius get borderRadius => _borderRadius;
@@ -743,9 +715,9 @@ class RenderMatched extends RenderProxyBox with MotionResolveHost {
 ///
 ///  * [Matched], the participant that draws its child.
 ///  * [MatchMembership], its place in an identity.
-abstract class MatchParticipant {
+abstract class MatchParticipant() {
   /// Creates a participant.
-  MatchParticipant();
+  this;
 
   /// The identity, its namespace and id.
   (MotionNamespace, Object) get identity;
@@ -861,9 +833,14 @@ abstract class MatchParticipant {
 ///
 ///  * [MatchParticipant], who joins.
 ///  * [Matched], the widget that does it for a child.
-final class MatchMembership {
-  MatchMembership._(this._entry, this._participant, {required this.rejoined});
+final class MatchMembership._(
+  final MatchEntry _entry,
+  final MatchParticipant _participant, {
 
+  /// Whether the participant came back in the frame it left in, as one a
+  /// global key moves does: it keeps its place.
+  required final bool rejoined,
+}) {
   /// Joins [participant] to its identity in the view of [owner]: in the
   /// order participants join, a later one taking the identity from an
   /// earlier one.
@@ -876,13 +853,7 @@ final class MatchMembership {
     return MatchMembership._(entry, participant, rejoined: rejoined);
   }
 
-  final MatchEntry _entry;
-  final MatchParticipant _participant;
   bool _left = false;
-
-  /// Whether the participant came back in the frame it left in, as one a
-  /// global key moves does: it keeps its place.
-  final bool rejoined;
 
   /// Leaves the identity; later calls do nothing.
   void leave() {
@@ -918,11 +889,8 @@ final class MatchMembership {
 }
 
 /// A [Matched]'s render object as a participant.
-final class _MatchedParticipant extends MatchParticipant {
-  _MatchedParticipant(this.box);
-
-  final RenderMatched box;
-
+final class _MatchedParticipant(final RenderMatched box)
+    extends MatchParticipant {
   @override
   (MotionNamespace, Object) get identity => box._identity;
 

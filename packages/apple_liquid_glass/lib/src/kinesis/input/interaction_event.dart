@@ -8,12 +8,12 @@ import 'package:flutter/foundation.dart';
 ///  * [InteractionUpdate], which carries the events of one input.
 ///  * `MotionHaptic`, a haptic a control may answer an event with.
 @immutable
-sealed class InteractionEvent {
-  /// Creates an event at [time].
-  const InteractionEvent({required this.time});
-
+sealed class const InteractionEvent({
   /// The motion time of the event.
-  final double time;
+  required final double time,
+}) {
+  /// Creates an event at [time].
+  this;
 }
 
 /// The region was activated: a tap, a click or an activation input.
@@ -22,9 +22,10 @@ sealed class InteractionEvent {
 ///
 ///  * `PressInteraction`, which raises one on a release inside.
 ///  * `CommandInteraction`, which raises one for a key or an assistive action.
-final class ActivationEvent extends InteractionEvent {
+final class const ActivationEvent({required super.time})
+    extends InteractionEvent {
   /// Creates an activation event.
-  const ActivationEvent({required super.time});
+  this;
 }
 
 /// A long press with an arming stage armed: a release from now on
@@ -34,9 +35,10 @@ final class ActivationEvent extends InteractionEvent {
 ///
 ///  * `LongPressInteraction.armAfter`, the stage it reports.
 ///  * [LongPressStartEvent], the recognition.
-final class LongPressArmEvent extends InteractionEvent {
+final class const LongPressArmEvent({required super.time})
+    extends InteractionEvent {
   /// Creates an arming event.
-  const LongPressArmEvent({required super.time});
+  this;
 }
 
 /// A long press was recognized.
@@ -45,9 +47,10 @@ final class LongPressArmEvent extends InteractionEvent {
 ///
 ///  * `LongPressInteraction`, which raises it.
 ///  * [LongPressArmEvent], the arming before it.
-final class LongPressStartEvent extends InteractionEvent {
+final class const LongPressStartEvent({required super.time})
+    extends InteractionEvent {
   /// Creates a long press event.
-  const LongPressStartEvent({required super.time});
+  this;
 }
 
 /// A finger that slides across the targets of a control moved onto
@@ -58,14 +61,15 @@ final class LongPressStartEvent extends InteractionEvent {
 ///
 ///  * `InputZones.slides`, where a finger slides across zones.
 ///  * [InteractionEvent], the family it belongs to.
-final class ScrubChangeEvent extends InteractionEvent {
+final class const ScrubChangeEvent({required super.time})
+    extends InteractionEvent {
   /// Creates the event.
-  const ScrubChangeEvent({required super.time});
+  this;
 }
 
 /// How far an interaction has taken a touch, each one holding what the
 /// one before it holds.
-enum InteractionVerdict {
+enum InteractionVerdict() {
   /// It has not taken the touch.
   none,
 
@@ -85,29 +89,25 @@ enum InteractionVerdict {
 ///  * [InteractionEvent], the events it carries.
 ///  * `SessionOutput`, what a session makes of the updates.
 @immutable
-final class InteractionUpdate {
+final class const InteractionUpdate({
+  /// How far the interaction has taken the touch.
+  final InteractionVerdict verdict = InteractionVerdict.none,
+
+  /// Whether the interaction gave up the touch.
+  final bool fails = false,
+
+  /// What it did, for haptics.
+  final List<InteractionEvent> events = const [],
+}) {
   /// Describes an update.
-  const InteractionUpdate({
-    this.verdict = InteractionVerdict.none,
-    this.fails = false,
-    this.events = const [],
-  });
+  this;
 
   /// Nothing happened.
   static const InteractionUpdate none = InteractionUpdate();
-
-  /// How far the interaction has taken the touch.
-  final InteractionVerdict verdict;
 
   /// Whether the interaction holds the touch against other gestures.
   bool get claims => verdict != InteractionVerdict.none;
 
   /// Whether the interaction recognized its gesture.
   bool get recognizes => verdict == InteractionVerdict.recognized;
-
-  /// Whether the interaction gave up the touch.
-  final bool fails;
-
-  /// What it did, for haptics.
-  final List<InteractionEvent> events;
 }

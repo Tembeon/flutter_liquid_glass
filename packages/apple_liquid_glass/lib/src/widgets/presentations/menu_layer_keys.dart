@@ -16,26 +16,21 @@ import 'package:flutter/widgets.dart';
 /// the focus that highlights a row, choosing and going back, and the row
 /// the focus moves to when a key changes the card.
 @internal
-class MenuLayerKeys {
-  /// Creates the keys of the layer it is given, whose top card's rows are
-  /// the zones of [zones] under [ids].
-  MenuLayerKeys(
-    this._layer, {
-    required this.zones,
-    required this.ids,
-    required this.scroll,
-  });
-
-  final MenuLayerScope _layer;
+class MenuLayerKeys(
+  final MenuLayerScope _layer, {
 
   /// The zones of the top card's rows.
-  final InputZonesController<int> zones;
+  required final InputZonesController<int> zones,
 
   /// The ids of those zones.
-  final MenuZoneIds ids;
+  required final MenuZoneIds ids,
 
   /// The root list's scrolling, which reveals the focused row.
-  final MenuLayerScroll scroll;
+  required final MenuLayerScroll scroll,
+}) {
+  /// Creates the keys of the layer it is given, whose top card's rows are
+  /// the zones of [zones] under [ids].
+  this;
 
   // The row of the next top card the keyboard moves to: -1 for its first
   // row, else a target index; null when no key changed the card.

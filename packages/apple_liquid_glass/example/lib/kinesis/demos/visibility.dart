@@ -2,14 +2,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class VisibilityDemo extends StatefulWidget {
-  const VisibilityDemo({super.key});
-
+class const VisibilityDemo({super.key}) extends StatefulWidget {
   @override
   State<VisibilityDemo> createState() => _VisibilityDemoState();
 }
 
-class _VisibilityDemoState extends State<VisibilityDemo> {
+class _VisibilityDemoState() extends State<VisibilityDemo> {
   static const _panes = ['Circle', 'Square', 'Ring'];
 
   final _pane = MotionValue<double>(0);

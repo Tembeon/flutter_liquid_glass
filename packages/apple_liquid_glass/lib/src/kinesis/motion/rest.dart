@@ -18,7 +18,7 @@ import 'dart:math' as math;
 ///  * `MotionValue.restDistance`, which a value rests within.
 ///  * `MotionConverter.restFor`, which picks the rest of a converted value.
 ///  * `Tolerance`, the Flutter counterpart.
-abstract final class MotionRest {
+abstract final class MotionRest() {
   /// The rest of a position or length, in logical pixels.
   static const double length = 0.1;
 

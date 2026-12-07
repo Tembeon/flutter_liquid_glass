@@ -33,16 +33,16 @@ import 'package:meta/meta.dart';
 /// the pointer clock offset, `timeDilation` and the frame rate through the
 /// functions it is given.
 @internal
-final class FrameTime {
+final class FrameTime({
+  required final Duration Function() _engineNow,
+  required final Duration Function() _pointerClockOffset,
+  required final double Function() _dilation,
+  required final double Function() _frameRate,
+}) {
   /// Creates the time map of a clock that reads the engine clock with
   /// `engineNow`, the pointer clock offset with `pointerClockOffset`,
   /// `timeDilation` with `dilation` and its frame rate with `frameRate`.
-  FrameTime({
-    required this._engineNow,
-    required this._pointerClockOffset,
-    required this._dilation,
-    required this._frameRate,
-  });
+  this;
 
   /// The largest distance, in seconds, between a frame's time stamp and
   /// the engine clock at its callback for which the two count as one.
@@ -51,11 +51,6 @@ final class FrameTime {
   /// The oldest an event's time stamp may be at its delivery, in seconds,
   /// for [stamp] to trust it.
   static const double maxEventAge = 0.25;
-
-  final Duration Function() _engineNow;
-  final Duration Function() _pointerClockOffset;
-  final double Function() _dilation;
-  final double Function() _frameRate;
 
   final FrameGrid _grid = FrameGrid();
   double _base = 0;

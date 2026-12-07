@@ -51,17 +51,20 @@ enum PresenceStatus {
 ///  * `PresentedProgress`, a presentation built on such a progress.
 ///  * [MotionValue], which moves between any two targets.
 ///  * `AnimationController`, the Flutter counterpart.
-final class Presence extends Motion {
+final class Presence({
+  /// The spring toward 1.
+  required final Spring openSpring,
+  Spring? leaveSpring,
+  var bool _shown = false,
+
+  /// How close to 0 or 1 the progress rests.
+  final double restDistance = MotionRest.opacity,
+  super.clock,
+}) extends Motion {
   /// Creates a presence starting hidden (or shown when `shown` is true) that
   /// opens on [openSpring], leaves on [leaveSpring] ([openSpring] when null)
   /// and rests within [restDistance].
-  Presence({
-    required this.openSpring,
-    Spring? leaveSpring,
-    this._shown = false,
-    this.restDistance = MotionRest.opacity,
-    super.clock,
-  }) : leaveSpring = leaveSpring ?? openSpring {
+  this : leaveSpring = leaveSpring ?? openSpring {
     _progress = own(
       MotionValue<double>(
         _shown ? 1 : 0,
@@ -71,16 +74,8 @@ final class Presence extends Motion {
     );
   }
 
-  /// The spring toward 1.
-  final Spring openSpring;
-
   /// The spring toward 0.
   final Spring leaveSpring;
-
-  /// How close to 0 or 1 the progress rests.
-  final double restDistance;
-
-  bool _shown;
 
   late final MotionValue<double> _progress;
 

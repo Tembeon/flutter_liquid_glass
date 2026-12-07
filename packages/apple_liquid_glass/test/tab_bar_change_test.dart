@@ -5,14 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _Tabs extends StatefulWidget {
-  const _Tabs();
-
+class const _Tabs() extends StatefulWidget {
   @override
   State<_Tabs> createState() => _TabsState();
 }
 
-class _TabsState extends State<_Tabs> {
+class _TabsState() extends State<_Tabs> {
   List<String> ids = const ['a', 'b', 'c'];
 
   void change(List<String> next) => setState(() => ids = next);

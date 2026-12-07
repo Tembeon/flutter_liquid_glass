@@ -14,16 +14,13 @@ const _glass = Key('glass');
 const _from = Offset(20, 20);
 const _to = Offset(250, 400);
 
-class _Swap extends StatefulWidget {
-  const _Swap({required this.builder});
-
-  final Widget Function(bool moved) builder;
-
+class const _Swap({required final Widget Function(bool moved) builder})
+    extends StatefulWidget {
   @override
   State<_Swap> createState() => _SwapState();
 }
 
-class _SwapState extends State<_Swap> {
+class _SwapState() extends State<_Swap> {
   bool moved = false;
 
   void move() => setState(() => moved = true);

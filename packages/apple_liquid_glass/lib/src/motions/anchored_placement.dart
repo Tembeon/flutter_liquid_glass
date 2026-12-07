@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 /// Shared safe-area clamping and vertical flip helpers for anchored overlays
 /// (menus, popovers, compact date pickers, tooltips).
 @internal
-abstract final class AnchoredPlacement {
+abstract final class AnchoredPlacement() {
   /// The safe rectangle inside [bounds] less [padding] and horizontal/vertical
   /// [margin].
   static Rect safeArea(

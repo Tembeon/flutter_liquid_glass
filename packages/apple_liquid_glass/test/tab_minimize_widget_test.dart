@@ -6,9 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class _Placement extends StatelessWidget {
-  const _Placement();
-
+class const _Placement() extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Text(GlassTabBar.accessoryPlacementOf(context).name);

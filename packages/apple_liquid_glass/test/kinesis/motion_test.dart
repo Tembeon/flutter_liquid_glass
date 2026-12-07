@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _bouncy = Spring.response(0.4, dampingRatio: 0.6);
 const _glow = Spring.response(0.6);
 
-final class _Pair extends Motion {
+final class _Pair() extends Motion {
   late final a = own(MotionValue<double>(0, spring: _bouncy));
   late final b = own(MotionValue<double>(0, spring: _glow));
   final List<(String, double)> log = [];
@@ -36,7 +36,7 @@ final class _Pair extends Motion {
   }
 }
 
-final class _Outer extends Motion {
+final class _Outer() extends Motion {
   late final inner = own(_Pair());
 
   void later(double t, void Function() action, {Object? slot}) =>
@@ -50,24 +50,18 @@ final class _Outer extends Motion {
   );
 }
 
-final class _Wide extends Motion {
-  _Wide({super.clock});
-
+final class _Wide({super.clock}) extends Motion {
   late final wide = own(
     MotionValue<double>(0, spring: _glow, restDistance: () => 0.25),
   );
 }
 
-final class _Lazy extends Motion {
+final class _Lazy() extends Motion {
   late final reader = own(_Reads(() => joined));
   late final joined = own(MotionValue<double>(0));
 }
 
-final class _Reads extends MotionPart {
-  _Reads(this._read);
-
-  final void Function() _read;
-
+final class _Reads(final void Function() _read) extends MotionPart {
   @override
   double? restTime([double? tolerance]) => double.negativeInfinity;
 

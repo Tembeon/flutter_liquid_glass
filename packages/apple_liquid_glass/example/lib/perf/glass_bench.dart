@@ -22,7 +22,7 @@ import 'package:liquid_glass_renderer/composer.dart'
     show debugLiquidGlassReadsCopies;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
-enum Scene {
+enum Scene() {
   /// Nothing moves: the cost of a screen of glass that is only shown.
   idle,
 
@@ -82,12 +82,9 @@ void main() {
   );
 }
 
-class _Window {
-  _Window(this.scene, this.start)
-    : wallStart = DateTime.now().millisecondsSinceEpoch / 1e3;
+class _Window(final String scene, final double start) {
+  this : wallStart = DateTime.now().millisecondsSinceEpoch / 1e3;
 
-  final String scene;
-  final double start;
   final double wallStart;
   double end = 0;
   double wallEnd = 0;
@@ -96,16 +93,14 @@ class _Window {
 }
 
 /// The bench; [fixed] shows one scene moving, for a host probe.
-class GlassBenchApp extends StatefulWidget {
-  const GlassBenchApp({super.key, this.fixed});
-
-  final Scene? fixed;
-
+class const GlassBenchApp({super.key, final Scene? fixed})
+    extends StatefulWidget {
   @override
   State<GlassBenchApp> createState() => _BenchAppState();
 }
 
-class _BenchAppState extends State<GlassBenchApp>
+class _BenchAppState()
+    extends State<GlassBenchApp>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final _t = ValueNotifier<double>(0);
@@ -361,17 +356,11 @@ class _BenchAppState extends State<GlassBenchApp>
   );
 }
 
-class _LiquidScene extends StatelessWidget {
-  const _LiquidScene({
-    required this.scene,
-    required this.t,
-    required this.moving,
-  });
-
-  final Scene scene;
-  final ValueNotifier<double> t;
-  final bool moving;
-
+class const _LiquidScene({
+  required final Scene scene,
+  required final ValueNotifier<double> t,
+  required final bool moving,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -444,12 +433,10 @@ class _LiquidScene extends StatelessWidget {
   }
 }
 
-class _Dot extends StatelessWidget {
-  const _Dot({required this.t, required this.visible});
-
-  final ValueNotifier<double> t;
-  final bool visible;
-
+class const _Dot({
+  required final ValueNotifier<double> t,
+  required final bool visible,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!visible) return const SizedBox.shrink();
@@ -483,24 +470,17 @@ const _homes = [
   Alignment(0.35, 0.5),
 ];
 
-class _Drops extends StatefulWidget {
-  const _Drops({
-    required this.area,
-    required this.t,
-    required this.moving,
-    required this.style,
-  });
-
-  final Size area;
-  final ValueNotifier<double> t;
-  final bool moving;
-  final TextStyle style;
-
+class const _Drops({
+  required final Size area,
+  required final ValueNotifier<double> t,
+  required final bool moving,
+  required final TextStyle style,
+}) extends StatefulWidget {
   @override
   State<_Drops> createState() => _DropsState();
 }
 
-class _DropsState extends State<_Drops> {
+class _DropsState() extends State<_Drops> {
   final _phase = MotionValue<double>(0);
   late List<MotionSelection<GlassFrame>> _frames = _framesIn(widget.area);
 
@@ -593,22 +573,16 @@ class _DropsState extends State<_Drops> {
   }
 }
 
-class _ScrollPage extends StatefulWidget {
-  const _ScrollPage({
-    required this.t,
-    required this.moving,
-    required this.crowd,
-  });
-
-  final ValueNotifier<double> t;
-  final bool moving;
-  final bool crowd;
-
+class const _ScrollPage({
+  required final ValueNotifier<double> t,
+  required final bool moving,
+  required final bool crowd,
+}) extends StatefulWidget {
   @override
   State<_ScrollPage> createState() => _ScrollPageState();
 }
 
-class _ScrollPageState extends State<_ScrollPage> {
+class _ScrollPageState() extends State<_ScrollPage> {
   final _controller = ScrollController();
 
   @override

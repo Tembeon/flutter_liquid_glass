@@ -1,10 +1,9 @@
 part of 'bar.dart';
 
-class _LinkScope extends InheritedWidget {
-  const _LinkScope({required this.link, required super.child});
-
-  final GlassPageBarLink? link;
-
+class const _LinkScope({
+  required final GlassPageBarLink? link,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_LinkScope oldWidget) => false;
 }
@@ -13,12 +12,13 @@ class _LinkScope extends InheritedWidget {
 /// as bars outside any glass page route do, apart from the bars of the
 /// page around them: for a column of a page that has bars of its own.
 @internal
-class GlassOwnBars extends StatelessWidget {
-  /// Gives the bars of [child] bars of their own.
-  const GlassOwnBars({required this.child, super.key});
-
+class const GlassOwnBars({
   /// The content whose bars are its own.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Gives the bars of [child] bars of their own.
+  this;
 
   @override
   Widget build(BuildContext context) => _LinkScope(link: null, child: child);
@@ -39,21 +39,22 @@ class GlassOwnBars extends StatelessWidget {
 /// stands over the bar's band alone, so it is read before the page beside
 /// it, and the toolbar's is read inside the page's node, after the page.
 @internal
-class GlassBarSlot extends StatefulWidget {
-  /// Gives [link]'s page a slot around [child].
-  const GlassBarSlot({required this.link, required this.child, super.key});
-
+class const GlassBarSlot({
   /// The page's link.
-  final GlassPageBarLink link;
+  required final GlassPageBarLink link,
 
   /// The page's content.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Gives [link]'s page a slot around [child].
+  this;
 
   @override
   State<GlassBarSlot> createState() => _GlassBarSlotState();
 }
 
-class _GlassBarSlotState extends State<GlassBarSlot> {
+class _GlassBarSlotState() extends State<GlassBarSlot> {
   final _portal = OverlayPortalController();
   final _toolbarPortal = OverlayPortalController();
   ValueListenable<GlassPageBarLink?>? _painter;
@@ -126,12 +127,11 @@ class _GlassBarSlotState extends State<GlassBarSlot> {
 
 /// The node of a page under its bars, [top] points short of its box's top
 /// and [bottom] short of its bottom.
-class _PageSemantics extends SingleChildRenderObjectWidget {
-  const _PageSemantics({required super.child, this.top = 0, this.bottom = 0});
-
-  final double top;
-  final double bottom;
-
+class const _PageSemantics({
+  required super.child,
+  final double top = 0,
+  final double bottom = 0,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderPageSemantics createRenderObject(BuildContext context) =>
       _RenderPageSemantics(top: top, bottom: bottom);
@@ -145,10 +145,10 @@ class _PageSemantics extends SingleChildRenderObjectWidget {
     ..bottom = bottom;
 }
 
-class _RenderPageSemantics extends RenderProxyBox {
-  _RenderPageSemantics({required this._top, required this._bottom});
-
-  double _top;
+class _RenderPageSemantics({
+  required var double _top,
+  required var double _bottom,
+}) extends RenderProxyBox {
   double get top => _top;
   set top(double value) {
     if (value == _top) return;
@@ -156,7 +156,6 @@ class _RenderPageSemantics extends RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
-  double _bottom;
   double get bottom => _bottom;
   set bottom(double value) {
     if (value == _bottom) return;
@@ -193,28 +192,23 @@ class _RenderPageSemantics extends RenderProxyBox {
 /// Each bar builds in a [LayoutBuilder], so a page that declares while it
 /// builds reaches it in the same frame.
 @internal
-class GlassBarView extends StatelessWidget {
-  /// Creates the view of [host].
-  const GlassBarView({
-    required this.host,
-    this.only,
-    this.sides,
-    this.kind,
-    super.key,
-  }) : assert(only == null || sides != null, 'One bar needs its sides');
-
+class const GlassBarView({
   /// The bars.
-  final GlassBarHost host;
-
-  /// The one bar to draw in its place on the screen, or null for both.
-  final GlassBarKind? kind;
+  required final GlassBarHost host,
 
   /// The one bar to draw in the given box, or null for both in their
   /// places on the screen.
-  final GlassBarKind? only;
+  final GlassBarKind? only,
 
   /// Where [only]'s items stand from the box's sides ([BarRoom.sidesOf]).
-  final BarSides? sides;
+  final BarSides? sides,
+
+  /// The one bar to draw in its place on the screen, or null for both.
+  final GlassBarKind? kind,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the view of [host].
+  this : assert(only == null || sides != null, 'One bar needs its sides');
 
   @override
   Widget build(BuildContext context) {
@@ -289,9 +283,9 @@ class GlassBarView extends StatelessWidget {
 /// Cuts off what moves above the clipped box's top, and nothing below: a
 /// pulled large title still follows the content down.
 @internal
-class BelowTop extends CustomClipper<Rect> {
+class const BelowTop() extends CustomClipper<Rect> {
   /// Creates the clipper.
-  const BelowTop();
+  this;
 
   @override
   Rect getClip(Size size) => const Rect.fromLTRB(-100000, 0, 100000, 100000);
@@ -302,16 +296,12 @@ class BelowTop extends CustomClipper<Rect> {
 
 // One bar's row: its glass and its buttons, rebuilt during its layout. It
 // owns the zones of the bar's items while it shows them.
-class _Band extends StatefulWidget {
-  const _Band({required this.bar});
-
-  final _Bar bar;
-
+class const _Band({required final _Bar bar}) extends StatefulWidget {
   @override
   State<_Band> createState() => _BandState();
 }
 
-class _BandState extends State<_Band> {
+class _BandState() extends State<_Band> {
   final _zones = InputZonesController<Object>();
 
   _Bar get bar => widget.bar;
@@ -437,12 +427,11 @@ class _BandState extends State<_Band> {
 // The navigation bar a width aside by [slide] while a page that hides it
 // comes or goes, and [rise] points above its place while the toolbar's
 // search has it out of the way.
-class _Aside extends SingleChildRenderObjectWidget {
-  const _Aside({required this.slide, required this.rise, required super.child});
-
-  final ValueListenable<double> slide;
-  final ValueListenable<double> rise;
-
+class const _Aside({
+  required final ValueListenable<double> slide,
+  required final ValueListenable<double> rise,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderAside createRenderObject(BuildContext context) =>
       _RenderAside(slide, rise, rtl: context.isRightToLeft);
@@ -455,10 +444,11 @@ class _Aside extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderAside extends RenderProxyBox {
-  _RenderAside(this._slide, this._rise, {required this._rtl});
-
-  ValueListenable<double> _rise;
+class _RenderAside(
+  var ValueListenable<double> _slide,
+  var ValueListenable<double> _rise, {
+  required var bool _rtl,
+}) extends RenderProxyBox {
   ValueListenable<double> get rise => _rise;
   set rise(ValueListenable<double> value) {
     if (identical(value, _rise)) return;
@@ -470,7 +460,6 @@ class _RenderAside extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  ValueListenable<double> _slide;
   ValueListenable<double> get slide => _slide;
   set slide(ValueListenable<double> value) {
     if (identical(value, _slide)) return;
@@ -482,7 +471,6 @@ class _RenderAside extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -541,12 +529,10 @@ class _RenderAside extends RenderProxyBox {
   }
 }
 
-class _Surfaces extends StatelessWidget {
-  const _Surfaces({required this.frames, required this.merge});
-
-  final List<ValueNotifier<GlassFrame>> frames;
-  final GlassMerge merge;
-
+class const _Surfaces({
+  required final List<ValueNotifier<GlassFrame>> frames,
+  required final GlassMerge merge,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: GlassGroup(
@@ -566,22 +552,14 @@ class _Surfaces extends StatelessWidget {
   );
 }
 
-class _BarItem extends StatelessWidget {
-  const _BarItem({
-    required this.bar,
-    required this.zones,
-    required this.id,
-    required this.button,
-    super.key,
-  });
-
-  final _Bar bar;
-
+class const _BarItem({
+  required final _Bar bar,
+  required final InputZonesController<Object> zones,
+  required final Object id,
+  required final _Button button,
+  super.key,
+}) extends StatelessWidget {
   // The zones of the band that builds the item: its menu holds the item's.
-  final InputZonesController<Object> zones;
-  final Object id;
-  final _Button button;
-
   // The item's zone in the bar's InputZones takes its input and speaks for
   // it, so its glyph is not read on its own.
   @override
@@ -818,17 +796,11 @@ class _BarItem extends StatelessWidget {
 /// The glyphs of [item]'s capsule, each where it stands in the capsule: what
 /// rides the capsule's shape as it shrinks into a menu. An item with a custom
 /// view has no copy to ride it, so it is left out.
-class _CapsuleLook extends StatelessWidget {
-  const _CapsuleLook({
-    required this.bar,
-    required this.item,
-    required this.glyphs,
-  });
-
-  final _Bar bar;
-  final Object item;
-  final Map<Object, Widget> glyphs;
-
+class const _CapsuleLook({
+  required final _Bar bar,
+  required final Object item,
+  required final Map<Object, Widget> glyphs,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = bar.capsuleSize(item);
@@ -866,9 +838,9 @@ class _CapsuleLook extends StatelessWidget {
 ///
 ///  * [GlassNavigationBar], whose back button draws it.
 ///  * [GlassBarButton], the item to put it in.
-class GlassBackChevron extends StatelessWidget {
+class const GlassBackChevron({super.key}) extends StatelessWidget {
   /// Creates the chevron.
-  const GlassBackChevron({super.key});
+  this;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -889,9 +861,7 @@ class GlassBackChevron extends StatelessWidget {
 /// `ellipsis` at the bar's 17 point symbols (dots 3.42 across, 6.67 apart,
 /// measured from the symbol), in a box 24 wide that pads the button to
 /// UIKit's 38.
-class _MoreGlyph extends StatelessWidget {
-  const _MoreGlyph();
-
+class const _MoreGlyph() extends StatelessWidget {
   static const double _width = 24;
   static const double _dot = 3.42;
   static const double _pitch = 6.67;
@@ -909,11 +879,7 @@ class _MoreGlyph extends StatelessWidget {
   }
 }
 
-class _DotsPainter extends CustomPainter {
-  const _DotsPainter(this.color);
-
-  final Color color;
-
+class const _DotsPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);

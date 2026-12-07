@@ -10,13 +10,12 @@ import 'package:flutter/widgets.dart';
 /// A drag on the list scrolls it: the rows and the motion only hear a touch
 /// until the scroll view takes it.
 @internal
-class MenuLayerScroll {
+class MenuLayerScroll(final MenuLayerScope _layer) {
   /// Creates the scrolling of the root list of the layer it is given.
-  MenuLayerScroll(this._layer) {
+  this {
     _controller.addListener(_scrolled);
   }
 
-  final MenuLayerScope _layer;
   final _controller = ScrollController();
   bool _locked = false;
 

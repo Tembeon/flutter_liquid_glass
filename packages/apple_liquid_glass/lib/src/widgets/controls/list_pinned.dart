@@ -14,16 +14,14 @@ import 'package:flutter/widgets.dart';
 /// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
 /// plain tables").
 @internal
-class PinnedListHeader extends SingleChildRenderObjectWidget {
-  /// Pins [child] where [scope] says.
-  const PinnedListHeader({
-    required this.scope,
-    required super.child,
-    super.key,
-  });
-
+class const PinnedListHeader({
   /// The line the header pins at, or null for the scroll view's top.
-  final PinnedHeaderScope? scope;
+  required final PinnedHeaderScope? scope,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Pins [child] where [scope] says.
+  this;
 
   @override
   RenderSliverSingleBoxAdapter createRenderObject(BuildContext context) =>
@@ -41,14 +39,14 @@ class PinnedListHeader extends SingleChildRenderObjectWidget {
     ..collapse = scope?.collapse ?? 0;
 }
 
-class _RenderPinnedHeader extends RenderSliverSingleBoxAdapter {
-  _RenderPinnedHeader({required this._top, required this._collapse});
-
+class _RenderPinnedHeader({
+  required var double _top,
+  required var double _collapse,
+}) extends RenderSliverSingleBoxAdapter {
   final _fade = LayerHandle<OpacityLayer>();
 
   /// The line's distance from the viewport's top with the content at rest.
   double get top => _top;
-  double _top;
   set top(double value) {
     if (value == _top) return;
     _top = value;
@@ -57,7 +55,6 @@ class _RenderPinnedHeader extends RenderSliverSingleBoxAdapter {
 
   /// How far the line rises as the content scrolls.
   double get collapse => _collapse;
-  double _collapse;
   set collapse(double value) {
     if (value == _collapse) return;
     _collapse = value;
@@ -165,20 +162,17 @@ class _RenderPinnedHeader extends RenderSliverSingleBoxAdapter {
 /// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
 /// plain tables").
 @internal
-class PinnedListSection extends SliverMainAxisGroup {
-  /// Lays out [slivers] as a section whose header pins.
-  const PinnedListSection({
-    required this.headers,
-    required this.gap,
-    required super.slivers,
-    super.key,
-  });
-
+class const PinnedListSection({
   /// What hears the height of the pinned header, or null.
-  final PinnedHeaders? headers;
+  required final PinnedHeaders? headers,
 
   /// The space before the next section's header.
-  final double gap;
+  required final double gap,
+  required super.slivers,
+  super.key,
+}) extends SliverMainAxisGroup {
+  /// Lays out [slivers] as a section whose header pins.
+  this;
 
   @override
   RenderSliverMainAxisGroup createRenderObject(BuildContext context) =>
@@ -193,11 +187,11 @@ class PinnedListSection extends SliverMainAxisGroup {
     ..gap = gap;
 }
 
-class _RenderPinnedSection extends RenderSliverMainAxisGroup {
-  _RenderPinnedSection({required this._headers, required this._gap});
-
+class _RenderPinnedSection({
+  required var PinnedHeaders? _headers,
+  required var double _gap,
+}) extends RenderSliverMainAxisGroup {
   double get gap => _gap;
-  double _gap;
   set gap(double value) {
     if (value == _gap) return;
     _gap = value;
@@ -205,7 +199,6 @@ class _RenderPinnedSection extends RenderSliverMainAxisGroup {
   }
 
   PinnedHeaders? get headers => _headers;
-  PinnedHeaders? _headers;
   set headers(PinnedHeaders? value) {
     if (identical(value, _headers)) return;
     _headers?.report(this, 0);

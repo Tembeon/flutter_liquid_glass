@@ -15,22 +15,18 @@ import 'package:meta/meta.dart';
 /// The host owns the channels, with their springs and rests, and steps the
 /// filter once per frame of its loop.
 @internal
-final class LoupeDeformation {
-  /// Drives [scaleX], [scaleY] and [drift], which the host owns.
-  LoupeDeformation({
-    required this.scaleX,
-    required this.scaleY,
-    required this.drift,
-  });
-
+final class LoupeDeformation({
   /// The scale along the track.
-  final MotionValue<double> scaleX;
+  required final MotionValue<double> scaleX,
 
   /// The scale across the track.
-  final MotionValue<double> scaleY;
+  required final MotionValue<double> scaleY,
 
   /// The drift along the track.
-  final MotionValue<double> drift;
+  required final MotionValue<double> drift,
+}) {
+  /// Drives [scaleX], [scaleY] and [drift], which the host owns.
+  this;
 
   final FlexIntegrator _filter = FlexIntegrator();
   Size? _loupeSize;
@@ -100,15 +96,15 @@ final class LoupeDeformation {
 /// Shared frame-stepped [MotionLoop] for loupe deformation motions
 /// (`LensMotion` and `SmallLens`).
 @internal
-final class LensDeformationLoop extends MotionLoop {
-  /// Creates a loop delegating each step to [onStep] and rest snap to [onRest].
-  LensDeformationLoop({required this.onStep, required this.onRest});
-
+final class LensDeformationLoop({
   /// Advances one frame at [t]; returns true while another frame is needed.
-  final bool Function(double t) onStep;
+  required final bool Function(double t) onStep,
 
   /// Called when the loop settles into rest.
-  final VoidCallback onRest;
+  required final VoidCallback onRest,
+}) extends MotionLoop {
+  /// Creates a loop delegating each step to [onStep] and rest snap to [onRest].
+  this;
 
   @override
   bool step(double t) => onStep(t);

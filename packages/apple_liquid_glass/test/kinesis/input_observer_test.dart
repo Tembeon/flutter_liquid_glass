@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Writes down what it hears, in global coordinates, as a context menu's
 /// hold does with the touches on its anchor.
-class _Observer extends Interaction {
-  _Observer() : super(role: InteractionRole.observer);
+class _Observer() extends Interaction {
+  this : super(role: InteractionRole.observer);
 
   final List<String> heard = [];
   final List<double> times = [];

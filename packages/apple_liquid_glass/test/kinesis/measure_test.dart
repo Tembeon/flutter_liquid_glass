@@ -3,11 +3,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Painter extends CustomPainter {
-  _Painter(this.log);
-
-  final List<String> log;
-
+class _Painter(final List<String> log) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) => log.add('paint');
 
@@ -15,16 +11,13 @@ class _Painter extends CustomPainter {
   bool shouldRepaint(_Painter oldDelegate) => true;
 }
 
-class _Measured extends StatefulWidget {
-  const _Measured({required this.log});
-
-  final List<String> log;
-
+class const _Measured({required final List<String> log})
+    extends StatefulWidget {
   @override
   State<_Measured> createState() => _MeasuredState();
 }
 
-class _MeasuredState extends State<_Measured> {
+class _MeasuredState() extends State<_Measured> {
   double width = 10;
 
   void grow(double to) => setState(() => width = to);

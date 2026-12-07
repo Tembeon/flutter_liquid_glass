@@ -12,7 +12,7 @@ import 'package:meta/meta.dart';
 /// See also:
 ///
 ///  * [ListRowPlanner], which plans the rows' changes with one.
-enum GlassListRowAnimation {
+enum GlassListRowAnimation() {
   /// [bottom] for a deleted row and [top] for an inserted one, as UIKit's
   /// `.automatic`.
   automatic,
@@ -72,22 +72,19 @@ enum GlassListRowAnimation {
 ///  * [ListEditMotion], a row's change into editing.
 ///  * [OutlineDisclosureMotion], the turn of an outline's chevron.
 @immutable
-final class ListRowPlanner extends LayoutPlanner {
-  /// Plans changes with [animation].
-  const ListRowPlanner({
-    this.animation = GlassListRowAnimation.automatic,
-    this.levelOf,
-  });
-
+final class const ListRowPlanner({
   /// How rows leave and arrive.
-  final GlassListRowAnimation animation;
+  final GlassListRowAnimation animation = GlassListRowAnimation.automatic,
 
   /// The outline level of the row of an id, null for a row that takes no part
   /// in an outline; null itself where the rows make no outline.
   ///
   /// A row that heads an outline section without being a level of it (a header
   /// row) is level -1.
-  final int? Function(Object id)? levelOf;
+  final int? Function(Object id)? levelOf,
+}) extends LayoutPlanner {
+  /// Plans changes with [animation].
+  this;
 
   /// The planner with [levelOf] given.
   ListRowPlanner withLevels(int? Function(Object id) levelOf) =>
@@ -299,9 +296,9 @@ extension ListRowPlannerInternal on ListRowPlanner {
 /// See also:
 ///
 ///  * [ListRowPlanner], which moves the rows around it.
-final class ListEditMotion extends Motion {
+final class ListEditMotion({super.clock}) extends Motion {
   /// Creates the motion of a row out of editing.
-  ListEditMotion({super.clock});
+  this;
 
   /// How far the row has gone into editing.
   late final progress = own(MotionValue<double>(0));
@@ -334,13 +331,12 @@ final class ListEditMotion extends Motion {
 /// See also:
 ///
 ///  * [ListRowPlanner], which moves the outline's rows.
-final class OutlineDisclosureMotion extends Motion {
+final class OutlineDisclosureMotion({required var bool _expanded, super.clock})
+    extends Motion {
   /// Creates the turn of a row that is expanded or not.
-  OutlineDisclosureMotion({required this._expanded, super.clock});
+  this;
 
   static const _list = Spring.response(0.25);
-
-  bool _expanded;
 
   /// How far the chevron has turned toward pointing down.
   late final turn = own(MotionValue<double>(_expanded ? 1 : 0));

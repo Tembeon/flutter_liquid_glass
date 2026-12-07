@@ -10,14 +10,12 @@ import 'package:video_player/video_player.dart';
 /// The clip is a test pattern with a counter and two bars that move every
 /// frame, so glass showing another frame than the one around it shows the
 /// bars broken at its edge.
-class VideoPage extends StatefulWidget {
-  const VideoPage({super.key});
-
+class const VideoPage({super.key}) extends StatefulWidget {
   @override
   State<VideoPage> createState() => _VideoPageState();
 }
 
-class _VideoPageState extends State<VideoPage> {
+class _VideoPageState() extends State<VideoPage> {
   final _video = VideoPlayerController.asset('assets/video/frames.mp4');
 
   @override
@@ -103,17 +101,11 @@ class _VideoPageState extends State<VideoPage> {
   );
 }
 
-class _Clip extends StatelessWidget {
-  const _Clip({
-    required this.video,
-    required this.height,
-    required this.onPlay,
-  });
-
-  final VideoPlayerController video;
-  final double height;
-  final VoidCallback onPlay;
-
+class const _Clip({
+  required final VideoPlayerController video,
+  required final double height,
+  required final VoidCallback onPlay,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,

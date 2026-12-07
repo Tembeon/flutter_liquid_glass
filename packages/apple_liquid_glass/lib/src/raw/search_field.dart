@@ -23,44 +23,35 @@ typedef GlassSearchFieldBuilder = Widget Function(
 ///  * [RawGlassSearchField], which describes its look with these.
 ///  * `GlassSearchIcon` and `GlassCloseIcon`, the iOS glyphs a builder may
 ///    keep.
-final class GlassSearchFieldDetails {
-  const GlassSearchFieldDetails._(
-    this._text, {
-    required this.frame,
-    required this.states,
-    required this.controller,
-    required this.clear,
-    this.statesListenable,
-  });
-
-  /// The frame of the field's glass as a touch lifts it; under a
-  /// navigation bar's large title its opacity follows the glass's presence,
-  /// and the field's text and glyphs stay.
-  final MotionSelection<GlassFrame> frame;
-
-  /// The states the field is in: focused, pressed, hovered, disabled.
-  final Set<WidgetState> states;
-
-  /// The field's states as they change: a look hands it to the
-  /// `GlassSurface` of its glass, whose renderer then draws the hover
-  /// response (and a focus ring, unless the look turns it off).
-  final ValueListenable<Set<WidgetState>>? statesListenable;
-
-  /// The field's text; a look listens to it to show a placeholder or a
-  /// clear button.
-  final TextEditingController controller;
-
-  /// Clears the text and reports it, or null while the field is disabled.
-  final VoidCallback? clear;
-
+final class const GlassSearchFieldDetails._(
   final Widget Function(
     TextStyle style,
     Color cursor,
     Color backgroundCursor,
     GlassTextLoupeBuilder? loupe,
   )
-  _text;
+  _text, {
 
+  /// The frame of the field's glass as a touch lifts it; under a
+  /// navigation bar's large title its opacity follows the glass's presence,
+  /// and the field's text and glyphs stay.
+  required final MotionSelection<GlassFrame> frame,
+
+  /// The states the field is in: focused, pressed, hovered, disabled.
+  required final Set<WidgetState> states,
+
+  /// The field's text; a look listens to it to show a placeholder or a
+  /// clear button.
+  required final TextEditingController controller,
+
+  /// Clears the text and reports it, or null while the field is disabled.
+  required final VoidCallback? clear,
+
+  /// The field's states as they change: a look hands it to the
+  /// `GlassSurface` of its glass, whose renderer then draws the hover
+  /// response (and a focus ring, unless the look turns it off).
+  final ValueListenable<Set<WidgetState>>? statesListenable,
+}) {
   /// The editable text with its gestures and semantics, drawn in [style] with a
   /// [cursorColor] cursor; [backgroundCursorColor] colors the cursor's resting
   /// ghost while a force press moves it (`EditableText.backgroundCursorColor`).
@@ -97,73 +88,59 @@ final class GlassSearchFieldDetails {
 ///  * `GlassSearchFieldStyle`, the look of that field.
 ///  * `GlassSearchController`, a search whose query it can edit.
 ///  * `CupertinoSearchTextField`, Flutter's iOS search field.
-class RawGlassSearchField extends StatefulWidget {
-  /// Creates a search field.
-  const RawGlassSearchField({
-    required this.builder,
-    this.controller,
-    this.focusNode,
-    this.onChanged,
-    this.onSubmitted,
-    this.textInputAction = TextInputAction.search,
-    this.inputFormatters,
-    this.enabled = true,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.restorationId,
-    this.statesController,
-    this.contextMenuBuilder,
-    super.key,
-  });
-
+class const RawGlassSearchField({
   /// Builds the field's look.
-  final GlassSearchFieldBuilder builder;
+  required final GlassSearchFieldBuilder builder,
 
   /// The text, or null for the field's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// The field's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Called with the text as the user edits it or clears it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// Called with the text when the user submits it from the keyboard.
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onSubmitted,
 
   /// The keyboard's action key: Search by default, as UIKit's search
   /// field's return key reads.
-  final TextInputAction textInputAction;
+  final TextInputAction textInputAction = TextInputAction.search,
 
   /// What the field passes its text through as the user edits it
   /// (UIKit `shouldChangeTextInRanges`).
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// Whether the field takes input.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the field takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the field; the localized "Search" when
   /// null.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Restores the field's own text and selection, with no [controller], under
   /// this id, as a `TextField`'s; null restores nothing.
   ///
   /// A field with a controller is restored by its owner.
-  final String? restorationId;
+  final String? restorationId,
 
   /// Where the field publishes its states, or null for its own: focused while
   /// its text has the focus, pressed, hovered and disabled.
   ///
   /// The field is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// Builds the edit menu of the field's selection, or null for UIKit's
   /// own on iOS where Flutter can show it and none elsewhere.
-  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final EditableTextContextMenuBuilder? contextMenuBuilder,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a search field.
+  this;
 
   /// The height of the field when its host sets none, in points.
   ///
@@ -192,27 +169,24 @@ class RawGlassSearchField extends StatefulWidget {
 ///
 ///  * [RawGlassSearchField], which reads it.
 ///  * `GlassNavigationBar` and `GlassToolbar`, bars that host search fields.
-class GlassSearchFieldHost extends InheritedWidget {
-  /// Tells the search fields below the values of the bar that hosts them.
-  const GlassSearchFieldHost({
-    required super.child,
-    this.height,
-    this.glass,
-    this.ends,
-    super.key,
-  });
+class const GlassSearchFieldHost({
+  required super.child,
 
   /// The height of the fields, or null for [RawGlassSearchField.height].
-  final double? height;
+  final double? height,
 
   /// How present the fields' glass is, 0 to 1, or null when it is not the
   /// host's to dim: a field that finds a value here draws over the host's
   /// plain fill instead of a glass of its own.
-  final MotionValue<double>? glass;
+  final MotionValue<double>? glass,
 
   /// Notifies when a search ends outside the fields, such as at the tap on
   /// the host's close button, or null.
-  final Listenable? ends;
+  final Listenable? ends,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the search fields below the values of the bar that hosts them.
+  this;
 
   /// The host around [context], or null.
   static GlassSearchFieldHost? maybeOf(BuildContext context) =>
@@ -225,7 +199,8 @@ class GlassSearchFieldHost extends InheritedWidget {
       ends != oldWidget.ends;
 }
 
-class _RawGlassSearchFieldState extends State<RawGlassSearchField>
+class _RawGlassSearchFieldState()
+    extends State<RawGlassSearchField>
     with
         ControlStates<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
@@ -370,10 +345,10 @@ class _RawGlassSearchFieldState extends State<RawGlassSearchField>
 /// Follows a touch on the field to lift it, and focuses the field on a
 /// tap; it never holds the touch, so the text's own gestures and a scroll
 /// still take it.
-final class _LiftInput extends Interaction {
-  _LiftInput(this._owner) : super(role: InteractionRole.content);
+final class _LiftInput(final _RawGlassSearchFieldState _owner)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
 
-  final _RawGlassSearchFieldState _owner;
   bool _touching = false;
   late final _unclaimingTap = TapInteraction(
     onTap: (t) => _owner.focusNode.requestFocus(),

@@ -15,29 +15,25 @@ import 'package:flutter/foundation.dart';
 ///  * [SymbolEffectMotion.add], which takes them.
 ///  * [SymbolEffectRepeat], how many times to play.
 @immutable
-final class SymbolEffectOptions {
-  /// Creates symbol effect options.
-  const SymbolEffectOptions({
-    this.speed = 1,
-    this.repeat,
-    this.animated = true,
-  }) : assert(speed > 0, 'speed must be positive');
-
+final class const SymbolEffectOptions({
   /// Playback speed multiplier (`speed = 2` plays in half the time).
-  final double speed;
+  final double speed = 1,
 
   /// How many times a discrete or cyclic effect plays, or null for the effect's
   /// own: a discrete effect once, a cyclic one until removed.
   ///
   /// An effect that holds a state ([ScaleSymbolEffect],
   /// [DisappearSymbolEffect]) does not repeat.
-  final SymbolEffectRepeat? repeat;
+  final SymbolEffectRepeat? repeat,
 
   /// Whether state transitions (such as [ScaleSymbolEffect] or
   /// [DisappearSymbolEffect]) animate; note that discrete effects like
   /// [BounceSymbolEffect] still play in full when `animated` is false,
   /// matching UIKit.
-  final bool animated;
+  final bool animated = true,
+}) {
+  /// Creates symbol effect options.
+  this : assert(speed > 0, 'speed must be positive');
 
   @override
   bool operator ==(Object other) =>
@@ -64,9 +60,7 @@ final class SymbolEffectOptions {
 ///  * [SymbolEffectOptions.repeat], where it is given.
 ///  * [SymbolEffect], what repeats.
 @immutable
-sealed class SymbolEffectRepeat {
-  const SymbolEffectRepeat._();
-
+sealed class const SymbolEffectRepeat._() {
   /// Plays [count] cycles back to back.
   const factory SymbolEffectRepeat.times(int count) = _Times;
 
@@ -74,12 +68,8 @@ sealed class SymbolEffectRepeat {
   static const SymbolEffectRepeat forever = _Forever();
 }
 
-final class _Times extends SymbolEffectRepeat {
-  const _Times(this.count)
-    : assert(count >= 1, 'A repeat plays at least once.'),
-      super._();
-
-  final int count;
+final class const _Times(final int count) extends SymbolEffectRepeat {
+  this : assert(count >= 1, 'A repeat plays at least once.'), super._();
 
   @override
   bool operator ==(Object other) => other is _Times && other.count == count;
@@ -91,8 +81,8 @@ final class _Times extends SymbolEffectRepeat {
   String toString() => 'SymbolEffectRepeat.times($count)';
 }
 
-final class _Forever extends SymbolEffectRepeat {
-  const _Forever() : super._();
+final class const _Forever() extends SymbolEffectRepeat {
+  this : super._();
 
   @override
   String toString() => 'SymbolEffectRepeat.forever';
@@ -115,9 +105,9 @@ final class _Forever extends SymbolEffectRepeat {
 ///  * `MotionSymbol`, which shows them on a child.
 ///  * [SymbolEffectOptions], how an effect plays.
 @immutable
-sealed class SymbolEffect {
+sealed class const SymbolEffect() {
   /// Creates a symbol effect.
-  const SymbolEffect();
+  this;
 
   _Play get _play;
 
@@ -135,7 +125,7 @@ sealed class SymbolEffect {
   MotionPose _poseAt(double u);
 }
 
-enum _Play {
+enum _Play() {
   /// One cycle, or a counted or endless run of them, queued after the one
   /// of its type still playing; [SymbolEffectMotion.removeAll] lets it
   /// finish.
@@ -150,7 +140,7 @@ enum _Play {
 }
 
 /// Direction of a [BounceSymbolEffect] or [ScaleSymbolEffect].
-enum SymbolEffectDirection {
+enum SymbolEffectDirection() {
   /// Scales upward (larger).
   up,
 
@@ -173,12 +163,12 @@ enum SymbolEffectDirection {
 ///  * [ScaleSymbolEffect], a scale that holds.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class BounceSymbolEffect extends SymbolEffect {
-  /// Creates a bounce effect scaling [direction] (up by default).
-  const BounceSymbolEffect({this.direction = SymbolEffectDirection.up});
-
+final class const BounceSymbolEffect({
   /// Whether the first peak scales up or down.
-  final SymbolEffectDirection direction;
+  final SymbolEffectDirection direction = SymbolEffectDirection.up,
+}) extends SymbolEffect {
+  /// Creates a bounce effect scaling [direction] (up by default).
+  this;
 
   static const _cycle = 0.73;
 
@@ -244,13 +234,13 @@ final class BounceSymbolEffect extends SymbolEffect {
 ///  * [RotateSymbolEffect], a full turn.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class WiggleSymbolEffect extends SymbolEffect {
+final class const WiggleSymbolEffect({
+  /// Whether the oscillation is horizontal (true) or vertical (false).
+  final bool horizontal = true,
+}) extends SymbolEffect {
   /// Creates a wiggle effect (horizontal by default; vertical when
   /// [horizontal] is false).
-  const WiggleSymbolEffect({this.horizontal = true});
-
-  /// Whether the oscillation is horizontal (true) or vertical (false).
-  final bool horizontal;
+  this;
 
   static const _cycle = 0.97;
 
@@ -309,12 +299,12 @@ final class WiggleSymbolEffect extends SymbolEffect {
 ///  * [BounceSymbolEffect], a bounce in scale.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class RotateSymbolEffect extends SymbolEffect {
-  /// Creates a rotation effect (clockwise by default).
-  const RotateSymbolEffect({this.clockwise = true});
-
+final class const RotateSymbolEffect({
   /// Whether rotation runs clockwise (`+2*pi`) or counter-clockwise (`-2*pi`).
-  final bool clockwise;
+  final bool clockwise = true,
+}) extends SymbolEffect {
+  /// Creates a rotation effect (clockwise by default).
+  this;
 
   /// The turn's progress over the cycle.
   static const Curve turn = Cubic(0.1, 0, 0.5, 1);
@@ -358,12 +348,12 @@ final class RotateSymbolEffect extends SymbolEffect {
 ///  * [BreatheSymbolEffect], a scale that repeats.
 ///  * [SymbolEffectMotion.remove], which ends it.
 @immutable
-final class ScaleSymbolEffect extends SymbolEffect {
-  /// Creates an indefinite scale effect.
-  const ScaleSymbolEffect({this.direction = SymbolEffectDirection.up});
-
+final class const ScaleSymbolEffect({
   /// Whether the symbol scales up or down.
-  final SymbolEffectDirection direction;
+  final SymbolEffectDirection direction = SymbolEffectDirection.up,
+}) extends SymbolEffect {
+  /// Creates an indefinite scale effect.
+  this;
 
   /// The scale held while the effect is active.
   double get targetScale =>
@@ -408,9 +398,9 @@ final class ScaleSymbolEffect extends SymbolEffect {
 ///  * [PulseSymbolEffect], a repeating pulse of opacity.
 ///  * [ScaleSymbolEffect], a scale that holds.
 @immutable
-final class BreatheSymbolEffect extends SymbolEffect {
+final class const BreatheSymbolEffect() extends SymbolEffect {
   /// Creates a repeating breathe effect.
-  const BreatheSymbolEffect();
+  this;
 
   static const _cycle = 3.02;
 
@@ -457,16 +447,16 @@ final class BreatheSymbolEffect extends SymbolEffect {
 ///  * [BreatheSymbolEffect], a repeating pulse of scale.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class PulseSymbolEffect extends SymbolEffect {
+final class const PulseSymbolEffect({
+  /// Minimum opacity at the trough of each pulse, approximated.
+  final double minOpacity = 0.35,
+}) extends SymbolEffect {
   /// Creates a repeating pulse effect.
-  const PulseSymbolEffect({this.minOpacity = 0.35})
+  this
     : assert(
         minOpacity >= 0 && minOpacity <= 1,
         'minOpacity is an opacity, from 0 to 1',
       );
-
-  /// Minimum opacity at the trough of each pulse, approximated.
-  final double minOpacity;
 
   @override
   _Play get _play => _Play.cycles;
@@ -507,9 +497,9 @@ const double _hiddenScale = 0.78;
 ///  * [AppearSymbolEffect], the way back.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class DisappearSymbolEffect extends SymbolEffect {
+final class const DisappearSymbolEffect() extends SymbolEffect {
   /// Creates a disappear effect.
-  const DisappearSymbolEffect();
+  this;
 
   @override
   _Play get _play => _Play.held;
@@ -549,9 +539,9 @@ final class DisappearSymbolEffect extends SymbolEffect {
 ///  * [DisappearSymbolEffect], the way out.
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
-final class AppearSymbolEffect extends SymbolEffect {
+final class const AppearSymbolEffect() extends SymbolEffect {
   /// Creates an appear effect.
-  const AppearSymbolEffect();
+  this;
 
   @override
   _Play get _play => _Play.once;
@@ -604,9 +594,9 @@ final class AppearSymbolEffect extends SymbolEffect {
 ///  * `MotionSymbol`, which puts its pose on a child.
 ///  * [SymbolEffect], what it plays.
 ///  * [MotionPose], what it composes.
-final class SymbolEffectMotion extends Motion {
+final class SymbolEffectMotion({super.clock}) extends Motion {
   /// Creates a symbol effect scheduler.
-  SymbolEffectMotion({super.clock});
+  this;
 
   final Map<Type, List<_Cycles>> _queues = {};
   final Map<Type, _Run> _running = {};
@@ -815,12 +805,7 @@ final class SymbolEffectMotion extends Motion {
   }
 }
 
-sealed class _Run {
-  _Run(this.effect, {required this.start});
-
-  final SymbolEffect effect;
-  double start;
-
+sealed class _Run(final SymbolEffect effect, {required var double start}) {
   MotionPose poseAt(double t);
 
   // When the run next stops changing: infinite while it plays on, negative
@@ -836,18 +821,13 @@ sealed class _Run {
   void interrupt({required bool removed});
 }
 
-final class _Cycles extends _Run {
-  _Cycles(
-    super.effect, {
-    required super.start,
-    required this.cycle,
-    required this.count,
-    required this.onComplete,
-  });
-
-  final double cycle;
-  final int? count;
-  final void Function(bool isFinished)? onComplete;
+final class _Cycles(
+  super.effect, {
+  required super.start,
+  required final double cycle,
+  required final int? count,
+  required final void Function(bool isFinished)? onComplete,
+}) extends _Run {
   double? _stopAt;
   bool _completed = false;
 
@@ -890,17 +870,15 @@ final class _Cycles extends _Run {
   void interrupt({required bool removed}) => complete(finished: false);
 }
 
-final class _Held extends _Run {
-  _Held(
-    super.effect, {
-    required super.start,
-    required double duration,
-    required this.onAddComplete,
-  }) : _in = duration;
+final class _Held(
+  super.effect, {
+  required super.start,
+  required double duration,
+  required final void Function(bool isFinished)? onAddComplete,
+}) extends _Run {
+  this : _in = duration;
 
   final double _in;
-  final void Function(bool isFinished)? onAddComplete;
-
   bool _addCompleted = false;
   bool _removing = false;
   double _removeStart = 0;

@@ -54,12 +54,11 @@ typedef MotionCancel = void Function();
 ///  * [MotionPart], what a motion is made of.
 ///  * `MotionValue`, the part most motions are made of.
 ///  * `MotionScope`, which keeps a motion on the clock.
-abstract base class Motion extends MotionPart {
+abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// Creates a motion stepped by [clock] when it is a root on screen
   /// ([MotionClock.instance] when null).
-  Motion({this._clock});
+  this;
 
-  final MotionClock? _clock;
   final List<MotionPart> _parts = [];
   final List<_Reaction> _reactions = [];
   late final _RootFollower _follower = _RootFollower(this);
@@ -351,14 +350,12 @@ abstract base class Motion extends MotionPart {
   }
 }
 
-final class _Reaction {
-  _Reaction(this.time, this.action, this.slot, this.motion);
-
-  final double time;
-  final void Function(double t) action;
-  final Object? slot;
-  final Motion motion;
-
+final class _Reaction(
+  final double time,
+  final void Function(double t) action,
+  final Object? slot,
+  final Motion motion,
+) {
   bool fills(Motion owner, Object slot) =>
       identical(motion, owner) && slot == this.slot;
 }
@@ -410,10 +407,8 @@ extension MotionInternal on Motion {
   }
 }
 
-final class _RootFollower implements MotionFollowed, Listenable {
-  _RootFollower(this.motion);
-
-  final Motion motion;
+final class _RootFollower(final Motion motion)
+    implements MotionFollowed, Listenable {
   final List<VoidCallback> _listeners = [];
 
   bool get hasListeners => _listeners.isNotEmpty;

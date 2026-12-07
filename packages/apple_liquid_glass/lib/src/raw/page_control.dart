@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// When a page control shows the platter behind its dots.
 ///
 /// UIKit: `UIPageControl.BackgroundStyle`.
-enum GlassPageControlBackground {
+enum GlassPageControlBackground() {
   /// Only while the user interacts with the control.
   automatic,
 
@@ -41,34 +41,29 @@ typedef GlassPageControlBuilder = Widget Function(
 ///  * [RawGlassPageControl], which describes its look with these.
 ///  * `GlassPageControlIndicators`, the iOS indicators a builder may keep.
 @immutable
-final class GlassPageControlDetails {
-  /// Describes a page control.
-  const GlassPageControlDetails({
-    required this.pose,
-    required this.progress,
-    required this.states,
-    this.statesListenable,
-  });
-
+final class const GlassPageControlDetails({
   /// Where the indicators sit and how they show, as the control moves.
-  final MotionSelection<GlassPageControlPose> pose;
+  required final MotionSelection<GlassPageControlPose> pose,
 
   /// How far the current page has progressed, 0 to 1, or null for plain dots.
   ///
   /// Under a [GlassPageControlTimer] it is where the timer stood when the look
   /// was built; the pose's [GlassPageControlPose.progress] moves with the
   /// timer.
-  final double? progress;
+  required final double? progress,
 
   /// The states the control is in: [WidgetState.disabled] while it ignores
   /// input, and what its input region writes (pressed, hovered, focused).
-  final Set<WidgetState> states;
+  required final Set<WidgetState> states,
 
   /// The control's states as they change, or null for a look that shows
   /// neither focus nor hover: a builder hands it to the `GlassSurface` of
   /// the platter, whose renderer then draws the focus ring and the hover
   /// response.
-  final ValueListenable<Set<WidgetState>>? statesListenable;
+  final ValueListenable<Set<WidgetState>>? statesListenable,
+}) {
+  /// Describes a page control.
+  this;
 }
 
 /// A page control's indicators at one moment, in the control's box.
@@ -78,16 +73,37 @@ final class GlassPageControlDetails {
 ///  * [GlassPageControlDetails], which carries it as the control moves.
 ///  * [PageControlMotion], which moves the indicators.
 @immutable
-final class GlassPageControlPose {
+final class const GlassPageControlPose({
+  /// Each page's indicator box, a dot across and as long as the indicator
+  /// along [direction], in which a look draws a capsule.
+  required final List<Rect> indicators,
+
+  /// How far each indicator's fill shows, 0 to 1: 1 on the current page, fading
+  /// on the page just left, 0 elsewhere.
+  ///
+  /// A look draws the fill only while the control shows a progress.
+  required final List<double> fills,
+
+  /// How far the platter behind the indicators shows, 0 to 1.
+  required final double platter,
+
+  /// The page the indicators show as current.
+  required final int page,
+
+  /// The way the pages run from the first: [AxisDirection.right] across the
+  /// control, [AxisDirection.left] in right-to-left, and [AxisDirection.down]
+  /// or [AxisDirection.up] on a vertical control.
+  ///
+  /// A progress fills an indicator this way.
+  final AxisDirection direction = AxisDirection.right,
+
+  /// How far a [GlassPageControlTimer] has run through the current page,
+  /// 0 to 1, as it moves every frame; null without a timer, where the
+  /// look's progress is [GlassPageControlDetails.progress].
+  final double? progress,
+}) {
   /// Describes the indicators.
-  const GlassPageControlPose({
-    required this.indicators,
-    required this.fills,
-    required this.platter,
-    required this.page,
-    this.direction = AxisDirection.right,
-    this.progress,
-  });
+  this;
 
   factory GlassPageControlPose._of(
     PageControlMotion motion, {
@@ -117,34 +133,6 @@ final class GlassPageControlPose {
       page: motion.page,
     );
   }
-
-  /// Each page's indicator box, a dot across and as long as the indicator
-  /// along [direction], in which a look draws a capsule.
-  final List<Rect> indicators;
-
-  /// How far each indicator's fill shows, 0 to 1: 1 on the current page, fading
-  /// on the page just left, 0 elsewhere.
-  ///
-  /// A look draws the fill only while the control shows a progress.
-  final List<double> fills;
-
-  /// How far the platter behind the indicators shows, 0 to 1.
-  final double platter;
-
-  /// The page the indicators show as current.
-  final int page;
-
-  /// The way the pages run from the first: [AxisDirection.right] across the
-  /// control, [AxisDirection.left] in right-to-left, and [AxisDirection.down]
-  /// or [AxisDirection.up] on a vertical control.
-  ///
-  /// A progress fills an indicator this way.
-  final AxisDirection direction;
-
-  /// How far a [GlassPageControlTimer] has run through the current page,
-  /// 0 to 1, as it moves every frame; null without a timer, where the
-  /// look's progress is [GlassPageControlDetails.progress].
-  final double? progress;
 
   @override
   bool operator ==(Object other) =>
@@ -195,24 +183,20 @@ final class GlassPageControlPose {
 ///
 ///  * [RawGlassPageControl.timer], which runs one.
 ///  * `GlassPageControl`, which takes one as `timer`.
-class GlassPageControlTimer extends ChangeNotifier {
-  /// Creates a paused timer that gives each page [duration].
-  GlassPageControlTimer({
-    required this.duration,
-    this.resetsToInitialPageAfterEnd = false,
-    this.shouldAdvanceToPage,
-  });
-
+class GlassPageControlTimer({
   /// How long a page lasts; a page that starts takes it, the one running
   /// keeps its own.
-  Duration duration;
+  required var Duration duration,
 
   /// Whether the timer goes on from the first page after the last.
-  bool resetsToInitialPageAfterEnd;
+  var bool resetsToInitialPageAfterEnd = false,
 
   /// Asked with the next page as the current one ends; false stops the
   /// timer on the current page, full.
-  bool Function(int page)? shouldAdvanceToPage;
+  var bool Function(int page)? shouldAdvanceToPage,
+}) extends ChangeNotifier {
+  /// Creates a paused timer that gives each page [duration].
+  this;
 
   _RawGlassPageControlState? _control;
   bool _running = false;
@@ -297,50 +281,32 @@ class GlassPageControlTimer extends ChangeNotifier {
 ///  * `GlassPageControlStyle`, the look of that control.
 ///  * [PageControlMotion], how its indicators move.
 ///  * [GlassPageControlTimer], which turns its pages.
-class RawGlassPageControl extends StatefulWidget {
-  /// Creates a page control of [count] pages showing [page].
-  const RawGlassPageControl({
-    required this.count,
-    required this.page,
-    required this.onChanged,
-    required this.builder,
-    this.progress,
-    this.timer,
-    this.backgroundStyle = GlassPageControlBackground.automatic,
-    this.direction,
-    this.allowsContinuousInteraction = true,
-    this.semanticLabel,
-    this.semanticValueFormatter,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    super.key,
-  });
-
+class const RawGlassPageControl({
   /// The number of pages.
-  final int count;
+  required final int count,
 
   /// The current page.
-  final int page;
+  required final int page,
 
   /// Called with the page the user picks; null disables the control.
   ///
   /// A control whose [page] does not follow returns to it.
-  final ValueChanged<int>? onChanged;
+  required final ValueChanged<int>? onChanged,
 
   /// Builds the control's look.
-  final GlassPageControlBuilder builder;
+  required final GlassPageControlBuilder builder,
 
   /// How far the current page has progressed, 0 to 1, or null for plain
   /// indicators.
-  final double? progress;
+  final double? progress,
 
   /// Turns the pages on a timer and shows its progress, where [progress]
   /// is null.
-  final GlassPageControlTimer? timer;
+  final GlassPageControlTimer? timer,
 
   /// When the platter shows.
-  final GlassPageControlBackground backgroundStyle;
+  final GlassPageControlBackground backgroundStyle =
+      GlassPageControlBackground.automatic,
 
   /// The way the pages run from the first, or null for the reading direction:
   /// [AxisDirection.down] and [AxisDirection.up] stand the control on end,
@@ -349,7 +315,7 @@ class RawGlassPageControl extends StatefulWidget {
   ///
   /// Measured on the iOS 27.2 simulator (page control API passport, "Vertical
   /// layout in a tall frame").
-  final AxisDirection? direction;
+  final AxisDirection? direction,
 
   /// Whether a finger that rests 0.15 s on the control scrubs through the
   /// pages, moved or not, as UIKit's long press does; without, a touch only
@@ -357,35 +323,40 @@ class RawGlassPageControl extends StatefulWidget {
   ///
   /// From UIKit's code (page control passport, "How the interaction constants
   /// are used, from UIKit's code").
-  final bool allowsContinuousInteraction;
+  final bool allowsContinuousInteraction = true,
 
   /// What accessibility reads for the control.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Formats the adjustable value from a one-based page and the page count;
   /// null reads [GlassLocalizations.pageValue].
   ///
   /// An empty control has no value.
-  final String Function(int page, int count)? semanticValueFormatter;
+  final String Function(int page, int count)? semanticValueFormatter,
 
   /// Where the control publishes its states, or null for its own.
   ///
   /// The control is its only writer: what else writes to it is written over.
   /// UIKit's `interactionState` reads off it: pressed while a finger holds the
   /// control (`.discrete`), dragged too while it scrubs (`.continuous`).
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The control's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the control takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a page control of [count] pages showing [page].
+  this;
 
   @override
   State<RawGlassPageControl> createState() => _RawGlassPageControlState();
 }
 
-class _RawGlassPageControlState extends State<RawGlassPageControl>
+class _RawGlassPageControlState()
+    extends State<RawGlassPageControl>
     with
         ControlStates<RawGlassPageControl>,
         ControlledValue<RawGlassPageControl> {
@@ -636,10 +607,10 @@ class _RawGlassPageControlState extends State<RawGlassPageControl>
 /// A page control's touch: taps and scrubs anywhere on it, held against a
 /// scroll. A scrub onto another page reaches the region as a
 /// [ScrubChangeEvent], for its haptic.
-final class _PageControlInput extends Interaction {
-  _PageControlInput(this.state) : super(role: InteractionRole.control);
+final class _PageControlInput(final _RawGlassPageControlState state)
+    extends Interaction {
+  this : super(role: InteractionRole.control);
 
-  final _RawGlassPageControlState state;
   bool _touching = false;
   final List<InteractionEvent> _felt = [];
 

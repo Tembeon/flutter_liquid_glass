@@ -9,8 +9,8 @@ const _size = Size(400, 600);
 const _dpr = 2.0;
 const _clear = Color(0x00000000);
 
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
+class _CapturingView(WidgetTester tester) extends TestFlutterView {
+  this
     : super(
         view: tester.view,
         platformDispatcher: tester.platformDispatcher,
@@ -34,7 +34,7 @@ class _CapturingView extends TestFlutterView {
 
 /// Red grows with x across the view and green with y down it, so a pixel
 /// tells where in the view it was drawn from.
-class _Coded extends CustomPainter {
+class _Coded() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final view = Offset.zero & _size;
@@ -119,7 +119,7 @@ Widget _scene(
 
 /// Red grows with x across the view and green with y from 150 to 350, so
 /// the line and the loupe 75 above it draw far apart colours.
-class _Steep extends CustomPainter {
+class _Steep() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final view = Offset.zero & _size;

@@ -46,18 +46,16 @@ List<GlassTabDestination> _tabs(int count) => [
     ),
 ];
 
-class _Controlled extends StatefulWidget {
-  const _Controlled({this.count = 4, this.onSelected, this.style});
-
-  final int count;
-  final ValueChanged<int>? onSelected;
-  final GlassTabBarStyle? style;
-
+class const _Controlled({
+  final int count = 4,
+  final ValueChanged<int>? onSelected,
+  final GlassTabBarStyle? style,
+}) extends StatefulWidget {
   @override
   State<_Controlled> createState() => _ControlledState();
 }
 
-class _ControlledState extends State<_Controlled> {
+class _ControlledState() extends State<_Controlled> {
   int index = 0;
 
   @override
@@ -72,7 +70,7 @@ class _ControlledState extends State<_Controlled> {
   );
 }
 
-class _Probe {
+class _Probe() {
   int builds = 0;
   GlassSelectorDetails? details;
 

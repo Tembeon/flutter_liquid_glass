@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 /// then naming the row the keyboard moves to, swapped with that row's own
 /// index.
 @internal
-class MenuZoneIds {
+class MenuZoneIds() {
   int? _id;
   int? _target;
 

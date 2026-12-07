@@ -49,9 +49,9 @@ part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
 ///
 /// Until full glass has loaded, and where it does not, the layers draw fake
 /// glass, as [FakeGlassRenderer] does.
-base class LiquidGlassRenderer extends GlassRenderer {
+base class const LiquidGlassRenderer() extends GlassRenderer {
   /// Creates the liquid renderer.
-  const LiquidGlassRenderer();
+  this;
 
   /// Where its layers draw fake glass: full glass wherever it draws.
   LiquidGlassFallback get _fallback => LiquidGlassFallback.whereUnavailable;
@@ -165,9 +165,9 @@ base class LiquidGlassRenderer extends GlassRenderer {
 /// The liquid renderer on fake glass: every surface blurred and lit, with
 /// no refraction. Cheaper than real glass, and the glass a platform without
 /// shader filters, such as the web, can draw.
-final class FakeGlassRenderer extends LiquidGlassRenderer {
+final class const FakeGlassRenderer() extends LiquidGlassRenderer {
   /// Creates the fake glass renderer.
-  const FakeGlassRenderer();
+  this;
 
   @override
   LiquidGlassFallback get _fallback => LiquidGlassFallback.always;
@@ -185,7 +185,7 @@ Color? _tintOf(GlassFrame frame, Color? own) {
 }
 
 /// Where a member's glass draws in its group.
-enum _Placement {
+enum _Placement() {
   /// Fused with the others on its kind's layer.
   joined,
 
@@ -197,16 +197,13 @@ enum _Placement {
   blurred,
 }
 
-class _LiquidSurface extends StatefulWidget {
-  const _LiquidSurface({required this.details});
-
-  final GlassSurfaceDetails details;
-
+class const _LiquidSurface({required final GlassSurfaceDetails details})
+    extends StatefulWidget {
   @override
   State<_LiquidSurface> createState() => _LiquidSurfaceState();
 }
 
-class _LiquidSurfaceState extends State<_LiquidSurface> {
+class _LiquidSurfaceState() extends State<_LiquidSurface> {
   late final _shape = ValueNotifier(_shapeFrame);
   late Brightness _brightness;
   bool _glowless = false;
@@ -310,11 +307,10 @@ class _LiquidSurfaceState extends State<_LiquidSurface> {
 
 /// Blurs a surface's content by its frame's content blur, inside its glass,
 /// and composites nothing while there is none.
-class _ContentBlur extends SingleChildRenderObjectWidget {
-  const _ContentBlur({required this.frame, required super.child});
-
-  final ValueListenable<GlassFrame> frame;
-
+class const _ContentBlur({
+  required final ValueListenable<GlassFrame> frame,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderContentBlur(frame);
@@ -328,10 +324,10 @@ class _ContentBlur extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderContentBlur extends RenderProxyBox {
-  _RenderContentBlur(this._frame) : _sigma = _frame.value.contentBlur;
+class _RenderContentBlur(var ValueListenable<GlassFrame> _frame)
+    extends RenderProxyBox {
+  this : _sigma = _frame.value.contentBlur;
 
-  ValueListenable<GlassFrame> _frame;
   ValueListenable<GlassFrame> get frame => _frame;
   set frame(ValueListenable<GlassFrame> value) {
     if (identical(value, _frame)) return;

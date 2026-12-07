@@ -15,27 +15,22 @@ import 'package:meta/meta.dart';
 ///
 /// Measured on an iPhone 16 Pro (glass optics passport, "Lifted lens optics").
 @internal
-class SelectorGlass extends StatelessWidget {
-  /// The glass of the selector [details] describes.
-  const SelectorGlass({
-    required this.details,
-    required this.role,
-    required this.background,
-    required this.thumb,
-    super.key,
-  });
-
+class const SelectorGlass({
   /// The selector.
-  final GlassSelectorDetails details;
+  required final GlassSelectorDetails details,
 
   /// The role of the selector's body: a track or a bar.
-  final GlassRole role;
+  required final GlassRole role,
 
   /// The body's tint, or null for none.
-  final WidgetStateProperty<Color?>? background;
+  required final WidgetStateProperty<Color?>? background,
 
   /// The lens's tint, or null for none.
-  final WidgetStateProperty<Color?>? thumb;
+  required final WidgetStateProperty<Color?>? thumb,
+  super.key,
+}) extends StatelessWidget {
+  /// The glass of the selector [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -76,15 +71,16 @@ class SelectorGlass extends StatelessWidget {
 ///
 ///  * `RawGlassSelector`, whose builder may keep it.
 ///  * [GlassSelectorDetails.items], which takes it.
-class GlassSelectorLens extends StatelessWidget {
-  /// Draws the lens of the selector [details] describes.
-  const GlassSelectorLens({required this.details, this.color, super.key});
-
+class const GlassSelectorLens({
   /// The selector, as its raw core describes it.
-  final GlassSelectorDetails details;
+  required final GlassSelectorDetails details,
 
   /// The lens's tint, resolved, or null for none.
-  final Color? color;
+  final Color? color,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the lens of the selector [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => GlassSurface.live(

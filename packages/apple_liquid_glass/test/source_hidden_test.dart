@@ -13,26 +13,20 @@ const _probeKey = Key('source probe');
 
 /// A presentation that grows out of a source: how to build the source
 /// around a probe, and how to open and close what grows out of it.
-final class _Case {
-  const _Case(
-    this.name, {
-    required this.build,
-    required this.open,
-    required this.close,
-    required this.marker,
-  });
-
-  final String name;
-  final Widget Function(_Handles handles, Widget probe) build;
-  final Future<void> Function(WidgetTester tester, _Handles handles) open;
-  final Future<void> Function(WidgetTester tester, _Handles handles) close;
+final class const _Case(
+  final String name, {
+  required final Widget Function(_Handles handles, Widget probe) build,
+  required final Future<void> Function(WidgetTester tester, _Handles handles)
+  open,
+  required final Future<void> Function(WidgetTester tester, _Handles handles)
+  close,
 
   /// Finds what is on screen only while the presentation is open.
-  final Finder marker;
-}
+  required final Finder marker,
+}) {}
 
 /// What a case's source and its opening share.
-final class _Handles {
+final class _Handles() {
   final navigator = GlobalKey<NavigatorState>();
   final menu = GlassMenuController();
   final zoom = MotionSource();

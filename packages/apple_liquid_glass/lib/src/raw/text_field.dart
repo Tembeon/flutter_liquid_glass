@@ -20,37 +20,7 @@ typedef GlassTextFieldBuilder = Widget Function(
 ///
 ///  * [RawGlassTextField], which describes its look with these.
 ///  * `GlassTextFieldClearButton`, the iOS clear button a builder may keep.
-final class GlassTextFieldDetails {
-  const GlassTextFieldDetails._(
-    this._text, {
-    required this.states,
-    required this.statesListenable,
-    required this.controller,
-    required this.maxLines,
-    required this.textAlign,
-    required this.clear,
-  });
-
-  /// The states the field is in: focused, hovered, disabled, and those the
-  /// field says of itself, such as error.
-  final Set<WidgetState> states;
-
-  /// The field's states as they change.
-  final ValueListenable<Set<WidgetState>> statesListenable;
-
-  /// The field's text; a look listens to it to show a placeholder.
-  final TextEditingController controller;
-
-  /// The most lines the text shows, or null for as many as it holds.
-  final int? maxLines;
-
-  /// How the text aligns, for a placeholder to align the same way.
-  final TextAlign textAlign;
-
-  /// Clears the text as a clear button does, telling the field's
-  /// `onChanged`; null while the field is disabled or read only.
-  final VoidCallback? clear;
-
+final class const GlassTextFieldDetails._(
   final Widget Function(
     TextStyle style,
     Color cursor,
@@ -59,8 +29,28 @@ final class GlassTextFieldDetails {
     Color? handle,
     GlassTextLoupeBuilder? loupe,
   )
-  _text;
+  _text, {
 
+  /// The states the field is in: focused, hovered, disabled, and those the
+  /// field says of itself, such as error.
+  required final Set<WidgetState> states,
+
+  /// The field's states as they change.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// The field's text; a look listens to it to show a placeholder.
+  required final TextEditingController controller,
+
+  /// The most lines the text shows, or null for as many as it holds.
+  required final int? maxLines,
+
+  /// How the text aligns, for a placeholder to align the same way.
+  required final TextAlign textAlign,
+
+  /// Clears the text as a clear button does, telling the field's
+  /// `onChanged`; null while the field is disabled or read only.
+  required final VoidCallback? clear,
+}) {
   /// The editable text with its gestures and semantics, drawn in [style] at
   /// [scale] with a [cursorColor] cursor and [selectionColor] behind the
   /// selected text; a touch's selection shows UIKit's handles in [handleColor],
@@ -127,171 +117,141 @@ final class GlassTextFieldDetails {
 ///  * `GlassTextFieldStyle`, the look of the text field.
 ///  * `RawGlassSearchField`, the core of a search field.
 ///  * [EditableText], the Flutter widget that edits its text.
-class RawGlassTextField extends StatefulWidget {
-  /// Creates a text field.
-  const RawGlassTextField({
-    required this.builder,
-    this.controller,
-    this.focusNode,
-    this.onChanged,
-    this.onEditingComplete,
-    this.onSubmitted,
-    this.onTapOutside,
-    this.enabled = true,
-    this.readOnly = false,
-    this.autofocus = false,
-    this.obscureText = false,
-    this.maxLines = 1,
-    this.minLines,
-    this.maxLength,
-    this.textAlign = TextAlign.start,
-    this.scrollPhysics,
-    this.scrollController,
-    this.expands = false,
-    this.contextMenuBuilder,
-    this.keyboardType,
-    this.textInputAction,
-    this.textCapitalization = TextCapitalization.sentences,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
-    this.autofillHints,
-    this.inputFormatters,
-    this.semanticLabel,
-    this.restorationId,
-    this.semanticHint,
-    this.states = const {},
-    this.statesController,
-    super.key,
-  }) : assert(
-         !obscureText || maxLines == 1,
-         'Obscured text shows one line.',
-       ),
-       assert(maxLines == null || maxLines > 0, 'A field shows a line.'),
-       assert(
-         !expands || (maxLines == null && minLines == null),
-         'Text that fills the field takes no line counts.',
-       ),
-       assert(
-         minLines == null || maxLines == null || minLines <= maxLines,
-         'minLines is at most maxLines.',
-       ),
-       assert(maxLength == null || maxLength > 0, 'A field holds a character.');
-
+class const RawGlassTextField({
   /// Builds the field's look.
-  final GlassTextFieldBuilder builder;
+  required final GlassTextFieldBuilder builder,
 
   /// The text, or null for the field's own.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// The field's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Called with the text as the user edits it.
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onChanged,
 
   /// Called when the user finishes editing with the keyboard's action
   /// key, before [onSubmitted]; null lets the field submit and give up
   /// the focus.
-  final VoidCallback? onEditingComplete;
+  final VoidCallback? onEditingComplete,
 
   /// Called with the text when the user submits it from the keyboard.
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onSubmitted,
 
   /// Called for a pointer down outside the field while it has the focus;
   /// null gives up the focus where the platform does (`EditableText`'s
   /// own).
-  final TapRegionCallback? onTapOutside;
+  final TapRegionCallback? onTapOutside,
 
   /// Whether the field takes input.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Whether the text shows unchanged by the user: it still takes the
   /// focus and a selection to copy, and the keyboard does not show.
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Whether the field takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// Whether the text shows as dots, as a password does.
-  final bool obscureText;
+  final bool obscureText = false,
 
   /// The most lines the text shows before it scrolls, or null for as many
   /// as it holds.
-  final int? maxLines;
+  final int? maxLines = 1,
 
   /// The fewest lines the field is tall, or null for one.
-  final int? minLines;
+  final int? minLines,
 
   /// The most characters the user can type, or null for any number.
-  final int? maxLength;
+  final int? maxLength,
 
   /// How the text and its placeholder align in the field.
-  final TextAlign textAlign;
+  final TextAlign textAlign = TextAlign.start,
 
   /// How the text scrolls past [maxLines], or null for the platform's.
-  final ScrollPhysics? scrollPhysics;
+  final ScrollPhysics? scrollPhysics,
 
   /// The controller of the text's own scroll, which a look's scroll
   /// indicator follows, or null for the text's own.
-  final ScrollController? scrollController;
+  final ScrollController? scrollController,
 
   /// Whether the text fills the field's height, scrolling within it, as a
   /// text view's does; it needs no [maxLines] nor [minLines].
-  final bool expands;
+  final bool expands = false,
 
   /// Builds the edit menu of the field's selection, or null for UIKit's
   /// own on iOS where Flutter can show it and none elsewhere.
-  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final EditableTextContextMenuBuilder? contextMenuBuilder,
 
   /// The keyboard, or null for text on one line and multiline text on more.
-  final TextInputType? keyboardType;
+  final TextInputType? keyboardType,
 
   /// The keyboard's action key, or null for the platform's default.
-  final TextInputAction? textInputAction;
+  final TextInputAction? textInputAction,
 
   /// How the keyboard capitalizes what the user types.
-  final TextCapitalization textCapitalization;
+  final TextCapitalization textCapitalization = TextCapitalization.sentences,
 
   /// Whether the keyboard corrects what the user types.
-  final bool autocorrect;
+  final bool autocorrect = true,
 
   /// Whether the keyboard suggests words.
-  final bool enableSuggestions;
+  final bool enableSuggestions = true,
 
   /// What the platform's autofill may fill the field with, such as
   /// `AutofillHints.email`, or null for nothing.
-  final Iterable<String>? autofillHints;
+  final Iterable<String>? autofillHints,
 
   /// What the field passes its text through as the user edits it.
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// What accessibility reads for the field, or null for nothing.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Restores the field's own text and selection, with no [controller], under
   /// this id, as a `TextField`'s; null restores nothing.
   ///
   /// A field with a controller is restored by its owner.
-  final String? restorationId;
+  final String? restorationId,
 
   /// What accessibility reads after the field's value, such as its
   /// placeholder, or null for nothing.
-  final String? semanticHint;
+  final String? semanticHint,
 
   /// What the field says of itself, such as error: never disabled, which
   /// is [enabled], nor a state its input keeps.
-  final Set<WidgetState> states;
+  final Set<WidgetState> states = const {},
 
   /// Where the field publishes its states, or null for its own.
   ///
   /// The field is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a text field.
+  this
+    : assert(
+        !obscureText || maxLines == 1,
+        'Obscured text shows one line.',
+      ),
+      assert(maxLines == null || maxLines > 0, 'A field shows a line.'),
+      assert(
+        !expands || (maxLines == null && minLines == null),
+        'Text that fills the field takes no line counts.',
+      ),
+      assert(
+        minLines == null || maxLines == null || minLines <= maxLines,
+        'minLines is at most maxLines.',
+      ),
+      assert(maxLength == null || maxLength > 0, 'A field holds a character.');
 
   @override
   State<RawGlassTextField> createState() => _RawGlassTextFieldState();
 }
 
-class _RawGlassTextFieldState extends State<RawGlassTextField>
+class _RawGlassTextFieldState()
+    extends State<RawGlassTextField>
     with
         ControlStates<RawGlassTextField>,
         RestorationMixin<RawGlassTextField>,
@@ -408,10 +368,10 @@ class _RawGlassTextFieldState extends State<RawGlassTextField>
 
 /// Focuses the field on a tap; it never holds the touch, so the text's own
 /// gestures and a scroll still take it.
-final class _FocusOnTap extends Interaction {
-  _FocusOnTap(this._owner) : super(role: InteractionRole.content);
+final class _FocusOnTap(final _RawGlassTextFieldState _owner)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
 
-  final _RawGlassTextFieldState _owner;
   late final _tap = TapInteraction(
     onTap: (t) => _owner.focusNode.requestFocus(),
   );

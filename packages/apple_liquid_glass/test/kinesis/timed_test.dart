@@ -5,9 +5,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/value.dart'
 import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Fade extends Motion {
-  _Fade({super.clock});
-
+final class _Fade({super.clock}) extends Motion {
   late final value = own(MotionValue<double>(0));
 }
 

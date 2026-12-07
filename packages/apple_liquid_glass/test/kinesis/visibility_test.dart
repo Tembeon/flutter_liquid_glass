@@ -4,16 +4,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Counted extends LeafRenderObjectWidget {
-  const _Counted(this.name);
-
-  final String name;
-
+class const _Counted(final String name) extends LeafRenderObjectWidget {
   @override
   _RenderCounted createRenderObject(BuildContext context) => _RenderCounted();
 }
 
-class _RenderCounted extends RenderBox {
+class _RenderCounted() extends RenderBox {
   int paints = 0;
 
   @override
@@ -217,8 +213,6 @@ void main() {
   });
 }
 
-class _Heard extends ValueNotifier<bool> {
-  _Heard(super.value);
-
+class _Heard(super.value) extends ValueNotifier<bool> {
   bool get heard => hasListeners;
 }

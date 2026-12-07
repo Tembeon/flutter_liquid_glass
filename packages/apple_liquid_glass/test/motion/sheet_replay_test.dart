@@ -24,16 +24,14 @@ const double _bottom = 34;
 /// controller's first layout and commit, up to a few frames.
 const double _maxLag = 0.15;
 
-class _Row {
-  _Row(this.raw);
-  final Map<String, Object?> raw;
+class _Row(final Map<String, Object?> raw) {
   double shift = 0;
   double get t => (raw['t']! as num).toDouble() + shift;
   double d(String k) => (raw[k]! as num).toDouble();
 }
 
-class _Capture {
-  _Capture(String path) {
+class _Capture(String path) {
+  this {
     for (final line in Fixtures.lines(path)) {
       if (line.trim().isEmpty) continue;
       final row = _Row((jsonDecode(line) as Map).cast<String, Object?>());

@@ -36,11 +36,7 @@ Future<void> _open(
   await _frames(tester, 90);
 }
 
-class _Launcher extends StatelessWidget {
-  const _Launcher(this.scene);
-
-  final Widget scene;
-
+class const _Launcher(final Widget scene) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: GestureDetector(

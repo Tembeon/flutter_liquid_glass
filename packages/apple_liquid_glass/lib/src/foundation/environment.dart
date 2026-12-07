@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 /// tabs at the bottom and the iPad puts them at the top.
 ///
 /// UIKit: `UIUserInterfaceIdiom`.
-enum GlassFormFactor {
+enum GlassFormFactor() {
   /// A phone, the Duo's two displays included.
   phone,
 
@@ -25,7 +25,7 @@ enum GlassFormFactor {
 /// How much room the window has along one axis.
 ///
 /// UIKit: `UIUserInterfaceSizeClass`.
-enum GlassSizeClass {
+enum GlassSizeClass() {
   /// Little room: a phone's width, a phone's height in landscape, a narrow
   /// window.
   compact,
@@ -36,7 +36,7 @@ enum GlassSizeClass {
 
 /// The physical side of the window a [GlassBarColumn] runs along, the same
 /// whatever the reading direction.
-enum GlassBarColumnSide {
+enum GlassBarColumnSide() {
   /// Along the left edge.
   left,
 
@@ -111,11 +111,24 @@ final class GlassBarColumn {
 ///  * [GlassEnvironment.windowControls], where a layout reads them.
 ///  * [GlassEnvironmentOverride], with which a desktop app gives its own.
 @immutable
-final class GlassWindowControls {
+final class const GlassWindowControls({
+  /// From the window's left edge to the far side of the last button at that
+  /// edge (macOS, iPadOS), or null.
+  final double? left,
+
+  /// From the window's right edge to the far side of the last button at
+  /// that edge (Windows), or null.
+  final double? right,
+
+  /// The vertical center of the buttons' line, from the window's top, where
+  /// the system places them; null where the app places them on the first
+  /// row's line, [rowCenter] below the window's top padding.
+  final double? lineCenter,
+}) {
   /// Buttons reaching [left] points in from the window's left edge, [right]
   /// from its right edge, or both, on a line [lineCenter] points below the
   /// window's top.
-  const GlassWindowControls({this.left, this.right, this.lineCenter})
+  this
     : assert(
         (left ?? 0) >= 0 && (right ?? 0) >= 0,
         'Window buttons take no negative room',
@@ -132,19 +145,6 @@ final class GlassWindowControls {
   /// Measured on the iPadOS 27.2 simulator, where an iPad window's buttons
   /// stand (ipad-window passport, "The window").
   static const double rowCenter = 22;
-
-  /// From the window's left edge to the far side of the last button at that
-  /// edge (macOS, iPadOS), or null.
-  final double? left;
-
-  /// From the window's right edge to the far side of the last button at
-  /// that edge (Windows), or null.
-  final double? right;
-
-  /// The vertical center of the buttons' line, from the window's top, where
-  /// the system places them; null where the app places them on the first
-  /// row's line, [rowCenter] below the window's top padding.
-  final double? lineCenter;
 
   /// Whether no edge holds buttons.
   bool get isEmpty => left == null && right == null;
@@ -212,18 +212,40 @@ extension GlassWindowControlsInternal on GlassWindowControls {
 ///  * [GlassPlatformScope], which reads what the system reports.
 ///  * `GlassTraits`, the appearance and accessibility settings.
 @immutable
-final class GlassEnvironment {
+final class const GlassEnvironment({
+  /// Phone, tablet or desktop.
+  final GlassFormFactor formFactor = GlassFormFactor.phone,
+
+  /// The window's size class across.
+  final GlassSizeClass horizontalSizeClass = GlassSizeClass.compact,
+
+  /// The window's size class up and down.
+  final GlassSizeClass verticalSizeClass = GlassSizeClass.regular,
+
+  /// The window buttons the first row makes room for.
+  final GlassWindowControls windowControls = GlassWindowControls.none,
+
+  /// iPhone Duo's bar column, or [GlassBarColumn.none].
+  final GlassBarColumn barColumn = GlassBarColumn.none,
+
+  /// What the hardware covers inside the window, such as the Duo's status
+  /// cluster and camera, in the window's coordinates.
+  ///
+  /// They stay out of `MediaQueryData.displayFeatures`, which Flutter's
+  /// dialogs and the package's presentations avoid whatever a feature's type:
+  /// a sheet keeps the window's center, as UIKit's does.
+  final List<Rect> occlusions = const [],
+
+  /// The radius of the window's corners in points, or null where it is not
+  /// known.
+  ///
+  /// Glass that stands in from the window's edges rounds its corners concentric
+  /// with them, as a floating tab sidebar does.
+  final double? windowCornerRadius,
+}) {
   /// Creates an environment; the defaults are a phone in portrait with no
   /// window buttons, column or occlusion.
-  const GlassEnvironment({
-    this.formFactor = GlassFormFactor.phone,
-    this.horizontalSizeClass = GlassSizeClass.compact,
-    this.verticalSizeClass = GlassSizeClass.regular,
-    this.windowControls = GlassWindowControls.none,
-    this.barColumn = GlassBarColumn.none,
-    this.occlusions = const [],
-    this.windowCornerRadius,
-  });
+  this;
 
   /// The environment at [context].
   factory GlassEnvironment.of(BuildContext context) {
@@ -338,36 +360,6 @@ final class GlassEnvironment {
     };
   }
 
-  /// Phone, tablet or desktop.
-  final GlassFormFactor formFactor;
-
-  /// The window's size class across.
-  final GlassSizeClass horizontalSizeClass;
-
-  /// The window's size class up and down.
-  final GlassSizeClass verticalSizeClass;
-
-  /// The window buttons the first row makes room for.
-  final GlassWindowControls windowControls;
-
-  /// iPhone Duo's bar column, or [GlassBarColumn.none].
-  final GlassBarColumn barColumn;
-
-  /// What the hardware covers inside the window, such as the Duo's status
-  /// cluster and camera, in the window's coordinates.
-  ///
-  /// They stay out of `MediaQueryData.displayFeatures`, which Flutter's
-  /// dialogs and the package's presentations avoid whatever a feature's type:
-  /// a sheet keeps the window's center, as UIKit's does.
-  final List<Rect> occlusions;
-
-  /// The radius of the window's corners in points, or null where it is not
-  /// known.
-  ///
-  /// Glass that stands in from the window's edges rounds its corners concentric
-  /// with them, as a floating tab sidebar does.
-  final double? windowCornerRadius;
-
   /// Whether the window is regular across.
   bool get isRegularWidth => horizontalSizeClass == GlassSizeClass.regular;
 
@@ -417,43 +409,34 @@ final class GlassEnvironment {
 ///  * [GlassEnvironment], parts of which it replaces.
 ///  * [GlassPlatformScope], whose readings it wins over.
 ///  * `GlassTraitsOverride`, the same for the accessibility settings.
-class GlassEnvironmentOverride extends StatelessWidget {
-  /// Overrides the given parts of the environment for [child].
-  const GlassEnvironmentOverride({
-    required this.child,
-    this.formFactor,
-    this.horizontalSizeClass,
-    this.verticalSizeClass,
-    this.windowControls,
-    this.barColumn,
-    this.occlusions,
-    this.windowCornerRadius,
-    super.key,
-  });
+class const GlassEnvironmentOverride({
+  /// The subtree the environment applies to.
+  required final Widget child,
 
   /// See [GlassEnvironment.formFactor].
-  final GlassFormFactor? formFactor;
+  final GlassFormFactor? formFactor,
 
   /// See [GlassEnvironment.horizontalSizeClass].
-  final GlassSizeClass? horizontalSizeClass;
+  final GlassSizeClass? horizontalSizeClass,
 
   /// See [GlassEnvironment.verticalSizeClass].
-  final GlassSizeClass? verticalSizeClass;
+  final GlassSizeClass? verticalSizeClass,
 
   /// See [GlassEnvironment.windowControls].
-  final GlassWindowControls? windowControls;
+  final GlassWindowControls? windowControls,
 
   /// See [GlassEnvironment.barColumn].
-  final GlassBarColumn? barColumn;
+  final GlassBarColumn? barColumn,
 
   /// See [GlassEnvironment.occlusions].
-  final List<Rect>? occlusions;
+  final List<Rect>? occlusions,
 
   /// See [GlassEnvironment.windowCornerRadius].
-  final double? windowCornerRadius;
-
-  /// The subtree the environment applies to.
-  final Widget child;
+  final double? windowCornerRadius,
+  super.key,
+}) extends StatelessWidget {
+  /// Overrides the given parts of the environment for [child].
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -472,26 +455,16 @@ class GlassEnvironmentOverride extends StatelessWidget {
   }
 }
 
-class _GlassEnvironmentScope extends InheritedWidget {
-  const _GlassEnvironmentScope({
-    required this.formFactor,
-    required this.horizontalSizeClass,
-    required this.verticalSizeClass,
-    required this.windowControls,
-    required this.barColumn,
-    required this.occlusions,
-    required this.windowCornerRadius,
-    required super.child,
-  });
-
-  final GlassFormFactor? formFactor;
-  final GlassSizeClass? horizontalSizeClass;
-  final GlassSizeClass? verticalSizeClass;
-  final GlassWindowControls? windowControls;
-  final GlassBarColumn? barColumn;
-  final List<Rect>? occlusions;
-  final double? windowCornerRadius;
-
+class const _GlassEnvironmentScope({
+  required final GlassFormFactor? formFactor,
+  required final GlassSizeClass? horizontalSizeClass,
+  required final GlassSizeClass? verticalSizeClass,
+  required final GlassWindowControls? windowControls,
+  required final GlassBarColumn? barColumn,
+  required final List<Rect>? occlusions,
+  required final double? windowCornerRadius,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassEnvironmentScope oldWidget) =>
       formFactor != oldWidget.formFactor ||

@@ -38,9 +38,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 ///
 ///  * [GlassSplitView] and `GlassTabScaffold`, which handle it.
 ///  * `GlassSelectTabIntent`, which selects a tab.
-class GlassToggleSidebarIntent extends Intent {
+class const GlassToggleSidebarIntent() extends Intent {
   /// Creates the intent.
-  const GlassToggleSidebarIntent();
+  this;
 
   /// Control-command-S to [GlassToggleSidebarIntent], as UIKit's View menu
   /// binds Toggle Sidebar.
@@ -53,7 +53,7 @@ class GlassToggleSidebarIntent extends Intent {
 /// A column of a [GlassSplitView].
 ///
 /// UIKit: `UISplitViewController.Column`.
-enum GlassSplitViewColumn {
+enum GlassSplitViewColumn() {
   /// The sidebar at the leading side.
   primary,
 
@@ -79,15 +79,16 @@ enum GlassSplitViewColumn {
 ///  * [GlassSplitView], which reads it.
 ///  * [GlassToggleSidebarIntent], which shows and hides the primary column from
 ///    the keys.
-class GlassSplitViewController extends ChangeNotifier {
+class GlassSplitViewController({
+  var double? _primaryWidth,
+  var bool? _showsPrimary,
+}) extends ChangeNotifier {
   /// Creates a controller whose primary column is `primaryWidth` wide, or
   /// the view's preferred width when it is null, and shows when
   /// `showsPrimary`, or as the view's [GlassSplitView.showsPrimaryByDefault]
   /// says when it is null.
-  GlassSplitViewController({this._primaryWidth, this._showsPrimary});
+  this;
 
-  double? _primaryWidth;
-  bool? _showsPrimary;
   bool _primaryByDefault = true;
   bool _collapsed = false;
   bool _secondaryOnTop = true;
@@ -273,104 +274,68 @@ class GlassSplitViewController extends ChangeNotifier {
 ///  * `GlassTabScaffold`, tabs that stand a list beside its pages.
 ///  * `GlassArrangement`, two children with no bars or divider.
 ///  * [GlassColumnDivider], the divider between the columns.
-class GlassSplitView extends StatefulWidget {
-  /// Creates a split view of [primary] beside [secondary].
-  const GlassSplitView({
-    required this.primary,
-    required this.secondary,
-    this.controller,
-    this.preferredPrimaryWidth,
-    this.preferredPrimaryWidthFraction,
-    this.minimumPrimaryWidth = 0,
-    this.maximumPrimaryWidth = defaultMaximumPrimaryWidth,
-    this.minimumSecondaryWidth = defaultMinimumSecondaryWidth,
-    this.resizable = false,
-    this.showsSidebarButton = true,
-    this.showsPrimaryByDefault = true,
-    this.primaryBackgroundColor,
-    this.semanticFormatterCallback,
-    this.collapsed,
-    this.topColumnWhenCollapsed = GlassSplitViewColumn.secondary,
-    this.leadingInset = 0,
-    this.shortcuts = GlassToggleSidebarIntent.defaultShortcuts,
-    super.key,
-  }) : assert(
-         preferredPrimaryWidthFraction == null ||
-             (preferredPrimaryWidthFraction >= 0 &&
-                 preferredPrimaryWidthFraction <= 1),
-         'a fraction of the view',
-       ),
-       assert(
-         minimumPrimaryWidth <= maximumPrimaryWidth,
-         'a minimum below the maximum',
-       );
-
+class const GlassSplitView({
   /// The sidebar at the leading side.
-  final Widget primary;
+  required final Widget primary,
 
   /// The content beside the sidebar.
-  final Widget secondary;
+  required final Widget secondary,
 
   /// Which columns show and how wide the primary is, or null for the
   /// view's own.
-  final GlassSplitViewController? controller;
+  final GlassSplitViewController? controller,
 
   /// The primary column's width while no hand or code gave it one, or null
   /// for [preferredPrimaryWidthFraction] of the view, else
   /// [defaultPrimaryWidth] (UIKit `preferredPrimaryColumnWidth`).
-  final double? preferredPrimaryWidth;
+  final double? preferredPrimaryWidth,
 
   /// The primary column's share of the view while no hand or code gave it a
   /// width and [preferredPrimaryWidth] is null (UIKit
   /// `preferredPrimaryColumnWidthFraction`).
-  final double? preferredPrimaryWidthFraction;
+  final double? preferredPrimaryWidthFraction,
 
   /// The narrowest the primary column gets (UIKit
   /// `minimumPrimaryColumnWidth`).
-  final double minimumPrimaryWidth;
+  final double minimumPrimaryWidth = 0,
 
   /// The widest the primary column gets, by default
   /// [defaultMaximumPrimaryWidth] (UIKit `maximumPrimaryColumnWidth`).
-  final double maximumPrimaryWidth;
+  final double maximumPrimaryWidth = defaultMaximumPrimaryWidth,
 
   /// The width the secondary column keeps however wide the primary is
   /// asked to be.
-  final double minimumSecondaryWidth;
+  final double minimumSecondaryWidth = defaultMinimumSecondaryWidth,
 
   /// Whether a divider between the columns resizes them.
-  final bool resizable;
+  final bool resizable = false,
 
   /// Whether the sidebar button shows (UIKit
   /// `displayModeButtonVisibility`).
-  final bool showsSidebarButton;
-
-  /// The keys the view binds while the focus is in it: by default
-  /// control-command-S to [GlassToggleSidebarIntent].
-  ///
-  /// An empty map binds none, as a view inside another that binds them passes.
-  final Map<ShortcutActivator, Intent> shortcuts;
+  final bool showsSidebarButton = true,
 
   /// Whether the primary column shows side by side until a hand or code
   /// shows or hides it ([GlassSplitViewController.showsPrimary]): UIKit
   /// hides it on an iPad window too narrow for both columns.
-  final bool showsPrimaryByDefault;
+  final bool showsPrimaryByDefault = true,
 
   /// The background of the primary column's pages, or null for
   /// [sidebarColor].
-  final Color? primaryBackgroundColor;
+  final Color? primaryBackgroundColor,
 
   /// What a screen reader reads as the divider's value for the primary
   /// column's share of the view, 0 to 1, or null for a percentage.
-  final String Function(double share)? semanticFormatterCallback;
+  final String Function(double share)? semanticFormatterCallback,
 
   /// Whether the columns collapse into one stack, or null to collapse where
   /// the window is compact across.
-  final bool? collapsed;
+  final bool? collapsed,
 
   /// The column on top of the stack each time the view collapses (UIKit
   /// `topColumnForCollapsingToProposedTopColumn`, which proposes the
   /// secondary).
-  final GlassSplitViewColumn topColumnWhenCollapsed;
+  final GlassSplitViewColumn topColumnWhenCollapsed =
+      GlassSplitViewColumn.secondary,
 
   /// How much of the view's leading side something drawn over it covers,
   /// such as a tab sidebar standing beside the content; 0 by default.
@@ -385,7 +350,28 @@ class GlassSplitView extends StatefulWidget {
   ///
   /// Measured on the iOS 27.2 simulator (iPad window passport, "Tab sidebar in
   /// a window").
-  final double leadingInset;
+  final double leadingInset = 0,
+
+  /// The keys the view binds while the focus is in it: by default
+  /// control-command-S to [GlassToggleSidebarIntent].
+  ///
+  /// An empty map binds none, as a view inside another that binds them passes.
+  final Map<ShortcutActivator, Intent> shortcuts =
+      GlassToggleSidebarIntent.defaultShortcuts,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a split view of [primary] beside [secondary].
+  this
+    : assert(
+        preferredPrimaryWidthFraction == null ||
+            (preferredPrimaryWidthFraction >= 0 &&
+                preferredPrimaryWidthFraction <= 1),
+        'a fraction of the view',
+      ),
+      assert(
+        minimumPrimaryWidth <= maximumPrimaryWidth,
+        'a minimum below the maximum',
+      );
 
   /// The primary column's width by default.
   ///
@@ -440,22 +426,17 @@ class GlassSplitView extends StatefulWidget {
   State<GlassSplitView> createState() => _GlassSplitViewState();
 }
 
-class _SplitColumn extends InheritedWidget {
-  const _SplitColumn({
-    required this.column,
-    required this.beside,
-    required super.child,
-  });
-
-  final GlassSplitViewColumn column;
-  final bool beside;
-
+class const _SplitColumn({
+  required final GlassSplitViewColumn column,
+  required final bool beside,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_SplitColumn oldWidget) =>
       column != oldWidget.column || beside != oldWidget.beside;
 }
 
-class _GlassSplitViewState extends State<GlassSplitView> {
+class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController? _own;
   late final MotionValue<double> _reveal;
   late final MotionValue<double> _share;

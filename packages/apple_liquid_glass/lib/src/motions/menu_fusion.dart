@@ -39,7 +39,7 @@ import 'package:flutter/foundation.dart';
 /// motion at the predicted time, a fraction of a millisecond from the
 /// frame's. Otherwise the frame fuses its own.
 @internal
-class MenuFusion {
+class MenuFusion() {
   /// The radius below which the silhouette is the plain union.
   static const double minimumRadius = 1;
 
@@ -393,25 +393,25 @@ OutlineParts menuSilhouetteParts(
 /// What a renderer shades a menu fusion from, per node of its field grid:
 /// the blurred distance, the half thickness of the shape the node belongs
 /// to and the turn of its normal toward the shapes' optical corners.
-class _MenuOptics {
-  _MenuOptics(
-    OutlineBoxes boxes,
-    Rect area,
-    double step,
-    double radius,
-    int stride,
-    int fieldCols,
-    int fieldRows,
-  ) : _boxes = boxes,
-      _halfMenu = boxes.halfMinor(0),
-      _halfSource = boxes.halfMinor(1),
+class _MenuOptics(
+  final OutlineBoxes _boxes,
+  Rect area,
+  double step,
+  double radius,
+  int stride,
+  int fieldCols,
+  int fieldRows,
+) {
+  this
+    : _halfMenu = _boxes.halfMinor(0),
+      _halfSource = _boxes.halfMinor(1),
       _blend = math.max(radius, step),
       distance = BlurScratch.field(0, fieldCols * fieldRows),
       halfMinor = BlurScratch.field(1, fieldCols * fieldRows),
       turn = BlurScratch.field(3, 2 * fieldCols * fieldRows),
       _cornerColumns = BlurScratch.columns(fieldCols),
-      _menuOptics = _OpticalCorners(boxes, 0, fieldCols, fieldRows),
-      _sourceOptics = _OpticalCorners(boxes, 1, fieldCols, fieldRows) {
+      _menuOptics = _OpticalCorners(_boxes, 0, fieldCols, fieldRows),
+      _sourceOptics = _OpticalCorners(_boxes, 1, fieldCols, fieldRows) {
     _menuTurns = _boxes.turns(0);
     _sourceTurns = _boxes.turns(1);
     _sourceTurn[0] = 1;
@@ -425,7 +425,6 @@ class _MenuOptics {
     }
   }
 
-  final OutlineBoxes _boxes;
   final double _halfMenu;
   final double _halfSource;
   final double _blend;
@@ -503,8 +502,8 @@ class _MenuOptics {
 /// The optical turn of one rounded box (`OutlineBoxes.opticalTurn`)
 /// over the field grid, its per-axis terms computed once per column and
 /// once per row.
-class _OpticalCorners {
-  _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows)
+class _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows) {
+  this
     : _centerX = boxes.centerX(i),
       _centerY = boxes.centerY(i),
       _halfX = boxes.halfX(i),

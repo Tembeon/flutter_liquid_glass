@@ -9,9 +9,7 @@ const _white = Color(0xFFFFFFFF);
 
 /// What the glass is made of, a property at a time: each stage shows one
 /// thing the material does and gives it one control to try it with.
-class GlassPage extends StatelessWidget {
-  const GlassPage({super.key});
-
+class const GlassPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
@@ -48,21 +46,13 @@ class GlassPage extends StatelessWidget {
 
 /// One property of the glass: what it is, in a sentence, and a stage that
 /// shows it.
-class _Stage extends StatelessWidget {
-  const _Stage({
-    required this.title,
-    required this.text,
-    required this.child,
-    this.height = 230,
-    this.control,
-  });
-
-  final String title;
-  final String text;
-  final double height;
-  final Widget child;
-  final Widget? control;
-
+class const _Stage({
+  required final String title,
+  required final String text,
+  required final Widget child,
+  final double height = 230,
+  final Widget? control,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 30),
@@ -112,14 +102,12 @@ Widget _photo(Wallpaper wallpaper) => Image(
 );
 
 /// A lens to drag over a page of text.
-class _Bends extends StatefulWidget {
-  const _Bends();
-
+class const _Bends() extends StatefulWidget {
   @override
   State<_Bends> createState() => _BendsState();
 }
 
-class _BendsState extends State<_Bends> with SingleTickerProviderStateMixin {
+class _BendsState() extends State<_Bends> with SingleTickerProviderStateMixin {
   // The lens sweeps the page by itself until a finger takes it.
   late final _sweep = AnimationController(
     vsync: this,
@@ -203,14 +191,12 @@ class _BendsState extends State<_Bends> with SingleTickerProviderStateMixin {
 }
 
 /// Clear and regular glass side by side, in a tint.
-class _Kinds extends StatefulWidget {
-  const _Kinds();
-
+class const _Kinds() extends StatefulWidget {
   @override
   State<_Kinds> createState() => _KindsState();
 }
 
-class _KindsState extends State<_Kinds> {
+class _KindsState() extends State<_Kinds> {
   static const _tints = <Color?>[
     null,
     Color(0x800A84FF),
@@ -271,17 +257,11 @@ class _KindsState extends State<_Kinds> {
   );
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final Color? color;
-  final bool selected;
-  final VoidCallback onPressed;
-
+class const _Swatch({
+  required final Color? color,
+  required final bool selected,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(GlassColors.label, context);
@@ -313,17 +293,20 @@ class _Swatch extends StatelessWidget {
   }
 }
 
-enum _Outline { capsule, squircle, rounded, oval }
+enum _Outline() {
+  capsule,
+  squircle,
+  rounded,
+  oval,
+}
 
 /// One body in each outline the glass takes.
-class _Outlines extends StatefulWidget {
-  const _Outlines();
-
+class const _Outlines() extends StatefulWidget {
   @override
   State<_Outlines> createState() => _OutlinesState();
 }
 
-class _OutlinesState extends State<_Outlines> {
+class _OutlinesState() extends State<_Outlines> {
   var _outline = _Outline.squircle;
 
   @override
@@ -374,14 +357,12 @@ class _OutlinesState extends State<_Outlines> {
 }
 
 /// Two drops and the distance between them.
-class _Fuses extends StatefulWidget {
-  const _Fuses();
-
+class const _Fuses() extends StatefulWidget {
   @override
   State<_Fuses> createState() => _FusesState();
 }
 
-class _FusesState extends State<_Fuses> {
+class _FusesState() extends State<_Fuses> {
   var _apart = 0.42;
 
   @override
@@ -425,14 +406,12 @@ class _FusesState extends State<_Fuses> {
 }
 
 /// Controls of glass on a panel of glass.
-class _Layers extends StatefulWidget {
-  const _Layers();
-
+class const _Layers() extends StatefulWidget {
   @override
   State<_Layers> createState() => _LayersState();
 }
 
-class _LayersState extends State<_Layers> {
+class _LayersState() extends State<_Layers> {
   var _on = true;
   var _level = 0.6;
 
@@ -508,14 +487,12 @@ class _LayersState extends State<_Layers> {
 }
 
 /// The same controls drawn by the liquid renderer and by the flat one.
-class _Renderers extends StatefulWidget {
-  const _Renderers();
-
+class const _Renderers() extends StatefulWidget {
   @override
   State<_Renderers> createState() => _RenderersState();
 }
 
-class _RenderersState extends State<_Renderers> {
+class _RenderersState() extends State<_Renderers> {
   var _on = true;
   var _level = 0.5;
 
@@ -581,9 +558,7 @@ class _RenderersState extends State<_Renderers> {
 }
 
 /// The same panel in light and in dark.
-class _Brightness extends StatelessWidget {
-  const _Brightness();
-
+class const _Brightness() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Stage(
     title: 'Light and dark',

@@ -4,7 +4,7 @@ import 'package:meta/meta.dart';
 
 /// The measured tuning of an iOS 27 sheet (UISheetPresentationController).
 @internal
-abstract final class SheetTuning {
+abstract final class SheetTuning() {
   /// The spring a sheet presents, dismisses and moves between detents on; a
   /// fast release settles on [flingSpring].
   ///

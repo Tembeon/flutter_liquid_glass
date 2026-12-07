@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 /// a bar.
 ///
 /// UIKit: `UIScrollEdgeEffect.Style`. SwiftUI: `ScrollEdgeEffectStyle`.
-enum GlassScrollEdgeEffect {
+enum GlassScrollEdgeEffect() {
   /// What UIKit picks for the bar at the edge: hard under a navigation
   /// bar, none under a floating toolbar or tab bar, soft under any other
   /// bar or the status bar.
@@ -37,18 +37,15 @@ enum GlassScrollEdgeEffect {
 ///  * [GlassContentScroll], which takes them.
 ///  * [GlassScrollEdgeEffect], the effect of one edge.
 @immutable
-final class GlassScrollEdgeEffects {
-  /// Creates the effects of both edges.
-  const GlassScrollEdgeEffects({
-    this.top = GlassScrollEdgeEffect.automatic,
-    this.bottom = GlassScrollEdgeEffect.automatic,
-  });
-
+final class const GlassScrollEdgeEffects({
   /// The effect at the top edge.
-  final GlassScrollEdgeEffect top;
+  final GlassScrollEdgeEffect top = GlassScrollEdgeEffect.automatic,
 
   /// The effect at the bottom edge.
-  final GlassScrollEdgeEffect bottom;
+  final GlassScrollEdgeEffect bottom = GlassScrollEdgeEffect.automatic,
+}) {
+  /// Creates the effects of both edges.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -63,7 +60,7 @@ final class GlassScrollEdgeEffects {
 /// The kind of bar at an edge of a page, which picks the automatic edge
 /// effect.
 @internal
-enum ChromeBar {
+enum ChromeBar() {
   /// No bar.
   none,
 
@@ -80,39 +77,31 @@ enum ChromeBar {
 /// What a page's chrome tells the scroll views and bars under it.
 @internal
 @immutable
-final class ChromeEdges {
-  /// Describes the edges of a page.
-  const ChromeEdges({
-    required this.top,
-    required this.topExtent,
-    required this.scrolledUnderAfter,
-    required this.bottom,
-    required this.bottomExtent,
-    required this.background,
-    this.topSystemExtent,
-  });
-
+final class const ChromeEdges({
   /// The bar at the top.
-  final ChromeBar top;
+  required final ChromeBar top,
 
   /// The distance from the page's top to the top bar's far edge.
-  final double topExtent;
+  required final double topExtent,
+
+  /// How far the content scrolls before it passes under the top bar.
+  required final double scrolledUnderAfter,
+
+  /// The bar at the bottom.
+  required final ChromeBar bottom,
+
+  /// The distance from the page's bottom to the bottom bar's far edge.
+  required final double bottomExtent,
+
+  /// The page's background, resolved.
+  required final Color background,
 
   /// How much of [topExtent] the system's own bar takes (the status bar
   /// above a navigation bar), or null when all of it is the system's.
-  final double? topSystemExtent;
-
-  /// How far the content scrolls before it passes under the top bar.
-  final double scrolledUnderAfter;
-
-  /// The bar at the bottom.
-  final ChromeBar bottom;
-
-  /// The distance from the page's bottom to the bottom bar's far edge.
-  final double bottomExtent;
-
-  /// The page's background, resolved.
-  final Color background;
+  final double? topSystemExtent,
+}) {
+  /// Describes the edges of a page.
+  this;
 
   /// These edges with a bar [height] tall added at [edge] past the page's
   /// bars, as a [GlassSafeAreaBar] adds it: the extent grows by it, and
@@ -158,10 +147,9 @@ final class ChromeEdges {
 
 /// The floating tab bar a page hides: it slides away while any page asks.
 @internal
-final class GlassTabBarHiding {
+final class GlassTabBarHiding({required MotionClock clock}) {
   /// Creates the hiding of a bar that shows, on [clock].
-  GlassTabBarHiding({required MotionClock clock})
-    : shown = MotionValue<double>(1, clock: clock);
+  this : shown = MotionValue<double>(1, clock: clock);
 
   /// How far the bar shows, from 0 hidden to 1.
   final MotionValue<double> shown;
@@ -186,29 +174,24 @@ final class GlassTabBarHiding {
 /// The chrome of a page: its edges, and the scroll view its bars follow,
 /// the latest onstage [GlassContentScroll] to claim it.
 @internal
-class GlassChrome extends InheritedWidget {
-  /// Creates the chrome scope.
-  const GlassChrome({
-    required this.edges,
-    required this.active,
-    required this.outer,
-    required super.child,
-    this.tabBar,
-    super.key,
-  });
-
+class const GlassChrome({
   /// The page's edges.
-  final ChromeEdges edges;
+  required final ChromeEdges edges,
 
   /// The scroll view the bars follow, or null for none.
-  final ValueNotifier<MotionScroll?> active;
+  required final ValueNotifier<MotionScroll?> active,
 
   /// The chrome around this one, such as a tab scaffold's around a page:
   /// its bars follow the same scroll view.
-  final GlassChrome? outer;
+  required final GlassChrome? outer,
+  required super.child,
 
   /// The floating tab bar this chrome is under, or null for none.
-  final GlassTabBarHiding? tabBar;
+  final GlassTabBarHiding? tabBar,
+  super.key,
+}) extends InheritedWidget {
+  /// Creates the chrome scope.
+  this;
 
   /// The floating tab bar of this chrome or of one around it.
   GlassTabBarHiding? get nearestTabBar {

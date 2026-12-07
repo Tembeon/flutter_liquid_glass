@@ -4,21 +4,13 @@ part of 'tab_bar.dart';
 /// magnifier travelling from the circle's center to the field's glyph and
 /// the placeholder fading in over the morph's last 60 percent (matched to
 /// a simulator film by eye).
-class _SearchCircle extends StatelessWidget {
-  const _SearchCircle({
-    required this.q,
-    required this.placeholder,
-    required this.glyph,
-    required this.rtl,
-    required this.onTap,
-  });
-
-  final ValueListenable<double> q;
-  final ValueListenable<double> placeholder;
-  final Color glyph;
-  final bool rtl;
-  final VoidCallback onTap;
-
+class const _SearchCircle({
+  required final ValueListenable<double> q,
+  required final ValueListenable<double> placeholder,
+  required final Color glyph,
+  required final bool rtl,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -84,11 +76,11 @@ class _SearchCircle extends StatelessWidget {
   );
 }
 
-class _CircleLayout extends MultiChildLayoutDelegate {
-  _CircleLayout({required this.q, required this.rtl}) : super(relayout: q);
-
-  final ValueListenable<double> q;
-  final bool rtl;
+class _CircleLayout({
+  required final ValueListenable<double> q,
+  required final bool rtl,
+}) extends MultiChildLayoutDelegate {
+  this : super(relayout: q);
 
   @override
   void performLayout(Size size) {

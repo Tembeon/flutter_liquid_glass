@@ -10,33 +10,28 @@ part of 'tab_bar.dart';
 ///  * [GlassTabBar.action], which shows it.
 ///  * [GlassSearchController], a search tab's circle in the same place.
 @immutable
-final class GlassTabBarAction {
-  /// Creates an action showing [icon] that calls [onPressed].
-  const GlassTabBarAction({
-    required this.icon,
-    required this.semanticLabel,
-    required this.onPressed,
-    this.atSidebarStart = false,
-  });
-
+final class const GlassTabBarAction({
   /// The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and
   /// in the label color by default.
   ///
   /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
   /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
-  final Widget icon;
+  required final Widget icon,
 
   /// What accessibility reads for the circle.
-  final String semanticLabel;
+  required final String semanticLabel,
 
   /// Called when the circle is pressed; null disables it.
-  final VoidCallback? onPressed;
+  required final VoidCallback? onPressed,
 
   /// Whether a tab sidebar stands the action's row first, above the tabs, as a
   /// compose row stands; false stands it after the tabs.
   ///
   /// A tab bar keeps the action in its circle.
-  final bool atSidebarStart;
+  final bool atSidebarStart = false,
+}) {
+  /// Creates an action showing [icon] that calls [onPressed].
+  this;
 }
 
 /// A tab bar and its circle, an action's or a prominent tab's, on one
@@ -46,24 +41,17 @@ final class GlassTabBarAction {
 /// change of tabs does; the bar keeps its state throughout. When [minimized]
 /// runs, the trailing circle shrinks to the minimized bar's circle size and
 /// inset without relayouting the bar.
-class _CircleTabBar extends StatefulWidget {
-  const _CircleTabBar({
-    required this.circle,
-    required this.metrics,
-    required this.bar,
-    this.minimized,
-  });
-
-  final Widget? circle;
-  final GlassTabBarMetrics metrics;
-  final Widget bar;
-  final ValueListenable<double>? minimized;
-
+class const _CircleTabBar({
+  required final Widget? circle,
+  required final GlassTabBarMetrics metrics,
+  required final Widget bar,
+  final ValueListenable<double>? minimized,
+}) extends StatefulWidget {
   @override
   State<_CircleTabBar> createState() => _CircleTabBarState();
 }
 
-class _CircleTabBarState extends State<_CircleTabBar> {
+class _CircleTabBarState() extends State<_CircleTabBar> {
   final _bar = GlobalKey(debugLabel: 'GlassTabBar bar');
   late final _motion = TabCircleMotion(
     shown: widget.circle != null,
@@ -150,17 +138,11 @@ class _CircleTabBarState extends State<_CircleTabBar> {
 /// Lays the tab bar at the leading side of its group, leaving room for a
 /// trailing circle when [hosts] is true, and centered when its circle is
 /// going. Never relayouts on minimize frames.
-class _CircleBarSlotLayout extends SingleChildLayoutDelegate {
-  _CircleBarSlotLayout({
-    required this.rtl,
-    required this.metrics,
-    required this.hosts,
-  });
-
-  final bool rtl;
-  final GlassTabBarMetrics metrics;
-  final bool hosts;
-
+class _CircleBarSlotLayout({
+  required final bool rtl,
+  required final GlassTabBarMetrics metrics,
+  required final bool hosts,
+}) extends SingleChildLayoutDelegate {
   @override
   Size getSize(BoxConstraints constraints) => constraints.constrain(
     Size(
@@ -177,7 +159,10 @@ class _CircleBarSlotLayout extends SingleChildLayoutDelegate {
       metrics.hostedMaximum ?? double.infinity,
     );
     final room = hosts
-        ? math.max<double>(0, width - metrics.circleSize - TabBarLayout.circleGap)
+        ? math.max<double>(
+            0,
+            width - metrics.circleSize - TabBarLayout.circleGap,
+          )
         : size.width;
     return BoxConstraints.loose(Size(room, size.height));
   }
@@ -207,16 +192,12 @@ class _CircleBarSlotLayout extends SingleChildLayoutDelegate {
 
 /// Lays the trailing circle at the trailing end of the bar group, shrinking
 /// to the minimized bar's circle size and inset as [minimized] runs.
-class _CircleSlotLayout extends SingleChildLayoutDelegate {
-  _CircleSlotLayout({
-    required this.rtl,
-    required this.metrics,
-    required this.minimized,
-  }) : super(relayout: minimized);
-
-  final bool rtl;
-  final GlassTabBarMetrics metrics;
-  final ValueListenable<double>? minimized;
+class _CircleSlotLayout({
+  required final bool rtl,
+  required final GlassTabBarMetrics metrics,
+  required final ValueListenable<double>? minimized,
+}) extends SingleChildLayoutDelegate {
+  this : super(relayout: minimized);
 
   Rect _rectIn(Size size) {
     final g = tabBarGroupGeometry(
@@ -247,12 +228,10 @@ class _CircleSlotLayout extends SingleChildLayoutDelegate {
 }
 
 /// An action's glass circle: a glass button with the action's glyph.
-class _ActionCircle extends StatelessWidget {
-  const _ActionCircle({required this.action, required this.metrics});
-
-  final GlassTabBarAction action;
-  final GlassTabBarMetrics metrics;
-
+class const _ActionCircle({
+  required final GlassTabBarAction action,
+  required final GlassTabBarMetrics metrics,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RawGlassButton(
     onPressed: action.onPressed,
@@ -286,19 +265,12 @@ class _ActionCircle extends StatelessWidget {
 /// A prominent tab's glass circle: a glass button with the tab's glyph,
 /// tinted while the tab is selected and in the label color otherwise, on
 /// the search circle's glass, as UIKit 27.2 draws it.
-class _ProminentCircle extends StatelessWidget {
-  const _ProminentCircle({
-    required this.destination,
-    required this.selected,
-    required this.metrics,
-    required this.onPressed,
-  });
-
-  final GlassTabDestination destination;
-  final bool selected;
-  final GlassTabBarMetrics metrics;
-  final VoidCallback? onPressed;
-
+class const _ProminentCircle({
+  required final GlassTabDestination destination,
+  required final bool selected,
+  required final GlassTabBarMetrics metrics,
+  required final VoidCallback? onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     selected: selected,

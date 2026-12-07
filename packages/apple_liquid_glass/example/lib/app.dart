@@ -6,28 +6,22 @@ import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:flutter/widgets.dart';
 
-class GalleryApp extends StatefulWidget {
-  const GalleryApp({
-    this.settings = const GallerySettings(),
-    this.notifier,
-    this.home = const GalleryHome(),
-    super.key,
-  });
-
-  /// The page the app opens on.
-  final Widget home;
-
-  final GallerySettings settings;
+class const GalleryApp({
+  final GallerySettings settings = const GallerySettings(),
 
   /// Holds the settings instead of the app, for a caller that reads or
   /// changes them.
-  final ValueNotifier<GallerySettings>? notifier;
+  final ValueNotifier<GallerySettings>? notifier,
 
+  /// The page the app opens on.
+  final Widget home = const GalleryHome(),
+  super.key,
+}) extends StatefulWidget {
   @override
   State<GalleryApp> createState() => _GalleryAppState();
 }
 
-class _GalleryAppState extends State<GalleryApp> {
+class _GalleryAppState() extends State<GalleryApp> {
   late final _settings = widget.notifier ?? ValueNotifier(widget.settings);
 
   @override
@@ -86,12 +80,10 @@ class _GalleryAppState extends State<GalleryApp> {
 /// column and status cluster on the right, a fold half open down the
 /// middle, an iPad window's buttons or a desktop window's (glass-lab
 /// spec/fold.md and spec/ipad-window.md).
-class _Posed extends StatelessWidget {
-  const _Posed({required this.pose, required this.child});
-
-  final GalleryPose pose;
-  final Widget child;
-
+class const _Posed({
+  required final GalleryPose pose,
+  required final Widget child,
+}) extends StatelessWidget {
   static const double _column = 84;
   static const double _clusterHeight = 124;
   static const double _crease = 40;
@@ -162,11 +154,7 @@ class _Posed extends StatelessWidget {
 }
 
 /// The text and icon style of everything the gallery draws itself.
-class _Ambient extends StatelessWidget {
-  const _Ambient({required this.child});
-
-  final Widget child;
-
+class const _Ambient({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DefaultTextStyle(
     style: TextStyle(

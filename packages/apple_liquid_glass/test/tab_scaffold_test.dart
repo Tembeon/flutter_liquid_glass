@@ -14,16 +14,12 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
-class _Counter extends StatefulWidget {
-  const _Counter(this.name);
-
-  final String name;
-
+class const _Counter(final String name) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
 
-class _CounterState extends State<_Counter> {
+class _CounterState() extends State<_Counter> {
   int taps = 0;
 
   @override
@@ -33,11 +29,7 @@ class _CounterState extends State<_Counter> {
   );
 }
 
-class _Shell extends StatelessWidget {
-  const _Shell({required this.built});
-
-  final List<int> built;
-
+class const _Shell({required final List<int> built}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     tabs: [
@@ -66,14 +58,12 @@ class _Shell extends StatelessWidget {
 }
 
 // One tab without bars, one with a navigation bar and a toolbar.
-class _Bare extends StatefulWidget {
-  const _Bare();
-
+class const _Bare() extends StatefulWidget {
   @override
   State<_Bare> createState() => _BareState();
 }
 
-class _BareState extends State<_Bare> {
+class _BareState() extends State<_Bare> {
   final controller = GlassTabController(initialIndex: 1);
 
   @override
@@ -127,22 +117,17 @@ Future<void> _frames(WidgetTester tester) async {
 
 // What a tab's page keeps: a count, a scroll and the focus scope its tab
 // stands in, by the tab's name.
-class _Kept {
+class _Kept() {
   final scrolls = <String, ScrollController>{};
   final scopes = <String, FocusNode>{};
 }
 
-class _Probe extends StatefulWidget {
-  const _Probe(this.name, this.kept);
-
-  final String name;
-  final _Kept kept;
-
+class const _Probe(final String name, final _Kept kept) extends StatefulWidget {
   @override
   State<_Probe> createState() => _ProbeState();
 }
 
-class _ProbeState extends State<_Probe> {
+class _ProbeState() extends State<_Probe> {
   final scroll = ScrollController();
   int taps = 0;
 
@@ -182,19 +167,12 @@ class _ProbeState extends State<_Probe> {
 
 // Tabs the app changes under a scaffold: [names] to tabs with an id of
 // their name, or without one.
-class _Dynamic extends StatelessWidget {
-  const _Dynamic({
-    required this.names,
-    required this.controller,
-    required this.kept,
-    this.ids = true,
-  });
-
-  final List<String> names;
-  final GlassTabController controller;
-  final _Kept kept;
-  final bool ids;
-
+class const _Dynamic({
+  required final List<String> names,
+  required final GlassTabController controller,
+  required final _Kept kept,
+  final bool ids = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,

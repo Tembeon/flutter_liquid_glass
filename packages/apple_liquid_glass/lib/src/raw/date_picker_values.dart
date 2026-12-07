@@ -13,20 +13,18 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassDatePickerDay.enabled], which follows them in a calendar.
 ///  * `RawGlassDatePicker`, whose `minimumDate` and `maximumDate` they are.
 @immutable
-final class GlassDateBounds {
+final class const GlassDateBounds._(
+  /// The first moment offered, or null for none before it.
+  final DateTime? first,
+
+  /// The last moment offered, or null for none after it.
+  final DateTime? last,
+) {
   /// The bounds from [minimum] to [maximum].
   factory GlassDateBounds(DateTime? minimum, DateTime? maximum) =>
       minimum != null && maximum != null && maximum.isBefore(minimum)
       ? const GlassDateBounds._(null, null)
       : GlassDateBounds._(minimum, maximum);
-
-  const GlassDateBounds._(this.first, this.last);
-
-  /// The first moment offered, or null for none before it.
-  final DateTime? first;
-
-  /// The last moment offered, or null for none after it.
-  final DateTime? last;
 
   /// [value] moved to the nearest moment offered.
   DateTime clamp(DateTime value) {
@@ -83,37 +81,30 @@ DateTime dateOnly(DateTime moment) =>
 ///  * `RawGlassDatePicker`, the calendar that describes its days.
 ///  * `GlassDatePicker`, the iOS calendar on it.
 @immutable
-final class GlassDatePickerDay {
-  /// Describes a day.
-  const GlassDatePickerDay({
-    required this.date,
-    required this.size,
-    required this.selected,
-    required this.today,
-    required this.enabled,
-    required this.states,
-  });
-
+final class const GlassDatePickerDay({
   /// The day, at midnight.
-  final DateTime date;
+  required final DateTime date,
 
   /// The day's cell: as wide as a seventh of the grid, as tall as its
   /// week's row.
-  final Size size;
+  required final Size size,
 
   /// Whether the day is the picked one.
-  final bool selected;
+  required final bool selected,
 
   /// Whether the day is today.
-  final bool today;
+  required final bool today,
 
   /// Whether the day lies between the picker's first and last dates and
   /// the picker is enabled.
-  final bool enabled;
+  required final bool enabled,
 
   /// The day's states as they change: pressed, hovered and focused (only
   /// while focus should show), selected and disabled.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
+}) {
+  /// Describes a day.
+  this;
 }
 
 /// Builds one day of a [RawGlassDatePicker]; it runs when the picker builds
@@ -130,29 +121,24 @@ typedef GlassDatePickerDayBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that describes its title.
 ///  * `GlassDatePickerTitleLabel`, the iOS title a builder may keep.
 @immutable
-final class GlassDatePickerTitle {
-  /// Describes the title.
-  const GlassDatePickerTitle({
-    required this.text,
-    required this.showsYearPicker,
-    required this.chevronAngle,
-    required this.states,
-  });
-
+final class const GlassDatePickerTitle({
   /// The shown month and its year, such as "October 2026".
-  final String text;
+  required final String text,
 
   /// Whether the picker shows, or turns to, its month and year wheels.
-  final bool showsYearPicker;
+  required final bool showsYearPicker,
 
   /// The angle in radians the title's chevron turns by from pointing
   /// toward the trailing side: a quarter turn, toward pointing down, as
   /// the wheels show, mirrored in right-to-left.
-  final MotionSelection<double> chevronAngle;
+  required final MotionSelection<double> chevronAngle,
 
   /// The title's states as they change: pressed, hovered, focused and
   /// disabled.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
+}) {
+  /// Describes the title.
+  this;
 }
 
 /// Builds the month title of a [RawGlassDatePicker], a button that shows
@@ -169,28 +155,23 @@ typedef GlassDatePickerTitleBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that describes its arrows.
 ///  * `GlassDatePickerArrowChevron`, the iOS chevron a builder may keep.
 @immutable
-final class GlassDatePickerArrow {
-  /// Describes an arrow.
-  const GlassDatePickerArrow({
-    required this.next,
-    required this.pointsRight,
-    required this.enabled,
-    required this.states,
-  });
-
+final class const GlassDatePickerArrow({
   /// Whether the arrow turns to the next month, or else the previous one.
-  final bool next;
+  required final bool next,
 
   /// Whether the arrow points to the right: the next month's arrow in a
   /// left-to-right context, the previous month's in a right-to-left one.
-  final bool pointsRight;
+  required final bool pointsRight,
 
   /// Whether the month it turns to may be shown.
-  final bool enabled;
+  required final bool enabled,
 
   /// The arrow's states as they change: pressed, hovered, focused and
   /// disabled.
-  final ValueListenable<Set<WidgetState>> states;
+  required final ValueListenable<Set<WidgetState>> states,
+}) {
+  /// Describes an arrow.
+  this;
 }
 
 /// Builds a month arrow of a [RawGlassDatePicker].
@@ -207,23 +188,15 @@ typedef GlassDatePickerArrowBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that shows the wheels.
 ///  * `GlassMonthYearPicker`, month and year wheels of their own.
 @immutable
-final class GlassDatePickerMonthYear {
-  /// Describes the wheels.
-  const GlassDatePickerMonthYear({
-    required this.month,
-    required this.firstDate,
-    required this.lastDate,
-    required this.onChanged,
-  });
-
+final class const GlassDatePickerMonthYear({
   /// The shown month, its first day at midnight.
-  final DateTime month;
+  required final DateTime month,
 
   /// The earliest day that may be picked, or null for no limit.
-  final DateTime? firstDate;
+  required final DateTime? firstDate,
 
   /// The latest day that may be picked, or null for no limit.
-  final DateTime? lastDate;
+  required final DateTime? lastDate,
 
   /// Called with the month and year a wheel comes to rest on: the picker shows
   /// that month, clamped to [firstDate] and [lastDate], and moves the picked
@@ -231,7 +204,10 @@ final class GlassDatePickerMonthYear {
   ///
   /// A clamped month comes back as a new [month], which the default wheels turn
   /// to, as UIKit's roll back.
-  final void Function(int year, int month) onChanged;
+  required final void Function(int year, int month) onChanged,
+}) {
+  /// Describes the wheels.
+  this;
 }
 
 /// Builds the month and year wheels a [RawGlassDatePicker] shows in place

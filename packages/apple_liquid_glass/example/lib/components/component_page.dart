@@ -6,64 +6,49 @@ import 'package:flutter/widgets.dart';
 /// The page of one component, the same for every one of them: what it is
 /// in a line, the component itself on a stage, the knobs that turn its own
 /// parameters, and a few things to make with it.
-class ComponentPage extends StatelessWidget {
-  const ComponentPage({
-    required this.name,
-    required this.summary,
-    this.stage,
-    this.backdrop,
-    this.stageHeight = 190,
-    this.knobs = const [],
-    this.yours = const [],
-    this.laws = const [],
-    this.accessible = false,
-    this.ideas = const [],
-    this.slivers = const [],
-    super.key,
-  });
-
+class const ComponentPage({
   /// The class or function the page is about, as an app writes it.
-  final String name;
+  required final String name,
 
   /// What the component is, in a sentence.
-  final String summary;
+  required final String summary,
 
   /// The component, as the knobs have it; null where it only shows in
   /// use, as a list or a sheet does.
-  final Widget? stage;
+  final Widget? stage,
 
   /// The photo the stage lies on, for a component of glass, or null for the
   /// page's own grouped card.
-  final Wallpaper? backdrop;
-
-  final double stageHeight;
+  final Wallpaper? backdrop,
+  final double stageHeight = 190,
 
   /// Rows that set the component's parameters ([ToggleKnob], [ChoiceKnob],
   /// [AmountKnob]).
-  final List<Widget> knobs;
+  final List<Widget> knobs = const [],
 
   /// The component through the library's customization levels, each an
   /// [Idea]: a style, a look that keeps some public parts and draws the
   /// others, a raw core with a look of its own, another size through its
   /// metrics.
-  final List<Widget> yours;
+  final List<Widget> yours = const [],
 
   /// The component's measured laws to play with, each an [Idea] whose
   /// note says what was measured.
-  final List<Widget> laws;
+  final List<Widget> laws = const [],
 
   /// Whether the page shows the stage under the system's traits: the
   /// largest accessibility text size, Bold Text with Increase Contrast, and
   /// dark.
-  final bool accessible;
+  final bool accessible = false,
 
   /// What can be made with the component ([Idea]).
-  final List<Widget> ideas;
+  final List<Widget> ideas = const [],
 
   /// More of the page as slivers, after the ideas: a list that animates its
   /// rows needs one of its own.
-  final List<Widget> slivers;
-
+  final List<Widget> slivers = const [],
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final secondary = GlassDynamicColor.resolve(
@@ -146,11 +131,7 @@ class ComponentPage extends StatelessWidget {
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
+class const _Heading(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -168,18 +149,12 @@ class _Heading extends StatelessWidget {
 
 /// Where a component stands to be looked at: a photo, for glass to have
 /// something under it, or a card of the page's grouped color.
-class Stage extends StatelessWidget {
-  const Stage({
-    required this.child,
-    this.backdrop,
-    this.height = 190,
-    super.key,
-  });
-
-  final Widget child;
-  final Wallpaper? backdrop;
-  final double? height;
-
+class const Stage({
+  required final Widget child,
+  final Wallpaper? backdrop,
+  final double? height = 190,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRSuperellipse(
     borderRadius: BorderRadius.circular(28),
@@ -207,18 +182,12 @@ class Stage extends StatelessWidget {
 }
 
 /// A knob that turns one thing on or off.
-class ToggleKnob extends StatelessWidget {
-  const ToggleKnob(
-    this.label, {
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
+class const ToggleKnob(
+  final String label, {
+  required final bool value,
+  required final ValueChanged<bool> onChanged,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassListRow(
     title: Text(label),
@@ -232,22 +201,15 @@ class ToggleKnob extends StatelessWidget {
 }
 
 /// A knob that picks one of a few values.
-class ChoiceKnob<T extends Object> extends StatelessWidget {
-  const ChoiceKnob(
-    this.label, {
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final T value;
+class const ChoiceKnob<T extends Object>(
+  final String label, {
+  required final T value,
 
   /// Each value and what it is called.
-  final Map<T, String> options;
-  final ValueChanged<T> onChanged;
-
+  required final Map<T, String> options,
+  required final ValueChanged<T> onChanged,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassListRow(
     child: Column(
@@ -279,28 +241,18 @@ class ChoiceKnob<T extends Object> extends StatelessWidget {
 }
 
 /// A knob that sets an amount.
-class AmountKnob extends StatelessWidget {
-  const AmountKnob(
-    this.label, {
-    required this.value,
-    required this.onChanged,
-    this.min = 0,
-    this.max = 1,
-    this.ticks = 0,
-    this.shows,
-    super.key,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final int ticks;
-  final ValueChanged<double> onChanged;
+class const AmountKnob(
+  final String label, {
+  required final double value,
+  required final ValueChanged<double> onChanged,
+  final double min = 0,
+  final double max = 1,
+  final int ticks = 0,
 
   /// The amount as the row shows it; the rounded value by default.
-  final String Function(double value)? shows;
-
+  final String Function(double value)? shows,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassListRow(
     child: Row(
@@ -338,20 +290,13 @@ class AmountKnob extends StatelessWidget {
 /// Something to make with a component: what it is, in a line, and the
 /// thing itself. A [flush] child brings its own side margins, as a list
 /// section does.
-class Idea extends StatelessWidget {
-  const Idea(
-    this.title,
-    this.note, {
-    required this.child,
-    this.flush = false,
-    super.key,
-  });
-
-  final String title;
-  final String note;
-  final Widget child;
-  final bool flush;
-
+class const Idea(
+  final String title,
+  final String note, {
+  required final Widget child,
+  final bool flush = false,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18),
@@ -401,17 +346,11 @@ class Idea extends StatelessWidget {
 
 // The stage again under the traits an app must hold up under: the largest
 // accessibility text size, Bold Text with Increase Contrast, and dark.
-class _UnderTraits extends StatelessWidget {
-  const _UnderTraits({
-    required this.child,
-    required this.backdrop,
-    required this.height,
-  });
-
-  final Widget child;
-  final Wallpaper? backdrop;
-  final double height;
-
+class const _UnderTraits({
+  required final Widget child,
+  required final Wallpaper? backdrop,
+  required final double height,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);

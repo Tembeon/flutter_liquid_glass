@@ -1,18 +1,14 @@
 part of 'bar.dart';
 
 // A change of the bar waiting for the layout it heads to.
-final class _Change {
-  _Change(this.page, this.time, this.spec, {this.fromEmpty = false});
-
-  // The page whose layout the bar heads to; null is an empty bar.
-  final GlassPageBarLink? page;
-  final double time;
-
+final class _Change(
+  final GlassPageBarLink? page,
+  final double time,
+  final GlassBarTransitionSpec? spec, {
+  final bool fromEmpty = false,
+}) {
   // Null snaps.
-  final GlassBarTransitionSpec? spec;
-
   // The bar starts empty: the page's groups appear in place.
-  final bool fromEmpty;
 }
 
 // What a page's bar has no room for (_Bar._overflows).
@@ -34,21 +30,13 @@ final class _Button {
   final GlassBarButtonKind kind;
 }
 
-final class _Back {
-  _Back({
-    required this.title,
-    required this.below,
-    required this.mode,
-    required this.onPressed,
-  });
-
-  // The previous page title the page gives.
-  final String? title;
+final class _Back({
+  required final String? title,
+  required final String? below,
+  required final GlassBackButtonDisplayMode mode,
+  required final VoidCallback onPressed,
+}) {
   // The page below's name.
-  final String? below;
-  final GlassBackButtonDisplayMode mode;
-  final VoidCallback onPressed;
-
   // What the button shows beside its chevron: only a previous page title
   // the page gives. On an iPhone UIKit 27.2 draws the chevron alone in
   // every mode whatever the page below is called; a short given title
@@ -79,11 +67,7 @@ Object _moreIdOf(GlassPageBarLink page) => (_moreId, page);
 
 // One bar of a host: its motion, the changes waiting for their layouts,
 // its glass and the buttons its view builds.
-final class _Bar {
-  _Bar(this.host, this.kind);
-
-  final GlassBarHost host;
-  final GlassBarKind kind;
+final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   late final GlassBarMotion motion = GlassBarMotion(
     spec: pushSpec,
     clock: host._clock,
@@ -901,7 +885,7 @@ final class _Bar {
 }
 
 /// Tells the bar's zones that its items moved.
-final class _Frames implements Listenable {
+final class _Frames() implements Listenable {
   final List<VoidCallback> _listeners = [];
 
   @override
@@ -926,13 +910,11 @@ typedef _Sides = ({
 });
 
 // A page's sides and runs with what they were made from.
-final class _Made {
-  _Made(this.from, this.sides, this.runs, this.gaps);
-
-  final List<Object?> from;
-  final _Sides? sides;
-  final List<List<List<(Object, _Button)>>> runs;
-
+final class _Made(
+  final List<Object?> from,
+  final _Sides? sides,
+  final List<List<List<(Object, _Button)>>> runs,
+  final Map<Object, double> gaps,
+) {
   // The room fixed spacers leave before capsules, by their first button.
-  final Map<Object, double> gaps;
 }

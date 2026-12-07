@@ -14,35 +14,23 @@ import 'package:flutter/widgets.dart';
 /// by the content's scroll, presented under the status bar while focused,
 /// ended by its close button.
 @internal
-class StackedSearch extends StatefulWidget {
-  const StackedSearch({
-    required this.field,
-    required this.offset,
-    required this.travel,
-    required this.lift,
-    required this.fade,
-    super.key,
-  });
-
-  final Widget field;
-
+class const StackedSearch({
+  required final Widget field,
+  required final ValueListenable<double> offset,
+  required final double travel,
+  required final ValueNotifier<double>? lift,
+  required final MotionValue<double> fade,
+  super.key,
+}) extends StatefulWidget {
   // How far the content has scrolled from its start.
-  final ValueListenable<double> offset;
-
   // How far the field rises to sit under the status bar.
-  final double travel;
-
   // The page's lift, which this search writes.
-  final ValueNotifier<double>? lift;
-
   // The navigation bar's fade, which this search drives.
-  final MotionValue<double> fade;
-
   @override
   State<StackedSearch> createState() => _StackedSearchState();
 }
 
-class _StackedSearchState extends State<StackedSearch> with SearchLaw {
+class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
   late final MotionClock _clock;
   late final _motion = StackedSearchMotion(
     barFade: widget.fade,
@@ -104,7 +92,7 @@ class _StackedSearchState extends State<StackedSearch> with SearchLaw {
 
 /// The measured layout of a navigation bar's stacked search field.
 @internal
-abstract final class StackedSearchMetrics {
+abstract final class StackedSearchMetrics() {
   /// The height of a stacked field, at rest and presented.
   ///
   /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
@@ -137,22 +125,14 @@ abstract final class StackedSearchMetrics {
   static const double fillFade = 0.15;
 }
 
-class _StackedLayout extends MultiChildRenderObjectWidget {
-  const _StackedLayout({
-    required this.side,
-    required this.shown,
-    required this.glass,
-    required this.offset,
-    required this.fill,
-    required super.children,
-  });
-
-  final double side;
-  final ValueListenable<double> shown;
-  final ValueListenable<double> glass;
-  final ValueListenable<double> offset;
-  final Color fill;
-
+class const _StackedLayout({
+  required final double side,
+  required final ValueListenable<double> shown,
+  required final ValueListenable<double> glass,
+  required final ValueListenable<double> offset,
+  required final Color fill,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderStackedLayout createRenderObject(BuildContext context) =>
       _RenderStackedLayout(
@@ -177,25 +157,25 @@ class _StackedLayout extends MultiChildRenderObjectWidget {
   }
 }
 
-class _StackedData extends ContainerBoxParentData<RenderBox> {}
+class _StackedData() extends ContainerBoxParentData<RenderBox> {}
 
 /// Lays the field out as wide as the presentation leaves it and paints it
 /// folded by the scroll, over its plain fill, with the close button
 /// arriving beside it; nothing builds per frame.
-class _RenderStackedLayout extends RenderBox
+class _RenderStackedLayout({
+  required var double _side,
+  required final ValueListenable<double> shown,
+  required final ValueListenable<double> glass,
+  required final ValueListenable<double> _offset,
+  required var Color _fill,
+  required var bool _rtl,
+  required bool following,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _StackedData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _StackedData>,
         RenderMotionFollowMixin {
-  _RenderStackedLayout({
-    required this._side,
-    required this.shown,
-    required this.glass,
-    required this._offset,
-    required this._fill,
-    required this._rtl,
-    required bool following,
-  }) {
+  this {
     this.following = following;
     motionFollow.hear([
       (shown, markNeedsLayout),
@@ -204,15 +184,10 @@ class _RenderStackedLayout extends RenderBox
     ]);
   }
 
-  final ValueListenable<double> shown;
-  final ValueListenable<double> glass;
-  final ValueListenable<double> _offset;
-
   final _layers = LayerHandle<OpacityLayer>();
   final _clip = LayerHandle<ClipRRectLayer>();
   final _closeLayer = LayerHandle<OpacityLayer>();
 
-  Color _fill;
   Color get fill => _fill;
   set fill(Color value) {
     if (value == _fill) return;
@@ -220,7 +195,6 @@ class _RenderStackedLayout extends RenderBox
     markNeedsPaint();
   }
 
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -229,7 +203,6 @@ class _RenderStackedLayout extends RenderBox
   }
 
   // The space between the sides and the field.
-  double _side;
   double get side => _side;
   set side(double value) {
     if (value == _side) return;

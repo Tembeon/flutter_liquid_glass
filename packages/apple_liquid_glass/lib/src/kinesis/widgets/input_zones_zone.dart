@@ -7,11 +7,8 @@ const _whileHeard = PressReach(holdMargin: double.infinity);
 
 /// Tab order of the zones: every target in the order of the zones, or,
 /// for a host of one stop, the entry alone besides the focused node.
-class _ZonesTraversal<T extends Object> extends OrderedTraversalPolicy {
-  _ZonesTraversal(this.host);
-
-  final _InputZonesState<T> host;
-
+class _ZonesTraversal<T extends Object>(final _InputZonesState<T> host)
+    extends OrderedTraversalPolicy {
   @override
   Iterable<FocusNode> sortDescendants(
     Iterable<FocusNode> descendants,
@@ -28,18 +25,12 @@ class _ZonesTraversal<T extends Object> extends OrderedTraversalPolicy {
   }
 }
 
-class _Zone<T extends Object> extends StatefulWidget {
-  const _Zone({
-    required this.host,
-    required this.zone,
-    required this.order,
-    super.key,
-  });
-
-  final _InputZonesState<T> host;
-  final InputZone<T> zone;
-  final int order;
-
+class const _Zone<T extends Object>({
+  required final _InputZonesState<T> host,
+  required final InputZone<T> zone,
+  required final int order,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Zone<T>> createState() => _ZoneState<T>();
 }
@@ -50,7 +41,7 @@ class _Zone<T extends Object> extends StatefulWidget {
 /// [InputZonesController], by zone id, and the zone is their only writer.
 /// A zone that leaves clears its states only while its host still holds the
 /// controller, so a newer host's zone of the same id keeps them.
-class _ZoneState<T extends Object> extends State<_Zone<T>> {
+class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   late final _ZoneTarget<T> target = _ZoneTarget<T>(this);
   final FocusNode node = FocusNode();
   _RenderZoneAnchor<T>? _anchor;
@@ -252,17 +243,10 @@ class _ZoneState<T extends Object> extends State<_Zone<T>> {
 }
 
 /// Moves focus to the first or the last zone: Home and End.
-class _ZoneEndIntent extends Intent {
-  const _ZoneEndIntent({required this.last});
+class const _ZoneEndIntent({required final bool last}) extends Intent {}
 
-  final bool last;
-}
-
-class _ZoneMove<T extends Object> extends Action<DirectionalFocusIntent> {
-  _ZoneMove(this.zone);
-
-  final _ZoneState<T> zone;
-
+class _ZoneMove<T extends Object>(final _ZoneState<T> zone)
+    extends Action<DirectionalFocusIntent> {
   @override
   Object? invoke(DirectionalFocusIntent intent) {
     zone.host._moveFocus(zone, intent.direction);
@@ -270,11 +254,8 @@ class _ZoneMove<T extends Object> extends Action<DirectionalFocusIntent> {
   }
 }
 
-class _ZoneEnd<T extends Object> extends Action<_ZoneEndIntent> {
-  _ZoneEnd(this.zone);
-
-  final _ZoneState<T> zone;
-
+class _ZoneEnd<T extends Object>(final _ZoneState<T> zone)
+    extends Action<_ZoneEndIntent> {
   @override
   Object? invoke(_ZoneEndIntent intent) {
     zone.host._toEnd(zone, last: intent.last);

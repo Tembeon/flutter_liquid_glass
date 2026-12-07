@@ -86,48 +86,29 @@ import 'package:flutter/widgets.dart';
 ///  * `InputZones`, for the many parts one render object paints.
 ///  * `InputCapture`, for touches where no region lies yet.
 ///  * [RawGestureDetector], the Flutter widget that runs recognizers.
-class InputRegion extends StatefulWidget {
-  /// Creates a region whose [interactions] answer input on [child].
-  const InputRegion({
-    required this.interactions,
-    required this.child,
-    this.statesController,
-    this.states = const {},
-    this.isFocused,
-    this.feedback,
-    this.enabled = true,
-    this.mouseCursor,
-    this.focusNode,
-    this.autofocus = false,
-    this.semantics,
-    this.port,
-    this.reach = PressReach.box,
-    this.adjustRange,
-    super.key,
-  });
-
+class const InputRegion({
   /// The interactions; when two recognize on one input, the first wins.
   ///
   /// Their owner makes them once.
-  final List<Interaction> interactions;
+  required final List<Interaction> interactions,
 
   /// The widget the region covers.
-  final Widget child;
+  required final Widget child,
 
   /// Where the region publishes its states, or null.
   ///
   /// The region is its only writer: what else writes to it is written over at
   /// the next change.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// What the region's control says of itself, such as selected: never
   /// disabled, which is [enabled], nor a state input keeps.
-  final Set<WidgetState> states;
+  final Set<WidgetState> states = const {},
 
   /// Whether the focused state shows, for a control whose focus is not the
   /// region's, such as a text field's editor; null shows the region's own
   /// focus while the keyboard is in use.
-  final bool? isFocused;
+  final bool? isFocused,
 
   /// The haptic for an event, or null for none.
   ///
@@ -136,10 +117,10 @@ class InputRegion extends StatefulWidget {
   /// turns haptics off. A haptic for something that is not an event of the
   /// interactions goes through [MotionHapticPlay.play], under the same
   /// rules.
-  final MotionHaptic? Function(InteractionEvent event)? feedback;
+  final MotionHaptic? Function(InteractionEvent event)? feedback,
 
   /// Whether the region takes input; disabling it ends a touch.
-  final bool enabled;
+  final bool enabled = true,
 
   /// The cursor over the region, or null for the default.
   ///
@@ -151,7 +132,7 @@ class InputRegion extends StatefulWidget {
   /// arrow elsewhere, as native desktop controls keep it, and while
   /// disabled), `MouseCursor.defer` otherwise, which leaves the cursor to
   /// what lies under the region.
-  final MouseCursor? mouseCursor;
+  final MouseCursor? mouseCursor,
 
   /// The region's focus node, or null for its own.
   ///
@@ -159,10 +140,10 @@ class InputRegion extends StatefulWidget {
   /// interaction activates or adjusts, since such a region takes no key:
   /// Tab never stops on it. A given node keeps its own
   /// `FocusNode.skipTraversal`.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the region takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the region, or null for a node with only
   /// what the region does: the properties of a `Semantics` widget, written
@@ -184,10 +165,10 @@ class InputRegion extends StatefulWidget {
   /// of its own, so a label put there is read apart from the region's
   /// actions.
   /// `InputZone.semantics` is the same for a zone.
-  final SemanticsProperties? semantics;
+  final SemanticsProperties? semantics,
 
   /// Where touches handed on from another region arrive, or null.
-  final InputPort? port;
+  final InputPort? port,
 
   /// Where the region takes pointers and where a press on it holds the
   /// finger, stamped on every touch's [PointerDownInput.reach].
@@ -208,7 +189,7 @@ class InputRegion extends StatefulWidget {
   /// sized to the region does, the extension beyond the parent takes
   /// nothing. Give such a parent room, as Material's buttons do with their
   /// tap target padding.
-  final PressReach reach;
+  final PressReach reach = PressReach.box,
 
   /// Which ways the value of a region that adjusts can move now, or null
   /// when it always can.
@@ -218,7 +199,11 @@ class InputRegion extends StatefulWidget {
   /// the region), at the minimum the same for lowering it. The region
   /// follows the listenable without a rebuild, so a value that reaches its
   /// end by a drag or a glide updates its semantics in the same frame.
-  final ValueListenable<AdjustRange>? adjustRange;
+  final ValueListenable<AdjustRange>? adjustRange,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a region whose [interactions] answer input on [child].
+  this;
 
   /// Whether [target], an entry of a hit test's path, is a region that acts:
   /// one whose interactions activate or adjust, as a button's or a slider's do.
@@ -232,7 +217,7 @@ class InputRegion extends StatefulWidget {
   State<InputRegion> createState() => _InputRegionState();
 }
 
-class _InputRegionState extends State<InputRegion> {
+class _InputRegionState() extends State<InputRegion> {
   FocusNode? _ownFocus;
   WidgetStatesController? _ownStates;
   NavigationMode? _navigation;
@@ -360,15 +345,13 @@ class _InputRegionState extends State<InputRegion> {
   }
 }
 
-final class _RegionTarget extends InputTarget {
-  _RegionTarget(this.state)
+final class _RegionTarget(final _InputRegionState state) extends InputTarget {
+  this
     : super(
         state.widget.interactions,
         enabled: state.widget.enabled,
         adjustRange: state.widget.adjustRange,
       );
-
-  final _InputRegionState state;
 
   @override
   BuildContext get context => state.context;
@@ -402,11 +385,8 @@ final class _RegionTarget extends InputTarget {
   NavigationMode? get navigation => state._navigation;
 }
 
-final class _RegionLine extends PointerLine<InputTarget> {
-  _RegionLine(this.state);
-
-  final _InputRegionState state;
-
+final class _RegionLine(final _InputRegionState state)
+    extends PointerLine<InputTarget> {
   @override
   RenderBox? get box => state._box;
 
@@ -426,16 +406,11 @@ typedef _Described = ({
   bool enabled,
 });
 
-class _Region extends SingleChildRenderObjectWidget {
-  const _Region({
-    required this.state,
-    required this.described,
-    required super.child,
-  });
-
-  final _InputRegionState state;
-  final _Described described;
-
+class const _Region({
+  required final _InputRegionState state,
+  required final _Described described,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   SemanticsProperties get _properties =>
       state.widget.semantics ?? const SemanticsProperties();
 
@@ -462,14 +437,13 @@ class _Region extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderRegion extends RenderProxyBox
-    with SemanticsAnnotationsMixin, MouseTarget {
-  _RenderRegion(
-    this.state,
-    this._described, {
-    required SemanticsProperties properties,
-    required TextDirection? textDirection,
-  }) {
+class _RenderRegion(
+  var _InputRegionState state,
+  var _Described _described, {
+  required SemanticsProperties properties,
+  required TextDirection? textDirection,
+}) extends RenderProxyBox with SemanticsAnnotationsMixin, MouseTarget {
+  this {
     initSemanticsAnnotations(
       properties: properties,
       container: _described.acts,
@@ -481,9 +455,6 @@ class _RenderRegion extends RenderProxyBox
     );
   }
 
-  _InputRegionState state;
-
-  _Described _described;
   _Described get described => _described;
   set described(_Described value) {
     if (value == _described) return;

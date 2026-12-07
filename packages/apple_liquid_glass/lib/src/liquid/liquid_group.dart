@@ -1,33 +1,24 @@
 part of 'liquid.dart';
 
-class _LiquidGroup extends StatefulWidget {
-  const _LiquidGroup({
-    required this.child,
-    this.blend,
-    this.glass,
-    this.body,
-    this.lens,
-  });
-
-  final double? blend;
+class const _LiquidGroup({
+  required final Widget child,
+  final double? blend,
 
   /// The glass of a lone surface or lens, or null for a group.
-  final Glass? glass;
+  final Glass? glass,
 
   /// The frame of a lone surface, whose outline's field the layer shades
   /// and whose blur it draws, or null.
-  final ValueListenable<GlassFrame>? body;
+  final ValueListenable<GlassFrame>? body,
 
   /// The lone lens or knob whose lift sets the layer's optics, or null.
-  final GlassSurfaceDetails? lens;
-
-  final Widget child;
-
+  final GlassSurfaceDetails? lens,
+}) extends StatefulWidget {
   @override
   State<_LiquidGroup> createState() => _LiquidGroupState();
 }
 
-class _LiquidGroupState extends State<_LiquidGroup> {
+class _LiquidGroupState() extends State<_LiquidGroup> {
   final _layer = ValueNotifier(
     const LiquidGlassLayerFrame(settings: LiquidGlassSettings.ios27Regular()),
   );
@@ -257,16 +248,13 @@ class _LiquidGroupScope extends InheritedWidget {
       regularPlace != oldWidget.regularPlace;
 }
 
-class _LiquidLens extends StatefulWidget {
-  const _LiquidLens({required this.details});
-
-  final GlassSurfaceDetails details;
-
+class const _LiquidLens({required final GlassSurfaceDetails details})
+    extends StatefulWidget {
   @override
   State<_LiquidLens> createState() => _LiquidLensState();
 }
 
-class _LiquidLensState extends State<_LiquidLens> {
+class _LiquidLensState() extends State<_LiquidLens> {
   late _Lifted _lifted = _Lifted(widget.details.frame);
 
   @override
@@ -367,11 +355,8 @@ class _LiquidLensState extends State<_LiquidLens> {
 }
 
 /// Whether a lens's frame lifts it above its rest.
-final class _Lifted implements ValueListenable<bool> {
-  _Lifted(this.frame);
-
-  final ValueListenable<GlassFrame> frame;
-
+final class _Lifted(final ValueListenable<GlassFrame> frame)
+    implements ValueListenable<bool> {
   @override
   bool get value => frame.value.lift > GlassFrame.restingLift;
 

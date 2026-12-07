@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _open = Spring.response(0.4, dampingRatio: 0.7);
 const _close = Spring.response(0.25);
 
-final class _Card extends Motion {
+final class _Card() extends Motion {
   late final lift = own(Presence(openSpring: _open, leaveSpring: _close));
 }
 

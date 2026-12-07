@@ -124,15 +124,13 @@ typedef _Sample = ({
 });
 
 /// One replayed gesture of a recording.
-class _Gesture {
-  _Gesture(this.label, {required this.pressedSelected});
-
-  final String label;
+class _Gesture(
+  final String label, {
 
   /// Whether the touch-down landed on the selected segment, which lifts
   /// and drags it; otherwise the release selects like a tap.
-  final bool pressedSelected;
-
+  required final bool pressedSelected,
+}) {
   final List<_Sample> samples = [];
 
   /// The lifted bounds height, model minus recording, at every recorded

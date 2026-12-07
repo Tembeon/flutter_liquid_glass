@@ -12,7 +12,7 @@ import 'package:meta/meta.dart';
 /// "Spec"). From UIKit's code: the interaction constants (page-control
 /// passport, "How the interaction constants are used, from UIKit's code").
 @internal
-abstract final class PageControlTuning {
+abstract final class PageControlTuning() {
   /// The box of one page's indicator at the default text size (Large).
   static const double indicatorSize = 9.67;
 
@@ -126,17 +126,24 @@ abstract final class PageControlTuning {
 ///  * [PageControlEvent], what it tells its host.
 ///  * [PageControlTuning], its geometry and springs.
 ///  * `GlassPageControl`, the widget that runs it.
-final class PageControlMotion extends Motion {
+final class PageControlMotion({
+  required int count,
+  required int page,
+
+  /// Whether the current indicator shows a progress.
+  var bool showsProgress = false,
+
+  /// Whether a finger resting on the control scrubs through the pages
+  /// (UIKit's `allowsContinuousInteraction`); without, a touch only taps.
+  var bool scrubs = true,
+  var bool _platterless = false,
+
+  /// Hears each page a touch picks.
+  final void Function(PageControlEvent event)? onEvent,
+  super.clock,
+}) extends Motion {
   /// Creates a motion of [count] pages showing [page].
-  PageControlMotion({
-    required int count,
-    required int page,
-    this.showsProgress = false,
-    this.scrubs = true,
-    this._platterless = false,
-    this.onEvent,
-    super.clock,
-  }) : _page = count > 0 ? page.clamp(0, count - 1) : 0 {
+  this : _page = count > 0 ? page.clamp(0, count - 1) : 0 {
     _widths = [
       for (var i = 0; i < count; i++)
         own(
@@ -255,20 +262,9 @@ final class PageControlMotion extends Motion {
 
   static double _opacity() => MotionRest.opacity;
 
-  /// Whether the current indicator shows a progress.
-  bool showsProgress;
-
-  /// Whether a finger resting on the control scrubs through the pages
-  /// (UIKit's `allowsContinuousInteraction`); without, a touch only taps.
-  bool scrubs;
-
-  /// Hears each page a touch picks.
-  final void Function(PageControlEvent event)? onEvent;
-
   /// Whether the control never shows its platter, and so drops the
   /// platter's padding and height: one page is a 9.67 point square.
   bool get platterless => _platterless;
-  bool _platterless;
   set platterless(bool value) {
     if (value == _platterless) return;
     _platterless = value;
@@ -652,19 +648,17 @@ final class PageControlMotion extends Motion {
 /// See also:
 ///
 ///  * [PageControlMotion], which raises them.
-sealed class PageControlEvent {
-  const PageControlEvent();
-}
+sealed class const PageControlEvent();
 
 /// A touch picked [page]: a tap on either half, or a scrubbing finger
 /// ([scrubbed]) that moved the control to another page.
-final class PageControlPicked extends PageControlEvent {
-  /// Creates the event.
-  const PageControlPicked(this.page, {required this.scrubbed});
-
+final class const PageControlPicked(
   /// The page picked.
-  final int page;
+  final int page, {
 
   /// Whether a scrubbing finger picked it.
-  final bool scrubbed;
+  required final bool scrubbed,
+}) extends PageControlEvent {
+  /// Creates the event.
+  this;
 }

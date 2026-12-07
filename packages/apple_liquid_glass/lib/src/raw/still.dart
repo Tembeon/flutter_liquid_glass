@@ -6,9 +6,7 @@ import 'package:flutter/widgets.dart';
 /// input.
 const ValueListenable<Set<WidgetState>> still = _Still();
 
-final class _Still implements ValueListenable<Set<WidgetState>> {
-  const _Still();
-
+final class const _Still() implements ValueListenable<Set<WidgetState>> {
   @override
   Set<WidgetState> get value => const {};
 

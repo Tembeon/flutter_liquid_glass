@@ -14,25 +14,60 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 /// From UIKit's code: the size classes, their values and the selection
 /// between them (lens-and-flex passport, "Spec").
-class FlexSpec {
+class const FlexSpec({
+  /// How many pixels the surface's long side grows while pressed; the short
+  /// side grows in proportion ([liftScaleFor]).
+  required final double liftScalePoints,
+
+  /// The squared-distance scale over which a drag stretches the surface.
+  required final double scaleDistanceThreshold,
+
+  /// The divisor that normalizes movement before it becomes deformation.
+  required final double movementNormalizationFactor,
+
+  /// The deformation, in pixels, produced by a normalized unit of movement.
+  required final double movementScalePoints,
+
+  /// The smallest scale movement may squash the surface to.
+  required final double movementMinScale,
+
+  /// The largest scale movement may stretch the surface to.
+  required final double movementMaxScale,
+
+  /// The spring that carries the deformation once the finger lets go.
+  required final Spring scaleSpring,
+
+  /// The spring that carries the deformation while the finger is down.
+  required final Spring trackingSpring,
+
+  /// The divisor that normalizes an interaction pulse.
+  final double interactionPulseNormalizationFactor = 1,
+
+  /// The horizontal size of an interaction pulse, in pixels.
+  final double interactionPulseScaleX = 0,
+
+  /// The vertical size of an interaction pulse, in pixels.
+  final double interactionPulseScaleY = 0,
+
+  /// How far an interaction pulse drifts toward the touch, as a ratio.
+  final double interactionPulseDriftRatio = 0,
+
+  /// The opacity of the small touch glow.
+  final double littleGlowOpacity = 0,
+
+  /// The opacity of the large touch glow.
+  final double bigGlowOpacity = 0,
+
+  /// The push, in seconds, a changed target gives a channel on these
+  /// springs ([Spring.impulse]): its velocity grows by the spring's
+  /// stiffness times this times the change.
+  ///
+  /// Only [menu] and [smallLoupe] push; [FlexSpec.loupeForSize] keeps
+  /// zero, as a slider thumb's recorded drift replays best without it.
+  final double retargetImpulse = 0,
+}) {
   /// Creates a flex spec from explicit values.
-  const FlexSpec({
-    required this.liftScalePoints,
-    required this.scaleDistanceThreshold,
-    required this.movementNormalizationFactor,
-    required this.movementScalePoints,
-    required this.movementMinScale,
-    required this.movementMaxScale,
-    required this.scaleSpring,
-    required this.trackingSpring,
-    this.interactionPulseNormalizationFactor = 1,
-    this.interactionPulseScaleX = 0,
-    this.interactionPulseScaleY = 0,
-    this.interactionPulseDriftRatio = 0,
-    this.littleGlowOpacity = 0,
-    this.bigGlowOpacity = 0,
-    this.retargetImpulse = 0,
-  });
+  this;
 
   /// The spec of a touch-responsive surface of [size].
   ///
@@ -112,57 +147,6 @@ class FlexSpec {
       trackingSpring: Spring.lerp(a.trackingSpring, b.trackingSpring, t),
     );
   }
-
-  /// How many pixels the surface's long side grows while pressed; the short
-  /// side grows in proportion ([liftScaleFor]).
-  final double liftScalePoints;
-
-  /// The squared-distance scale over which a drag stretches the surface.
-  final double scaleDistanceThreshold;
-
-  /// The divisor that normalizes movement before it becomes deformation.
-  final double movementNormalizationFactor;
-
-  /// The deformation, in pixels, produced by a normalized unit of movement.
-  final double movementScalePoints;
-
-  /// The smallest scale movement may squash the surface to.
-  final double movementMinScale;
-
-  /// The largest scale movement may stretch the surface to.
-  final double movementMaxScale;
-
-  /// The spring that carries the deformation once the finger lets go.
-  final Spring scaleSpring;
-
-  /// The spring that carries the deformation while the finger is down.
-  final Spring trackingSpring;
-
-  /// The divisor that normalizes an interaction pulse.
-  final double interactionPulseNormalizationFactor;
-
-  /// The horizontal size of an interaction pulse, in pixels.
-  final double interactionPulseScaleX;
-
-  /// The vertical size of an interaction pulse, in pixels.
-  final double interactionPulseScaleY;
-
-  /// How far an interaction pulse drifts toward the touch, as a ratio.
-  final double interactionPulseDriftRatio;
-
-  /// The opacity of the small touch glow.
-  final double littleGlowOpacity;
-
-  /// The opacity of the large touch glow.
-  final double bigGlowOpacity;
-
-  /// The push, in seconds, a changed target gives a channel on these
-  /// springs ([Spring.impulse]): its velocity grows by the spring's
-  /// stiffness times this times the change.
-  ///
-  /// Only [menu] and [smallLoupe] push; [FlexSpec.loupeForSize] keeps
-  /// zero, as a slider thumb's recorded drift replays best without it.
-  final double retargetImpulse;
 
   /// The spring of a channel the flex drives: [scaleSpring], on
   /// [trackingSpring] while a finger tracks, every changed target pushed by

@@ -25,51 +25,42 @@ part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart'
 ///  * [GlassPageControl], the control it styles.
 ///  * [RawGlassPageControl], its core.
 @immutable
-class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
-    with _$GlassPageControlStyle {
-  /// Creates a style.
-  const GlassPageControlStyle({
-    this.pageIndicatorColor,
-    this.currentPageIndicatorColor,
-    this.platterColor,
-    this.platterIndicatorColor,
-    this.focusColor,
-    this.hoverColor,
-    this.builder,
-  });
-
-  /// The theme's [GlassPageControlStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPageControlStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPageControlStyle>(context);
-
+class const GlassPageControlStyle({
   /// The dots of the other pages (UIKit `pageIndicatorTintColor`).
-  final WidgetStateProperty<Color?>? pageIndicatorColor;
+  final WidgetStateProperty<Color?>? pageIndicatorColor,
 
   /// The dot of the current page and a progress's fill (UIKit
   /// `currentPageIndicatorTintColor`).
-  final WidgetStateProperty<Color?>? currentPageIndicatorColor;
+  final WidgetStateProperty<Color?>? currentPageIndicatorColor,
 
   /// The platter behind the dots.
-  final WidgetStateProperty<Color?>? platterColor;
+  final WidgetStateProperty<Color?>? platterColor,
 
   /// The dots of the other pages over the platter.
-  final WidgetStateProperty<Color?>? platterIndicatorColor;
+  final WidgetStateProperty<Color?>? platterIndicatorColor,
 
   /// The ring around a control focused from the keyboard; null derives it
   /// from systemBlue as Flutter's Cupertino controls do, and a transparent
   /// color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the control fills under its dots; null for the
   /// platter at half strength, and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// Builds the control in place of its default look, which then ignores the
   /// other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassPageControlBuilder? builder;
+  final GlassPageControlBuilder? builder,
+}) extends GlassStyle<GlassPageControlStyle> with _$GlassPageControlStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassPageControlStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassPageControlStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassPageControlStyle>(context);
 }
 
 /// A page control that looks and steps like iOS 27's `UIPageControl`.
@@ -98,88 +89,73 @@ class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
 ///  * [GlassPageControlStyle], its look.
 ///  * [GlassPageControlTimer], which turns its pages.
 ///  * `GlassPageView`, the pages it can count.
-class GlassPageControl extends StatelessWidget {
-  /// Creates a page control of [count] pages showing [page].
-  const GlassPageControl({
-    required this.count,
-    required this.page,
-    required this.onChanged,
-    this.progress,
-    this.timer,
-    this.backgroundStyle = GlassPageControlBackground.automatic,
-    this.direction,
-    this.hidesForSinglePage = false,
-    this.allowsContinuousInteraction = true,
-    this.style,
-    this.semanticLabel,
-    this.semanticValueFormatter,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    super.key,
-  });
-
+class const GlassPageControl({
   /// The number of pages.
-  final int count;
+  required final int count,
 
   /// The current page.
-  final int page;
+  required final int page,
 
   /// Called with the page the user picks; null disables the control.
   ///
   /// A control whose [page] does not follow returns to it.
-  final ValueChanged<int>? onChanged;
+  required final ValueChanged<int>? onChanged,
 
   /// How far the current page has progressed, 0 to 1, or null for plain
   /// dots.
-  final double? progress;
+  final double? progress,
 
   /// Turns the pages on a timer and shows its progress, where [progress] is
   /// null.
   ///
   /// See [RawGlassPageControl.timer].
-  final GlassPageControlTimer? timer;
+  final GlassPageControlTimer? timer,
 
   /// When the platter shows.
-  final GlassPageControlBackground backgroundStyle;
+  final GlassPageControlBackground backgroundStyle =
+      GlassPageControlBackground.automatic,
 
   /// The way the pages run from the first, or null for the reading direction.
   ///
   /// See [RawGlassPageControl.direction].
-  final AxisDirection? direction;
+  final AxisDirection? direction,
 
   /// Whether a control of one page or none draws nothing, keeping its place,
   /// and takes no input; UIKit's default is false and SwiftUI's page style
   /// true.
-  final bool hidesForSinglePage;
+  final bool hidesForSinglePage = false,
 
   /// Whether a finger that rests on the control scrubs through the pages.
   ///
   /// See [RawGlassPageControl.allowsContinuousInteraction].
-  final bool allowsContinuousInteraction;
+  final bool allowsContinuousInteraction = true,
 
   /// The look, over the theme's and the control's defaults.
-  final GlassPageControlStyle? style;
+  final GlassPageControlStyle? style,
 
   /// What accessibility reads for the control.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Formats the adjustable value from a one-based page and the page count;
   /// null reads "page n of count".
   ///
   /// An empty control has no value.
-  final String Function(int page, int count)? semanticValueFormatter;
+  final String Function(int page, int count)? semanticValueFormatter,
 
   /// Where the control publishes its states, or null for its own.
   ///
   /// See [RawGlassPageControl.statesController].
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The control's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the control takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a page control of [count] pages showing [page].
+  this;
 
   /// A style from plain colors; a null color leaves the field to the
   /// theme, then the default.
@@ -326,31 +302,25 @@ class GlassPageControl extends StatelessWidget {
 ///
 ///  * [RawGlassPageControl], whose builder may keep it.
 ///  * [GlassPageControl], which draws it.
-class GlassPageControlIndicators extends StatelessWidget {
-  /// Draws the indicators of the page control [details] describes.
-  const GlassPageControlIndicators({
-    required this.details,
-    required this.pageIndicatorColor,
-    required this.platterColor,
-    required this.platterIndicatorColor,
-    this.currentPageIndicatorColor = const Color(0xFFFFFFFF),
-    super.key,
-  });
-
+class const GlassPageControlIndicators({
   /// The page control, as its raw core describes it.
-  final GlassPageControlDetails details;
+  required final GlassPageControlDetails details,
 
   /// The dots but the current one, resolved.
-  final Color pageIndicatorColor;
-
-  /// The current page's dot and a progress's fill, resolved.
-  final Color currentPageIndicatorColor;
+  required final Color pageIndicatorColor,
 
   /// The platter, resolved.
-  final Color platterColor;
+  required final Color platterColor,
 
   /// The dots on the platter, resolved.
-  final Color platterIndicatorColor;
+  required final Color platterIndicatorColor,
+
+  /// The current page's dot and a progress's fill, resolved.
+  final Color currentPageIndicatorColor = const Color(0xFFFFFFFF),
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the indicators of the page control [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -365,22 +335,15 @@ class GlassPageControlIndicators extends StatelessWidget {
   );
 }
 
-class _PageControlPainter extends CustomPainter {
-  _PageControlPainter({
-    required this.pose,
-    required this.progress,
-    required this.pageIndicator,
-    required this.currentPageIndicator,
-    required this.platterColor,
-    required this.platterIndicator,
-  }) : super(repaint: pose);
-
-  final ValueListenable<GlassPageControlPose> pose;
-  final double? progress;
-  final Color pageIndicator;
-  final Color currentPageIndicator;
-  final Color platterColor;
-  final Color platterIndicator;
+class _PageControlPainter({
+  required final ValueListenable<GlassPageControlPose> pose,
+  required final double? progress,
+  required final Color pageIndicator,
+  required final Color currentPageIndicator,
+  required final Color platterColor,
+  required final Color platterIndicator,
+}) extends CustomPainter {
+  this : super(repaint: pose);
 
   @override
   void paint(Canvas canvas, Size size) {

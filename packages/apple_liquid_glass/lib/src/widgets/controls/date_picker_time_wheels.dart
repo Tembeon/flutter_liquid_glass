@@ -1,6 +1,6 @@
 part of 'date_picker.dart';
 
-class _TimeWheelsState extends State<GlassTimePicker> {
+class _TimeWheelsState() extends State<GlassTimePicker> {
   late int _hour = _bounded(widget.value).hour;
   late int _minute = _rounded(_bounded(widget.value).minute);
   late (int, int) _emitted;

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// What asked a presentation to go.
-enum DismissTrigger {
+enum DismissTrigger() {
   /// A tap outside the content, on the barrier or on what the presentation
   /// counts as outside.
   outsideTap,

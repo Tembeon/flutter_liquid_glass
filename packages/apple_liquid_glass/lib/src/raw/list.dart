@@ -51,29 +51,24 @@ import 'package:flutter/widgets.dart';
 ///  * [ListRowPlanner], how a change of its rows moves.
 ///  * [RawGlassReorderHandle], which drags its row.
 ///  * [SliverAnimatedList], the Flutter sliver for animated rows.
-class RawGlassList extends StatefulWidget {
-  /// Creates a list of the rows [itemBuilder] builds for [ids].
-  const RawGlassList({
-    required this.ids,
-    required this.itemBuilder,
-    this.planner = const ListRowPlanner(),
-    this.onReorderItem,
-    super.key,
-  });
-
+class const RawGlassList({
   /// What identifies each row, in order.
-  final List<Object> ids;
+  required final List<Object> ids,
 
   /// Builds the row of an id.
-  final Widget Function(BuildContext context, Object id) itemBuilder;
+  required final Widget Function(BuildContext context, Object id) itemBuilder,
 
   /// How a change of the rows animates.
-  final LayoutPlanner planner;
+  final LayoutPlanner planner = const ListRowPlanner(),
 
   /// Called when a dragged row is dropped somewhere else, with the index it
   /// had and the index it takes once moved; null for a list whose rows do
   /// not reorder.
-  final void Function(int fromIndex, int toIndex)? onReorderItem;
+  final void Function(int fromIndex, int toIndex)? onReorderItem,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a list of the rows [itemBuilder] builds for [ids].
+  this;
 
   /// How lifted the row around [context] is, for a widget inside a row
   /// [itemBuilder] built: 1 while a finger holds it, falling to 0 as it
@@ -113,7 +108,7 @@ class RawGlassList extends StatefulWidget {
   State<RawGlassList> createState() => _RawGlassListState();
 }
 
-class _RawGlassListState extends State<RawGlassList> {
+class _RawGlassListState() extends State<RawGlassList> {
   late final LayoutMotion _motion = LayoutMotion(
     planner: _planner,
     clock: MotionClockScope.of(context),
@@ -327,22 +322,14 @@ class _RawGlassListState extends State<RawGlassList> {
   }
 }
 
-class _ReorderItem extends InheritedWidget {
-  const _ReorderItem({
-    required this.state,
-    required this.id,
-    required this.position,
-    required this.lift,
-    required this.reorders,
-    required super.child,
-  });
-
-  final _RawGlassListState state;
-  final Object id;
-  final int? position;
-  final ValueListenable<double>? lift;
-  final bool reorders;
-
+class const _ReorderItem({
+  required final _RawGlassListState state,
+  required final Object id,
+  required final int? position,
+  required final ValueListenable<double>? lift,
+  required final bool reorders,
+  required super.child,
+}) extends InheritedWidget {
   static _ReorderItem? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ReorderItem>();
 
@@ -369,30 +356,26 @@ class _ReorderItem extends InheritedWidget {
 ///  * [RawGlassList], the list whose rows it drags.
 ///  * `GlassListRow.showsReorderControl`, the iOS reorder control.
 ///  * [ListReorder], the motion of the drag.
-class RawGlassReorderHandle extends StatefulWidget {
-  /// Makes [child] drag its row.
-  const RawGlassReorderHandle({
-    required this.child,
-    this.semanticLabel,
-    this.enabled = true,
-    super.key,
-  });
+class const RawGlassReorderHandle({
+  /// What shows the handle, such as the three lines of UIKit's grip.
+  required final Widget child,
+
+  /// What a screen reader reads for the handle.
+  final String? semanticLabel,
 
   /// Whether the handle drags its row; turned off while a finger drags,
   /// the drag is cancelled and the rows go back.
-  final bool enabled;
-
-  /// What shows the handle, such as the three lines of UIKit's grip.
-  final Widget child;
-
-  /// What a screen reader reads for the handle.
-  final String? semanticLabel;
+  final bool enabled = true,
+  super.key,
+}) extends StatefulWidget {
+  /// Makes [child] drag its row.
+  this;
 
   @override
   State<RawGlassReorderHandle> createState() => _RawGlassReorderHandleState();
 }
 
-class _RawGlassReorderHandleState extends State<RawGlassReorderHandle> {
+class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
   late final _input = _HandleInput(this);
   late final List<Interaction> _interactions = [_input];
   _ReorderItem? _item;
@@ -431,10 +414,8 @@ class _RawGlassReorderHandleState extends State<RawGlassReorderHandle> {
 /// A touch on a reorder handle: it takes the touch at once, so the scroll
 /// around the list never moves under it, and drives the drag in global
 /// coordinates, as the row it moves carries the handle along.
-final class _HandleInput extends Interaction {
-  _HandleInput(this.owner);
-
-  final _RawGlassReorderHandleState owner;
+final class _HandleInput(final _RawGlassReorderHandleState owner)
+    extends Interaction {
   int? _pointer;
   bool holding = false;
 

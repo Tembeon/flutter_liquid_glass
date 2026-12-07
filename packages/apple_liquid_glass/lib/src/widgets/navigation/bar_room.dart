@@ -13,21 +13,19 @@ import 'package:flutter/widgets.dart';
 /// tab sidebar (iOS 27.2) and in a split on the iPhone Duo half open (fold
 /// passport) do.
 @internal
-class GlassBarInset extends InheritedWidget {
-  /// Starts the bars of [child] [leading] points in from the leading side
-  /// and ends them [trailing] points in from the trailing side.
-  const GlassBarInset({
-    required super.child,
-    this.leading = 0,
-    this.trailing = 0,
-    super.key,
-  });
+class const GlassBarInset({
+  required super.child,
 
   /// The covered part of the leading side.
-  final double leading;
+  final double leading = 0,
 
   /// The covered part of the trailing side.
-  final double trailing;
+  final double trailing = 0,
+  super.key,
+}) extends InheritedWidget {
+  /// Starts the bars of [child] [leading] points in from the leading side
+  /// and ends them [trailing] points in from the trailing side.
+  this;
 
   /// The covered parts of the left and right sides around [context], 0 for
   /// none.
@@ -54,7 +52,7 @@ const double navigationRowHeight = 54;
 /// The navigation bar iOS 27 gives the pages of a window, the same for the
 /// whole window: a split view's columns keep it whatever their own width.
 @internal
-enum NavigationBarSize {
+enum NavigationBarSize() {
   /// An iPhone's, and a tablet or desktop window's while it is compact
   /// across: a [navigationRowHeight] row of [GlassBarMetrics.navigation]
   /// buttons, [BarRoom.navigationMarginOf] in from its box's sides.
@@ -93,21 +91,18 @@ enum NavigationBarSize {
 /// whatever the environment below says: a split view's column reads the
 /// size class of its own width, and iOS keeps the window's bar in it.
 @internal
-class NavigationBarWindow extends InheritedWidget {
-  /// Gives [child]'s bars [size].
-  const NavigationBarWindow({
-    required this.size,
-    required super.child,
-    this.rowTop,
-    super.key,
-  });
-
+class const NavigationBarWindow({
   /// The window's navigation bar.
-  final NavigationBarSize size;
+  required final NavigationBarSize size,
+  required super.child,
 
   /// The least top of the navigation row in the box, or null for the top
   /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top.
-  final double? rowTop;
+  final double? rowTop,
+  super.key,
+}) extends InheritedWidget {
+  /// Gives [child]'s bars [size].
+  this;
 
   /// How far a sheet's navigation row stands below the sheet's top, past the
   /// band its grabber sits in: 16 of the sheet's unscaled points, so the
@@ -132,7 +127,7 @@ typedef BarSides = ({double left, double right});
 /// ([GlassEnvironment.windowControls]) and what the hardware covers
 /// ([GlassEnvironment.occlusions]), as UIKit's bars make room for each.
 @internal
-abstract final class BarRoom {
+abstract final class BarRoom() {
   /// The navigation row's top on a phone without a status bar across its top:
   /// an iPhone in landscape and the iPhone Duo, whose row shares the status row
   /// with the status cluster.

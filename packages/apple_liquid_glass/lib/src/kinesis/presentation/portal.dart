@@ -13,9 +13,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [PresentationPortal], the widget it drives.
 ///  * [PresentationHandle], the content's hold on the shell.
-final class PresentationPortalController {
+final class PresentationPortalController() {
   /// Creates a controller for one portal.
-  PresentationPortalController();
+  this;
 
   _PresentationPortalState? _portal;
 
@@ -69,29 +69,26 @@ final class PresentationPortalController {
 ///  * `PresentationRoute`, the shell that pushes a route.
 ///  * [Presentation], what it shows.
 ///  * [OverlayPortal], the Flutter widget that shows an overlay child.
-class PresentationPortal extends StatefulWidget {
-  /// Shows [presentation] over [child] when [controller] presents it.
-  const PresentationPortal({
-    required this.controller,
-    required this.presentation,
-    required this.child,
-    super.key,
-  });
-
+class const PresentationPortal({
   /// Presents and dismisses.
-  final PresentationPortalController controller;
+  required final PresentationPortalController controller,
 
   /// What is presented.
-  final Presentation<Object?, Presented> presentation;
+  required final Presentation<Object?, Presented> presentation,
 
   /// What the portal sits on: the source of the presentation.
-  final Widget child;
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Shows [presentation] over [child] when [controller] presents it.
+  this;
 
   @override
   State<PresentationPortal> createState() => _PresentationPortalState();
 }
 
-class _PresentationPortalState extends State<PresentationPortal>
+class _PresentationPortalState()
+    extends State<PresentationPortal>
     implements PresentationHandle, PopEntry<Object?> {
   final OverlayPortalController _overlay = OverlayPortalController();
   final ValueNotifier<bool> _canPop = ValueNotifier<bool>(true);

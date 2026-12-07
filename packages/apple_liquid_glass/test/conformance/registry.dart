@@ -1275,12 +1275,9 @@ final List<Entry> registry = [
 /// Public widgets that take no input, each with the reason.
 const Map<String, String> nonInteractive = {
   'ContextHold': 'the measured growth of a held context menu view; no widget',
-  'GlassScrollIndicator':
-      'scroll indicator bar painted over a scroll view; scroll_indicator_motion_test holds its geometry and luma law',
-  'RawGlassSpringLoading':
-      'passive drag-dwell listener that drives spring-loading blink opacity; spring_loading_motion_test holds its dwell and blink schedule',
-  'RenderGlassScrollIndicator':
-      'render object backing GlassScrollIndicator; not a standalone interactive control',
+  'GlassScrollIndicator': 'scroll indicator bar painted over a scroll view; scroll_indicator_motion_test holds its geometry and luma law',
+  'RawGlassSpringLoading': 'passive drag-dwell listener that drives spring-loading blink opacity; spring_loading_motion_test holds its dwell and blink schedule',
+  'RenderGlassScrollIndicator': 'render object backing GlassScrollIndicator; not a standalone interactive control',
   'SpringLoadingMotion':
       'the measured dwell and blink of spring-loading; no widget',
   'GlassActivityIndicator':
@@ -1561,22 +1558,16 @@ Widget _content(Probe probe) => Column(
   ],
 );
 
-class _Owned<T extends Object> extends StatefulWidget {
-  const _Owned({
-    required this.create,
-    required this.dispose,
-    required this.builder,
-  });
-
-  final T Function() create;
-  final void Function(T value) dispose;
-  final Widget Function(BuildContext context, T value) builder;
-
+class const _Owned<T extends Object>({
+  required final T Function() create,
+  required final void Function(T value) dispose,
+  required final Widget Function(BuildContext context, T value) builder,
+}) extends StatefulWidget {
   @override
   State<_Owned<T>> createState() => _OwnedState<T>();
 }
 
-class _OwnedState<T extends Object> extends State<_Owned<T>> {
+class _OwnedState<T extends Object>() extends State<_Owned<T>> {
   late final T _value = widget.create();
 
   @override

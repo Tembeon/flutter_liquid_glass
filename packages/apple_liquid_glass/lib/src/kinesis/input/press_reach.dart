@@ -13,21 +13,21 @@ import 'package:flutter/painting.dart';
 ///  * `PressInteraction`, which highlights while the finger is inside.
 ///  * `InputRegion.reach`, where a region takes pointers.
 @immutable
-final class PressReach {
-  /// Creates a reach that takes a finger in the body grown to at least
-  /// [minimumHit] and holds it within [holdMargin] of the body.
-  const PressReach({this.minimumHit, this.holdMargin = 0});
-
-  /// The body alone: it takes and holds a finger only inside itself.
-  static const PressReach box = PressReach();
-
+final class const PressReach({
   /// The smallest area that takes a finger, centred on the body, or null
   /// for the body.
-  final Size? minimumHit;
+  final Size? minimumHit,
 
   /// How far outside the body, in logical pixels, a finger still counts as
   /// inside.
-  final double holdMargin;
+  final double holdMargin = 0,
+}) {
+  /// Creates a reach that takes a finger in the body grown to at least
+  /// [minimumHit] and holds it within [holdMargin] of the body.
+  this;
+
+  /// The body alone: it takes and holds a finger only inside itself.
+  static const PressReach box = PressReach();
 
   /// The area a press on [body] starts in: [body] grown about its centre to
   /// at least [minimumHit].

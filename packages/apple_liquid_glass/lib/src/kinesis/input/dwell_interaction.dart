@@ -25,23 +25,23 @@ import 'package:apple_liquid_glass/src/kinesis/input/press_reach.dart';
 ///
 ///  * `LongPressInteraction`, a press held still, which takes the touch.
 ///  * [PointerHoverInput], the mouse input it waits on between touches.
-class DwellInteraction extends Interaction {
-  /// Creates a dwell of [duration] seconds that calls [onDwell].
-  DwellInteraction({required this.duration, this.onDwell, this.hovers = true})
-    : assert(duration >= 0, 'a dwell waits forward'),
-      super(role: InteractionRole.content);
-
+class DwellInteraction({
   /// How long the pointer rests before the dwell fires, in seconds.
-  double duration;
+  required var double duration,
 
   /// Called with the dwell's due time: [duration] after the pointer
   /// entered.
-  void Function(double t)? onDwell;
+  var void Function(double t)? onDwell,
 
   /// Whether the mouse over the region between touches starts the wait,
   /// as well as a touch; an iPhone menu opens a submenu under a finger
   /// only, and on a click.
-  bool hovers;
+  var bool hovers = true,
+}) extends Interaction {
+  /// Creates a dwell of [duration] seconds that calls [onDwell].
+  this
+    : assert(duration >= 0, 'a dwell waits forward'),
+      super(role: InteractionRole.content);
 
   int? _pointer;
   PressReach _reach = PressReach.box;

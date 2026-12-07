@@ -22,29 +22,12 @@ part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 ///  * [GlassSwitch], the switch it styles.
 ///  * [GlassSwitchMetrics], its geometry.
 @immutable
-class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
-    with _$GlassSwitchStyle {
-  /// Creates a style.
-  const GlassSwitchStyle({
-    this.thumbColor,
-    this.activeTrackColor,
-    this.inactiveTrackColor,
-    this.focusColor,
-    this.hoverColor,
-    this.metrics,
-    this.builder,
-  });
-
-  /// The theme's [GlassSwitchStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSwitchStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSwitchStyle>(context);
-
+class const GlassSwitchStyle({
   /// The fill of the resting knob (UIKit `thumbTintColor`).
-  final WidgetStateProperty<Color?>? thumbColor;
+  final WidgetStateProperty<Color?>? thumbColor,
 
   /// The track when on (UIKit `onTintColor`).
-  final WidgetStateProperty<Color?>? activeTrackColor;
+  final WidgetStateProperty<Color?>? activeTrackColor,
 
   /// The track when off; by default 0x3C3C43 in light and 0xEBEBF5 in dark at
   /// 30 percent ([GlassColors.tertiaryLabel]'s colors), and under Increase
@@ -52,16 +35,16 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   ///
   /// Measured on the iOS 27.2 simulator and an iPhone 16 Pro (switch passport,
   /// "Recheck").
-  final WidgetStateProperty<Color?>? inactiveTrackColor;
+  final WidgetStateProperty<Color?>? inactiveTrackColor,
 
   /// The ring around a switch focused from the keyboard; null derives it
   /// from systemBlue as Flutter's Cupertino controls do, and a transparent
   /// color draws none.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// What a mouse over the switch adds to its track; null for a pressed
   /// glass's wash at half strength, and a transparent color shows none.
-  final Color? hoverColor;
+  final Color? hoverColor,
 
   /// The switch's geometry: its track and its knob at rest and lifted; null
   /// leaves it to the theme, then iOS's ([GlassSwitchMetrics.ios]).
@@ -71,13 +54,21 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   ///
   /// Fidelity. Only iOS's metrics are measured; others carry the measured
   /// motion scaled to their box.
-  final GlassSwitchMetrics? metrics;
+  final GlassSwitchMetrics? metrics,
 
   /// Builds the switch's look in place of the default one; the switch then
   /// ignores the other fields.
   ///
   /// Null leaves it to the theme's builder, then the default look.
-  final GlassSwitchBuilder? builder;
+  final GlassSwitchBuilder? builder,
+}) extends GlassStyle<GlassSwitchStyle> with _$GlassSwitchStyle {
+  /// Creates a style.
+  this;
+
+  /// The theme's [GlassSwitchStyle] at [context], or null without one: the
+  /// look between a widget's own style and its defaults.
+  static GlassSwitchStyle? maybeOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassSwitchStyle>(context);
 }
 
 /// UIKit's lifted knob: on the iPhone 16 Pro references it shows the
@@ -127,40 +118,32 @@ const _knobLens = GlassLens.knob();
 ///  * [GlassSwitchStyle], its look.
 ///  * `GlassListRow`, whose trailing control it often is.
 ///  * `CupertinoSwitch`, Flutter's iOS switch.
-class GlassSwitch extends StatelessWidget {
-  /// Creates a switch showing [value].
-  const GlassSwitch({
-    required this.value,
-    required this.onChanged,
-    this.style,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    super.key,
-  });
-
+class const GlassSwitch({
   /// Whether the switch is on.
-  final bool value;
+  required final bool value,
 
   /// Called with the new value when the user toggles the switch; null
   /// disables it.
-  final ValueChanged<bool>? onChanged;
+  required final ValueChanged<bool>? onChanged,
 
   /// The look, over the theme's and the switch's defaults.
-  final GlassSwitchStyle? style;
+  final GlassSwitchStyle? style,
 
   /// Where the switch writes its states, or null for its own.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The switch's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the switch takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the switch.
-  final String? semanticLabel;
+  final String? semanticLabel,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a switch showing [value].
+  this;
 
   /// A style from plain colors and metrics; a null value leaves the field
   /// to the theme, then the default.
@@ -257,18 +240,13 @@ class GlassSwitch extends StatelessWidget {
 /// a 1 point stroke 15 points from the trailing end when off, in a 63 x 28
 /// switch. The bar is white, black on a track the app colors; the ring white
 /// at 0.7, at 1 under Increase Contrast (iOS 27.2 simulator).
-class _OnOffLabels extends CustomPainter {
-  _OnOffLabels({
-    required this.progress,
-    required this.rtl,
-    required this.bar,
-    required this.ring,
-  }) : super(repaint: progress);
-
-  final MotionSelection<double> progress;
-  final bool rtl;
-  final Color bar;
-  final Color ring;
+class _OnOffLabels({
+  required final MotionSelection<double> progress,
+  required final bool rtl,
+  required final Color bar,
+  required final Color ring,
+}) extends CustomPainter {
+  this : super(repaint: progress);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -315,37 +293,31 @@ class _OnOffLabels extends CustomPainter {
 ///
 ///  * [GlassSwitchKnob], the knob over it.
 ///  * [RawGlassSwitch], whose builder may keep it.
-class GlassSwitchTrack extends StatefulWidget {
-  /// Draws the track of the switch [details] describes.
-  const GlassSwitchTrack({
-    required this.details,
-    required this.offColor,
-    required this.onColor,
-    this.focusColor,
-    this.hoverColor,
-    super.key,
-  });
-
+class const GlassSwitchTrack({
   /// The switch, as its raw core describes it.
-  final GlassSwitchDetails details;
+  required final GlassSwitchDetails details,
 
   /// The track's tint while off, resolved.
-  final Color offColor;
+  required final Color offColor,
 
   /// The track's tint while on, resolved.
-  final Color onColor;
+  required final Color onColor,
 
   /// The focus ring's color, or null for the renderer's.
-  final Color? focusColor;
+  final Color? focusColor,
 
   /// The hover response's color, or null for the renderer's.
-  final Color? hoverColor;
+  final Color? hoverColor,
+  super.key,
+}) extends StatefulWidget {
+  /// Draws the track of the switch [details] describes.
+  this;
 
   @override
   State<GlassSwitchTrack> createState() => _GlassSwitchTrackState();
 }
 
-class _GlassSwitchTrackState extends State<GlassSwitchTrack> {
+class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   late MotionSelection<GlassFrame> _frame = _tint();
 
   // The colors are not motion reads, so a selection made for other colors
@@ -393,19 +365,16 @@ class _GlassSwitchTrackState extends State<GlassSwitchTrack> {
 ///
 ///  * [GlassSwitchTrack], the track under it.
 ///  * [RawGlassSwitch], whose builder may keep it.
-class GlassSwitchKnob extends StatelessWidget {
-  /// Draws the knob of the switch [details] describes.
-  const GlassSwitchKnob({
-    required this.details,
-    this.color = const Color(0xFFFFFFFF),
-    super.key,
-  });
-
+class const GlassSwitchKnob({
   /// The switch, as its raw core describes it.
-  final GlassSwitchDetails details;
+  required final GlassSwitchDetails details,
 
   /// The resting knob's color, resolved.
-  final Color color;
+  final Color color = const Color(0xFFFFFFFF),
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the knob of the switch [details] describes.
+  this;
 
   @override
   Widget build(BuildContext context) => GlassSurface.live(

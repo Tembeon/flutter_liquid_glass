@@ -7,17 +7,16 @@ import 'package:flutter/widgets.dart';
 /// second, and the mean time of a frame on the UI thread and on the raster
 /// thread over the last half second. It is plain paint, so what it adds to
 /// a frame is a line of text.
-class FrameMeter extends StatefulWidget {
-  const FrameMeter({required this.shown, required this.child, super.key});
-
-  final bool shown;
-  final Widget child;
-
+class const FrameMeter({
+  required final bool shown,
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<FrameMeter> createState() => _FrameMeterState();
 }
 
-class _FrameMeterState extends State<FrameMeter> {
+class _FrameMeterState() extends State<FrameMeter> {
   final _text = ValueNotifier('');
   final _frames = <FrameTiming>[];
   var _listening = false;

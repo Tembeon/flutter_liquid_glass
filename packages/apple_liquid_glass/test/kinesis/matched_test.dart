@@ -41,17 +41,15 @@ const _a = Key('a');
 const _b = Key('b');
 const _c = Key('c');
 
-class _Swap extends StatefulWidget {
-  const _Swap({required this.builder, this.traits = const MotionTraits()});
-
-  final Widget Function(int step) builder;
-  final MotionTraits traits;
-
+class const _Swap({
+  required final Widget Function(int step) builder,
+  final MotionTraits traits = const MotionTraits(),
+}) extends StatefulWidget {
   @override
   State<_Swap> createState() => _SwapState();
 }
 
-class _SwapState extends State<_Swap> {
+class _SwapState() extends State<_Swap> {
   int step = 0;
 
   void go(int next) => setState(() => step = next);
@@ -995,21 +993,14 @@ void main() {
   });
 }
 
-class _CountLayouts extends SingleChildRenderObjectWidget {
-  const _CountLayouts({required this.onLayout, super.child});
-
-  final VoidCallback onLayout;
-
+class const _CountLayouts({required final VoidCallback onLayout, super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderCountLayouts(onLayout);
 }
 
-class _RenderCountLayouts extends RenderProxyBox {
-  _RenderCountLayouts(this.onLayout);
-
-  final VoidCallback onLayout;
-
+class _RenderCountLayouts(final VoidCallback onLayout) extends RenderProxyBox {
   @override
   void performLayout() {
     onLayout();

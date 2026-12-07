@@ -66,16 +66,13 @@ const _bigSlider = GlassSliderMetrics(
   tickOffset: 17,
 );
 
-class _SwitchHost extends StatefulWidget {
-  const _SwitchHost({this.style});
-
-  final GlassSwitchStyle? style;
-
+class const _SwitchHost({final GlassSwitchStyle? style})
+    extends StatefulWidget {
   @override
   State<_SwitchHost> createState() => _SwitchHostState();
 }
 
-class _SwitchHostState extends State<_SwitchHost> {
+class _SwitchHostState() extends State<_SwitchHost> {
   bool value = false;
 
   @override
@@ -86,16 +83,13 @@ class _SwitchHostState extends State<_SwitchHost> {
   );
 }
 
-class _SliderHost extends StatefulWidget {
-  const _SliderHost({this.style, super.key});
-
-  final GlassSliderStyle? style;
-
+class const _SliderHost({final GlassSliderStyle? style, super.key})
+    extends StatefulWidget {
   @override
   State<_SliderHost> createState() => _SliderHostState();
 }
 
-class _SliderHostState extends State<_SliderHost> {
+class _SliderHostState() extends State<_SliderHost> {
   double value = 0;
 
   @override

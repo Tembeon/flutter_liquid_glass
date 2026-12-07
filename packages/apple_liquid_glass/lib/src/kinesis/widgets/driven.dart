@@ -26,15 +26,16 @@ import 'package:flutter/widgets.dart';
 ///  * `MotionTransition`, for looks that only the composited layer changes.
 ///  * `MotionLayout`, for layout changes.
 ///  * [AnimatedBuilder], which rebuilds on every tick.
-class MotionDriven extends RenderObjectWidget {
-  /// Creates a driven chain around [child].
-  const MotionDriven({required this.template, this.child, super.key});
-
+class const MotionDriven({
   /// Returns the chain of single-child render-object widgets to drive.
-  final SingleChildRenderObjectWidget Function() template;
+  required final SingleChildRenderObjectWidget Function() template,
 
   /// The widget inside the chain.
-  final Widget? child;
+  final Widget? child,
+  super.key,
+}) extends RenderObjectWidget {
+  /// Creates a driven chain around [child].
+  this;
 
   @override
   RenderObjectElement createElement() => _MotionDrivenElement(this);
@@ -59,9 +60,8 @@ class MotionDriven extends RenderObjectWidget {
       (context as _MotionDrivenElement)._apply();
 }
 
-class _MotionDrivenElement extends RenderObjectElement {
-  _MotionDrivenElement(MotionDriven super.widget);
-
+class _MotionDrivenElement(MotionDriven super.widget)
+    extends RenderObjectElement {
   late MotionSelection<SingleChildRenderObjectWidget> _chain = MotionSelection(
     (widget as MotionDriven).template,
     clock: MotionClockScope.of(this),

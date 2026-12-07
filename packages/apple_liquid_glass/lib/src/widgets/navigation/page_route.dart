@@ -96,42 +96,36 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 ///  * [GlassZoomSource], the widget the page can zoom out of.
 ///  * `showGlassFullScreen`, a page that slides up over the screen.
 ///  * `showGlassSheet`, a sheet over the page.
-class GlassPageRoute<T> extends PresentationPageRoute<T> {
-  /// Creates a page [builder] builds, zooming out of [source] when given.
-  GlassPageRoute({
-    required this.builder,
-    this.title,
-    this.source,
-    this.zoomDismissShouldBegin,
-    this.zoomDimmingColor,
-    super.settings,
-  });
-
+class GlassPageRoute<T>({
   /// Builds the page.
-  final WidgetBuilder builder;
+  required final WidgetBuilder builder,
 
   /// The page's name: what screen readers announce as it opens, and what
   /// the back button of a page above shows when this page's navigation bar
   /// has no text title (Flutter: `CupertinoPageRoute.title`).
-  final String? title;
+  final String? title,
 
   /// The source the page zooms out of and back into, shown by a
   /// [GlassZoomSource], or a `GlassBarButton.zoomSource`, or null for a page
   /// that slides in.
-  final MotionSource? source;
+  final MotionSource? source,
 
   /// Asked as a finger's drag or a pinch would start to shrink a zoomed page;
   /// false keeps the page where it is, as UIKit's
   /// `ZoomOptions.interactiveDismissShouldBegin` does.
   ///
   /// Null lets every such gesture begin.
-  final ValueGetter<bool>? zoomDismissShouldBegin;
+  final ValueGetter<bool>? zoomDismissShouldBegin,
 
   /// The dim over the page underneath a zoomed page at full strength, as
   /// UIKit's `ZoomOptions.dimmingColor`; null for black at 15 percent.
   ///
   /// Measured on an iPhone 16 Pro (navigation pages passport, "Push zoom").
-  final Color? zoomDimmingColor;
+  final Color? zoomDimmingColor,
+  super.settings,
+}) extends PresentationPageRoute<T> {
+  /// Creates a page [builder] builds, zooming out of [source] when given.
+  this;
 
   // Fixed when the page is installed, so the page and the route agree on
   // its transition for its whole life.
@@ -392,25 +386,21 @@ void markPreviewSource(MotionSource source) => _previewSources[source] = true;
 ///
 ///  * [GlassPageRoute], which grows out of it.
 ///  * [Hero], which flies a widget from one route to the next.
-class GlassZoomSource extends StatelessWidget {
-  /// Marks [child] as the [source] of a page.
-  const GlassZoomSource({
-    required this.source,
-    required this.child,
-    this.borderRadius = 0,
-    super.key,
-  });
-
+class const GlassZoomSource({
   /// The source the page is pushed with.
-  final MotionSource source;
-
-  /// The radius of the source's corners, which the zoom's corners turn
-  /// from into the display's.
-  final double borderRadius;
+  required final MotionSource source,
 
   /// The widget the page grows out of and lands in; the zoom draws it
   /// while it crossfades into the page.
-  final Widget child;
+  required final Widget child,
+
+  /// The radius of the source's corners, which the zoom's corners turn
+  /// from into the display's.
+  final double borderRadius = 0,
+  super.key,
+}) extends StatelessWidget {
+  /// Marks [child] as the [source] of a page.
+  this;
 
   @override
   Widget build(BuildContext context) {
@@ -427,20 +417,17 @@ class GlassZoomSource extends StatelessWidget {
 /// [GlassPageRoute] named [title]; its [arguments] tell its owner which of
 /// its entries it is.
 @internal
-final class GlassChildPage extends Page<void> {
-  /// Creates a page showing [child].
-  const GlassChildPage({
-    required this.child,
-    this.title,
-    super.key,
-    super.arguments,
-  });
-
+final class const GlassChildPage({
   /// What the page shows.
-  final Widget child;
+  required final Widget child,
 
   /// The route's title.
-  final String? title;
+  final String? title,
+  super.key,
+  super.arguments,
+}) extends Page<void> {
+  /// Creates a page showing [child].
+  this;
 
   @override
   Route<void> createRoute(BuildContext context) => GlassPageRoute<void>(

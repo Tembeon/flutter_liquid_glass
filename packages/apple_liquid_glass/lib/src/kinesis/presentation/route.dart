@@ -553,18 +553,14 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 ///  * [PresentationPageRoute], for a page.
 ///  * `PresentationPortal`, for a touch that must not be cancelled.
 ///  * [showPresentation], which pushes it.
-class PresentationRoute<T> extends PopupRoute<T>
-    with PresentationRouteMixin<T> {
+class PresentationRoute<T>({
+  @override required final Presentation<T, Presented> presentation,
+  super.settings,
+  super.requestFocus,
+  super.traversalEdgeBehavior,
+}) extends PopupRoute<T> with PresentationRouteMixin<T> {
   /// Creates a route that shows [presentation].
-  PresentationRoute({
-    required this.presentation,
-    super.settings,
-    super.requestFocus,
-    super.traversalEdgeBehavior,
-  });
-
-  @override
-  final Presentation<T, Presented> presentation;
+  this;
 }
 
 /// A page whose motion lives in its content, such as a page that zooms out
@@ -587,26 +583,26 @@ class PresentationRoute<T> extends PopupRoute<T>
 ///  * [PresentationRoute], for what is not a page.
 ///  * [showPresentation], which pushes it.
 ///  * [PageRoute], what it is to the navigator.
-abstract class PresentationPageRoute<T> extends PageRoute<T>
+abstract class PresentationPageRoute<T>({super.settings, super.requestFocus})
+    extends PageRoute<T>
     with PresentationRouteMixin<T> {
   /// Creates a page route.
-  PresentationPageRoute({super.settings, super.requestFocus});
+  this;
 
   @override
   bool get maintainState => true;
 }
 
-class _ContentRoot extends StatefulWidget {
-  const _ContentRoot({required this.route, required this.child});
-
-  final PresentationRouteMixin<Object?> route;
-  final Widget child;
-
+class const _ContentRoot({
+  required final PresentationRouteMixin<Object?> route,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_ContentRoot> createState() => _ContentRootState();
 }
 
-class _ContentRootState extends State<_ContentRoot>
+class _ContentRootState()
+    extends State<_ContentRoot>
     with WidgetsBindingObserver {
   @override
   void initState() {
@@ -660,7 +656,8 @@ class _ContentRootState extends State<_ContentRoot>
   }
 }
 
-final class _StatusProjection extends Animation<double>
+final class _StatusProjection()
+    extends Animation<double>
     with AnimationLocalListenersMixin, AnimationLocalStatusListenersMixin {
   AnimationStatus _status = AnimationStatus.dismissed;
 
@@ -688,11 +685,8 @@ final class _StatusProjection extends Animation<double>
   void didUnregisterListener() {}
 }
 
-final class _RouteHandle<T> implements PresentationHandle {
-  _RouteHandle(this.route);
-
-  final PresentationRouteMixin<T> route;
-
+final class _RouteHandle<T>(final PresentationRouteMixin<T> route)
+    implements PresentationHandle {
   @override
   void dismiss(DismissTrigger trigger, [Object? result]) =>
       route.dismiss(trigger, result as T?);

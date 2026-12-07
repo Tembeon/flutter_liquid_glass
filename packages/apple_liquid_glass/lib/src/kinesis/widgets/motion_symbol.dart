@@ -19,23 +19,19 @@ import 'package:flutter/widgets.dart';
 ///  * `SymbolEffectMotion`, which plays the effects.
 ///  * `SymbolEffect`, what plays.
 ///  * `MotionTransition`, the layer it uses.
-class MotionSymbol extends StatelessWidget {
-  /// Creates a symbol effect host for [child] driven by [motion].
-  const MotionSymbol({
-    required this.motion,
-    required this.child,
-    this.alignment = Alignment.center,
-    super.key,
-  });
-
+class const MotionSymbol({
   /// The [SymbolEffectMotion] scheduling effects for [child].
-  final SymbolEffectMotion motion;
+  required final SymbolEffectMotion motion,
 
   /// The symbol or icon widget to animate.
-  final Widget child;
+  required final Widget child,
 
   /// The pivot point for scale and rotation effects.
-  final AlignmentGeometry alignment;
+  final AlignmentGeometry alignment = Alignment.center,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a symbol effect host for [child] driven by [motion].
+  this;
 
   @override
   Widget build(BuildContext context) => MotionScope(

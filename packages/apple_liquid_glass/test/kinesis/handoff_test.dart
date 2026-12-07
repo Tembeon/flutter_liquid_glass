@@ -27,7 +27,7 @@ PointerUpInput _up(double t, Offset p, {Offset velocity = Offset.zero}) =>
       velocity: velocity,
     );
 
-class _Log extends PointerFollower {
+class _Log() extends PointerFollower {
   final List<String> log = [];
 
   @override
@@ -46,7 +46,7 @@ class _Log extends PointerFollower {
   void cancel(PointerCancelInput input) => log.add('cancel ${input.time}');
 }
 
-class _Frames extends PointerFollower {
+class _Frames() extends PointerFollower {
   final List<String> log = [];
 
   @override

@@ -1,14 +1,13 @@
 part of 'input_zones.dart';
 
-final class _ZoneTarget<T extends Object> extends InputTarget {
-  _ZoneTarget(this.zone)
+final class _ZoneTarget<T extends Object>(final _ZoneState<T> zone)
+    extends InputTarget {
+  this
     : super(
         zone.zone.interactions,
         enabled: zone.zone.enabled,
         adjustRange: zone.zone.adjustRange,
       );
-
-  final _ZoneState<T> zone;
 
   @override
   BuildContext get context => zone.context;
@@ -56,10 +55,9 @@ final class _ZoneTarget<T extends Object> extends InputTarget {
 
 // The host's own interactions: its box as one more target, which hears
 // every touch on it.
-final class _HostTarget<T extends Object> extends InputTarget {
-  _HostTarget(this.host) : super(host.widget.interactions);
-
-  final _InputZonesState<T> host;
+final class _HostTarget<T extends Object>(final _InputZonesState<T> host)
+    extends InputTarget {
+  this : super(host.widget.interactions);
 
   @override
   BuildContext get context => host.context;
@@ -82,11 +80,8 @@ final class _HostTarget<T extends Object> extends InputTarget {
       host.widget.hostFeedback?.call(event);
 }
 
-final class _ZonesLine<T extends Object> extends PointerLine<_ZoneTarget<T>> {
-  _ZonesLine(this.host);
-
-  final _InputZonesState<T> host;
-
+final class _ZonesLine<T extends Object>(final _InputZonesState<T> host)
+    extends PointerLine<_ZoneTarget<T>> {
   @override
   RenderBox? get box => host._box;
 

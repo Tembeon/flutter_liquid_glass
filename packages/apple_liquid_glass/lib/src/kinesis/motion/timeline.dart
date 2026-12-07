@@ -3,7 +3,7 @@
 /// [runDue] hands each action the time it was scheduled for, so a late
 /// frame still applies every action at its own time. Actions with equal
 /// times run in the order they were inserted.
-class MotionTimeline {
+class MotionTimeline() {
   final List<(double, void Function(double))> _events = [];
 
   /// Whether no action is pending.

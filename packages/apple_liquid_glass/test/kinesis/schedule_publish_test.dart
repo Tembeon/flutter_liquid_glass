@@ -5,10 +5,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Stepped implements MotionFollowed {
-  _Stepped([this.onStep]);
-
-  final void Function(double time)? onStep;
+class _Stepped([final void Function(double time)? onStep])
+    implements MotionFollowed {
   final List<double> steps = [];
 
   @override

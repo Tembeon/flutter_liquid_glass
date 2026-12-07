@@ -45,12 +45,12 @@ SingleChildRenderObjectWidget menuPlacement(
 /// A clip to [rrect] in the clipped box's coordinates; touches outside it
 /// pass through.
 @internal
-class MenuClip extends CustomClipper<RRect> {
-  /// Creates a clip to [rrect].
-  const MenuClip(this.rrect);
-
+class const MenuClip(
   /// The clip.
-  final RRect rrect;
+  final RRect rrect,
+) extends CustomClipper<RRect> {
+  /// Creates a clip to [rrect].
+  this;
 
   @override
   RRect getClip(Size size) => rrect;
@@ -64,34 +64,29 @@ class MenuClip extends CustomClipper<RRect> {
 /// The element widgets are made once per layout, style and content, so
 /// building the rows again with the same three rebuilds none of them.
 @internal
-class MenuRows extends StatefulWidget {
-  /// Creates the rows of [layout]; the submenu row [hidden] names is drawn
-  /// by its card instead.
-  const MenuRows({
-    required this.layout,
-    required this.style,
-    required this.hidden,
-    required this.content,
-    super.key,
-  });
-
+class const MenuRows({
   /// The card's layout.
-  final MenuLayout layout;
-
-  /// The target of the submenu row a card grows out of, or null.
-  final int? hidden;
+  required final MenuLayout layout,
 
   /// The colors.
-  final GlassMenuStyle style;
+  required final GlassMenuStyle style,
+
+  /// The target of the submenu row a card grows out of, or null.
+  required final int? hidden,
 
   /// The menu's entries and their state.
-  final MenuContent content;
+  required final MenuContent content,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates the rows of [layout]; the submenu row [hidden] names is drawn
+  /// by its card instead.
+  this;
 
   @override
   State<MenuRows> createState() => _MenuRowsState();
 }
 
-class _MenuRowsState extends State<MenuRows> {
+class _MenuRowsState() extends State<MenuRows> {
   List<Widget>? _children;
 
   @override
@@ -162,23 +157,14 @@ class _MenuRowsState extends State<MenuRows> {
   }
 }
 
-class _MenuElement extends StatelessWidget {
-  const _MenuElement({
-    required this.element,
-    required this.style,
-    required this.width,
-    required this.content,
-    this.hidden = false,
-    super.key,
-  });
-
-  final bool hidden;
-
-  final MenuPlaced element;
-  final GlassMenuStyle style;
-  final double width;
-  final MenuContent content;
-
+class const _MenuElement({
+  required final MenuPlaced element,
+  required final GlassMenuStyle style,
+  required final double width,
+  required final MenuContent content,
+  final bool hidden = false,
+  super.key,
+}) extends StatelessWidget {
   Color get _title => style.textStyle!.color!;
 
   Color _colorOf({required bool enabled, required bool destructive}) => !enabled

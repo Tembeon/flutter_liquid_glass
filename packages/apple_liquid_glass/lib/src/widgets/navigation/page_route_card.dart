@@ -4,18 +4,12 @@ part of 'page_route.dart';
 /// top when [top], moved by its progress, with a light shadow while it
 /// moves; otherwise the page below, moved aside and dimmed with the page
 /// above's progress. Under a cross-fade either fades instead.
-class _Card extends SingleChildRenderObjectWidget {
-  const _Card({
-    required this.presence,
-    required this.fade,
-    required this.top,
-    super.child,
-  });
-
-  final ValueListenable<double> presence;
-  final ValueListenable<PageFadeOpacity?> fade;
-  final bool top;
-
+class const _Card({
+  required final ValueListenable<double> presence,
+  required final ValueListenable<PageFadeOpacity?> fade,
+  required final bool top,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderCard createRenderObject(BuildContext context) => _RenderCard(
     presence: presence,
@@ -37,27 +31,25 @@ class _Card extends SingleChildRenderObjectWidget {
 }
 
 /// Paints the card from the progress without building or laying out.
-class _RenderCard extends RenderProxyBox with RenderMotionFollowMixin {
-  _RenderCard({
-    required this._presence,
-    required this._fade,
-    required this._radius,
-    required this._rtl,
-    required this.top,
-    required bool following,
-  }) {
+class _RenderCard({
+  required var ValueListenable<double>? _presence,
+  required var ValueListenable<PageFadeOpacity?>? _fade,
+  required var BorderRadius _radius,
+  required var bool _rtl,
+  required final bool top,
+  required bool following,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
     this.following = following;
     _hear();
   }
 
-  final bool top;
   final _clip = LayerHandle<ClipRRectLayer>();
   final _offset = LayerHandle<OffsetLayer>();
   final _opacity = LayerHandle<OpacityLayer>();
   final _transform = LayerHandle<TransformLayer>();
 
   // Null for a page below with no glass page above it: it paints as it is.
-  ValueListenable<double>? _presence;
   ValueListenable<double>? get presence => _presence;
   set presence(ValueListenable<double>? value) {
     if (identical(value, _presence)) return;
@@ -82,7 +74,6 @@ class _RenderCard extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  ValueListenable<PageFadeOpacity?>? _fade;
   ValueListenable<PageFadeOpacity?>? get fade => _fade;
   set fade(ValueListenable<PageFadeOpacity?>? value) {
     if (identical(value, _fade)) return;
@@ -107,7 +98,6 @@ class _RenderCard extends RenderProxyBox with RenderMotionFollowMixin {
 
   bool get _fading => _fade?.value != null;
 
-  BorderRadius _radius;
   BorderRadius get radius => _radius;
   set radius(BorderRadius value) {
     if (value == _radius) return;
@@ -115,7 +105,6 @@ class _RenderCard extends RenderProxyBox with RenderMotionFollowMixin {
     markNeedsPaint();
   }
 
-  bool _rtl;
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -282,11 +271,10 @@ class _RenderCard extends RenderProxyBox with RenderMotionFollowMixin {
 /// The page under the card of a glass page pushed above it, moved aside
 /// and dimmed with that page's progress, or as it is while none is: the
 /// page keeps its place in the tree as pages above it come and go.
-class _Covered extends SingleChildRenderObjectWidget {
-  const _Covered({required this.cover, super.child});
-
-  final ValueListenable<GlassPageRoute<Object?>?> cover;
-
+class const _Covered({
+  required final ValueListenable<GlassPageRoute<Object?>?> cover,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(
     cover: cover,
@@ -310,19 +298,19 @@ class _Covered extends SingleChildRenderObjectWidget {
 const double _recedeInset = 104 / 3;
 const double _recedeFloor = 0.8;
 
-class _RenderCovered extends _RenderCard {
-  _RenderCovered({
-    required this._cover,
-    required super.radius,
-    required super.rtl,
-    required super.following,
-  }) : super(
-         presence: null,
-         fade: null,
-         top: false,
-       );
+class _RenderCovered({
+  required var ValueListenable<GlassPageRoute<Object?>?> _cover,
+  required super.radius,
+  required super.rtl,
+  required super.following,
+}) extends _RenderCard {
+  this
+    : super(
+        presence: null,
+        fade: null,
+        top: false,
+      );
 
-  ValueListenable<GlassPageRoute<Object?>?> _cover;
   ValueListenable<GlassPageRoute<Object?>?> get cover => _cover;
   set cover(ValueListenable<GlassPageRoute<Object?>?> value) {
     if (identical(value, _cover)) return;

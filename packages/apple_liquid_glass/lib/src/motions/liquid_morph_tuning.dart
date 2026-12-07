@@ -10,7 +10,7 @@ import 'package:meta/meta.dart';
 ///
 /// From UIKit's code (liquid-morph-transitions passport, "Spec").
 @internal
-abstract final class LiquidMorphTuning {
+abstract final class LiquidMorphTuning() {
   /// Every channel of a morph, size, position, transform and content,
   /// both ways: damping 0.8, response 0.3; under Reduce Motion [reduced].
   static const morph = Spring.response(

@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 
 /// The springs of an iOS 27 switch.
 @internal
-abstract final class SwitchTuning {
+abstract final class SwitchTuning() {
   /// The spring that carries the knob, near critically damped.
   ///
   /// Fitted to recorded taps (switch passport, "Spec").
@@ -36,14 +36,21 @@ abstract final class SwitchTuning {
 ///  * `GlassSwitch`, the widget drawn at it.
 ///  * [SwitchMotion], which moves the knob over it.
 @immutable
-final class GlassSwitchMetrics {
+final class const GlassSwitchMetrics({
+  /// The track, the switch's box.
+  required final Size trackSize,
+
+  /// The space between the resting knob and the track's ends.
+  required final double inset,
+
+  /// The resting knob.
+  required final Size knobSize,
+
+  /// The knob lifted under a finger.
+  required final Size liftedKnobSize,
+}) {
   /// Describes a switch's geometry.
-  const GlassSwitchMetrics({
-    required this.trackSize,
-    required this.inset,
-    required this.knobSize,
-    required this.liftedKnobSize,
-  });
+  this;
 
   /// iOS 27's `UISwitch`: a 63 x 28 track and a 37 x 24 knob 2 points in,
   /// lifted to 58 x 38.33.
@@ -55,18 +62,6 @@ final class GlassSwitchMetrics {
     knobSize: Size(37, 24),
     liftedKnobSize: Size(58, 38.33),
   );
-
-  /// The track, the switch's box.
-  final Size trackSize;
-
-  /// The space between the resting knob and the track's ends.
-  final double inset;
-
-  /// The resting knob.
-  final Size knobSize;
-
-  /// The knob lifted under a finger.
-  final Size liftedKnobSize;
 
   /// How far the knob travels between off and on: the track's width less
   /// the knob's and both insets, 22 on iOS.
@@ -151,44 +146,40 @@ final class GlassSwitchMetrics {
 ///  * [SwitchEvent], what it tells its host.
 ///  * [GlassSwitchMetrics], the geometry it moves over.
 ///  * `GlassSwitch`, the widget that runs it.
-final class SwitchMotion extends Motion {
+final class SwitchMotion({
+  required var bool _value,
+  var GlassSwitchMetrics _metrics = GlassSwitchMetrics.ios,
+
+  /// Hears each event the switch raises.
+  final void Function(SwitchEvent event)? onEvent,
+  super.clock,
+}) extends Motion {
   /// Creates a switch resting at [value], stepped by [clock]
   /// ([MotionClock.instance] when null) on screen; its knob lens filters
   /// its motion once per frame of that clock.
-  SwitchMotion({
-    required bool value,
-    GlassSwitchMetrics metrics = GlassSwitchMetrics.ios,
-    this.onEvent,
-    super.clock,
-  }) : _metrics = metrics,
-       _value = value {
+  this {
     _knob = own(
       MotionValue<double>(
-        value ? metrics.travel : 0,
+        _value ? _metrics.travel : 0,
         spring: SwitchTuning.knobSpring,
         restDistance: () => MotionRest.length,
       ),
     );
     _color = own(
       MotionValue<double>(
-        value ? 1 : 0,
+        _value ? 1 : 0,
         spring: SwitchTuning.onColorSpring,
         restDistance: () => MotionRest.opacity,
       ),
     );
     lens = own(
       SmallLens(
-        restSize: metrics.knobSize,
-        liftedSize: metrics.liftedKnobSize,
+        restSize: _metrics.knobSize,
+        liftedSize: _metrics.liftedKnobSize,
         position: _knob.valueAt,
       ),
     );
   }
-
-  /// Hears each event the switch raises.
-  final void Function(SwitchEvent event)? onEvent;
-
-  GlassSwitchMetrics _metrics;
 
   /// The switch's geometry; a new one takes effect at once, the knob at
   /// the end of its state.
@@ -240,7 +231,6 @@ final class SwitchMotion extends Motion {
   /// Fitted to device drags (switch passport, "Spec").
   static const (double, double) overdrag = (12, 0.54);
 
-  bool _value;
   late final MotionValue<double> _knob;
   late final MotionValue<double> _color;
 
@@ -389,27 +379,25 @@ final class SwitchMotion extends Motion {
 /// See also:
 ///
 ///  * [SwitchMotion], which raises them.
-sealed class SwitchEvent {
-  const SwitchEvent();
-}
+sealed class const SwitchEvent();
 
 /// The user toggled the switch to [on].
-final class SwitchChanged extends SwitchEvent {
-  /// Creates the event.
-  const SwitchChanged({required this.on});
-
+final class const SwitchChanged({
   /// The new value.
-  final bool on;
+  required final bool on,
+}) extends SwitchEvent {
+  /// Creates the event.
+  this;
 }
 
 /// A touch changed the state the switch shows to [on]: a drag committing or
 /// uncommitting, or a release that toggles.
 ///
 /// This is the moment UIKit plays the switch's haptic.
-final class SwitchShown extends SwitchEvent {
-  /// Creates the event.
-  const SwitchShown({required this.on});
-
+final class const SwitchShown({
   /// The state the switch shows.
-  final bool on;
+  required final bool on,
+}) extends SwitchEvent {
+  /// Creates the event.
+  this;
 }

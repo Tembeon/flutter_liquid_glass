@@ -9,22 +9,14 @@ const _frame = Duration(milliseconds: 16);
 /// in [union] in one union, all of them in a MotionLayout when [layout], the
 /// container in a repaint boundary of its own, as a row of a ListView is,
 /// when [boundary].
-class _Page extends StatelessWidget {
-  const _Page({
-    required this.ids,
-    required this.scroll,
-    required this.union,
-    required this.layout,
-    required this.boundary,
-    super.key,
-  });
-
-  final ValueListenable<List<String>> ids;
-  final ScrollController scroll;
-  final Set<String> union;
-  final bool layout;
-  final bool boundary;
-
+class const _Page({
+  required final ValueListenable<List<String>> ids,
+  required final ScrollController scroll,
+  required final Set<String> union,
+  required final bool layout,
+  required final bool boundary,
+  super.key,
+}) extends StatelessWidget {
   Widget _row(List<String> ids) {
     final children = [
       for (final id in ids) ...[

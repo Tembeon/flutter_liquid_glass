@@ -58,32 +58,38 @@ part of 'menu_anchor.dart';
 ///  * [GlassMenuAnchor], a menu a control opens.
 ///  * `GlassListContextMenu`, a context menu of a list row.
 ///  * `CupertinoContextMenu`, Flutter's context menu.
-class GlassContextMenu extends StatefulWidget {
-  /// Creates a context menu of [menuChildren] for [child].
-  const GlassContextMenu({
-    required this.menuChildren,
-    required this.child,
-    this.previewBuilder,
-    this.controller,
-    this.onOpen,
-    this.onClose,
-    this.enabled = true,
-    this.semanticLabel,
-    this.order = GlassMenuOrder.automatic,
-    this.style,
-    this.onPreviewPressed,
-    super.key,
-  });
-
+class const GlassContextMenu({
   /// The menu's entries.
-  final List<GlassMenuEntry> menuChildren;
+  required final List<GlassMenuEntry> menuChildren,
 
   /// What is held.
-  final Widget child;
+  required final Widget child,
 
   /// Builds the preview shown while the menu is open, or null for a copy
   /// of [child].
-  final WidgetBuilder? previewBuilder;
+  final WidgetBuilder? previewBuilder,
+
+  /// Opens and closes the menu from code.
+  final GlassMenuController? controller,
+
+  /// Called when the menu starts to show.
+  final VoidCallback? onOpen,
+
+  /// Called when the menu has gone.
+  final VoidCallback? onClose,
+
+  /// Whether a hold opens the menu.
+  final bool enabled = true,
+
+  /// What accessibility reads for the menu.
+  final String? semanticLabel,
+
+  /// How the rows order in a menu that opens above the preview: in their
+  /// own order by default, as UIKit's context menus keep them.
+  final GlassMenuOrder order = GlassMenuOrder.automatic,
+
+  /// The look of the menu's rows, over the theme's.
+  final GlassMenuStyle? style,
 
   /// Called with the open preview as a source when a tap lands on it, as
   /// UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap
@@ -109,29 +115,11 @@ class GlassContextMenu extends StatefulWidget {
   ///
   /// From UIKit's code, checked on the iOS 27.2 simulator: the preview's commit
   /// (context menu passport, "Preview commit animation").
-  final ValueChanged<MotionSource>? onPreviewPressed;
-
-  /// Opens and closes the menu from code.
-  final GlassMenuController? controller;
-
-  /// Called when the menu starts to show.
-  final VoidCallback? onOpen;
-
-  /// Called when the menu has gone.
-  final VoidCallback? onClose;
-
-  /// Whether a hold opens the menu.
-  final bool enabled;
-
-  /// What accessibility reads for the menu.
-  final String? semanticLabel;
-
-  /// How the rows order in a menu that opens above the preview: in their
-  /// own order by default, as UIKit's context menus keep them.
-  final GlassMenuOrder order;
-
-  /// The look of the menu's rows, over the theme's.
-  final GlassMenuStyle? style;
+  final ValueChanged<MotionSource>? onPreviewPressed,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a context menu of [menuChildren] for [child].
+  this;
 
   @override
   State<GlassContextMenu> createState() => _ContextMenuState();
@@ -150,7 +138,7 @@ extension GlassContextMenuInternal on GlassContextMenu {
   }
 }
 
-class _ContextMenuState extends _MenuHost<GlassContextMenu> {
+class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   late final _holdGrowth = ContextHold(clock: MotionClockScope.of(context));
   late final _growth = _holdGrowth.select((hold) => hold.growth);
 
@@ -560,8 +548,8 @@ class _ContextMenuState extends _MenuHost<GlassContextMenu> {
 /// The focus of a context menu's anchor: a Tab stop of its own, where the
 /// context menu key lands, unless what it holds has one. From a stop inside
 /// it, a row under the menu, the key opens the menu all the same.
-class _AnchorFocusNode extends FocusNode {
-  _AnchorFocusNode() : super(debugLabel: 'GlassContextMenu');
+class _AnchorFocusNode() extends FocusNode {
+  this : super(debugLabel: 'GlassContextMenu');
 
   /// Whether a Tab stop lies inside the anchor.
   bool get holdsStop =>
@@ -575,15 +563,14 @@ class _AnchorFocusNode extends FocusNode {
 /// its region's states, focused only while the anchor itself has the focus,
 /// and not hovered while it holds a Tab stop, whose control answers the
 /// pointer itself.
-class _AnchorStates extends ChangeNotifier
-    implements ValueListenable<Set<WidgetState>> {
-  _AnchorStates(this._states, this._focus) {
+class _AnchorStates(
+  final ValueListenable<Set<WidgetState>> _states,
+  final _AnchorFocusNode _focus,
+) extends ChangeNotifier implements ValueListenable<Set<WidgetState>> {
+  this {
     _states.addListener(notifyListeners);
     _focus.addListener(notifyListeners);
   }
-
-  final ValueListenable<Set<WidgetState>> _states;
-  final _AnchorFocusNode _focus;
 
   @override
   Set<WidgetState> get value {
@@ -607,16 +594,14 @@ class _AnchorStates extends ChangeNotifier
 
 /// A context menu's hold, which drops once the finger travels past the
 /// touch's slop. Not measured on iOS.
-final class _ContextSourceHold extends _SourceHold {
-  _ContextSourceHold(
-    super._host, {
-    super.duration,
-    super.armAfter,
-    super.onStart,
-    super.onCommit,
-    super.onFail,
-  });
-
+final class _ContextSourceHold(
+  super._host, {
+  super.duration,
+  super.armAfter,
+  super.onStart,
+  super.onCommit,
+  super.onFail,
+}) extends _SourceHold {
   @override
   InteractionUpdate handle(InteractionInput input) {
     if (input is PointerDownInput && pointer == null && accepts(input)) {
@@ -627,9 +612,7 @@ final class _ContextSourceHold extends _SourceHold {
 }
 
 /// A secondary click that tells a press of the pointer's button from a key.
-final class _SecondaryClick extends SecondaryClickInteraction {
-  _SecondaryClick({super.onClick});
-
+final class _SecondaryClick({super.onClick}) extends SecondaryClickInteraction {
   /// Whether the click reported last was a press of the pointer's button.
   bool byPointer = false;
 

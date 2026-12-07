@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 /// The fusion worker where there are no isolates to run it on: it never
 /// runs, and every fusion is computed where it is needed.
 @internal
-abstract final class FusionWorker {
+abstract final class FusionWorker() {
   /// Whether this platform can run the worker.
   static const bool supported = false;
 

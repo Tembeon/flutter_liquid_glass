@@ -17,16 +17,14 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [GlassRenderer], what it sets.
 ///  * `GlassScope`, an app's root, which sets one with the theme.
-class GlassRendererScope extends InheritedWidget {
-  /// Draws the glass in [child] with [renderer].
-  const GlassRendererScope({
-    required this.renderer,
-    required super.child,
-    super.key,
-  });
-
+class const GlassRendererScope({
   /// The renderer of the glass below.
-  final GlassRenderer renderer;
+  required final GlassRenderer renderer,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Draws the glass in [child] with [renderer].
+  this;
 
   /// The renderer at [context], or the flat renderer without a scope above.
   static GlassRenderer of(BuildContext context) =>

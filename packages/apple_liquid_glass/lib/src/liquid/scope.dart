@@ -54,33 +54,28 @@ import 'package:flutter/widgets.dart';
 ///
 /// Under Reduce Transparency the liquid renderer draws iOS 27's glass for
 /// it ([GlassTraits.reduceTransparency]).
-class GlassScope extends StatefulWidget {
-  /// Applies [data] and [renderer] to [child].
-  const GlassScope({
-    required this.child,
-    this.data = const GlassThemeData(),
-    this.renderer = const AdaptiveGlassRenderer(),
-    this.themeSpring = Spring.smooth,
-    super.key,
-  });
+class const GlassScope({
+  /// The subtree the theme and renderer apply to.
+  required final Widget child,
 
   /// The theme of the controls below.
-  final GlassThemeData data;
+  final GlassThemeData data = const GlassThemeData(),
 
   /// The renderer that draws the glass below.
-  final GlassRenderer renderer;
+  final GlassRenderer renderer = const AdaptiveGlassRenderer(),
 
   /// The spring the theme moves on when [data] changes.
-  final Spring themeSpring;
-
-  /// The subtree the theme and renderer apply to.
-  final Widget child;
+  final Spring themeSpring = Spring.smooth,
+  super.key,
+}) extends StatefulWidget {
+  /// Applies [data] and [renderer] to [child].
+  this;
 
   @override
   State<GlassScope> createState() => _GlassScopeState();
 }
 
-class _GlassScopeState extends State<GlassScope> {
+class _GlassScopeState() extends State<GlassScope> {
   late final _progress = MotionValue<double>(
     1,
     restDistance: () => MotionRest.opacity,

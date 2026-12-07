@@ -6,7 +6,7 @@ part of 'sheet.dart';
 ///
 /// UIKit: `UIModalPresentationStyle.pageSheet` and `.formSheet`. SwiftUI:
 /// `presentationSizing(.page)` and `.form`.
-enum GlassSheetSizing {
+enum GlassSheetSizing() {
   /// The sheet with its detents (UIKit's page sheet): across the window on
   /// a phone and in a narrow window, clear of the window's edges and 936
   /// points wide in a tablet's wider window.
@@ -34,7 +34,7 @@ enum GlassSheetSizing {
 ///
 /// Measured on the iOS 27.2 simulator, on an iPad Pro 11 inch (sheets passport,
 /// "Laws from UIKit's code").
-enum GlassSheetPlacement {
+enum GlassSheetPlacement() {
   /// The system's choice: the middle.
   automatic,
 
@@ -118,17 +118,17 @@ double _screenOf(BuildContext context) {
 /// compact width. It does not follow a finger; a fast or long drag down
 /// dismisses it at the lift ([SheetLayout.formReleaseDismisses], iOS 27.2
 /// simulator).
-class _FormSheetView extends StatefulWidget {
-  const _FormSheetView({required this.motion, required this.spec});
-
-  final FullScreenMotion motion;
-  final _SheetSpec spec;
-
+class const _FormSheetView({
+  required final FullScreenMotion motion,
+  required final _SheetSpec spec,
+}) extends StatefulWidget {
   @override
   State<_FormSheetView> createState() => _FormSheetViewState();
 }
 
-class _FormSheetViewState extends State<_FormSheetView> implements _SheetHost {
+class _FormSheetViewState()
+    extends State<_FormSheetView>
+    implements _SheetHost {
   @override
   final ScrollController _scroll = ScrollController();
   @override

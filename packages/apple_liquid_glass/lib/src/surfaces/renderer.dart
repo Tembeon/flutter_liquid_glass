@@ -33,9 +33,9 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSurfaceDetails], what a surface asks of it.
 ///  * `FlatGlassRenderer`, the renderer without a scope above.
 @immutable
-abstract class GlassRenderer {
+abstract class const GlassRenderer() {
   /// Creates a renderer.
-  const GlassRenderer();
+  this;
 
   /// Builds the surface [details] describes.
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details);
@@ -100,29 +100,56 @@ abstract class GlassRenderer {
 ///  * [GlassRenderer.buildSurface], which draws what they describe.
 ///  * `GlassSurface`, the widget that describes it.
 @immutable
-final class GlassSurfaceDetails {
-  /// Describes a surface whose body follows [frame].
-  GlassSurfaceDetails({
-    required this.role,
-    required this.glass,
-    required ValueListenable<GlassFrame> frame,
-    required this.child,
-    this.lens = const GlassLens.selection(),
-    this.states,
-    this.focusColor,
-    this.hoverColor,
-    this.lensContent,
-  }) : frame = frame is _SameFrame ? frame : _SameFrame(frame);
-
+final class GlassSurfaceDetails({
   /// The glass family of the surface.
-  final GlassRole role;
+  required final GlassRole role,
+
+  /// The glass it is made of.
+  required final Glass glass,
+  required ValueListenable<GlassFrame> frame,
+
+  /// The content drawn over the body, clipped to it.
+  required final Widget child,
 
   /// What a [GlassRole.lens] body asks of its glass; other roles ignore
   /// it.
-  final GlassLens lens;
+  final GlassLens lens = const GlassLens.selection(),
 
-  /// The glass it is made of.
-  final Glass glass;
+  /// The states of the control the body belongs to, or null for a body
+  /// that shows neither focus nor hover; a renderer follows them below
+  /// build.
+  ///
+  /// [WidgetState.focused] is in them only while the keyboard focus should
+  /// show, so a tap that focuses the control lights nothing, and
+  /// [WidgetState.hovered] only while a mouse is over it. A renderer draws
+  /// a focus ring outside the body's shape, where the frame draws it, and
+  /// a hover response over the body; the package's renderers draw
+  /// Flutter's Cupertino ring and a pressed body's wash at half strength.
+  final ValueListenable<Set<WidgetState>>? states,
+
+  /// The color of the focus ring, resolved, or null for the renderer's: the
+  /// package's derive it from the glass's tint, as Cupertino does.
+  ///
+  /// A transparent color draws no ring.
+  final Color? focusColor,
+
+  /// The color the hover response adds to the body, resolved, or null for the
+  /// renderer's.
+  ///
+  /// A transparent color shows no hover response.
+  final Color? hoverColor,
+
+  /// Where a renderer that draws a [GlassRole.lens] body writes how its
+  /// lens shows the content the control draws over it, or null when the
+  /// control draws none.
+  ///
+  /// A renderer whose lifted lens bends what it selects writes its
+  /// [GlassLensContent] while it draws the body and null when it stops;
+  /// one that shows the content as it is leaves the notifier alone.
+  final ValueNotifier<GlassLensContent?>? lensContent,
+}) {
+  /// Describes a surface whose body follows [frame].
+  this : frame = frame is _SameFrame ? frame : _SameFrame(frame);
 
   /// Its frames; a renderer follows them below build rather than rebuilding
   /// per frame.
@@ -135,42 +162,6 @@ final class GlassSurfaceDetails {
   /// laid out again in that frame. A listener only marks; it does not
   /// rebuild. Two details over the same frames hold equal listenables.
   final ValueListenable<GlassFrame> frame;
-
-  /// The content drawn over the body, clipped to it.
-  final Widget child;
-
-  /// The states of the control the body belongs to, or null for a body
-  /// that shows neither focus nor hover; a renderer follows them below
-  /// build.
-  ///
-  /// [WidgetState.focused] is in them only while the keyboard focus should
-  /// show, so a tap that focuses the control lights nothing, and
-  /// [WidgetState.hovered] only while a mouse is over it. A renderer draws
-  /// a focus ring outside the body's shape, where the frame draws it, and
-  /// a hover response over the body; the package's renderers draw
-  /// Flutter's Cupertino ring and a pressed body's wash at half strength.
-  final ValueListenable<Set<WidgetState>>? states;
-
-  /// The color of the focus ring, resolved, or null for the renderer's: the
-  /// package's derive it from the glass's tint, as Cupertino does.
-  ///
-  /// A transparent color draws no ring.
-  final Color? focusColor;
-
-  /// The color the hover response adds to the body, resolved, or null for the
-  /// renderer's.
-  ///
-  /// A transparent color shows no hover response.
-  final Color? hoverColor;
-
-  /// Where a renderer that draws a [GlassRole.lens] body writes how its
-  /// lens shows the content the control draws over it, or null when the
-  /// control draws none.
-  ///
-  /// A renderer whose lifted lens bends what it selects writes its
-  /// [GlassLensContent] while it draws the body and null when it stops;
-  /// one that shows the content as it is leaves the notifier alone.
-  final ValueNotifier<GlassLensContent?>? lensContent;
 }
 
 /// What a renderer needs to build a group of surfaces.
@@ -180,15 +171,15 @@ final class GlassSurfaceDetails {
 ///  * [GlassRenderer.buildGroup], which draws the group.
 ///  * [GlassGroup], the widget that describes it.
 @immutable
-final class GlassGroupDetails {
-  /// Describes a group.
-  const GlassGroupDetails({required this.merge, required this.child});
-
+final class const GlassGroupDetails({
   /// How the members fuse.
-  final GlassMerge merge;
+  required final GlassMerge merge,
 
   /// The subtree holding the members.
-  final Widget child;
+  required final Widget child,
+}) {
+  /// Describes a group.
+  this;
 }
 
 /// What a renderer needs to draw one scroll edge effect: the band where a
@@ -202,24 +193,10 @@ final class GlassGroupDetails {
 ///  * [ScrollEdgeBand], the band they lie in.
 ///  * [RenderScrollEdge], the fade and hairline a renderer extends.
 @immutable
-final class GlassScrollEdgeDetails {
-  /// Describes an edge effect.
-  const GlassScrollEdgeDetails({
-    required this.edge,
-    required this.hard,
-    required this.extent,
-    required this.presence,
-    required this.background,
-    this.systemExtent = 0,
-    this.reach,
-  }) : assert(
-         edge == AxisDirection.up || edge == AxisDirection.down,
-         'Only the top and bottom edges have an effect.',
-       );
-
+final class const GlassScrollEdgeDetails({
   /// The edge: [AxisDirection.up] under a navigation bar,
   /// [AxisDirection.down] over a toolbar.
-  final AxisDirection edge;
+  required final AxisDirection edge,
 
   /// Whether the effect is UIKit's hard one, the thin film of a navigation bar:
   /// a blur with raised saturation and brightness over the bar's own band, a
@@ -228,7 +205,7 @@ final class GlassScrollEdgeDetails {
   /// Otherwise it is the soft one: a light blur over a band that reaches
   /// [ScrollEdgeBand.softReach] past the bar, with a fade that dissolves along
   /// it.
-  final bool hard;
+  required final bool hard,
 
   /// The distance from the scroll view's edge to the band's far edge: the
   /// bar's, or 10 points past a floating bar's for a hard band at the
@@ -236,25 +213,32 @@ final class GlassScrollEdgeDetails {
   ///
   /// Measured on the iOS 27.2 simulator: the 10 points past a floating bar
   /// (bars passport, "Edge effect recheck").
-  final double extent;
+  required final double extent,
+
+  /// How present the effect is, 0 to 1; a renderer follows it below build.
+  required final ValueListenable<double> presence,
+
+  /// What lies behind the content, resolved: the color the content fades
+  /// toward under the bar.
+  required final Color background,
 
   /// How much of [extent] the system's own bar takes at the edge: the status
   /// bar's height at the top of a full-screen scroll view, 0 elsewhere.
   ///
   /// UIKit sizes the hard band's blur by the bar past it.
-  final double systemExtent;
-
-  /// How present the effect is, 0 to 1; a renderer follows it below build.
-  final ValueListenable<double> presence;
-
-  /// What lies behind the content, resolved: the color the content fades
-  /// toward under the bar.
-  final Color background;
+  final double systemExtent = 0,
 
   /// How far past [extent] the band reaches now, read as it paints: the
   /// height of a section header pinned under the bar, which UIKit's band
   /// grows by (list passport); null for nothing past it.
-  final ValueListenable<double>? reach;
+  final ValueListenable<double>? reach,
+}) {
+  /// Describes an edge effect.
+  this
+    : assert(
+        edge == AxisDirection.up || edge == AxisDirection.down,
+        'Only the top and bottom edges have an effect.',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -282,11 +266,8 @@ final class GlassScrollEdgeDetails {
 // Wraps a surface's frames once, so every renderer listens to them in the
 // frame's resolve phase too.
 @immutable
-final class _SameFrame implements ValueListenable<GlassFrame> {
-  const _SameFrame(this.source);
-
-  final ValueListenable<GlassFrame> source;
-
+final class const _SameFrame(final ValueListenable<GlassFrame> source)
+    implements ValueListenable<GlassFrame> {
   @override
   GlassFrame get value => source.value;
 

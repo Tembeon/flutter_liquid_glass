@@ -42,7 +42,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.da
 /// See also:
 ///
 ///  * [GlassMenuAnchor] and [GlassContextMenu], which it opens.
-class GlassMenuController {
+class GlassMenuController() {
   _MenuHost<StatefulWidget>? _host;
 
   /// Whether the menu shows or is on its way to showing.
@@ -57,7 +57,7 @@ class GlassMenuController {
 
 /// The state of a widget whose menu shows on the overlay: the motion, the
 /// commands and events, the touches of the open menu.
-abstract class _MenuHost<W extends StatefulWidget> extends State<W> {
+abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   final _portal = PresentationPortalController();
   late final _content = MenuContent(onChanged: _contentChanged);
   bool _showing = false;

@@ -28,20 +28,21 @@ Color _glyphColor(BuildContext context, Color? color) {
 ///
 ///  * [GlassCloseIcon], the cross of a search's close button.
 ///  * `GlassSearchField`, which draws it.
-class GlassSearchIcon extends StatelessWidget {
-  /// Creates the magnifier, [size] points across, in [color] or the icon
-  /// theme's.
-  const GlassSearchIcon({this.size = defaultSize, this.color, super.key});
-
-  /// The size of the magnifier in a search field.
-  static const Size defaultSize = Size(20.67, 19.33);
-
+class const GlassSearchIcon({
   /// The box the magnifier fits in.
-  final Size size;
+  final Size size = defaultSize,
 
   /// The color of the strokes, or null for the icon theme's color (the
   /// theme's label color without one).
-  final Color? color;
+  final Color? color,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the magnifier, [size] points across, in [color] or the icon
+  /// theme's.
+  this;
+
+  /// The size of the magnifier in a search field.
+  static const Size defaultSize = Size(20.67, 19.33);
 
   @override
   Widget build(BuildContext context) => SizedBox.fromSize(
@@ -64,20 +65,21 @@ class GlassSearchIcon extends StatelessWidget {
 ///
 ///  * [GlassSearchIcon], the magnifier of a search.
 ///  * `RawGlassSearchField`, whose builder may keep it.
-class GlassCloseIcon extends StatelessWidget {
-  /// Creates the cross, [size] points across, in [color] or the icon
-  /// theme's.
-  const GlassCloseIcon({this.size = _defaultSize, this.color, super.key});
-
-  static const Size _defaultSize = Size(22.67, 21.33);
-
+class const GlassCloseIcon({
   /// The box the cross is centered in; by default 22.67 x 21.33, the box of
   /// a search's close button.
-  final Size size;
+  final Size size = _defaultSize,
 
   /// The color of the strokes, or null for the icon theme's color (the
   /// theme's label color without one).
-  final Color? color;
+  final Color? color,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the cross, [size] points across, in [color] or the icon
+  /// theme's.
+  this;
+
+  static const Size _defaultSize = Size(22.67, 21.33);
 
   @override
   Widget build(BuildContext context) => SizedBox.fromSize(
@@ -93,11 +95,7 @@ extension GlassCloseIconInternal on GlassCloseIcon {
   static const double ink = 16.67;
 }
 
-class _MagnifierPainter extends CustomPainter {
-  const _MagnifierPainter(this.color);
-
-  final Color color;
-
+class const _MagnifierPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const box = GlassSearchIcon.defaultSize;
@@ -127,11 +125,7 @@ class _MagnifierPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-class _CrossPainter extends CustomPainter {
-  const _CrossPainter(this.color);
-
-  final Color color;
-
+class const _CrossPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const ink = GlassCloseIconInternal.ink;

@@ -4,15 +4,13 @@ import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 typedef LensSlot = ({double center, double width});
 
 /// What a [LensMotion] tells its host.
-sealed class LensEvent {
-  const LensEvent();
-}
+sealed class const LensEvent();
 
 /// The selection changed to [index].
-final class LensSelected extends LensEvent {
-  /// Creates the event.
-  const LensSelected(this.index);
-
+final class const LensSelected(
   /// The selected slot.
-  final int index;
+  final int index,
+) extends LensEvent {
+  /// Creates the event.
+  this;
 }

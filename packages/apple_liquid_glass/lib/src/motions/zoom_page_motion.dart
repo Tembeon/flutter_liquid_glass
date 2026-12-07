@@ -32,7 +32,7 @@ import 'package:meta/meta.dart';
 /// (navigation-pages passport, "Zoom interactive dismiss: recognition,
 /// progress, scale, release, from UIKit's code").
 @internal
-abstract final class ZoomPageTuning {
+abstract final class ZoomPageTuning() {
   /// The spring the container's center and width travel on toward the
   /// page.
   static const Spring openSpring = Spring.response(0.317);
@@ -219,14 +219,8 @@ abstract final class ZoomPageTuning {
 ///
 ///  * [ZoomPageTuning], the springs and thresholds it runs.
 ///  * [PageSlideMotion], the sliding transition.
-final class ZoomPageMotion extends PageMotion with Sourced {
-  /// Creates a motion for a page filling [page], in global coordinates.
-  ZoomPageMotion({
-    Rect page = Rect.zero,
-    this.commits = false,
-    super.clock,
-  }) : _origin = page.topLeft,
-       _size = page.size;
+final class ZoomPageMotion({
+  Rect page = Rect.zero,
 
   /// Whether the page grows out of a context menu's preview, as iOS commits a
   /// tapped preview into the page it opens: the container's size and corners
@@ -240,7 +234,11 @@ final class ZoomPageMotion extends PageMotion with Sourced {
   ///
   /// From UIKit's code (context-menu passport, "Preview commit animation,
   /// from UIKit's code").
-  final bool commits;
+  final bool commits = false,
+  super.clock,
+}) extends PageMotion with Sourced {
+  /// Creates a motion for a page filling [page], in global coordinates.
+  this : _origin = page.topLeft, _size = page.size;
 
   static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);

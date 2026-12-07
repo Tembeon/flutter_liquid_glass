@@ -1148,7 +1148,7 @@ void main() {
 }
 
 /// Claims a touch and keeps why each one it held ended early.
-final class _Cancels extends Interaction {
+final class _Cancels() extends Interaction {
   final List<PointerCancelReason> heard = [];
 
   @override
@@ -1164,13 +1164,13 @@ final class _Cancels extends Interaction {
   }
 }
 
-final class _StampClock extends ManualMotionClock {
+final class _StampClock() extends ManualMotionClock {
   @override
   double stamp(Duration timeStamp) =>
       timeStamp.inMicroseconds / Duration.microsecondsPerSecond;
 }
 
-final class _Times extends Interaction {
+final class _Times() extends Interaction {
   double? hover;
   double? down;
 
@@ -1187,7 +1187,7 @@ final class _Times extends Interaction {
   }
 }
 
-final class _WheelHeard extends Interaction {
+final class _WheelHeard() extends Interaction {
   final List<Offset> deltas = [];
 
   @override
@@ -1200,7 +1200,7 @@ final class _WheelHeard extends Interaction {
   }
 }
 
-final class _Value extends Interaction {
+final class _Value() extends Interaction {
   final List<(ValueCommand, ActivationSource)> heard = [];
 
   @override
@@ -1213,8 +1213,8 @@ final class _Value extends Interaction {
   }
 }
 
-final class _Held extends Interaction {
-  _Held() : super(role: InteractionRole.control);
+final class _Held() extends Interaction {
+  this : super(role: InteractionRole.control);
 
   int? _pointer;
 
@@ -1239,26 +1239,18 @@ final class _Held extends Interaction {
   }
 }
 
-class _Pressable extends StatefulWidget {
-  const _Pressable({
-    required this.onPressed,
-    required this.child,
-    this.onLongPress,
-    this.haptic,
-    this.statesController,
-  });
-
-  final VoidCallback? onPressed;
-  final VoidCallback? onLongPress;
-  final MotionHaptic? haptic;
-  final WidgetStatesController? statesController;
-  final Widget child;
-
+class const _Pressable({
+  required final VoidCallback? onPressed,
+  required final Widget child,
+  final VoidCallback? onLongPress,
+  final MotionHaptic? haptic,
+  final WidgetStatesController? statesController,
+}) extends StatefulWidget {
   @override
   State<_Pressable> createState() => _PressableState();
 }
 
-class _PressableState extends State<_Pressable> {
+class _PressableState() extends State<_Pressable> {
   late final List<Interaction> _interactions = [
     if (widget.onLongPress != null)
       LongPressInteraction(onStart: (t) => widget.onLongPress?.call()),

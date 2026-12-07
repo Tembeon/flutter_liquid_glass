@@ -4,14 +4,12 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
 import 'package:flutter/widgets.dart';
 
-class LayoutDemo extends StatefulWidget {
-  const LayoutDemo({super.key});
-
+class const LayoutDemo({super.key}) extends StatefulWidget {
   @override
   State<LayoutDemo> createState() => _LayoutDemoState();
 }
 
-class _LayoutDemoState extends State<LayoutDemo> {
+class _LayoutDemoState() extends State<LayoutDemo> {
   static const _planner = LayoutPlanner.flip(
     insert: MotionPose(scale: 0.4, opacity: 0),
     remove: MotionPose(scale: 0.4, opacity: 0),
@@ -133,13 +131,11 @@ class _LayoutDemoState extends State<LayoutDemo> {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.id, required this.color, required this.onTap});
-
-  final int id;
-  final Color color;
-  final VoidCallback onTap;
-
+class const _Row({
+  required final int id,
+  required final Color color,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);

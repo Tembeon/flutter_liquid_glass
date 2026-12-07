@@ -6,11 +6,7 @@ part of 'sheet.dart';
 // [8, 8, 459.5, 661], 8 short of the crease, in either reading direction
 // (fold passport). A band across the view, in the laptop posture, leaves
 // the sheet across it.
-class _SheetPart extends StatelessWidget {
-  const _SheetPart({required this.child});
-
-  final Widget child;
-
+class const _SheetPart({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -39,20 +35,18 @@ class _SheetPart extends StatelessWidget {
   }
 }
 
-class _SheetView extends StatefulWidget {
-  const _SheetView({required this.motion, required this.spec, this.parent});
-
-  final SheetMotion motion;
-  final _SheetSpec spec;
-
+class const _SheetView({
+  required final SheetMotion motion,
+  required final _SheetSpec spec,
+  final _SheetViewState? parent,
+}) extends StatefulWidget {
   // The sheet this one was shown from, which it stacks on.
-  final _SheetViewState? parent;
-
   @override
   State<_SheetView> createState() => _SheetViewState();
 }
 
-class _SheetViewState extends State<_SheetView>
+class _SheetViewState()
+    extends State<_SheetView>
     with RestorationMixin<_SheetView>, _RestoresDetent<_SheetView>
     implements _SheetHost {
   // Everything _publish reads, so a frame that moved the sheet publishes it

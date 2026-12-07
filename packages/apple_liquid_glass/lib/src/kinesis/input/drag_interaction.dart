@@ -13,28 +13,23 @@ import 'package:flutter/painting.dart';
 ///  * [DragInteraction], whose callbacks hear them.
 ///  * `PanVelocityTracker`, which measures the velocity of a release.
 @immutable
-final class DragInteractionDetails {
-  /// Describes a drag at [time].
-  const DragInteractionDetails({
-    required this.time,
-    required this.translation,
-    required this.velocity,
-    this.heldStill = false,
-  });
-
+final class const DragInteractionDetails({
   /// The input's motion time.
-  final double time;
+  required final double time,
 
   /// The travel since the slop, along the drag's axis when it has one.
-  final Offset translation;
+  required final Offset translation,
 
   /// The finger's velocity at the release, in logical pixels per second;
   /// zero before it.
-  final Offset velocity;
+  required final Offset velocity,
 
   /// Whether the finger stayed still before the release
   /// ([PointerUpInput.heldStill]); false before it.
-  final bool heldStill;
+  final bool heldStill = false,
+}) {
+  /// Describes a drag at [time].
+  this;
 }
 
 /// A finger dragging past a slop.
@@ -56,40 +51,20 @@ final class DragInteractionDetails {
 ///  * [DragInteractionDetails], what its callbacks hear.
 ///  * `FollowInteraction`, which hears a pointer without claiming it.
 ///  * `PanVelocityTracker`, the velocity a lift reports.
-class DragInteraction extends Interaction {
-  /// Creates a drag along [axis], or free when [axis] is null, past
-  /// [panHysteresis].
-  DragInteraction({
-    super.role,
-    this.axis,
-    this.slop = panHysteresis,
-    this.contends = false,
-    this.global = false,
-    this.followsTextDirection = false,
-    this.onStart,
-    this.onUpdate,
-    this.onEnd,
-    this.onCancel,
-  });
-
-  /// UIKit's pan hysteresis, in points: how far a pan's finger travels
-  /// before it begins, which the pan then takes out of its translation (a
-  /// pan that begins at 15 points of travel reads 5).
-  ///
-  /// From UIKit's code (sheets passport, "Spec - release").
-  static const double panHysteresis = 10;
+class DragInteraction({
+  super.role,
 
   /// The axis the drag follows, or null for any direction.
-  Axis? axis;
+  var Axis? axis,
 
   /// How far the finger travels before the drag starts, once the arena
   /// gave the region the touch ([PointerAcceptedInput]).
-  double slop;
+  var double slop = panHysteresis,
 
   /// Whether the drag takes touches from the controls inside its region
   /// ([contendsWithControls]): while another gesture still competes for the
   /// touch, it starts past the farther of [slop] and the arena's slop.
-  final bool contends;
+  final bool contends = false,
 
   /// Whether the drag measures the finger in global coordinates
   /// ([PointerDownInput.globalPosition]) instead of its region's: for a drag
@@ -97,24 +72,35 @@ class DragInteraction extends Interaction {
   /// whose scale at the touch would scale the travel.
   ///
   /// Global positions are not mirrored.
-  bool global;
+  var bool global = false,
 
   /// Whether the travel follows the reading direction: a touch whose
   /// [PointerDownInput.textDirection] is right to left is heard mirrored,
   /// region positions only.
-  final bool followsTextDirection;
+  final bool followsTextDirection = false,
 
   /// Called when the drag starts.
-  ValueChanged<DragInteractionDetails>? onStart;
+  var ValueChanged<DragInteractionDetails>? onStart,
 
   /// Called on every move of a started drag.
-  ValueChanged<DragInteractionDetails>? onUpdate;
+  var ValueChanged<DragInteractionDetails>? onUpdate,
 
   /// Called on the release of a started drag.
-  ValueChanged<DragInteractionDetails>? onEnd;
+  var ValueChanged<DragInteractionDetails>? onEnd,
 
   /// Called when a started drag ends without a release, with the time.
-  void Function(double t)? onCancel;
+  var void Function(double t)? onCancel,
+}) extends Interaction {
+  /// Creates a drag along [axis], or free when [axis] is null, past
+  /// [panHysteresis].
+  this;
+
+  /// UIKit's pan hysteresis, in points: how far a pan's finger travels
+  /// before it begins, which the pan then takes out of its translation (a
+  /// pan that begins at 15 points of travel reads 5).
+  ///
+  /// From UIKit's code (sheets passport, "Spec - release").
+  static const double panHysteresis = 10;
 
   int? _pointer;
   Offset _origin = Offset.zero;

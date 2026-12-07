@@ -18,22 +18,19 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// each submenu card on its glass, with their rows, highlight and header,
 /// following the motion's frames without a rebuild.
 @internal
-class MenuLayerCards {
-  /// Creates the cards of the layer it is given, whose root list scrolls
-  /// with [scroll] and whose rows show [highlight].
-  MenuLayerCards(
-    this._layer, {
-    required this.scroll,
-    required this.highlight,
-  });
-
-  final MenuLayerScope _layer;
+class MenuLayerCards(
+  final MenuLayerScope _layer, {
 
   /// The root list's scrolling.
-  final MenuLayerScroll scroll;
+  required final MenuLayerScroll scroll,
 
   /// The highlight the cards' rows show.
-  final MenuLayerHighlight highlight;
+  required final MenuLayerHighlight highlight,
+}) {
+  /// Creates the cards of the layer it is given, whose root list scrolls
+  /// with [scroll] and whose rows show [highlight].
+  this;
+
   final Map<MenuLayout, (int?, Widget)> _rows = Map.identity();
   GlassMenuStyle? _rowsStyle;
 

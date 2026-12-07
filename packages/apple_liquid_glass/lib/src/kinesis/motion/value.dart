@@ -50,8 +50,15 @@ import 'package:flutter/physics.dart';
 ///  * [withSpring], which animates the targets set inside it.
 ///  * `Motion`, which owns values and moves them together.
 ///  * `AnimationController`, the Flutter value of a progress on a ticker.
-final class MotionValue<T> extends MotionPart
-    implements ValueListenable<T>, RenderListenable {
+final class MotionValue<T>._(
+  T value,
+
+  /// Maps the value to the components the animation moves.
+  final MotionConverter<T> converter,
+  final ValueGetter<double>? _givenRest,
+  final MotionClock? _givenClock,
+  var Spring _spring,
+) extends MotionPart implements ValueListenable<T>, RenderListenable {
   /// Creates a value resting at [value].
   ///
   /// [converter] maps the value to the doubles the animation moves;
@@ -75,13 +82,8 @@ final class MotionValue<T> extends MotionPart
     return MotionValue._(value, resolved, restDistance, clock, spring);
   }
 
-  MotionValue._(
-    T value,
-    this.converter,
-    this._givenRest,
-    this._givenClock,
-    this._spring,
-  ) : _named = _spring,
+  this
+    : _named = _spring,
       _n = converter.dimensions,
       _y0 = Float64List(converter.dimensions),
       _v0 = Float64List(converter.dimensions),
@@ -96,11 +98,6 @@ final class MotionValue<T> extends MotionPart
     _target.setAll(0, _y0);
   }
 
-  /// Maps the value to the components the animation moves.
-  final MotionConverter<T> converter;
-
-  final ValueGetter<double>? _givenRest;
-
   /// How far a component may still swing before it counts as at rest: the rest
   /// given at construction, asked now, else the converter's for the largest
   /// swing since the value last rested ([MotionConverter.restFor]).
@@ -108,8 +105,6 @@ final class MotionValue<T> extends MotionPart
   /// The swing is kept across retargets, so a value aimed again every frame
   /// rests when its first move would.
   double get restDistance => _givenRest?.call() ?? converter.restFor(_swing);
-
-  final MotionClock? _givenClock;
 
   /// The clock of the ambient [target], [value] and [velocity], which also
   /// steps the value and publishes it to its listeners: the clock given at
@@ -126,7 +121,6 @@ final class MotionValue<T> extends MotionPart
   final List<SpringSimulation?> _simulations;
   _ValuePublisher<T>? _publisher;
 
-  Spring _spring;
   Spring _named;
   bool _tracking = false;
   bool _atRest = true;
@@ -835,10 +829,9 @@ final class MotionValue<T> extends MotionPart
   }
 }
 
-final class _ValuePublisher<T> extends ClockPublisher {
-  _ValuePublisher(this._host) : super('while notifying a MotionValue listener');
-
-  final MotionValue<T> _host;
+final class _ValuePublisher<T>(final MotionValue<T> _host)
+    extends ClockPublisher {
+  this : super('while notifying a MotionValue listener');
 
   @override
   double? get wakeTime => _host._wakeTime;
@@ -855,19 +848,17 @@ extension MotionValueInternal<T> on MotionValue<T> {
   void shift(T from, T to) => _shift(from, to);
 }
 
-final class _CurveSegment {
-  _CurveSegment(this.start, this.timing, this.step, this.span);
-
-  final double start;
-  final TimingCurve timing;
+final class _CurveSegment(
+  final double start,
+  final TimingCurve timing,
 
   /// How far the change moved the target.
-  final Float64List step;
+  final Float64List step,
 
   /// How far the curve carries the value once it starts: its [step] for an
   /// additive curve, from where the value is at [start] for a plain one.
-  final Float64List span;
-
+  final Float64List span,
+) {
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 

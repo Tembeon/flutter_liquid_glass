@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Frames extends ChangeNotifier {
+class _Frames() extends ChangeNotifier {
   Size size = const Size(40, 28);
 
   void resize(Size to) {
@@ -14,12 +14,8 @@ class _Frames extends ChangeNotifier {
 
 /// A box that resizes its zone from its own layout, as a bar that measures
 /// its items there does.
-class _MeasuresInLayout extends LeafRenderObjectWidget {
-  const _MeasuresInLayout(this.frames, this.to);
-
-  final _Frames frames;
-  final Size to;
-
+class const _MeasuresInLayout(final _Frames frames, final Size to)
+    extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderMeasuresInLayout(frames, to);
@@ -35,12 +31,8 @@ class _MeasuresInLayout extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderMeasuresInLayout extends RenderBox {
-  _RenderMeasuresInLayout(this.frames, this.to);
-
-  final _Frames frames;
-  Size to;
-
+class _RenderMeasuresInLayout(final _Frames frames, var Size to)
+    extends RenderBox {
   @override
   void performLayout() {
     size = constraints.constrain(const Size(200, 44));

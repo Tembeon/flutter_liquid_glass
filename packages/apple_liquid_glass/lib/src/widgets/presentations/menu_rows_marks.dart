@@ -4,12 +4,10 @@ import 'package:meta/meta.dart';
 
 /// The checkmark or the dash of a row's selection mark.
 @internal
-class MenuMarkPainter extends CustomPainter {
-  const MenuMarkPainter({required this.color, required this.mixed});
-
-  final Color color;
-  final bool mixed;
-
+class const MenuMarkPainter({
+  required final Color color,
+  required final bool mixed,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();
@@ -43,11 +41,8 @@ class MenuMarkPainter extends CustomPainter {
 /// A chevron pointing at the trailing edge; callers flip it for
 /// right-to-left.
 @internal
-class SubmenuChevronPainter extends CustomPainter {
-  const SubmenuChevronPainter({required this.color});
-
-  final Color color;
-
+class const SubmenuChevronPainter({required final Color color})
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();

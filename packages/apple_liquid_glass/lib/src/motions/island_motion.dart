@@ -11,7 +11,7 @@ import 'package:meta/meta.dart';
 /// identity.
 ///
 /// SwiftUI: `GlassEffectTransition`.
-enum GlassIslandTransition {
+enum GlassIslandTransition() {
   /// Grows out of the nearest island within its container's spacing, from
   /// a fifth of its size at that island's center as it stood before the
   /// change, an island leaving in the same change included, and shrinks
@@ -32,31 +32,22 @@ enum GlassIslandTransition {
 /// How iOS 27 glass looks as it comes and goes: grown out of a neighbour or
 /// materialized from nothing.
 @immutable
-final class GlassIslandAppearance {
-  /// Creates an appearance.
-  const GlassIslandAppearance({
-    this.partnerScale = 0.2,
-    this.growth = 0.2,
-    this.reach = 16,
-    this.fadesMatches = true,
-    this.blur = 10,
-  });
-
+final class const GlassIslandAppearance({
   /// The part of the smaller of its size and a neighbour's, on each axis,
   /// that an island grows out of the neighbour from, and shrinks into one
   /// to; at 1 the island slides at its own size.
-  final double partnerScale;
+  final double partnerScale = 0.2,
 
   /// How much larger a materializing body starts on each side, as a part
   /// of its extent, at most [reach] points.
-  final double growth;
+  final double growth = 0.2,
 
   /// The most a materializing body starts larger on each side, in points.
-  final double reach;
+  final double reach = 16,
 
   /// Whether glass growing out of a neighbour, or shrinking into one, fades
   /// with it.
-  final bool fadesMatches;
+  final bool fadesMatches = true,
 
   /// The blur over a materializing body and its content as it starts, in
   /// points, falling to none as it comes fully in (islands passport,
@@ -64,7 +55,10 @@ final class GlassIslandAppearance {
   /// simulator). The radius stands as a sigma, as Core Animation's blur
   /// radius acts as a standard deviation (menu-button passport, fusion:
   /// the best fit 1.0 times).
-  final double blur;
+  final double blur = 10,
+}) {
+  /// Creates an appearance.
+  this;
 
   /// iOS 27's.
   static const standard = GlassIslandAppearance();
@@ -156,7 +150,7 @@ final class GlassIslandAppearance {
 
 /// The springs of iOS 27's glass container law, one per host variant.
 @internal
-abstract final class GlassContainerTuning {
+abstract final class GlassContainerTuning() {
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7; critically damped at the same response under Reduce
   /// Motion.
@@ -215,23 +209,14 @@ abstract final class GlassContainerTuning {
 ///  * `GlassContainer.variant`, the variant a container runs by default.
 ///  * `GlassContainerChange.variant`, the variant one change asks for.
 @immutable
-final class GlassContainerVariant {
-  const GlassContainerVariant._(
-    this._name, {
-    required this._spring,
-    required this._minDelay,
-    required this._maxDelay,
-    required this._delayFactor,
-    required this._partner,
-  });
-
-  final String _name;
-  final Spring _spring;
-  final double _minDelay;
-  final double _maxDelay;
-  final double _delayFactor;
-  final GlassPartnerTuning _partner;
-
+final class const GlassContainerVariant._(
+  final String _name, {
+  required final Spring _spring,
+  required final double _minDelay,
+  required final double _maxDelay,
+  required final double _delayFactor,
+  required final GlassPartnerTuning _partner,
+}) {
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7, a hold of 0.1 + min(0.2, 0.4 r), r the island's offset
   /// from its partner over the container's diagonal.
@@ -327,26 +312,21 @@ extension GlassContainerVariantInternal on GlassContainerVariant {
 /// interruption, iOS 27.2 simulator: a match turned after its hold keeps
 /// the velocity of its center and its opacity).
 @immutable
-final class GlassIslandMomentum {
-  /// Creates a momentum.
-  const GlassIslandMomentum({
-    required this.presence,
-    this.presenceVelocity = 0,
-    this.centerVelocity = Offset.zero,
-    this.sizeVelocity = Size.zero,
-  });
-
+final class const GlassIslandMomentum({
   /// How present the body is, 0 gone to 1 fully there.
-  final double presence;
+  required final double presence,
 
   /// How fast [presence] changes, per second.
-  final double presenceVelocity;
+  final double presenceVelocity = 0,
 
   /// How fast the body's center moves, in points per second.
-  final Offset centerVelocity;
+  final Offset centerVelocity = Offset.zero,
 
   /// How fast the body's size changes, in points per second.
-  final Size sizeVelocity;
+  final Size sizeVelocity = Size.zero,
+}) {
+  /// Creates a momentum.
+  this;
 
   @override
   bool operator ==(Object other) =>
@@ -363,43 +343,41 @@ final class GlassIslandMomentum {
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
 /// decides it.
-sealed class GlassIslandPlan {
-  const GlassIslandPlan();
-}
+sealed class const GlassIslandPlan();
 
 /// The island's identity lives on in another island of the container,
 /// which it moves to: nothing leaves.
-final class GlassIslandStays extends GlassIslandPlan {
+final class const GlassIslandStays() extends GlassIslandPlan {
   /// Creates the plan.
-  const GlassIslandStays();
+  this;
 }
 
 /// The island appears or leaves at once.
-final class GlassIslandCut extends GlassIslandPlan {
+final class const GlassIslandCut() extends GlassIslandPlan {
   /// Creates the plan.
-  const GlassIslandCut();
+  this;
 }
 
 /// The island materializes in, or out, where it is.
-final class GlassIslandMaterializes extends GlassIslandPlan {
+final class const GlassIslandMaterializes() extends GlassIslandPlan {
   /// Creates the plan.
-  const GlassIslandMaterializes();
+  this;
 }
 
 /// The island grows out of a neighbour, or shrinks into one.
-final class GlassIslandMatches extends GlassIslandPlan {
-  /// Creates the plan with the rect at the neighbour's end.
-  const GlassIslandMatches(this.partnerEnd, {this.partner, this.delay = 0});
-
+final class const GlassIslandMatches(
   /// Where the body starts as it comes in, or ends as it leaves.
-  final Rect partnerEnd;
+  final Rect partnerEnd, {
 
   /// The neighbour, as the law read it, or null where the plan names none.
-  final Rect? partner;
+  final Rect? partner,
 
   /// How long an island coming in holds its appearance (its opacity and
   /// its tint) while its shape already moves, in seconds.
-  final double delay;
+  final double delay = 0,
+}) extends GlassIslandPlan {
+  /// Creates the plan with the rect at the neighbour's end.
+  this;
 }
 
 /// How iOS 27 decides, for each island on its own, what it does as it
@@ -415,7 +393,7 @@ final class GlassIslandMatches extends GlassIslandPlan {
 /// container's spacing (the gap included, never for a spacing of 0) and
 /// that is not a third or less of its area, reached directly or through
 /// islands that come in or leave with it, and materializes when none is.
-abstract final class GlassIslandLaw {
+abstract final class GlassIslandLaw() {
   /// How many times its area an island must be to pass over a neighbour
   /// as its partner: a 180 x 120 island ignores a 60 x 40 one (islands
   /// passport, partner rule; a big partner for a small island is fine).
@@ -661,11 +639,10 @@ abstract final class GlassIslandLaw {
 /// flies or layout moves it, its presence while it comes in, the body it
 /// leaves with while its presence owner keeps it built, and the press of a
 /// touch on an interactive island.
-final class GlassIslandMotion extends Motion {
+final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
+    extends Motion {
   /// Creates the motion of an island of [shape], fully present.
-  GlassIslandMotion(this._shape, {super.clock});
-
-  LiquidShape _shape;
+  this;
 
   /// The outline of the glass.
   LiquidShape get shape => _shape;
@@ -1139,9 +1116,9 @@ final class GlassIslandMotion extends Motion {
 /// The glass of an island that left with no island taking its identity:
 /// its container shrinks it into a neighbour, or materializes it out, then
 /// keeps it unseen.
-final class GlassIslandLeaveMotion extends Motion {
+final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Creates the motion, unseen.
-  GlassIslandLeaveMotion({super.clock});
+  this;
 
   late final MotionRect _rect = own(
     MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),
@@ -1311,9 +1288,9 @@ void _carryRect(
 /// own, as it joins the union or leaves it: from a rect in its box it grows
 /// into the box, fading in and sharpening, or shrinks back into the rect.
 @internal
-final class GlassMemberContentMotion extends Motion {
+final class GlassMemberContentMotion({super.clock}) extends Motion {
   /// Creates the motion, its content in place.
-  GlassMemberContentMotion({super.clock});
+  this;
 
   late final MotionValue<double> _presence = own(
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
@@ -1438,13 +1415,14 @@ final class GlassMemberContentMotion extends Motion {
 /// [GlassMemberContentMotion] does: [T] is what the host draws of each, as
 /// an image of how it last drew.
 @internal
-final class GlassMemberLeavesMotion<T extends Object> extends Motion {
+final class GlassMemberLeavesMotion<T extends Object>({
+  /// Hears each content that has gone.
+  required final void Function(T content) onGone,
+  super.clock,
+}) extends Motion {
   /// Creates the motion, with nothing leaving; [onGone] hears each content
   /// once it has gone, for its host to let it go.
-  GlassMemberLeavesMotion({required this.onGone, super.clock});
-
-  /// Hears each content that has gone.
-  final void Function(T content) onGone;
+  this;
 
   final _leaves = <(T, Rect, GlassMemberContentMotion)>[];
 
@@ -1527,59 +1505,46 @@ final class GlassMemberLeavesMotion<T extends Object> extends Motion {
 /// ratio = 1 - bounce.
 @internal
 @immutable
-final class GlassPartnerTuning {
-  /// Creates a tuning.
-  const GlassPartnerTuning({
-    required this.pulseMaxScale,
-    required this.pulseMaxPoints,
-    required this.pulseUp,
-    required this.pulseHeightDown,
-    required this.pulseHeightDownDelay,
-    required this.pulseWidthDown,
-    required this.pulseWidthDownDelay,
-    required this.kickFactor,
-    required this.kickOut,
-    required this.kickOutDelay,
-    required this.kickBack,
-    required this.kickBackDelay,
-  });
-
+final class const GlassPartnerTuning({
   /// The largest relative swell on an axis.
-  final double pulseMaxScale;
+  required final double pulseMaxScale,
 
   /// The largest swell on an axis, in points.
-  final double pulseMaxPoints;
+  required final double pulseMaxPoints,
 
   /// The spring the swell rises on, from the change.
-  final Spring pulseUp;
+  required final Spring pulseUp,
 
   /// The spring the height returns on.
-  final Spring pulseHeightDown;
+  required final Spring pulseHeightDown,
 
   /// The time from the change to the return of the height, in seconds.
-  final double pulseHeightDownDelay;
+  required final double pulseHeightDownDelay,
 
   /// The spring the width returns on.
-  final Spring pulseWidthDown;
+  required final Spring pulseWidthDown,
 
   /// The time from the change to the return of the width, in seconds.
-  final double pulseWidthDownDelay;
+  required final double pulseWidthDownDelay,
 
   /// What the mean offset of the islands that came in is divided by for
   /// the push ([GlassIslandLaw.kickOf]).
-  final double kickFactor;
+  required final double kickFactor,
 
   /// The spring the push goes out on.
-  final Spring kickOut;
+  required final Spring kickOut,
 
   /// The time from the change to the push, in seconds.
-  final double kickOutDelay;
+  required final double kickOutDelay,
 
   /// The spring the push comes back on, keeping its velocity.
-  final Spring kickBack;
+  required final Spring kickBack,
 
   /// The time from the change to the push's return, in seconds.
-  final double kickBackDelay;
+  required final double kickBackDelay,
+}) {
+  /// Creates a tuning.
+  this;
 
   /// The default container's (islands passport, partner pulse and kick;
   /// SwiftUI 27.2 code, fitted on the iOS 27.2 simulator at rms 0.0025: an
@@ -1663,9 +1628,9 @@ final class GlassPartnerTuning {
 /// The swells and pushes a partner island runs ([GlassPartnerTuning]),
 /// each change's on top of the ones still under way.
 @internal
-final class GlassPartnerMotion extends Motion {
+final class GlassPartnerMotion({super.clock}) extends Motion {
   /// Creates the motion, at rest.
-  GlassPartnerMotion({super.clock});
+  this;
 
   final _pulses = <_PartnerPulse>[];
   final _kicks = <_PartnerKick>[];
@@ -1798,30 +1763,19 @@ final class GlassPartnerMotion extends Motion {
   }
 }
 
-final class _PartnerPulse {
-  _PartnerPulse({
-    required this.up,
-    required this.width,
-    required this.height,
-    required this.anchor,
-    required this.tuning,
-    required this.settlesFrom,
-  });
+final class _PartnerPulse({
+  required final MotionValue<double> up,
+  required final MotionValue<double> width,
+  required final MotionValue<double> height,
+  required final Offset anchor,
+  required final GlassPartnerTuning tuning,
+  required final double settlesFrom,
+}) {}
 
-  final MotionValue<double> up;
-  final MotionValue<double> width;
-  final MotionValue<double> height;
-  final Offset anchor;
-  final GlassPartnerTuning tuning;
-  final double settlesFrom;
-}
-
-final class _PartnerKick {
-  _PartnerKick(this.offset, {required this.settlesFrom});
-
-  final MotionValue<Offset> offset;
-  final double settlesFrom;
-}
+final class _PartnerKick(
+  final MotionValue<Offset> offset, {
+  required final double settlesFrom,
+}) {}
 
 /// The one body of a union of islands: its bounds, which move on a change's
 /// springs as islands join or leave it, how present it is as the union
@@ -1829,9 +1783,9 @@ final class _PartnerKick {
 /// their partner ([GlassPartnerMotion]), and the press of a touch on an
 /// interactive member.
 @internal
-final class GlassUnionMotion extends Motion {
+final class GlassUnionMotion({super.clock}) extends Motion {
   /// Creates the motion, its bounds not placed yet.
-  GlassUnionMotion({super.clock});
+  this;
 
   late final MotionRect _bounds = own(
     MotionRect(Rect.zero, springs: const RectSprings.all(Spring.smooth)),

@@ -28,37 +28,31 @@ import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 /// [context] is the morph of a context menu, which grows out of a blob at
 /// the held view's center beside the lifted preview instead of out of a
 /// button.
-class MenuMorphSpec {
-  /// Creates a morph spec from explicit values.
-  const MenuMorphSpec({
-    this.eject = LiquidMorphTuning.eject,
-    this.absorb = LiquidMorphTuning.absorb,
-    this.speed = LiquidMorphTuning.speed,
-    this.kicks = true,
-    this.fuses = true,
-  });
-
+class const MenuMorphSpec({
   /// The spring of the main shape while it opens.
-  final Spring eject;
+  final Spring eject = LiquidMorphTuning.eject,
 
   /// The spring of the main shape while it closes.
-  final Spring absorb;
+  final Spring absorb = LiquidMorphTuning.absorb,
 
   /// The speed multiplier UIKit applies to the morph.
-  final double speed;
+  final double speed = LiquidMorphTuning.speed,
 
   /// Whether the menu and source shapes ring with their measured kicks: the
   /// menu shape's open kick and close strike and the source shape's kick.
   ///
   /// A context menu has no source shape and its menu follows the plain spring.
-  final bool kicks;
+  final bool kicks = true,
 
   /// Whether the menu and source shapes fuse into one silhouette while they
   /// part and meet.
   ///
   /// The context menu draws its preview on glass of its own, which the menu
   /// never fuses with.
-  final bool fuses;
+  final bool fuses = true,
+}) {
+  /// Creates a morph spec from explicit values.
+  this;
 
   /// [spring] as it runs at [speed]: its response times [speed], its
   /// damping ratio unchanged.

@@ -22,14 +22,12 @@ import 'package:flutter/widgets.dart';
 /// else closes the bar; its glass fades as it shrinks back to the button.
 ///
 /// Not measured: the springs and the sizes are chosen by eye.
-class PeekSection extends StatefulWidget {
-  const PeekSection({super.key});
-
+class const PeekSection({super.key}) extends StatefulWidget {
   @override
   State<PeekSection> createState() => _PeekSectionState();
 }
 
-class _PeekSectionState extends State<PeekSection> {
+class _PeekSectionState() extends State<PeekSection> {
   final _peekSource = MotionSource(debugLabel: 'peek');
   final _peek = PresentationPortalController();
   final _reactions = PresentationPortalController();
@@ -157,12 +155,10 @@ class _PeekSectionState extends State<PeekSection> {
   );
 }
 
-final class _PeekMotion extends Motion with Presented, Sourced {
-  _PeekMotion(this.panel);
-
+final class _PeekMotion(
   /// Where the open panel stands, in the overlay.
-  final Rect panel;
-
+  final Rect panel,
+) extends Motion with Presented, Sourced {
   late final shown = own(
     Presence(openSpring: Spring.bouncy, leaveSpring: Spring.smooth),
   );
@@ -223,16 +219,13 @@ final class _PeekMotion extends Motion with Presented, Sourced {
   }
 }
 
-class _PeekPanel extends StatefulWidget {
-  const _PeekPanel({required this.motion});
-
-  final _PeekMotion motion;
-
+class const _PeekPanel({required final _PeekMotion motion})
+    extends StatefulWidget {
   @override
   State<_PeekPanel> createState() => _PeekPanelState();
 }
 
-class _PeekPanelState extends State<_PeekPanel> {
+class _PeekPanelState() extends State<_PeekPanel> {
   late final _body = widget.motion.select((m) => m.body);
   late final _opacity = widget.motion.select(
     (m) => m.shown.progressAt(m.now).clamp(0.0, 1.0),
@@ -326,12 +319,15 @@ class _PeekPanelState extends State<_PeekPanel> {
   );
 }
 
-final class _ReactionsMotion extends Motion with Presented {
-  _ReactionsMotion(
-    this.anchor, {
-    required Size bounds,
-    required this.onHovered,
-  }) : bar = _place(anchor, bounds);
+final class _ReactionsMotion(
+  /// The button the bar grows out of, in the overlay.
+  final Rect anchor, {
+  required Size bounds,
+
+  /// Called when the finger comes onto an icon.
+  required final VoidCallback onHovered,
+}) extends Motion with Presented {
+  this : bar = _place(anchor, bounds);
 
   static const icons = [
     CupertinoIcons.heart_fill,
@@ -349,12 +345,6 @@ final class _ReactionsMotion extends Motion with Presented {
   ];
   static const _item = 48.0;
   static const _inset = 6.0;
-
-  /// The button the bar grows out of, in the overlay.
-  final Rect anchor;
-
-  /// Called when the finger comes onto an icon.
-  final VoidCallback onHovered;
 
   /// Where the open bar stands, in the overlay.
   final Rect bar;
@@ -429,16 +419,13 @@ final class _ReactionsMotion extends Motion with Presented {
   }
 }
 
-class _ReactionsBar extends StatefulWidget {
-  const _ReactionsBar({required this.motion});
-
-  final _ReactionsMotion motion;
-
+class const _ReactionsBar({required final _ReactionsMotion motion})
+    extends StatefulWidget {
   @override
   State<_ReactionsBar> createState() => _ReactionsBarState();
 }
 
-class _ReactionsBarState extends State<_ReactionsBar> {
+class _ReactionsBarState() extends State<_ReactionsBar> {
   late final _body = widget.motion.select((m) => m.body);
   late final _opacity = widget.motion.select(
     (m) => m.shown.progressAt(m.now).clamp(0.0, 1.0),
@@ -481,11 +468,8 @@ class _ReactionsBarState extends State<_ReactionsBar> {
 
 /// The finger after the hold: it hovers the reactions as it slides and
 /// picks the one it lifts over.
-final class _ReactionsFollower implements PointerFollower {
-  _ReactionsFollower(this.section);
-
-  final _PeekSectionState section;
-
+final class _ReactionsFollower(final _PeekSectionState section)
+    implements PointerFollower {
   @override
   void down(PointerDownInput input) {}
 

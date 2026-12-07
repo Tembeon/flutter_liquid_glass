@@ -139,32 +139,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 ///  * `GlassToolbar`, the bar at the bottom.
 ///  * [GlassNavigationBarStyle], its look.
 ///  * `GlassPageRoute`, whose pages share one bar.
-class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
-  /// Creates a navigation bar.
-  const GlassNavigationBar({
-    this.leading = const [],
-    this.title,
-    this.subtitle,
-    this.titleMenu,
-    this.largeTitle,
-    this.largeTitleInBar = false,
-    this.largeSubtitle,
-    this.trailing = const [],
-    this.automaticallyImplyLeading = true,
-    this.leadingSupplementsBackButton = false,
-    this.previousPageTitle,
-    this.backButtonDisplayMode = GlassBackButtonDisplayMode.title,
-    this.searchField,
-    this.style,
-    super.key,
-  });
-
+class const GlassNavigationBar({
   /// The capsules at the leading edge; when not empty they replace the
   /// back button (UIKit `leftBarButtonItems`).
-  final List<GlassBarEntry> leading;
+  final List<GlassBarEntry> leading = const [],
 
   /// The inline title; [largeTitle] when null.
-  final Widget? title;
+  final Widget? title,
 
   /// The line under the inline title, or null for none (UIKit
   /// `UINavigationItem.subtitle`): the title turns 15 points semibold over the
@@ -179,7 +160,7 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
   /// 27.x API").
-  final Widget? subtitle;
+  final Widget? subtitle,
 
   /// The menu the inline title opens, or null for none (UIKit
   /// `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
@@ -194,10 +175,10 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
-  final List<GlassMenuEntry>? titleMenu;
+  final List<GlassMenuEntry>? titleMenu,
 
   /// The large title under the row, or null for an inline title only.
-  final Widget? largeTitle;
+  final Widget? largeTitle,
 
   /// Whether the [largeTitle] stands in the row itself, as UIKit's
   /// `largeTitleDisplayMode = .inline` draws it: 34 points bold from the
@@ -210,7 +191,7 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   ///
   /// Measured on the iOS 27.2 simulator, on a root page (bars passport,
   /// "Overflow, styles, title menu, back modes").
-  final bool largeTitleInBar;
+  final bool largeTitleInBar = false,
 
   /// The line under the [largeTitle], or null for none (UIKit
   /// `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label
@@ -219,27 +200,28 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
   /// 27.x API").
-  final Widget? largeSubtitle;
+  final Widget? largeSubtitle,
 
   /// The capsules at the trailing edge (UIKit `rightBarButtonItems`).
-  final List<GlassBarEntry> trailing;
+  final List<GlassBarEntry> trailing = const [],
 
   /// Whether the page gets a back button when [leading] is empty and a
   /// glass page lies below (UIKit `hidesBackButton` false).
-  final bool automaticallyImplyLeading;
+  final bool automaticallyImplyLeading = true,
 
   /// Whether [leading] stands after the back button, in capsules of its
   /// own, rather than in its place (UIKit
   /// `leftItemsSupplementBackButton`, false by default).
-  final bool leadingSupplementsBackButton;
+  final bool leadingSupplementsBackButton = false,
 
   /// The back button's name for the page below, shown beside its chevron
   /// in the [GlassBackButtonDisplayMode.title] mode; without it the chevron
   /// shows alone and assistive technology reads the page below's title.
-  final String? previousPageTitle;
+  final String? previousPageTitle,
 
   /// How the back button names the page below.
-  final GlassBackButtonDisplayMode backButtonDisplayMode;
+  final GlassBackButtonDisplayMode backButtonDisplayMode =
+      GlassBackButtonDisplayMode.title,
 
   /// A [GlassSearchField] stacked under the titles, or null for none.
   ///
@@ -266,10 +248,14 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
   /// (search passport, "Stacked field"). Fitted to iPhone 16 Pro frames: the
   /// springs of the presentation (search passport, "Stacked lift with bar
   /// buttons"). Source not recorded: the fold of the field under a scroll.
-  final Widget? searchField;
+  final Widget? searchField,
 
   /// The look, over the theme's.
-  final GlassNavigationBarStyle? style;
+  final GlassNavigationBarStyle? style,
+  super.key,
+}) extends StatefulWidget implements PreferredSizeWidget {
+  /// Creates a navigation bar.
+  this;
 
   /// The height of an iPhone's and an iPad's row under the status bar;
   /// [heightOf] gives a window's.
@@ -402,7 +388,7 @@ extension GlassNavigationBarInternal on GlassNavigationBar {
   );
 }
 
-class _GlassNavigationBarState extends State<GlassNavigationBar> {
+class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   late final MotionClock _clock;
   late final _title = PartPresence.inlineTitle(
     shown: widget.largeTitle == null,
@@ -745,7 +731,10 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
     final below = BarRoom.sidesOf(context, inset: margin);
     final size = BarRoom.navigationSizeOf(context);
     final capsuleCenter =
-        GlassNavigationBar.metricsOf(context, style: widget.style).capsuleHeight /
+        GlassNavigationBar.metricsOf(
+          context,
+          style: widget.style,
+        ).capsuleHeight /
         2;
     Widget wrapStyle(Widget child) => widget.style == null
         ? child
@@ -929,7 +918,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
   }
 }
 
-abstract final class _Metrics {
+abstract final class _Metrics() {
   /// The space between the top of the large title area and its text.
   static const double largeTitleTop = 3.67;
 

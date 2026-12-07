@@ -49,9 +49,9 @@ part 'package:apple_liquid_glass/src/kinesis/widgets/input_zones_zone.dart';
 ///
 ///  * [InputZones], the host it reads.
 ///  * `ControlStates`, the same states for a box.
-class InputZonesController<T extends Object> extends ChangeNotifier {
+class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// Creates a controller with no states.
-  InputZonesController();
+  this;
 
   final Map<T, Set<WidgetState>> _states = {};
   final Map<T, List<VoidCallback>> _zoneListeners = {};
@@ -199,13 +199,10 @@ class InputZonesController<T extends Object> extends ChangeNotifier {
   }
 }
 
-final class _ZoneStates<T extends Object>
-    implements ValueListenable<Set<WidgetState>> {
-  _ZoneStates(this._controller, this._zone);
-
-  final InputZonesController<T> _controller;
-  final T _zone;
-
+final class _ZoneStates<T extends Object>(
+  final InputZonesController<T> _controller,
+  final T _zone,
+) implements ValueListenable<Set<WidgetState>> {
   @override
   Set<WidgetState> get value => _controller._statesOf(_zone);
 
@@ -223,12 +220,11 @@ final class _ZoneStates<T extends Object>
 
 /// Shows a zone's [MotionSource]: the zone's frame where its host paints
 /// it now.
-final class _ZoneSource<T extends Object> extends MotionSourceView {
-  _ZoneSource(this.controller, this.zone, super.source);
-
-  final InputZonesController<T> controller;
-  final T zone;
-
+final class _ZoneSource<T extends Object>(
+  final InputZonesController<T> controller,
+  final T zone,
+  super.source,
+) extends MotionSourceView {
   // A zone's source shows only while the box of its controller's host is
   // attached.
   @override
@@ -371,34 +367,9 @@ final class _ZoneSource<T extends Object> extends MotionSourceView {
 ///  * `InputRegion`, for a box.
 ///  * [InputZone], one of its parts.
 ///  * [InputZonesController], its states and focus.
-class InputZones<T extends Object> extends StatefulWidget {
-  /// Hosts [zones] over [child].
-  const InputZones({
-    required this.zones,
-    required this.frameOf,
-    required this.frames,
-    required this.child,
-    this.controller,
-    this.arrows = InputZoneArrows.horizontal,
-    this.stops = InputZoneStops.each,
-    this.current,
-    this.focusNode,
-    this.activatesOnMove = false,
-    this.slides = false,
-    this.slidesFrom,
-    this.zoneAt,
-    this.feedback,
-    this.onEdge,
-    this.onType,
-    this.port,
-    this.excludeChildSemantics = true,
-    this.interactions = const [],
-    this.hostFeedback,
-    super.key,
-  });
-
+class const InputZones<T extends Object>({
   /// The zones, in their reading order.
-  final List<InputZone<T>> zones;
+  required final List<InputZone<T>> zones,
 
   /// Where a zone lies now, in the host's coordinates, or null when it is not
   /// shown.
@@ -410,41 +381,41 @@ class InputZones<T extends Object> extends StatefulWidget {
   /// notifies or the host is built again, so a pointer event asks for a
   /// zone's frame at most once; while a frame lays out, paints and builds
   /// the semantics, it reads afresh at every use.
-  final InputZoneFrame? Function(T zone) frameOf;
+  required final InputZoneFrame? Function(T zone) frameOf,
 
   /// Notifies when what [frameOf] answers changes: the motion the control
   /// paints with.
-  final Listenable frames;
+  required final Listenable frames,
 
   /// What paints the zones.
-  final Widget child;
+  required final Widget child,
 
   /// Where the host writes the zones' states and keeps their focus, or
   /// null for one of its own.
-  final InputZonesController<T>? controller;
+  final InputZonesController<T>? controller,
 
   /// How the arrow keys move focus among the zones.
-  final InputZoneArrows arrows;
+  final InputZoneArrows arrows = InputZoneArrows.horizontal,
 
   /// Whether every zone that takes a key is a Tab stop, or the host is one.
-  final InputZoneStops stops;
+  final InputZoneStops stops = InputZoneStops.each,
 
   /// The zone Tab enters a host of [InputZoneStops.one] at, such as the
   /// selected item; null, or a zone that cannot take focus now, enters at
   /// the zone focused last, else at the first.
-  final T? current;
+  final T? current,
 
   /// A node that stands for the host as a whole, such as the control's own
   /// `focusNode`, or null.
   ///
   /// It is no Tab stop and describes no semantics: when it takes the
   /// primary focus, it hands it on to the zone Tab enters at ([current]).
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the zone an arrow, Home or End moves focus to is activated
   /// too, as a keyboard activation: a selection that follows focus, as in
   /// a radio group or a segmented control.
-  final bool activatesOnMove;
+  final bool activatesOnMove = false,
 
   /// Whether a finger moves its touch onto the zone it slides onto.
   ///
@@ -461,14 +432,14 @@ class InputZones<T extends Object> extends StatefulWidget {
   /// A control whose finger drags one thing across its parts leaves this
   /// off: a tab bar's lens follows the finger as one drag on a region
   /// around the zones, and its release selects the segment under it.
-  final bool slides;
+  final bool slides = false,
 
   /// Where a touch that lands on no zone still slides, in the host's
   /// coordinates, when [slides]; null for nowhere.
   ///
   /// A menu's section header and the gap between its sections are part of
   /// the list a finger slides over, where an alert's title is not.
-  final bool Function(Offset position)? slidesFrom;
+  final bool Function(Offset position)? slidesFrom,
 
   /// Which zone lies at a position in the host's coordinates, when the
   /// control answers that itself; null finds it from the zones' frames.
@@ -479,31 +450,31 @@ class InputZones<T extends Object> extends StatefulWidget {
   /// mouse and [InputZonesController.zoneAt] take the answer, which names
   /// a zone of [zones] whose frame is live, or null between and beyond
   /// them.
-  final T? Function(Offset position)? zoneAt;
+  final T? Function(Offset position)? zoneAt,
 
   /// The haptic for an event of a zone, or null for none.
   ///
   /// As `InputRegion.feedback`: played as the event happens, never for a
   /// keyboard or accessibility activation, and not below a
   /// `MotionHapticScope` that turns haptics off.
-  final MotionHaptic? Function(T zone, InteractionEvent event)? feedback;
+  final MotionHaptic? Function(T zone, InteractionEvent event)? feedback,
 
   /// Called when an arrow finds no zone in its direction, with the focused
   /// zone; true when the control handled it (a calendar turning its
   /// month), false to let Flutter's directional focus move on.
-  final bool Function(T zone, TraversalDirection direction)? onEdge;
+  final bool Function(T zone, TraversalDirection direction)? onEdge,
 
   /// Called with the focused zone, a printable `character` typed there and
   /// the key's time in seconds on the motion clock; true when the control
   /// handled it (a menu moving the focus to the row the letters start, as
   /// UIKit's type select).
-  final bool Function(T zone, String character, double time)? onType;
+  final bool Function(T zone, String character, double time)? onType,
 
   /// Where touches handed on from another region arrive, or null.
-  final InputPort? port;
+  final InputPort? port,
 
   /// Whether the semantics of [child] are dropped, leaving the zones'.
-  final bool excludeChildSemantics;
+  final bool excludeChildSemantics = true,
 
   /// What hears the touches on the host as a whole, in the host's
   /// coordinates; when two recognize on one input, the first wins.
@@ -522,14 +493,18 @@ class InputZones<T extends Object> extends StatefulWidget {
   /// their touches contested, as below an `InputRegion`. Keys and
   /// accessibility stay the zones'; the haptics of the host's interactions
   /// are [hostFeedback]'s.
-  final List<Interaction> interactions;
+  final List<Interaction> interactions = const [],
 
   /// The haptic for an event of [interactions], or null for none.
   ///
   /// As [feedback]: played as the event happens, never for a keyboard or
   /// accessibility input, and not below a `MotionHapticScope` that turns
   /// haptics off.
-  final MotionHaptic? Function(InteractionEvent event)? hostFeedback;
+  final MotionHaptic? Function(InteractionEvent event)? hostFeedback,
+  super.key,
+}) extends StatefulWidget {
+  /// Hosts [zones] over [child].
+  this;
 
   /// Whether [target], an entry of a hit test's path, is a zone: one of the
   /// parts a control lays out under one host, each of which takes its own
@@ -544,7 +519,7 @@ class InputZones<T extends Object> extends StatefulWidget {
   State<InputZones<T>> createState() => _InputZonesState<T>();
 }
 
-class _InputZonesState<T extends Object> extends State<InputZones<T>> {
+class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   InputZonesController<T>? _ownController;
   final Map<T, _ZoneState<T>> _zones = {};
   _RenderZones<T>? _box;

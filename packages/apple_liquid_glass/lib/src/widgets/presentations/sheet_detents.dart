@@ -1,11 +1,8 @@
 part of 'sheet.dart';
 
 /// Which ways the detents can step from the one the sheet rests at.
-final class _DetentRange implements ValueListenable<AdjustRange> {
-  _DetentRange(this.sheet);
-
-  final _SheetViewState sheet;
-
+final class _DetentRange(final _SheetViewState sheet)
+    implements ValueListenable<AdjustRange> {
   @override
   AdjustRange get value {
     final motion = sheet.widget.motion;
@@ -33,11 +30,10 @@ final class _DetentRange implements ValueListenable<AdjustRange> {
 /// up and down reach, as the grabber's value. It reads them when semantics
 /// are gathered, so the frame whose resolve phase lays the sheet out
 /// already tells them.
-class _DetentValue extends SingleChildRenderObjectWidget {
-  const _DetentValue({required this.state, required super.child});
-
-  final _SheetViewState state;
-
+class const _DetentValue({
+  required final _SheetViewState state,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderDetentValue createRenderObject(BuildContext context) =>
       _RenderDetentValue(
@@ -58,18 +54,15 @@ class _DetentValue extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderDetentValue extends RenderProxyBox {
-  _RenderDetentValue(this._state, this._strings, this._textDirection);
-
-  // The view's own notifiers, which live as long as the view.
-  final _SheetViewState _state;
+class _RenderDetentValue(
+  final _SheetViewState _state,
+  var GlassLocalizations _strings,
+  var TextDirection _textDirection,
+) extends RenderProxyBox {
   late final Listenable _changes = Listenable.merge([
     _state._detent,
     _state._laidOut,
   ]);
-
-  GlassLocalizations _strings;
-  TextDirection _textDirection;
 
   void update(GlassLocalizations strings, TextDirection textDirection) {
     if (identical(strings, _strings) && textDirection == _textDirection) {

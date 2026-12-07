@@ -9,34 +9,37 @@ import 'package:flutter/widgets.dart';
 const _white = Color(0xFFFFFFFF);
 
 /// The looks the pages restyle a control in, to show how far a style goes.
-enum Brand {
+enum Brand(final String title, final Color? color) {
   system('System', null),
   mint('Mint', Color(0xFF1FB58F)),
   coral('Coral', Color(0xFFFF6B5E)),
   ink('Ink', Color(0xFF2B2F4A));
-
-  const Brand(this.title, this.color);
-
-  final String title;
-  final Color? color;
 
   static Map<Brand, String> get names => {
     for (final brand in values) brand: brand.title,
   };
 }
 
-enum _ButtonKind { glass, prominent, clear, tinted }
+enum _ButtonKind() {
+  glass,
+  prominent,
+  clear,
+  tinted,
+}
 
-enum _ButtonSize { standard, small, medium, large }
+enum _ButtonSize() {
+  standard,
+  small,
+  medium,
+  large,
+}
 
-class ButtonPage extends StatefulWidget {
-  const ButtonPage({super.key});
-
+class const ButtonPage({super.key}) extends StatefulWidget {
   @override
   State<ButtonPage> createState() => _ButtonPageState();
 }
 
-class _ButtonPageState extends State<ButtonPage> {
+class _ButtonPageState() extends State<ButtonPage> {
   var _kind = _ButtonKind.glass;
   var _icon = false;
   var _enabled = true;
@@ -388,14 +391,12 @@ class _ButtonPageState extends State<ButtonPage> {
   }
 }
 
-class SwitchPage extends StatefulWidget {
-  const SwitchPage({super.key});
-
+class const SwitchPage({super.key}) extends StatefulWidget {
   @override
   State<SwitchPage> createState() => _SwitchPageState();
 }
 
-class _SwitchPageState extends State<SwitchPage> {
+class _SwitchPageState() extends State<SwitchPage> {
   var _on = true;
   var _enabled = true;
   var _brand = Brand.system;
@@ -461,14 +462,12 @@ class _SwitchPageState extends State<SwitchPage> {
   );
 }
 
-class SliderPage extends StatefulWidget {
-  const SliderPage({super.key});
-
+class const SliderPage({super.key}) extends StatefulWidget {
   @override
   State<SliderPage> createState() => _SliderPageState();
 }
 
-class _SliderPageState extends State<SliderPage> {
+class _SliderPageState() extends State<SliderPage> {
   var _value = 0.6;
   var _ticks = 0;
   var _neutral = false;
@@ -760,14 +759,12 @@ class _SliderPageState extends State<SliderPage> {
   );
 }
 
-class StepperPage extends StatefulWidget {
-  const StepperPage({super.key});
-
+class const StepperPage({super.key}) extends StatefulWidget {
   @override
   State<StepperPage> createState() => _StepperPageState();
 }
 
-class _StepperPageState extends State<StepperPage> {
+class _StepperPageState() extends State<StepperPage> {
   var _value = 4.0;
   var _step = 1.0;
   var _wraps = false;
@@ -898,14 +895,12 @@ class _StepperPageState extends State<StepperPage> {
   );
 }
 
-class SegmentedPage extends StatefulWidget {
-  const SegmentedPage({super.key});
-
+class const SegmentedPage({super.key}) extends StatefulWidget {
   @override
   State<SegmentedPage> createState() => _SegmentedPageState();
 }
 
-class _SegmentedPageState extends State<SegmentedPage> {
+class _SegmentedPageState() extends State<SegmentedPage> {
   static const _names = ['Shade', 'Half', 'Sun', 'Hot', 'Any'];
   static const _icons = [
     CupertinoIcons.cloud_fill,
@@ -1089,14 +1084,12 @@ class _SegmentedPageState extends State<SegmentedPage> {
   }
 }
 
-class PageControlPage extends StatefulWidget {
-  const PageControlPage({super.key});
-
+class const PageControlPage({super.key}) extends StatefulWidget {
   @override
   State<PageControlPage> createState() => _PageControlPageState();
 }
 
-class _PageControlPageState extends State<PageControlPage> {
+class _PageControlPageState() extends State<PageControlPage> {
   final _pages = PageController();
   final _stories = PageController();
   final _storyTimer = GlassPageControlTimer(
@@ -1285,13 +1278,11 @@ class _PageControlPageState extends State<PageControlPage> {
 
 // The slider's parts outlined where its motion puts them, named as a
 // look's builder knows them.
-class _SliderXray extends CustomPainter {
-  _SliderXray(this.details)
+class _SliderXray(final GlassSliderDetails details) extends CustomPainter {
+  this
     : super(
         repaint: Listenable.merge([details.track, details.fill, details.thumb]),
       );
-
-  final GlassSliderDetails details;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1339,14 +1330,12 @@ class _SliderXray extends CustomPainter {
       !identical(oldDelegate.details, details);
 }
 
-class PickerPage extends StatefulWidget {
-  const PickerPage({super.key});
-
+class const PickerPage({super.key}) extends StatefulWidget {
   @override
   State<PickerPage> createState() => _PickerPageState();
 }
 
-class _PickerPageState extends State<PickerPage> {
+class _PickerPageState() extends State<PickerPage> {
   static const _sizes = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Giant'];
   static final _sixty = [for (var i = 0; i < 60; i++) '$i'];
   static final _hours = [for (var i = 0; i < 24; i++) '$i h'];

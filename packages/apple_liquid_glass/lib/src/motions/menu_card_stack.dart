@@ -7,11 +7,7 @@ part of 'menu_motion.dart';
 /// The law owns one stack. The stack reads the law's root list, its cap
 /// and its root height, owns its cards' parts through the law, and writes
 /// only its cards.
-final class _CardStack {
-  _CardStack(this._motion);
-
-  final MenuMotion _motion;
-
+final class _CardStack(final MenuMotion _motion) {
   final List<_Card> _cards = [];
 
   MenuTuning get _tuning => _motion._tuning;
@@ -284,28 +280,19 @@ final class _CardStack {
 }
 
 /// A submenu card stacked over the menu.
-class _Card {
-  _Card({
-    required this.layout,
-    required this.source,
-    required this.from,
-    required this.top,
-    required this.progress,
-  });
-
-  MenuLayout layout;
+class _Card({
+  required var MenuLayout layout,
 
   /// The index of the target in the card below that opened this one.
-  final int source;
+  required final int source,
 
   /// The frame the card grows out of, in content coordinates.
-  final Rect from;
+  required final Rect from,
 
   /// The top of the open card, in content coordinates.
-  double top;
-
-  final MotionValue<double> progress;
-
+  required var double top,
+  required final MotionValue<double> progress,
+}) {
   /// The card's own flex: UIKit attaches one to each list, and a finger on a
   /// card leaves the list under it where it is.
   late final MenuFlex flex;

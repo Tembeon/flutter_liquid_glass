@@ -15,11 +15,9 @@ InteractionUpdate _then(InteractionUpdate a, InteractionUpdate b) {
 double? earliestDue(double? a, double? b) =>
     a == null ? b : (b == null ? a : math.min(a, b));
 
-final class _Exclusive extends Interaction {
-  _Exclusive(this.a, this.b) : super(role: a.role);
-
-  final Interaction a;
-  final Interaction b;
+final class _Exclusive(final Interaction a, final Interaction b)
+    extends Interaction {
+  this : super(role: a.role);
 
   @override
   late final Set<InputKind> takes = {...a.takes, ...b.takes};
@@ -88,11 +86,10 @@ final class _Exclusive extends Interaction {
   }
 }
 
-final class _Sequenced extends Interaction {
-  _Sequenced(this.a, this.b) : super(role: a.role);
+final class _Sequenced(final Interaction a, final Interaction b)
+    extends Interaction {
+  this : super(role: a.role);
 
-  final Interaction a;
-  final Interaction b;
   PointerDownInput? _down;
   Offset _latest = Offset.zero;
   Offset _latestGlobal = Offset.zero;

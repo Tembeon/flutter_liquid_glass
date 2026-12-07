@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
 /// The visual style of a scroll indicator (`UIScrollView.IndicatorStyle`).
-enum GlassScrollIndicatorStyle {
+enum GlassScrollIndicatorStyle() {
   /// Adapts to the interface brightness (dark on light, white on dark).
   automatic,
 
@@ -27,9 +27,9 @@ enum GlassScrollIndicatorStyle {
 /// fade-in `0.5 s` -> hold `1.0 s` -> fade-out `0.5 s`.
 ///
 /// Times are seconds on the motion's timeline.
-final class ScrollIndicatorMotion extends Motion {
+final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// Creates a hidden, unexpanded scroll indicator motion.
-  ScrollIndicatorMotion({super.clock});
+  this;
 
   /// Resting thickness of the indicator bar, in points.
   static const double restingThickness = 3;

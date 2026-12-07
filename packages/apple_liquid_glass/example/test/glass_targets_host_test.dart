@@ -23,13 +23,16 @@ const _frame = Duration(milliseconds: 16);
 const _screen = Size(411, 914);
 const _dpr = 2.625;
 
-enum _Kind { plain, fade, saved, blur, glass }
+enum _Kind() {
+  plain,
+  fade,
+  saved,
+  blur,
+  glass,
+}
 
 // One engine layer of a scene, as far as its passes go.
-class _Layer {
-  _Layer(this.kind);
-
-  final _Kind kind;
+class _Layer(final _Kind kind) {
   final children = <_Layer>[];
   int ownPictures = 0;
 
@@ -66,10 +69,7 @@ int _sceneTargets = 0;
 // fragments counted from the layer's corner, which only a pin holds.
 int _unpinned = 0;
 
-class _Counting implements ui.SceneBuilder {
-  _Counting(this._builder);
-
-  final ui.SceneBuilder _builder;
+class _Counting(final ui.SceneBuilder _builder) implements ui.SceneBuilder {
   final _open = [_Layer(_Kind.plain)];
   bool _awaitsPin = false;
 
@@ -311,7 +311,7 @@ class _Counting implements ui.SceneBuilder {
   }
 }
 
-class _Binding extends AutomatedTestWidgetsFlutterBinding {
+class _Binding() extends AutomatedTestWidgetsFlutterBinding {
   @override
   ui.SceneBuilder createSceneBuilder() => _Counting(super.createSceneBuilder());
 }
