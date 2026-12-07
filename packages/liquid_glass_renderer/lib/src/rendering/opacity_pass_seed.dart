@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
@@ -11,7 +12,9 @@ import 'package:meta/meta.dart';
 /// A backdrop filter inside a fractional `Opacity` or `FadeTransition` only
 /// sees that opacity pass, which starts transparent. An identity backdrop
 /// filter first copies the real backdrop into it, so the glass inside blurs
-/// and refracts what is actually behind it.
+/// and refracts what is actually behind it. The copy reads the backdrop the
+/// glass's rig reads ([BackdropRig.keySeed]), so the glass reads that same
+/// backdrop rather than one inside the copy's.
 @internal
 class OpacityPassSeed {
   final _layer = LayerHandle<OpacitySeedLayer>();
@@ -31,14 +34,16 @@ class OpacityPassSeed {
   }
 
   /// Paints [painter] inside the seed layer, which seeds only while
-  /// [syncOpacityPass] finds a fractional opacity above.
+  /// [syncOpacityPass] finds a fractional opacity above, from the backdrop
+  /// [rig] reads.
   void paint(
     PaintingContext context,
     Offset offset,
     PaintingContextCallback painter, {
     required RenderObject owner,
+    required BackdropRig rig,
   }) {
-    final layer = _layer.layer ??= OpacitySeedLayer()
+    final layer = _layer.layer ??= OpacitySeedLayer(rig)
       ..filter = identityColorFilter;
     syncOpacityPass(owner);
     context.pushLayer(layer, painter, offset);
@@ -96,6 +101,13 @@ class OpacityPassSeed {
 
 @internal
 class OpacitySeedLayer extends BackdropFilterLayer {
+  /// Creates a seed that reads the backdrop [rig] reads.
+  OpacitySeedLayer(this.rig);
+
+  /// The rig whose backdrop the seed reads, which the frame's plan may have
+  /// changed after paint.
+  final BackdropRig rig;
+
   bool _seeded = false;
   bool get seeded => _seeded;
   set seeded(bool value) {
@@ -107,6 +119,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   @override
   void addToScene(ui.SceneBuilder builder) {
     if (_seeded) {
+      rig.keySeed(this);
       super.addToScene(builder);
     } else {
       // Drop the native pass, but keep the retained children.

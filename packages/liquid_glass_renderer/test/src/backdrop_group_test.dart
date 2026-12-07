@@ -54,9 +54,16 @@ void main() {
     testWidgets('reads a backdrop of its own outside a BackdropGroup', (
       tester,
     ) async {
-      await tester.pumpWidget(CupertinoApp(home: glass()));
+      await tester.pumpWidget(
+        CupertinoApp(home: Column(children: [glass(), glass()])),
+      );
       await tester.pumpAndSettle();
-      expect(keyOf(tester), isNull);
+      final keys = tester.allRenderObjects
+          .whereType<RenderLiquidGlassLayer>()
+          .map((glass) => glass.debugBackdropFilterLayer!.backdropKey)
+          .toList();
+      expect(keys, everyElement(isNotNull));
+      expect(keys.first, isNot(same(keys.last)));
     });
   });
 

@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -341,6 +342,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
 
   void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
 
+  /// The rig through which the glass reads its backdrop, whose backdrop
+  /// seeds a fractional-opacity pass around it.
+  @protected
+  BackdropRig get backdropRig;
+
   /// Whether the last composited frame drew the glass over a copy rather
   /// than reading the backdrop.
   @visibleForTesting
@@ -384,6 +390,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       offset,
       _paintGlass,
       owner: this,
+      rig: backdropRig,
     );
   }
 

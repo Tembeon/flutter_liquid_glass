@@ -71,6 +71,10 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
 
   FakeBackdropRig _rig() => FakeBackdropRig(key: _backdropKey);
 
+  @override
+  @protected
+  BackdropRig get backdropRig => _sharedRig;
+
   final _retainedFrameSlot = LayerHandle<ContainerLayer>();
 
   /// Backdrop reads of their own for bodies the shared union clip cannot

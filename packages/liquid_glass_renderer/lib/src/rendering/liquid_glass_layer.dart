@@ -665,6 +665,10 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final _rig = BackdropRig();
 
+  @override
+  @protected
+  BackdropRig get backdropRig => _rig;
+
   /// The backdrop filter layer it last drew through.
   @visibleForTesting
   BackdropFilterLayer? get debugBackdropFilterLayer => _rig.filterLayer;

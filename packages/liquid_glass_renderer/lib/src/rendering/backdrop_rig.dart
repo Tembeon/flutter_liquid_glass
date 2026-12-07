@@ -12,12 +12,13 @@ part 'package:liquid_glass_renderer/src/rendering/fake_backdrop_rig.dart';
 /// or over a copy of what lies under it, as the frame's plan says.
 @internal
 class BackdropRig {
-  /// Creates a rig whose backdrop reads share the backdrop of [key], if any.
-  BackdropRig({this.key});
+  /// Creates a rig whose backdrop reads share the backdrop of [key], or a
+  /// backdrop of its own without one.
+  BackdropRig({BackdropKey? key}) : key = key ?? BackdropKey();
 
   /// The backdrop this rig reads directly, shared with every other rig of the
   /// key, when the frame's plan gives it no other.
-  final BackdropKey? key;
+  final BackdropKey key;
 
   final _filter = LayerHandle<BackdropFilterLayer>();
   final _clipPath = LayerHandle<ClipPathLayer>();
@@ -76,6 +77,17 @@ class BackdropRig {
   /// without one: the group a read shares one backdrop under.
   void shareBackdrop(BackdropKey? group) {
     _filter.layer?.backdropKey = group ?? key;
+  }
+
+  /// Has [seed], which seeds the fractional-opacity pass the glass paints
+  /// in, read the backdrop the filter layer reads.
+  ///
+  /// Impeller then takes the backdrop once for both. A filter that reads a
+  /// backdrop of its own inside the seed's read draws through texels another
+  /// pass left: transparent where a clip of an earlier frame was, or that
+  /// frame's pixels.
+  void keySeed(BackdropFilterLayer seed) {
+    seed.backdropKey = _filter.layer?.backdropKey ?? key;
   }
 
   // A filter made after the clip was painted goes into the clip: a retained
