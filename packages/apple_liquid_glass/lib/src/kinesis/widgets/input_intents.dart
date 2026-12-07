@@ -51,7 +51,7 @@ class const ContextMenuIntent() extends Intent {
 /// See also:
 ///
 ///  * [ContextMenuIntent], the intent that asks for a menu.
-///  * `AdjustInput`, what a region turns it into.
+///  * [AdjustInput], what a region turns it into.
 ///  * `ValueCommand`, the steps there are.
 class const AdjustValueIntent(
   /// The step asked for.
@@ -126,4 +126,63 @@ class const AdjustValueIntent(
     (NavigationMode.traditional, TextDirection.ltr) => _traditionalLeftToRight,
     (NavigationMode.traditional, TextDirection.rtl) => _traditionalRightToLeft,
   };
+}
+
+/// Which ways an adjustable value can move now: a value at its maximum
+/// cannot increase, one at its minimum cannot decrease.
+///
+/// UIKit: none; a control leaves `accessibilityIncrement` without effect
+/// at its end. Flutter: `SemanticsProperties.onIncrease` left null at the
+/// maximum, as `Slider` does.
+///
+/// An input host offers only the value commands it [allows]: the
+/// accessibility increase and decrease, and the keys of
+/// [AdjustValueIntent]; a key it does not take reaches what lies around
+/// the host, as when nothing adjusts.
+///
+/// See also:
+///
+///  * [AdjustInput], a step asked of the value.
+///  * [ValueCommand], the steps there are.
+@immutable
+final class AdjustRange {
+  /// A value that can [canIncrease] and [canDecrease].
+  const AdjustRange({this.canIncrease = true, this.canDecrease = true});
+
+  /// The room of [value] between [min] and [max].
+  const AdjustRange.of(
+    double value, {
+    required double min,
+    required double max,
+  }) : canIncrease = value < max,
+       canDecrease = value > min;
+
+  /// A value with room both ways: what a host assumes when it is given no
+  /// range.
+  static const AdjustRange open = AdjustRange();
+
+  /// Whether the value can go up.
+  final bool canIncrease;
+
+  /// Whether the value can go down.
+  final bool canDecrease;
+
+  /// Whether [command] can move the value now.
+  bool allows(ValueCommand command) => switch (command) {
+    .increase || .increaseLarge || .toMaximum => canIncrease,
+    .decrease || .decreaseLarge || .toMinimum => canDecrease,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AdjustRange &&
+      other.canIncrease == canIncrease &&
+      other.canDecrease == canDecrease;
+
+  @override
+  int get hashCode => Object.hash(canIncrease, canDecrease);
+
+  @override
+  String toString() =>
+      'AdjustRange(canIncrease: $canIncrease, canDecrease: $canDecrease)';
 }

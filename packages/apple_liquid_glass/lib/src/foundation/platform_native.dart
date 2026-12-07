@@ -1,7 +1,6 @@
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';

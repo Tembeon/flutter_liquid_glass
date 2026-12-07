@@ -55,13 +55,7 @@ export '../src/kinesis/input/interaction_input.dart'
 export '../src/kinesis/input/interaction_session.dart'
     show InteractionSession, SessionOutput;
 export '../src/kinesis/input/interaction_values.dart'
-    show
-        AdjustRange,
-        InputSource,
-        InteractionRole,
-        MotionHaptic,
-        PointerCancelReason,
-        ValueCommand;
+    show InputSource, InteractionRole, PointerCancelReason, ValueCommand;
 export '../src/kinesis/input/long_press_interaction.dart'
     show LongPressInteraction;
 export '../src/kinesis/input/pan_velocity.dart' show PanVelocityTracker;

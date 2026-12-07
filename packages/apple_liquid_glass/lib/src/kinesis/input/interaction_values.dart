@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
-import 'package:flutter/foundation.dart';
 
 /// How a region takes part in a touch that may also scroll.
 ///
@@ -39,48 +38,6 @@ enum InteractionRole() {
   /// Flutter: a `Listener`. UIKit: a gesture recognizer that recognizes
   /// simultaneously with every other and cancels no touch.
   observer,
-}
-
-/// A haptic a control plays for an interaction event.
-///
-/// UIKit: `UIFeedbackGenerator`. SwiftUI: `SensoryFeedback`. Flutter:
-/// `HapticFeedback`.
-enum MotionHaptic() {
-  /// A selection change (UIKit `UISelectionFeedbackGenerator`), throttled
-  /// to [selectionMinimumInterval].
-  selection,
-
-  /// A light impact (`UIImpactFeedbackGenerator.FeedbackStyle.light`).
-  lightImpact,
-
-  /// A medium impact (`UIImpactFeedbackGenerator.FeedbackStyle.medium`).
-  mediumImpact,
-
-  /// A heavy impact (`UIImpactFeedbackGenerator.FeedbackStyle.heavy`).
-  heavyImpact,
-
-  /// A soft impact (`UIImpactFeedbackGenerator.FeedbackStyle.soft`).
-  softImpact,
-
-  /// A rigid impact (`UIImpactFeedbackGenerator.FeedbackStyle.rigid`).
-  rigidImpact,
-
-  /// A success notification (`UINotificationFeedbackGenerator` success).
-  success,
-
-  /// A warning notification (`UINotificationFeedbackGenerator` warning).
-  warning,
-
-  /// An error notification (`UINotificationFeedbackGenerator` error).
-  error;
-
-  /// The shortest time, in seconds, between two [selection] haptics that
-  /// both play, as UIKit's `UISelectionFeedbackGenerator` throttles them;
-  /// one that comes sooner is dropped.
-  ///
-  /// Measured on the iOS 27.2 simulator (feedback API passport,
-  /// "UISelectionFeedbackGenerator").
-  static const double selectionMinimumInterval = 0.04;
 }
 
 /// Where an input came from: the device or the system path that sent it.
@@ -125,65 +82,6 @@ enum ValueCommand() {
 
   /// To the largest value.
   toMaximum,
-}
-
-/// Which ways an adjustable value can move now: a value at its maximum
-/// cannot increase, one at its minimum cannot decrease.
-///
-/// UIKit: none; a control leaves `accessibilityIncrement` without effect
-/// at its end. Flutter: `SemanticsProperties.onIncrease` left null at the
-/// maximum, as `Slider` does.
-///
-/// An input host offers only the value commands it [allows]: the
-/// accessibility increase and decrease, and the keys of
-/// `AdjustValueIntent`; a key it does not take reaches what lies around
-/// the host, as when nothing adjusts.
-///
-/// See also:
-///
-///  * `AdjustInput`, a step asked of the value.
-///  * [ValueCommand], the steps there are.
-@immutable
-final class AdjustRange {
-  /// A value that can [canIncrease] and [canDecrease].
-  const AdjustRange({this.canIncrease = true, this.canDecrease = true});
-
-  /// The room of [value] between [min] and [max].
-  const AdjustRange.of(
-    double value, {
-    required double min,
-    required double max,
-  }) : canIncrease = value < max,
-       canDecrease = value > min;
-
-  /// A value with room both ways: what a host assumes when it is given no
-  /// range.
-  static const AdjustRange open = AdjustRange();
-
-  /// Whether the value can go up.
-  final bool canIncrease;
-
-  /// Whether the value can go down.
-  final bool canDecrease;
-
-  /// Whether [command] can move the value now.
-  bool allows(ValueCommand command) => switch (command) {
-    .increase || .increaseLarge || .toMaximum => canIncrease,
-    .decrease || .decreaseLarge || .toMinimum => canDecrease,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is AdjustRange &&
-      other.canIncrease == canIncrease &&
-      other.canDecrease == canDecrease;
-
-  @override
-  int get hashCode => Object.hash(canIncrease, canDecrease);
-
-  @override
-  String toString() =>
-      'AdjustRange(canIncrease: $canIncrease, canDecrease: $canDecrease)';
 }
 
 /// Why a touch ended without a release.

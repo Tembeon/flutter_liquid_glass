@@ -1,12 +1,53 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+/// A haptic a control plays for an interaction event.
+///
+/// UIKit: `UIFeedbackGenerator`. SwiftUI: `SensoryFeedback`. Flutter:
+/// `HapticFeedback`.
+enum MotionHaptic() {
+  /// A selection change (UIKit `UISelectionFeedbackGenerator`), throttled
+  /// to [selectionMinimumInterval].
+  selection,
+
+  /// A light impact (`UIImpactFeedbackGenerator.FeedbackStyle.light`).
+  lightImpact,
+
+  /// A medium impact (`UIImpactFeedbackGenerator.FeedbackStyle.medium`).
+  mediumImpact,
+
+  /// A heavy impact (`UIImpactFeedbackGenerator.FeedbackStyle.heavy`).
+  heavyImpact,
+
+  /// A soft impact (`UIImpactFeedbackGenerator.FeedbackStyle.soft`).
+  softImpact,
+
+  /// A rigid impact (`UIImpactFeedbackGenerator.FeedbackStyle.rigid`).
+  rigidImpact,
+
+  /// A success notification (`UINotificationFeedbackGenerator` success).
+  success,
+
+  /// A warning notification (`UINotificationFeedbackGenerator` warning).
+  warning,
+
+  /// An error notification (`UINotificationFeedbackGenerator` error).
+  error;
+
+  /// The shortest time, in seconds, between two [selection] haptics that
+  /// both play, as UIKit's `UISelectionFeedbackGenerator` throttles them;
+  /// one that comes sooner is dropped.
+  ///
+  /// Measured on the iOS 27.2 simulator (feedback API passport,
+  /// "UISelectionFeedbackGenerator").
+  static const double selectionMinimumInterval = 0.04;
+}
 
 final Expando<_SelectionThrottle> _lastSelectionByClock =
     Expando<_SelectionThrottle>('kinesis.lastSelectionHaptic');

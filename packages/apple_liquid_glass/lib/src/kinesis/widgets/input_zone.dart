@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/input_intents.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_zones.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';

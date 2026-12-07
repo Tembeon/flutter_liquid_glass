@@ -40,13 +40,14 @@ export '../src/kinesis/widgets/frame_cadence_scope.dart' show FrameCadenceScope;
 export '../src/kinesis/widgets/haptics.dart'
     show
         FlutterHapticPlayer,
+        MotionHaptic,
         MotionHapticPlay,
         MotionHapticPlayer,
         MotionHapticScope;
 export '../src/kinesis/widgets/input_capture.dart' show InputCapture;
 export '../src/kinesis/widgets/input_commands.dart' show InputCommands;
 export '../src/kinesis/widgets/input_intents.dart'
-    show AdjustValueIntent, ContextMenuIntent;
+    show AdjustRange, AdjustValueIntent, ContextMenuIntent;
 export '../src/kinesis/widgets/input_region.dart' show InputRegion;
 export '../src/kinesis/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
