@@ -1,16 +1,17 @@
 name: Windows probe
 
-# Temporary: where the warm-up's field atlas with looks ends the app on the
-# hosted Windows runner (ANGLE over WARP). Removed once that is known.
+# Temporary: which atlas shader ends the app on the hosted Windows runner
+# (ANGLE over D3D11: d3dcompiler_47 faults assigning constant buffer slots
+# while ANGLE links it), and the HLSL ANGLE hands it. Removed once known.
 
 on:
   workflow_dispatch:
 
 jobs:
   probe:
-    name: Warm-up on Windows
+    name: Atlas shaders on Windows
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
 
-      - name: The warm-up under cdb
+      - name: One process per shader
         working-directory: packages/apple_liquid_glass/example
         shell: bash
         continue-on-error: true
@@ -34,48 +35,137 @@ jobs:
           FLUTTER_ENGINE_SWITCH_2: enable-flutter-gpu=true
         run: |
           set +e
-          git -C ../../.. apply .github/probe/warm_bisect.patch
-          cat > lib/warm_probe.dart <<'EOF'
+          cat > lib/shader_probe.dart <<'EOF'
           import 'dart:io';
+          import 'dart:typed_data';
 
-          import 'package:apple_liquid_glass/apple_liquid_glass.dart';
           import 'package:flutter/widgets.dart';
+          import 'package:flutter_gpu/gpu.dart' as gpu;
+          import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
+
+          const _layout = gpu.VertexLayout(
+            buffers: [
+              gpu.VertexBuffer(
+                strideInBytes: 8,
+                attributes: [
+                  gpu.VertexAttribute(name: 'corner', format: gpu.VertexFormat.float32x2),
+                ],
+              ),
+              gpu.VertexBuffer(
+                strideInBytes: 48,
+                stepMode: gpu.VertexStepMode.instance,
+                attributes: [
+                  gpu.VertexAttribute(name: 'rect', format: gpu.VertexFormat.float32x4),
+                  gpu.VertexAttribute(name: 'value', format: gpu.VertexFormat.float32x4, offsetInBytes: 16),
+                  gpu.VertexAttribute(name: 'ramp', format: gpu.VertexFormat.float32x4, offsetInBytes: 32),
+                ],
+              ),
+            ],
+          );
 
           Future<void> main() async {
             WidgetsFlutterBinding.ensureInitialized();
+            final name = Platform.environment['PROBE_SHADER']!;
+            final log = File(Platform.environment['PROBE_LOG']!);
             final clock = Stopwatch()..start();
-            void say(String what) => stdout.writeln('probe ${clock.elapsedMilliseconds} ms: $what');
-            say('start');
+            void say(String what) => log.writeAsStringSync(
+              '$name ${clock.elapsedMilliseconds} ms: $what\n',
+              mode: FileMode.append,
+              flush: true,
+            );
             runApp(const ColoredBox(color: Color(0xFF3366AA)));
-            final loaded = await precacheGlass();
-            say('loaded $loaded');
-            final warmed = await precacheGlass(warmUp: true);
-            say('warmed $warmed');
-            await stdout.flush();
+            try {
+              final library = (await gpu.ShaderLibrary.fromAsset(geometryBundleKey))!;
+              final fragment = library[name]!;
+              final pipeline = gpu.gpuContext.createRenderPipeline(
+                library['TileVertex']!,
+                fragment,
+                vertexLayout: _layout,
+              );
+              gpu.BufferView zeros(int bytes) => gpu.BufferView(
+                gpu.gpuContext.createDeviceBufferWithCopy(ByteData(bytes)),
+                offsetInBytes: 0,
+                lengthInBytes: bytes,
+              );
+              final corners = Float32List.fromList(const [0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1]);
+              final target = gpu.gpuContext.createTexture(
+                gpu.StorageMode.devicePrivate, 16, 16,
+                format: gpu.PixelFormat.r16g16b16a16Float,
+              );
+              final commands = gpu.gpuContext.createCommandBuffer();
+              final pass = commands.createRenderPass(
+                gpu.RenderTarget.singleColor(gpu.ColorAttachment(texture: target)),
+              )
+                ..setPrimitiveType(gpu.PrimitiveType.triangle)
+                ..bindPipeline(pipeline)
+                ..bindVertexBuffer(
+                  gpu.BufferView(
+                    gpu.gpuContext.createDeviceBufferWithCopy(ByteData.sublistView(corners)),
+                    offsetInBytes: 0,
+                    lengthInBytes: 48,
+                  ),
+                );
+              for (final block in ['GeometryUniforms', 'TileFieldUniforms']) {
+                final slot = fragment.getUniformSlot(block);
+                final size = slot.sizeInBytes;
+                say('block $block ${size ?? "absent"}');
+                if (size != null) pass.bindUniform(slot, zeros(size));
+              }
+              if (name.contains('Field')) {
+                pass.bindTexture(
+                  fragment.getUniformSlot('uField'),
+                  gpu.gpuContext.createTexture(
+                    gpu.StorageMode.devicePrivate, 4, 4,
+                    format: gpu.PixelFormat.r32g32b32a32Float,
+                  ),
+                );
+              }
+              pass
+                ..bindVertexBuffer(zeros(48), slot: 1)
+                ..draw(6, instanceCount: 1);
+              commands.submit();
+              say('submitted');
+            } catch (error) {
+              say('threw $error');
+            }
+            await Future<void>.delayed(const Duration(seconds: 150));
+            say('survived');
             exit(0);
           }
           EOF
-          flutter build windows --debug -t lib/warm_probe.dart > build.log 2>&1
+          flutter build windows --debug -t lib/shader_probe.dart > build.log 2>&1
           echo "build exit $?"
-          tail -3 build.log
-          engine="$FLUTTER_ROOT/bin/cache/artifacts/engine/windows-x64"
-          ls -la "$engine" | head -30
-          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
-          if [ ! -f "$cdb" ]; then
-            find "/c/Program Files (x86)/Windows Kits" -name cdb.exe 2>/dev/null | head -3
-            cdb=$(find "/c/Program Files (x86)/Windows Kits" -name cdb.exe 2>/dev/null | grep x64 | head -1)
-          fi
-          echo "cdb: $cdb"
-          exe=$(cygpath -w "$PWD/build/windows/x64/runner/Debug/apple_liquid_glass_example.exe")
-          symbols="srv*C:\\syms*https://msdl.microsoft.com/download/symbols;$(cygpath -w "$engine");$(cygpath -w "$PWD/build/windows/x64/runner/Debug")"
-          timeout 2400 "$cdb" -G -y "$symbols" -c "g; .lastevent; .ecxr; kv 60; lmv m flutter_windows; q" "$exe" > cdb.log 2>&1
-          echo "cdb exit $?"
-          grep -v "^ModLoad\|^(.*): Load module\|^Unload module" cdb.log | tail -200
+          tail -5 build.log
+          exe="$PWD/build/windows/x64/runner/Debug/apple_liquid_glass_example.exe"
+          out="$GITHUB_WORKSPACE/probe-out"
+          mkdir -p "$out"
+          for shader in TileFieldFragment TileShapesOnlyTintFragment \
+              TileFieldOnlyGeometryFragment TileFieldOnlyTintFragment \
+              TileFieldOnlyResponseFragment TileFieldOnlyWeightsFragment \
+              TileFieldLooksFragment TileShapesLooksFragment; do
+            dump="$out/$shader"
+            mkdir -p "$dump"
+            PROBE_SHADER=$shader PROBE_LOG="$(cygpath -w "$out/$shader.log")" \
+              ANGLE_FEATURE_OVERRIDES_ENABLED="dumpShaderSource:dumpTranslatedShaders" \
+              ANGLE_SHADER_DUMP_PATH="$(cygpath -w "$dump")" \
+              timeout 900 "$exe" > "$out/$shader.stdout" 2>&1
+            code=$?
+            echo "== $shader exit $code ($(ls "$dump" | wc -l) dumped)"
+            cat "$out/$shader.log" 2>/dev/null
+          done
+          ls -laR "$out" | head -80
+
+      - name: Upload what the probe dumped
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-out
+          path: probe-out
+          if-no-files-found: warn
 
       - name: Crash records
         shell: pwsh
         continue-on-error: true
         run: |
-          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-60)} -ErrorAction SilentlyContinue |
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-120)} -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -in @('Application Error','Windows Error Reporting') } |
-            Select-Object -First 6 | Format-List TimeCreated, ProviderName, Message
+            Select-Object -First 10 | Format-List TimeCreated, ProviderName, Message
