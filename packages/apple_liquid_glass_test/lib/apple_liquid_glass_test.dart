@@ -31,4 +31,4 @@ export 'src/island_probe.dart'
     show GlassBody, GlassBodyKind, GlassContainerProbe, GlassContainerProbing;
 export 'src/motion_clock.dart' show MotionClockTester;
 export 'src/test_scope.dart' show GlassTestScope;
-export 'src/tester.dart' show GlassTester, glassFrame;
+export 'src/tester.dart' show GlassTester, glassPumpStep;

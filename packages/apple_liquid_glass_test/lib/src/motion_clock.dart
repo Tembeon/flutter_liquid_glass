@@ -12,21 +12,34 @@ import 'package:flutter_test/flutter_test.dart';
 /// for frames forever, and a motion on the binding's own clock would keep
 /// that clock busy: these checks fail on either.
 ///
+/// The actions and the wait of `GlassTester` run on the binding's clock,
+/// not on one the test moves: under such a clock, a test takes its frames
+/// from [runMotionClock].
+///
 /// ```dart
 /// final clock = ManualMotionClock();
 /// await tester.pumpWidget(MotionClockScope(clock: clock, child: app));
 /// await tester.tap(find.byType(GlassSwitch));
-/// await tester.runMotionClock(clock, 0.5);
+/// await tester.runMotionClock(clock, const Duration(milliseconds: 500));
 /// await tester.expectOnMotionClock(clock, 'once the knob rests');
 /// ```
 extension MotionClockTester on WidgetTester {
-  /// Moves [clock] [seconds] on at 60 frames a second, a frame of the tree
-  /// after each step, and fails as soon as a step moves anything on the
-  /// binding's clock.
-  Future<void> runMotionClock(ManualMotionClock clock, double seconds) async {
-    final end = clock.now + seconds;
-    while (clock.now < end) {
-      clock.advanceTo(clock.now + 1 / 60);
+  /// Moves [clock] on by [duration] in frames of its own
+  /// ([ManualMotionClock.frameRate]), a frame of the tree after each, and
+  /// fails as soon as a frame moves anything on the binding's clock.
+  ///
+  /// A [duration] that is not a whole number of frames runs to the end of
+  /// the frame it ends in. A test that steps by the frames of a 60 Hz
+  /// display builds its clock at that rate: `ManualMotionClock(frameRate:
+  /// 60)`.
+  Future<void> runMotionClock(
+    ManualMotionClock clock,
+    Duration duration,
+  ) async {
+    final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
+    final frames = (seconds * clock.frameRate - _frameSlack).ceil();
+    for (var i = 0; i < frames; i++) {
+      clock.advanceTo(clock.now + 1 / clock.frameRate);
       if (!MotionClock.instance.isIdle) {
         throw TestFailure("as its clock runs it moves on the binding's clock");
       }
@@ -34,9 +47,9 @@ extension MotionClockTester on WidgetTester {
     }
   }
 
-  /// Fails when, at [moment], the tree asks the binding for a frame, moves
-  /// anything on the binding's clock, or draws from a motion published on a
-  /// clock other than [clock].
+  /// Pumps a frame of the tree, then fails when, at [moment], the tree asks
+  /// the binding for a frame, moves anything on the binding's clock, or
+  /// draws from a motion published on a clock other than [clock].
   Future<void> expectOnMotionClock(
     ManualMotionClock clock,
     String moment,
@@ -82,3 +95,7 @@ extension MotionClockTester on WidgetTester {
       },
   ];
 }
+
+// A Duration counts whole microseconds, so a frame given as one may fall
+// short of the frame by up to a microsecond.
+const double _frameSlack = 1e-3;

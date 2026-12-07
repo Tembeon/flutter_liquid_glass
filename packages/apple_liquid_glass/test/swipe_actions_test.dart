@@ -340,12 +340,12 @@ void main() {
       final rest = shown(tester);
       final finger = await tester.startGesture(const Offset(390, 26));
       for (final dx in const <double>[-345, 50, 50, 50, 50]) {
-        await tester.runMotionClock(clock, 1 / 60);
+        await tester.runMotionClock(clock, _frame);
         await finger.moveBy(Offset(dx, 0));
       }
-      await tester.runMotionClock(clock, 0.3);
+      await tester.runMotionClock(clock, const Duration(milliseconds: 300));
       await finger.up();
-      await tester.runMotionClock(clock, 2);
+      await tester.runMotionClock(clock, const Duration(seconds: 2));
       expect(log, isEmpty);
       expect(shown(tester), moreOrLessEquals(rest));
     });
@@ -360,12 +360,12 @@ void main() {
       Future<void> swipe(Offset from, List<double> moves) async {
         final finger = await tester.startGesture(from);
         for (final dx in moves) {
-          await tester.runMotionClock(clock, 1 / 60);
+          await tester.runMotionClock(clock, _frame);
           await finger.moveBy(Offset(dx, 0));
         }
-        await tester.runMotionClock(clock, 0.3);
+        await tester.runMotionClock(clock, const Duration(milliseconds: 300));
         await finger.up();
-        await tester.runMotionClock(clock, 2);
+        await tester.runMotionClock(clock, const Duration(seconds: 2));
       }
 
       await swipe(const Offset(390, 26), [-30]);

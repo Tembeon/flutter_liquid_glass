@@ -74,7 +74,7 @@ void main() {
 
     set(() => shown = {'b', 'c'});
     await tester.pump();
-    await tester.pump(glassFrame);
+    await tester.pump(glassPumpStep);
     final leaving = tester.probeGlassContainer().leaving;
     expect(leaving, hasLength(1));
     expect(leaving.single.kind, GlassBodyKind.leaving);

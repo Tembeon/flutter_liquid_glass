@@ -1,43 +1,75 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The step [GlassTester.settleMotion] pumps by: a frame at 60 Hz.
-const Duration glassFrame = Duration(milliseconds: 16);
+/// The step of every pump the kit makes, [GlassTester.settleMotion]'s
+/// included: 16 ms of the binding's test time, about a frame of a 60 Hz
+/// display.
+const Duration glassPumpStep = Duration(milliseconds: 16);
 
 /// What the widgets of `apple_liquid_glass` take from a test, as a user
 /// gives it.
+///
+/// Its actions end in [settleMotion], so they wait on the motion of the
+/// binding's clock ([MotionClock.instance], which the pumps run); a tree
+/// on a `ManualMotionClock` moves only as `MotionClockTester.runMotionClock`
+/// runs it.
 extension GlassTester on WidgetTester {
   /// Pumps frames of [step] until nothing has asked for a frame and every
-  /// motion value has rested ([MotionClock.isSettled]) for [quiet], and
-  /// returns how many it pumped.
+  /// motion value on the binding's clock has rested
+  /// ([MotionClock.isSettled]) for [quiet], and returns how many it pumped.
   ///
   /// The widgets' springs come to rest by their own rule, not after a
   /// number of frames, so this waits for that rest rather than for a fixed
   /// count. A value that waits out a delay without asking for frames, such
-  /// as a spring given one, is waited for too. The quiet stretch lets short
-  /// timers run out: the 0.05 s a sheet waits after a tap on its top before
-  /// it changes its detent, as UIKit's does, or a tap that waits to tell
-  /// itself from a double tap. A longer stay, such as a toast's, is not
-  /// waited out.
-  /// It fails past
-  /// [timeout], as a motion that never rests is a bug. Unlike
-  /// `pumpAndSettle`, whose 100 ms steps a spring crosses in large jumps, it
-  /// steps by real frames.
+  /// as a spring given one, is waited for too. The quiet stretch lets the
+  /// short waits of an input run out, which the clock schedules and does
+  /// not count as motion: a tap on a sheet's top that waits
+  /// `SheetTuning.grabberTapDelay` before it changes the detent, or a tap
+  /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
+  /// A longer stay, such as a toast's, is not waited out.
+  ///
+  /// It fails past [timeout], as a motion that never rests is a bug, and at
+  /// once when the motion it waits for runs on a `ManualMotionClock`, which
+  /// its pumps never move. Unlike `pumpAndSettle`, whose 100 ms steps a
+  /// spring crosses in large jumps, it steps by real frames.
   Future<int> settleMotion({
-    Duration step = glassFrame,
-    Duration quiet = _quiet,
+    Duration step = glassPumpStep,
+    Duration quiet = const Duration(milliseconds: 400),
     Duration timeout = const Duration(seconds: 10),
   }) async {
-    final frames = await _settle(step, quiet, timeout);
-    if (frames == null) {
-      throw FlutterError(
-        'The motion did not settle within $timeout: a spring or loop '
-        'keeps asking for frames.',
-      );
+    var elapsed = Duration.zero;
+    var still = Duration.zero;
+    var frames = 0;
+    while (still < quiet) {
+      if (elapsed > timeout) {
+        throw FlutterError(
+          'The motion did not settle within $timeout: a spring or loop keeps '
+          'asking for frames, or a future the widget waits on, such as a '
+          "refresh's, does not complete.",
+        );
+      }
+      await pump(step);
+      elapsed += step;
+      frames++;
+      if (MotionClock.instance case final ManualMotionClock clock
+          when !clock.isSettled) {
+        throw _onManualClock('MotionClock.instance is a ManualMotionClock');
+      }
+      final busy = binding.hasScheduledFrame || !MotionClock.instance.isSettled;
+      still = busy ? Duration.zero : still + step;
+    }
+    for (final scope in find.byType(MotionClockScope).evaluate()) {
+      if ((scope.widget as MotionClockScope).clock
+          case final ManualMotionClock clock when !clock.isSettled) {
+        throw _onManualClock(
+          'the tree moves on the ManualMotionClock of a MotionClockScope',
+        );
+      }
     }
     return frames;
   }
@@ -183,8 +215,8 @@ extension GlassTester on WidgetTester {
           await gesture.up();
           throw FlutterError('No menu showed after a hold of $held.');
         }
-        await pump(glassFrame);
-        held += glassFrame;
+        await pump(glassPumpStep);
+        held += glassPumpStep;
       }
       await gesture.up();
       await settleMotion();
@@ -300,9 +332,9 @@ extension GlassTester on WidgetTester {
         .first;
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
     final gesture = await startGesture(getCenter(row));
-    await pump(glassFrame);
+    await pump(glassPumpStep);
     await gesture.moveBy(Offset(leading ? reach : -reach, 0));
-    await pump(glassFrame);
+    await pump(glassPumpStep);
     await gesture.up();
     await settleMotion();
   }
@@ -584,7 +616,7 @@ extension GlassTester on WidgetTester {
         kTouchSlop;
     final gesture = await startGesture(getCenter(scrollable));
     await gesture.moveBy(finger(by.sign * (slop + 0.5)));
-    await pump(glassFrame);
+    await pump(glassPumpStep);
     double left() {
       final position = state.position;
       final target = (start + by).clamp(
@@ -599,13 +631,13 @@ extension GlassTester on WidgetTester {
       if (left().abs() < 0.01) break;
       final before = state.position.pixels;
       await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
-      await pump(glassFrame);
+      await pump(glassPumpStep);
       stalled = state.position.pixels == before ? stalled + 1 : 0;
     }
     final short = left().abs();
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(Offset.zero);
-      await pump(glassFrame);
+      await pump(glassPumpStep);
     }
     await gesture.up();
     await settleMotion();
@@ -623,45 +655,31 @@ extension GlassTester on WidgetTester {
   /// finger and waits for the refresh to end and the content to go back.
   ///
   /// The control spins until the refresh's future completes, so that
-  /// future has to complete within [settleMotion]'s timeout: a fake
-  /// repository's future, or one completed from a timer, which the test's
-  /// fake clock runs.
-  Future<void> pullGlassRefresh(Finder scrollView) async {
+  /// future has to complete within [timeout], which [settleMotion] waits
+  /// out: a fake repository's future, or one completed from a timer, which
+  /// the test's fake clock runs.
+  Future<void> pullGlassRefresh(
+    Finder scrollView, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
     final scrollable = _inside<Scrollable>(scrollView);
     final gesture = await startGesture(getCenter(scrollable));
     for (var moved = 0; moved < 1000; moved += 20) {
       await gesture.moveBy(const Offset(0, 20));
-      await pump(glassFrame);
+      await pump(glassPumpStep);
     }
     await gesture.up();
-    const timeout = Duration(seconds: 10);
-    if (await _settle(glassFrame, _quiet, timeout) == null) {
-      throw FlutterError(
-        'The refresh did not end within $timeout: does the future of its '
-        'onRefresh complete?',
-      );
-    }
+    await settleMotion(timeout: timeout);
   }
 }
 
-const _quiet = Duration(milliseconds: 400);
+TestFailure _onManualClock(String where) => TestFailure(
+  'settleMotion waits on frames of the binding, which no ManualMotionClock '
+  'takes, but $where and its motion has not rested: run that clock with '
+  'runMotionClock.',
+);
 
 extension on WidgetTester {
-  Future<int?> _settle(Duration step, Duration quiet, Duration timeout) async {
-    var elapsed = Duration.zero;
-    var still = Duration.zero;
-    var frames = 0;
-    while (still < quiet) {
-      if (elapsed > timeout) return null;
-      await pump(step);
-      elapsed += step;
-      frames++;
-      final busy = binding.hasScheduledFrame || !MotionClock.instance.isSettled;
-      still = busy ? Duration.zero : still + step;
-    }
-    return frames;
-  }
-
   Finder _inside<T extends Widget>(Finder outer) => find
       .descendant(
         of: outer,
@@ -705,11 +723,11 @@ extension on WidgetTester {
     const steps = 24;
     for (var i = 1; i <= steps; i++) {
       await gesture.moveTo(from + by * (i / steps));
-      await pump(glassFrame);
+      await pump(glassPumpStep);
     }
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(Offset.zero);
-      await pump(glassFrame);
+      await pump(glassPumpStep);
     }
   }
 

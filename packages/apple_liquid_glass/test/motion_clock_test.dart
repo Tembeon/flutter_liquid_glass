@@ -40,9 +40,9 @@ Future<void> _tap(
   Offset at,
 ) async {
   final gesture = await tester.startGesture(at);
-  await tester.runMotionClock(clock, 0.2);
+  await tester.runMotionClock(clock, const Duration(milliseconds: 200));
   await gesture.up();
-  await tester.runMotionClock(clock, 1);
+  await tester.runMotionClock(clock, const Duration(seconds: 1));
 }
 
 void main() {
@@ -76,7 +76,7 @@ void main() {
         ),
       ),
     );
-    await tester.runMotionClock(clock, 0.5);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     await _tap(tester, clock, tester.getCenter(find.text('Open')));
     expect(
       find.byWidgetPredicate(
@@ -119,17 +119,17 @@ void main() {
         ),
       ),
     );
-    await tester.runMotionClock(clock, 0.5);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     final expanded = tester.getRect(find.byKey(const Key('accessory')));
     final gesture = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, -10));
-      await tester.runMotionClock(clock, 1 / 60);
+      await tester.runMotionClock(clock, const Duration(milliseconds: 16));
     }
     await tester.expectOnMotionClock(clock, 'minimizing');
-    await tester.runMotionClock(clock, 0.2);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 200));
     await gesture.up();
-    await tester.runMotionClock(clock, 1);
+    await tester.runMotionClock(clock, const Duration(seconds: 1));
     expect(
       tester.getRect(find.byKey(const Key('accessory'))),
       isNot(expanded),
@@ -164,14 +164,14 @@ void main() {
         ),
       ),
     );
-    await tester.runMotionClock(clock, 0.5);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('field'))),
     );
-    await tester.runMotionClock(clock, 0.3);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 300));
     await tester.expectOnMotionClock(clock, 'under a finger');
     await gesture.up();
-    await tester.runMotionClock(clock, 1);
+    await tester.runMotionClock(clock, const Duration(seconds: 1));
     await tester.expectOnMotionClock(clock, 'searching');
   });
 
@@ -186,7 +186,7 @@ void main() {
       },
     );
     await tester.pumpWidget(_app(clock, home));
-    await tester.runMotionClock(clock, 0.5);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     await tester.pumpWidget(
       _app(
         clock,
@@ -194,7 +194,7 @@ void main() {
         data: const GlassThemeData(brightness: Brightness.dark),
       ),
     );
-    await tester.runMotionClock(clock, 2);
+    await tester.runMotionClock(clock, const Duration(seconds: 2));
     await tester.expectOnMotionClock(clock, 'after the change');
     expect(seen.last, Brightness.dark);
   });

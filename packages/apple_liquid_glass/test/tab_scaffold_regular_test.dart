@@ -748,12 +748,12 @@ void main() {
         ),
       ),
     );
-    await tester.runMotionClock(clock, 1);
+    await tester.runMotionClock(clock, const Duration(seconds: 1));
     clock.reads.clear();
     controller.sidebarShown = true;
-    await tester.runMotionClock(clock, 1);
+    await tester.runMotionClock(clock, const Duration(seconds: 1));
     controller.sidebarShown = false;
-    await tester.runMotionClock(clock, 1);
+    await tester.runMotionClock(clock, const Duration(seconds: 1));
     expect(_glass(tester), tester.getRect(_alone));
     expect(clock.reads, isEmpty);
   });

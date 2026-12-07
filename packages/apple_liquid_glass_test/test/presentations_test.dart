@@ -269,7 +269,7 @@ void main() {
       builder: (context, entry) => const GlassToast(title: Text('Copied')),
     );
     final frames = await tester.settleMotion();
-    expect(glassFrame * frames, lessThan(GlassToaster.duration));
+    expect(glassPumpStep * frames, lessThan(GlassToaster.duration));
     expect(toast.isShown, isTrue);
     expect(find.text('Copied'), findsOneWidget);
     await tester.dismissGlassToast(find.text('Copied'));

@@ -81,10 +81,10 @@ void main() {
       const TimingCurve.linear(duration: 1),
       () => offset.target = const Offset(100, 0),
     );
-    await tester.runMotionClock(clock, 0.5);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     expect(offset.value.dx, closeTo(50, 2));
     expect(tester.drawnFromMotion, contains(offset));
-    await tester.runMotionClock(clock, 0.6);
+    await tester.runMotionClock(clock, const Duration(milliseconds: 600));
     await tester.expectOnMotionClock(clock, 'at rest');
 
     await tester.pumpWidget(tree(strays: true));
@@ -95,6 +95,103 @@ void main() {
       failure = error;
     }
     expect(failure?.message, contains('another clock'));
+  });
+
+  Future<String?> failureOf(Future<void> wait) async {
+    try {
+      await wait;
+    } on TestFailure catch (failure) {
+      return failure.message;
+    }
+    return null;
+  }
+
+  testWidgets('settleMotion fails at once, naming runMotionClock, when the '
+      "binding's clock is a manual one with motion on its way", (
+    tester,
+  ) async {
+    addTearDown(MotionClock.debugReset);
+    final clock = MotionClock.instance = ManualMotionClock();
+    final opacity = MotionValue<double>(0);
+    await tester.pumpWidget(
+      _app(
+        MotionTransition(
+          opacity: opacity,
+          child: const SizedBox.square(dimension: 50),
+        ),
+      ),
+    );
+    opacity.animate(clock.now, 1, animation: const Spring.response(0.3));
+    expect(
+      await failureOf(tester.settleMotion(timeout: glassPumpStep * 4)),
+      contains('runMotionClock'),
+    );
+  });
+
+  testWidgets('settleMotion fails, naming runMotionClock, when the tree '
+      'moves on the manual clock of a scope that nothing ran', (tester) async {
+    final clock = ManualMotionClock();
+    final offset = MotionValue(Offset.zero, clock: clock);
+    await tester.pumpWidget(
+      MotionClockScope(
+        clock: clock,
+        child: _app(
+          MotionTransition(
+            offset: offset,
+            child: const SizedBox.square(dimension: 50),
+          ),
+        ),
+      ),
+    );
+    withAnimation(
+      const TimingCurve.linear(duration: 1),
+      () => offset.target = const Offset(100, 0),
+    );
+    expect(
+      await failureOf(tester.settleMotion()),
+      contains('runMotionClock'),
+    );
+  });
+
+  testWidgets('runMotionClock steps the frames of the clock it runs, to the '
+      'end of the frame its duration ends in', (tester) async {
+    for (final (rate, duration, frames) in [
+      (120.0, const Duration(milliseconds: 5), 1),
+      (60.0, const Duration(milliseconds: 5), 1),
+      (120.0, const Duration(milliseconds: 16), 2),
+      (120.0, const Duration(microseconds: 16667), 2),
+      (120.0, const Duration(milliseconds: 500), 60),
+    ]) {
+      final clock = ManualMotionClock(frameRate: rate);
+      await tester.runMotionClock(clock, duration);
+      expect(
+        clock.now,
+        closeTo(frames / rate, 1e-9),
+        reason: '$duration at $rate Hz',
+      );
+    }
+  });
+
+  testWidgets('settleMotion waits out a tap that waits to tell itself from '
+      'a double tap', (tester) async {
+    final heard = <String>[];
+    final interactions = [
+      TapInteraction(
+        count: 2,
+        onTap: (t) => heard.add('two'),
+      ).exclusively(TapInteraction(onTap: (t) => heard.add('one'))),
+    ];
+    await tester.pumpWidget(
+      _app(
+        InputRegion(
+          interactions: interactions,
+          child: const SizedBox.square(key: Key('taps'), dimension: 50),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('taps')));
+    await tester.settleMotion();
+    expect(heard, ['one']);
   });
 
   testWidgets('toggleGlassSwitch and stepGlassStepper act as a finger does', (

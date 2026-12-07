@@ -1350,45 +1350,45 @@ Future<void> _motionClock(WidgetTester tester, Entry entry) async {
   await tester.pumpWidget(
     MotionClockScope(clock: clock, child: app(entry, Probe())),
   );
-  Future<void> run(double seconds) => tester.runMotionClock(clock, seconds);
+  Future<void> run(Duration duration) => tester.runMotionClock(clock, duration);
   Future<void> still(String moment) =>
       tester.expectOnMotionClock(clock, moment);
 
   Future<void> touch(Offset at, {Offset by = Offset.zero}) async {
     final gesture = await tester.startGesture(at);
-    await run(0.3);
+    await run(const Duration(milliseconds: 300));
     if (by != Offset.zero) {
       await gesture.moveBy(by);
-      await run(0.3);
+      await run(const Duration(milliseconds: 300));
     }
     await still('under a finger');
     await gesture.up();
-    await run(1);
+    await run(const Duration(seconds: 1));
   }
 
-  await run(1);
+  await run(const Duration(seconds: 1));
   await still('at rest');
   final at = _aim(tester, entry);
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await mouse.addPointer(location: Offset.zero);
   await mouse.moveTo(at);
-  await run(0.5);
+  await run(const Duration(milliseconds: 500));
   await still('under the pointer');
   await mouse.removePointer();
-  await run(0.5);
+  await run(const Duration(milliseconds: 500));
   if (entry.presents) {
     final opener = entry.kind == Kind.overlay
         ? tester.getCenter(find.text(openerLabel))
         : at;
     if (entry.openGesture == OpenGesture.longPress) {
       final gesture = await tester.startGesture(opener);
-      await run(1);
+      await run(const Duration(seconds: 1));
       await still('holding it open');
       await gesture.up();
     } else {
       await touch(opener);
     }
-    await run(1);
+    await run(const Duration(seconds: 1));
     await still('presenting');
     final inside = entry.inside ?? entry.marker;
     if (inside != null && inside.evaluate().isNotEmpty) {
