@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -10,7 +9,7 @@ import 'package:meta/meta.dart';
 /// `LayerLink`: a [MotionSourceBox] or a zone of an `InputZones` host
 /// (`InputZonesController.sourceOf`) shows it, a presentation leases it.
 ///
-/// Its views are participants of one matched identity, as [Matched]
+/// Its views are participants of one matched identity, as `Matched`
 /// widgets are: the latest laid out answers where the source is, and one
 /// that leaves hands that over to the others still laid out. While a lease
 /// is held each box paints nothing, from the frame the presentation

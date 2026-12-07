@@ -2,7 +2,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart'
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart'
     show debugMatchedIdentities;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

@@ -54,13 +54,12 @@ export '../src/kinesis/widgets/input_zones.dart'
     show InputZones, InputZonesController;
 export '../src/kinesis/widgets/layout.dart'
     show MotionLayout, MotionLayoutBuilder;
-export '../src/kinesis/widgets/matched.dart'
+export '../src/kinesis/widgets/matched.dart' show Matched, MatchedParticipant;
+export '../src/kinesis/widgets/matched_identity.dart'
     show
         MatchMembership,
         MatchParticipant,
         MatchRole,
-        Matched,
-        MatchedParticipant,
         MotionNamespace,
         MotionNamespaceScope;
 export '../src/kinesis/widgets/measure.dart' show MotionMeasure;

@@ -1,13 +1,290 @@
+import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
+
+/// A space of identities for `Matched`: the same id in two namespaces is
+/// two identities.
+///
+/// SwiftUI: `Namespace`. Flutter: the tag space of `Hero`s, which is one
+/// per navigator.
+///
+/// Make one per group of views that match each other, such as a screen and
+/// the pages it pushes, and keep it in a `State`; [global] is the one a
+/// `Matched` uses where no [MotionNamespaceScope] gives another.
+///
+/// See also:
+///
+///  * `Matched`, which gives a widget an identity.
+///  * [MotionNamespaceScope], which gives a subtree its own namespace.
+final class MotionNamespace({
+  /// A name for debugging.
+  final String? debugLabel,
+}) {
+  /// Creates a namespace.
+  this;
+
+  /// The namespace of every `Matched` outside a [MotionNamespaceScope].
+  static final MotionNamespace global = MotionNamespace(debugLabel: 'global');
+
+  @override
+  String toString() => 'MotionNamespace(${debugLabel ?? ''})';
+}
+
+/// Gives the `Matched` widgets below it a [namespace] of their own.
+///
+/// A presentation shown from under it (`showPresentation`) is in the same
+/// namespace, so an identity flies between it and the content it covers.
+///
+/// See also:
+///
+///  * [MotionNamespace], what it gives.
+///  * `Matched`, which reads it.
+class const MotionNamespaceScope({
+  /// The namespace.
+  required final MotionNamespace namespace,
+  required super.child,
+  super.key,
+}) extends InheritedTheme {
+  /// Puts [child] in [namespace].
+  this;
+
+  /// The namespace around [context], [MotionNamespace.global] outside a
+  /// scope.
+  static MotionNamespace of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<MotionNamespaceScope>()
+          ?.namespace ??
+      MotionNamespace.global;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionNamespaceScope(namespace: namespace, child: child);
+
+  @override
+  bool updateShouldNotify(MotionNamespaceScope oldWidget) =>
+      !identical(namespace, oldWidget.namespace);
+}
+
+/// What a `Matched` does with its identity.
+enum MatchRole() {
+  /// Owns the identity while it is the latest owner attached: a new owner
+  /// takes it and flies from where the identity was, and the one it took
+  /// it from paints nothing until the identity comes back to it.
+  automatic,
+
+  /// Owns the identity ahead of [automatic] participants.
+  ///
+  /// Two sources of one identity attached at once is an error.
+  source,
+
+  /// Paints its child at the identity's geometry, wherever its owner is or
+  /// flies, and never owns it.
+  follower,
+}
+
+/// A participant of a matched identity that is no box of its own, such as
+/// one shape among those a render object draws: it says where it is and
+/// draws the identity where its [MatchMembership] presents it.
+///
+/// It joins the registry of its view with [MatchMembership.join] once laid
+/// out where it paints, and in each frame's resolve phase in which it is
+/// stirred ([scheduleDecision]) it asks its membership to decide and reads
+/// [MatchMembership.presented].
+///
+/// See also:
+///
+///  * `Matched`, the participant that draws its child, and
+///    `MatchedParticipant`, what a `Matched` takes part as.
+///  * [MatchMembership], its place in an identity.
+abstract class MatchParticipant() {
+  /// Creates a participant.
+  this;
+
+  /// The identity, its namespace and id.
+  (MotionNamespace, Object) get identity;
+
+  /// What the participant does with the identity.
+  MatchRole get role => MatchRole.automatic;
+
+  /// How the identity flies to this participant.
+  MatchPolicy get policy => const MatchPolicy();
+
+  /// The clock its flights step on.
+  MotionClock get clock;
+
+  /// The motion preferences flights to it honor, the platform's by default:
+  /// under Reduce Motion they fly on the reduced form of their animations, and
+  /// Prefer Cross-Fade Transitions refuses the match.
+  MotionTraits get traits => MotionTraits.platform();
+
+  /// Whether it draws [MatchMembership.opacity], so the identity can
+  /// cross-fade into it under Prefer Cross-Fade Transitions; one that does
+  /// not shows it at once there.
+  bool get fades => false;
+
+  /// Whether it is laid out where it paints.
+  bool get isLaidOut;
+
+  /// Whether it can own the identity now; one that does not never takes it
+  /// from one that does.
+  bool get shows => isLaidOut;
+
+  /// Whether it leaves with a route that is popping, so the identity flies
+  /// from it as from one that left.
+  bool get leavesWithRoute => false;
+
+  /// Whether it shows in a route that is coming in or going: under Prefer
+  /// Cross-Fade Transitions the route's own transition then carries a
+  /// refused match, and the identity does not fade of its own.
+  bool get changesWithRoute => false;
+
+  /// Participants of one group, when not null, hand the identity over in
+  /// place and never fly between themselves, as shapes that one layout
+  /// moves by its own law.
+  Object? get handOverGroup => null;
+
+  /// The render object a flight to it rides with: a scroll of the innermost
+  /// scroll view this is in carries the flight as far as it carries this,
+  /// in the frame it scrolls. Null for one whose flights move on screen.
+  RenderObject? get carrier => null;
+
+  /// Where it is laid out, in global coordinates.
+  SourceGeometry restGeometry();
+
+  /// Where it was presented in the last frame drawn, in global
+  /// coordinates, or null where that is not known.
+  SourceGeometry? lastPresented();
+
+  /// Where an identity no participant held flies in from when it takes it,
+  /// given where it is laid out and the animation a flight would take; null
+  /// shows it in place.
+  ///
+  /// Under Prefer Cross-Fade Transitions an identity taken from another
+  /// participant is asked here too, as a new one.
+  SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>
+      null;
+
+  /// Hears, as it leaves while it owns the identity, where it was
+  /// presented and the animation the change would fly on.
+  void departed(SourceGeometry presented, RectAnimation? animation) {}
+
+  /// Hears, after it left owning the identity, that another participant took it
+  /// in the same frame: what [departed] was told flies on there.
+  ///
+  /// Under the new owner's Prefer Cross-Fade Transitions the match is refused
+  /// and this is not called: what [departed] was told leaves.
+  void taken() {}
+
+  /// It took or lost the identity, its flight landed, or a presentation
+  /// took or let go of the identity: it paints again.
+  void ownerChanged();
+
+  /// Asks for this frame's resolve phase, where it decides again.
+  void scheduleDecision();
+
+  /// The animation a flight to it takes now, or null for a cut: a change
+  /// made inside `withAnimation` or `withSpring` flies on that animation,
+  /// one inside `withoutAnimation` cuts, else the [policy]'s.
+  ///
+  /// The animation is given as declared, and the flight resolves it for
+  /// Reduce Motion in [traits]; a center animation that resolves to an
+  /// immediate one cuts.
+  RectAnimation? flightAnimation() {
+    final animation = switch (MotionTransaction.layoutAnimation) {
+      final given? => RectAnimation.all(given),
+      null => policy.animation,
+    };
+    final cuts = animation.center
+        .resolve(reduceMotion: traits.reduceMotion)
+        .isImmediate;
+    return cuts ? null : animation;
+  }
+
+  /// The animation a cross-fade into it takes under Prefer Cross-Fade
+  /// Transitions, or null for a cut: that of the change, else the
+  /// [policy]'s center, resolved for Reduce Motion.
+  ///
+  /// The timing of iOS's fallback for a refused match was not read; this
+  /// follows the change's animation as SwiftUI's does.
+  MotionAnimation? fadeAnimation() {
+    final animation =
+        (MotionTransaction.layoutAnimation ?? policy.animation.center).resolve(
+          reduceMotion: traits.reduceMotion,
+        );
+    return animation.isImmediate ? null : animation;
+  }
+}
+
+/// A [MatchParticipant]'s place in the identity it takes part in, from
+/// [MatchMembership.join] to [leave].
+///
+/// See also:
+///
+///  * [MatchParticipant], who joins.
+///  * `Matched`, the widget that does it for a child.
+final class MatchMembership._(
+  final MatchEntry _entry,
+  final MatchParticipant _participant, {
+
+  /// Whether the participant came back in the frame it left in, as one a
+  /// global key moves does: it keeps its place.
+  required final bool rejoined,
+}) {
+  /// Joins [participant] to its identity in the view of [owner]: in the
+  /// order participants join, a later one taking the identity from an
+  /// earlier one.
+  factory MatchMembership.join(
+    PipelineOwner owner,
+    MatchParticipant participant,
+  ) {
+    final entry = MatchRegistry.of(owner).entryOf(participant.identity);
+    final rejoined = entry.join(participant);
+    return MatchMembership._(entry, participant, rejoined: rejoined);
+  }
+
+  bool _left = false;
+
+  /// Leaves the identity; later calls do nothing.
+  void leave() {
+    if (_left) return;
+    _left = true;
+    _entry.leave(_participant);
+  }
+
+  /// Decides the owner, in the frame's resolve phase.
+  void decide() => _entry.decide();
+
+  /// Every participant of the identity decides again this frame.
+  void stir() => _entry.stir();
+
+  /// Where the identity is presented in this participant, in global
+  /// coordinates, or null at its own place.
+  SourceGeometry? get presented => _entry.presented(_participant);
+
+  /// Whether another participant displaced this one: it draws nothing of
+  /// the identity.
+  bool get hidden => _entry.hides(_participant);
+
+  /// Whether the identity flies to this participant now.
+  bool get flies => _entry.fliesTo(_participant);
+
+  /// Whether the identity cross-fades into or out of this participant now.
+  bool get crossFades => _entry.crossFades(_participant);
+
+  /// How much of the identity this participant draws, 0 to 1: 1 for its
+  /// owner and a follower, 0 for one displaced, and in between while a
+  /// cross-fade runs into the owner or out of the participant it left.
+  double get opacity => _entry.opacityOf(_participant);
+}
 
 /// One identity of one view: its participants in the order they joined,
 /// its owner and its flight.

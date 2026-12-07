@@ -602,7 +602,7 @@ const _kinesisBans = [
         'RenderMatched.',
     allowedIn: {
       'lib/src/widgets/layout_item.dart',
-      'lib/src/widgets/matched.dart',
+      'lib/src/widgets/matched_identity.dart',
     },
   ),
   Ban(
