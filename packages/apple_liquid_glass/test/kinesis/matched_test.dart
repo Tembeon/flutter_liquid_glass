@@ -38,6 +38,10 @@ RenderMatched _matched(WidgetTester tester, Key key) =>
       find.ancestor(of: find.byKey(key), matching: find.byType(Matched)).first,
     );
 
+extension on RenderMatched {
+  double get opacity => participant.membership!.opacity;
+}
+
 const _a = Key('a');
 const _b = Key('b');
 const _c = Key('c');
@@ -525,7 +529,7 @@ void main() {
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     expect(_matched(tester, _b).debugPresented, isNull);
-    expect(_matched(tester, _b).debugOpacity, 1);
+    expect(_matched(tester, _b).opacity, 1);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
@@ -539,6 +543,14 @@ void main() {
       inExclusiveRange(0, 200),
       reason: 'without Reduce Motion the same policy flies',
     );
+  });
+
+  test('a MatchedParticipant outside a Matched says so when asked about its '
+      'identity', () {
+    final participant = MatchedParticipant();
+    expect(() => participant.id, throwsFlutterError);
+    expect(participant.restGeometry, throwsFlutterError);
+    expect(participant.membership, isNull);
   });
 
   test("a participant that names no traits follows the platform's", () {
@@ -569,18 +581,18 @@ void main() {
     await tester.pump();
     final fading = _matched(tester, _b);
     expect(fading.debugPresented, isNull);
-    expect(fading.debugOpacity, 0);
+    expect(fading.opacity, 0);
     await _frames(tester, 6);
-    expect(fading.debugOpacity, inExclusiveRange(0, 1));
+    expect(fading.opacity, inExclusiveRange(0, 1));
     expect(fading.debugPresented, isNull);
     await tester.pumpAndSettle();
-    expect(fading.debugOpacity, 1);
+    expect(fading.opacity, 1);
     expect(tester.binding.hasScheduledFrame, isFalse);
 
     withoutAnimation(() => tester.state<_SwapState>(find.byType(_Swap)).go(0));
     await tester.pump();
     expect(
-      _matched(tester, _a).debugOpacity,
+      _matched(tester, _a).opacity,
       1,
       reason: 'withoutAnimation cuts',
     );
@@ -613,13 +625,13 @@ void main() {
     await _frames(tester, 6);
     final old = _matched(tester, _a);
     final next = _matched(tester, _b);
-    expect(next.debugOpacity, inExclusiveRange(0, 1));
-    expect(old.debugOpacity, moreOrLessEquals(1 - next.debugOpacity));
+    expect(next.opacity, inExclusiveRange(0, 1));
+    expect(old.opacity, moreOrLessEquals(1 - next.opacity));
     await tester.tapAt(const Offset(20, 20));
     expect(taps, 0);
     await tester.pumpAndSettle();
-    expect(old.debugOpacity, 0);
-    expect(next.debugOpacity, 1);
+    expect(old.opacity, 0);
+    expect(next.opacity, 1);
   });
 
   testWidgets('under Prefer Cross-Fade a participant that decides its flight '
@@ -651,7 +663,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(
-      _matched(tester, _b).debugOpacity,
+      _matched(tester, _b).opacity,
       moreOrLessEquals(0.5, epsilon: 0.05),
       reason: 'half way along the linear second it decided',
     );
@@ -662,7 +674,7 @@ void main() {
     decided = null;
     swap.go(3);
     await tester.pump();
-    expect(_matched(tester, _b).debugOpacity, 1);
+    expect(_matched(tester, _b).opacity, 1);
     expect(_matched(tester, _b).debugPresented, isNull);
   });
 
@@ -700,7 +712,7 @@ void main() {
     await tester.pump();
     await tester.pump(_frame);
     expect(
-      _matched(tester, _b).debugOpacity,
+      _matched(tester, _b).opacity,
       inExclusiveRange(0, 1),
       reason: "it fades on the spring's reduced form, not that form's own",
     );
@@ -1500,7 +1512,10 @@ final class _Draws() extends MatchedParticipant {
 
 final class _Bare() extends MatchParticipant {
   @override
-  (MotionNamespace, Object) get identity => (MotionNamespace(), #bare);
+  final MotionNamespace namespace = MotionNamespace();
+
+  @override
+  Object get id => #bare;
 
   @override
   MotionClock get clock => MotionClock.instance;

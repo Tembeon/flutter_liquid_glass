@@ -108,8 +108,14 @@ abstract class MatchParticipant() {
   /// Creates a participant.
   this;
 
-  /// The identity, its namespace and id.
-  (MotionNamespace, Object) get identity;
+  /// The space of [id].
+  MotionNamespace get namespace;
+
+  /// The identity in [namespace], equal by `==`.
+  ///
+  /// A participant answers the same [namespace] and [id] while it takes
+  /// part: to take another identity it leaves and joins again.
+  Object get id;
 
   /// What the participant does with the identity.
   MatchRole get role => MatchRole.automatic;
@@ -222,22 +228,21 @@ abstract class MatchParticipant() {
 ///  * `Matched`, the widget that does it for a child.
 final class MatchMembership._(
   final MatchEntry _entry,
-  final MatchParticipant _participant, {
-
-  /// Whether the participant came back in the frame it left in, as one a
-  /// global key moves does: it keeps its place.
-  required final bool rejoined,
-}) {
+  final MatchParticipant _participant,
+) {
   /// Joins [participant] to its identity in the view of [owner]: in the
   /// order participants join, a later one taking the identity from an
-  /// earlier one.
+  /// earlier one. One that left in this frame, as one a global key moves
+  /// does, keeps its place.
   factory MatchMembership.join(
     PipelineOwner owner,
     MatchParticipant participant,
   ) {
-    final entry = MatchRegistry.of(owner).entryOf(participant.identity);
-    final rejoined = entry.join(participant);
-    return MatchMembership._(entry, participant, rejoined: rejoined);
+    final entry = MatchRegistry.of(
+      owner,
+    ).entryOf((participant.namespace, participant.id));
+    entry.join(participant);
+    return MatchMembership._(entry, participant);
   }
 
   bool _left = false;
@@ -252,7 +257,14 @@ final class MatchMembership._(
   /// Decides the owner, in the frame's resolve phase.
   void decide() => _entry.decide();
 
-  /// Every participant of the identity decides again this frame.
+  /// Asks every participant of the identity to decide again in this
+  /// frame's resolve phase ([MatchParticipant.scheduleDecision]).
+  ///
+  /// Call it when an answer that picks the owner changes: whether the
+  /// participant [MatchParticipant.shows] or
+  /// [MatchParticipant.leavesWithRoute], its [MatchParticipant.role], or
+  /// where it rests without a layout of its own, as a change of its
+  /// corners moves it.
   void stir() => _entry.stir();
 
   /// Where the identity is presented in this participant, in global
@@ -341,13 +353,12 @@ final class MatchEntry(
   double _waitFor(MatchFlight flight) =>
       MotionTransaction.layoutWait(flight.clock);
 
-  /// Joins [participant], and says whether it comes back from leaving in
-  /// this frame.
-  bool join(MatchParticipant participant) {
-    if (_away.remove(participant)) return true;
+  /// Joins [participant]; one that comes back from leaving in this frame
+  /// keeps its place.
+  void join(MatchParticipant participant) {
+    if (_away.remove(participant)) return;
     _members.add(participant);
     _arrivals.add(participant);
-    return false;
   }
 
   MatchParticipant? _ownerNow() {

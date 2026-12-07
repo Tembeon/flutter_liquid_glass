@@ -48,6 +48,10 @@ RenderMatched _matched(WidgetTester tester, Key key) =>
       ),
     );
 
+extension on RenderMatched {
+  double get opacity => participant.membership!.opacity;
+}
+
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
     await tester.pump(_frame);
@@ -64,7 +68,7 @@ void main() {
     await tester.pump();
     await _frames(tester, 10);
     expect(_matched(tester, _page).debugPresented, isNotNull);
-    expect(_matched(tester, _home).debugOpacity, 0);
+    expect(_matched(tester, _home).opacity, 0);
     await tester.pumpAndSettle();
   });
 
@@ -78,11 +82,11 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(_frame);
       expect(_matched(tester, _page).debugPresented, isNull);
-      expect(_matched(tester, _page).debugOpacity, 1, reason: 'push $i');
-      expect(_matched(tester, _home).debugOpacity, 1, reason: 'push $i');
+      expect(_matched(tester, _page).opacity, 1, reason: 'push $i');
+      expect(_matched(tester, _home).opacity, 1, reason: 'push $i');
     }
     await tester.pumpAndSettle();
-    expect(_matched(tester, _page).debugOpacity, 1);
+    expect(_matched(tester, _page).opacity, 1);
 
     navigator.currentState!.pop();
     await tester.pump();
@@ -90,11 +94,11 @@ void main() {
       await tester.pump(_frame);
       if (find.byKey(_page, skipOffstage: false).evaluate().isEmpty) break;
       expect(_matched(tester, _home).debugPresented, isNull);
-      expect(_matched(tester, _home).debugOpacity, 1, reason: 'pop $i');
-      expect(_matched(tester, _page).debugOpacity, 1, reason: 'pop $i');
+      expect(_matched(tester, _home).opacity, 1, reason: 'pop $i');
+      expect(_matched(tester, _page).opacity, 1, reason: 'pop $i');
     }
     await tester.pumpAndSettle();
-    expect(_matched(tester, _home).debugOpacity, 1);
+    expect(_matched(tester, _home).opacity, 1);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 }

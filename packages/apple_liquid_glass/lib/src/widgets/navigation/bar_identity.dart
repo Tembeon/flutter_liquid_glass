@@ -133,12 +133,12 @@ final class _CapsuleParticipant(
   late final MatchMembership membership;
 
   @override
-  (MotionNamespace, Object) get identity {
+  MotionNamespace get namespace => bar.host.namespace;
+
+  @override
+  Object get id {
     final key = this.key;
-    return (
-      bar.host.namespace,
-      key is ValueKey<Object?> ? key.value ?? key : key,
-    );
+    return key is ValueKey<Object?> ? key.value ?? key : key;
   }
 
   @override

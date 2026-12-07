@@ -77,7 +77,10 @@ abstract class MotionSourceView(var MotionSource _source)
   }
 
   @override
-  (MotionNamespace, Object) get identity => _source._identity;
+  MotionNamespace get namespace => MotionSource._namespace;
+
+  @override
+  Object get id => _source;
 
   @override
   Object get handOverGroup => MotionSource._namespace;

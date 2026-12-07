@@ -176,10 +176,7 @@ class RenderMatched({
   this
     : _identity = (namespace, id),
       _participant = participant ?? MatchedParticipant(),
-      _ownsParticipant = participant == null {
-    hitPolicy = MotionHitPolicy.model;
-    semanticsPolicy = MotionSemanticsPolicy.everyFrame;
-  }
+      _ownsParticipant = participant == null;
 
   MatchedParticipant _participant;
   bool _ownsParticipant;
@@ -341,10 +338,6 @@ class RenderMatched({
       borderRadius: membership.presented?.borderRadius ?? _borderRadius,
     );
   }
-
-  /// How much of the identity this participant draws, 0 to 1.
-  @visibleForTesting
-  double get debugOpacity => _opacity;
 
   /// Where this participant is laid out, in global coordinates.
   SourceGeometry restGeometry() => SourceGeometry(
@@ -624,8 +617,23 @@ base class MatchedParticipant() extends MatchParticipant {
 
   RenderMatched get _taking {
     final box = _box;
-    assert(box != null, 'A MatchedParticipant takes part through a Matched.');
-    return box!;
+    if (box == null) {
+      throw FlutterError.fromParts([
+        ErrorSummary(
+          'A MatchedParticipant was asked about its identity '
+          'outside a Matched.',
+        ),
+        ErrorDescription(
+          'A MatchedParticipant answers from the box of the Matched it takes '
+          'part through, from the time that box is attached.',
+        ),
+        ErrorHint(
+          'Give the participant to a Matched first, and read it while its '
+          'membership is not null.',
+        ),
+      ]);
+    }
+    return box;
   }
 
   /// Whether it draws the identity's flight itself: the box's child then
@@ -653,7 +661,11 @@ base class MatchedParticipant() extends MatchParticipant {
 
   @nonVirtual
   @override
-  (MotionNamespace, Object) get identity => _taking._identity;
+  MotionNamespace get namespace => _taking._identity.$1;
+
+  @nonVirtual
+  @override
+  Object get id => _taking._identity.$2;
 
   @nonVirtual
   @override

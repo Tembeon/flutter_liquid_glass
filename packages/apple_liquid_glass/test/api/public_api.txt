@@ -5849,7 +5849,6 @@ final class MatchMembership
   void leave()
   double get opacity
   SourceGeometry? get presented
-  final bool rejoined
   void stir()
 abstract class MatchParticipant
   MatchParticipant()
@@ -5861,10 +5860,11 @@ abstract class MatchParticipant
   bool get fades
   RectAnimation? flightAnimation()
   Object? get handOverGroup
-  abstract (MotionNamespace, Object) get identity
+  abstract Object get id
   abstract bool get isLaidOut
   abstract SourceGeometry? lastPresented()
   bool get leavesWithRoute
+  abstract MotionNamespace get namespace
   abstract void ownerChanged()
   MatchPolicy get policy
   abstract SourceGeometry restGeometry()
@@ -5908,7 +5908,7 @@ base class MatchedParticipant extends MatchParticipant
   bool get drawsFlight
   MatchMembership? get membership
   void presentedChanged(SourceGeometry? local)
-  overrides: carrier, changesWithRoute, clock, fades, identity, isLaidOut, lastPresented, leavesWithRoute, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
+  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leavesWithRoute, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
 final class MenuActivated extends MenuEvent
   const MenuActivated(
     double time,
