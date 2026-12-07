@@ -23,8 +23,8 @@ abstract final class PartPresence() {
   /// edge effect").
   static Presence inlineTitle({required bool shown, MotionClock? clock}) =>
       Presence(
-        openSpring: const Spring.response(0.45, reduced: Spring.immediate),
-        leaveSpring: const Spring.response(0.7, reduced: Spring.immediate),
+        openAnimation: const Spring.response(0.45, reduced: Spring.immediate),
+        leaveAnimation: const Spring.response(0.7, reduced: Spring.immediate),
         shown: shown,
         clock: clock,
       );
@@ -59,18 +59,18 @@ abstract final class PartPresence() {
   /// Fitted to a device (bars passport, "Spec - inline title, large title,
   /// edge effect").
   static Presence scrollEdge({MotionClock? clock}) => Presence(
-    openSpring: const Spring.response(0.35, reduced: Spring.immediate),
+    openAnimation: const Spring.response(0.35, reduced: Spring.immediate),
     clock: clock,
   );
 
   /// The response of a part to the pointer over it, on the spring a
   /// press's glow fades on.
   static Presence hover({MotionClock? clock}) => Presence(
-    openSpring: const Spring.response(
+    openAnimation: const Spring.response(
       TouchGlowTuning.fallResponse,
       reduced: Spring.immediate,
     ),
-    restDistance: MotionRest.length,
+    restDistance: () => MotionRest.length,
     clock: clock,
   );
 }

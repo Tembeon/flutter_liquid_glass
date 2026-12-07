@@ -65,7 +65,7 @@ class _Downs() extends Interaction {
 
 /// A card that records where its source is.
 final class _Card() extends Motion with Presented, Sourced {
-  late final Presence _show = own(Presence(openSpring: Spring.snappy));
+  late final Presence _show = own(Presence(openAnimation: Spring.snappy));
   final List<SourceGeometry?> sources = [];
 
   @override

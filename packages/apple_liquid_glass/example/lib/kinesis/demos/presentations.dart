@@ -177,7 +177,7 @@ class _PresentationsDemoState() extends State<PresentationsDemo> {
 }
 
 final class _Pop({super.clock}) extends PresentedProgress {
-  this : super(openSpring: Spring.bouncy, restDistance: 1e-3);
+  this : super(openAnimation: Spring.bouncy, restDistance: () => 1e-3);
 
   late final MotionSelection<double> fade = select((m) => m.opacity);
 
@@ -236,7 +236,7 @@ class const _Question() extends StatelessWidget {
 final class _Grow({required final Rect target, super.clock})
     extends Motion
     with Presented, Sourced {
-  late final Presence _shown = own(Presence(openSpring: Spring.snappy));
+  late final Presence _shown = own(Presence(openAnimation: Spring.snappy));
   SourceGeometry? _source;
 
   Rect get _from => _source?.rect ?? target;
@@ -328,7 +328,7 @@ class const _Panel({required final ValueListenable<double> contentOpacity})
 final class _Sheet({required final double height, super.clock})
     extends Motion
     with Presented {
-  late final Presence _shown = own(Presence(openSpring: Spring.smooth));
+  late final Presence _shown = own(Presence(openAnimation: Spring.smooth));
 
   late final MotionSelection<double> drop = select(
     (m) => (1 - m._shown.progress) * m.height,

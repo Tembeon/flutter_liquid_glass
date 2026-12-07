@@ -5675,7 +5675,7 @@ final class LayoutPlan
     Rect? origin,
     Rect? destination,
     MotionPose absent = ...,
-    double restDistance = ...,
+    double Function()? restDistance,
     Rect? mask,
   })
   final MotionPose absent
@@ -5685,7 +5685,7 @@ final class LayoutPlan
   final Rect? mask
   final Rect? origin
   final RectAnimation? rectAnimation
-  final double restDistance
+  final double Function()? restDistance
 abstract class LayoutPlanner
   const factory LayoutPlanner.flip({
     MotionAnimation? animation,
@@ -7270,24 +7270,23 @@ base mixin PredictiveBack on Presented
   abstract void backStarted(double t)
 final class Presence extends Motion
   Presence({
-    required Spring openSpring,
-    Spring? leaveSpring,
+    required MotionAnimation openAnimation,
+    MotionAnimation? leaveAnimation,
     bool shown = ...,
-    double restDistance = ...,
+    double Function()? restDistance,
     MotionClock? clock,
   })
   void hold(double t, double progress)
   bool get isHidden
   bool get isShown
   void leave(double t, {double delay = ...})
-  final Spring leaveSpring
+  final MotionAnimation leaveAnimation
   double get opacity
   void open(double t, {double delay = ...})
-  final Spring openSpring
+  final MotionAnimation openAnimation
   double get progress
   double progressAt(double t)
   ValueListenable<double> get progressListenable
-  final double restDistance
   void setVelocity(double t, double velocity)
   void snap(double t, double progress)
   PresenceStatus get status
@@ -7425,9 +7424,9 @@ base mixin Presented on Motion
   abstract PresenceStatus get presence
 abstract base class PresentedProgress extends Motion with Presented, PredictiveBack
   PresentedProgress({
-    required Spring openSpring,
-    required double restDistance,
-    Spring? leaveSpring,
+    required MotionAnimation openAnimation,
+    MotionAnimation? leaveAnimation,
+    double Function()? restDistance,
     MotionClock? clock,
   })
   double get opacity

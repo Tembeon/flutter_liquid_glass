@@ -293,7 +293,7 @@ void main() {
 
 /// A presentation that fades in on the snappy spring.
 final class _Fade() extends PresentedProgress {
-  this : super(openSpring: Spring.snappy, restDistance: 1e-3);
+  this : super(openAnimation: Spring.snappy, restDistance: () => 1e-3);
 }
 
 Widget _stage(Widget child) => Directionality(

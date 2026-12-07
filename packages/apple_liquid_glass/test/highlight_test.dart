@@ -157,7 +157,9 @@ void main() {
     );
     expect(GlassHighlights.hoverColor.a, closeTo(0.025, 1e-6));
     expect(
-      PartPresence.hover().openSpring.resolve(reduceMotion: true).isImmediate,
+      PartPresence.hover().openAnimation
+          .resolve(reduceMotion: true)
+          .isImmediate,
       isTrue,
     );
   });

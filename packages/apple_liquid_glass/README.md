@@ -564,7 +564,7 @@ turns a read of the motion into a listenable for `MotionTransition`.
 final class CardMotion extends Motion with Presented {
   CardMotion({super.clock});
 
-  late final Presence _shown = own(Presence(openSpring: Spring.snappy));
+  late final Presence _shown = own(Presence(openAnimation: Spring.snappy));
 
   late final MotionSelection<double> opacity = select((m) => m._shown.opacity);
 

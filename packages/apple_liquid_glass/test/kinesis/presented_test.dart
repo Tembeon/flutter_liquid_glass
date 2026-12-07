@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Card() extends Motion with Presented, Sourced {
-  late final Presence _show = own(Presence(openSpring: Spring.snappy));
+  late final Presence _show = own(Presence(openAnimation: Spring.snappy));
   int leaves = 0;
   int tapped = 0;
   final List<SourceGeometry?> sources = [];
@@ -80,7 +80,11 @@ final class _Instant() extends Motion with Presented {
 }
 
 final class _Fade() extends PresentedProgress {
-  this : super(openSpring: Spring.snappy, restDistance: 1e-3);
+  this : super(openAnimation: Spring.snappy, restDistance: () => 1e-3);
+}
+
+final class _Plain() extends PresentedProgress {
+  this : super(openAnimation: Spring.snappy);
 }
 
 Future<void> _backGesture(
@@ -1841,6 +1845,13 @@ void main() {
       expect(fade.presence, PresenceStatus.hidden);
       fade.open(6);
       expect(fade.presence, PresenceStatus.opening);
+    });
+
+    test('without a rest of its own it rests as a presence does', () {
+      final fade = _Plain()..open(0);
+      final presence = Presence(openAnimation: Spring.snappy)..open(0);
+      expect(fade.restTime(), presence.restTime());
+      expect(fade.restTime(), isNot((_Fade()..open(0)).restTime()));
     });
 
     test('a leave in the middle of the opening turns from where it stands, '

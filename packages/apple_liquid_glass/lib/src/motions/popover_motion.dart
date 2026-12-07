@@ -171,9 +171,9 @@ final class PopoverMotion({
   /// Creates the motion of a popover that is not shown yet, on [clock].
   this
     : super(
-        openSpring: PopoverTuning.presentSpring,
-        leaveSpring: PopoverTuning.dismissSpring,
-        restDistance: _rest,
+        openAnimation: PopoverTuning.presentSpring,
+        leaveAnimation: PopoverTuning.dismissSpring,
+        restDistance: () => _rest,
       );
 
   /// The space a popover keeps from the screen's sides, which

@@ -21,8 +21,8 @@ final class FullScreenMotion({required double height, super.clock})
   /// yet, on [clock].
   this
     : super(
-        openSpring: SheetTuning.spring,
-        restDistance: MotionRest.scale(height),
+        openAnimation: SheetTuning.spring,
+        restDistance: () => MotionRest.scale(height),
       );
 
   @override

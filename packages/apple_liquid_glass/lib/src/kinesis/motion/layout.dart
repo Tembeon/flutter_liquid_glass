@@ -421,7 +421,7 @@ final class _Slot(Rect rect) {
     frame = MotionRect(
       rect,
       animation: const RectAnimation.all(Spring.smooth),
-      restDistance: () => restDistance,
+      restDistance: () => restDistance?.call() ?? MotionRest.length,
     );
   }
 
@@ -433,7 +433,7 @@ final class _Slot(Rect rect) {
   MotionPose absent = MotionPose.identity;
   Rect? mask;
   Rect? model;
-  double restDistance = MotionRest.length;
+  ValueGetter<double>? restDistance;
   bool leaving = false;
   bool held = false;
 }
@@ -670,11 +670,12 @@ final class const LayoutPlan({
   /// and a leaving one ends in it.
   final MotionPose absent = MotionPose.identity,
 
-  /// The distance, in logical pixels, within which the item's rect rests;
-  /// a leaving item goes once its presence and its rect both rest, so a
-  /// finer [restDistance] keeps an item that shrinks into a [destination] drawn
+  /// The distance, in logical pixels, within which the item's rect rests,
+  /// asked each time rest is; [MotionRest.length] when it is null. A leaving
+  /// item goes once its presence and its rect both rest, so a finer
+  /// [restDistance] keeps an item that shrinks into a [destination] drawn
   /// until it lands.
-  final double restDistance = MotionRest.length,
+  final ValueGetter<double>? restDistance,
 
   /// Where, in the layout's rects, an entering or leaving item shows until
   /// it rests: what lies outside is hidden, as UIKit's hiding mask reveals

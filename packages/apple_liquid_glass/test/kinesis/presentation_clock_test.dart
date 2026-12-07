@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Card({super.clock}) extends Motion with Presented {
-  late final Presence _show = own(Presence(openSpring: Spring.snappy));
+  late final Presence _show = own(Presence(openAnimation: Spring.snappy));
   double? opened;
   bool? reducedAtOpen;
   double? left;

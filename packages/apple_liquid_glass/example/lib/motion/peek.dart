@@ -160,7 +160,7 @@ final class _PeekMotion(
   final Rect panel,
 ) extends Motion with Presented, Sourced {
   late final shown = own(
-    Presence(openSpring: Spring.bouncy, leaveSpring: Spring.smooth),
+    Presence(openAnimation: Spring.bouncy, leaveAnimation: Spring.smooth),
   );
   late final frame = own(
     MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.snappy)),
@@ -349,7 +349,7 @@ final class _ReactionsMotion(
   final Rect bar;
 
   late final shown = own(
-    Presence(openSpring: Spring.bouncy, leaveSpring: Spring.snappy),
+    Presence(openAnimation: Spring.bouncy, leaveAnimation: Spring.snappy),
   );
   late final List<MotionValue<double>> _scales = [
     for (final _ in icons) own(MotionValue<double>(1)),

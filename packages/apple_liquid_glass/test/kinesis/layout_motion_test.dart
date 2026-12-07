@@ -318,7 +318,7 @@ void main() {
     final motion = _laidOut(
       {'a': _a},
       planner: _Planner(
-        (_, _) => LayoutPlan(animation: planned, restDistance: 0.01),
+        (_, _) => LayoutPlan(animation: planned, restDistance: () => 0.01),
       ),
     );
     motion.layout(0, {'a': _far}, animation: _spring);
@@ -387,7 +387,7 @@ void main() {
           animation: const Spring.response(0.05),
           rectAnimation: const RectAnimation.all(Spring.response(1)),
           destination: entry is LayoutLeaving ? destination : null,
-          restDistance: 0.05,
+          restDistance: () => 0.05,
           absent: const MotionPose(opacity: 0),
         ),
       ),
@@ -398,6 +398,22 @@ void main() {
     expect(motion.contains('b'), isTrue);
     motion.advance(5);
     expect(motion.contains('b'), isFalse);
+  });
+
+  test("an item's rect rests within its plan's rest as the plan answers it "
+      'now', () {
+    var rest = 1000.0;
+    final motion = _laidOut(
+      {'a': _a},
+      planner: _Planner(
+        (_, _) => LayoutPlan(animation: _spring, restDistance: () => rest),
+      ),
+    );
+    motion.layout(0, {'a': _far});
+    motion.advance(0.05);
+    expect(motion.itemRests('a'), isTrue);
+    rest = MotionRest.length;
+    expect(motion.itemRests('a'), isFalse);
   });
 
   test('a jump drops the items that leave', () {

@@ -57,8 +57,7 @@ abstract final class AlertTuning() {
 ///  * `SheetMotion`, a sheet's motion.
 final class AlertMotion({super.clock}) extends PresentedProgress {
   /// Creates the motion of an alert that is not shown yet, on [clock].
-  this
-    : super(openSpring: AlertTuning.spring, restDistance: MotionRest.opacity);
+  this : super(openAnimation: AlertTuning.spring);
 
   /// The width of an alert in points; the scale rests within a tolerance of
   /// it.

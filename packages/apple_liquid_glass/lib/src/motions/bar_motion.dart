@@ -584,7 +584,7 @@ final class GlassBarMotion({
         animation: animation,
         delay: _spec.frameDelay,
         destination: _shrunk(box),
-        restDistance: _landing,
+        restDistance: () => _landing,
       );
     }
     for (final MapEntry(:key, value: entry) in entries.entries) {

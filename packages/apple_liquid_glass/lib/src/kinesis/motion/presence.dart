@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
@@ -29,22 +30,21 @@ enum PresenceStatus {
       };
 }
 
-/// A progress from 0 (hidden) to 1 (shown) on an open spring and a leave
-/// spring, turning from where it stands, velocity included.
+/// A progress from 0 (hidden) to 1 (shown) on an open animation and a leave
+/// animation, turning from where it stands, a spring with its velocity.
 ///
 /// The [status] follows from the direction and rest alone. Under Reduce
-/// Motion ([Motion.traits]), [open] and [leave] resolve their springs'
-/// [Spring.reduced] alternatives automatically.
+/// Motion ([Motion.traits]), [open] and [leave] move on their animations'
+/// [MotionAnimation.reduced] alternatives.
 ///
 /// ```dart
-/// late final lift = own(Presence(openSpring: .bouncy));
+/// late final lift = own(Presence(openAnimation: Spring.bouncy));
 /// lift.open(t);
 /// final scale = 1 + 0.06 * lift.progress;
 /// ```
 ///
 /// SwiftUI: the progress of a view's `transition` as it is inserted and
-/// removed. Flutter: an `AnimationController` run forward and in reverse,
-/// on two springs.
+/// removed. Flutter: an `AnimationController` run forward and in reverse.
 ///
 /// See also:
 ///
@@ -52,30 +52,35 @@ enum PresenceStatus {
 ///  * [MotionValue], which moves between any two targets.
 ///  * `AnimationController`, the Flutter counterpart.
 final class Presence({
-  /// The spring toward 1.
-  required final Spring openSpring,
-  Spring? leaveSpring,
+  /// The animation toward 1.
+  required final MotionAnimation openAnimation,
+  MotionAnimation? leaveAnimation,
   var bool _shown = false,
-
-  /// How close to 0 or 1 the progress rests.
-  final double restDistance = MotionRest.opacity,
+  ValueGetter<double>? restDistance,
   super.clock,
 }) extends Motion {
   /// Creates a presence starting hidden (or shown when `shown` is true) that
-  /// opens on [openSpring], leaves on [leaveSpring] ([openSpring] when null)
-  /// and rests within [restDistance].
-  this : leaveSpring = leaveSpring ?? openSpring {
+  /// opens on [openAnimation] and leaves on [leaveAnimation] ([openAnimation]
+  /// when null).
+  ///
+  /// [restDistance] answers how close to 0 or 1 the progress rests, asked
+  /// each time rest is; [MotionRest.opacity] when it is null.
+  this : leaveAnimation = leaveAnimation ?? openAnimation {
     _progress = own(
       MotionValue<double>(
         _shown ? 1 : 0,
-        spring: openSpring,
-        restDistance: () => restDistance,
+        converter: MotionConverter.opacity,
+        restDistance: restDistance,
+        spring: switch (openAnimation) {
+          final Spring spring => spring,
+          _ => Spring.smooth,
+        },
       ),
     );
   }
 
-  /// The spring toward 0.
-  final Spring leaveSpring;
+  /// The animation toward 0.
+  final MotionAnimation leaveAnimation;
 
   late final MotionValue<double> _progress;
 
@@ -86,23 +91,13 @@ final class Presence({
   /// Opens at [t], or [delay] seconds later.
   void open(double t, {double delay = 0}) {
     _shown = true;
-    _progress.retarget(
-      t,
-      1,
-      spring: openSpring,
-      delay: delay,
-    );
+    _progress.animate(t, 1, animation: openAnimation, delay: delay);
   }
 
   /// Leaves at [t], or [delay] seconds later.
   void leave(double t, {double delay = 0}) {
     _shown = false;
-    _progress.retarget(
-      t,
-      0,
-      spring: leaveSpring,
-      delay: delay,
-    );
+    _progress.animate(t, 0, animation: leaveAnimation, delay: delay);
   }
 
   /// Shows or hides the presence at [t].
@@ -145,7 +140,9 @@ final class Presence({
   void hold(double t, double progress) => _progress.snap(t, progress);
 
   /// Gives the progress [velocity] at [t], keeping its current value and
-  /// target.
+  /// target. The progress carries it on the last spring it moved on; before
+  /// it moved on one, on [openAnimation] when that is a [Spring], else on
+  /// [Spring.smooth].
   void setVelocity(double t, double velocity) =>
       _progress.setVelocity(t, velocity);
 

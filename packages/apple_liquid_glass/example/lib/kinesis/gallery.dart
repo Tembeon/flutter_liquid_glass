@@ -131,8 +131,8 @@ class DemoRoute(final Demo demo) extends PresentationPageRoute<void> {
 final class PageSlide({super.clock}) extends PresentedProgress {
   this
     : super(
-        openSpring: const Spring(duration: 0.45),
-        restDistance: 1e-3,
+        openAnimation: const Spring(duration: 0.45),
+        restDistance: () => 1e-3,
       );
 
   late final MotionSelection<MotionPose> pose = select(

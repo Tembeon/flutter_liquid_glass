@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/presence.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:flutter/foundation.dart';
 
 /// What a presentation shell needs from the motion it presents: where it
@@ -71,30 +72,32 @@ base mixin PredictiveBack on Presented {
 
 /// A presentation that rides one progress from 0, hidden, to 1, shown.
 ///
-/// [open] springs the progress to 1 on the open spring and [leave] to 0 on
-/// the leave spring, each from where it stands, velocity included.
-/// Android's predictive back holds the progress at 1 minus the gesture's
-/// progress; a commit leaves from there with the gesture's velocity, a
-/// cancel springs back on the open spring.
+/// [open] moves the progress to 1 on the open animation and [leave] to 0 on
+/// the leave animation, each from where it stands, a spring with its
+/// velocity. Android's predictive back holds the progress at 1 minus the
+/// gesture's progress; a commit leaves from there with the gesture's
+/// velocity, a cancel returns on the open animation.
 ///
 /// See also:
 ///
 ///  * [Presented], the contract it implements.
 ///  * [Presence], a progress of the same kind for any part.
 abstract base class PresentedProgress({
-  required Spring openSpring,
-  required double restDistance,
-  Spring? leaveSpring,
+  required MotionAnimation openAnimation,
+  MotionAnimation? leaveAnimation,
+  ValueGetter<double>? restDistance,
   super.clock,
 }) extends Motion with Presented, PredictiveBack {
-  /// Creates a hidden presentation that opens on [openSpring], leaves on
-  /// [leaveSpring] ([openSpring] when null) and rests within [restDistance]
-  /// of 0 or 1.
+  /// Creates a hidden presentation that opens on [openAnimation] and leaves
+  /// on [leaveAnimation] ([openAnimation] when null).
+  ///
+  /// [restDistance] answers how close to 0 or 1 the progress rests, asked
+  /// each time rest is; [MotionRest.opacity] when it is null.
   this {
     _presence = own(
       Presence(
-        openSpring: openSpring,
-        leaveSpring: leaveSpring,
+        openAnimation: openAnimation,
+        leaveAnimation: leaveAnimation,
         restDistance: restDistance,
       ),
     );
