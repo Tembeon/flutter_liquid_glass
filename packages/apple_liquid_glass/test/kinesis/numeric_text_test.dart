@@ -196,6 +196,43 @@ void main() {
     });
   });
 
+  group('NumericTextTransition', () {
+    test(
+      'a glyph scales past rest as a spring overshoots, as content does',
+      () {
+        const roll = NumericTextTransition.roll(scale: 0.5);
+        const content = ContentTransition.scale(scale: 0.5);
+        for (final (progress, incoming) in [(1.1, true), (-0.1, false)]) {
+          expect(
+            roll
+                .poseAt(
+                  progress,
+                  incoming: incoming,
+                  direction: NumericRollDirection.up,
+                )
+                .scale,
+            moreOrLessEquals(1.05),
+          );
+          expect(
+            content.poseAt(progress, incoming: incoming).scale,
+            moreOrLessEquals(1.05),
+          );
+        }
+      },
+    );
+
+    test('a fade prints as a fade', () {
+      expect(
+        const NumericTextTransition.fade().toString(),
+        'NumericTextTransition.fade()',
+      );
+      expect(
+        const NumericTextTransition.roll().toString(),
+        'NumericTextTransition.roll(travel: 0.85, blur: 2.5, scale: 1.0)',
+      );
+    });
+  });
+
   group('MotionNumericText', () {
     late ManualMotionClock clock;
     setUp(() => clock = ManualMotionClock());

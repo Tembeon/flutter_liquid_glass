@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/numeric_text.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/content_transition.dart'
+    show standInChange;
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
@@ -41,7 +43,8 @@ abstract class const NumericTextTransition() {
   const factory NumericTextTransition.fade() = _RollTransition.fade;
 
   /// The pose of a glyph [progress] of the way in when [incoming], or of
-  /// the way out otherwise, rolling [direction].
+  /// the way out otherwise, rolling [direction]; a spring carries [progress]
+  /// past 1 as it overshoots.
   ///
   /// Its `offsetFraction` is of the glyph's box, its advance by its line
   /// height, and its pivot is the box's center. The pose at progress 1
@@ -54,15 +57,14 @@ abstract class const NumericTextTransition() {
   });
 }
 
-final class _RollTransition extends NumericTextTransition {
-  const _RollTransition({this.travel = 0.85, this.blur = 2.5, this.scale = 1})
-    : assert(blur >= 0, 'blur is a sigma and cannot be negative');
+final class const _RollTransition({
+  final double travel = 0.85,
+  final double blur = 2.5,
+  final double scale = 1,
+}) extends NumericTextTransition {
+  this : assert(blur >= 0, 'blur is a sigma and cannot be negative');
 
-  const _RollTransition.fade() : travel = 0, blur = 0, scale = 1;
-
-  final double travel;
-  final double blur;
-  final double scale;
+  const _RollTransition.fade() : this(travel: 0, blur: 0);
 
   @override
   MotionPose poseAt(
@@ -70,18 +72,16 @@ final class _RollTransition extends NumericTextTransition {
     required bool incoming,
     required NumericRollDirection direction,
   }) {
-    final away = incoming ? 1 - progress : progress;
+    final (:away, :shown) = standInChange(progress, incoming: incoming);
     final rolls = direction == NumericRollDirection.up ? 1 : -1;
-    final shown = progress.clamp(0.0, 1.0);
-    final hidden = incoming ? 1 - shown : shown;
     return MotionPose(
       offsetFraction: Offset(
         0,
         (incoming ? 1 : -1) * rolls * travel * away,
       ),
-      scale: 1 - (1 - scale) * hidden,
-      opacity: 1 - hidden,
-      blur: blur * hidden,
+      scale: 1 - (1 - scale) * away,
+      opacity: shown,
+      blur: blur * (1 - shown),
     );
   }
 
@@ -96,9 +96,10 @@ final class _RollTransition extends NumericTextTransition {
   int get hashCode => Object.hash(travel, blur, scale);
 
   @override
-  String toString() =>
-      'NumericTextTransition.roll(travel: $travel, blur: $blur, '
-      'scale: $scale)';
+  String toString() => this == const _RollTransition.fade()
+      ? 'NumericTextTransition.fade()'
+      : 'NumericTextTransition.roll(travel: $travel, blur: $blur, '
+            'scale: $scale)';
 }
 
 /// Shows numeric [text] that rolls digit by digit when it changes, as

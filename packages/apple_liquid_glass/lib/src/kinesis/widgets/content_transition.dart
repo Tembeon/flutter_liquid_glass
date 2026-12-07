@@ -27,17 +27,16 @@ abstract class const ContentTransition() {
   /// Cross-fade: SwiftUI `.opacity`.
   const factory ContentTransition.fade() = _FadeContentTransition;
 
-  /// SwiftUI `.blurReplace`: outgoing content fades, blurs up to [maxBlur]
-  /// sigma, and gently scales to [minScale] while incoming content sharpens and
-  /// scales in.
+  /// SwiftUI `.blurReplace`: outgoing content fades, blurs up to [blur]
+  /// sigma and gently scales to [scale], while incoming content sharpens and
+  /// scales in from them.
   ///
   /// The default parameters are approximated, not measured.
-  const factory ContentTransition.blurReplace({
-    double maxBlur,
-    double minScale,
-  }) = _BlurReplaceContentTransition;
+  const factory ContentTransition.blurReplace({double blur, double scale}) =
+      _BlurReplaceContentTransition;
 
-  /// Scale and cross-fade about [alignment].
+  /// Scale and cross-fade about [alignment]: content out of place is drawn
+  /// at [scale].
   const factory ContentTransition.scale({
     double scale,
     AlignmentGeometry alignment,
@@ -48,7 +47,8 @@ abstract class const ContentTransition() {
       _SlideContentTransition;
 
   /// The pose of content [progress] of the way in when [incoming], or of
-  /// the way out otherwise.
+  /// the way out otherwise; a spring carries [progress] past 1 as it
+  /// overshoots.
   ///
   /// Its `offsetFraction` is of the content's own size. The pose at
   /// progress 1 coming in and at progress 0 going out should be identity,
@@ -59,15 +59,23 @@ abstract class const ContentTransition() {
   AlignmentGeometry get alignment => Alignment.center;
 }
 
-double _shown(double progress, {required bool incoming}) {
-  final p = progress.clamp(0.0, 1.0);
-  return incoming ? p : 1 - p;
+/// Where content [progress] of the way in, when [incoming], or of the way
+/// out stands in a change: how far `away` from rest, 0 at rest and 1 at the
+/// far end of the change, past either while a spring overshoots; and how
+/// far it is `shown`, from 0 to 1 and never past.
+@internal
+({double away, double shown}) standInChange(
+  double progress, {
+  required bool incoming,
+}) {
+  final away = incoming ? 1 - progress : progress;
+  return (away: away, shown: (1 - away).clamp(0.0, 1.0));
 }
 
 final class const _FadeContentTransition() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>
-      MotionPose(opacity: _shown(progress, incoming: incoming));
+      MotionPose(opacity: standInChange(progress, incoming: incoming).shown);
 
   @override
   bool operator ==(Object other) => other is _FadeContentTransition;
@@ -80,32 +88,31 @@ final class const _FadeContentTransition() extends ContentTransition {
 }
 
 final class const _BlurReplaceContentTransition({
-  final double maxBlur = 6,
-  final double minScale = 0.92,
+  final double blur = 6,
+  final double scale = 0.92,
 }) extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) {
-    final shown = _shown(progress, incoming: incoming);
-    final away = incoming ? 1 - progress : progress;
+    final (:away, :shown) = standInChange(progress, incoming: incoming);
     return MotionPose(
       opacity: shown,
-      scale: 1 - (1 - minScale) * away,
-      blur: (1 - shown) * maxBlur,
+      scale: 1 - (1 - scale) * away,
+      blur: (1 - shown) * blur,
     );
   }
 
   @override
   bool operator ==(Object other) =>
       other is _BlurReplaceContentTransition &&
-      other.maxBlur == maxBlur &&
-      other.minScale == minScale;
+      other.blur == blur &&
+      other.scale == scale;
 
   @override
-  int get hashCode => Object.hash(maxBlur, minScale);
+  int get hashCode => Object.hash(blur, scale);
 
   @override
   String toString() =>
-      'ContentTransition.blurReplace(maxBlur: $maxBlur, minScale: $minScale)';
+      'ContentTransition.blurReplace(blur: $blur, scale: $scale)';
 }
 
 final class const _ScaleContentTransition({
@@ -114,11 +121,8 @@ final class const _ScaleContentTransition({
 }) extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) {
-    final away = incoming ? 1 - progress : progress;
-    return MotionPose(
-      opacity: _shown(progress, incoming: incoming),
-      scale: 1 - (1 - scale) * away,
-    );
+    final (:away, :shown) = standInChange(progress, incoming: incoming);
+    return MotionPose(opacity: shown, scale: 1 - (1 - scale) * away);
   }
 
   @override
@@ -139,10 +143,13 @@ final class const _SlideContentTransition({
   final Offset offset = const Offset(0, 12),
 }) extends ContentTransition {
   @override
-  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
-    opacity: _shown(progress, incoming: incoming),
-    offset: incoming ? offset * (1 - progress) : -offset * progress,
-  );
+  MotionPose poseAt(double progress, {required bool incoming}) {
+    final (:away, :shown) = standInChange(progress, incoming: incoming);
+    return MotionPose(
+      opacity: shown,
+      offset: offset * (incoming ? away : -away),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

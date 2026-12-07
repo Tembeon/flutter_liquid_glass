@@ -113,7 +113,7 @@ final class CommandInteraction extends Interaction
   final void Function(DismissInput)? onDismiss
   overrides: handle, takes
 abstract class ContentTransition
-  const factory ContentTransition.blurReplace({double maxBlur, double minScale})
+  const factory ContentTransition.blurReplace({double blur, double scale})
   const factory ContentTransition.fade()
   const ContentTransition()
   const factory ContentTransition.scale({
