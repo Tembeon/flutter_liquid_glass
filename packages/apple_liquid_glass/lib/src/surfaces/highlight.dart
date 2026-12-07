@@ -92,8 +92,9 @@ final class const GlassHighlightLook._(
   /// that is not glass.
   final Color hoverColor, {
 
-  /// Whether the hover switches without motion.
-  required final bool reduceMotion,
+  /// The motion preferences the hover eases under: under Reduce Motion it
+  /// switches without motion.
+  required final MotionTraits motionTraits,
 }) {
   /// The look at [context]: the ring in [focusColor], or else the ring
   /// Cupertino derives from [base] (systemBlue by default, and for a base
@@ -114,7 +115,7 @@ final class const GlassHighlightLook._(
         hoverColor ?? GlassHighlights.hoverColor,
         traits,
       ),
-      reduceMotion: traits.reduceMotion,
+      motionTraits: MotionTraitsOverride.of(context),
     );
   }
 
@@ -161,10 +162,10 @@ final class const GlassHighlightLook._(
       other is GlassHighlightLook &&
       other.focusColor == focusColor &&
       other.hoverColor == hoverColor &&
-      other.reduceMotion == reduceMotion;
+      other.motionTraits == motionTraits;
 
   @override
-  int get hashCode => Object.hash(focusColor, hoverColor, reduceMotion);
+  int get hashCode => Object.hash(focusColor, hoverColor, motionTraits);
 }
 
 /// Whether an interactive part shows the keyboard focus and how strongly it
@@ -188,7 +189,7 @@ final class GlassHighlight({
   /// Follows [states], or else the states [held], in [look], easing the
   /// hover on [clock] ([MotionClock.instance] when null).
   this : _hover = PartPresence.hover(clock: clock) {
-    _hover.traits = MotionTraits(reduceMotion: _look.reduceMotion);
+    _hover.traits = _look.motionTraits;
   }
 
   /// The states of the part, or null for a part that shows neither.
@@ -217,7 +218,7 @@ final class GlassHighlight({
   set look(GlassHighlightLook value) {
     if (value == _look) return;
     _look = value;
-    _hover.traits = MotionTraits(reduceMotion: value.reduceMotion);
+    _hover.traits = value.motionTraits;
     _notify();
   }
 

@@ -85,9 +85,10 @@ class const LensTuning({
 
   /// The spring that carries the lens between slots after a tap.
   ///
-  /// Its [Spring.reduced] form carries the lens under Reduce Motion; a lens
-  /// whose travel spring has none does not travel then, its selection
-  /// appearing on the new slot. UITabBar keeps moving its selection under
+  /// Its [Spring.reduced] form carries the lens under Reduce Motion, and the
+  /// lens travels on the spring itself where it has none; a reduced form of
+  /// [Spring.immediate] does not travel, the selection appearing on the new
+  /// slot. UITabBar keeps moving its selection under
   /// Reduce Motion on dampingRatio 0.9, response 0.2, for taps and scrubs
   /// alike. UISegmentedControl disables its sliding selection: each segment
   /// shows its own, so the selection appears on the new segment and a press on
@@ -199,6 +200,11 @@ class const LensTuning({
     hangTimePerPixel: 0,
     hangFromTouch: true,
     presentationSpring: Spring.response(0.442, dampingRatio: 0.582),
+    travelSpring: Spring.response(
+      0.401,
+      dampingRatio: 0.856,
+      reduced: Spring.immediate,
+    ),
     followSpring: Spring.response(0.225),
     rubberBand: (dimension: 12, coefficient: RubberBand.defaultCoefficient),
     pressDelay: 0.047,

@@ -142,6 +142,9 @@ final class _CapsuleParticipant(
   }
 
   @override
+  MatchPolicy get policy => glassBarMatchPolicy;
+
+  @override
   MotionClock get clock => bar.host._clock;
 
   @override

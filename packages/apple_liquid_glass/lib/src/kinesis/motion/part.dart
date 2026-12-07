@@ -33,6 +33,18 @@ abstract base class MotionPart() {
   @protected
   Iterable<MotionPart> get subparts => const [];
 
+  /// The clock of the owning motion, else [MotionClock.instance]: a part's
+  /// clock when it was given none.
+  @protected
+  MotionClock get ownerClock => _owner?.clock ?? MotionClock.instance;
+
+  /// The motion preferences of the owning motion, else
+  /// [MotionTraits.platform]: a part no motion owns follows the platform, and
+  /// one that should follow an app's override is owned by a `Motion` under a
+  /// `MotionScope`.
+  @protected
+  MotionTraits get ownerTraits => _owner?.traits ?? MotionTraits.platform();
+
   /// The earliest time from which every component stays within [tolerance] of
   /// where it comes to rest, or null while a change of the part's own is
   /// pending ([dueAfter]).
@@ -73,11 +85,4 @@ extension MotionPartInternal on MotionPart {
       part.owner = value;
     }
   }
-
-  /// The clock of the owning motion, else [MotionClock.instance]: a part's
-  /// clock when it was given none.
-  MotionClock get ownerClock => _owner?.clock ?? MotionClock.instance;
-
-  /// The preferences of the owning motion, else [MotionTraits.platform].
-  MotionTraits get ownerTraits => _owner?.traits ?? MotionTraits.platform();
 }

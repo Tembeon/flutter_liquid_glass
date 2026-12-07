@@ -324,14 +324,22 @@ void main() {
     );
   });
 
-  testWidgets('a change inside withoutAnimation, or under Reduce Motion '
-      'without Prefer Cross-Fade, cuts', (tester) async {
-    Widget stage(int step) => Stack(
+  testWidgets('a change inside withoutAnimation cuts; under Reduce Motion '
+      'without Prefer Cross-Fade a flight takes the reduced form of its '
+      'spring, flies on the spring itself where it has none, and cuts where '
+      'that form is immediate', (tester) async {
+    Widget stage(int step, {MatchPolicy policy = const MatchPolicy()}) => Stack(
       children: [
         if (step == 0)
-          _at(Offset.zero, Matched(id: #cut, child: _box(_a, 40)))
+          _at(
+            Offset.zero,
+            Matched(id: #cut, policy: policy, child: _box(_a, 40)),
+          )
         else
-          _at(const Offset(200, 200), Matched(id: #cut, child: _box(_b, 40))),
+          _at(
+            const Offset(200, 200),
+            Matched(id: #cut, policy: policy, child: _box(_b, 40)),
+          ),
       ],
     );
     await tester.pumpWidget(_Swap(builder: stage));
@@ -340,17 +348,51 @@ void main() {
     await tester.pump();
     expect(_matched(tester, _b).debugPresented, isNull);
 
+    const reduced = MotionTraits(reduceMotion: true, prefersCrossFade: false);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_Swap(builder: stage, traits: reduced));
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 4);
+    expect(
+      _matched(tester, _b).debugPresented!.rect.left,
+      inExclusiveRange(0, 200),
+      reason: 'Spring.smooth has no reduced form: the flight moves on it',
+    );
+
+    const cut = MatchPolicy(springs: .all(Spring(reduced: Spring.immediate)));
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       _Swap(
-        builder: stage,
-        traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+        builder: (step) => stage(step, policy: cut),
+        traits: reduced,
       ),
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     expect(_matched(tester, _b).debugPresented, isNull);
     expect(_matched(tester, _b).debugOpacity, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      _Swap(builder: (step) => stage(step, policy: cut)),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await _frames(tester, 4);
+    expect(
+      _matched(tester, _b).debugPresented!.rect.left,
+      inExclusiveRange(0, 200),
+      reason: 'without Reduce Motion the same policy flies',
+    );
+  });
+
+  test("a participant that names no traits follows the platform's", () {
+    MotionTraits.debugPlatformOverride = const MotionTraits(
+      reduceMotion: true,
+    );
+    addTearDown(() => MotionTraits.debugPlatformOverride = null);
+    expect(_Bare().traits, const MotionTraits(reduceMotion: true));
   });
 
   testWidgets("under Prefer Cross-Fade the new owner fades in at its own "
@@ -1006,4 +1048,27 @@ class _RenderCountLayouts(final VoidCallback onLayout) extends RenderProxyBox {
     onLayout();
     super.performLayout();
   }
+}
+
+final class _Bare() extends MatchParticipant {
+  @override
+  (MotionNamespace, Object) get identity => (MotionNamespace(), #bare);
+
+  @override
+  MotionClock get clock => MotionClock.instance;
+
+  @override
+  bool get isLaidOut => false;
+
+  @override
+  SourceGeometry restGeometry() => const SourceGeometry(rect: Rect.zero);
+
+  @override
+  SourceGeometry? lastPresented() => null;
+
+  @override
+  void ownerChanged() {}
+
+  @override
+  void scheduleDecision() {}
 }

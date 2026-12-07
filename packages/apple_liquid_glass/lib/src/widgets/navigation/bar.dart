@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motions/bar_motion.dart'
+    show glassBarMatchPolicy;
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';

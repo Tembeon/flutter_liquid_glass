@@ -347,7 +347,9 @@ final class DatePickerMotion({
 
   static void _keep() {}
 
-  bool get _reduced => traits.reduceMotion;
+  // Whether the overlay's course runs under Reduce Motion: read as each open
+  // or close starts, so a setting turned on meanwhile changes only the next.
+  bool _reduced = false;
 
   /// Whether the overlay is open or opening.
   bool get isOpen => _open;
@@ -428,6 +430,16 @@ final class DatePickerMotion({
     _pendingAt = due;
     _cancelPending = at(due, (s) {
       if (id == _pending) _pendingAt = null;
+      final reduced = traits.reduceMotion;
+      if (reduced != _reduced) {
+        final shown = _reduced ? _fade.valueAt(s) : _progress.valueAt(s);
+        if (reduced) {
+          _fade.snap(s, shown);
+        } else {
+          _progress.snap(s, shown);
+        }
+        _reduced = reduced;
+      }
       if (_reduced) {
         _fade.animate(
           s,
@@ -487,7 +499,7 @@ final class DatePickerMotion({
     } else {
       _swap.setPresentation(start, 0);
     }
-    if (_reduced) {
+    if (traits.reduceMotion) {
       _swap.animate(
         start,
         1,

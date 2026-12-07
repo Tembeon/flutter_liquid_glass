@@ -168,7 +168,6 @@ final class GlassPress({
     own,
     rest: () => MotionRest.length,
     extent: () => math.max(_size.width, _size.height),
-    traits: () => traits,
   );
   late final _glow = own(
     TouchGlowMotionInternal.create(
@@ -312,6 +311,7 @@ final class GlassPress({
   }
 
   void _flexDown(double t, Offset position) {
+    _channels.holdsStill = traits.reduceMotion;
     _down = position;
     _position = position;
     if (law.activationDelay <= 0) {
@@ -358,8 +358,8 @@ extension GlassPressInternal on GlassPress {
   /// What the finger asks of the channels now: its dynamic targets while the
   /// flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   ///
-  /// Under Reduce Motion the channels hold still whatever it asks
-  /// ([FlexChannels.holdsStill]).
+  /// Under Reduce Motion, read as the touch begins, the channels hold still
+  /// whatever it asks ([FlexChannels.holdsStill]).
   FlexValues get targets {
     final down = _down;
     if (!_active || down == null) return FlexInteraction.rest;

@@ -121,8 +121,8 @@ void main() {
     final policy = GlassContainerVariant.standard.matchPolicy;
     expect(policy.springs, const RectSprings.all(transition));
     expect(
-      policy.reducedSprings,
-      const RectSprings.all(Spring.response(0.5)),
+      policy.springs.center.resolve(reduceMotion: true),
+      const Spring.response(0.5),
     );
   });
 

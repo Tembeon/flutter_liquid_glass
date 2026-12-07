@@ -1675,7 +1675,7 @@ final class GlassHighlightLook
   })
   final Color focusColor
   final Color hoverColor
-  final bool reduceMotion
+  final MotionTraits motionTraits
   overrides: ==, hashCode
 class GlassHighlightPaint extends SingleChildRenderObjectWidget
   const GlassHighlightPaint({
@@ -5853,8 +5853,7 @@ abstract class MatchParticipant
   void taken()
   MotionTraits get traits
 final class MatchPolicy
-  const MatchPolicy({RectSprings springs = ..., RectSprings? reducedSprings})
-  final RectSprings? reducedSprings
+  const MatchPolicy({RectSprings springs = ...})
   final RectSprings springs
   overrides: ==, hashCode
 enum MatchRole
@@ -6631,6 +6630,8 @@ abstract base class MotionPart
   MotionPart()
   @protected void changed()
   abstract double? dueAfter(double t)
+  @protected MotionClock get ownerClock
+  @protected MotionTraits get ownerTraits
   abstract void restFrom(double t)
   abstract double? restTime([double? tolerance])
   abstract bool restsAt(double t, [double? tolerance])

@@ -731,10 +731,10 @@ abstract class MatchParticipant() {
   /// The clock its flights step on.
   MotionClock get clock;
 
-  /// The motion preferences flights to it honor: Reduce Motion cuts them
-  /// unless the [policy] has reduced springs, and Prefer Cross-Fade
-  /// Transitions refuses the match.
-  MotionTraits get traits => const MotionTraits();
+  /// The motion preferences flights to it honor, the platform's by default:
+  /// under Reduce Motion they fly on the reduced form of their springs, and
+  /// Prefer Cross-Fade Transitions refuses the match.
+  MotionTraits get traits => MotionTraits.platform();
 
   /// Whether it draws [MatchMembership.opacity], so the identity can
   /// cross-fade into it under Prefer Cross-Fade Transitions; one that does
@@ -802,15 +802,20 @@ abstract class MatchParticipant() {
 
   /// The springs a flight to it takes now, or null for a cut: a change made
   /// inside `withSpring` flies on that spring, one inside `withoutAnimation`
-  /// cuts, else the [policy]'s, under Reduce Motion its reduced springs.
+  /// cuts, else the [policy]'s.
+  ///
+  /// The springs are given as declared, and the flight resolves them for
+  /// Reduce Motion in [traits]; a center spring that resolves to
+  /// [Spring.immediate] cuts.
   RectSprings? flightSprings() {
-    final given = MotionTransaction.layoutSpring;
-    if (given != null) {
-      final spring = given.resolve(reduceMotion: traits.reduceMotion);
-      return spring.isImmediate ? null : RectSprings.all(spring);
-    }
-    if (traits.reduceMotion) return policy.reducedSprings;
-    return policy.springs;
+    final springs = switch (MotionTransaction.layoutSpring) {
+      final given? => RectSprings.all(given),
+      null => policy.springs,
+    };
+    final cuts = springs.center
+        .resolve(reduceMotion: traits.reduceMotion)
+        .isImmediate;
+    return cuts ? null : springs;
   }
 
   /// The spring a cross-fade into it takes under Prefer Cross-Fade Transitions,

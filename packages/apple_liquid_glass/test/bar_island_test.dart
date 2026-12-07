@@ -125,6 +125,7 @@ void main() {
     WidgetTester tester, {
     bool contained = false,
     bool deep = false,
+    MotionTraits? traits,
   }) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
     tester.view.devicePixelRatio = 3;
@@ -134,8 +135,12 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: page!),
+        builder: (context, page) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: traits == null
+              ? page!
+              : MotionTraitsOverride(traits: traits, child: page!),
+        ),
         home: _Page(contained: contained, deep: deep),
       ),
     );
@@ -176,6 +181,25 @@ void main() {
     }
     final rest = _barGlass(tester);
     expect(rest.every((rect) => rect.center.dy < 60), isTrue, reason: '$rest');
+  });
+
+  testWidgets("under Reduce Motion a page's island cuts into the bar's "
+      'capsule of its key', (tester) async {
+    final page = await pump(
+      tester,
+      traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+    );
+    page.move(true);
+    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(_frame);
+      final glass = _barGlass(tester);
+      expect(
+        glass.every((rect) => rect.center.dy < 60),
+        isTrue,
+        reason: 'frame $i: $glass',
+      );
+    }
   });
 
   testWidgets("a capsule's identity flies out into the page's island", (

@@ -231,7 +231,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     own,
     rest: () => MotionRest.length,
     extent: () => _unscaledAt(now).longestSide,
-    traits: () => traits,
   );
   final _filter = FlexIntegrator();
   late final _flexLoop = own(_SheetFlexLoop(this));
@@ -798,6 +797,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// it.
   void press(double t) {
     advance(t);
+    _flex.holdsStill = traits.reduceMotion;
     if (!scalesOnTouch || _flex.holdsStill || _dockAt(t) >= 1) return;
     _press.retarget(t, 1, spring: _flexAt(t).trackingSpring);
   }
@@ -827,6 +827,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// A finger started dragging the sheet at screen position [y].
   void dragStart(double t, double y) {
     advance(t);
+    _flex.holdsStill = traits.reduceMotion;
     if (scalesOnTouch && _dockAt(t) < 1) {
       _flexDrag = (travel: 0, trail: 0);
       _previousCentre = _centreAt(t);

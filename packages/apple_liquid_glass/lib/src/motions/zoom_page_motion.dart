@@ -305,6 +305,9 @@ final class ZoomPageMotion({
   bool _leavesAfterPush = false;
   // Under Reduce Motion the page fades in place, without a finger.
   bool _inPlace = false;
+  // Whether the push runs under Reduce Motion: read as it commits, where the
+  // source's lease reads [hidesSource].
+  bool _reduced = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
   // Where the fingers touched the page, null while none drags it.
@@ -402,6 +405,7 @@ final class ZoomPageMotion({
   @override
   void open(double t) {
     advance(t);
+    _reduced = traits.reduceMotion;
     _shown = true;
     _started = false;
     changed();
@@ -423,7 +427,7 @@ final class ZoomPageMotion({
 
   void _open(double t) {
     if (commits) return _commit(t);
-    if (traits.reduceMotion) {
+    if (_reduced) {
       _inPlace = true;
       _set(t, _page);
       _fade.retarget(t, 1, spring: ZoomPageTuning.reducedOpenSpring);

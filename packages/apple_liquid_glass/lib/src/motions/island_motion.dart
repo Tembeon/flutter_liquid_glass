@@ -281,10 +281,7 @@ extension GlassContainerVariantInternal on GlassContainerVariant {
   /// How an island's identity flies to its new place under this variant:
   /// on [spring], critically damped at the same response under Reduce
   /// Motion.
-  MatchPolicy get matchPolicy => MatchPolicy(
-    springs: RectSprings.all(_spring),
-    reducedSprings: RectSprings.all(_spring.resolve(reduceMotion: true)),
-  );
+  MatchPolicy get matchPolicy => MatchPolicy(springs: RectSprings.all(_spring));
 
   /// How long an island growing out of a partner under this variant's
   /// animation holds its appearance, in seconds, for its [offset] from the

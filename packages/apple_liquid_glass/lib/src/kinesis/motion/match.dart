@@ -13,9 +13,19 @@ import 'package:meta/meta.dart';
 /// SwiftUI: the animation of the transaction a `matchedGeometryEffect`
 /// changes in. Flutter: a `Hero`'s `createRectTween`.
 ///
-/// A change made inside `withSpring` flies on that spring instead, in its
-/// reduced form under Reduce Motion, and one made inside
-/// `withoutAnimation` cuts.
+/// A change made inside `withSpring` flies on that spring instead, and one
+/// made inside `withoutAnimation` cuts.
+///
+/// Under Reduce Motion a flight takes each spring's reduced form
+/// ([Spring.reduced]), as a `MotionValue` does, and flies on the spring
+/// itself where it has none; a center spring whose reduced form is
+/// [Spring.immediate] cuts:
+///
+/// ```dart
+/// const MatchPolicy(
+///   springs: .all(Spring(reduced: Spring.immediate)),
+/// )
+/// ```
 ///
 /// See also:
 ///
@@ -25,25 +35,17 @@ import 'package:meta/meta.dart';
 final class const MatchPolicy({
   /// The springs of the flight's center, width and height.
   final RectSprings springs = const RectSprings.all(Spring.smooth),
-
-  /// The springs a flight takes under Reduce Motion where the change has no
-  /// animation of its own, or null to cut.
-  final RectSprings? reducedSprings,
 }) {
   /// Flies on [springs], [Spring.smooth] on every axis by default; the corners
   /// move on the center's spring.
-  ///
-  /// Under Reduce Motion it flies on [reducedSprings], and cuts without them.
   this;
 
   @override
   bool operator ==(Object other) =>
-      other is MatchPolicy &&
-      other.springs == springs &&
-      other.reducedSprings == reducedSprings;
+      other is MatchPolicy && other.springs == springs;
 
   @override
-  int get hashCode => Object.hash(springs, reducedSprings);
+  int get hashCode => springs.hashCode;
 }
 
 /// The flight of one matched identity from the geometry it was presented

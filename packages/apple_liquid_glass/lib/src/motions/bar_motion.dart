@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:flutter/painting.dart';
+import 'package:meta/meta.dart';
 
 // A capsule's identity across layouts: the key of its item in the
 // capsules' layout motion.
@@ -23,6 +24,14 @@ final class _Planner(
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) => _plan(change);
 }
+
+/// How an identity flies between a page's glass and a bar's capsule: on
+/// [Spring.smooth], and at once under Reduce Motion, where iOS's toolbars were
+/// not measured.
+@internal
+const MatchPolicy glassBarMatchPolicy = MatchPolicy(
+  springs: .all(Spring(reduced: Spring.immediate)),
+);
 
 /// The motion of a glass bar whose items change: iOS 27's toolbar and
 /// navigation bar item transition.

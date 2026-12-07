@@ -180,6 +180,24 @@ void main() {
     );
   });
 
+  testWidgets('the look carries the motion preferences whole, Prefer '
+      'Cross-Fade included', (tester) async {
+    const traits = MotionTraits(reduceMotion: true, prefersCrossFade: false);
+    late GlassHighlightLook look;
+    await tester.pumpWidget(
+      MotionTraitsOverride(
+        traits: traits,
+        child: Builder(
+          builder: (context) {
+            look = GlassHighlightLook.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(look.motionTraits, traits);
+  });
+
   testWidgets('a base without a hue rings in systemBlue, as Cupertino rings '
       'its default', (tester) async {
     for (final base in [

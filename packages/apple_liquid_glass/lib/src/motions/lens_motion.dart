@@ -188,11 +188,12 @@ final class LensMotion._({
 
   // Under Reduce Motion (the motion's traits) the lens never lifts, as UIKit's
   // lens does not, and travels on the reduced form of the tuning's travel
-  // spring or not at all. Its deformation and the control's flex staying off
-  // are approximations, not recorded.
+  // spring. Its deformation and the control's flex staying off are
+  // approximations, not recorded.
   bool get _reduced => traits.reduceMotion;
 
-  bool get _slides => !_reduced || _tuning.travelSpring.reduced != null;
+  bool get _slides =>
+      !_tuning.travelSpring.resolve(reduceMotion: _reduced).isImmediate;
 
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
