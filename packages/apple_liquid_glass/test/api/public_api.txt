@@ -9074,8 +9074,8 @@ final class TimingCurve extends MotionAnimation
     bool additive = ...,
     MotionAnimation? reduced,
   })
-  const TimingCurve(
-    double duration, {
+  const TimingCurve({
+    double duration = ...,
     Curve curve = ...,
     bool additive = ...,
     MotionAnimation? reduced,

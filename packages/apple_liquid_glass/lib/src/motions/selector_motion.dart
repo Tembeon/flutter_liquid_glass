@@ -422,7 +422,7 @@ final class SelectorMotion._({
   /// passport, "Hiding, tabs, prominence and badges, from UIKit").
   double get lensShown => _lensShown.valueAt(now).clamp(0.0, 1.0);
   late final _lensShown = own(MotionValue<double>(1));
-  static const _lensFade = TimingCurve(0.25);
+  static const _lensFade = TimingCurve(duration: 0.25);
 
   /// The lens shows or goes at time [t]: over [_lensFade] when [animated].
   void showLens(double t, {required bool shown, required bool animated}) {
@@ -653,7 +653,7 @@ final class const _SegmentChangePlanner(
   /// Whether the segments run right to left.
   required final bool mirrored,
 }) extends LayoutPlanner {
-  static const curve = TimingCurve(0.25);
+  static const curve = TimingCurve(duration: 0.25);
   static const _firstInset = 5.0;
   static const _fade = MotionPose(opacity: 0);
 

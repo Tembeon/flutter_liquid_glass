@@ -19,9 +19,9 @@ part of 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 ///  * `withAnimation`, which animates changes on a curve.
 ///  * [Curve], the Flutter function of progress it wraps.
 @immutable
-final class const TimingCurve(
+final class const TimingCurve({
   /// The duration of the curve, in seconds.
-  final double duration, {
+  final double duration = defaultDuration,
 
   /// The unit-interval timing function mapping `[0, 1]` to progress.
   final Curve curve = Curves.easeInOut,
@@ -41,7 +41,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: Curves.easeInOut,
          additive: additive,
          reduced: reduced,
@@ -54,7 +54,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: Curves.easeIn,
          additive: additive,
          reduced: reduced,
@@ -67,7 +67,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: Curves.easeOut,
          additive: additive,
          reduced: reduced,
@@ -79,7 +79,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: Curves.linear,
          additive: additive,
          reduced: reduced,
@@ -92,7 +92,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: Curves.ease,
          additive: additive,
          reduced: reduced,
@@ -109,7 +109,7 @@ final class const TimingCurve(
     bool additive = false,
     MotionAnimation? reduced,
   }) : this(
-         duration,
+         duration: duration,
          curve: uikitSineInOut,
          additive: additive,
          reduced: reduced,
@@ -185,7 +185,7 @@ final class const TimingCurve(
     bool? additive,
     MotionAnimation? reduced,
   }) => TimingCurve(
-    duration ?? this.duration,
+    duration: duration ?? this.duration,
     curve: curve ?? this.curve,
     additive: additive ?? this.additive,
     reduced: reduced ?? this.reduced,
@@ -204,7 +204,7 @@ final class const TimingCurve(
 
   @override
   String toString() =>
-      'TimingCurve($duration, curve: $curve'
+      'TimingCurve(duration: $duration, curve: $curve'
       '${additive ? ', additive: true' : ''})';
 }
 
@@ -213,5 +213,5 @@ final class const _SineInOutCurve() extends Curve {
   double transformInternal(double t) => (1 - math.cos(math.pi * t)) / 2;
 
   @override
-  String toString() => 'TimingCurve.sineInOut';
+  String toString() => 'TimingCurve.uikitSineInOut';
 }

@@ -245,8 +245,11 @@ final class ZoomPageMotion({
   static const _commitSize = Spring.mass(stiffness: 387.2746, damping: 27.551);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);
   static const double _commitKick = 15;
-  static const _commitLook = TimingCurve(0.14, curve: Curves.linear);
-  static const _commitBackdrop = TimingCurve(0.14, curve: Curves.linear);
+  static const _commitLook = TimingCurve(duration: 0.14, curve: Curves.linear);
+  static const _commitBackdrop = TimingCurve(
+    duration: 0.14,
+    curve: Curves.linear,
+  );
   static const double _commitBackdropDelay = 0.105;
 
   // Whether the page is in its commit: from the start until it leaves.

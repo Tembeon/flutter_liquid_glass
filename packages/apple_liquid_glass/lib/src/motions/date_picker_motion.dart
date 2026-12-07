@@ -263,7 +263,7 @@ final class DatePickerLabelMotion({super.clock}) extends Motion {
       t,
       traits.reduceMotion ? 1 : opacity,
       animation: const TimingCurve(
-        DatePickerTuning.highlightDuration,
+        duration: DatePickerTuning.highlightDuration,
         curve: DatePickerTuning.highlightCurve,
       ),
     );
@@ -443,7 +443,9 @@ final class DatePickerMotion({
         _fade.animate(
           s,
           target,
-          animation: const TimingCurve(DatePickerTuning.reducedMotionDuration),
+          animation: const TimingCurve(
+            duration: DatePickerTuning.reducedMotionDuration,
+          ),
         );
         _progress.snap(s, target);
         return;
@@ -502,7 +504,9 @@ final class DatePickerMotion({
       _swap.animate(
         start,
         1,
-        animation: const TimingCurve(DatePickerTuning.reducedMotionDuration),
+        animation: const TimingCurve(
+          duration: DatePickerTuning.reducedMotionDuration,
+        ),
       );
     } else {
       _swap.retarget(start, 1);
@@ -691,7 +695,9 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _years.animate(
       t,
       target,
-      animation: const TimingCurve(DatePickerTuning.yearPickerDuration),
+      animation: const TimingCurve(
+        duration: DatePickerTuning.yearPickerDuration,
+      ),
       delay: delay,
     );
     if (target != _turns.target) {
@@ -699,7 +705,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
         t,
         target,
         animation: const TimingCurve(
-          DatePickerTuning.yearPickerDuration,
+          duration: DatePickerTuning.yearPickerDuration,
           additive: true,
         ),
         delay: delay,

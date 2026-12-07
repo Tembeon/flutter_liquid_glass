@@ -83,7 +83,7 @@ final class SegmentHighlight() extends Motion {
       _restore.animate(
         t,
         1,
-        animation: const TimingCurve(dimDuration, curve: curve),
+        animation: const TimingCurve(duration: dimDuration, curve: curve),
       );
     } else if (index == _restoring) {
       _restoring = null;
@@ -94,7 +94,7 @@ final class SegmentHighlight() extends Motion {
     _dim.animate(
       t,
       _dimmed,
-      animation: const TimingCurve(dimDuration, curve: curve),
+      animation: const TimingCurve(duration: dimDuration, curve: curve),
     );
   }
 
@@ -109,7 +109,7 @@ final class SegmentHighlight() extends Motion {
     _restore.animate(
       t,
       1,
-      animation: const TimingCurve(restoreDuration, curve: curve),
+      animation: const TimingCurve(duration: restoreDuration, curve: curve),
     );
   }
 

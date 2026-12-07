@@ -97,9 +97,9 @@ void main() {
     short.value.animate(0, 10, animation: const _Glide(duration: 0.3));
     expect(short.value.restTime(), moreOrLessEquals(0.3, epsilon: 1e-6));
     final curved = _Fade();
-    curved.value.animate(0, 10, animation: const TimingCurve(0.3));
+    curved.value.animate(0, 10, animation: const TimingCurve(duration: 0.3));
     expect(short.value.restDistance, curved.value.restDistance);
-    short.value.animate(1, 1000, animation: const TimingCurve(0.1));
+    short.value.animate(1, 1000, animation: const TimingCurve(duration: 0.1));
     short.value.animate(2, 1010, animation: const _Glide(duration: 0.3));
     expect(short.value.restDistance, curved.value.restDistance);
   });
@@ -113,7 +113,7 @@ void main() {
     expect(m.value.restDistance, moving);
 
     final rested = _Fade();
-    rested.value.animate(0, 1000, animation: const TimingCurve(0.1));
+    rested.value.animate(0, 1000, animation: const TimingCurve(duration: 0.1));
     rested.value.animate(2, 1001, animation: const Spring.response(0.5));
     final one = _Fade();
     one.value.animate(0, 1, animation: const Spring.response(0.5));
@@ -261,7 +261,7 @@ void main() {
 
   test("an app's curve gives its velocity by differences, rests at its "
       'duration and runs an animator', () {
-    const curve = TimingCurve(1, curve: _Square());
+    const curve = TimingCurve(duration: 1, curve: _Square());
     expect(curve.progressVelocityAt(0.5), moreOrLessEquals(1, epsilon: 1e-6));
 
     final m = _Fade();

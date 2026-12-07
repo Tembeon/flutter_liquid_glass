@@ -12,7 +12,7 @@ final class _Fade({super.clock}) extends Motion {
 void main() {
   test('runs a curve over its duration and rests at its end', () {
     final m = _Fade();
-    m.value.animate(0, 1, animation: const TimingCurve(0.5));
+    m.value.animate(0, 1, animation: const TimingCurve(duration: 0.5));
     expect(m.value.valueAt(0.25), Curves.easeInOut.transform(0.5));
     expect(m.value.restTime(), 0.5);
     expect(m.value.restsAt(0.3), isFalse);
@@ -356,5 +356,17 @@ void main() {
     expect(x.valueAt(0.45), closeTo(from / 2, 1e-9));
     expect(x.valueAt(0.7), 0);
     expect(x.restTime(), closeTo(0.7, 1e-9));
+  });
+
+  test('a timing curve prints as it is written', () {
+    expect(
+      '${const TimingCurve.sineInOut()}',
+      'TimingCurve(duration: 0.3, curve: TimingCurve.uikitSineInOut)',
+    );
+    expect(
+      '${const TimingCurve(curve: Curves.linear, additive: true)}',
+      'TimingCurve(duration: ${TimingCurve.defaultDuration}, '
+          'curve: ${Curves.linear}, additive: true)',
+    );
   });
 }

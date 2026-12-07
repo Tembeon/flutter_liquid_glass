@@ -80,7 +80,7 @@ final class ListRowHighlight({super.clock})
     _opacity.animate(
       t,
       0,
-      animation: const TimingCurve(fadeDuration),
+      animation: const TimingCurve(duration: fadeDuration),
     );
   }
 
@@ -103,7 +103,11 @@ final class ListRowHighlight({super.clock})
       _opacity.snap(t, 1);
       return;
     }
-    _opacity.animate(t, 0, animation: const TimingCurve(fadeDuration));
+    _opacity.animate(
+      t,
+      0,
+      animation: const TimingCurve(duration: fadeDuration),
+    );
   }
 
   @override

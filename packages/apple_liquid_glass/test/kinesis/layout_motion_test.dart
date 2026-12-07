@@ -196,7 +196,7 @@ void main() {
 
   test('a relayout with no animation while an item runs a curve moves its '
       'course by the change, keeping its timing', () {
-    const curve = TimingCurve(0.5);
+    const curve = TimingCurve(duration: 0.5);
     const shift = Offset(10, 0);
     final motion = _laidOut({'a': _a});
     final twin = _laidOut({'a': _a});
@@ -213,7 +213,7 @@ void main() {
 
   test('a timing curve moves the rect and the presence in place of the '
       'springs, as a UIView animation of a duration moves layers', () {
-    const curve = TimingCurve(0.25);
+    const curve = TimingCurve(duration: 0.25);
     final motion = _laidOut(
       {'a': _a, 'b': _b},
       planner: _Planner(

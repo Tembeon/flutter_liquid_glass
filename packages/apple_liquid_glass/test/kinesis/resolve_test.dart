@@ -292,9 +292,9 @@ void main() {
     expect(MotionTransaction.layoutAnimation, const TimingCurve.easeInOut());
     withSpring(Spring.bouncy, () {});
     expect(MotionTransaction.layoutAnimation, Spring.bouncy);
-    withAnimation(const TimingCurve(0.5), () {});
-    expect(MotionTransaction.layoutAnimation, const TimingCurve(0.5));
-    withAnimation(const TimingCurve(0), () {});
+    withAnimation(const TimingCurve(duration: 0.5), () {});
+    expect(MotionTransaction.layoutAnimation, const TimingCurve(duration: 0.5));
+    withAnimation(const TimingCurve(duration: 0), () {});
     expect(MotionTransaction.layoutAnimation!.isImmediate, isTrue);
     withoutAnimation(() {});
     expect(MotionTransaction.layoutAnimation, Spring.immediate);

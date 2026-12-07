@@ -463,7 +463,7 @@ final class TabBarMinimizeMotion({
   late final _accessoryShown = own(
     MotionValue<double>(1, restDistance: () => MotionRest.opacity),
   );
-  static const _accessoryFade = TimingCurve(0.3);
+  static const _accessoryFade = TimingCurve(duration: 0.3);
 
   /// Whether a bottom accessory the app took away has gone.
   bool get accessoryGone =>

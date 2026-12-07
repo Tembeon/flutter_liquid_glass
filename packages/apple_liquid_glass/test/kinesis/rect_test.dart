@@ -156,7 +156,7 @@ void main() {
 
   test('a spring that takes a rect over from a curve starts at the speed '
       'the curve had there', () {
-    final m = _Frame(const RectAnimation.all(TimingCurve(0.5)));
+    final m = _Frame(const RectAnimation.all(TimingCurve(duration: 0.5)));
     m.rect.retarget(0, const Rect.fromLTWH(100, 0, 40, 10));
     final before = m.rect.velocityAt(0.2);
     expect(before.center.dx, greaterThan(100));
