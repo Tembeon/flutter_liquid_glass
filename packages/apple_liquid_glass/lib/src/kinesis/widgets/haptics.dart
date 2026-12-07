@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/input.dart';
+import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -121,38 +122,36 @@ class const MotionHapticScope({
   ///
   /// Rebuilds [context] when that changes.
   static bool enabledOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_HapticScope>()?.enabled ??
-      true;
+      _enabledUnder(context.dependOnInheritedWidgetOfExactType<_HapticScope>());
 
   @override
   Widget build(BuildContext context) {
     final parent = context.dependOnInheritedWidgetOfExactType<_HapticScope>();
     return _HapticScope(
-      enabled: enabled && (parent?.enabled ?? true),
+      enabled: enabled && _enabledUnder(parent),
       player: player ?? parent?.player,
       child: child,
     );
   }
 }
 
-/// Plays [haptic] for the control at [context], unless a scope there turns
-/// haptics off or a [MotionHaptic.selection] tick arrived within
-/// [MotionHaptic.selectionMinimumInterval] of the previous one.
+/// Plays [haptic] as [MotionHapticPlay.play] does, a selection tick
+/// throttled by the time on [clock].
 @internal
 void playHaptic(
   BuildContext context,
   MotionHaptic haptic, {
+  required MotionClock clock,
   double intensity = 1,
 }) {
   final player = _playerAt(context);
   if (player == null) return;
   if (haptic == MotionHaptic.selection) {
-    final scopedClock = context
-        .getInheritedWidgetOfExactType<MotionClockScope>()
-        ?.clock;
-    final clock = scopedClock ?? MotionClockScope.of(context);
     final now = clock.now > clock.frameTime ? clock.now : clock.frameTime;
-    final frameStamp = scopedClock == null
+    // Where no scope gives a clock, the binding's runs: it sleeps between
+    // motions, while the frames it sleeps through still pass.
+    final frameStamp =
+        context.getInheritedWidgetOfExactType<MotionClockScope>() == null
         ? SchedulerBinding.instance.currentSystemFrameTimeStamp
         : null;
     final last = _lastSelectionByClock[clock];
@@ -187,9 +186,11 @@ void touchBeganHaptics(BuildContext context) =>
 MotionHapticPlayer? _playerAt(BuildContext context) {
   if (!context.mounted) return null;
   final scope = context.getInheritedWidgetOfExactType<_HapticScope>();
-  if (!(scope?.enabled ?? true)) return null;
+  if (!_enabledUnder(scope)) return null;
   return scope?.player ?? const FlutterHapticPlayer();
 }
+
+bool _enabledUnder(_HapticScope? scope) => scope?.enabled ?? true;
 
 class const _HapticScope({
   required final bool enabled,
@@ -233,8 +234,12 @@ extension MotionHapticPlay on MotionHaptic {
   /// Consecutive [MotionHaptic.selection] calls within
   /// [MotionHaptic.selectionMinimumInterval] are dropped. An impact plays
   /// at [intensity], from 0 to 1, where the scope's player can.
-  void play(BuildContext context, {double intensity = 1}) =>
-      playHaptic(context, this, intensity: intensity);
+  void play(BuildContext context, {double intensity = 1}) => playHaptic(
+    context,
+    this,
+    clock: MotionClockScope.of(context),
+    intensity: intensity,
+  );
 
   /// Readies the haptic's generator at [context] for a play that comes soon,
   /// as a control does at the moment iOS arms its generator: a refresh as

@@ -1178,6 +1178,31 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("a region's selection ticks of one touch are spaced on the "
+      'clock the touch holds, though the scope gives another', (tester) async {
+    final first = ManualMotionClock();
+    final second = ManualMotionClock();
+    Widget region(MotionClock clock) => MotionClockScope(
+      clock: clock,
+      child: _app(
+        Center(
+          child: InputRegion(
+            interactions: [_PingsAtDownAndUp()],
+            feedback: (event) => event is _Ping ? MotionHaptic.selection : null,
+            child: const SizedBox(width: 80, height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(region(first));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(InputRegion)),
+    );
+    await tester.pumpWidget(region(second));
+    await gesture.up();
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+  });
+
   testWidgets("an interaction's own event reaches the region's feedback for "
       'a touch, and plays no haptic for a key even when the event comes '
       'later', (tester) async {
@@ -1444,6 +1469,21 @@ final class _LatePing() extends Interaction {
     raised.add(ping);
     return InteractionUpdate(events: [ping]);
   }
+}
+
+/// Raises a [_Ping] at a touch's down and at its up.
+final class _PingsAtDownAndUp() extends Interaction {
+  @override
+  InteractionUpdate handle(InteractionInput input) => switch (input) {
+    PointerDownInput() => InteractionUpdate(
+      verdict: .claimed,
+      events: [_Ping(time: input.time, source: input.source)],
+    ),
+    PointerUpInput() => InteractionUpdate(
+      events: [_Ping(time: input.time, source: input.source)],
+    ),
+    _ => InteractionUpdate.none,
+  };
 }
 
 /// What a [_LatePing] raises.

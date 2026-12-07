@@ -237,7 +237,7 @@ abstract class InputTarget(
   void play(InteractionEvent event) {
     if (!mounted || event.source != InputSource.pointer) return;
     final haptic = feedback(event);
-    if (haptic != null) playHaptic(context, haptic);
+    if (haptic != null) playHaptic(context, haptic, clock: clock);
   }
 
   /// Hands the session an input that is no touch (a key, an accessibility
