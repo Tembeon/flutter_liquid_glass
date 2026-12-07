@@ -801,15 +801,22 @@ void galleryTests({bool onDevice = false}) {
     await _launch(tester);
 
     await _open(tester, 'Menu');
-    // A tall window also shows the page's own Water row, under the menu.
+    // The page's own Water row may be built too, even below the window, and
+    // the menu's portal can put the menu's row before it in the tree.
     final water = find.text('Water');
-    final onPage = water.evaluate().length;
+    final onPage = water.evaluate().toSet();
     await tester.tap(find.text('Open the menu'));
     await _frames(tester, 90);
-    expect(water, findsNWidgets(onPage + 1));
-    await tester.tap(water.last);
+    final inMenu = find.byElementPredicate(
+      (element) =>
+          element.widget is Text &&
+          (element.widget as Text).data == 'Water' &&
+          !onPage.contains(element),
+    );
+    expect(inMenu, findsOneWidget);
+    await tester.tap(inMenu);
     await _frames(tester, 90);
-    expect(water, findsNWidgets(onPage));
+    expect(water, findsNWidgets(onPage.length));
     await _back(tester);
 
     await _open(tester, 'Alert');
