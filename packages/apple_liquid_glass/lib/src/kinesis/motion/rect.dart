@@ -145,13 +145,11 @@ final class MotionRect(
   /// given and otherwise on the rect's own, at `t + delay`.
   ///
   /// A [TimingCurve] moves it as a UIView animation of a duration moves a
-  /// layer's frame, stacking on the curves it already runs. With [tracking]
-  /// a finger drives the change, which takes springs.
+  /// layer's frame, stacking on the curves it already runs.
   void retarget(
     double t,
     Rect to, {
     RectAnimation? animation,
-    bool tracking = false,
     double delay = 0,
   }) {
     final a = animation ?? this.animation;
@@ -159,21 +157,18 @@ final class MotionRect(
       t,
       to.center,
       animation: _stacked(a.center),
-      tracking: tracking,
       delay: delay,
     );
     _width.animate(
       t,
       to.width,
       animation: _stacked(a.width),
-      tracking: tracking,
       delay: delay,
     );
     _height.animate(
       t,
       to.height,
       animation: _stacked(a.height),
-      tracking: tracking,
       delay: delay,
     );
     changed();

@@ -6712,7 +6712,6 @@ final class MotionRect extends MotionPart
     double t,
     Rect to, {
     RectAnimation? animation,
-    bool tracking = ...,
     double delay = ...,
   })
   void setPresentation(double t, Rect value)
@@ -6923,7 +6922,6 @@ final class MotionValue<T> extends MotionPart implements ValueListenable<T>, Ren
     double t,
     T target, {
     required MotionAnimation animation,
-    bool tracking = ...,
     double delay = ...,
   })
   final MotionConverter<T> converter
@@ -9441,7 +9439,6 @@ TabBarGroupGeometry tabBarGroupGeometry({
 void withAnimation(
   MotionAnimation animation,
   void Function() changes, {
-  bool tracking = ...,
   double delay = ...,
   void Function(bool)? completion,
 })

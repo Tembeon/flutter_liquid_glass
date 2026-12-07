@@ -376,10 +376,8 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// Motion each value resolves [animation] via [MotionAnimation.resolve]
 /// against its motion's [MotionTraits.reduceMotion].
 ///
-/// Layout follows [animation] ([MotionTransaction.layoutAnimation]). With
-/// [tracking] a finger drives the changes, which takes a [Spring] and leaves
-/// layout as it was; a tracking change that jumps is
-/// `withSpring(Spring.immediate, tracking: true)`.
+/// Layout follows [animation] ([MotionTransaction.layoutAnimation]). A
+/// finger drives changes through [withSpring]'s `tracking`.
 ///
 /// [completion] runs once every value [changes] sends somewhere has come to
 /// rest, with `true`, or as soon as a later change sends one of them
@@ -395,11 +393,23 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 void withAnimation(
   MotionAnimation animation,
   VoidCallback changes, {
-  bool tracking = false,
   double delay = 0,
   ValueChanged<bool>? completion,
+}) => _animate(
+  animation,
+  changes,
+  tracking: false,
+  delay: delay,
+  completion: completion,
+);
+
+void _animate(
+  MotionAnimation animation,
+  VoidCallback changes, {
+  required bool tracking,
+  required double delay,
+  required ValueChanged<bool>? completion,
 }) {
-  assert(!tracking || animation is Spring, 'A finger tracks on a Spring.');
   final waits = completion == null ? null : TransactionCompletion(completion);
   MotionTransaction._run(
     OpenTransaction(
@@ -419,8 +429,10 @@ void withAnimation(
 /// `withAnimation(_:_:)`.
 ///
 /// A value already moving continues from where it is, at the speed it has
-/// plus the spring's retarget [Spring.impulse], if any. With [tracking] the
-/// values follow the spring's tracking spring, as they do under a finger.
+/// plus the spring's retarget [Spring.impulse], if any. With [tracking] a
+/// finger drives the changes: the values follow the spring's tracking
+/// spring and layout stays as it was; a tracking change that jumps is
+/// `withSpring(Spring.immediate, tracking: true)`.
 /// With a [delay] in seconds each value keeps its course for that long
 /// before it heads to the new target; its target reads the new value at
 /// once. Inside an enclosing [withoutAnimation] the changes jump. Under
@@ -446,7 +458,7 @@ void withSpring(
   bool tracking = false,
   double delay = 0,
   ValueChanged<bool>? completion,
-}) => withAnimation(
+}) => _animate(
   spring,
   changes,
   tracking: tracking,

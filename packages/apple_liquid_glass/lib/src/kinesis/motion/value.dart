@@ -836,22 +836,20 @@ final class MotionValue<T>._(
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then. When [animation] is an additive
-  /// [TimingCurve], the curve stacks on top of running curves. With
-  /// [tracking] a finger drives the change, which takes a [Spring].
+  /// [TimingCurve], the curve stacks on top of running curves. A finger
+  /// drives a change through [retarget]'s `tracking`.
   void animate(
     double t,
     T target, {
     required MotionAnimation animation,
-    bool tracking = false,
     double delay = 0,
   }) {
-    assert(!tracking || animation is Spring, 'A finger tracks on a Spring.');
     if (animation is Spring) _named = animation;
     _dispatchAnimation(
       t,
       _components(target),
       animation.resolve(reduceMotion: ownerTraits.reduceMotion),
-      tracking: tracking,
+      tracking: false,
       delay: delay,
     );
     _takenOver();
