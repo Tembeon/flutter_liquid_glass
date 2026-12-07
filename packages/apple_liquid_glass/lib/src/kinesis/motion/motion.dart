@@ -405,6 +405,15 @@ extension MotionInternal on Motion {
     root._retains--;
     if (!root._attached) root.clock.unfollow(root._follower);
   }
+
+  /// Keeps the root on the clock while [listener] hears each step it
+  /// publishes: for an owner that places the motion in its own phase,
+  /// on a clock that may not frame on its own.
+  void hold(VoidCallback listener) => _root._follower.addListener(listener);
+
+  /// Ends a [hold] of [listener].
+  void release(VoidCallback listener) =>
+      _root._follower.removeListener(listener);
 }
 
 final class _RootFollower(final Motion motion)

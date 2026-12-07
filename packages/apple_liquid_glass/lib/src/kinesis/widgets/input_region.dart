@@ -234,7 +234,10 @@ class _InputRegionState() extends State<InputRegion> {
 
   // The clock of the motions around the region, so a touch's stamps and
   // the motions it drives share one time.
-  late MotionClock _clock;
+  late final ScopedClock _clock = ScopedClock(
+    context,
+    () => _line.touched || !_target.session.isIdle,
+  );
 
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());
@@ -251,7 +254,6 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _clock = MotionClockScope.of(context);
     final navigation = MediaQuery.maybeNavigationModeOf(context);
     if (navigation == _navigation) return;
     _navigation = navigation;
@@ -369,7 +371,7 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
   bool get mounted => state.mounted;
 
   @override
-  MotionClock get clock => state._clock;
+  MotionClock get clock => state._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => state._line;

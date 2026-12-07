@@ -1003,6 +1003,29 @@ void main() {
       expect(heard.hover, heard.down);
     });
 
+    testWidgets('a clock scope swapped while the region is idle stamps its '
+        'next touch; a touch keeps the clock it started on', (tester) async {
+      final heard = _Stamps();
+      final region = Center(
+        child: SizedBox(
+          width: 80,
+          height: 40,
+          child: InputRegion(interactions: [heard], child: const SizedBox()),
+        ),
+      );
+      Widget under(MotionClock clock) =>
+          _app(MotionClockScope(clock: clock, child: region));
+      await tester.pumpWidget(under(_ShiftedClock(0)));
+      await tester.pumpWidget(under(_ShiftedClock(100)));
+      final center = tester.getCenter(find.byType(InputRegion));
+      final touch = await tester.startGesture(center);
+      await tester.pumpWidget(under(_ShiftedClock(200)));
+      await touch.up();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(center);
+      expect(heard.times, [100, 100, 200, 200]);
+    });
+
     testWidgets('the wheel reaches an interaction that takes it, and scrolls '
         'the list otherwise', (tester) async {
       final wheel = _WheelHeard();
@@ -1371,6 +1394,25 @@ final class _LatePing() extends Interaction {
 /// What a [_LatePing] raises.
 final class const _Ping({required super.time, super.source})
     extends InteractionEvent {}
+
+final class _ShiftedClock(final double _by) extends ManualMotionClock {
+  @override
+  double stamp(Duration timeStamp) =>
+      timeStamp.inMicroseconds / Duration.microsecondsPerSecond + _by;
+}
+
+final class _Stamps() extends Interaction {
+  final List<double> times = [];
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input
+        case PointerDownInput(:final time) || PointerUpInput(:final time)) {
+      times.add(time);
+    }
+    return InteractionUpdate.none;
+  }
+}
 
 final class _StampClock() extends ManualMotionClock {
   @override

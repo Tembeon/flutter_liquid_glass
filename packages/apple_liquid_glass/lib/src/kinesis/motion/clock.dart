@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' show Timeline;
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/kinesis/motion/frame_time.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/pointer_clock_stub.dart'
@@ -92,7 +93,16 @@ sealed class MotionClock() {
   static MotionClock get instance => _instance ??= _BindingClock();
 
   /// Replaces [instance], for tests and apps that drive time themselves.
-  static set instance(MotionClock clock) => _instance = clock;
+  ///
+  /// A replaced frame clock gives `PlatformDispatcher.onDrawFrame` back;
+  /// what it already moves still steps.
+  static set instance(MotionClock clock) {
+    if (_instance case final _BindingClock replaced
+        when !identical(replaced, clock)) {
+      _BindingClock._unwrapDraw();
+    }
+    _instance = clock;
+  }
 
   /// Replaces the engine clock the frame clock compares frame and input
   /// time stamps with in debug builds, for tests that drive it like a
@@ -109,6 +119,7 @@ sealed class MotionClock() {
     if (!kDebugMode) return;
     final clock = _instance;
     if (clock is _BindingClock) clock._stop();
+    _BindingClock._unwrapDraw();
     _instance = null;
     clearLayoutTransaction();
   }
@@ -651,13 +662,15 @@ final class _BindingClock() extends MotionClock {
   @override
   double? get framePeriod => _frames.period;
 
+  // The fastest display among the views: Flutter frames every view in one
+  // pass.
   @override
   double get frameRate {
-    final views = SchedulerBinding.instance.platformDispatcher.views;
-    final rate = views.isEmpty ? null : views.first.display.refreshRate;
-    return rate != null && rate > 0
-        ? rate.roundToDouble()
-        : MotionClock.assumedFrameRate;
+    var rate = 0.0;
+    for (final view in SchedulerBinding.instance.platformDispatcher.views) {
+      rate = math.max(rate, view.display.refreshRate);
+    }
+    return rate > 0 ? rate.roundToDouble() : MotionClock.assumedFrameRate;
   }
 
   // The engine stamps frames on the Dart timeline clock: on iOS that is
@@ -720,20 +733,39 @@ final class _BindingClock() extends MotionClock {
   }
 
   static PlatformDispatcher? _drawWrapped;
+  static VoidCallback? _wrap;
+  static VoidCallback? _unwrapped;
 
+  // Wraps the dispatcher's draw so queued phases run before it. Code that
+  // sets its own draw afterwards is wrapped again at the next queue.
   static void _drawAfterPhases(PlatformDispatcher dispatcher) {
-    if (identical(_drawWrapped, dispatcher)) return;
     final draw = dispatcher.onDrawFrame;
+    if (identical(draw, _wrap)) return;
     // Before the binding's first frame: wrapping now would keep it from
     // registering its own.
     if (draw == null) return;
-    _drawWrapped = dispatcher;
-    dispatcher.onDrawFrame = () {
+    void wrap() {
       if (MotionClock._instance case final _BindingClock clock) {
         clock._runQueued();
       }
       draw();
-    };
+    }
+
+    _drawWrapped = dispatcher;
+    _wrap = wrap;
+    _unwrapped = draw;
+    dispatcher.onDrawFrame = wrap;
+  }
+
+  // Gives the dispatcher its draw back, where it is still the wrap.
+  static void _unwrapDraw() {
+    final dispatcher = _drawWrapped;
+    if (dispatcher != null && identical(dispatcher.onDrawFrame, _wrap)) {
+      dispatcher.onDrawFrame = _unwrapped;
+    }
+    _drawWrapped = null;
+    _wrap = null;
+    _unwrapped = null;
   }
 
   void _request() {

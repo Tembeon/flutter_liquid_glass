@@ -16,7 +16,7 @@ final class _ZoneTarget<T extends Object>(final _ZoneState<T> zone)
   bool get mounted => zone.mounted;
 
   @override
-  MotionClock get clock => zone.host._clock;
+  MotionClock get clock => zone.host._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => zone.host._line;
@@ -66,7 +66,7 @@ final class _HostTarget<T extends Object>(final _InputZonesState<T> host)
   bool get mounted => host.mounted;
 
   @override
-  MotionClock get clock => host._clock;
+  MotionClock get clock => host._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => host._line;

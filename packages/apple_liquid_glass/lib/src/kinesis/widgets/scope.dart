@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Holds [motion] on its clock while this widget is in the tree, so the
@@ -182,9 +183,10 @@ class const _PlatformTraitsScope({
 /// it (`clock.now`), also before it owns a motion. Without a scope the
 /// clock is [MotionClock.instance]. A test or a replay drives a subtree on
 /// a clock of its own, such as a `ManualMotionClock`, by putting it here.
-/// Motions already made keep their clock when the scope's clock changes. A
-/// presentation shown from under it (`showPresentation`) runs on it, its
-/// content too.
+/// Motions already made keep their clock when the scope's clock changes;
+/// an input region takes the new one at its next touch, a `Matched` at its
+/// next build. A presentation shown from under it (`showPresentation`) runs
+/// on it, its content too.
 ///
 /// Flutter: the `vsync` a `State` hands its `AnimationController`s, for a
 /// whole subtree at once.
@@ -218,4 +220,23 @@ class const MotionClockScope({
 
   @override
   bool updateShouldNotify(MotionClockScope oldWidget) => false;
+}
+
+/// The clock an input host stamps its touches and keys on: the nearest
+/// [MotionClockScope]'s, read again at every use while nothing runs on it,
+/// and kept while a touch or a timed reaction does, so one touch has one
+/// time from its down to its up.
+@internal
+final class ScopedClock(
+  final BuildContext _context,
+  final bool Function() _busy,
+) {
+  MotionClock? _held;
+
+  /// The clock now.
+  MotionClock get clock {
+    final held = _held;
+    if (held != null && (_busy() || !_context.mounted)) return held;
+    return _held = MotionClockScope.of(_context);
+  }
 }

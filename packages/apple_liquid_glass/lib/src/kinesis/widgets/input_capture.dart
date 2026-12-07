@@ -42,12 +42,15 @@ final class InputCapture({
 }) {
   /// Creates a disarmed capture that runs touches through [interactions],
   /// plays haptics and reads its clock at `context`.
-  this : _clock = MotionClockScope.of(_context) {
+  this {
     _target = _CaptureTarget(this, interactions);
     _line = _CaptureLine(_target);
   }
 
-  MotionClock _clock;
+  late final ScopedClock _clock = ScopedClock(
+    _context,
+    () => _line.touched || !_target.session.isIdle,
+  );
   late final _CaptureTarget _target;
   late final _CaptureLine _line;
   bool _armed = false;
@@ -60,10 +63,6 @@ final class InputCapture({
   void arm() {
     if (_armed) return;
     _armed = true;
-    // A touch it still follows keeps the clock it started on.
-    if (!_line.touched && _context.mounted) {
-      _clock = MotionClockScope.of(_context);
-    }
     _route();
   }
 
@@ -119,7 +118,7 @@ final class _CaptureTarget(final InputCapture capture, super.interactions)
   bool get mounted => capture._context.mounted;
 
   @override
-  MotionClock get clock => capture._clock;
+  MotionClock get clock => capture._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => capture._line;

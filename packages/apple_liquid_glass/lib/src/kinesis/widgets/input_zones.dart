@@ -228,7 +228,7 @@ final class _ZoneSource<T extends Object>(
   // A zone's source shows only while the box of its controller's host is
   // attached.
   @override
-  MotionClock get clock => controller._host!._clock;
+  MotionClock get clock => controller._host!._clock.clock;
 
   // The host's box and the zone's frame in it, while the host paints it.
   (RenderBox, InputZoneFrame)? _shown() {
@@ -526,7 +526,12 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
 
   // The clock of the motions around the zones, so a touch's stamps and the
   // motions it drives share one time.
-  late MotionClock _clock;
+  late final ScopedClock _clock = ScopedClock(context, _busy);
+
+  bool _busy() =>
+      _line.touched ||
+      !_base.session.isIdle ||
+      _zones.values.any((zone) => !zone.target.session.isIdle);
 
   InputZonesController<T> get controller =>
       widget.controller ?? (_ownController ??= InputZonesController<T>());
@@ -545,7 +550,6 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _clock = MotionClockScope.of(context);
     final navigation = MediaQuery.maybeNavigationModeOf(context);
     if (navigation == _navigation) return;
     _navigation = navigation;

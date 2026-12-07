@@ -225,6 +225,7 @@ class const Matched({
       ..onStage = _onStage(context)
       ..route = ModalRoute.of(context)
       ..traits = MotionTraitsOverride.of(context)
+      ..clock = MotionClockScope.of(context)
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
@@ -245,8 +246,9 @@ class RenderMatched({
   /// instead.
   required var MotionTraits traits,
 
-  /// The clock the flights step on.
-  required final MotionClock clock,
+  /// The clock the flights that start here step on: the scope's at the
+  /// last build; a running flight or fade keeps its own.
+  required var MotionClock clock,
   MatchedParticipant? participant,
   var bool _onStage = true,
   var ModalRoute<Object?>? _route,

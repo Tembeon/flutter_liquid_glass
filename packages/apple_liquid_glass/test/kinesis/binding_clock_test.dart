@@ -192,6 +192,72 @@ void main() {
     await tester.pump(frame);
   });
 
+  testWidgets('the frame clock wraps the draw so its phases run first, '
+      'gives it back when reset or replaced, and wraps a draw set after it '
+      'again', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    const frame = Duration(microseconds: 16667);
+    final binding = tester.binding;
+    final dispatcher = binding.platformDispatcher;
+    // One frame delivered through the dispatcher as the engine delivers
+    // it, [draw] its draw; whether the clock wrapped it. The callbacks are
+    // set back to null by hand after it, as code of an app's own may.
+    Future<bool> frameThrough(VoidCallback draw, {VoidCallback? then}) async {
+      final clock = MotionClock.instance;
+      final driver = _Stepped();
+      clock.follow(driver);
+      await tester.pump(frame);
+      driver.wake = driver.steps.single + 0.5;
+      dispatcher.onBeginFrame = binding.handleBeginFrame;
+      dispatcher.onDrawFrame = draw;
+      dispatcher.onBeginFrame!(binding.currentSystemFrameTimeStamp + frame);
+      final wrapped = !identical(dispatcher.onDrawFrame, draw);
+      dispatcher.onDrawFrame!();
+      then?.call();
+      dispatcher.onBeginFrame = null;
+      dispatcher.onDrawFrame = null;
+      clock.unfollow(driver);
+      await tester.pump(frame);
+      return wrapped;
+    }
+
+    var drawn = 0;
+    void draw() {
+      drawn++;
+      binding.handleDrawFrame();
+    }
+
+    void other() => binding.handleDrawFrame();
+    expect(await frameThrough(draw), isTrue);
+    expect(drawn, 1);
+    expect(
+      await frameThrough(
+        other,
+        then: () {
+          MotionClock.debugReset();
+          expect(identical(dispatcher.onDrawFrame, other), isTrue);
+        },
+      ),
+      isTrue,
+    );
+    expect(
+      await frameThrough(
+        draw,
+        then: () {
+          MotionClock.instance = ManualMotionClock();
+          expect(identical(dispatcher.onDrawFrame, draw), isTrue);
+        },
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets("the frame rate is the display's, rounded", (tester) async {
+    addTearDown(tester.view.display.resetRefreshRate);
+    tester.view.display.refreshRate = 119.88;
+    expect(MotionClock.instance.frameRate, 120);
+  });
+
   testWidgets('a change ends a doze', (tester) async {
     await tester.pumpWidget(const SizedBox());
     const frame = Duration(microseconds: 16667);

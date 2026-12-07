@@ -163,6 +163,16 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motion = _start();
 
+  // The wall time and the motion time when it was made: a timer's now is
+  // that wall time moved on by the motion clock, so a driven clock moves it.
+  late final (DateTime, double) _made = (DateTime.now(), _clock.now);
+
+  DateTime get _now {
+    final (wall, time) = _made;
+    final passed = (_clock.now - time) * Duration.microsecondsPerSecond;
+    return wall.add(Duration(microseconds: passed.round()));
+  }
+
   ProgressMotion _start() {
     final motion = ProgressMotion(progress: _fraction, clock: _clock);
     _runTimer(motion);
@@ -175,7 +185,7 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
     final end = widget.end;
     if (start == null || end == null) return widget.value / widget.total;
     final span = end.difference(start).inMicroseconds;
-    final passed = DateTime.now().difference(start).inMicroseconds;
+    final passed = _now.difference(start).inMicroseconds;
     final share = span <= 0 ? 1.0 : (passed / span).clamp(0.0, 1.0);
     return widget.countsDown ? 1 - share : share;
   }
@@ -184,8 +194,7 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
     final end = widget.end;
     if (widget.start == null || end == null) return;
     final left =
-        end.difference(DateTime.now()).inMicroseconds /
-        Duration.microsecondsPerSecond;
+        end.difference(_now).inMicroseconds / Duration.microsecondsPerSecond;
     motion.run(
       _clock.now,
       _fraction,

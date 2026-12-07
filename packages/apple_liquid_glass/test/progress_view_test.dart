@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -207,5 +208,39 @@ void main() {
         ..rrect(rrect: _capsule(0, _width, 4))
         ..everything((method, arguments) => method != #drawRRect),
     );
+  });
+
+  testWidgets('a timer reads its time on the motion clock: a driven clock '
+      'moves it, and a new interval starts where that clock stands', (
+    tester,
+  ) async {
+    double? width;
+    PaintPattern fill() => paints
+      ..rrect()
+      ..something((method, arguments) {
+        if (method != #drawRRect) return false;
+        width = (arguments[0] as RRect).width;
+        return true;
+      });
+    final clock = ManualMotionClock();
+    final now = DateTime.now();
+    Widget timer(int seconds) => MotionClockScope(
+      clock: clock,
+      child: _app(
+        GlassProgressView.timer(
+          start: now,
+          end: now.add(Duration(seconds: seconds)),
+          countsDown: false,
+        ),
+      ),
+    );
+    await tester.pumpWidget(timer(10));
+    clock.advanceTo(5);
+    await tester.pump();
+    expect(_bar, fill());
+    expect(width, moreOrLessEquals(150, epsilon: 1));
+    await tester.pumpWidget(timer(20));
+    expect(_bar, fill());
+    expect(width, moreOrLessEquals(75, epsilon: 1));
   });
 }

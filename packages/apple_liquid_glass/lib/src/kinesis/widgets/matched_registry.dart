@@ -341,7 +341,7 @@ final class MatchEntry(
     _outgoing = stays && previous.shows ? previous : null;
     _fade = MatchFade(clock: next.clock)
       ..traits = next.traits
-      ..retain()
+      ..hold(_stepped)
       ..start(t, fade);
     _outgoing?.scheduleDecision();
     next.scheduleDecision();
@@ -353,7 +353,7 @@ final class MatchEntry(
     if (fade == null && out == null) return;
     _fade = null;
     _outgoing = null;
-    fade?.unretain();
+    fade?.release(_stepped);
     for (final participant in [?out, ?owner]) {
       participant
         ..ownerChanged()
@@ -381,12 +381,20 @@ final class MatchEntry(
   MatchFlight _start(SourceGeometry from, MatchParticipant to) =>
       MatchFlight(from, clock: to.clock)
         ..traits = to.traits
-        ..retain();
+        ..hold(_stepped);
+
+  // A step of the flight or the fade: the participants place it in the
+  // next frame, which the binding's clock asks for itself and a driven
+  // clock does not.
+  void _stepped() {
+    stir();
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
 
   MatchFlight? _resume() {
     final parked = _parked;
     _parked = null;
-    return parked?..retain();
+    return parked?..hold(_stepped);
   }
 
   void _land() {
@@ -396,7 +404,7 @@ final class MatchEntry(
     _scrollView = null;
     _restedAt = null;
     _carried = Offset.zero;
-    flight.unretain();
+    flight.release(_stepped);
     owner?.ownerChanged();
     registry.sweepAfterFrame();
   }
@@ -418,7 +426,7 @@ final class MatchEntry(
     final flight = _flight;
     if (participants.isEmpty && flight != null) {
       _flight = null;
-      _parked = flight..unretain();
+      _parked = flight..release(_stepped);
     }
     stir();
     registry.sweepAfterFrame();

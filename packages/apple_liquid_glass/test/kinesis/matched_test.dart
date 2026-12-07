@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart'
@@ -761,6 +762,70 @@ void main() {
       _matched(tester, _c).debugPresented?.rect.topLeft,
       offsetMoreOrLessEquals(const Offset(150, 0), epsilon: 0.5),
     );
+  });
+
+  testWidgets('an owner flies on the clock of the scope it was last built '
+      'under', (tester) async {
+    final stopped = ManualMotionClock();
+    Widget stage(int step) => MotionClockScope(
+      clock: step < 2 ? stopped : MotionClock.instance,
+      child: Stack(
+        children: [
+          _at(Offset.zero, Matched(id: #clocked, child: _box(_a, 40))),
+          if (step == 1)
+            _at(
+              const Offset(200, 0),
+              Matched(id: #clocked, child: _box(_b, 40)),
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withoutAnimation(() => swap.go(1));
+    await tester.pump();
+    withSpring(Spring.smooth, () => swap.go(2));
+    await tester.pump();
+    final from = _matched(tester, _a).debugPresented!.rect.left;
+    expect(from, moreOrLessEquals(200, epsilon: 0.5));
+    await _frames(tester, 5);
+    expect(_matched(tester, _a).debugPresented!.rect.left, lessThan(from - 1));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(_a)), Offset.zero);
+  });
+
+  testWidgets('a flight on a driven clock moves as that clock is advanced, '
+      'and lands when it rests', (tester) async {
+    final driven = ManualMotionClock();
+    Widget stage(int step) => MotionClockScope(
+      clock: driven,
+      child: Stack(
+        children: [
+          if (step == 0)
+            _at(Offset.zero, Matched(id: #driven, child: _box(_a, 40))),
+          if (step == 1)
+            _at(
+              const Offset(200, 0),
+              Matched(id: #driven, child: _box(_b, 40)),
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    final flying = _matched(tester, _b);
+    expect(flying.debugPresented!.rect.left, moreOrLessEquals(0, epsilon: 0.5));
+    driven.advanceTo(0.1);
+    await tester.pump();
+    final mid = flying.debugPresented!.rect.left;
+    expect(mid, greaterThan(1));
+    expect(mid, lessThan(199));
+    driven.advanceTo(5);
+    await tester.pump();
+    expect(flying.debugPresented, isNull);
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 0));
   });
 
   testWidgets('an owner that moves during the flight is flown to where it '
