@@ -201,4 +201,21 @@ void main() {
     );
     expect(geometry.shift(Offset.zero), same(geometry));
   });
+
+  test('a rect put somewhere moves on with the velocity given, none when '
+      'none is, as a value does', () {
+    final m = _Frame(const RectAnimation.all(_spring));
+    m.rect.retarget(0, const Rect.fromLTWH(100, 0, 10, 10));
+    const moving = RectVelocity(center: Offset(300, 0), size: Size(20, 0));
+    m.rect.setPresentation(
+      0.1,
+      const Rect.fromLTWH(50, 0, 10, 10),
+      velocity: moving,
+    );
+    expect(m.rect.valueAt(0.1), const Rect.fromLTWH(50, 0, 10, 10));
+    expect(m.rect.velocityAt(0.1), moving);
+    m.rect.setPresentation(0.2, const Rect.fromLTWH(60, 0, 10, 10));
+    expect(m.rect.velocityAt(0.2), RectVelocity.zero);
+    expect(m.rect.target, const Rect.fromLTWH(100, 0, 10, 10));
+  });
 }

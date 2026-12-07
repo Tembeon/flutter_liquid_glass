@@ -135,7 +135,11 @@ final class LayoutMotion({
     if (snap) {
       slot.frame.snap(t, rect);
     } else {
-      slot.frame.setPresentation(t, rect);
+      slot.frame.setPresentation(
+        t,
+        rect,
+        velocity: slot.frame.velocityAt(t),
+      );
     }
     changed();
   }

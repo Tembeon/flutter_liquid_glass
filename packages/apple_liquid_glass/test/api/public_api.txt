@@ -6714,7 +6714,7 @@ final class MotionRect extends MotionPart
     RectAnimation? animation,
     double delay = ...,
   })
-  void setPresentation(double t, Rect value)
+  void setPresentation(double t, Rect value, {RectVelocity? velocity})
   void setVelocity(double t, RectVelocity velocity)
   void shift(Rect from, Rect to)
   void snap(double t, Rect value)

@@ -193,13 +193,14 @@ final class MotionRect(
     changed();
   }
 
-  /// Puts the rect at [value] at [t], keeping its target and the velocity
-  /// each axis had there: a drawn offset baked into its course. An axis
-  /// that ran a curve goes on from there on its last spring.
-  void setPresentation(double t, Rect value) {
-    _center.setPresentation(t, value.center, velocity: _center.velocityAt(t));
-    _width.setPresentation(t, value.width, velocity: _width.velocityAt(t));
-    _height.setPresentation(t, value.height, velocity: _height.velocityAt(t));
+  /// Puts the rect at [value] with [velocity] (none when null) at [t],
+  /// keeping its target, as `MotionValue.setPresentation` puts a value. An
+  /// axis that ran a curve goes on from there on its last spring.
+  void setPresentation(double t, Rect value, {RectVelocity? velocity}) {
+    final v = velocity ?? RectVelocity.zero;
+    _center.setPresentation(t, value.center, velocity: v.center);
+    _width.setPresentation(t, value.width, velocity: v.size.width);
+    _height.setPresentation(t, value.height, velocity: v.size.height);
     changed();
   }
 
