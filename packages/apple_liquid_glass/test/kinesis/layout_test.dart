@@ -7,10 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
+import 'fixtures/described.dart';
 
 const _spring = Spring.response(0.4);
 const _frame = Duration(milliseconds: 16);
@@ -733,7 +730,7 @@ void main() {
   testWidgets('a MotionLayout, its host and each child describe what they '
       'lay out', (tester) async {
     expect(
-      _described(
+      described(
         MotionLayout(
           planner: const _Snapping(),
           hitPolicy: MotionHitPolicy.drawn,
@@ -756,12 +753,12 @@ void main() {
     while (probe is! LayoutProbeBox) {
       probe = probe!.parent;
     }
-    expect(_described(probe), containsAll(["id: [<'b'>]", 'leaving']));
+    expect(described(probe), containsAll(["id: [<'b'>]", 'leaving']));
     RenderObject? host = probe;
     while (host is! LayoutProbeHost) {
       host = host!.parent;
     }
-    expect(_described(host), contains("leaving: [<'b'>]"));
+    expect(described(host), contains("leaving: [<'b'>]"));
   });
 
   testWidgets("debugDrawnClocks answers the clock of the item a probe "

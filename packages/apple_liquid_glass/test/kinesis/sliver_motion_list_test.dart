@@ -1,15 +1,11 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart'
     show LayoutProbeBox, LayoutProbeHost;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
+import 'fixtures/described.dart';
 
 const _spring = Spring.response(0.4);
 const _frame = Duration(milliseconds: 16);
@@ -312,7 +308,7 @@ void main() {
   testWidgets('a SliverMotionList, its host and each row describe what they '
       'lay out', (tester) async {
     expect(
-      _described(
+      described(
         SliverMotionList(
           ids: const ['a', 'b'],
           raised: 'a',
@@ -332,13 +328,13 @@ void main() {
     while (probe is! LayoutProbeBox) {
       probe = probe!.parent;
     }
-    expect(_described(probe), containsAll(['id: b', 'leaving']));
+    expect(described(probe), containsAll(['id: b', 'leaving']));
     RenderObject? host = probe;
     while (host is! LayoutProbeHost) {
       host = host!.parent;
     }
     expect(
-      _described(host),
+      described(host),
       containsAll(['leaving: b', 'raised: a', 'lowered: c']),
     );
   });

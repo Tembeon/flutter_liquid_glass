@@ -9,6 +9,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/described.dart';
+
 List<Rect> _boxes(String text, {double left = 0}) => [
   for (var i = 0; i < text.runes.length; i++)
     Rect.fromLTWH(left + i * 10, 0, 10, 20),
@@ -56,11 +58,6 @@ class const _InPlace() extends NumericTextTransition {
     required NumericRollDirection direction,
   }) => incoming ? MotionPose.identity : const MotionPose(opacity: 0);
 }
-
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
 
 void main() {
   group('NumericTextMotion', () {
@@ -418,7 +415,7 @@ void main() {
 
   testWidgets('MotionNumericText describes what it is given', (tester) async {
     expect(
-      _described(
+      described(
         const MotionNumericText(
           '1',
           textDirection: TextDirection.rtl,

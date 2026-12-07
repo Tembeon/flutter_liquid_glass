@@ -1,15 +1,11 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
+import 'fixtures/described.dart';
 
 void main() {
   testWidgets('MotionText animates TextStyle and FontVariation with zero '
@@ -515,7 +511,7 @@ void main() {
   testWidgets('MotionContentTransition and MotionText describe what they '
       'are given', (tester) async {
     expect(
-      _described(
+      described(
         const MotionContentTransition(
           hitPolicy: MotionHitPolicy.none,
           semanticsPolicy: MotionSemanticsPolicy.everyFrame,
@@ -525,13 +521,13 @@ void main() {
       containsAll(['hitPolicy: none', 'semanticsPolicy: everyFrame']),
     );
     expect(
-      _described(const MotionContentTransition(child: SizedBox())),
+      described(const MotionContentTransition(child: SizedBox())),
       isNot(contains(startsWith('hitPolicy'))),
     );
     final style = ValueNotifier(const TextStyle());
     addTearDown(style.dispose);
     expect(
-      _described(
+      described(
         MotionText(
           'a',
           style: style,

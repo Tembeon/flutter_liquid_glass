@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/described.dart';
+
 class const _Counted(final String name) extends LeafRenderObjectWidget {
   @override
   _RenderCounted createRenderObject(BuildContext context) => _RenderCounted();
@@ -35,11 +37,6 @@ List<String> _labels(WidgetTester tester) {
   if (root != null) visit(root);
   return labels;
 }
-
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -223,7 +220,7 @@ void main() {
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);
     expect(
-      _described(MotionVisibility(visible: visible, maintainPaint: true)),
+      described(MotionVisibility(visible: visible, maintainPaint: true)),
       [
         'visible: $visible',
         'maintains paint',

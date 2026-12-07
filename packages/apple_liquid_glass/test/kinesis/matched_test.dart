@@ -4,15 +4,11 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart'
     show debugMatchedIdentities;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
+import 'fixtures/described.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -1474,9 +1470,9 @@ void main() {
   testWidgets('a Matched, its namespace and its box describe the identity '
       'and what it does now', (tester) async {
     final cards = MotionNamespace(debugLabel: 'cards');
-    expect(_described(const Matched(id: #card)), ['id: Symbol("card")']);
+    expect(described(const Matched(id: #card)), ['id: Symbol("card")']);
     expect(
-      _described(
+      described(
         Matched(
           id: #card,
           namespace: cards,
@@ -1496,7 +1492,7 @@ void main() {
       ],
     );
     expect(
-      _described(
+      described(
         MotionNamespaceScope(namespace: cards, child: const SizedBox()),
       ),
       ['namespace: MotionNamespace(cards)'],
@@ -1512,14 +1508,14 @@ void main() {
     );
     await tester.pumpWidget(_Swap(builder: stage));
     expect(
-      _described(_matched(tester, _a)),
+      described(_matched(tester, _a)),
       containsAll(['id: Symbol("card")', 'role: automatic']),
     );
-    expect(_described(_matched(tester, _a)), isNot(contains('flies')));
+    expect(described(_matched(tester, _a)), isNot(contains('flies')));
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     await tester.pump(_frame);
-    expect(_described(_matched(tester, _b)), contains('flies'));
+    expect(described(_matched(tester, _b)), contains('flies'));
   });
 }
 

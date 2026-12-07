@@ -1,19 +1,15 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fixtures/described.dart';
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
   child: Align(alignment: Alignment.topLeft, child: child),
 );
-
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -194,7 +190,7 @@ void main() {
 
   testWidgets('describes its template', (tester) async {
     expect(
-      _described(
+      described(
         MotionDriven(template: () => const Padding(padding: EdgeInsets.zero)),
       ),
       ['has template'],

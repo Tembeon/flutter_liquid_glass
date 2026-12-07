@@ -3,14 +3,10 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/source.dart'
     show MotionSourceInternal;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _described(Diagnosticable object) => [
-  for (final property in object.toDiagnosticsNode().getProperties())
-    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
-];
+import 'fixtures/described.dart';
 
 const _first = Rect.fromLTWH(10, 20, 30, 40);
 const _second = Rect.fromLTWH(100, 200, 50, 60);
@@ -154,11 +150,11 @@ void main() {
   testWidgets('a MotionSourceBox and its box describe the source and '
       'whether it is leased', (tester) async {
     final source = MotionSource(debugLabel: 'card');
-    expect(_described(MotionSourceBox(source: source)), [
+    expect(described(MotionSourceBox(source: source)), [
       'source: MotionSource(card)',
     ]);
     expect(
-      _described(
+      described(
         MotionSourceBox(
           source: source,
           borderRadius: const BorderRadius.all(Radius.circular(4)),
@@ -171,9 +167,9 @@ void main() {
     );
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = tester.renderObject(find.byType(MotionSourceBox));
-    expect(_described(box), isNot(contains('leased')));
+    expect(described(box), isNot(contains('leased')));
     final release = source.lease();
-    expect(_described(box), contains('leased'));
+    expect(described(box), contains('leased'));
     release();
   });
 }
