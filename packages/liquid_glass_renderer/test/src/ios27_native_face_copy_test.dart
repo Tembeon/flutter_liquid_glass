@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'ios27_native_faces.dart';
+import 'ios27/ios27_native_faces.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_lens.dart';
 import 'package:meta/meta.dart';
 
@@ -93,7 +92,7 @@ final class GlassOptics {
   /// The lens of iOS 27 `Glass.clear` at the Liquid Glass slider position
   /// [sliderPosition]: the full 20 pt / 60 pt bevel on glass from 93 points
   /// on its short side, narrowing with smaller glass; see
-  /// [refractionFitsShape]. Pair it with [Ios27ClearLook],
+  /// [refractionFitsShape]. Pair it with `Ios27ClearLook`,
   /// whose glass the slider alone blurs unless a [blur] is given: at slider
   /// 0 it is completely clear and unblurred.
   const GlassOptics.ios27Clear({
@@ -364,3 +363,17 @@ double blurSigmaOf(
     _blurFloorDevicePx / math.max(devicePixelRatio, 2.0),
   );
 }
+
+/// The Settings Liquid Glass slider's middle tick: iOS 27 glass follows the
+/// slider at one rate up to it and at another past it
+/// ([splitAtMiddleTick]).
+@internal
+const double sliderMiddleTick = 0.5;
+
+/// How far the slider position [amount] runs up to [sliderMiddleTick], and
+/// how far past it.
+@internal
+({double upTo, double past}) splitAtMiddleTick(double amount) => (
+  upTo: math.min(amount, sliderMiddleTick),
+  past: math.max(amount - sliderMiddleTick, 0),
+);

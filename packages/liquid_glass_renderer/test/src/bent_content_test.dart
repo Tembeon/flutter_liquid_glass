@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
-import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_lens.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
 
 const _key = ValueKey('page');

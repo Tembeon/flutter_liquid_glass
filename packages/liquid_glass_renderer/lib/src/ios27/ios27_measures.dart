@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:meta/meta.dart';
 
 /// The shorter sides, in points, where iOS 27 tells a control's glass from a
@@ -47,20 +45,6 @@ double ios27RampProgress(
   ({double from, double to}) ramp,
   double shortSide,
 ) => ((shortSide - ramp.from) / (ramp.to - ramp.from)).clamp(0.0, 1.0);
-
-/// The Settings Liquid Glass slider's middle tick: iOS 27 glass follows the
-/// slider at one rate up to it and at another past it
-/// ([splitAtMiddleTick]).
-@internal
-const double sliderMiddleTick = 0.5;
-
-/// How far the slider position [amount] runs up to [sliderMiddleTick], and
-/// how far past it.
-@internal
-({double upTo, double past}) splitAtMiddleTick(double amount) => (
-  upTo: math.min(amount, sliderMiddleTick),
-  past: math.max(amount - sliderMiddleTick, 0),
-);
 
 /// The sigma, in logical pixels, a unit of iOS 27's blur radius comes to over
 /// its pyramid of smaller copies.

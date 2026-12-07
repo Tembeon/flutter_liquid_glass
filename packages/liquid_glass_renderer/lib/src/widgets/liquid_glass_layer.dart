@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/src/ios27/resolve_glass.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_layer_frame.dart';

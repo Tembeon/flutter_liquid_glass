@@ -1,11 +1,12 @@
 import 'dart:ui' show Brightness;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_measures.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
       (GlassVariant.regular, 150.0),
       (GlassVariant.clear, 80.0),
     ]) {
-      final blur = GlassRecipe.of(
+      final blur = ios27Recipe(
         variant: variant,
         brightness: Brightness.light,
         shortSide: side,

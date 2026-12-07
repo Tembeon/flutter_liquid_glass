@@ -1,12 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/raw_layer_frame.dart';
-import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_place.dart';
@@ -176,7 +175,7 @@ class RawGlassLayer extends StatefulWidget {
 
   /// The law a lifted lens's optics follow at its short side, which then
   /// stand in for [settings]; a live layer takes its frame's.
-  final GlassLensLaw? lens;
+  final GlassOpticsLaw? lens;
 
   /// The settings of the nearest `LiquidGlassLayer` above [context], which
   /// its glass draws with, or null where there is no layer; [context]
@@ -242,7 +241,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
 
   LiquidGlassField? get _field => widget.frame?.value.field ?? widget.field;
 
-  GlassLensLaw? get _lens =>
+  GlassOpticsLaw? get _lens =>
       widget.frame == null ? widget.lens : widget.frame!.value.lens;
 
   double get _blur => widget.frame?.value.blur ?? 0;
@@ -430,7 +429,7 @@ class _RawShapes extends SingleChildRenderObjectWidget {
 
   final Color? solidBackdrop;
   final GlassOptics settings;
-  final GlassLensLaw? lens;
+  final GlassOpticsLaw? lens;
   final double blur;
   final GlassAppearance defaultAppearance;
   final List<ShapeShadow> shadows;

@@ -1,7 +1,7 @@
+import 'package:liquid_glass_renderer/src/ios27/ios27_lens.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_lens.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_settings.dart';
-import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
 
 /// The lens glass of [settings] draws where its shorter side is [shortSide]
 /// logical pixels: custom glass's own, and a lifted lens's

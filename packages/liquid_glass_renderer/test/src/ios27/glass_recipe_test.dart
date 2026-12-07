@@ -2,9 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_measures.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 
 GlassRecipe _of({
   GlassVariant variant = GlassVariant.regular,
@@ -13,7 +14,7 @@ GlassRecipe _of({
   double slider = 0,
   bool highContrast = false,
   bool reduceTransparency = false,
-}) => GlassRecipe.of(
+}) => ios27Recipe(
   variant: variant,
   brightness: brightness,
   shortSide: shortSide,
@@ -205,7 +206,7 @@ void main() {
     test('leaves a lifted lens its own recipe', () {
       for (final lift in [GlassLift.lens, GlassLift.smallLens]) {
         for (final brightness in Brightness.values) {
-          GlassRecipe lens({required bool reduced}) => GlassRecipe.of(
+          GlassRecipe lens({required bool reduced}) => ios27Recipe(
             variant: GlassVariant.regular,
             brightness: brightness,
             shortSide: 44,
@@ -402,7 +403,7 @@ void main() {
       GlassLift lift, {
       Brightness brightness = Brightness.light,
       double shortSide = 64,
-    }) => GlassRecipe.of(
+    }) => ios27Recipe(
       variant: GlassVariant.regular,
       brightness: brightness,
       shortSide: shortSide,

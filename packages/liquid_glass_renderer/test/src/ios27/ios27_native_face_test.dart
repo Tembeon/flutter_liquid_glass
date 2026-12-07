@@ -1,15 +1,16 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
+import 'package:liquid_glass_renderer/src/ios27/ios27_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../shared.dart';
 import 'ios27_native_faces.dart';
-import 'shared.dart';
 
 void main() {
   testWidgets('glass over a plain color shows the face native glass of its '
@@ -113,7 +114,7 @@ void main() {
                   ),
                 ),
               );
-        final face = GlassRecipe.of(
+        final face = ios27Recipe(
           variant: variant,
           brightness: brightness,
           shortSide: nativeControl.height,

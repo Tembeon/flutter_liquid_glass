@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 
 /// The face and rim of custom glass (`LiquidGlassSettings.custom`).
 ///
@@ -174,38 +173,3 @@ final class LiquidGlassIos27LensColorModel extends LiquidGlassColorModel {
   String toString() =>
       'LiquidGlassColorModel.${small ? 'ios27SmallLens' : 'ios27Lens'}()';
 }
-
-/// [model] as glass in [brightness], with Increase Contrast's face where
-/// [highContrast] and the model has one, draws it.
-@internal
-GlassColorModel glassColorModelOf(
-  LiquidGlassColorModel model, {
-  required Brightness brightness,
-  required bool highContrast,
-}) => switch (model) {
-  LiquidGlassDirectColorModel() => GlassColorModel.direct(
-    brightness: brightness,
-    saturation: model.saturation,
-    transmissionGamma: model.transmissionGamma,
-    vibrancy: model.vibrancy,
-    glintStrength: model.glintStrength,
-    contourStrength: model.contourStrength,
-    contourDirectionality: model.contourDirectionality,
-    bevelShadowStrength: model.bevelShadowStrength,
-    blursAs: Ios27RegularLook(brightness: brightness),
-  ),
-  LiquidGlassIos27ColorModel(clear: false) => Ios27RegularLook(
-    brightness: brightness,
-    highContrast: highContrast,
-  ),
-  LiquidGlassIos27ColorModel(clear: true) => Ios27ClearLook(
-    brightness: brightness,
-    highContrast: highContrast,
-  ),
-  LiquidGlassIos27LensColorModel(small: false) => Ios27LensLook(
-    brightness: brightness,
-  ),
-  LiquidGlassIos27LensColorModel(small: true) => Ios27LensLook.small(
-    brightness: brightness,
-  ),
-};
