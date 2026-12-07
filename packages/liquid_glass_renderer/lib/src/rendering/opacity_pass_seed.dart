@@ -7,14 +7,19 @@ import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:meta/meta.dart';
 
-/// Seeds an enclosing fractional-opacity surface with its backdrop.
+/// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
+/// lies under the fade.
 ///
-/// A backdrop filter inside a fractional `Opacity` or `FadeTransition` only
-/// sees that opacity pass, which starts transparent. An identity backdrop
-/// filter first copies the real backdrop into it, so the glass inside blurs
-/// and refracts what is actually behind it. The copy reads the backdrop the
-/// glass's rig reads ([BackdropRig.keySeed]), so the glass reads that same
-/// backdrop rather than one inside the copy's.
+/// The engine draws a fade's content into a pass of its own, which starts
+/// transparent, unless that content is one layer that takes the fade's
+/// opacity itself. The seed is such a layer around the glass, an identity
+/// backdrop filter: the engine draws it with the fade's opacity over the
+/// real backdrop, so the glass inside blurs and refracts what is actually
+/// behind it. A fade that paints more than this glass gets its pass all the
+/// same, and the glass reads that empty pass, as Flutter's `BackdropFilter`
+/// does there; the composer's copies read past it. The seed reads the
+/// backdrop the glass's rig reads ([BackdropRig.keySeed]), so the glass
+/// reads that same backdrop rather than one inside the seed's.
 @internal
 class OpacityPassSeed {
   final _layer = LayerHandle<OpacitySeedLayer>();

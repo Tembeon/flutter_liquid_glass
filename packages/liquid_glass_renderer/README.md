@@ -561,8 +561,14 @@ interactive. Nested scopes multiply (`0.5` inside `0.4` gives `0.2`). A layer
 whose shapes are all invisible stops sampling the backdrop.
 
 Don't fade glass with `Opacity` or `FadeTransition` between the layer and its
-shapes; that only fades the children. `Opacity` above a whole
-`LiquidGlassLayer` works.
+shapes; that only fades the children. A fade above a whole `LiquidGlassLayer`
+works where the layer is all the fade paints. A fade over more, such as two
+layers or a layer beside a title, makes Impeller draw it into an offscreen pass
+that starts empty, and glass inside reads that empty pass, as Flutter's
+`BackdropFilter` does there: real glass shows a flat plate, fake glass no blur.
+With the composer installed (see [Performance](#performance)) glass reads a
+copy of what lies under the fade instead, so any fade works, except over a
+platform view or a `BackdropFilter`, where glass reads its backdrop itself.
 
 ## Fake glass
 
@@ -878,6 +884,8 @@ looks iOS never draws.
   (`LiquidRoundedSuperellipse.vertical`).
 - A glass widget's child is painted on top of the glass, never refracted by
   it.
+- Without the composer, glass under a fade that paints more than that glass
+  reads an empty pass (see [Visibility](#visibility)).
 
 [lintervention_link]: https://github.com/whynotmake-it/lintervention
 [lintervention_badge]: https://img.shields.io/badge/lints_by-lintervention-3A5A40
