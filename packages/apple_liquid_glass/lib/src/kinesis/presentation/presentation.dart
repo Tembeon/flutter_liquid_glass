@@ -226,12 +226,33 @@ extension PresentationInternal on Presentation<Object?, Presented> {
 ///  * `PresentationRoute`, the route shell.
 ///  * `PresentationPortalController`, which presents without a route.
 abstract interface class PresentationHandle() {
+  /// The handle of the presentation around [context], or null where
+  /// [context] is not inside a presentation's content.
+  static PresentationHandle? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<PresentationHandleScope>()
+      ?.handle;
+
   /// The handle of the presentation around [context].
+  ///
+  /// Throws where [context] is not inside a presentation's content;
+  /// [maybeOf] answers null there.
   static PresentationHandle of(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<PresentationHandleScope>();
-    assert(scope != null, 'No presentation around $context.');
-    return scope!.handle;
+    final handle = maybeOf(context);
+    if (handle == null) {
+      throw FlutterError.fromParts([
+        ErrorSummary('PresentationHandle.of() found no presentation.'),
+        ErrorDescription(
+          'No content a Presentation builds is around the context given: '
+          '$context',
+        ),
+        ErrorHint(
+          'Call it from inside the content of a Presentation, or call '
+          'PresentationHandle.maybeOf() where the widget may also stand '
+          'outside one.',
+        ),
+      ]);
+    }
+    return handle;
   }
 
   /// Dismisses the presentation for [trigger] with [result].

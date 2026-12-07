@@ -250,6 +250,15 @@ final class _RouteShell({required final bool page}) extends _Shell {
 final class _Page<T>(@override final Presentation<T, Presented> presentation)
     extends PresentationPageRoute<T> {}
 
+final class _DialogPage({
+  super.traversalEdgeBehavior,
+  super.directionalTraversalEdgeBehavior,
+  super.fullscreenDialog,
+}) extends PresentationPageRoute<String> {
+  @override
+  Presentation<String, Presented> get presentation => _presentation([]);
+}
+
 final class _PortalShell() extends _Shell {
   final PresentationPortalController controller =
       PresentationPortalController();
@@ -355,6 +364,65 @@ void main() {
       isTrue,
     );
     expect(DismissPolicy.allButOutside, isNot(DismissPolicy.all));
+  });
+
+  testWidgets('outside a presentation maybeOf answers null and of throws a '
+      'FlutterError that points to maybeOf', (tester) async {
+    late BuildContext outside;
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          outside = context;
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(PresentationHandle.maybeOf(outside), isNull);
+    expect(
+      () => PresentationHandle.of(outside),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.toString(),
+          'message',
+          contains('maybeOf'),
+        ),
+      ),
+    );
+  });
+
+  test('a portal controller with no portal throws a FlutterError for its '
+      'overlay', () {
+    expect(() => PresentationPortalController().overlay, throwsFlutterError);
+  });
+
+  test('a portal reports its controller and presentation', () {
+    final properties = DiagnosticPropertiesBuilder();
+    PresentationPortal(
+      controller: PresentationPortalController(),
+      presentation: _presentation([]),
+      child: const SizedBox(),
+    ).debugFillProperties(properties);
+    expect(
+      properties.properties.map((property) => property.name),
+      containsAll(['controller', 'presentation']),
+    );
+  });
+
+  test('the routes take the traversal behaviours of their bases, and a page '
+      'whether it is a full-screen dialog', () {
+    final popup = PresentationRoute(
+      presentation: _presentation([]),
+      directionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
+    );
+    expect(popup.directionalTraversalEdgeBehavior, TraversalEdgeBehavior.stop);
+    final page = _DialogPage(
+      traversalEdgeBehavior: TraversalEdgeBehavior.leaveFlutterView,
+      directionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
+      fullscreenDialog: true,
+    );
+    expect(page.traversalEdgeBehavior, TraversalEdgeBehavior.leaveFlutterView);
+    expect(page.directionalTraversalEdgeBehavior, TraversalEdgeBehavior.stop);
+    expect(page.fullscreenDialog, isTrue);
   });
 
   setUp(MotionClock.debugReset);

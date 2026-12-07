@@ -569,6 +569,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// unless a `traversalEdgeBehavior` is given, and the navigator hands the
 /// focus back to the route below, to what had it there, at the pop.
 ///
+/// It takes no `filter`, as [PopupRoute] does: the presentation's motion
+/// draws what is behind it ([Presentation.dim]), where a filter would stand
+/// at full strength from the push to the end of the close.
+///
 /// See also:
 ///
 ///  * [PresentationPageRoute], for a page.
@@ -579,6 +583,7 @@ class PresentationRoute<T>({
   super.settings,
   super.requestFocus,
   super.traversalEdgeBehavior,
+  super.directionalTraversalEdgeBehavior,
 }) extends PopupRoute<T> with PresentationRouteMixin<T> {
   /// Creates a route that shows [presentation].
   this;
@@ -599,14 +604,21 @@ class PresentationRoute<T>({
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
 ///
+/// It takes no `allowSnapshotting`, as [PageRoute] does: its transition is
+/// its content's motion, which no page transition builder snapshots.
+///
 /// See also:
 ///
 ///  * [PresentationRoute], for what is not a page.
 ///  * [showPresentation], which pushes it.
 ///  * [PageRoute], what it is to the navigator.
-abstract class PresentationPageRoute<T>({super.settings, super.requestFocus})
-    extends PageRoute<T>
-    with PresentationRouteMixin<T> {
+abstract class PresentationPageRoute<T>({
+  super.settings,
+  super.requestFocus,
+  super.traversalEdgeBehavior,
+  super.directionalTraversalEdgeBehavior,
+  super.fullscreenDialog,
+}) extends PageRoute<T> with PresentationRouteMixin<T> {
   /// Creates a page route.
   this;
 

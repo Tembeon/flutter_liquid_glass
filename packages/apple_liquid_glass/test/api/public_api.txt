@@ -7360,12 +7360,19 @@ abstract interface class PresentationHandle
   abstract ValueListenable<bool> get dismissing
   abstract void endInteraction()
   abstract bool get isDismissing
+  static PresentationHandle? maybeOf(BuildContext context)
   static PresentationHandle of(BuildContext context)
 enum PresentationLevel
   window,
   page,
 abstract class PresentationPageRoute<T> extends PageRoute<T> with PresentationRouteMixin<T>
-  PresentationPageRoute({RouteSettings? settings, bool? requestFocus})
+  PresentationPageRoute({
+    RouteSettings? settings,
+    bool? requestFocus,
+    TraversalEdgeBehavior? traversalEdgeBehavior,
+    TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
+    bool fullscreenDialog = ...,
+  })
   overrides: maintainState
 class PresentationPortal extends StatefulWidget
   const PresentationPortal({
@@ -7377,7 +7384,7 @@ class PresentationPortal extends StatefulWidget
   final Widget child
   final PresentationPortalController controller
   final Presentation<Object?, Presented> presentation
-  overrides: createState
+  overrides: createState, debugFillProperties
 final class PresentationPortalController
   PresentationPortalController()
   bool canDismiss(DismissTrigger trigger)
@@ -7392,6 +7399,7 @@ class PresentationRoute<T> extends PopupRoute<T> with PresentationRouteMixin<T>
     RouteSettings? settings,
     bool? requestFocus,
     TraversalEdgeBehavior? traversalEdgeBehavior,
+    TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
   })
   overrides: presentation
 mixin PresentationRouteMixin<T> on ModalRoute<T>

@@ -45,11 +45,18 @@ final class PresentationPortalController() {
   /// what measures a source and maps a touch for it, as
   /// `NavigatorState.overlay` does for a route.
   ///
-  /// It answers while the portal is mounted, presented or not.
+  /// It answers while the portal is mounted, presented or not, and throws
+  /// otherwise.
   OverlayState get overlay {
     final portal = _portal;
-    assert(portal != null, 'A portal answers its overlay while mounted.');
-    return Overlay.of(portal!.context, rootOverlay: true);
+    if (portal == null) {
+      throw FlutterError(
+        'PresentationPortalController.overlay was read with no portal '
+        'mounted: give the controller to a PresentationPortal in the tree '
+        'first.',
+      );
+    }
+    return Overlay.of(portal.context, rootOverlay: true);
   }
 }
 
@@ -94,6 +101,14 @@ class const PresentationPortal({
 
   @override
   State<PresentationPortal> createState() => _PresentationPortalState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty('controller', controller))
+      ..add(DiagnosticsProperty('presentation', presentation));
+  }
 }
 
 class _PresentationPortalState()
