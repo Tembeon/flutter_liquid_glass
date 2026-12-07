@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/layout.dart'
     show LayoutMotionHosting;
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
@@ -329,6 +330,12 @@ class const LayoutProbe({
 
   /// Whether the item left and is drawn leaving.
   required final bool ghost,
+
+  /// Where the item takes touches while it slides.
+  required final MotionHitPolicy hitPolicy,
+
+  /// When accessibility reads the item while it slides.
+  required final MotionSemanticsPolicy semanticsPolicy,
   required Widget super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -337,14 +344,18 @@ class const LayoutProbe({
 
   @override
   LayoutProbeBox createRenderObject(BuildContext context) =>
-      create(motion, entry, ghost: ghost);
+      create(motion, entry, ghost: ghost)
+        ..hitPolicy = hitPolicy
+        ..semanticsPolicy = semanticsPolicy;
 
   @override
   void updateRenderObject(BuildContext context, LayoutProbeBox renderObject) {
     renderObject
       ..motion = motion
       ..entry = entry
-      ..ghost = ghost;
+      ..ghost = ghost
+      ..hitPolicy = hitPolicy
+      ..semanticsPolicy = semanticsPolicy;
   }
 }
 
@@ -359,7 +370,7 @@ abstract class LayoutProbeBox(
 
   /// Whether the item left and is drawn leaving.
   required var bool ghost,
-}) extends RenderProxyBox {
+}) extends RenderProxyBox with RenderMotionDrawnMixin {
   /// Draws the item [entry] of [motion].
   this;
 
@@ -370,7 +381,7 @@ abstract class LayoutProbeBox(
     _unfollow();
     _entry = value;
     _follow();
-    markNeedsCompositedLayerUpdate();
+    drawnChanged();
   }
 
   LayoutProbeHost? _host;
@@ -430,8 +441,7 @@ abstract class LayoutProbeBox(
   }
 
   void _itemChanged() {
-    if (_drawsItem) markNeedsCompositedLayerUpdate();
-    if (motion.itemRests(id)) markNeedsSemanticsUpdate();
+    if (_drawsItem || !moving) drawnChanged();
   }
 
   /// The move, scale and turn the item's motion gives the child, or null
@@ -452,36 +462,29 @@ abstract class LayoutProbeBox(
   bool get isRepaintBoundary => true;
 
   @override
-  OffsetLayer updateCompositedLayer({
-    required covariant MotionTransitionLayer? oldLayer,
-  }) {
-    final layer = oldLayer ?? MotionTransitionLayer();
-    if (!_drawsItem) {
-      layer.update(transform: null, clip: null, opacity: 1, blur: 0);
-      return layer;
-    }
-    final item = _entry.item.value;
-    final pose = item.pose;
-    final mask = item.mask;
-    layer.update(
-      transform: _itemTransform,
-      // The child is drawn centered on the item's rect: the mask moves by
-      // the child's corner into its coordinates.
-      clip: mask == null
-          ? null
-          : RRect.fromRectAndRadius(
-              mask.shift(drawnSize.center(Offset.zero) - item.rect.center),
-              Radius.zero,
-            ),
-      opacity: pose.opacity,
-      blur: pose.blur,
+  bool get moving => !motion.itemRests(id);
+
+  @override
+  Matrix4? get drawnTransform => _itemTransform;
+
+  // The child is drawn centered on the item's rect: the mask moves by the
+  // child's corner into its coordinates.
+  @override
+  RRect? get drawnClip {
+    final mask = _drawsItem ? _entry.item.value.mask : null;
+    if (mask == null) return null;
+    return RRect.fromRectAndRadius(
+      mask.shift(drawnSize.center(Offset.zero) - _entry.item.value.rect.center),
+      Radius.zero,
     );
-    return layer;
   }
 
   @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    super.applyPaintTransform(child, transform);
-    if (_itemTransform case final move?) transform.multiply(move);
-  }
+  RRect? get modelClip => null;
+
+  @override
+  double get drawnOpacity => _drawsItem ? _entry.item.value.pose.opacity : 1;
+
+  @override
+  double get drawnBlur => _drawsItem ? _entry.item.value.pose.blur : 0;
 }

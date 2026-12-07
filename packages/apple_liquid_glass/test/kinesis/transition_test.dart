@@ -189,6 +189,169 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('while it moves, the model hit policy hits the child where '
+      'its values head, none takes no touch, drawn hits it where it is '
+      'drawn', (tester) async {
+    final offset = MotionValue(Offset.zero);
+    var taps = 0;
+    Widget stage(MotionHitPolicy policy) => _app(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          height: 50,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                width: 50,
+                height: 50,
+                child: MotionTransition(
+                  offset: offset,
+                  hitPolicy: policy,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => taps++,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<List<int>> tapsAt(List<double> xs) async {
+      final hit = <int>[];
+      for (final x in xs) {
+        final before = taps;
+        await tester.tapAt(Offset(x, 25));
+        hit.add(taps - before);
+      }
+      return hit;
+    }
+
+    for (final (policy, expected) in [
+      (MotionHitPolicy.drawn, [0, 1, 0]),
+      (MotionHitPolicy.model, [0, 0, 1]),
+      (MotionHitPolicy.none, [0, 0, 0]),
+    ]) {
+      withoutAnimation(() => offset.target = Offset.zero);
+      await tester.pumpWidget(stage(policy));
+      withAnimation(
+        const TimingCurve.linear(duration: 10),
+        () => offset.target = const Offset(200, 0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(await tapsAt([25, 125, 225]), expected, reason: '$policy');
+      await tester.pump(const Duration(seconds: 6));
+      expect(await tapsAt([25, 225]), [0, 1], reason: '$policy at rest');
+    }
+  });
+
+  testWidgets('under the model hit policy a child fading in from 0 takes '
+      'touches at once; drawn waits for one percent', (tester) async {
+    final opacity = MotionValue<double>(0);
+    var taps = 0;
+    Widget stage(MotionHitPolicy policy) => _app(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox.square(
+          dimension: 50,
+          child: MotionTransition(
+            opacity: opacity,
+            hitPolicy: policy,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final (policy, expected) in [
+      (MotionHitPolicy.drawn, 0),
+      (MotionHitPolicy.model, 1),
+    ]) {
+      withoutAnimation(() => opacity.target = 0);
+      taps = 0;
+      await tester.pumpWidget(stage(policy));
+      withAnimation(
+        const TimingCurve.linear(duration: 10),
+        () => opacity.target = 1,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(const Offset(25, 25));
+      expect(taps, expected, reason: '$policy');
+      await tester.pump(const Duration(seconds: 11));
+    }
+  });
+
+  testWidgets('under the model hit policy a child fading out to 0 takes no '
+      'touch at once; drawn takes it while it shows', (tester) async {
+    final opacity = MotionValue<double>(1);
+    var taps = 0;
+    Widget stage(MotionHitPolicy policy) => _app(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox.square(
+          dimension: 50,
+          child: MotionTransition(
+            opacity: opacity,
+            hitPolicy: policy,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final (policy, expected) in [
+      (MotionHitPolicy.drawn, 1),
+      (MotionHitPolicy.model, 0),
+    ]) {
+      withoutAnimation(() => opacity.target = 1);
+      taps = 0;
+      await tester.pumpWidget(stage(policy));
+      withAnimation(
+        const TimingCurve.linear(duration: 10),
+        () => opacity.target = 0,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tapAt(const Offset(25, 25));
+      expect(taps, expected, reason: '$policy');
+      await tester.pump(const Duration(seconds: 6));
+    }
+  });
+
+  testWidgets("a sized transition's dry layout and intrinsics answer the "
+      'size its values give, as its layout does', (tester) async {
+    final width = MotionValue<double>(80);
+    final height = MotionValue<double>(30);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: MotionTransition(
+            width: width,
+            height: height,
+            child: const SizedBox(width: 10, height: 10),
+          ),
+        ),
+      ),
+    );
+    final box = tester.renderObject<RenderBox>(find.byType(MotionTransition));
+    expect(box.size, const Size(80, 30));
+    expect(box.getDryLayout(const BoxConstraints()), const Size(80, 30));
+    expect(box.getMinIntrinsicWidth(double.infinity), 80);
+    expect(box.getMaxIntrinsicWidth(double.infinity), 80);
+    expect(box.getMinIntrinsicHeight(double.infinity), 30);
+    expect(box.getMaxIntrinsicHeight(double.infinity), 30);
+  });
+
   testWidgets('under a muted TickerMode it stops following, and catches up '
       'when the same ticker runs again', (tester) async {
     final offset = MotionValue(Offset.zero);

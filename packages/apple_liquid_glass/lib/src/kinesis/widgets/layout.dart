@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/layout.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
@@ -39,9 +40,10 @@ typedef MotionLayoutBuilder = Widget Function(
 /// Stack (`Positioned`) and `CustomMultiChildLayout` (`LayoutId`) parent
 /// data work through the wrapping; other parent data does not. A child
 /// keeps its laid out size and is drawn centered on its item's rect. The
-/// children are hit where layout put them, drawn where they slide, and read
-/// by accessibility where they are drawn once they rest; a child that left
-/// is neither hit nor read. Nothing builds or lays out while children
+/// children are drawn where they slide, hit where [hitPolicy] says (by
+/// default where layout put them) and read as [semanticsPolicy] says (by
+/// default where they are drawn once they rest); a child that left is
+/// neither hit nor read. Nothing builds or lays out while children
 /// slide. A descendant may draw its child's item itself ([adoptItemOf]),
 /// its leave included while [leavingOf] says the child left, and hold that
 /// leave until its own ends ([holdLeaveOf]).
@@ -70,6 +72,14 @@ class const MotionLayout({
   /// the frame's resolve phase before paint: it must not rebuild; what it
   /// marks for layout is laid out again in that frame.
   final ValueChanged<LayoutChange>? onLayout,
+
+  /// Where a child takes touches while it slides: by default where layout
+  /// put it, as UIKit hit-tests a view's model layer during an animation.
+  final MotionHitPolicy hitPolicy = MotionHitPolicy.model,
+
+  /// When accessibility reads a child while it slides: by default once it
+  /// rests, where it rests.
+  final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
   super.key,
 }) extends StatefulWidget {
   /// Creates a layout that animates its [children].
@@ -198,6 +208,8 @@ class _MotionLayoutState()
       motion: motion,
       entry: entry,
       ghost: ghost,
+      hitPolicy: widget.hitPolicy,
+      semanticsPolicy: widget.semanticsPolicy,
       child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
     );
   }

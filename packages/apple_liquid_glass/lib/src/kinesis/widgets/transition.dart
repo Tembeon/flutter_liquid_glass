@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/selection.dart'
     show settledNow;
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/input_zone.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -34,13 +34,13 @@ import 'package:flutter/widgets.dart';
 /// this widget every frame. Discrete layout changes belong to
 /// `MotionLayout`.
 ///
-/// Hit testing follows what is drawn, inside the clip. The transform,
-/// opacity and blur reach accessibility when the values among them that
-/// move come to rest. As with `FadeTransition`'s render object, a child
-/// whose presented opacity rounds to 0 is left out of semantics, without a
-/// build; below input's opacity threshold
-/// (`InputZoneFrame.minimumOpacity`) it takes no hits. Under a muted
-/// `TickerMode` it stops following its values.
+/// While its values move, the child takes touches where [hitPolicy] says,
+/// by default where it is drawn, inside the clip, and accessibility reads
+/// it as [semanticsPolicy] says, by default once they come to rest. As with
+/// `FadeTransition`'s render object, a child whose presented opacity rounds
+/// to 0 is left out of semantics, without a build; below input's opacity
+/// threshold (`InputZoneFrame.minimumOpacity`) it takes no hits. Under a
+/// muted `TickerMode` it stops following its values.
 ///
 /// See also:
 ///
@@ -93,6 +93,14 @@ class const MotionTransition({
   /// The corners of the clip, which applies when this is set or when
   /// [width] or [height] size the widget.
   final BorderRadius? borderRadius,
+
+  /// Where the child takes touches while its values move: by default where
+  /// it is drawn, as `RenderTransform` hits its child.
+  final MotionHitPolicy hitPolicy = MotionHitPolicy.drawn,
+
+  /// When accessibility reads the child while its values move: by default
+  /// once they rest.
+  final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   /// Creates a transition of [child] driven by the given values.
@@ -116,12 +124,14 @@ class const MotionTransition({
   @override
   RenderObject createRenderObject(BuildContext context) =>
       RenderMotionTransition(
-        inputs: _inputs,
-        alignment: alignment,
-        textDirection: Directionality.maybeOf(context),
-        borderRadius: borderRadius,
-        following: followsMotion(context),
-      );
+          inputs: _inputs,
+          alignment: alignment,
+          textDirection: Directionality.maybeOf(context),
+          borderRadius: borderRadius,
+          following: followsMotion(context),
+        )
+        ..hitPolicy = hitPolicy
+        ..semanticsPolicy = semanticsPolicy;
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -130,7 +140,9 @@ class const MotionTransition({
       ..alignment = alignment
       ..textDirection = Directionality.maybeOf(context)
       ..borderRadius = borderRadius
-      ..following = followsMotion(context);
+      ..following = followsMotion(context)
+      ..hitPolicy = hitPolicy
+      ..semanticsPolicy = semanticsPolicy;
   }
 }
 
@@ -212,12 +224,11 @@ class RenderMotionTransition({
   var TextDirection? _textDirection,
   var BorderRadius? _borderRadius,
   bool following = true,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+}) extends RenderProxyBox with RenderMotionFollowMixin, RenderMotionDrawnMixin {
   /// Creates the render object of a [MotionTransition].
   this {
     this.following = following;
     _hear();
-    _wasTransparent = _transparent;
   }
 
   /// The pivot point for scale and rotation.
@@ -255,8 +266,7 @@ class RenderMotionTransition({
     _inputs = value;
     _hear();
     markNeedsLayout();
-    markNeedsCompositedLayerUpdate();
-    _syncTransparency();
+    drawnChanged();
   }
 
   /// The corners of the clip.
@@ -267,28 +277,21 @@ class RenderMotionTransition({
     markNeedsCompositedLayerUpdate();
   }
 
-  late bool _wasTransparent;
+  static T? _model<T>(ValueListenable<T>? listenable) => switch (listenable) {
+    null => null,
+    final MotionValue<T> value => value.target,
+    _ => listenable.value,
+  };
 
-  bool get _transparent => ui.Color.getAlphaFromOpacity(_opacity) == 0;
+  static T? _drawn<T>(ValueListenable<T>? listenable) => listenable?.value;
 
-  MotionPose get _pose => _inputs.pose?.value ?? MotionPose.identity;
+  MotionPose _poseAt(T? Function<T>(ValueListenable<T>?) read) =>
+      read(_inputs.pose) ?? MotionPose.identity;
 
-  double get _opacity => (_inputs.opacity?.value ?? 1) * _pose.opacity;
+  double _opacityAt(T? Function<T>(ValueListenable<T>?) read) =>
+      (read(_inputs.opacity) ?? 1) * _poseAt(read).opacity;
 
-  void _syncTransparency() {
-    _wasTransparent = _transparent;
-    markNeedsSemanticsUpdate();
-  }
-
-  void _lookChanged() {
-    markNeedsCompositedLayerUpdate();
-    final transparent = _transparent;
-    if (transparent != _wasTransparent ||
-        (_look.every(settledNow) && _size.every(settledNow))) {
-      _wasTransparent = transparent;
-      markNeedsSemanticsUpdate();
-    }
-  }
+  void _lookChanged() => drawnChanged();
 
   void _sizeChanged() => markNeedsLayout();
 
@@ -296,16 +299,64 @@ class RenderMotionTransition({
   bool get isRepaintBoundary => true;
 
   @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (!_transparent) super.visitChildrenForSemantics(visitor);
+  bool get moving => !(_look.every(settledNow) && _size.every(settledNow));
+
+  @override
+  Matrix4? get drawnTransform => _transformAt(_drawn);
+
+  @override
+  Matrix4? get modelTransform => _transformAt(_model);
+
+  @override
+  RRect? get drawnClip => _clip;
+
+  @override
+  double get drawnOpacity => _opacityAt(_drawn);
+
+  @override
+  double get modelOpacity => _opacityAt(_model);
+
+  @override
+  double get drawnBlur {
+    final own = math.max(0, _inputs.blur?.value ?? 0);
+    final worn = _poseAt(_drawn).blur;
+    return worn == 0 ? own.toDouble() : math.sqrt(own * own + worn * worn);
   }
 
-  static double? _model(ValueListenable<double>? listenable) =>
-      switch (listenable) {
-        null => null,
-        final MotionValue<double> value => value.target,
-        _ => listenable.value,
-      };
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    if (!_inputs.sized) return super.computeDryLayout(constraints);
+    final laidOut =
+        child?.getDryLayout(
+          constraints.tighten(
+            width: _model(_inputs.width),
+            height: _model(_inputs.height),
+          ),
+        ) ??
+        Size.zero;
+    return constraints.constrain(
+      Size(
+        _inputs.width?.value ?? laidOut.width,
+        _inputs.height?.value ?? laidOut.height,
+      ),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _inputs.width?.value ?? super.computeMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _inputs.width?.value ?? super.computeMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _inputs.height?.value ?? super.computeMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _inputs.height?.value ?? super.computeMaxIntrinsicHeight(width);
 
   @override
   void performLayout() {
@@ -334,78 +385,28 @@ class RenderMotionTransition({
     markNeedsCompositedLayerUpdate();
   }
 
-  /// The move, scale and rotation of the child, or null at identity.
-  Matrix4? get _transform => poseTransform(
-    _pose,
-    size,
-    pivot: _alignment,
-    textDirection: _textDirection,
-    shift: (_inputs.offset?.value ?? Offset.zero).translate(
-      _inputs.translateX?.value ?? 0,
-      _inputs.translateY?.value ?? 0,
-    ),
-    scale: _inputs.scale?.value ?? 1,
-    scaleX: _inputs.scaleX?.value ?? 1,
-    scaleY: _inputs.scaleY?.value ?? 1,
-    rotation: _inputs.rotation?.value ?? 0,
-  );
+  // The move, scale and rotation of the child the values read by [read]
+  // give, or null at identity.
+  Matrix4? _transformAt(T? Function<T>(ValueListenable<T>?) read) =>
+      poseTransform(
+        _poseAt(read),
+        size,
+        pivot: _alignment,
+        textDirection: _textDirection,
+        shift: (read(_inputs.offset) ?? Offset.zero).translate(
+          read(_inputs.translateX) ?? 0,
+          read(_inputs.translateY) ?? 0,
+        ),
+        scale: read(_inputs.scale) ?? 1,
+        scaleX: read(_inputs.scaleX) ?? 1,
+        scaleY: read(_inputs.scaleY) ?? 1,
+        rotation: read(_inputs.rotation) ?? 0,
+      );
 
   RRect? get _clip {
     final radius = _borderRadius;
     if (radius == null && !_inputs.sized) return null;
     return (radius ?? BorderRadius.zero).toRRect(Offset.zero & size);
-  }
-
-  double get _blurSigma {
-    final own = math.max(0, _inputs.blur?.value ?? 0);
-    final worn = _pose.blur;
-    return worn == 0 ? own.toDouble() : math.sqrt(own * own + worn * worn);
-  }
-
-  @override
-  OffsetLayer updateCompositedLayer({
-    required covariant MotionTransitionLayer? oldLayer,
-  }) {
-    final layer = oldLayer ?? MotionTransitionLayer();
-    layer.update(
-      transform: _transform,
-      clip: _clip,
-      opacity: _opacity,
-      blur: _blurSigma,
-    );
-    return layer;
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    super.applyPaintTransform(child, transform);
-    if (_transform case final move?) transform.multiply(move);
-  }
-
-  // As RenderTransform does, a moved child is hit where it is drawn, not
-  // within this box's own untransformed size.
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (_opacity < InputZoneFrame.minimumOpacity) return false;
-    if (_transform == null) return super.hitTest(result, position: position);
-    return hitTestChildren(result, position: position);
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    bool inside(BoxHitTestResult result, Offset position) {
-      final clip = _clip;
-      if (clip != null && !clip.contains(position)) return false;
-      return super.hitTestChildren(result, position: position);
-    }
-
-    final move = _transform;
-    if (move == null) return inside(result, position);
-    return result.addWithPaintTransform(
-      transform: move,
-      position: position,
-      hitTest: inside,
-    );
   }
 }
 
@@ -469,6 +470,11 @@ class MotionTransitionLayer() extends OffsetLayer {
 
   /// Whether the layer adds a transform beyond its offset, for tests.
   bool get debugAddsTransform => _transform != null;
+
+  /// Whether content at [opacity] draws nothing: it rounds to an alpha of
+  /// 0, as [update] rounds it.
+  static bool transparentAt(double opacity) =>
+      ui.Color.getAlphaFromOpacity(opacity) == 0;
 
   /// Sets what the layer adds, marking it to be added again on a change.
   ///

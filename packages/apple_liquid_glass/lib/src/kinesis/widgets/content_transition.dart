@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
@@ -167,10 +168,12 @@ final class const _SlideContentTransition({
 /// run at once; a further one ends the oldest.
 ///
 /// Each child keeps its `State` from when it arrives until it has left, and
-/// lays out under the constraints this widget gets. A leaving child takes
-/// no hits and has no semantics. A child that comes back while it still
-/// leaves arrives anew beside the leaving one, as in SwiftUI; one with a
-/// `GlobalKey` takes the leaving one's place instead, `State` and all.
+/// lays out under the constraints this widget gets. An arriving child
+/// takes touches where [hitPolicy] says and is read as [semanticsPolicy]
+/// says; a leaving child takes no hits and has no semantics. A child that
+/// comes back while it still leaves arrives anew beside the leaving one, as
+/// in SwiftUI; one with a `GlobalKey` takes the leaving one's place
+/// instead, `State` and all.
 ///
 /// Under Reduce Motion (`MotionTraits.reduceMotion`) content wears only
 /// the opacity of [transition], in place. Under a muted `TickerMode` a
@@ -199,6 +202,12 @@ class const MotionContentTransition({
 
   /// Whether children are clipped to this widget's size.
   final Clip clipBehavior = Clip.none,
+
+  /// Where an arriving child takes touches: by default where it is drawn.
+  final MotionHitPolicy hitPolicy = MotionHitPolicy.drawn,
+
+  /// When accessibility reads an arriving child: by default once it rests.
+  final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
   super.key,
 }) extends StatefulWidget {
   /// Creates a content transition host.
@@ -314,6 +323,8 @@ class _MotionContentTransitionState() extends State<MotionContentTransition> {
               arrival: entry.arrival,
               departure: entry.departure,
               transition: widget.transition,
+              hitPolicy: widget.hitPolicy,
+              semanticsPolicy: widget.semanticsPolicy,
               child: entry.child,
             ),
         ],
@@ -584,19 +595,23 @@ class const _ContentSlot({
   required final ValueListenable<double>? arrival,
   required final ValueListenable<double>? departure,
   required final ContentTransition transition,
+  required final MotionHitPolicy hitPolicy,
+  required final MotionSemanticsPolicy semanticsPolicy,
   super.key,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderContentSlot createRenderObject(BuildContext context) =>
       _RenderContentSlot(
-        arrival: arrival,
-        departure: departure,
-        transition: transition,
-        traits: MotionTraitsOverride.of(context),
-        textDirection: Directionality.maybeOf(context),
-        following: followsMotion(context),
-      );
+          arrival: arrival,
+          departure: departure,
+          transition: transition,
+          traits: MotionTraitsOverride.of(context),
+          textDirection: Directionality.maybeOf(context),
+          following: followsMotion(context),
+        )
+        ..hitPolicy = hitPolicy
+        ..semanticsPolicy = semanticsPolicy;
 
   @override
   void updateRenderObject(
@@ -609,7 +624,9 @@ class const _ContentSlot({
       ..transition = transition
       ..traits = MotionTraitsOverride.of(context)
       ..textDirection = Directionality.maybeOf(context)
-      ..following = followsMotion(context);
+      ..following = followsMotion(context)
+      ..hitPolicy = hitPolicy
+      ..semanticsPolicy = semanticsPolicy;
   }
 }
 
@@ -625,7 +642,7 @@ class _RenderContentSlot({
   required var MotionTraits _traits,
   required var TextDirection? _textDirection,
   required bool following,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+}) extends RenderProxyBox with RenderMotionFollowMixin, RenderMotionDrawnMixin {
   this {
     this.following = following;
     _hear();
@@ -652,13 +669,13 @@ class _RenderContentSlot({
       _departure = value;
       _hear();
     });
-    markNeedsSemanticsUpdate();
   }
 
   ContentTransition get transition => _transition;
   set transition(ContentTransition value) {
     if (value == _transition) return;
     _transition = value;
+    _worn = null;
     markNeedsCompositedLayerUpdate();
   }
 
@@ -666,6 +683,7 @@ class _RenderContentSlot({
   set traits(MotionTraits value) {
     if (value == _traits) return;
     _traits = value;
+    _worn = null;
     markNeedsCompositedLayerUpdate();
   }
 
@@ -686,15 +704,22 @@ class _RenderContentSlot({
     if (child != null && wasMoving != _moving) {
       markNeedsCompositingBitsUpdate();
     }
-    markNeedsCompositedLayerUpdate();
+    _worn = null;
+    drawnChanged();
   }
 
-  void _moved() => markNeedsCompositedLayerUpdate();
+  void _moved() {
+    _worn = null;
+    drawnChanged();
+  }
 
   @override
   bool get isRepaintBoundary => child != null && _moving;
 
-  MotionPose get _pose => wornDuringChange(
+  // The look worn now, kept until a value or setting changes it.
+  MotionPose? _worn;
+
+  MotionPose get _pose => _worn ??= wornDuringChange(
     arriving: switch (_arrival) {
       final arrival? => _transition.poseAt(arrival.value, incoming: true),
       null => null,
@@ -706,59 +731,25 @@ class _RenderContentSlot({
     traits: _traits,
   );
 
-  Matrix4? _transformOf(MotionPose pose) => poseTransform(
-    pose,
-    size,
-    pivot: _transition.alignment,
-    textDirection: _textDirection,
-  );
-
-  Matrix4? get _transform => _moving ? _transformOf(_pose) : null;
+  @override
+  bool get moving => _moving;
 
   @override
-  OffsetLayer updateCompositedLayer({
-    required covariant MotionTransitionLayer? oldLayer,
-  }) {
-    final layer = oldLayer ?? MotionTransitionLayer();
-    final pose = _pose;
-    layer.update(
-      transform: _transformOf(pose),
-      clip: null,
-      opacity: pose.opacity,
-      blur: pose.blur,
-    );
-    return layer;
-  }
+  bool get absent => _leaving;
 
   @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    super.applyPaintTransform(child, transform);
-    if (_transform case final move?) transform.multiply(move);
-  }
+  Matrix4? get drawnTransform => _moving
+      ? poseTransform(
+          _pose,
+          size,
+          pivot: _transition.alignment,
+          textDirection: _textDirection,
+        )
+      : null;
 
   @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (_leaving) return false;
-    if (_transform == null) return super.hitTest(result, position: position);
-    return hitTestChildren(result, position: position);
-  }
+  double get drawnOpacity => _moving ? _pose.opacity : 1;
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    final move = _transform;
-    if (move == null) {
-      return super.hitTestChildren(result, position: position);
-    }
-    return result.addWithPaintTransform(
-      transform: move,
-      position: position,
-      hitTest: (result, position) =>
-          super.hitTestChildren(result, position: position),
-    );
-  }
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (!_leaving) super.visitChildrenForSemantics(visitor);
-  }
+  double get drawnBlur => _moving ? _pose.blur : 0;
 }

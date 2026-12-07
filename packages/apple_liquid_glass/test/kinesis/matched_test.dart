@@ -691,6 +691,78 @@ void main() {
     expect((builds, layouts), (b, l));
   });
 
+  testWidgets('a flying participant is a repaint boundary: its flight '
+      'updates its own layer and repaints nothing above it', (tester) async {
+    var paints = 0;
+    Widget stage(int step) => Stack(
+      children: [
+        CustomPaint(painter: _CountingPainter(() => paints++)),
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #layer, child: _box(_a, 40)))
+        else
+          _at(const Offset(200, 100), Matched(id: #layer, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    expect(_matched(tester, _a).isRepaintBoundary, isFalse);
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    await tester.pump(_frame);
+    final matched = _matched(tester, _b);
+    expect(matched.isRepaintBoundary, isTrue);
+    expect(matched.debugLayer, isA<MotionTransitionLayer>());
+    paints = 0;
+    await _frames(tester, 5);
+    expect(paints, 0);
+    await tester.pumpAndSettle();
+    expect(matched.isRepaintBoundary, isFalse);
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 100));
+  });
+
+  testWidgets('an owner the identity cross-fades into, moved by a transform '
+      'above it while it draws on its own layer, leaves from where it shows', (
+    tester,
+  ) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #moved, child: _box(_a, 40))),
+        if (step == 1 || step == 2)
+          _at(
+            const Offset(100, 0),
+            Transform.translate(
+              offset: Offset(step == 2 ? 50 : 0, 0),
+              child: MotionTraitsOverride(
+                traits: const MotionTraits(
+                  reduceMotion: true,
+                  prefersCrossFade: true,
+                ),
+                child: Matched(id: #moved, child: _box(_b, 40)),
+              ),
+            ),
+          ),
+        if (step == 3)
+          _at(const Offset(300, 0), Matched(id: #moved, child: _box(_c, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(_matched(tester, _b).isRepaintBoundary, isTrue);
+    swap.go(2);
+    await tester.pump(_frame);
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(150, 0));
+    withSpring(Spring.smooth, () => swap.go(3));
+    await tester.pump();
+    expect(
+      _matched(tester, _c).debugPresented?.rect.topLeft,
+      offsetMoreOrLessEquals(const Offset(150, 0), epsilon: 0.5),
+    );
+  });
+
   testWidgets('an owner that moves during the flight is flown to where it '
       'is now', (tester) async {
     final controller = ScrollController();
@@ -1261,4 +1333,13 @@ final class _Bare() extends MatchParticipant {
 
   @override
   void scheduleDecision() {}
+}
+
+final class _CountingPainter(final VoidCallback _painted)
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => _painted();
+
+  @override
+  bool shouldRepaint(_CountingPainter oldDelegate) => false;
 }

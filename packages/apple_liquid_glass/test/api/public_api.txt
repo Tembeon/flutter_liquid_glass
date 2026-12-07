@@ -5890,15 +5890,19 @@ class Matched extends SingleChildRenderObjectWidget
     MatchPolicy policy = ...,
     BorderRadius borderRadius = ...,
     MatchedParticipant? participant,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     Widget? child,
     Key? key,
   })
   final BorderRadius borderRadius
+  final MotionHitPolicy hitPolicy
   final Object id
   final MotionNamespace? namespace
   final MatchedParticipant? participant
   final MatchPolicy policy
   final MatchRole role
+  final MotionSemanticsPolicy semanticsPolicy
   overrides: createRenderObject, updateRenderObject
 base class MatchedParticipant extends MatchParticipant
   MatchedParticipant()
@@ -6468,6 +6472,8 @@ class MotionContentTransition extends StatefulWidget
     MotionAnimation animation = ...,
     AlignmentGeometry alignment = ...,
     Clip clipBehavior = ...,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     Key? key,
   })
   final AlignmentGeometry alignment
@@ -6475,6 +6481,8 @@ class MotionContentTransition extends StatefulWidget
   final Widget child
   final Clip clipBehavior
   static const MotionAnimation defaultAnimation
+  final MotionHitPolicy hitPolicy
+  final MotionSemanticsPolicy semanticsPolicy
   final ContentTransition transition
   overrides: createState, debugFillProperties
 abstract class MotionConverter<T>
@@ -6547,6 +6555,10 @@ class MotionHapticScope extends StatelessWidget
   static bool enabledOf(BuildContext context)
   final MotionHapticPlayer? player
   overrides: build
+enum MotionHitPolicy
+  drawn,
+  model,
+  none,
 final class MotionKeyframes<T>
   const MotionKeyframes({
     required double duration,
@@ -6575,10 +6587,13 @@ class MotionLayout extends StatefulWidget
     LayoutPlanner planner = ...,
     LayoutMotion? motion,
     void Function(LayoutChange)? onLayout,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     Key? key,
   })
   static void adoptItemOf(BuildContext context)
   final List<Widget> children
+  final MotionHitPolicy hitPolicy
   static void Function() holdLeaveOf(BuildContext context)
   final Widget Function(BuildContext, List<Widget>) layoutBuilder
   static bool leavingOf(BuildContext context)
@@ -6586,6 +6601,7 @@ class MotionLayout extends StatefulWidget
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout
   final LayoutPlanner planner
+  final MotionSemanticsPolicy semanticsPolicy
   overrides: createState
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
 abstract base class MotionLoop extends MotionPart
@@ -6757,6 +6773,9 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
   final T Function() compute
   bool get isSettled
   overrides: addListener, addRenderListener, clock, removeListener, removeRenderListener, toString, value
+enum MotionSemanticsPolicy
+  atRest,
+  everyFrame,
 final class MotionSignal<T> extends MotionPart implements ValueListenable<T>, RenderListenable
   MotionSignal(T value, {MotionClock? clock})
   T valueAt(double t)
@@ -6857,12 +6876,15 @@ class MotionTransition extends SingleChildRenderObjectWidget
     ValueListenable<double>? width,
     ValueListenable<double>? height,
     BorderRadius? borderRadius,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     Widget? child,
   })
   final AlignmentGeometry alignment
   final ValueListenable<double>? blur
   final BorderRadius? borderRadius
   final ValueListenable<double>? height
+  final MotionHitPolicy hitPolicy
   final ValueListenable<Offset>? offset
   final ValueListenable<double>? opacity
   final ValueListenable<MotionPose>? pose
@@ -6870,6 +6892,7 @@ class MotionTransition extends SingleChildRenderObjectWidget
   final ValueListenable<double>? scale
   final ValueListenable<double>? scaleX
   final ValueListenable<double>? scaleY
+  final MotionSemanticsPolicy semanticsPolicy
   final ValueListenable<double>? translateX
   final ValueListenable<double>? translateY
   final ValueListenable<double>? width
@@ -6881,6 +6904,7 @@ class MotionTransitionLayer extends OffsetLayer
   RRect? get clip
   bool get debugAddsTransform
   Matrix4 get total
+  static bool transparentAt(double opacity)
   void update({
     required Matrix4? transform,
     required RRect? clip,
@@ -8624,10 +8648,13 @@ class SliverMotionList extends StatefulWidget
     LayoutPlanner planner = ...,
     LayoutMotion? motion,
     void Function(LayoutChange)? onLayout,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     Object? raised,
     Set<Object> lowered = ...,
     Key? key,
   })
+  final MotionHitPolicy hitPolicy
   final List<Object> ids
   final Widget Function(BuildContext, Object) itemBuilder
   final Set<Object> lowered
@@ -8635,6 +8662,7 @@ class SliverMotionList extends StatefulWidget
   final void Function(LayoutChange)? onLayout
   final LayoutPlanner planner
   final Object? raised
+  final MotionSemanticsPolicy semanticsPolicy
   overrides: createState
 final class SmallLens extends Motion
   SmallLens({
@@ -9582,6 +9610,7 @@ enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionHitPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9601,6 +9630,7 @@ class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionScrollPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionSelect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionSemanticsPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSignal (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9868,6 +9898,7 @@ class MotionFollow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionHitPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionMeasure (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9879,6 +9910,7 @@ mixin MotionResolveHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionScrollPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionSemanticsPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSymbol (see package:apple_liquid_glass/apple_liquid_glass.dart)

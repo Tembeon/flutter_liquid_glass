@@ -473,6 +473,7 @@ MotionHaptic
 MotionHapticPlay
 MotionHapticPlayer
 MotionHapticScope
+MotionHitPolicy
 MotionKeyframes
 MotionLayout
 MotionLayoutBuilder
@@ -492,6 +493,7 @@ MotionScroll
 MotionScrollPhase
 MotionSelect
 MotionSelection
+MotionSemanticsPolicy
 MotionSignal
 MotionSource
 MotionSourceBox

@@ -4,13 +4,13 @@ import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/transformed.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart' show nonVirtual;
@@ -117,11 +117,13 @@ enum MatchRole() {
 /// geometry the old one was presented at in the frame before, even when
 /// the old one left in the same build and was scrolled since its last
 /// layout, and keeps its velocity when a third owner takes it mid-flight.
-/// The flight moves the child at paint, with no build or layout, and its
-/// paint transform with it, so glass under the child and accessibility
-/// follow it; hit testing stays at the child's own place, as UIKit
-/// hit-tests a view's model layer during an animation. A participant
-/// another one displaced paints nothing, takes no touch and is not read by
+/// The flight moves the child on a layer of its own, with no build, layout
+/// or paint, and its paint transform with it, so glass under the child
+/// follows it. It takes touches where [hitPolicy] says, by default at the
+/// child's own place, as UIKit hit-tests a view's model layer during an
+/// animation, and accessibility reads it as [semanticsPolicy] says, by
+/// default where it is drawn in every frame. A participant another one
+/// displaced paints nothing, takes no touch and is not read by
 /// accessibility. A [Matched] costs nothing in a frame it does not fly in.
 ///
 /// The flight stays inside the tree the owner paints in: an owner on a
@@ -174,6 +176,16 @@ class const Matched({
   /// Keep it across builds: a different one leaves the identity and joins
   /// it again.
   final MatchedParticipant? participant,
+
+  /// Where the child takes touches while the identity flies or cross-fades
+  /// here: by default where layout put it, as UIKit hit-tests a view's
+  /// model layer during an animation.
+  final MotionHitPolicy hitPolicy = MotionHitPolicy.model,
+
+  /// When accessibility reads the child while the identity flies here: by
+  /// default where it is drawn, in every frame.
+  final MotionSemanticsPolicy semanticsPolicy =
+      MotionSemanticsPolicy.everyFrame,
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -181,18 +193,21 @@ class const Matched({
   this;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => RenderMatched(
-    id: id,
-    namespace: namespace ?? MotionNamespaceScope.of(context),
-    role: role,
-    policy: policy,
-    borderRadius: borderRadius,
-    participant: participant,
-    onStage: _onStage(context),
-    route: ModalRoute.of(context),
-    traits: MotionTraitsOverride.of(context),
-    clock: MotionClockScope.of(context),
-  );
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderMatched(
+          id: id,
+          namespace: namespace ?? MotionNamespaceScope.of(context),
+          role: role,
+          policy: policy,
+          borderRadius: borderRadius,
+          participant: participant,
+          onStage: _onStage(context),
+          route: ModalRoute.of(context),
+          traits: MotionTraitsOverride.of(context),
+          clock: MotionClockScope.of(context),
+        )
+        ..hitPolicy = hitPolicy
+        ..semanticsPolicy = semanticsPolicy;
 
   // Whether the participant shows: not in a hidden child of an
   // IndexedStack, nor in a tab or route whose tickers are muted.
@@ -209,7 +224,9 @@ class const Matched({
       ..participant = participant
       ..onStage = _onStage(context)
       ..route = ModalRoute.of(context)
-      ..traits = MotionTraitsOverride.of(context);
+      ..traits = MotionTraitsOverride.of(context)
+      ..hitPolicy = hitPolicy
+      ..semanticsPolicy = semanticsPolicy;
   }
 }
 
@@ -233,13 +250,16 @@ class RenderMatched({
   MatchedParticipant? participant,
   var bool _onStage = true,
   var ModalRoute<Object?>? _route,
-}) extends RenderProxyBox with MotionResolveHost {
+}) extends RenderProxyBox with MotionResolveHost, RenderMotionDrawnMixin {
   /// Creates the participant [id] in [namespace], taking part as
   /// [participant], or as one that moves its child when it is null.
   this
     : _identity = (namespace, id),
       _participant = participant ?? MatchedParticipant(),
-      _ownsParticipant = participant == null;
+      _ownsParticipant = participant == null {
+    hitPolicy = MotionHitPolicy.model;
+    semanticsPolicy = MotionSemanticsPolicy.everyFrame;
+  }
 
   MatchedParticipant _participant;
   bool _ownsParticipant;
@@ -256,7 +276,7 @@ class RenderMatched({
     _participant = value ?? MatchedParticipant();
     _ownsParticipant = value == null;
     if (attached) _bind();
-    _drawn = null;
+    _drawnAt(null);
     _reported = null;
     markNeedsPaint();
     if (joined) {
@@ -379,9 +399,12 @@ class RenderMatched({
   // The transform the child paints under while the identity flies or this
   // participant follows: from the box to the identity's geometry.
   Matrix4? _drawn;
-  final _drawnLayer = LayerHandle<TransformLayer>();
-  final _fadeLayer = LayerHandle<MotionTransitionLayer>();
   bool _crossFades = false;
+
+  void _drawnAt(Matrix4? drawn) {
+    if ((drawn == null) != (_drawn == null)) markNeedsCompositingBitsUpdate();
+    _drawn = drawn;
+  }
 
   /// The geometry the identity is presented at here, in global
   /// coordinates, or null where the child paints at its own place or
@@ -438,8 +461,6 @@ class RenderMatched({
   @override
   void dispose() {
     _release();
-    _drawnLayer.layer = null;
-    _fadeLayer.layer = null;
     super.dispose();
   }
 
@@ -455,8 +476,24 @@ class RenderMatched({
       (_membership?.flies ?? false) ||
       (_membership?.crossFades ?? false);
 
+  // While the identity flies or cross-fades here, the child draws on a
+  // layer of its own, so a flight frame updates the layer and repaints
+  // nothing.
   @override
-  bool get alwaysNeedsCompositing => _crossFades && child != null;
+  bool get isRepaintBoundary =>
+      child != null && (_drawn != null || _crossFades);
+
+  @override
+  Matrix4? get drawnTransform => _drawn;
+
+  @override
+  double get drawnOpacity => _opacity;
+
+  @override
+  bool get moving => _drawn != null || _crossFades;
+
+  @override
+  bool get absent => _hidden;
 
   /// How many times any participant has resolved: a test's check that
   /// participants at rest cost no frame.
@@ -471,17 +508,18 @@ class RenderMatched({
     }(), 'counts resolves in debug only');
     final membership = _membership;
     if (membership == null || !hasSize) return;
+    _capture();
     membership.decide();
     _place(membership);
   }
 
   void _place(MatchMembership membership) {
     final crossFades = membership.crossFades;
-    if (crossFades || crossFades != _crossFades) markNeedsPaint();
     if (crossFades != _crossFades) {
       _crossFades = crossFades;
       markNeedsCompositingBitsUpdate();
     }
+    if (crossFades) drawnChanged();
     final shown = membership.presented;
     if (_participant.drawsFlight) {
       SourceGeometry? local;
@@ -511,9 +549,8 @@ class RenderMatched({
       }
     }
     if (drawn == _drawn) return;
-    _drawn = drawn;
-    markNeedsPaint();
-    markNeedsSemanticsUpdate();
+    _drawnAt(drawn);
+    drawnChanged();
   }
 
   static bool _isIdentity(Matrix4 m) {
@@ -624,56 +661,9 @@ class RenderMatched({
   bool paintsChild(RenderBox child) => _opacity > 0;
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      !_hidden && super.hitTestChildren(result, position: position);
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (!_hidden) super.visitChildrenForSemantics(visitor);
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    final drawn = _drawn;
-    if (drawn != null) transform.multiply(drawn);
-    super.applyPaintTransform(child, transform);
-  }
-
-  @override
   void paint(PaintingContext context, Offset offset) {
     _capture();
-    final opacity = _opacity;
-    if (opacity <= 0) {
-      _drawnLayer.layer = null;
-      _fadeLayer.layer = null;
-      return;
-    }
-    if (opacity >= 1 || !needsCompositing) {
-      _fadeLayer.layer = null;
-      _paintDrawn(context, offset);
-      return;
-    }
-    final layer = _fadeLayer.layer ??= MotionTransitionLayer();
-    layer
-      ..offset = offset
-      ..update(transform: null, clip: null, opacity: opacity, blur: 0);
-    context.pushLayer(layer, _paintDrawn, Offset.zero);
-  }
-
-  void _paintDrawn(PaintingContext context, Offset offset) {
-    final drawn = _drawn;
-    if (drawn == null || child == null) {
-      _drawnLayer.layer = null;
-      super.paint(context, offset);
-      return;
-    }
-    _drawnLayer.layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      drawn,
-      super.paint,
-      oldLayer: _drawnLayer.layer,
-    );
+    if (_opacity > 0) super.paint(context, offset);
   }
 }
 

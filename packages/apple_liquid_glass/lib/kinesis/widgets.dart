@@ -31,6 +31,8 @@ export '../src/kinesis/widgets/content_transition.dart'
     show ContentTransition, MotionContentTransition;
 export '../src/kinesis/widgets/control_states.dart' show ControlStates;
 export '../src/kinesis/widgets/controlled_value.dart' show ControlledValue;
+export '../src/kinesis/widgets/drawn.dart'
+    show MotionHitPolicy, MotionSemanticsPolicy;
 export '../src/kinesis/widgets/driven.dart' show MotionDriven;
 export '../src/kinesis/widgets/follow.dart'
     show MotionFollow, RenderMotionFollowMixin, followsMotion;

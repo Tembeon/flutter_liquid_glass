@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/layout.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
@@ -26,16 +27,17 @@ import 'package:flutter/widgets.dart';
 /// and a row in flight is carried along.
 ///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
-/// the rows together and neither starts nor bends a motion. Rows are hit
-/// where the list puts them, drawn where they slide, and read by
-/// accessibility where they are drawn once they rest; a leaving row is
-/// neither hit nor read. A row keeps its laid out size and is drawn centered
-/// on its item's rect. `MotionLayout.maybeItemOf`,
-/// `MotionLayout.adoptItemOf`, `MotionLayout.leavingOf` and
-/// `MotionLayout.holdLeaveOf` work inside a row. The list grows down or
-/// right; a reversed axis is not supported. The row of [raised] is drawn
-/// above the others, as a row lifted under a finger, and the rows of
-/// [lowered] below them, as rows that slide in from under their neighbours.
+/// the rows together and neither starts nor bends a motion. Rows are drawn
+/// where they slide, hit where [hitPolicy] says (by default where the list
+/// puts them) and read as [semanticsPolicy] says (by default where they are
+/// drawn once they rest); a leaving row is neither hit nor read. A row
+/// keeps its laid out size and is drawn centered on its item's rect.
+/// `MotionLayout.maybeItemOf`, `MotionLayout.adoptItemOf`,
+/// `MotionLayout.leavingOf` and `MotionLayout.holdLeaveOf` work inside a
+/// row. The list grows down or right; a reversed axis is not supported.
+/// The row of [raised] is drawn above the others, as a row lifted under a
+/// finger, and the rows of [lowered] below them, as rows that slide in from
+/// under their neighbours.
 ///
 /// See also:
 ///
@@ -60,6 +62,14 @@ class const SliverMotionList({
   /// it, in the frame's resolve phase before paint: it must not rebuild;
   /// what it marks for layout is laid out again in that frame.
   final ValueChanged<LayoutChange>? onLayout,
+
+  /// Where a child takes touches while it slides: by default where layout
+  /// put it, as UIKit hit-tests a view's model layer during an animation.
+  final MotionHitPolicy hitPolicy = MotionHitPolicy.model,
+
+  /// When accessibility reads a child while it slides: by default once it
+  /// rests, where it rests.
+  final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
 
   /// The id of the row drawn above the others, or null to draw them in
   /// order.
@@ -168,6 +178,8 @@ class _SliverMotionListState()
       motion: motion,
       entry: entry,
       ghost: ghost,
+      hitPolicy: widget.hitPolicy,
+      semanticsPolicy: widget.semanticsPolicy,
       child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
     );
   }

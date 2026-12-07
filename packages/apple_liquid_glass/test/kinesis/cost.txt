@@ -5,8 +5,8 @@
 InputRegion pressed 1 0 6 2 1
 InputRegion released 1 0 6 2 1
 InputRegion rest 0 0 0 2 1
-Matched flight change 2 4 6 2 1
-Matched flight moving 0 0 6 2 53
+Matched flight change 2 4 6 3 1
+Matched flight moving 0 0 6 3 53
 Matched flight rest 0 0 0 2 1
 MotionContentTransition swap change 4 4 7 5 1
 MotionContentTransition swap moving 2 2 5 5 25
