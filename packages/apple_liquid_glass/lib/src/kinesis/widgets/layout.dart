@@ -58,9 +58,12 @@ class const MotionLayout({
   /// The children, in layout order.
   required final List<Widget> children,
 
-  /// How a change of layout animates, when the layout keeps its own
-  /// motion.
-  final LayoutPlanner planner = const LayoutPlanner.flip(),
+  /// How a change of layout animates when the layout keeps its own motion,
+  /// [LayoutPlanner.flip] when null.
+  ///
+  /// Give this or [motion], not both: a given motion lays out on its own
+  /// planner.
+  final LayoutPlanner? planner,
 
   /// The motion the layout drives, kept by an owner that also reads or
   /// leans it; the layout keeps one of its own on [planner] when null.
@@ -81,7 +84,12 @@ class const MotionLayout({
   super.key,
 }) extends StatefulWidget {
   /// Creates a layout that animates its [children].
-  this;
+  this
+    : assert(
+        motion == null || planner == null,
+        "A MotionLayout given a motion lays out on that motion's planner: "
+        'give the planner to the motion.',
+      );
 
   /// Where the nearest child of a [MotionLayout] is drawn, in the layout's
   /// coordinates, or null outside one.
@@ -148,7 +156,8 @@ class _MotionLayoutState()
   LayoutMotion? get givenMotion => widget.motion;
 
   @override
-  LayoutPlanner get givenPlanner => widget.planner;
+  LayoutPlanner get givenPlanner =>
+      widget.planner ?? const LayoutPlanner.flip();
 
   @override
   ValueChanged<LayoutChange>? get onLayout => widget.onLayout;

@@ -284,4 +284,20 @@ void main() {
       lessThan(_paintIndex(_layer(tester, 'c'))),
     );
   });
+
+  test('a list takes a planner or a motion, not both', () {
+    Widget list(LayoutMotion? motion, LayoutPlanner? planner) =>
+        SliverMotionList(
+          ids: const [],
+          motion: motion,
+          planner: planner,
+          itemBuilder: (context, id) => const SizedBox(),
+        );
+    expect(
+      () => list(LayoutMotion(), const LayoutPlanner.flip()),
+      throwsAssertionError,
+    );
+    expect(list(LayoutMotion(), null), isA<SliverMotionList>());
+    expect(list(null, const LayoutPlanner.flip()), isA<SliverMotionList>());
+  });
 }

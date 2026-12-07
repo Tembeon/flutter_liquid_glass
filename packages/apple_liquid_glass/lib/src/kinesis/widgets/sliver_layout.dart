@@ -48,8 +48,12 @@ class const SliverMotionList({
   /// Builds the row of an id.
   required final Widget Function(BuildContext context, Object id) itemBuilder,
 
-  /// How a change animates, when the list keeps its own motion.
-  final LayoutPlanner planner = const LayoutPlanner.flip(),
+  /// How a change animates when the list keeps its own motion,
+  /// [LayoutPlanner.flip] when null.
+  ///
+  /// Give this or [motion], not both: a given motion lays out on its own
+  /// planner.
+  final LayoutPlanner? planner,
 
   /// The motion the list drives, kept by an owner that also reads it; the
   /// list keeps one of its own on [planner] when null.
@@ -77,7 +81,12 @@ class const SliverMotionList({
   super.key,
 }) extends StatefulWidget {
   /// Creates a list of the rows of [ids].
-  this;
+  this
+    : assert(
+        motion == null || planner == null,
+        "A SliverMotionList given a motion lays out on that motion's "
+        'planner: give the planner to the motion.',
+      );
 
   @override
   State<SliverMotionList> createState() => _SliverMotionListState();
@@ -95,7 +104,8 @@ class _SliverMotionListState()
   LayoutMotion? get givenMotion => widget.motion;
 
   @override
-  LayoutPlanner get givenPlanner => widget.planner;
+  LayoutPlanner get givenPlanner =>
+      widget.planner ?? const LayoutPlanner.flip();
 
   @override
   ValueChanged<LayoutChange>? get onLayout => widget.onLayout;

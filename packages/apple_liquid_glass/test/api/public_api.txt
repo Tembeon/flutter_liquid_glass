@@ -6581,7 +6581,7 @@ class MotionLayout extends StatefulWidget
   const MotionLayout({
     required Widget Function(BuildContext, List<Widget>) layoutBuilder,
     required List<Widget> children,
-    LayoutPlanner planner = ...,
+    LayoutPlanner? planner,
     LayoutMotion? motion,
     void Function(LayoutChange)? onLayout,
     MotionHitPolicy hitPolicy = ...,
@@ -6597,7 +6597,7 @@ class MotionLayout extends StatefulWidget
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context)
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout
-  final LayoutPlanner planner
+  final LayoutPlanner? planner
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
@@ -8641,7 +8641,7 @@ class SliverMotionList extends StatefulWidget
   const SliverMotionList({
     required List<Object> ids,
     required Widget Function(BuildContext, Object) itemBuilder,
-    LayoutPlanner planner = ...,
+    LayoutPlanner? planner,
     LayoutMotion? motion,
     void Function(LayoutChange)? onLayout,
     MotionHitPolicy hitPolicy = ...,
@@ -8656,7 +8656,7 @@ class SliverMotionList extends StatefulWidget
   final Set<Object> lowered
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout
-  final LayoutPlanner planner
+  final LayoutPlanner? planner
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState

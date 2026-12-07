@@ -706,6 +706,21 @@ void main() {
     expect(plans['out']!.absent, const MotionPose(scale: 0.5));
     expect(plans['stay']!.animation, _spring);
   });
+
+  test('a layout takes a planner or a motion, not both', () {
+    Widget layout(LayoutMotion? motion, LayoutPlanner? planner) => MotionLayout(
+      motion: motion,
+      planner: planner,
+      layoutBuilder: (context, children) => Column(children: children),
+      children: const [],
+    );
+    expect(
+      () => layout(LayoutMotion(), const LayoutPlanner.flip()),
+      throwsAssertionError,
+    );
+    expect(layout(LayoutMotion(), null), isA<MotionLayout>());
+    expect(layout(null, const LayoutPlanner.flip()), isA<MotionLayout>());
+  });
 }
 
 class const _LabeledRows({required final List<String> ids})
