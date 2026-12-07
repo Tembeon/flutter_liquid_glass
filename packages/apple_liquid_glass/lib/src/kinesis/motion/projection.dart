@@ -16,8 +16,8 @@ enum ProjectionDirection() {
 }
 
 /// Where a release lands and what it does there: the position plus the
-/// velocity times [rate], an exit it takes (a sheet's dismiss, a page's pop)
-/// or the stop it settles on.
+/// velocity times [lookahead], an exit it takes (a sheet's dismiss, a
+/// page's pop) or the stop it settles on.
 ///
 /// ```dart
 /// final dismiss = ProjectionExit(threshold: hidden / 2, flickVelocity: 1000);
@@ -46,7 +46,10 @@ enum ProjectionDirection() {
 @immutable
 final class const Projection({
   /// How many seconds of the release velocity the landing adds.
-  required final double rate,
+  ///
+  /// A time, not a deceleration rate: [Projection.normal] and
+  /// [Projection.fast] are UIKit's two rates turned into it.
+  required final double lookahead,
 
   /// The shortest projected travel that counts.
   final double minDistance = 0,
@@ -54,18 +57,20 @@ final class const Projection({
   /// The slowest release, in units a second, that projects at all.
   final double minSpeed = 0,
 }) {
-  /// Creates a projection [rate] seconds ahead; a release slower than
+  /// Creates a projection [lookahead] seconds ahead; a release slower than
   /// [minSpeed], or whose projected travel is shorter than [minDistance],
   /// lands where it is.
   this;
 
-  /// Where a flick slowing at `UIScrollView.DecelerationRate.normal`
-  /// comes to rest: about 0.499 s of its velocity ahead.
+  /// The `project()` of Apple's fluid interfaces talk at
+  /// `UIScrollView.DecelerationRate.normal`: about 0.499 s of the velocity
+  /// ahead.
   ///
-  /// Measured on the iOS 27.2 simulator (scroll API passport,
-  /// "Flings: deceleration").
+  /// Not where a scroll view comes to rest: it stops short of this by its
+  /// stop speed times the same time, about 5 points (see
+  /// `ScrollDeceleration.landingOffset`, measured on the iOS 27.2 simulator).
   static const Projection normal = Projection(
-    rate: normalDecelerationRate / (1000 * (1 - normalDecelerationRate)),
+    lookahead: normalDecelerationRate / (1000 * (1 - normalDecelerationRate)),
   );
 
   /// Where a flick slowing at `UIScrollView.DecelerationRate.fast` comes to
@@ -77,20 +82,23 @@ final class const Projection({
   ///
   /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss";
   /// sheets passport, "Spec - release").
-  static const Projection fast = Projection(rate: 0.099);
+  static const Projection fast = Projection(lookahead: 0.099);
 
   /// A copy with the given fields replaced.
-  Projection copyWith({double? rate, double? minDistance, double? minSpeed}) =>
-      Projection(
-        rate: rate ?? this.rate,
-        minDistance: minDistance ?? this.minDistance,
-        minSpeed: minSpeed ?? this.minSpeed,
-      );
+  Projection copyWith({
+    double? lookahead,
+    double? minDistance,
+    double? minSpeed,
+  }) => Projection(
+    lookahead: lookahead ?? this.lookahead,
+    minDistance: minDistance ?? this.minDistance,
+    minSpeed: minSpeed ?? this.minSpeed,
+  );
 
   /// Where a release at [position] moving at [velocity] lands.
   double landing(double position, double velocity) {
     if (velocity.abs() < minSpeed) return position;
-    final ahead = velocity * rate;
+    final ahead = velocity * lookahead;
     return ahead.abs() < minDistance ? position : position + ahead;
   }
 
@@ -152,16 +160,16 @@ final class const Projection({
   @override
   bool operator ==(Object other) =>
       other is Projection &&
-      other.rate == rate &&
+      other.lookahead == lookahead &&
       other.minDistance == minDistance &&
       other.minSpeed == minSpeed;
 
   @override
-  int get hashCode => Object.hash(rate, minDistance, minSpeed);
+  int get hashCode => Object.hash(lookahead, minDistance, minSpeed);
 
   @override
   String toString() =>
-      'Projection(rate: $rate, minDistance: $minDistance, '
+      'Projection(lookahead: $lookahead, minDistance: $minDistance, '
       'minSpeed: $minSpeed)';
 }
 

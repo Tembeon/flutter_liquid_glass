@@ -7451,11 +7451,15 @@ final class ProgressMotion
   void set(double progress, {required bool animated})
 final class Projection
   const Projection({
-    required double rate,
+    required double lookahead,
     double minDistance = ...,
     double minSpeed = ...,
   })
-  Projection copyWith({double? rate, double? minDistance, double? minSpeed})
+  Projection copyWith({
+    double? lookahead,
+    double? minDistance,
+    double? minSpeed,
+  })
   ProjectionExit? exitFor(
     double position,
     double velocity,
@@ -7463,10 +7467,10 @@ final class Projection
   )
   static const Projection fast
   double landing(double position, double velocity)
+  final double lookahead
   final double minDistance
   final double minSpeed
   static const Projection normal
-  final double rate
   int stopIndexFor(
     double position,
     double velocity,

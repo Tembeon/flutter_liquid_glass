@@ -293,7 +293,7 @@ transforms:
           field: 'ios.padding'
           inClass: 'GlassSegmentedMetrics'
 
-  - title: 'Use Projection.fast.rate'
+  - title: 'Use Projection.fast.lookahead'
     date: 2026-12-02
     element:
       uris: ['motions.dart', 'apple_liquid_glass.dart']
@@ -303,7 +303,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['kinesis/motion.dart', 'kinesis.dart', 'apple_liquid_glass.dart']
-          field: 'fast.rate'
+          field: 'fast.lookahead'
           inClass: 'Projection'
 
   - title: 'Rename to GlassTabBarMetrics'
