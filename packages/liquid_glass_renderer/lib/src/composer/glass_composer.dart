@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 
 /// The frame's composer: the planner ([GlassPlanner]) that plans one view's
@@ -41,7 +42,11 @@ final class GlassComposer implements GlassPlanner {
       (kReleaseMode ? FullGlass.shaderFilters : debugLiquidGlassReadsCopies);
 
   @override
-  void plan(ContainerLayer root, {required bool Function() painted}) {
+  void plan(
+    ContainerLayer root, {
+    required bool Function() painted,
+    required Iterable<FrameSite> sites,
+  }) {
     final view = root.owner;
     if (view is! RenderView) return;
     final flutterView = view.flutterView;
