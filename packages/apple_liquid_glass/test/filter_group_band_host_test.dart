@@ -114,6 +114,9 @@ Widget _page(
   ),
 );
 
+// The glass over the edge, and its rim.
+const _glass = Rect.fromLTRB(236, 6, 288, 58);
+
 Future<(Uint8List, bool)> _draw(
   WidgetTester tester,
   _CapturingView view, {
@@ -165,6 +168,10 @@ void main() {
     debugLiquidGlassReadsCopies = true;
   });
 
+  // Beside the glass. Under it the draw alone is no reference: clear glass
+  // that leaves a band to its copy, with no room under that copy for the
+  // band's levels, shows the band blurred there but not filled
+  // (backdrop_band_fill_test holds what glass shows under a band).
   for (final hard in [false, true]) {
     testWidgets('a ${hard ? 'hard' : 'soft'} edge joins the glass over it', (
       tester,
@@ -186,15 +193,20 @@ void main() {
       expect(mergedAlone, isFalse);
       expect(mergedOn, isTrue);
       var sum = 0;
+      var count = 0;
       var most = 0;
       for (var i = 0; i < alone.length; i++) {
         if (i % 4 == 3) continue;
+        final at = Offset((i ~/ 4) % 600 / 2, (i ~/ 4) ~/ 600 / 2);
+        if (_glass.contains(at)) continue;
         final delta = (alone[i] - merged[i]).abs();
         sum += delta;
+        count++;
         if (delta > most) most = delta;
       }
-      final mean = sum / (alone.length * 3 / 4);
-      expect(mean, lessThan(0.5), reason: 'mean $mean, most $most');
+      final mean = sum / count;
+      expect(mean, lessThan(hard ? 0.1 : 0.3), reason: 'most $most');
+      expect(most, lessThanOrEqualTo(3));
     });
   }
 

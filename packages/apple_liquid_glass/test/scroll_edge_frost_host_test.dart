@@ -110,7 +110,7 @@ Future<Uint8List> _scrolled(
   for (var i = 0; i < 60; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
-  expect(_band(tester).serves, isTrue);
+  expect(_band(tester).serves, debugLiquidGlassReadsCopies);
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
   final image = (await tester.runAsync(
     () => boundary.toImage(pixelRatio: dpr),
@@ -143,33 +143,27 @@ void main() {
     debugLiquidGlassReadsCopies = true;
   });
 
-  // The two paths part where the band's mask falls: the levels narrow the
-  // blur, Impeller's blur shows by the mask over the sharp content. They
-  // are compared where the mask is whole, under a status bar.
+  // The band read from a copy at half size against the band read from the
+  // backdrop at the screen's pixels, where the mask is whole, under a
+  // status bar: below it the two narrow the blur each its own way.
   for (final (dpr, hard, near) in [
-    (2.625, true, 14),
-    (2.625, false, 19),
-    (3.0, true, 14),
-    (3.0, false, 11),
+    (2.625, true, 7),
+    (2.625, false, 8),
+    (3.0, true, 7),
+    (3.0, false, 5),
   ]) {
     testWidgets('the ${hard ? 'hard' : 'soft'} band at $dpr frosts a copy '
-        'at half size near the copy it filters, where its mask is whole', (
-      tester,
-    ) async {
+        'at half size near its read of the backdrop, where its mask is '
+        'whole', (tester) async {
       tester.view.physicalSize = Size(300 * dpr, 400 * dpr);
       tester.view.devicePixelRatio = dpr;
       addTearDown(tester.view.reset);
       const status = EdgeInsets.only(top: 62);
-      debugGlassPolicy = const PlanPolicy(maxPasses: 0, shaderBlurs: false);
-      final filtered = await _scrolled(
-        tester,
-        dpr,
-        hard: hard,
-        padding: status,
-      );
-      final full = _band(tester).debugImageCopy!.image.width;
-
       debugGlassPolicy = const PlanPolicy(maxPasses: 0);
+      debugLiquidGlassReadsCopies = false;
+      final read = await _scrolled(tester, dpr, hard: hard, padding: status);
+
+      debugLiquidGlassReadsCopies = true;
       final frosted = await _scrolled(
         tester,
         dpr,
@@ -177,13 +171,15 @@ void main() {
         padding: status,
       );
       // The copy spans the screen's width, at half size.
-      expect(_band(tester).debugImageCopy!.image.width, (full / 2).round());
+      final copy = _band(tester).debugImageCopy!;
+      expect(copy.place.share, 2);
+      expect(copy.rect.width, inInclusiveRange(300, 301));
       final whole = _band(tester).dissolve.whole;
       expect(whole, greaterThan(40));
       final width = (300 * dpr).ceil();
       expect(
         _difference(
-          filtered,
+          read,
           frosted,
           width: width,
           columns: (300 * dpr).floor(),
@@ -191,9 +187,9 @@ void main() {
         ),
         lessThanOrEqualTo(near),
         reason:
-            'NEAR: Impeller blurs by its own kernel, the levels mix two of '
-            "theirs; a band dissolves in a layer that covers the view's last "
-            'pixel column.',
+            "NEAR: the copy's levels blur and fill by cells of its half-size "
+            "pixels, Impeller by its own kernel at the screen's: 1 to 3 "
+            'levels apart on average over the band.',
       );
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
@@ -248,7 +244,7 @@ void main() {
   // the row the band's edge splits, the frost drawn in the frame covers
   // each pixel by its share inside the band (NEAR, see
   // recordFrostedInFrame).
-  for (final (dpr, near) in [(2.625, 31), (3.0, 3)]) {
+  for (final (dpr, near) in [(2.625, 32), (3.0, 3)]) {
     testWidgets('the band at $dpr frosts a copy drawn in the frame as it '
         'frosts its image', (tester) async {
       tester.view.physicalSize = Size(300 * dpr, 400 * dpr);

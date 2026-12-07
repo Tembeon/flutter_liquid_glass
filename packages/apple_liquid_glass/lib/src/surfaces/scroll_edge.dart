@@ -76,6 +76,22 @@ abstract final class ScrollEdgeTuning() {
   /// The blur radius of the soft band.
   static const double softBlur = 1.5;
 
+  /// The wide blur both bands mix into their own: 30.2 points, which each
+  /// channel moves toward by 0.6 where it is lighter and by 0.4 where it is
+  /// darker, then covers 0.25 of. It holds all across a hard band and falls
+  /// with a soft band's mask.
+  ///
+  /// Under a hard band whose mask is whole, 12 point stripes keep 0.034 of
+  /// their contrast where the blur alone leaves 0.086, and a step lightens by
+  /// 0.075 of its height. The fill reads nothing past the band and weighs
+  /// what it reads inside as a whole. Measured on the iOS 27.2 simulator.
+  static const fill = LiquidGlassFrostFill(
+    sigma: 30.2,
+    lighten: 0.6,
+    darken: 0.4,
+    cover: 0.25,
+  );
+
   /// The blur radius of a hard band whose bar, past the system's own (the
   /// status bar at a full-screen top), is [bar] long: 2 + (b - 54) / 88, from
   /// 2 to 2.5, at either edge.
@@ -92,8 +108,8 @@ abstract final class ScrollEdgeTuning() {
   /// of the system's own inset at its edge, starts to fall, as a fraction of
   /// the band from its edge: whole down to max(system, pocket - 64) / pocket,
   /// then down to [hardFloor] at the inner side. The mask scales the blur's
-  /// radius ([taperOf]); the saturation, the added brightness and the fade
-  /// hold all across.
+  /// radius ([taperOf]); the [fill], the saturation, the added brightness and
+  /// the fade hold all across.
   ///
   /// A pocket no longer than the system's inset stays whole.
   ///
@@ -337,6 +353,7 @@ class RenderScrollEdge({
     return LiquidGlassFrostBand.hard(
       sigma: ScrollEdgeTuning.blurSigmaOf(radius),
       taper: ScrollEdgeTuning.taperOf(radius),
+      fill: ScrollEdgeTuning.fill,
       edge: _details.edge,
       fade: _fadeColor,
       line: ScrollEdgeTuning.hairline(_brightness),
@@ -359,6 +376,7 @@ class RenderScrollEdge({
     return LiquidGlassFrostBand.soft(
       sigma: ScrollEdgeTuning.blurSigmaOf(ScrollEdgeTuning.softBlur),
       taper: ScrollEdgeTuning.taperOf(ScrollEdgeTuning.softBlur),
+      fill: ScrollEdgeTuning.fill,
       edge: _details.edge,
       fade: _fadeColor,
       fadeStart: fade.start,

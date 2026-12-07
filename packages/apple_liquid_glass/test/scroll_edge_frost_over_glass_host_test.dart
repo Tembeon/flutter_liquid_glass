@@ -164,11 +164,13 @@ void main() {
       expect(_band(tester).debugImageCopy, isNull);
       expect(
         _meanInBand(backdrop, copied, dpr),
-        lessThan(0.8),
+        lessThan(1),
         reason:
             'NEAR: where the mask narrows the blur, the backdrop mixes up to '
-            "three of Impeller's blurs and the copy two of its levels: 0.74 "
-            'levels apart on average at 2.625, 0.77 at 3.',
+            "three of Impeller's blurs and the copy two of its levels, and "
+            "the fill is Impeller's blur, cut short of its tails, on one and "
+            "the copy's cells on the other, apart most by the screen's edge: "
+            '0.93 levels apart on average at 2.625, 0.90 at 3.',
       );
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }

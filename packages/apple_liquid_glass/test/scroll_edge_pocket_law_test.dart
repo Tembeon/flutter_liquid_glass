@@ -2,17 +2,17 @@
 // blurs from its copy's levels through a runtime effect, which only Impeller
 // draws.
 //
-// UIKit's pocket law with its fill left out (the fill is not drawn yet): at
-// each row the band blurs by the spread of its radius times its mask, then
-// washes toward the background. A step under the band spreads by that
-// sigma; stripes of 4, 6, 8 and 12 points under it fade as the mask falls.
+// UIKit's pocket law: at each row the band blurs by the spread of its radius
+// times its mask, moves each channel toward a wide blur of what lies under
+// it, further where that is lighter, then washes toward the background.
+// Stripes of 4, 6, 8 and 12 points under it keep as much of their contrast,
+// row by row, as under UIKit's band.
 
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,9 +25,6 @@ const _periods = [4.0, 6.0, 8.0, 12.0];
 const _groupWidth = 72.0;
 const _groupLeft = 12.0;
 const _stripesWidth = 48.0;
-const _stepLeft = 310.0;
-const _step = 370.0;
-const _stepRight = 430.0;
 const _light = Color(0xFFB3B3B3);
 const _dark = Color(0xFF4D4D4D);
 
@@ -51,9 +48,6 @@ class const _Content({required final bool flipped}) extends CustomPainter {
           );
       }
     }
-    canvas
-      ..drawRect(Rect.fromLTRB(_stepLeft, 0, _step, size.height), dark)
-      ..drawRect(Rect.fromLTRB(_step, 0, _stepRight, size.height), light);
   }
 
   @override
@@ -173,29 +167,6 @@ final class _Pair(final Float64List a, final Float64List b) {
             amplitude(i, (400 * _dpr).round(), (500 * _dpr).round()),
     ];
   }
-
-  // How far, in points, the step spreads over the point rows from [from] to
-  // [to]: the root of the second moment of its slope, [reach] points either
-  // side of it.
-  double spread(double from, double to, double reach) {
-    final left = ((_step - reach) * _dpr).round();
-    final right = ((_step + reach) * _dpr).round();
-    final rows = [for (var y = (from * _dpr).round(); y < to * _dpr; y++) y];
-    double column(int x) =>
-        rows.fold<double>(0, (sum, y) => sum + at(x, y)) / rows.length;
-    var mass = 0.0;
-    var first = 0.0;
-    var second = 0.0;
-    for (var x = left; x < right; x++) {
-      final slope = column(x + 1) - column(x);
-      final middle = x + 1.0;
-      mass += slope;
-      first += slope * middle;
-      second += slope * middle * middle;
-    }
-    final mean = first / mass;
-    return math.sqrt(second / mass - mean * mean) / _dpr;
-  }
 }
 
 Future<_Pair> _drawn(WidgetTester tester, {required bool hard}) async {
@@ -207,16 +178,71 @@ Future<_Pair> _drawn(WidgetTester tester, {required bool hard}) async {
   return _Pair(a, b);
 }
 
-// NEAR: the levels' variances are a model of what their reads blur by; the
-// step spreads by 3.72 where 3.84 is asked, 2.92 for 2.87 and 0.99 at the
-// keyline for 1.04.
-void _expectSpread(_Pair pair, double from, double to, double sigma) {
-  expect(
-    pair.spread(from, to, 6 * sigma),
-    moreOrLessEquals(sigma, epsilon: 0.06 * sigma),
-    reason: 'rows $from to $to',
-  );
+// What UIKit's bands keep of 12 pt stripes at each point row (iOS 27.2
+// simulator), against the stripes far from the band, as [_Pair.stripes]
+// gives it.
+const _iosHard = {
+  3: 0.036,
+  30: 0.036,
+  58: 0.036,
+  70: 0.036,
+  75: 0.042,
+  80: 0.050,
+  85: 0.068,
+  90: 0.092,
+  95: 0.119,
+  100: 0.137,
+  105: 0.143,
+  110: 0.147,
+  113: 0.148,
+};
+const _iosSoft = {
+  3: 0.063,
+  30: 0.063,
+  53: 0.063,
+  65: 0.075,
+  75: 0.097,
+  85: 0.143,
+  95: 0.236,
+  105: 0.368,
+  115: 0.509,
+  125: 0.679,
+  135: 0.843,
+  145: 0.963,
+};
+
+// What UIKit's hard band keeps of 8 pt stripes where its mask is whole and
+// at 110 pt.
+const _iosHardFine = {30: 0.009, 110: 0.123};
+
+// NEAR: the renderer reads the coarser of the two levels it mixes
+// bilinearly, where UIKit reads it as a B-spline, and fine texture keeps a
+// little more of its contrast: 12 pt stripes keep 0.046 under the hard band
+// where UIKit's keep 0.036, 0.071 under the soft band for 0.063, and 8 pt
+// stripes 0.019 under the hard band for 0.009.
+const _nearMore = 0.02;
+
+// NEAR: where the soft band's mask falls from 115 pt on, UIKit's blur
+// damps fine texture more as it narrows: 12 pt stripes keep 0.748 at 125 pt
+// where UIKit's keep 0.679, 0.938 at 135 pt for 0.843.
+const _nearTail = 0.11;
+
+void _expectProfile(
+  _Pair pair,
+  Map<int, double> uikit, {
+  int period = 3,
+  double Function(int row) near = _nearOf,
+}) {
+  for (final MapEntry(key: row, value: kept) in uikit.entries) {
+    expect(
+      pair.stripes(row.toDouble(), row + 1.0)[period],
+      inInclusiveRange(kept - 0.01, kept + near(row)),
+      reason: '${_periods[period].toStringAsFixed(0)} pt stripes at $row pt',
+    );
+  }
 }
+
+double _nearOf(int row) => _nearMore;
 
 void _expectRising(List<List<double>> profile) {
   for (var i = 1; i < profile.length; i++) {
@@ -230,17 +256,6 @@ void _expectRising(List<List<double>> profile) {
   }
 }
 
-// What 12 pt stripes keep of their contrast under UIKit's blur with no fill,
-// washed by half (iOS 27.2 simulator): 0.086 under the hard band's radius 2,
-// 0.159 under the soft band's 1.5.
-//
-// NEAR: the renderer reads the coarser of the two levels it mixes
-// bilinearly, where UIKit reads it as a B-spline, and fine texture keeps
-// more of its contrast: 0.120 and 0.185.
-void _expectTexture(List<double> flat, double uikit) {
-  expect(flat.last, inInclusiveRange(uikit - 0.01, uikit + 0.04));
-}
-
 void main() {
   setUp(() {
     MotionClock.debugReset();
@@ -249,37 +264,27 @@ void main() {
     addTearDown(() => debugLiquidGlassReadsCopies = copies);
   });
 
-  testWidgets('the hard band blurs by its radius down to where its mask '
-      'falls, by a quarter of it at its keyline', (tester) async {
+  testWidgets('under the hard band, stripes keep as much of their contrast '
+      "as under UIKit's down to its keyline", (tester) async {
     final pair = await _drawn(tester, hard: true);
-    final radius = ScrollEdgeTuning.hardBlurOf(54);
-    _expectSpread(pair, 3, 58, ScrollEdgeTuning.blurSigmaOf(radius));
-    _expectSpread(
-      pair,
-      112,
-      115,
-      ScrollEdgeTuning.blurSigmaOf(radius * ScrollEdgeTuning.hardFloor),
-    );
-    _expectTexture(pair.stripes(3, 58), 0.086);
+    _expectProfile(pair, _iosHard);
+    _expectProfile(pair, _iosHardFine, period: 2);
     _expectRising([
-      for (final row in <double>[58, 75, 85, 95, 105, 112])
-        pair.stripes(row, row + 1),
+      for (final row in _iosHard.keys) pair.stripes(row.toDouble(), row + 1.0),
     ]);
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
-  testWidgets('the soft band blurs by its radius where its mask is whole and '
-      'gives way to the content as its mask falls', (tester) async {
+  testWidgets('under the soft band, stripes keep as much of their contrast '
+      "as under UIKit's and all of it past the band", (tester) async {
     final pair = await _drawn(tester, hard: false);
-    _expectSpread(
+    _expectProfile(
       pair,
-      3,
-      53,
-      ScrollEdgeTuning.blurSigmaOf(ScrollEdgeTuning.softBlur),
+      _iosSoft,
+      near: (row) => row < 115 ? _nearMore : _nearTail,
     );
-    _expectTexture(pair.stripes(3, 53), 0.159);
     final ramp = [
-      for (final row in <double>[53, 65, 85, 105, 125, 145, 154])
-        pair.stripes(row, row + 1),
+      for (final row in [..._iosSoft.keys, 154])
+        pair.stripes(row.toDouble(), row + 1.0),
     ];
     _expectRising(ramp);
     for (final kept in ramp.last) {
