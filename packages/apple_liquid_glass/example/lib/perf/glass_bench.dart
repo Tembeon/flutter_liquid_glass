@@ -15,6 +15,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -141,6 +142,12 @@ class _BenchAppState()
   }
 
   Future<void> _runParity() async {
+    if (kReleaseMode) {
+      throw StateError(
+        'The parity run sets glass to copies and back, which a release '
+        'build cannot: build the bench in profile mode.',
+      );
+    }
     await Future<void>.delayed(_lead);
     final results = <String, Object?>{};
     for (final scene in [

@@ -687,6 +687,11 @@ switches to its fallback on its own while
 `GlassTraits.prefersReducedResourceUsage` is on, which `GlassScope` reads
 from iOS 27.
 
+The package installs the renderer's composer, so glass draws from copies of
+what lies under it instead of reading the backdrop. An app that wants every
+glass to read its backdrop calls `installLiquidGlassComposer(readsCopies:
+false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
+
 ## Example
 
 The gallery in [`example`](example) shows every control, menu and

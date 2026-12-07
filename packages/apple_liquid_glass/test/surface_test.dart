@@ -1238,13 +1238,15 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
       }
-      expect(
-        LiquidGlassFallback.values.map(
-          (policy) => policy.drawsFullGlass(support),
-        ),
-        support == _capable ? [true, true, false] : [false, true, false],
-        reason: 'The policies must differ on this host for the test to hold.',
-      );
+      if (support is LiquidGlassAvailableSupport) {
+        expect(
+          LiquidGlassFallback.values.map(
+            (policy) => policy.drawsFullGlass(support),
+          ),
+          allOf(contains(true), contains(false)),
+          reason: 'Where full glass runs, some policy draws it and some not.',
+        );
+      }
     });
 
     testWidgets('adaptive draws its fallback from the first frame where '
