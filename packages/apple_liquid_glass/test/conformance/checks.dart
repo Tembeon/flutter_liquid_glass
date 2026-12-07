@@ -1,7 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/motion_clock.dart';
 import 'harness.dart';
 
 /// One rule of the bar, run for every entry it applies to.
@@ -1351,8 +1350,9 @@ Future<void> _motionClock(WidgetTester tester, Entry entry) async {
   await tester.pumpWidget(
     MotionClockScope(clock: clock, child: app(entry, Probe())),
   );
-  Future<void> run(double seconds) => runClock(tester, clock, seconds);
-  Future<void> still(String moment) => expectOnClock(tester, clock, moment);
+  Future<void> run(double seconds) => tester.runMotionClock(clock, seconds);
+  Future<void> still(String moment) =>
+      tester.expectOnMotionClock(clock, moment);
 
   Future<void> touch(Offset at, {Offset by = Offset.zero}) async {
     final gesture = await tester.startGesture(at);

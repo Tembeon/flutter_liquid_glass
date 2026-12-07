@@ -11,3 +11,5 @@
   `find.glassListRow(row)`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `GlassTestScope`: a `GlassScope` on the flat renderer for goldens.
+- `MotionClockTester` on `WidgetTester`: `runMotionClock`, `expectOnMotionClock` and
+  `drawnFromMotion`, for a tree on a `ManualMotionClock` (re-exported).

@@ -258,4 +258,23 @@ void main() {
       expect(outer.restTime(), closeTo(loose, 1e-9));
     });
   });
+
+  test('a clock with only an action scheduled is settled but not idle; a '
+      'value waiting out a delay is neither', () {
+    final clock = ManualMotionClock();
+    final cancel = clock.schedule(1, (_) {});
+    expect(clock.isSettled, isTrue);
+    expect(clock.isIdle, isFalse);
+    cancel();
+    expect(clock.isIdle, isTrue);
+
+    final x = MotionValue<double>(0, clock: clock)..addListener(() {});
+    x.animate(0, 1, animation: const Spring.response(0.3), delay: 0.5);
+    expect(clock.isSettled, isFalse);
+    expect(clock.isIdle, isFalse);
+    clock.advanceTo(3);
+    expect(x.value, 1);
+    expect(clock.isSettled, isTrue);
+    expect(clock.isIdle, isTrue);
+  });
 }

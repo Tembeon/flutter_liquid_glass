@@ -14,9 +14,14 @@ dev_dependencies:
 It gives a `WidgetTester` the actions a user takes on the package's widgets, finders for what
 they draw, and a wait for their motion:
 
-- `settleMotion()` pumps real frames until nothing has asked for one for 0.4 s, so every
-  spring has come to rest by its own rule and a gesture's timers have run out, and fails if a
+- `settleMotion()` pumps real frames until nothing has asked for one and every motion value has
+  rested for 0.4 s, so every spring has come to rest by its own rule, a spring given a delay has
+  run, and a gesture's timers have run out (a toast's stay is not waited out); it fails if a
   motion never rests. `pumpAndSettle` steps by 100 ms, which a spring crosses in large jumps.
+- A tree on a `ManualMotionClock` (re-exported here) under a `MotionClockScope` moves only as
+  the test runs it: `runMotionClock(clock, seconds)` steps that clock frame by frame,
+  `expectOnMotionClock(clock, moment)` fails when the tree asks the binding for frames or draws
+  from a motion on another clock, and `drawnFromMotion` lists what it draws from.
 - Controls: `toggleGlassSwitch`, `stepGlassStepper`, `setGlassSlider`, `selectGlassSegment`,
   `pickGlassPage` (page control), `pickGlassWheelRow`, `pickGlassDate`, `typeIntoGlassField`,
   `clearGlassField`, `swipeGlassRow` and `pickGlassSwipeAction`.

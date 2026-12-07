@@ -124,10 +124,23 @@ sealed class MotionClock() {
     clearLayoutTransaction();
   }
 
-  /// Whether nothing moves or waits on the clock: for tests that check a
-  /// tree keeps its motion off a clock, such as [instance] under a
-  /// `MotionClockScope`.
-  bool get debugIsIdle => !_needsFrame;
+  /// Whether nothing moves or waits on the clock: no value it publishes is
+  /// on its way or waits out a delay, and no action is scheduled on it.
+  ///
+  /// A test checks it to tell a tree keeps its motion off a clock, such as
+  /// [instance] under a `MotionClockScope`.
+  bool get isIdle => !_needsFrame;
+
+  /// Whether every value the clock publishes rests: none is on its way or
+  /// waits out a delay. An action scheduled for later ([schedule]), such as
+  /// the end of a toast's stay, does not count.
+  ///
+  /// A test waits for it before it takes the motion for settled.
+  bool get isSettled =>
+      _followed.isEmpty &&
+      _dirty.isEmpty &&
+      _owed.isEmpty &&
+      _owedDerived.isEmpty;
 
   final MotionTimeline _timeline = MotionTimeline();
   final Set<MotionFollowed> _followed = {};

@@ -632,7 +632,9 @@ void main() {
 ```
 
 In a widget tree, `MotionClockScope` gives a subtree its clock, such as a
-`ManualMotionClock`.
+`ManualMotionClock`; `apple_liquid_glass_test` runs such a tree frame by frame
+(`runMotionClock`) and checks it moves on that clock alone
+(`expectOnMotionClock`).
 
 ## Accessibility
 

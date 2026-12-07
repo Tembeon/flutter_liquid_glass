@@ -37,6 +37,66 @@ void main() {
     expect(on, isTrue);
   });
 
+  testWidgets('settleMotion waits for a motion that waits out a delay '
+      'without asking for frames', (tester) async {
+    final opacity = MotionValue<double>(0);
+    await tester.pumpWidget(
+      _app(
+        MotionTransition(
+          opacity: opacity,
+          child: const SizedBox.square(dimension: 50),
+        ),
+      ),
+    );
+    opacity.animate(
+      MotionClock.instance.now,
+      1,
+      animation: const Spring.response(0.3),
+      delay: 0.6,
+    );
+    await tester.settleMotion();
+    expect(opacity.value, 1);
+    expect(MotionClock.instance.isIdle, isTrue);
+  });
+
+  testWidgets('a tree under a manual clock moves only as the test runs that '
+      'clock, and the checks tell when it strays onto the binding clock', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock();
+    final offset = MotionValue(Offset.zero, clock: clock);
+    final stray = MotionValue<double>(1);
+    Widget tree({required bool strays}) => MotionClockScope(
+      clock: clock,
+      child: _app(
+        MotionTransition(
+          offset: offset,
+          opacity: strays ? stray : null,
+          child: const SizedBox.square(dimension: 50),
+        ),
+      ),
+    );
+    await tester.pumpWidget(tree(strays: false));
+    withAnimation(
+      const TimingCurve.linear(duration: 1),
+      () => offset.target = const Offset(100, 0),
+    );
+    await tester.runMotionClock(clock, 0.5);
+    expect(offset.value.dx, closeTo(50, 2));
+    expect(tester.drawnFromMotion, contains(offset));
+    await tester.runMotionClock(clock, 0.6);
+    await tester.expectOnMotionClock(clock, 'at rest');
+
+    await tester.pumpWidget(tree(strays: true));
+    TestFailure? failure;
+    try {
+      await tester.expectOnMotionClock(clock, 'straying');
+    } on TestFailure catch (error) {
+      failure = error;
+    }
+    expect(failure?.message, contains('another clock'));
+  });
+
   testWidgets('toggleGlassSwitch and stepGlassStepper act as a finger does', (
     tester,
   ) async {

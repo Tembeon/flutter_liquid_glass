@@ -30,7 +30,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+export 'package:apple_liquid_glass/kinesis/testing.dart' show ManualMotionClock;
+
 export 'src/island_probe.dart';
+export 'src/motion_clock.dart';
 
 /// The step [GlassTester.settleMotion] pumps by: a frame at 60 Hz.
 const Duration glassFrame = Duration(milliseconds: 16);
@@ -38,15 +41,18 @@ const Duration glassFrame = Duration(milliseconds: 16);
 /// What the widgets of `apple_liquid_glass` take from a test, as a user
 /// gives it.
 extension GlassTester on WidgetTester {
-  /// Pumps frames of [step] until nothing has asked for a frame for
-  /// [quiet], and returns how many it pumped.
+  /// Pumps frames of [step] until nothing has asked for a frame and every
+  /// motion value has rested ([MotionClock.isSettled]) for [quiet], and
+  /// returns how many it pumped.
   ///
   /// The widgets' springs come to rest by their own rule, not after a
   /// number of frames, so this waits for that rest rather than for a fixed
-  /// count. The quiet stretch lets the motion clock's timers run out too:
-  /// a step that waits without asking for frames, such as the 0.05 s a
-  /// sheet waits after a tap on its top before it changes its detent, as
-  /// UIKit's does, or a tap that waits to tell itself from a double tap.
+  /// count. A value that waits out a delay without asking for frames, such
+  /// as a spring given one, is waited for too. The quiet stretch lets short
+  /// timers run out: the 0.05 s a sheet waits after a tap on its top before
+  /// it changes its detent, as UIKit's does, or a tap that waits to tell
+  /// itself from a double tap. A longer stay, such as a toast's, is not
+  /// waited out.
   /// It fails past
   /// [timeout], as a motion that never rests is a bug. Unlike
   /// `pumpAndSettle`, whose 100 ms steps a spring crosses in large jumps, it
@@ -680,7 +686,9 @@ extension on WidgetTester {
       await pump(step);
       elapsed += step;
       frames++;
-      still = binding.hasScheduledFrame ? Duration.zero : still + step;
+      final busy =
+          binding.hasScheduledFrame || !MotionClock.instance.isSettled;
+      still = busy ? Duration.zero : still + step;
     }
     return frames;
   }

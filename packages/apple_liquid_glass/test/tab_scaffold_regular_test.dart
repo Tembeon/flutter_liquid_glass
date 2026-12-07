@@ -2,11 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/motion_clock.dart';
 import 'support/poses.dart';
 
 // The tab sidebar passport: an 11 inch iPad Pro on iOS 27.2, its window's
@@ -749,12 +748,12 @@ void main() {
         ),
       ),
     );
-    await runClock(tester, clock, 1);
+    await tester.runMotionClock(clock, 1);
     clock.reads.clear();
     controller.sidebarShown = true;
-    await runClock(tester, clock, 1);
+    await tester.runMotionClock(clock, 1);
     controller.sidebarShown = false;
-    await runClock(tester, clock, 1);
+    await tester.runMotionClock(clock, 1);
     expect(_glass(tester), tester.getRect(_alone));
     expect(clock.reads, isEmpty);
   });

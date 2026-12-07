@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'support/motion_clock.dart';
 
 // The conformance check `motion-clock` drives every public widget at phone
 // size; these are the motions it does not reach there.
@@ -42,9 +40,9 @@ Future<void> _tap(
   Offset at,
 ) async {
   final gesture = await tester.startGesture(at);
-  await runClock(tester, clock, 0.2);
+  await tester.runMotionClock(clock, 0.2);
   await gesture.up();
-  await runClock(tester, clock, 1);
+  await tester.runMotionClock(clock, 1);
 }
 
 void main() {
@@ -78,7 +76,7 @@ void main() {
         ),
       ),
     );
-    await runClock(tester, clock, 0.5);
+    await tester.runMotionClock(clock, 0.5);
     await _tap(tester, clock, tester.getCenter(find.text('Open')));
     expect(
       find.byWidgetPredicate(
@@ -89,7 +87,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await expectOnClock(tester, clock, 'presenting');
+    await tester.expectOnMotionClock(clock, 'presenting');
   });
 
   testWidgets("a tab bar's accessory travels on its place's clock as the "
@@ -121,22 +119,22 @@ void main() {
         ),
       ),
     );
-    await runClock(tester, clock, 0.5);
+    await tester.runMotionClock(clock, 0.5);
     final expanded = tester.getRect(find.byKey(const Key('accessory')));
     final gesture = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, -10));
-      await runClock(tester, clock, 1 / 60);
+      await tester.runMotionClock(clock, 1 / 60);
     }
-    await expectOnClock(tester, clock, 'minimizing');
-    await runClock(tester, clock, 0.2);
+    await tester.expectOnMotionClock(clock, 'minimizing');
+    await tester.runMotionClock(clock, 0.2);
     await gesture.up();
-    await runClock(tester, clock, 1);
+    await tester.runMotionClock(clock, 1);
     expect(
       tester.getRect(find.byKey(const Key('accessory'))),
       isNot(expanded),
     );
-    await expectOnClock(tester, clock, 'minimized');
+    await tester.expectOnMotionClock(clock, 'minimized');
   });
 
   testWidgets("a navigation bar's search field scales its text with its "
@@ -166,15 +164,15 @@ void main() {
         ),
       ),
     );
-    await runClock(tester, clock, 0.5);
+    await tester.runMotionClock(clock, 0.5);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('field'))),
     );
-    await runClock(tester, clock, 0.3);
-    await expectOnClock(tester, clock, 'under a finger');
+    await tester.runMotionClock(clock, 0.3);
+    await tester.expectOnMotionClock(clock, 'under a finger');
     await gesture.up();
-    await runClock(tester, clock, 1);
-    await expectOnClock(tester, clock, 'searching');
+    await tester.runMotionClock(clock, 1);
+    await tester.expectOnMotionClock(clock, 'searching');
   });
 
   testWidgets("a theme change fades on its place's clock", (tester) async {
@@ -188,7 +186,7 @@ void main() {
       },
     );
     await tester.pumpWidget(_app(clock, home));
-    await runClock(tester, clock, 0.5);
+    await tester.runMotionClock(clock, 0.5);
     await tester.pumpWidget(
       _app(
         clock,
@@ -196,8 +194,8 @@ void main() {
         data: const GlassThemeData(brightness: Brightness.dark),
       ),
     );
-    await runClock(tester, clock, 2);
-    await expectOnClock(tester, clock, 'after the change');
+    await tester.runMotionClock(clock, 2);
+    await tester.expectOnMotionClock(clock, 'after the change');
     expect(seen.last, Brightness.dark);
   });
 }

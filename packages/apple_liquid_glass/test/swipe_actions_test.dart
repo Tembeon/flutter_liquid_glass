@@ -2,13 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'support/motion_clock.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -342,12 +340,12 @@ void main() {
       final rest = shown(tester);
       final finger = await tester.startGesture(const Offset(390, 26));
       for (final dx in const <double>[-345, 50, 50, 50, 50]) {
-        await runClock(tester, clock, 1 / 60);
+        await tester.runMotionClock(clock, 1 / 60);
         await finger.moveBy(Offset(dx, 0));
       }
-      await runClock(tester, clock, 0.3);
+      await tester.runMotionClock(clock, 0.3);
       await finger.up();
-      await runClock(tester, clock, 2);
+      await tester.runMotionClock(clock, 2);
       expect(log, isEmpty);
       expect(shown(tester), moreOrLessEquals(rest));
     });
@@ -362,12 +360,12 @@ void main() {
       Future<void> swipe(Offset from, List<double> moves) async {
         final finger = await tester.startGesture(from);
         for (final dx in moves) {
-          await runClock(tester, clock, 1 / 60);
+          await tester.runMotionClock(clock, 1 / 60);
           await finger.moveBy(Offset(dx, 0));
         }
-        await runClock(tester, clock, 0.3);
+        await tester.runMotionClock(clock, 0.3);
         await finger.up();
-        await runClock(tester, clock, 2);
+        await tester.runMotionClock(clock, 2);
       }
 
       await swipe(const Offset(390, 26), [-30]);
