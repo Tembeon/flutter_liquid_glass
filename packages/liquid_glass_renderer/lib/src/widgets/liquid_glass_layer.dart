@@ -40,6 +40,13 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 /// as a colored background, paint over the glass: the layer draws all of its
 /// glass before its child.
 ///
+/// Glass that reads its backdrop works out where the read's pass lies from
+/// the clips above it, as Impeller bounds that pass by them. It knows the
+/// clips of Flutter's clip widgets and scroll views; a render object of the
+/// app's own that clips what it paints tells it through
+/// [RenderObject.describeApproximatePaintClip], as `RenderClipRect` does, or
+/// the glass may sample the backdrop off by the clip's inset.
+///
 /// ## Example
 ///
 /// ```dart
