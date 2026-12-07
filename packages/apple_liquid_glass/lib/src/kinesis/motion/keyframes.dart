@@ -107,8 +107,7 @@ final class const MotionKeyframes<T>({
   double get totalDuration =>
       repeatCount.isInfinite ? double.infinity : duration * repeatCount;
 
-  /// Normalized cycle position in `0..1` for [elapsed] seconds since start.
-  double normalizedTimeAt(double elapsed) {
+  double _progressAt(double elapsed) {
     if (elapsed <= 0) return 0;
     final total = totalDuration;
     final clamped = elapsed >= total ? total : elapsed;
@@ -159,7 +158,7 @@ final class const MotionKeyframes<T>({
       throw StateError('MotionKeyframes requires at least one stop.');
     }
     if (stops.length == 1) return stops.first.value;
-    final u = normalizedTimeAt(elapsed);
+    final u = _progressAt(elapsed);
     if (u <= stops.first.time) return stops.first.value;
     if (u >= stops.last.time) return stops.last.value;
 

@@ -355,17 +355,15 @@ void main() {
       'wait for', (tester) async {
     await tester.pumpWidget(const _Probe('a'));
     final clock = MotionClock.instance;
-    expect(MotionTransaction.layoutStart, isNull);
     expect(MotionTransaction.layoutWait(clock), 0);
-    final ran = clock.now;
     withSpring(Spring.snappy, () {}, delay: 0.05);
-    expect(MotionTransaction.layoutStart, moreOrLessEquals(ran + 0.05));
     expect(MotionTransaction.layoutWait(clock), moreOrLessEquals(0.05));
     expect(MotionTransaction.layoutWait(ManualMotionClock()), 0);
     withSpring(Spring.snappy, () {});
-    expect(MotionTransaction.layoutStart, moreOrLessEquals(ran));
+    expect(MotionTransaction.layoutWait(clock), 0);
+    withSpring(Spring.snappy, () {}, delay: 0.05);
     await tester.pump();
-    expect(MotionTransaction.layoutStart, isNull);
+    expect(MotionTransaction.layoutWait(clock), 0);
   });
 }
 

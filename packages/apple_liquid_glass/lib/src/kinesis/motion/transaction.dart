@@ -136,8 +136,8 @@ final class const _LayoutTransaction({
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
 /// `withTransaction` bodies leave for layout: a layout host reads
 /// [layoutAnimation], the animation of the frame's layout changes, to slide
-/// what it lays out on the app's spring or curve, [layoutStart], when they
-/// start, and [layoutValue], what else the changes carry.
+/// what it lays out on the app's spring or curve, [layoutWait], how long it
+/// waits before they start, and [layoutValue], what else the changes carry.
 ///
 /// SwiftUI: `Transaction`.
 ///
@@ -173,32 +173,24 @@ abstract final class MotionTransaction() {
   /// SwiftUI and UIKit both slide layout on a curve as on a spring. A
   /// tracking transaction never sets it, so a finger moving one value does
   /// not slide unrelated layout. A delayed transaction gives layout its
-  /// delay through [layoutStart].
+  /// delay through [layoutWait].
   ///
   /// It is kept only while a `MotionResolveHost` is attached, and forgotten
   /// once the frame it belongs to has drawn. A host jumps while it is null
   /// unless it has a spring of its own.
   static MotionAnimation? get layoutAnimation => _layout?.animation;
 
-  /// When the frame's layout changes start, in seconds on
-  /// [MotionClock.instance], or null where no transaction gave the frame its
-  /// layout: the time the transaction ran at, the input's own stamp inside
-  /// an input callback ([MotionClock.input]), plus the delay of the
-  /// transaction that gave [layoutAnimation].
-  ///
-  /// A host on another clock starts its changes at its own time
-  /// ([layoutWait]).
-  static double? get layoutStart => _layout?.start;
-
   /// How long a layout host on [clock] waits from its time now before it
-  /// starts the frame's layout changes, in seconds: until [layoutStart],
-  /// none where nothing starts later or [clock] is not
-  /// [MotionClock.instance].
+  /// starts the frame's layout changes, in seconds: until the time the
+  /// transaction that gave the frame its layout ran at (the input's own stamp
+  /// inside an input callback, [MotionClock.input]) plus its delay; none
+  /// where nothing starts later or [clock] is not [MotionClock.instance], as
+  /// a host on another clock starts its changes at its own time.
   ///
   /// A `MotionLayout` and a `Matched` flight wait so, as the values the
   /// same delayed transaction changes do.
   static double layoutWait(MotionClock clock) {
-    final start = layoutStart;
+    final start = _layout?.start;
     if (start == null || !identical(clock, MotionClock.instance)) return 0;
     return math.max(0, start - clock.now);
   }
@@ -302,7 +294,7 @@ abstract final class MotionTransaction() {
 }
 
 /// Called when an outermost transaction closes and gives the frame its
-/// layout ([MotionTransaction.layoutAnimation], [MotionTransaction.layoutStart]
+/// layout ([MotionTransaction.layoutAnimation], [MotionTransaction.layoutWait]
 /// and [MotionTransaction.layoutValue]); set while a view has layout to
 /// animate.
 @internal

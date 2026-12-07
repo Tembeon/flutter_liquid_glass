@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 /// A value derived from motions, such as a card's shadow from its lift and
 /// scale: what a renderer, a transition or a widget reads.
 ///
-/// Every `MotionValue` and [MotionSelection] that [compute] reads through
+/// Every `MotionValue` and [MotionSelection] that `compute` reads through
 /// `value`, `target` or `velocity` is followed automatically; a selection made
 /// with `Motion.select` follows its motion instead and tracks no reads. While
 /// it has listeners, a [MotionSelection] recomputes in the publish phase of
@@ -24,26 +24,26 @@ import 'package:flutter/foundation.dart';
 ///  * `MotionSignal`, a value written from outside.
 ///  * `ValueListenableBuilder`, which rebuilds on a selection.
 final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
-  /// Derives a value with [compute], published on [clock]
+  /// Derives a value with `compute`, published on [clock]
   /// ([MotionClock.instance] when null).
   MotionSelection(
-    this.compute, {
+    T Function() compute, {
     MotionClock? clock,
     this._equals,
-  }) : clock = clock ?? MotionClock.instance,
+  }) : _compute = compute,
+       clock = clock ?? MotionClock.instance,
        _source = null,
        _settled = null;
 
   MotionSelection._of(
     Listenable source,
-    this.compute, {
+    this._compute, {
     required this.clock,
     required this._settled,
     this._equals,
   }) : _source = source;
 
-  /// Computes the value from the values it reads.
-  final T Function() compute;
+  final T Function() _compute;
 
   /// The clock whose publish phase recomputes the value.
   @override
@@ -87,7 +87,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   void _evaluate() {
     final source = _source;
     if (source != null) {
-      _value = ReadTracker.untracked(compute);
+      _value = ReadTracker.untracked(_compute);
       _hasValue = true;
       _dirty = false;
       if (_followed && _inputs.isEmpty) {
@@ -97,7 +97,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
       return;
     }
     final reads = <Listenable>{};
-    _value = ReadTracker.track(reads, compute);
+    _value = ReadTracker.track(reads, _compute);
     _hasValue = true;
     _dirty = false;
     reads.remove(this);

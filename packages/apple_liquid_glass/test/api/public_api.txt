@@ -6574,7 +6574,6 @@ final class MotionKeyframes<T>
   final Curve curve
   final double duration
   final KeyframeMode mode
-  double normalizedTimeAt(double elapsed)
   final double repeatCount
   final List<KeyframeStop<T>> stops
   double get totalDuration
@@ -6770,7 +6769,6 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
     MotionClock? clock,
     bool Function(T, T)? equals,
   })
-  final T Function() compute
   bool get isSettled
   overrides: addListener, addRenderListener, clock, removeListener, removeRenderListener, toString, value
 enum MotionSemanticsPolicy
@@ -6855,7 +6853,6 @@ class MotionTraitsOverride extends InheritedTheme
 abstract final class MotionTransaction
   MotionTransaction()
   static MotionAnimation? get layoutAnimation
-  static double? get layoutStart
   static T layoutValue<T>(MotionTransactionKey<T> key)
   static double layoutWait(MotionClock clock)
 final class MotionTransactionKey<T>
