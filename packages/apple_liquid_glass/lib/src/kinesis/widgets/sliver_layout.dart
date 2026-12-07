@@ -31,12 +31,11 @@ import 'package:flutter/widgets.dart';
 /// accessibility where they are drawn once they rest; a leaving row is
 /// neither hit nor read. A row keeps its laid out size and is drawn centered
 /// on its item's rect. `MotionLayout.maybeItemOf`,
-/// `MotionLayout.adoptItemOf`, `MotionLayout.leavingOf`,
-/// `MotionLayout.holdLeaveOf` and `MotionLayout.endLeaveOf` work inside a
-/// row. The list grows down or right; a reversed axis is not supported. The
-/// row of [raised] is drawn above the others, as a row lifted under a
-/// finger, and the rows of [lowered] below them, as rows that slide in from
-/// under their neighbours.
+/// `MotionLayout.adoptItemOf`, `MotionLayout.leavingOf` and
+/// `MotionLayout.holdLeaveOf` work inside a row. The list grows down or
+/// right; a reversed axis is not supported. The row of [raised] is drawn
+/// above the others, as a row lifted under a finger, and the rows of
+/// [lowered] below them, as rows that slide in from under their neighbours.
 ///
 /// See also:
 ///

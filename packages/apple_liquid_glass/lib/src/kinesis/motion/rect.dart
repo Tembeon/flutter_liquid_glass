@@ -8,8 +8,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:flutter/foundation.dart';
 
 /// The springs of a rect, per axis: the center on one, the width and the
-/// height on their own (a bar's capsule pulse, a zoomed page's measured
-/// height spring).
+/// height on their own (a pulse that swells one axis, a height that settles
+/// as it is measured).
 ///
 /// See also:
 ///
@@ -46,6 +46,41 @@ final class const RectSprings({
   int get hashCode => Object.hash(center, width, height);
 }
 
+/// How fast a rect moves, per second: its [center] and its [size], each
+/// axis on its own.
+///
+/// See also:
+///
+///  * [MotionRect.velocityAt], how fast a moving rect moves.
+///  * `SourceGeometry.velocity`, how fast a matched identity moves where it
+///    is presented.
+@immutable
+final class const RectVelocity({
+  /// How fast the center moves, in logical pixels per second.
+  final Offset center = Offset.zero,
+
+  /// How fast the width and the height change, in logical pixels per
+  /// second.
+  final Size size = Size.zero,
+}) {
+  /// Creates the velocity of a rect whose [center] moves and whose [size]
+  /// changes.
+  this;
+
+  /// A rect that stands still.
+  static const RectVelocity zero = RectVelocity();
+
+  @override
+  bool operator ==(Object other) =>
+      other is RectVelocity && other.center == center && other.size == size;
+
+  @override
+  int get hashCode => Object.hash(center, size);
+
+  @override
+  String toString() => 'RectVelocity(center: $center, size: $size)';
+}
+
 /// A rect on [RectSprings]: its center, width and height each on their own
 /// spring.
 ///
@@ -60,6 +95,7 @@ final class const RectSprings({
 ///
 ///  * [RectSprings], its springs.
 ///  * [MotionValue], which moves a [Rect] on one spring.
+///  * [RectVelocity], how fast it moves.
 final class MotionRect(
   Rect value, {
 
@@ -169,18 +205,20 @@ final class MotionRect(
     changed();
   }
 
-  /// Gives the rect at [t] the velocity of its [center] moving and its
-  /// [size] changing, per second, keeping where it is and where it heads.
-  void setVelocity(
-    double t, {
-    Offset center = Offset.zero,
-    Size size = Size.zero,
-  }) {
-    _center.setVelocity(t, center);
-    _width.setVelocity(t, size.width);
-    _height.setVelocity(t, size.height);
+  /// Gives the rect [velocity] at [t], keeping where it is and where it
+  /// heads.
+  void setVelocity(double t, RectVelocity velocity) {
+    _center.setVelocity(t, velocity.center);
+    _width.setVelocity(t, velocity.size.width);
+    _height.setVelocity(t, velocity.size.height);
     changed();
   }
+
+  /// How fast the rect moves at [t].
+  RectVelocity velocityAt(double t) => RectVelocity(
+    center: _center.velocityAt(t),
+    size: Size(_width.velocityAt(t), _height.velocityAt(t)),
+  );
 
   /// Puts the rect at rest on [value] at [t].
   void snap(double t, Rect value) {

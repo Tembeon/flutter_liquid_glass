@@ -316,11 +316,8 @@ final class const GlassIslandMomentum({
   /// How fast [presence] changes, per second.
   final double presenceVelocity = 0,
 
-  /// How fast the body's center moves, in points per second.
-  final Offset centerVelocity = Offset.zero,
-
-  /// How fast the body's size changes, in points per second.
-  final Size sizeVelocity = Size.zero,
+  /// How fast the body's rect moves, in points per second.
+  final RectVelocity velocity = RectVelocity.zero,
 }) {
   /// Creates a momentum.
   this;
@@ -330,12 +327,10 @@ final class const GlassIslandMomentum({
       other is GlassIslandMomentum &&
       other.presence == presence &&
       other.presenceVelocity == presenceVelocity &&
-      other.centerVelocity == centerVelocity &&
-      other.sizeVelocity == sizeVelocity;
+      other.velocity == velocity;
 
   @override
-  int get hashCode =>
-      Object.hash(presence, presenceVelocity, centerVelocity, sizeVelocity);
+  int get hashCode => Object.hash(presence, presenceVelocity, velocity);
 }
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
@@ -652,13 +647,8 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   /// The island's laid out size, which a materializing body grows from.
   Size size = Size.zero;
 
-  // Where the identity's flight draws the body, or null at rest, the place
-  // before it and when each was drawn: how fast the flight moves as the
-  // island turns to leave.
+  // Where the identity's flight draws the body, or null at rest.
   Rect? _flown;
-  Rect? _flownBefore;
-  double _flownAt = double.nan;
-  double _flownBeforeAt = double.nan;
 
   // Until when a body growing out of a neighbour holds its appearance.
   double _holdUntil = double.negativeInfinity;
@@ -885,10 +875,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   void place(Rect? rect) {
     if (rect == _flown) return;
     if (rect != null) _growing = false;
-    _flownBefore = _flown;
-    _flownBeforeAt = _flownAt;
     _flown = rect;
-    _flownAt = now;
     changed();
   }
 
@@ -1024,6 +1011,7 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
     }
     _growing = true;
     _grown.snap(t, rect);
+    _grown.setVelocity(t, momentum.velocity);
     _grown.retarget(t, Offset.zero & size, springs: springs, delay: delay);
     fadeInFrom(t, springs.center, momentum, delay: delay);
     return true;
@@ -1065,27 +1053,20 @@ final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
   /// back).
   bool holdsAt(double t) => t < _holdUntil;
 
-  /// How the body comes in at [t], as a leave picks it up, or null where
+  /// How the body comes in at [t], as a leave picks it up, its rect moving
+  /// at [velocity], the velocity of its identity's flight; or null where
   /// its leave starts over: while it holds its appearance ([holdsAt]) or
   /// materializes, a materialize turning back from its own start (islands
-  /// passport, interruption). The flight's velocity is read from its last
-  /// two frames.
-  GlassIslandMomentum? momentumAt(double t) {
+  /// passport, interruption).
+  GlassIslandMomentum? momentumAt(
+    double t, {
+    RectVelocity velocity = RectVelocity.zero,
+  }) {
     if (holdsAt(t) || _materializing != null) return null;
-    final flown = _flown;
-    final before = _flownBefore;
-    final dt = _flownAt - _flownBeforeAt;
-    final moves = flown != null && before != null && dt > 0;
     return GlassIslandMomentum(
       presence: _presence.valueAt(t),
       presenceVelocity: _presence.velocityAt(t),
-      centerVelocity: moves ? (flown.center - before.center) / dt : Offset.zero,
-      sizeVelocity: moves
-          ? Size(
-              (flown.width - before.width) / dt,
-              (flown.height - before.height) / dt,
-            )
-          : Size.zero,
+      velocity: velocity,
     );
   }
 
@@ -1204,11 +1185,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
         _materializing = null;
         _rect.retarget(t, partnerEnd, springs: springs, delay: delay);
         if (momentum != null) {
-          _rect.setVelocity(
-            t,
-            center: momentum.centerVelocity,
-            size: momentum.sizeVelocity,
-          );
+          _rect.setVelocity(t, momentum.velocity);
           _presence.setPresentation(
             t,
             momentum.presence,
@@ -1232,6 +1209,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
       : GlassIslandMomentum(
           presence: _presence.valueAt(t),
           presenceVelocity: _presence.velocityAt(t),
+          velocity: _rect.velocityAt(t),
         );
 
   /// Where the body is drawn at [t], before any scale.

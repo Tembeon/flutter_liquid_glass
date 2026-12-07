@@ -1844,13 +1844,11 @@ final class GlassIslandMomentum
   const GlassIslandMomentum({
     required double presence,
     double presenceVelocity = ...,
-    Offset centerVelocity = ...,
-    Size sizeVelocity = ...,
+    RectVelocity velocity = ...,
   })
-  final Offset centerVelocity
   final double presence
   final double presenceVelocity
-  final Size sizeVelocity
+  final RectVelocity velocity
   overrides: ==, hashCode
 final class GlassIslandMotion extends Motion
   GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
@@ -1904,7 +1902,7 @@ final class GlassIslandMotion extends Motion
     required GlassIslandAppearance appearance,
     double delay = ...,
   })
-  GlassIslandMomentum? momentumAt(double t)
+  GlassIslandMomentum? momentumAt(double t, {RectVelocity velocity = ...})
   void place(Rect? rect)
   Rect? get placed
   late final GlassPress press
@@ -5831,8 +5829,6 @@ final class LongPressStartEvent extends InteractionEvent
     required double time,
     ActivationSource source = ...,
   })
-typedef MatchAppear = SourceGeometry? Function(SourceGeometry, RectSprings?)
-typedef MatchDeparted = void Function(SourceGeometry, RectSprings?)
 final class MatchMembership
   factory MatchMembership.join(
     PipelineOwner owner,
@@ -5885,25 +5881,23 @@ class Matched extends SingleChildRenderObjectWidget
     MatchRole role = ...,
     MatchPolicy policy = ...,
     BorderRadius borderRadius = ...,
-    RectSprings? Function()? flightSprings,
-    SourceGeometry? Function(SourceGeometry, RectSprings?)? onAppear,
-    void Function(SourceGeometry?)? onPresented,
-    void Function(SourceGeometry, RectSprings?)? onDeparted,
-    void Function()? onTaken,
+    MatchedParticipant? participant,
     Widget? child,
     Key? key,
   })
   final BorderRadius borderRadius
-  final RectSprings? Function()? flightSprings
   final Object id
   final MotionNamespace? namespace
-  final SourceGeometry? Function(SourceGeometry, RectSprings?)? onAppear
-  final void Function(SourceGeometry, RectSprings?)? onDeparted
-  final void Function(SourceGeometry?)? onPresented
-  final void Function()? onTaken
+  final MatchedParticipant? participant
   final MatchPolicy policy
   final MatchRole role
   overrides: createRenderObject, updateRenderObject
+base class MatchedParticipant extends MatchParticipant
+  MatchedParticipant()
+  bool get drawsFlight
+  MatchMembership? get membership
+  void presentedChanged(SourceGeometry? local)
+  overrides: carrier, changesWithRoute, clock, fades, identity, isLaidOut, lastPresented, leavesWithRoute, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
 final class MenuActivated extends MenuEvent
   const MenuActivated(
     double time,
@@ -6577,8 +6571,7 @@ class MotionLayout extends StatefulWidget
   })
   static void adoptItemOf(BuildContext context)
   final List<Widget> children
-  static void endLeaveOf(BuildContext context)
-  static void holdLeaveOf(BuildContext context)
+  static void Function() holdLeaveOf(BuildContext context)
   final Widget Function(BuildContext, List<Widget>) layoutBuilder
   static bool leavingOf(BuildContext context)
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context)
@@ -6707,11 +6700,12 @@ final class MotionRect extends MotionPart
     double delay = ...,
   })
   void setPresentation(double t, Rect value)
-  void setVelocity(double t, {Offset center = ..., Size size = ...})
+  void setVelocity(double t, RectVelocity velocity)
   void snap(double t, Rect value)
   final RectSprings springs
   Rect get target
   Rect valueAt(double t)
+  RectVelocity velocityAt(double t)
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
   abstract void resolve()
@@ -8002,6 +7996,14 @@ final class RectSprings
   Spring get height
   Spring get width
   overrides: ==, hashCode
+final class RectVelocity
+  const RectVelocity({Offset center = ..., Size size = ...})
+  final Offset center
+  final Size size
+  static const RectVelocity zero
+  overrides: ==, hashCode, toString
+extension RectVelocityTransform on RectVelocity
+  RectVelocity transformed(Matrix4 transform)
 final class RefreshMotion extends Motion
   RefreshMotion({MotionClock? clock})
   void end(double t)
@@ -8649,10 +8651,17 @@ final class SmallLens extends Motion
   double get sizeLag
   void unlift(double t)
 final class SourceGeometry
-  const SourceGeometry({required Rect rect, BorderRadius borderRadius = ...})
+  const SourceGeometry({
+    required Rect rect,
+    BorderRadius borderRadius = ...,
+    RectVelocity velocity = ...,
+  })
   final BorderRadius borderRadius
   final Rect rect
+  final RectVelocity velocity
   overrides: ==, hashCode
+extension SourceGeometryTransform on SourceGeometry
+  SourceGeometry transformed(Matrix4 transform)
 base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
 abstract final class SplitViewMotion
@@ -9543,13 +9552,12 @@ class LongPressArmEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressStartEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MatchAppear (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MatchDeparted (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchMembership (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchParticipant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MatchRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Matched (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MatchedParticipant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Motion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimator (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9637,6 +9645,8 @@ class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectSprings (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderListenable (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9651,6 +9661,7 @@ class SecondaryClickInteraction (see package:apple_liquid_glass/apple_liquid_gla
 class SessionOutput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SourceGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension SourceGeometryTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin Sourced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9774,6 +9785,7 @@ class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectSprings (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderListenable (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9836,12 +9848,11 @@ class InputZoneFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputZoneStops (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZones (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZonesController (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MatchAppear (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MatchDeparted (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchMembership (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchParticipant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MatchRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Matched (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MatchedParticipant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDriven (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9869,8 +9880,10 @@ class MotionTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransitionLayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension SourceGeometryTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 

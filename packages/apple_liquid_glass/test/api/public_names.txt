@@ -428,13 +428,12 @@ LongPressInput
 LongPressInteraction
 LongPressStartEvent
 ManualMotionClock
-MatchAppear
-MatchDeparted
 MatchMembership
 MatchParticipant
 MatchPolicy
 MatchRole
 Matched
+MatchedParticipant
 MenuActivated
 MenuArea
 MenuAttachment
@@ -575,6 +574,8 @@ RawGlassTextField
 RawGlassWheel
 RawTooltipScope
 RectSprings
+RectVelocity
+RectVelocityTransform
 RefreshMotion
 RenderGlassScrollIndicator
 RenderListenable
@@ -618,6 +619,7 @@ SliderMotion
 SliverMotionList
 SmallLens
 SourceGeometry
+SourceGeometryTransform
 Sourced
 SplitViewMotion
 Spring

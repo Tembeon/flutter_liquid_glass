@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
+    show RenderMatched;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -130,6 +132,34 @@ List<(GlassFrame, Glass)> _unions(WidgetTester tester) => [
   ))
     (body.frame!.value, body.glass),
 ];
+
+// How fast the identity of an island flies now, in global coordinates.
+RectVelocity _flightOf(WidgetTester tester, String id) => tester
+    .renderObject<RenderMatched>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey(id)),
+            matching: find.byType(Matched),
+          )
+          .first,
+    )
+    .participant
+    .membership!
+    .presented!
+    .velocity;
+
+// How fast [center] moves now: from its moves over the next two
+// milliseconds, the change of speed between them taken out.
+Future<Offset> _speed(WidgetTester tester, Offset Function() center) async {
+  final at = [center()];
+  for (var i = 0; i < 2; i++) {
+    await tester.pump(const Duration(milliseconds: 1));
+    at.add(center());
+  }
+  final first = (at[1] - at[0]) / 1e-3;
+  final second = (at[2] - at[1]) / 1e-3;
+  return first * 1.5 - second * 0.5;
+}
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
@@ -673,5 +703,53 @@ void main() {
     final body = _unions(tester).single.$1;
     expect(body.shape, LiquidRoundedSuperellipse.capsule);
     expect(body.rect, const Rect.fromLTWH(0, 0, 170, 50));
+  });
+
+  testWidgets('a match turned after its hold leaves at the velocity its '
+      "flight has as it turns, not at the last two frames' average", (
+    tester,
+  ) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a]));
+    await tester.pump();
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    await _frames(tester, 11);
+    final before = _drawn(tester, 'b').center;
+    await tester.pump(_frame);
+    final twoFrames = (_drawn(tester, 'b').center - before) / 0.016;
+    final flight = _flightOf(tester, 'b').center;
+    final apart = (twoFrames - flight).distance;
+    expect(apart, greaterThan(5), reason: 'the case tells the two apart');
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    final leaves = await _speed(
+      tester,
+      () => _ghosts(tester).single.rect!.center,
+    );
+    expect((leaves - flight).distance, lessThan(apart / 4));
+  });
+
+  testWidgets('an island back while its body shrinks into its partner flies '
+      'on at the velocity the body shrank at', (tester) async {
+    const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
+    const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
+    await tester.pumpWidget(const _Scene(islands: [a, b]));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    _scene(tester).change(const [a]);
+    await tester.pump();
+    await _frames(tester, 6);
+    final shrinks = await _speed(
+      tester,
+      () => _ghosts(tester).single.rect!.center,
+    );
+    expect(shrinks.distance, greaterThan(50));
+    _scene(tester).change(const [a, b]);
+    await tester.pump();
+    expect(_ghosts(tester), isEmpty);
+    final back = await _speed(tester, () => _drawn(tester, 'b').center);
+    expect((back - shrinks).distance, lessThan(shrinks.distance / 10));
   });
 }

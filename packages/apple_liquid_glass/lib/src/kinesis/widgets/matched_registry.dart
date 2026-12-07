@@ -197,6 +197,7 @@ final class MatchEntry(
       : SourceGeometry(
           rect: geometry.rect.shift(by),
           borderRadius: geometry.borderRadius,
+          velocity: geometry.velocity,
         );
 
   // The flight follows the scroll view [owner] is in from now on: a scroll

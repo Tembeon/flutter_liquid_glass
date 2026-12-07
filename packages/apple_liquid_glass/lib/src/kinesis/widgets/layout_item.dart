@@ -97,21 +97,31 @@ class const LayoutItemScope({
       context.dependOnInheritedWidgetOfExactType<LayoutItemScope>()?.leaving ??
       false;
 
-  /// Makes [context] hold the leave of the item around it, if any.
-  static void holdLeaveOf(BuildContext context) {
-    context.dependOnInheritedWidgetOfExactType<LayoutItemScope>(
+  // The latest hold of each holder: a callback of an earlier one lets go
+  // of nothing.
+  static final Expando<Object> _holds = Expando();
+
+  /// Makes [context] hold the leave of the item around it, if any, until
+  /// the returned callback lets it go.
+  static VoidCallback holdLeaveOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<LayoutItemScope>(
       aspect: _holdsLeave,
     );
-  }
-
-  /// Makes [context] let go of the leave of the item around it, if any.
-  static void endLeaveOf(BuildContext context) {
-    final scope = context
-        .getElementForInheritedWidgetOfExactType<LayoutItemScope>()
-        ?.widget;
-    if (scope is LayoutItemScope) {
-      scope.entry.holdLeave(context as Element, holds: false);
-    }
+    if (scope == null) return () {};
+    final element = context as Element;
+    final hold = Object();
+    _holds[element] = hold;
+    return () {
+      if (!identical(_holds[element], hold)) return;
+      _holds[element] = null;
+      if (!element.mounted) return;
+      final scope = element
+          .getElementForInheritedWidgetOfExactType<LayoutItemScope>()
+          ?.widget;
+      if (scope is LayoutItemScope) {
+        scope.entry.holdLeave(element, holds: false);
+      }
+    };
   }
 
   @override

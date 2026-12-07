@@ -1,32 +1,41 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
-/// Where a presentation grows from, in global coordinates.
+/// A place on screen and how it moves: where a presentation grows from,
+/// where a matched identity is presented.
 ///
 /// See also:
 ///
 ///  * [Sourced], a motion that is told the geometry.
 ///  * `MotionSource`, which says where the source is.
+///  * `MatchMembership.presented`, where a matched identity is.
 @immutable
 final class const SourceGeometry({
-  /// The source's bounds, in global coordinates.
+  /// The bounds, in global coordinates unless a reader says otherwise.
   required final Rect rect,
 
-  /// The source's corners.
+  /// The corners.
   final BorderRadius borderRadius = BorderRadius.zero,
+
+  /// How fast [rect] moves, in its coordinates: a matched identity's
+  /// flight carries its velocity here, and a place at rest none.
+  final RectVelocity velocity = RectVelocity.zero,
 }) {
-  /// Creates the geometry of a source at [rect] with [borderRadius].
+  /// Creates the geometry of [rect] with [borderRadius], moving at
+  /// [velocity].
   this;
 
   @override
   bool operator ==(Object other) =>
       other is SourceGeometry &&
       other.rect == rect &&
-      other.borderRadius == borderRadius;
+      other.borderRadius == borderRadius &&
+      other.velocity == velocity;
 
   @override
-  int get hashCode => Object.hash(rect, borderRadius);
+  int get hashCode => Object.hash(rect, borderRadius, velocity);
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

@@ -487,9 +487,9 @@ void main() {
   });
 
   testWidgets('a child that holds its leave stays built where it left past '
-      "the layout's own leave until it ends the leave, and goes then; a "
-      'change without animation still takes it out at once', (tester) async {
-    BuildContext? holder;
+      "the layout's own leave until it lets go, and goes then; a change "
+      'without animation still takes it out at once', (tester) async {
+    VoidCallback? release;
     final ids = ValueNotifier(['a', 'b', 'c']);
     final extra = ValueNotifier<double>(0);
     addTearDown(ids.dispose);
@@ -513,8 +513,7 @@ void main() {
                       key: const ValueKey('b'),
                       builder: (context) {
                         if (MotionLayout.leavingOf(context)) {
-                          MotionLayout.holdLeaveOf(context);
-                          holder = context;
+                          release = MotionLayout.holdLeaveOf(context);
                         }
                         return const SizedBox(width: 100, height: 20);
                       },
@@ -536,7 +535,7 @@ void main() {
     );
     withSpring(_spring, () => ids.value = ['a', 'c']);
     await tester.pump(_frame);
-    expect(holder, isNotNull);
+    expect(release, isNotNull);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(_frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
@@ -545,21 +544,84 @@ void main() {
     await tester.pump(_frame);
     await tester.pump(_frame);
     expect(_top(tester, 'b'), 20, reason: 'it stays where it left');
-    MotionLayout.endLeaveOf(holder!);
+    release!();
     await tester.pump(_frame);
     await tester.pump(_frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
 
-    holder = null;
+    release = null;
     withSpring(_spring, () => ids.value = ['a', 'b', 'c']);
     await tester.pumpAndSettle();
     withSpring(_spring, () => ids.value = ['a', 'c']);
     await tester.pump(_frame);
-    expect(holder, isNotNull);
+    expect(release, isNotNull);
     ids.value = ['a'];
     await tester.pump(_frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     withoutAnimation(() => ids.value = []);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a leave hold lets go once, and only the handle of the latest '
+      'hold lets go', (tester) async {
+    final handles = <VoidCallback>[];
+    final ids = ValueNotifier(['a', 'b']);
+    final tick = ValueNotifier(0);
+    addTearDown(ids.dispose);
+    addTearDown(tick.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder(
+            valueListenable: ids,
+            builder: (context, ids, _) => MotionLayout(
+              layoutBuilder: (context, children) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: children,
+              ),
+              children: [
+                for (final id in ids)
+                  if (id == 'b')
+                    ValueListenableBuilder(
+                      key: const ValueKey('b'),
+                      valueListenable: tick,
+                      builder: (context, _, _) {
+                        if (MotionLayout.leavingOf(context)) {
+                          handles.add(MotionLayout.holdLeaveOf(context));
+                        }
+                        return const SizedBox(width: 100, height: 20);
+                      },
+                    )
+                  else
+                    _row(id),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    withSpring(_spring, () => ids.value = ['a']);
+    await tester.pump(_frame);
+    tick.value++;
+    await tester.pump(_frame);
+    expect(handles, hasLength(greaterThanOrEqualTo(2)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(_frame);
+    handles.first();
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(
+      find.byKey(const ValueKey('b')),
+      findsOneWidget,
+      reason: 'an earlier hold lets go of nothing',
+    );
+    handles.last();
+    handles.last();
     await tester.pump(_frame);
     await tester.pump(_frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);

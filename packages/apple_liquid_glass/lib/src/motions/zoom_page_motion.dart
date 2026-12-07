@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/kinesis/input.dart' show PanVelocityTracker;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
@@ -329,12 +330,9 @@ final class ZoomPageMotion({
   Offset? _edgeFrom;
   // The scale of a pinch, null while a finger drags.
   double? _pinch;
-  // UIKit's pan velocity: one sample per move, its displacement over the
-  // time since the move before, the last two weighed 0.2 and 0.8.
-  double _lastMove = 0;
-  Offset _lastAt = Offset.zero;
-  Offset? _sample;
-  Offset? _earlierSample;
+  // The velocity UIKit's pan releases at, from each move that changes the
+  // finger's place.
+  PanVelocityTracker _pan = PanVelocityTracker();
 
   static double _length() => MotionRest.length;
   static double _opacity() => MotionRest.opacity;
@@ -575,10 +573,7 @@ final class ZoomPageMotion({
     _held = Offset.zero;
     _anchor = position;
     _direction = AxisDirection.down;
-    _lastMove = t;
-    _lastAt = position;
-    _sample = null;
-    _earlierSample = null;
+    _pan = PanVelocityTracker()..addPosition(t, position);
     _edgeFrom = null;
     _pinch = null;
     changed();
@@ -627,16 +622,6 @@ final class ZoomPageMotion({
     _follow(t, pinchFrame(_page, from, scale, focal - from));
   }
 
-  /// The release velocity UIKit's pan reports: the last move's speed at
-  /// 0.2 and the one before at 0.8; a lift adds no sample, so a finger
-  /// that rested without moving keeps the speed it had.
-  Offset get _panVelocity {
-    final last = _sample;
-    if (last == null) return Offset.zero;
-    final earlier = _earlierSample;
-    return earlier == null ? last : last * 0.2 + earlier * 0.8;
-  }
-
   /// The dragging finger is at [position] at time [t].
   ///
   /// The move that carries a finger past [ZoomPageTuning.panSlop] (or a
@@ -650,14 +635,8 @@ final class ZoomPageMotion({
     advance(t);
     final from = _dragFrom;
     if (from == null || _pinch != null) return;
+    if (position != _finger) _pan.addPosition(t, position);
     _finger = position;
-    if (position != _lastAt) {
-      final dt = t - _lastMove;
-      _earlierSample = _sample;
-      _sample = dt < 0.001 ? Offset.zero : (position - _lastAt) / dt;
-      _lastMove = t;
-      _lastAt = position;
-    }
     if (!_began) {
       _begin(position - from, begin: begin);
       return;
@@ -739,7 +718,7 @@ final class ZoomPageMotion({
         _began &&
             Projection.fast.choose(
               _along(_translation),
-              _along(_panVelocity),
+              _along(_pan.velocity),
               stops: const [0],
               exits: [
                 ProjectionExit(

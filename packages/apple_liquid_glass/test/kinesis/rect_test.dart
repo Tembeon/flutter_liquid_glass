@@ -48,7 +48,8 @@ void main() {
   });
 
   test('setVelocity gives the center and the size a velocity where they '
-      "stand, keeping the target, as each axis's MotionValue does", () {
+      "stand, keeping the target, and velocityAt reads it, as each axis's "
+      'MotionValue does', () {
     final m = _Frame(const RectSprings.all(_spring));
     final center = MotionValue<Offset>(const Offset(10, 20), spring: _spring);
     final width = MotionValue<double>(20, spring: _spring);
@@ -57,7 +58,10 @@ void main() {
     m.rect
       ..snap(0, from)
       ..retarget(0, to)
-      ..setVelocity(0, center: const Offset(300, -50), size: const Size(80, 0));
+      ..setVelocity(
+        0,
+        const RectVelocity(center: Offset(300, -50), size: Size(80, 0)),
+      );
     center
       ..retarget(0, to.center)
       ..setVelocity(0, const Offset(300, -50));
@@ -69,7 +73,21 @@ void main() {
       expect(rect.center.dx, moreOrLessEquals(center.valueAt(t).dx));
       expect(rect.center.dy, moreOrLessEquals(center.valueAt(t).dy));
       expect(rect.width, moreOrLessEquals(width.valueAt(t)));
+      final velocity = m.rect.velocityAt(t);
+      expect(
+        velocity.center.dx,
+        moreOrLessEquals(center.velocityAt(t).dx, epsilon: 1e-9),
+      );
+      expect(
+        velocity.center.dy,
+        moreOrLessEquals(center.velocityAt(t).dy, epsilon: 1e-9),
+      );
+      expect(
+        velocity.size.width,
+        moreOrLessEquals(width.velocityAt(t), epsilon: 1e-9),
+      );
     }
+    expect(m.rect.velocityAt(0), isNot(RectVelocity.zero));
     expect(m.rect.target, to);
   });
 

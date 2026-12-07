@@ -268,6 +268,7 @@ void main() {
   testWidgets('a participant that decides its flight springs flies on '
       "them, not on the change's: none cuts", (tester) async {
     RectSprings? decided = const RectSprings.all(Spring.response(2));
+    final decides = _Decides(() => decided);
     Widget stage(int step) => Stack(
       children: [
         if (step.isEven)
@@ -275,11 +276,7 @@ void main() {
         else
           _at(
             const Offset(200, 200),
-            Matched(
-              id: #own,
-              flightSprings: () => decided,
-              child: _box(_b, 40),
-            ),
+            Matched(id: #own, participant: decides, child: _box(_b, 40)),
           ),
       ],
     );
@@ -296,6 +293,129 @@ void main() {
     swap.go(3);
     await tester.pump();
     expect(_matched(tester, _b).debugPresented, isNull);
+  });
+
+  testWidgets('a participant that draws its flight hears where the identity '
+      'is in its box and how fast it moves, while its child stays; it lands '
+      'at its own place', (tester) async {
+    final draws = _Draws();
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #drawn, child: _box(_a, 40)))
+        else
+          _at(
+            const Offset(200, 200),
+            Matched(id: #drawn, participant: draws, child: _box(_b, 40)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    await _frames(tester, 4);
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 200));
+    expect(_matched(tester, _b).debugPresented, isNull);
+    final local = draws.heard.last!;
+    final global = draws.membership!.presented!;
+    expect(local.rect, rectMoreOrLessEquals(global.rect.shift(-_at200)));
+    expect(local.rect.left, inExclusiveRange(-200, 0));
+    expect(local.velocity.center.dx, greaterThan(0));
+    expect(
+      local.velocity.center.dx,
+      moreOrLessEquals(global.velocity.center.dx, epsilon: 1e-6),
+    );
+    await tester.pump(const Duration(microseconds: 100));
+    final moved = draws.heard.last!.rect.center - local.rect.center;
+    expect(
+      moved.dx / 1e-4,
+      moreOrLessEquals(local.velocity.center.dx, epsilon: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(draws.heard.last, isNull);
+  });
+
+  testWidgets('an identity no participant held flies in from where the '
+      'participant answers, at the velocity it answers; one that leaves '
+      "owning it hears the flight's place and velocity, and that another "
+      'took it', (tester) async {
+    final draws = _Draws()
+      ..appear = const SourceGeometry(
+        rect: Rect.fromLTWH(0, 0, 20, 20),
+        velocity: RectVelocity(center: Offset(-500, 0)),
+      );
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 1)
+          _at(
+            const Offset(200, 200),
+            Matched(id: #fresh, participant: draws, child: _box(_a, 40)),
+          ),
+        if (step == 2)
+          _at(const Offset(300, 0), Matched(id: #fresh, child: _box(_b, 40))),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    expect(
+      draws.heard.first!.velocity.center.dx,
+      moreOrLessEquals(-500, epsilon: 1e-6),
+    );
+    await _frames(tester, 5);
+    final before = draws.membership!.presented!;
+    withSpring(Spring.smooth, () => swap.go(2));
+    await tester.pump();
+    final (presented, springs) = draws.departures.single;
+    expect(presented, before);
+    expect(springs, isNotNull);
+    expect(draws.takes, 1);
+    final next = _matched(tester, _b).participant.membership!.presented!;
+    expect(next.rect, rectMoreOrLessEquals(before.rect));
+    expect(next.velocity, before.velocity);
+  });
+
+  testWidgets('a participant kept across builds keeps its flight; another '
+      'one takes it from where it flies', (tester) async {
+    final first = _Draws();
+    final second = _Draws();
+    var participant = first;
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #kept, child: _box(_a, 40)))
+        else
+          _at(
+            const Offset(200, 200),
+            Matched(id: #kept, participant: participant, child: _box(_b, 40)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    await _frames(tester, 3);
+    final flying = first.heard.last!;
+    swap.go(2);
+    await tester.pump(_frame);
+    expect(first.departures, isEmpty);
+    expect(first.heard.last!.rect.left, greaterThan(flying.rect.left));
+    final kept = first.heard.last!;
+    participant = second;
+    swap.go(3);
+    await tester.pump();
+    expect(first.departures, hasLength(1));
+    expect(first.takes, 1);
+    expect(second.heard.single!.rect, rectMoreOrLessEquals(kept.rect));
+    expect(
+      second.heard.single!.velocity.center.dx,
+      moreOrLessEquals(kept.velocity.center.dx, epsilon: 1e-6),
+    );
+    await tester.pumpAndSettle();
+    expect(second.heard.last, isNull);
   });
 
   testWidgets('a delayed withSpring flies the identity once its delay has '
@@ -1048,6 +1168,43 @@ class _RenderCountLayouts(final VoidCallback onLayout) extends RenderProxyBox {
     onLayout();
     super.performLayout();
   }
+}
+
+const _at200 = Offset(200, 200);
+
+/// Decides the springs of a flight to it.
+final class _Decides(final ValueGetter<RectSprings?> _decide)
+    extends MatchedParticipant {
+  @override
+  RectSprings? flightSprings() => _decide();
+}
+
+/// Draws the identity's flight itself and writes what it hears.
+final class _Draws() extends MatchedParticipant {
+  final List<SourceGeometry?> heard = [];
+  final List<(SourceGeometry, RectSprings?)> departures = [];
+  int takes = 0;
+  SourceGeometry? appear;
+
+  @override
+  bool get drawsFlight => true;
+
+  @override
+  bool get fades => false;
+
+  @override
+  void presentedChanged(SourceGeometry? local) => heard.add(local);
+
+  @override
+  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) =>
+      appear;
+
+  @override
+  void departed(SourceGeometry presented, RectSprings? springs) =>
+      departures.add((presented, springs));
+
+  @override
+  void taken() => takes++;
 }
 
 final class _Bare() extends MatchParticipant {

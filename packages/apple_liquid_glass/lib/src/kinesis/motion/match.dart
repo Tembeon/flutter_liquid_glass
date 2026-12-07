@@ -54,15 +54,21 @@ final class const MatchPolicy({
 @internal
 final class MatchFlight(final SourceGeometry _from, {super.clock})
     extends Motion {
-  /// Starts a flight at rest at `from`.
+  /// Starts a flight at `from`, moving at its velocity.
   this;
 
-  late final MotionRect _rect = own(
-    MotionRect(
+  late final MotionRect _rect = own(_launched());
+
+  MotionRect _launched() {
+    final rect = MotionRect(
       _from.rect,
       springs: const RectSprings.all(Spring.smooth),
-    ),
-  );
+    );
+    if (_from.velocity != RectVelocity.zero) {
+      rect.setVelocity(clock.now, _from.velocity);
+    }
+    return rect;
+  }
 
   late final MotionValue<BorderRadius> _corners = own(
     MotionValue<BorderRadius>(
@@ -86,10 +92,11 @@ final class MatchFlight(final SourceGeometry _from, {super.clock})
   /// Where the flight's rect is headed.
   Rect get target => _rect.target;
 
-  /// Where the flight is at [t].
+  /// Where the flight is at [t], and how fast it moves there.
   SourceGeometry geometryAt(double t) => SourceGeometry(
     rect: _rect.valueAt(t),
     borderRadius: _corners.valueAt(t),
+    velocity: _rect.velocityAt(t),
   );
 }
 

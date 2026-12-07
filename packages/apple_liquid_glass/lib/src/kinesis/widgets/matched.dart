@@ -9,9 +9,11 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/matched_registry.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/transformed.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart' show nonVirtual;
 
 /// A space of identities for [Matched]: the same id in two namespaces is
 /// two identities.
@@ -76,21 +78,6 @@ class const MotionNamespaceScope({
       !identical(namespace, oldWidget.namespace);
 }
 
-/// Answers where an identity no participant held flies in from, given
-/// where its new owner is laid out and the springs the flight would take
-/// (null for a cut); null shows it in place.
-typedef MatchAppear = SourceGeometry? Function(
-  SourceGeometry rest,
-  RectSprings? springs,
-);
-
-/// Hears where an owner was presented as it left, and the springs the
-/// change it left in would fly on (null for a cut).
-typedef MatchDeparted = void Function(
-  SourceGeometry presented,
-  RectSprings? springs,
-);
-
 /// What a [Matched] does with its identity.
 enum MatchRole() {
   /// Owns the identity while it is the latest owner attached: a new owner
@@ -147,18 +134,21 @@ enum MatchRole() {
 /// which Reduce Motion brings unless the platform reports it off) the new
 /// owner refuses the match, as SwiftUI's matching does: the old owner leaves
 /// as one that hands the identity to nobody, and the new one appears as a
-/// new identity ([onAppear]), its child fading in at its own place while an
-/// old owner that still shows fades out. The fade runs on the change's
-/// spring, else the [policy]'s; iOS's timing was not read. Where a route
-/// comes or goes with the change, its own transition carries both views
-/// instead, each drawn whole on its page. Under Reduce Motion with the
-/// setting off, the identity flies on the change's spring in its reduced
-/// form, else on the [policy]'s reduced springs, or jumps without them.
+/// new identity ([MatchParticipant.appearFrom]), its child fading in at its
+/// own place while an old owner that still shows fades out. The fade runs
+/// on the change's spring, else the [policy]'s; iOS's timing was not read.
+/// Where a route comes or goes with the change, its own transition carries
+/// both views instead, each drawn whole on its page. Under Reduce Motion
+/// with the setting off, the identity flies on the change's spring in its
+/// reduced form, else on the [policy]'s reduced springs, or jumps without
+/// them.
 ///
 /// See also:
 ///
 ///  * [MotionNamespace], where identities live.
-///  * [MatchParticipant], for an identity a widget does not draw.
+///  * [MatchedParticipant], to answer how the identity comes in and goes,
+///    or to draw its flight.
+///  * [MatchParticipant], for an identity a box does not draw.
 ///  * [Hero], the Flutter counterpart between routes.
 class const Matched({
   /// The identity, equal by `==`.
@@ -176,41 +166,13 @@ class const Matched({
   /// The corners of this participant, which a flight turns from and to.
   final BorderRadius borderRadius = BorderRadius.zero,
 
-  /// Decides the springs a flight to this participant takes in the frame's
-  /// change, or null for a cut, in place of the change's spring and the
-  /// [policy]'s: a glass island flies on its container's animation.
+  /// What this box takes part as, or null for a participant that moves its
+  /// child to the identity: one that answers how the identity comes in and
+  /// goes, or draws its flight itself ([MatchedParticipant.drawsFlight]).
   ///
-  /// Called in the frame's resolve phase, and as the participant leaves.
-  final ValueGetter<RectSprings?>? flightSprings,
-
-  /// Called in the frame's resolve phase when this participant takes an
-  /// identity no participant held, with where it is laid out, in global
-  /// coordinates, and the springs a flight would take (null for a cut): answers
-  /// where the identity flies in from, or null to show it in place.
-  ///
-  /// A glass island grows out of its neighbour this way, or materializes.
-  final MatchAppear? onAppear,
-
-  /// Hears where the identity is presented here, in this box's own
-  /// coordinates, or null at the box's own place, in the frame's resolve
-  /// phase; while it is given the child paints at its own place and the
-  /// caller draws the flight, as a glass island moves its glass body.
-  final ValueChanged<SourceGeometry?>? onPresented,
-
-  /// Hears, as this participant leaves while it owns the identity, where it was
-  /// presented, in global coordinates, and the springs the change it left in
-  /// would fly on (null for a cut): a glass island hands its last shape to its
-  /// container, which shrinks it into a neighbour.
-  ///
-  /// A global key that moves the participant leaves it for a moment too, so act
-  /// on this in the frame's resolve phase, where one that came back is known.
-  final MatchDeparted? onDeparted,
-
-  /// Hears, in the frame's resolve phase, that another participant took
-  /// the identity this one left owning in the same frame: the identity
-  /// flies on from where [onDeparted] said, so what that was told is not
-  /// drawn, as a glass island's container then draws no leaving glass.
-  final VoidCallback? onTaken,
+  /// Keep it across builds: a different one leaves the identity and joins
+  /// it again.
+  final MatchedParticipant? participant,
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -224,11 +186,7 @@ class const Matched({
     role: role,
     policy: policy,
     borderRadius: borderRadius,
-    flightSprings: flightSprings,
-    onAppear: onAppear,
-    onPresented: onPresented,
-    onDeparted: onDeparted,
-    onTaken: onTaken,
+    participant: participant,
     onStage: _onStage(context),
     route: ModalRoute.of(context),
     traits: MotionTraitsOverride.of(context),
@@ -247,11 +205,7 @@ class const Matched({
       ..role = role
       ..policy = policy
       ..borderRadius = borderRadius
-      ..flightSprings = flightSprings
-      ..onAppear = onAppear
-      ..onPresented = onPresented
-      ..onDeparted = onDeparted
-      ..onTaken = onTaken
+      ..participant = participant
       ..onStage = _onStage(context)
       ..route = ModalRoute.of(context)
       ..traits = MotionTraitsOverride.of(context);
@@ -275,26 +229,56 @@ class RenderMatched({
 
   /// The clock the flights step on.
   required final MotionClock clock,
-
-  /// Decides the springs a flight to this participant takes, in place of
-  /// the change's and the [policy]'s.
-  var ValueGetter<RectSprings?>? flightSprings,
-
-  /// Answers where an identity no participant held flies in from.
-  var MatchAppear? onAppear,
-  var ValueChanged<SourceGeometry?>? _onPresented,
-
-  /// Hears where this owner was presented as it left.
-  var MatchDeparted? onDeparted,
-
-  /// Hears that another participant took the identity this one left
-  /// owning, in the frame it left in.
-  var VoidCallback? onTaken,
+  MatchedParticipant? participant,
   var bool _onStage = true,
   var ModalRoute<Object?>? _route,
 }) extends RenderProxyBox with MotionResolveHost {
-  /// Creates the participant [id] in [namespace].
-  this : _identity = (namespace, id);
+  /// Creates the participant [id] in [namespace], taking part as
+  /// [participant], or as one that moves its child when it is null.
+  this
+    : _identity = (namespace, id),
+      _participant = participant ?? MatchedParticipant(),
+      _ownsParticipant = participant == null;
+
+  MatchedParticipant _participant;
+  bool _ownsParticipant;
+
+  /// What this box takes part as.
+  MatchedParticipant get participant => _participant;
+  set participant(MatchedParticipant? value) {
+    if (value == null ? _ownsParticipant : identical(value, _participant)) {
+      return;
+    }
+    final joined = _membership != null;
+    if (joined) _leave();
+    _release();
+    _participant = value ?? MatchedParticipant();
+    _ownsParticipant = value == null;
+    if (attached) _bind();
+    _drawn = null;
+    _reported = null;
+    markNeedsPaint();
+    if (joined) {
+      _join();
+      scheduleResolve();
+    }
+  }
+
+  // The participant answers from this box from the time it is attached:
+  // one that a box it left still holds moves on with it, as a participant
+  // kept across a rebuild that gives it a box of its own does.
+  void _bind() {
+    final held = _participant._box;
+    assert(
+      held == null || identical(held, this) || !held.attached,
+      'A MatchedParticipant takes part through one Matched at a time.',
+    );
+    _participant._box = this;
+  }
+
+  void _release() {
+    if (identical(_participant._box, this)) _participant._box = null;
+  }
 
   /// Whether the participant shows; one off stage never takes the identity
   /// from one on stage.
@@ -347,17 +331,6 @@ class RenderMatched({
 
   SourceGeometry? _reported;
 
-  /// Hears where the identity is presented here, in this box's coordinates.
-  ValueChanged<SourceGeometry?>? get onPresented => _onPresented;
-  set onPresented(ValueChanged<SourceGeometry?>? value) {
-    if ((value == null) != (_onPresented == null)) {
-      _drawn = null;
-      _reported = null;
-      markNeedsPaint();
-    }
-    _onPresented = value;
-  }
-
   (MotionNamespace, Object) _identity;
 
   /// The identity's namespace and id.
@@ -389,7 +362,6 @@ class RenderMatched({
     _membership?.stir();
   }
 
-  late final _participant = _MatchedParticipant(this);
   MatchMembership? _membership;
 
   // The nearest repaint boundary at the last paint and the transform from
@@ -450,6 +422,7 @@ class RenderMatched({
     super.attach(owner);
     _route?.animation?.addStatusListener(_routeMoved);
     _routeLeaving = _routeGoes;
+    _bind();
     _join();
     scheduleResolve();
   }
@@ -463,6 +436,7 @@ class RenderMatched({
 
   @override
   void dispose() {
+    _release();
     _drawnLayer.layer = null;
     _fadeLayer.layer = null;
     super.dispose();
@@ -508,21 +482,15 @@ class RenderMatched({
       markNeedsCompositingBitsUpdate();
     }
     final shown = membership.presented;
-    final report = _onPresented;
-    if (report != null) {
+    if (_participant.drawsFlight) {
       SourceGeometry? local;
       if (shown != null) {
         final inverse = Matrix4.tryInvert(getTransformTo(null));
-        if (inverse != null) {
-          local = SourceGeometry(
-            rect: MatrixUtils.transformRect(inverse, shown.rect),
-            borderRadius: shown.borderRadius,
-          );
-        }
+        if (inverse != null) local = shown.transformed(inverse);
       }
       if (local == _reported) return;
       _reported = local;
-      report(local);
+      _participant.presentedChanged(local);
       return;
     }
     Matrix4? drawn;
@@ -708,10 +676,9 @@ class RenderMatched({
   }
 }
 
-/// A participant of a matched identity that a [Matched] does not draw,
-/// such as a capsule of a glass bar, which draws its own glass: it says
-/// where it is and draws the identity where its [MatchMembership]
-/// presents it.
+/// A participant of a matched identity that is no box of its own, such as
+/// one shape among those a render object draws: it says where it is and
+/// draws the identity where its [MatchMembership] presents it.
 ///
 /// It joins the registry of its view with [MatchMembership.join] once laid
 /// out where it paints, and in each frame's resolve phase in which it is
@@ -720,7 +687,8 @@ class RenderMatched({
 ///
 /// See also:
 ///
-///  * [Matched], the participant that draws its child.
+///  * [Matched], the participant that draws its child, and
+///    [MatchedParticipant], what a [Matched] takes part as.
 ///  * [MatchMembership], its place in an identity.
 abstract class MatchParticipant() {
   /// Creates a participant.
@@ -765,8 +733,8 @@ abstract class MatchParticipant() {
   bool get changesWithRoute => false;
 
   /// Participants of one group, when not null, hand the identity over in
-  /// place and never fly between themselves, as a bar's capsules move by
-  /// the bar's own law.
+  /// place and never fly between themselves, as shapes that one layout
+  /// moves by its own law.
   Object? get handOverGroup => null;
 
   /// The render object a flight to it rides with: a scroll of the innermost
@@ -900,70 +868,128 @@ final class MatchMembership._(
   double get opacity => _entry.opacityOf(_participant);
 }
 
-/// A [Matched]'s render object as a participant.
-final class _MatchedParticipant(final RenderMatched box)
-    extends MatchParticipant {
-  @override
-  (MotionNamespace, Object) get identity => box._identity;
+/// What a [Matched] takes part in its identity as: its box says where it
+/// is laid out, presented and shown, and a subclass answers what
+/// [MatchParticipant] leaves open, how the identity comes in and goes.
+///
+/// One that [drawsFlight] draws the identity's flight itself: the box's
+/// child then paints at its own place, and [presentedChanged] hears where
+/// the identity is.
+///
+/// ```dart
+/// final class CardParticipant(final CardMotion motion)
+///     extends MatchedParticipant {
+///   @override
+///   bool get drawsFlight => true;
+///
+///   @override
+///   bool get fades => false;
+///
+///   @override
+///   void presentedChanged(SourceGeometry? local) => motion.place(local);
+/// }
+/// ```
+///
+/// It takes part through one [Matched] at a time. Keep it across builds,
+/// as a [State] keeps it, so the identity stays with it.
+///
+/// See also:
+///
+///  * [Matched], which takes it.
+///  * [MatchParticipant], for an identity a box does not draw.
+base class MatchedParticipant() extends MatchParticipant {
+  /// Creates a participant for a [Matched] to take part as.
+  this;
 
-  @override
-  MatchRole get role => box._role;
+  RenderMatched? _box;
 
-  @override
-  MatchPolicy get policy => box.policy;
-
-  @override
-  MotionClock get clock => box.clock;
-
-  @override
-  MotionTraits get traits => box.traits;
-
-  @override
-  bool get fades => box.onPresented == null;
-
-  @override
-  bool get isLaidOut => box.attached && box.hasSize;
-
-  @override
-  bool get shows => box._shows;
-
-  @override
-  bool get leavesWithRoute => box._routeLeaving;
-
-  @override
-  bool get changesWithRoute => box._route?.animation?.isAnimating ?? false;
-
-  @override
-  RenderObject get carrier => box;
-
-  @override
-  RectSprings? flightSprings() {
-    final decide = box.flightSprings;
-    return decide == null ? super.flightSprings() : decide();
+  RenderMatched get _taking {
+    final box = _box;
+    assert(box != null, 'A MatchedParticipant takes part through a Matched.');
+    return box!;
   }
 
-  @override
-  SourceGeometry restGeometry() => box.restGeometry();
+  /// Whether it draws the identity's flight itself: the box's child then
+  /// paints at its own place, and [presentedChanged] hears where the
+  /// identity is. When false the box moves its child to the identity.
+  ///
+  /// It answers the same while it takes part.
+  bool get drawsFlight => false;
 
-  @override
-  SourceGeometry? lastPresented() => box._lastPresented();
+  /// Hears, in the frame's resolve phase while it [drawsFlight], where the
+  /// identity is presented here, in its box's coordinates, with how fast it
+  /// moves there; null at the box's own place.
+  void presentedChanged(SourceGeometry? local) {}
 
-  @override
-  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) =>
-      box.onAppear?.call(rest, springs);
+  /// Its place in the identity while its box takes part, null otherwise:
+  /// where the identity is presented now ([MatchMembership.presented]), in
+  /// global coordinates, with how fast it moves there.
+  MatchMembership? get membership => _box?._membership;
 
+  /// Its box draws the identity's opacity, so the identity can cross-fade
+  /// into it; one that draws its flight itself and not the opacity says
+  /// false.
   @override
-  void departed(SourceGeometry presented, RectSprings? springs) =>
-      box.onDeparted?.call(presented, springs);
+  bool get fades => true;
 
+  @nonVirtual
   @override
-  void taken() => box.onTaken?.call();
+  (MotionNamespace, Object) get identity => _taking._identity;
 
+  @nonVirtual
   @override
-  void ownerChanged() => box
-    ..markNeedsPaint()
+  MatchRole get role => _taking._role;
+
+  @nonVirtual
+  @override
+  MatchPolicy get policy => _taking.policy;
+
+  @nonVirtual
+  @override
+  MotionClock get clock => _taking.clock;
+
+  @nonVirtual
+  @override
+  MotionTraits get traits => _taking.traits;
+
+  @nonVirtual
+  @override
+  bool get isLaidOut {
+    final box = _box;
+    return box != null && box.attached && box.hasSize;
+  }
+
+  @nonVirtual
+  @override
+  bool get shows => _box?._shows ?? false;
+
+  @nonVirtual
+  @override
+  bool get leavesWithRoute => _box?._routeLeaving ?? false;
+
+  @nonVirtual
+  @override
+  bool get changesWithRoute => _box?._route?.animation?.isAnimating ?? false;
+
+  @nonVirtual
+  @override
+  RenderObject? get carrier => _box;
+
+  @nonVirtual
+  @override
+  SourceGeometry restGeometry() => _taking.restGeometry();
+
+  @nonVirtual
+  @override
+  SourceGeometry? lastPresented() => _box?._lastPresented();
+
+  @nonVirtual
+  @override
+  void ownerChanged() => _box
+    ?..markNeedsPaint()
     ..markNeedsSemanticsUpdate();
 
+  @nonVirtual
   @override
-  void scheduleDecision() => box.scheduleResolve();
+  void scheduleDecision() => _box?.scheduleResolve();
 }

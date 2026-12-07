@@ -65,7 +65,8 @@ export '../src/kinesis/motion/projection.dart'
         ProjectionExited,
         ProjectionStop;
 export '../src/kinesis/motion/ramp.dart' show Ramp;
-export '../src/kinesis/motion/rect.dart' show MotionRect, RectSprings;
+export '../src/kinesis/motion/rect.dart'
+    show MotionRect, RectSprings, RectVelocity;
 export '../src/kinesis/motion/rest.dart' show MotionRest;
 export '../src/kinesis/motion/rubber_band.dart' show RubberBand;
 export '../src/kinesis/motion/scroll_physics.dart'

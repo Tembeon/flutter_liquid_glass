@@ -54,12 +54,11 @@ export '../src/kinesis/widgets/layout.dart'
     show MotionLayout, MotionLayoutBuilder;
 export '../src/kinesis/widgets/matched.dart'
     show
-        MatchAppear,
-        MatchDeparted,
         MatchMembership,
         MatchParticipant,
         MatchRole,
         Matched,
+        MatchedParticipant,
         MotionNamespace,
         MotionNamespaceScope;
 export '../src/kinesis/widgets/measure.dart' show MotionMeasure;
@@ -78,6 +77,8 @@ export '../src/kinesis/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, scrollOffsetOf;
 export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/kinesis/widgets/source.dart' show MotionSource, MotionSourceBox;
+export '../src/kinesis/widgets/transformed.dart'
+    show RectVelocityTransform, SourceGeometryTransform;
 export '../src/kinesis/widgets/transition.dart'
     show MotionTransition, MotionTransitionLayer;
 export '../src/kinesis/widgets/visibility.dart' show MotionVisibility;

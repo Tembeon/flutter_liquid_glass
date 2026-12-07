@@ -98,38 +98,34 @@ class const MotionLayout({
   /// out at once.
   ///
   /// A descendant that adopts the item ([adoptItemOf]) draws its leave
-  /// itself while this is true, as a glass island does; the item stays built
+  /// itself while this is true; the item stays built
   /// until the layout's own leave of it ends, or, while a descendant holds
-  /// the leave ([holdLeaveOf]), until that descendant ends it. A change that
+  /// the leave ([holdLeaveOf]), until that descendant lets it go. A change that
   /// brings it back makes this false again.
   static bool leavingOf(BuildContext context) =>
       LayoutItemScope.leavingOf(context);
 
   /// Makes [context] hold the leave of the nearest child of a [MotionLayout]
-  /// around it: once the child leaves, it stays built and laid out where it
-  /// left, past the layout's own leave of it, until [context] ends the leave
-  /// ([endLeaveOf]) or goes. Call it from `build` or
-  /// `didChangeDependencies`, as an inherited lookup.
+  /// around it, until the returned callback lets it go or [context] goes:
+  /// once the child leaves, it stays built and laid out where it left, past
+  /// the layout's own leave of it. Call it where [context] may look up an
+  /// inherited widget, as `build` and `didChangeDependencies` may.
   ///
   /// The descendant that draws the child's leave itself decides when it is
-  /// over, as a glass island does that leaves on its own spring: the
-  /// layout's leave timing no longer does. While several descendants hold
-  /// it, the child stays until the last one ends it. A change without
-  /// animation still takes the child out at once.
+  /// over, as one that leaves on its own spring does: the layout's leave
+  /// timing no longer does. While several descendants hold it, the child
+  /// stays until the last one lets go. A change without animation still
+  /// takes the child out at once.
   ///
-  /// Does nothing outside a [MotionLayout].
-  static void holdLeaveOf(BuildContext context) =>
+  /// Letting go, at any time, sends a child that has left at once unless
+  /// another descendant still holds its leave; one that is there stays, and
+  /// its next leave ends on the layout's own timing unless held again. The
+  /// callback lets go once, and only the hold of the latest call for
+  /// [context]: one from an earlier call does nothing.
+  ///
+  /// Outside a [MotionLayout] it holds nothing.
+  static VoidCallback holdLeaveOf(BuildContext context) =>
       LayoutItemScope.holdLeaveOf(context);
-
-  /// Ends the leave [context] holds ([holdLeaveOf]): a child that has left
-  /// goes at once unless another descendant still holds its leave; one that
-  /// is there stays, and its next leave ends on the layout's own timing
-  /// unless held again.
-  ///
-  /// It may be called at any time while [context] is mounted, outside a
-  /// build too.
-  static void endLeaveOf(BuildContext context) =>
-      LayoutItemScope.endLeaveOf(context);
 
   @override
   State<MotionLayout> createState() => _MotionLayoutState();

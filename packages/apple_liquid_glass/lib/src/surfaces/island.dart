@@ -399,7 +399,8 @@ final class _Departure({
   // leaves from where it stood as the last frame ended, at its full size and
   // presence, not from where it was presented.
   required final bool holds,
-  // How the island came in as it turned to leave, if a leave picks it up.
+  // How the island came in as it turned to leave, if a leave picks it up,
+  // its velocity in global coordinates.
   required final GlassIslandMomentum? momentum,
   // Where the island's box stood and its body was drawn as the last frame
   // ended, in the container, unless its identity flew: [presented] is read
@@ -1615,9 +1616,18 @@ class _GlassContainerState() extends State<GlassContainer> {
       ),
       _ => plan,
     };
+    GlassIslandMomentum? inHost(GlassIslandMomentum? momentum) =>
+        momentum == null
+        ? null
+        : GlassIslandMomentum(
+            presence: momentum.presence,
+            presenceVelocity: momentum.presenceVelocity,
+            velocity: momentum.velocity.transformed(inverse),
+          );
     for (final departure in islands) {
       final springs = departure.springs!;
       final live = departure.live;
+      final momentum = inHost(departure.momentum);
       final shown = departure.shownThrough(toGlobal);
       final plan = removal(
         departure,
@@ -1649,7 +1659,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           springs: springs,
           appearance: appearance,
           tint: departure.tint,
-          momentum: departure.momentum,
+          momentum: momentum,
           delay: change.wait,
         );
         continue;
@@ -1668,7 +1678,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           springs: springs,
           appearance: appearance,
           tint: departure.tint,
-          momentum: departure.momentum,
+          momentum: momentum,
           delay: change.wait,
         );
     }
@@ -1921,7 +1931,7 @@ class _RenderIslandHost(final _GlassContainerState _state)
       _state._islands.isNotEmpty ||
       _state._unions.isNotEmpty ||
       _state._liveLeaving.any(
-        (island) => island._motion.leaves || island._holdsLeave,
+        (island) => island._motion.leaves || island._releaseLeave != null,
       ) ||
       _state._slots.any((slot) => slot.motion.isActive);
 
@@ -2294,21 +2304,19 @@ class _GlassIslandState() extends State<GlassIsland> {
     final container = _container;
     if (container == null) return;
     if (leaving) {
-      MotionLayout.holdLeaveOf(context);
-      _holdsLeave = true;
+      _releaseLeave = MotionLayout.holdLeaveOf(context);
       container._leaveLive(this);
     } else {
       container._comeBack(this);
     }
   }
 
-  bool _holdsLeave = false;
+  VoidCallback? _releaseLeave;
 
   // The island's own leave is over: its presence owner may let it go.
   void _endLeave() {
-    if (!_holdsLeave || !mounted) return;
-    _holdsLeave = false;
-    MotionLayout.endLeaveOf(context);
+    _releaseLeave?.call();
+    _releaseLeave = null;
   }
 
   void _reunite() {
@@ -2464,6 +2472,7 @@ class _GlassIslandState() extends State<GlassIsland> {
           return SourceGeometry(
             rect: MatrixUtils.transformRect(toGlobal, ghostRect),
             borderRadius: rest.borderRadius,
+            velocity: back.velocity.transformed(toGlobal),
           );
         }
         if (appearance.fadesMatches) {
@@ -2475,12 +2484,6 @@ class _GlassIslandState() extends State<GlassIsland> {
         );
     }
   }
-
-  // An identity flies to this island on its container's animation, as the
-  // frame's change asks it.
-  RectSprings? _flightSprings() => _container?._change().springs;
-
-  void _presented(SourceGeometry? local) => _motion.place(local?.rect);
 
   void _departed(SourceGeometry presented, RectSprings? springs) {
     final slot = _slot;
@@ -2503,7 +2506,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         tint: _tint,
         union: _unionSlot,
         holds: holds,
-        momentum: _motion.momentumAt(now),
+        momentum: _motion.momentumAt(now, velocity: presented.velocity),
         box: box,
         drawn: box == null || holds
             ? box
@@ -2526,12 +2529,15 @@ class _GlassIslandState() extends State<GlassIsland> {
     final now = _clock.now;
     final holds = _motion.holdsAt(now);
     final drawn = holds ? box : _motion.placed?.shift(box.topLeft) ?? box;
+    final velocity =
+        _participant.membership?.presented?.velocity ?? RectVelocity.zero;
     return _Departure(
       island: this,
       slot: slot,
       identity: _identity,
       presented: SourceGeometry(
         rect: MatrixUtils.transformRect(toGlobal, drawn),
+        velocity: velocity,
       ),
       springs: springs,
       transition: widget.transition,
@@ -2541,7 +2547,7 @@ class _GlassIslandState() extends State<GlassIsland> {
       tint: _tint,
       union: _unionSlot,
       holds: holds,
-      momentum: _motion.momentumAt(now),
+      momentum: _motion.momentumAt(now, velocity: velocity),
       live: this,
     );
   }
@@ -2554,8 +2560,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     return _content.box?.snapshot(_pixelRatio);
   }
 
-  // Heard in the resolve phase, after the island's state may have gone.
-  void _taken() => _container?._taken(_identity);
+  late final _participant = _IslandParticipant(this);
 
   @override
   Widget build(BuildContext context) {
@@ -2580,11 +2585,7 @@ class _GlassIslandState() extends State<GlassIsland> {
       namespace: _identity.$1,
       policy: (container?.widget.variant ?? GlassContainerVariant.standard)
           .matchPolicy,
-      flightSprings: container == null ? null : _flightSprings,
-      onAppear: _appear,
-      onPresented: _presented,
-      onDeparted: _departed,
-      onTaken: _taken,
+      participant: _participant,
       child: widget.interactive
           ? MotionScope(
               motion: _motion,
@@ -2593,6 +2594,43 @@ class _GlassIslandState() extends State<GlassIsland> {
           : surface,
     );
   }
+}
+
+/// An island as a participant of its identity: it draws the identity's
+/// flight as its glass body, grows out of a neighbour or materializes as an
+/// identity no participant held, and hands its container its last shape as
+/// it leaves.
+final class _IslandParticipant(final _GlassIslandState _island)
+    extends MatchedParticipant {
+  @override
+  bool get drawsFlight => true;
+
+  @override
+  bool get fades => false;
+
+  // An identity flies to the island on its container's animation, as the
+  // frame's change asks it.
+  @override
+  RectSprings? flightSprings() => switch (_island._container) {
+    final container? => container._change().springs,
+    null => super.flightSprings(),
+  };
+
+  @override
+  void presentedChanged(SourceGeometry? local) =>
+      _island._motion.place(local?.rect);
+
+  @override
+  SourceGeometry? appearFrom(SourceGeometry rest, RectSprings? springs) =>
+      _island._appear(rest, springs);
+
+  @override
+  void departed(SourceGeometry presented, RectSprings? springs) =>
+      _island._departed(presented, springs);
+
+  // Heard in the resolve phase, after the island's state may have gone.
+  @override
+  void taken() => _island._container?._taken(_island._identity);
 }
 
 /// How a press on a union's body moves a member's content with it: about
