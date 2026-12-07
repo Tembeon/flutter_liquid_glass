@@ -23,10 +23,8 @@ Widget _app(
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
-    traits: MotionTraits(
-      reduceMotion: reduceMotion,
-      prefersCrossFade: prefersCrossFade,
-    ),
+    reduceMotion: reduceMotion,
+    prefersCrossFade: prefersCrossFade,
     child: GlassScope(
       renderer: renderer,
       child: Align(alignment: Alignment.topLeft, child: child),

@@ -633,7 +633,7 @@ void main() {
     await _phone(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
-        traits: const MotionTraits(reduceMotion: true),
+        reduceMotion: true,
         child: _app(_page(largeTitle: const Text('Notes'))),
       ),
     );

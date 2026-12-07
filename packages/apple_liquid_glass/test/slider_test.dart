@@ -970,7 +970,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: RawGlassSlider(
             value: 0,
             onChanged: (_) {},

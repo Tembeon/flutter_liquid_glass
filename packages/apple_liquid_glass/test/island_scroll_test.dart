@@ -43,7 +43,8 @@ class const _Page({
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
     child: MotionTraitsOverride(
-      traits: const MotionTraits(prefersCrossFade: false),
+      reduceMotion: false,
+      prefersCrossFade: false,
       child: GlassScope(
         renderer: const FlatGlassRenderer(),
         child: Align(

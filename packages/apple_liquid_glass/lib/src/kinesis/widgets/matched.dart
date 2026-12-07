@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';

@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:flutter/rendering.dart';

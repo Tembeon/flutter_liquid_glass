@@ -44,7 +44,8 @@ Future<PresentationPortalController> _pumpPortal(
       home: MotionClockScope(
         clock: clock,
         child: MotionTraitsOverride(
-          traits: traits,
+          reduceMotion: traits.reduceMotion,
+          prefersCrossFade: traits.prefersCrossFade,
           child: PresentationPortal(
             controller: controller,
             presentation: Presentation<void, _Card>(

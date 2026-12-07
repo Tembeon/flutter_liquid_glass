@@ -483,7 +483,7 @@ void main() {
       (Widget child) => _app(
         const FlatGlassRenderer(),
         MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: child,
         ),
       ),

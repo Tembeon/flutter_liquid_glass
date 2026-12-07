@@ -25,7 +25,7 @@ Widget _app(
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
-    traits: MotionTraits(reduceMotion: reduceMotion),
+    reduceMotion: reduceMotion,
     child: GlassScope(
       renderer: renderer,
       child: Center(child: child),

@@ -6837,18 +6837,21 @@ final class MotionTraits
   factory MotionTraits.platform({bool disableAnimations = ...})
   MotionTraits copyWith({bool? reduceMotion, bool? prefersCrossFade})
   static MotionTraits? debugPlatformOverride
-  bool get prefersCrossFade
+  final bool prefersCrossFade
   final bool reduceMotion
   overrides: ==, hashCode, toString
-class MotionTraitsOverride extends InheritedTheme
+class MotionTraitsOverride extends StatelessWidget
   const MotionTraitsOverride({
-    required MotionTraits traits,
     required Widget child,
+    bool? reduceMotion,
+    bool? prefersCrossFade,
     Key? key,
   })
+  final Widget child
   static MotionTraits of(BuildContext context)
-  final MotionTraits traits
-  overrides: debugFillProperties, updateShouldNotify, wrap
+  final bool? prefersCrossFade
+  final bool? reduceMotion
+  overrides: build, debugFillProperties
 abstract final class MotionTransaction
   MotionTransaction()
   static MotionAnimation? get layoutAnimation

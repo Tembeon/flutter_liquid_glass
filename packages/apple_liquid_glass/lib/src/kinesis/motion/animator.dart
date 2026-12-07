@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/signal.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:flutter/foundation.dart';

@@ -32,9 +32,7 @@ class _MotionPageState() extends State<MotionPage> {
 
   @override
   Widget build(BuildContext context) => MotionTraitsOverride(
-    traits: _reduceMotion
-        ? const MotionTraits(reduceMotion: true)
-        : MotionTraitsOverride.of(context),
+    reduceMotion: _reduceMotion ? true : null,
     child: GlassPageScaffold(
       backgroundColor: GlassColors.systemGroupedBackground,
       navigationBar: GlassNavigationBar(

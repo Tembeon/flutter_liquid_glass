@@ -72,7 +72,6 @@ void main() {
           .widget<MotionTraitsOverride>(
             find.byType(MotionTraitsOverride).first,
           )
-          .traits
           .reduceMotion,
       isTrue,
     );

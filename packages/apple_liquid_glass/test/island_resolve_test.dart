@@ -34,10 +34,8 @@ class _SceneState() extends State<_Scene> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
     child: MotionTraitsOverride(
-      traits: MotionTraits(
-        reduceMotion: widget.reduceMotion,
-        prefersCrossFade: false,
-      ),
+      reduceMotion: widget.reduceMotion,
+      prefersCrossFade: false,
       child: MediaQuery(
         data: MediaQueryData(highContrast: widget.highContrast),
         child: GlassTraitsOverride(

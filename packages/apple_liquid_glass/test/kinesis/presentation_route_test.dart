@@ -511,7 +511,8 @@ void main() {
         home: MotionClockScope(
           clock: clock,
           child: MotionTraitsOverride(
-            traits: traits,
+            reduceMotion: traits.reduceMotion,
+            prefersCrossFade: traits.prefersCrossFade,
             child: MotionHapticScope(
               enabled: false,
               child: MotionNamespaceScope(

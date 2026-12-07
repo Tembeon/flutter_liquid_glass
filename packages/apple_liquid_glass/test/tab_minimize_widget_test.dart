@@ -53,7 +53,7 @@ Widget _app({
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
       child: MotionTraitsOverride(
-        traits: MotionTraits(reduceMotion: reduceMotion),
+        reduceMotion: reduceMotion,
         child: GlassTabScaffold(
           controller: tabs,
           minimizeBehavior: behavior,

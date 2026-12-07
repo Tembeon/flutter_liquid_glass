@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:flutter/foundation.dart';
 
 /// How a piece of content looks at one moment of a motion: moved, scaled

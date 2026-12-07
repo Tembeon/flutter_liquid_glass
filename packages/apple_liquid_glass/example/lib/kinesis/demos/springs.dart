@@ -175,7 +175,7 @@ class _SpringsDemoState() extends State<SpringsDemo> {
               'MotionTraitsOverride or the platform: here the bounce turns '
               'into a plain glide.',
           stage: MotionTraitsOverride(
-            traits: MotionTraits(reduceMotion: _reduceMotion),
+            reduceMotion: _reduceMotion,
             child: MotionScope(
               motion: _hop,
               child: _Lanes(

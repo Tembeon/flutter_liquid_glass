@@ -139,7 +139,11 @@ void main() {
           renderer: const FlatGlassRenderer(),
           child: traits == null
               ? page!
-              : MotionTraitsOverride(traits: traits, child: page!),
+              : MotionTraitsOverride(
+                  reduceMotion: traits.reduceMotion,
+                  prefersCrossFade: traits.prefersCrossFade,
+                  child: page!,
+                ),
         ),
         home: _Page(contained: contained, deep: deep),
       ),

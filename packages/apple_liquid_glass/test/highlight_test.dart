@@ -19,7 +19,7 @@ Widget _app(
 }) => MediaQuery(
   data: MediaQueryData(highContrast: highContrast),
   child: MotionTraitsOverride(
-    traits: MotionTraits(reduceMotion: reduceMotion),
+    reduceMotion: reduceMotion,
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: GlassScope(
@@ -186,7 +186,8 @@ void main() {
     late GlassHighlightLook look;
     await tester.pumpWidget(
       MotionTraitsOverride(
-        traits: traits,
+        reduceMotion: traits.reduceMotion,
+        prefersCrossFade: traits.prefersCrossFade,
         child: Builder(
           builder: (context) {
             look = GlassHighlightLook.of(context);

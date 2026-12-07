@@ -5,7 +5,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/loop.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/part.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/selection.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:flutter/foundation.dart';
 
 /// A tree of parts with one time cursor and one timeline of delayed

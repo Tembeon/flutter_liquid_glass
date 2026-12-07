@@ -671,7 +671,7 @@ class _IslandsState() extends State<_Islands> {
   Widget build(BuildContext context) => WidgetsApp(
     color: const Color(0xFF000000),
     builder: (context, _) => MotionTraitsOverride(
-      traits: MotionTraits(reduceMotion: widget.reduceMotion),
+      reduceMotion: widget.reduceMotion,
       child: GlassScope(
         renderer: const LiquidGlassRenderer(),
         child: ColoredBox(

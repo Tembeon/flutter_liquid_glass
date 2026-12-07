@@ -15,7 +15,7 @@ Widget scenarioApp(
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
-    traits: MotionTraits(reduceMotion: reduceMotion),
+    reduceMotion: reduceMotion,
     child: GlassScope(
       renderer: renderer,
       child: Align(alignment: Alignment.topLeft, child: child),

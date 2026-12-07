@@ -48,8 +48,7 @@ export '../src/kinesis/motion/listen.dart'
     show RenderListenable, RenderListening;
 export '../src/kinesis/motion/loop.dart' show MotionLoop;
 export '../src/kinesis/motion/match.dart' show MatchPolicy;
-export '../src/kinesis/motion/motion.dart'
-    show Motion, MotionSelect;
+export '../src/kinesis/motion/motion.dart' show Motion, MotionSelect;
 export '../src/kinesis/motion/numeric_text.dart' show NumericRollDirection;
 export '../src/kinesis/motion/part.dart' show MotionPart;
 export '../src/kinesis/motion/pose.dart' show MotionPose;
@@ -84,9 +83,9 @@ export '../src/kinesis/motion/symbol_effect.dart'
         SymbolEffectOptions,
         SymbolEffectRepeat,
         WiggleSymbolEffect;
+export '../src/kinesis/motion/traits.dart' show MotionTraits;
 export '../src/kinesis/motion/transaction.dart'
     show
-        MotionTraits,
         MotionTransaction,
         MotionTransactionKey,
         withAnimation,

@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:meta/meta.dart';
 
 /// Something a `Motion` owns and moves on its time cursor: a value moving to

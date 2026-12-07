@@ -30,8 +30,8 @@ List<String> _described(Diagnosticable object) => [
 ];
 
 void main() {
-  test('Prefer Cross-Fade counts only with Reduce Motion and, unset, follows '
-      'it', () {
+  test('Prefer Cross-Fade counts only with Reduce Motion and, unset, is on '
+      'under it; traits that read the same are equal', () {
     expect(const MotionTraits().prefersCrossFade, isFalse);
     expect(const MotionTraits(reduceMotion: true).prefersCrossFade, isTrue);
     expect(
@@ -47,13 +47,28 @@ void main() {
     );
     expect(
       const MotionTraits(reduceMotion: true),
-      isNot(const MotionTraits(reduceMotion: true, prefersCrossFade: true)),
+      const MotionTraits(reduceMotion: true, prefersCrossFade: true),
+    );
+    expect(const MotionTraits(prefersCrossFade: true), const MotionTraits());
+    expect(
+      const MotionTraits(
+        reduceMotion: true,
+        prefersCrossFade: false,
+      ).copyWith(reduceMotion: false).copyWith(reduceMotion: true),
+      const MotionTraits(reduceMotion: true),
+    );
+    expect(
+      const MotionTraits(
+        reduceMotion: true,
+        prefersCrossFade: false,
+      ).copyWith(reduceMotion: true),
+      const MotionTraits(reduceMotion: true, prefersCrossFade: false),
     );
   });
 
-  testWidgets('a reported cross-fade setting reaches traits that leave it '
-      'unset; a nested report of nothing keeps it, traits that set it keep '
-      'their own', (tester) async {
+  testWidgets('a reported cross-fade setting reaches an override that leaves '
+      'it unset; a nested report of nothing keeps it, an override that sets '
+      'it keeps its own', (tester) async {
     late MotionTraits seen;
     Widget probe() => Builder(
       builder: (context) {
@@ -65,7 +80,7 @@ void main() {
       MotionPlatformTraits(
         prefersCrossFade: false,
         child: MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: MotionPlatformTraits(child: probe()),
         ),
       ),
@@ -76,15 +91,50 @@ void main() {
       MotionPlatformTraits(
         prefersCrossFade: false,
         child: MotionTraitsOverride(
-          traits: const MotionTraits(
-            reduceMotion: true,
-            prefersCrossFade: true,
-          ),
+          reduceMotion: true,
+          prefersCrossFade: true,
           child: probe(),
         ),
       ),
     );
     expect(seen.prefersCrossFade, isTrue);
+  });
+
+  testWidgets("an override keeps the enclosing override's preference where "
+      "it leaves one unset, and the platform's where none sets it", (
+    tester,
+  ) async {
+    addTearDown(() => MotionTraits.debugPlatformOverride = null);
+    MotionTraits.debugPlatformOverride = const MotionTraits(
+      reduceMotion: true,
+      prefersCrossFade: false,
+    );
+    late MotionTraits seen;
+    Widget probe() => Builder(
+      builder: (context) {
+        seen = MotionTraitsOverride.of(context);
+        return const SizedBox();
+      },
+    );
+    await tester.pumpWidget(
+      MotionTraitsOverride(
+        reduceMotion: false,
+        child: MotionTraitsOverride(prefersCrossFade: true, child: probe()),
+      ),
+    );
+    expect(seen, const MotionTraits());
+    await tester.pumpWidget(
+      MotionTraitsOverride(
+        prefersCrossFade: true,
+        child: MotionTraitsOverride(reduceMotion: true, child: probe()),
+      ),
+    );
+    expect(seen, const MotionTraits(reduceMotion: true));
+    await tester.pumpWidget(MotionTraitsOverride(child: probe()));
+    expect(
+      seen,
+      const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+    );
   });
 
   testWidgets('disabled animations count as Reduce Motion', (tester) async {
@@ -233,7 +283,7 @@ void main() {
       final card = _Card();
       await tester.pumpWidget(
         MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: MotionScope(motion: card, child: const SizedBox()),
         ),
       );
@@ -264,7 +314,6 @@ void main() {
   testWidgets('the scopes describe what they give', (tester) async {
     final clock = ManualMotionClock();
     final card = _Card();
-    const traits = MotionTraits(reduceMotion: true);
     expect(_described(MotionScope(motion: card, child: const SizedBox())), [
       'motion: $card',
     ]);
@@ -274,9 +323,9 @@ void main() {
     );
     expect(
       _described(
-        const MotionTraitsOverride(traits: traits, child: SizedBox()),
+        const MotionTraitsOverride(reduceMotion: true, child: SizedBox()),
       ),
-      ['traits: $traits'],
+      ['reduceMotion: true'],
     );
     expect(
       _described(const MotionPlatformTraits(child: SizedBox())),

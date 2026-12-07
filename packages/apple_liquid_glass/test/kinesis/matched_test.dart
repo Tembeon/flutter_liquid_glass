@@ -36,7 +36,11 @@ Widget _at(Offset at, Widget child) => Positioned(
 Widget _stage(Widget child, {MotionTraits traits = const MotionTraits()}) =>
     Directionality(
       textDirection: TextDirection.ltr,
-      child: MotionTraitsOverride(traits: traits, child: child),
+      child: MotionTraitsOverride(
+        reduceMotion: traits.reduceMotion,
+        prefersCrossFade: traits.prefersCrossFade,
+        child: child,
+      ),
     );
 
 RenderMatched _matched(WidgetTester tester, Key key) =>
@@ -837,10 +841,8 @@ void main() {
             Transform.translate(
               offset: Offset(step == 2 ? 50 : 0, 0),
               child: MotionTraitsOverride(
-                traits: const MotionTraits(
-                  reduceMotion: true,
-                  prefersCrossFade: true,
-                ),
+                reduceMotion: true,
+                prefersCrossFade: true,
                 child: Matched(id: #moved, child: _box(_b, 40)),
               ),
             ),

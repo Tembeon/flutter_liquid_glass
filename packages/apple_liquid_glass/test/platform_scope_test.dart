@@ -478,7 +478,7 @@ void main() {
       await _pump(
         tester,
         MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: traits.widget(),
         ),
       );
@@ -516,7 +516,7 @@ void main() {
       await _pump(
         tester,
         MotionTraitsOverride(
-          traits: const MotionTraits(reduceMotion: true),
+          reduceMotion: true,
           child: traits.widget(),
         ),
       );

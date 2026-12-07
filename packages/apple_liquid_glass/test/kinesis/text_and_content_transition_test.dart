@@ -144,7 +144,7 @@ void main() {
       child: MotionClockScope(
         clock: clock,
         child: MotionTraitsOverride(
-          traits: MotionTraits(reduceMotion: reduceMotion),
+          reduceMotion: reduceMotion,
           child: Center(
             child: MotionContentTransition(
               animation: const TimingCurve.linear(duration: 0.5),

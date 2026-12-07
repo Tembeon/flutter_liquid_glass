@@ -42,7 +42,8 @@ Future<void> _push(WidgetTester tester, MotionTraits traits) async {
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     MotionTraitsOverride(
-      traits: traits,
+      reduceMotion: traits.reduceMotion,
+      prefersCrossFade: traits.prefersCrossFade,
       child: WidgetsApp(
         navigatorKey: navigator,
         color: const Color(0xFF000000),

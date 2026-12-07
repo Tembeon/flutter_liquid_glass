@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/listen.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/part.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/tracker.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';

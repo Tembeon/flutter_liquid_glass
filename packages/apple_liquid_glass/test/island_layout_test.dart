@@ -69,7 +69,8 @@ class _RowState() extends State<_Row> {
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
-    traits: const MotionTraits(prefersCrossFade: false),
+    reduceMotion: false,
+    prefersCrossFade: false,
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
       child: Align(alignment: Alignment.topLeft, child: child),

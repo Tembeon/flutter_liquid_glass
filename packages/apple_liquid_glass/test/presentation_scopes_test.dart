@@ -31,7 +31,7 @@ void main() {
           child: GlassTraitsOverride(
             reduceTransparency: true,
             child: MotionTraitsOverride(
-              traits: const MotionTraits(reduceMotion: true),
+              reduceMotion: true,
               child: Builder(
                 builder: (context) {
                   source = context;

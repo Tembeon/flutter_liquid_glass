@@ -686,10 +686,8 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
         MotionTraitsOverride(
-          traits: MotionTraits(
-            reduceMotion: true,
-            prefersCrossFade: crossFades,
-          ),
+          reduceMotion: true,
+          prefersCrossFade: crossFades,
           child: _app(navigator, _page('Home', trailing: [_icon('plus')])),
         ),
       );
