@@ -264,7 +264,7 @@ final class LayoutMotion({
       if (rects.containsKey(id)) continue;
       if (slot.leaving && !jumps) continue;
       changed = true;
-      if (moving == null || slot.model == null) {
+      if (!_keepsLeaving(slot, moving)) {
         _drop(id);
         continue;
       }
@@ -294,6 +294,9 @@ final class LayoutMotion({
 
   MotionAnimation? _movingOn(MotionAnimation? animation) =>
       _jumps(animation) ? null : planner.animation ?? animation;
+
+  static bool _keepsLeaving(_Slot slot, MotionAnimation? moving) =>
+      moving != null && slot.model != null;
 
   void _place(
     Object id,
@@ -427,13 +430,18 @@ final class _Slot(Rect rect) {
   bool held = false;
 }
 
-/// What a layout host asks its motion: whether a layout animates, and
-/// [LayoutMotion.laidOut] and [LayoutMotion.itemAt] without the debug check.
+/// What a layout host asks its motion: whether an item that left stays
+/// drawn while it leaves, and [LayoutMotion.laidOut] and
+/// [LayoutMotion.itemAt] without the debug check.
 @internal
 extension LayoutMotionHosting on LayoutMotion {
-  /// Whether a layout given [animation] keeps an item that left drawn
-  /// while it leaves.
-  bool animates(MotionAnimation? animation) => _movingOn(animation) != null;
+  /// Whether a layout given [animation] that leaves [id] out keeps it
+  /// drawn while it leaves, as [layout] decides.
+  bool keepsLeaving(Object id, MotionAnimation? animation) {
+    final slot = _slots[id];
+    return slot != null &&
+        LayoutMotion._keepsLeaving(slot, _movingOn(animation));
+  }
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.

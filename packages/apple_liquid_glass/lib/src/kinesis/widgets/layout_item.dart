@@ -217,9 +217,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     _muted = !followsMotion(context);
     for (final id in last) {
       if (present.contains(id) || ghosts.contains(id)) continue;
-      if (motion.animates(_animation) &&
-          entries[id]?.probe != null &&
-          motion.hostLaidOut(id) != null) {
+      if (entries[id]?.probe != null && motion.keepsLeaving(id, _animation)) {
         ghosts.add(id);
       } else {
         entries.remove(id);
