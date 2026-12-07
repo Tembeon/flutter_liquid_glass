@@ -166,7 +166,7 @@ class GlassPageRoute<T>({
                 child: Builder(builder: builder),
               ),
         source: _zooms ? source : null,
-        dismiss: DismissPolicy.modal,
+        dismiss: DismissPolicy.allButOutside,
         semanticsLabel: title,
       );
 

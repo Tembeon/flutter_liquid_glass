@@ -29,7 +29,8 @@ enum DismissTrigger() {
 /// Which user dismissals a presentation lets through, before the content's
 /// `PopScope`s are asked.
 ///
-/// A programmatic dismissal always goes.
+/// A programmatic dismissal always goes: it is no user trigger, so naming it
+/// in a policy changes nothing.
 ///
 /// See also:
 ///
@@ -38,7 +39,7 @@ enum DismissTrigger() {
 ///  * `PopScope`, through which the content has its say.
 @immutable
 final class DismissPolicy {
-  /// Lets every trigger in `triggers` through.
+  /// Lets every user trigger in `triggers` through.
   const DismissPolicy(Set<DismissTrigger> triggers) : _triggers = triggers;
 
   const DismissPolicy._all() : _triggers = null;
@@ -46,8 +47,9 @@ final class DismissPolicy {
   /// Every user trigger: a menu, a popover, a sheet.
   static const DismissPolicy all = DismissPolicy._all();
 
-  /// Everything but a tap outside and a scroll below: an alert.
-  static const DismissPolicy modal = DismissPolicy({
+  /// Every user trigger but those from outside the content, a tap outside
+  /// and a scroll of what it was shown from: an alert, a page.
+  static const DismissPolicy allButOutside = DismissPolicy({
     DismissTrigger.escape,
     DismissTrigger.back,
     DismissTrigger.accessibility,
@@ -61,20 +63,23 @@ final class DismissPolicy {
       if (trigger != DismissTrigger.programmatic) trigger,
   });
 
-  /// The triggers let through.
-  Set<DismissTrigger> get triggers => _triggers ?? _everyUser;
+  /// The user triggers let through.
+  Set<DismissTrigger> get triggers => switch (_triggers) {
+    null => _everyUser,
+    final given => Set.unmodifiable(
+      given.where((trigger) => trigger != DismissTrigger.programmatic),
+    ),
+  };
 
   /// Whether [trigger] may dismiss.
   bool allows(DismissTrigger trigger) =>
-      trigger == DismissTrigger.programmatic || triggers.contains(trigger);
+      trigger == DismissTrigger.programmatic ||
+      (_triggers ?? _everyUser).contains(trigger);
 
   @override
   bool operator ==(Object other) =>
-      other is DismissPolicy && setEquals(other._user, _user);
+      other is DismissPolicy && setEquals(other.triggers, triggers);
 
   @override
-  int get hashCode => Object.hashAllUnordered(_user);
-
-  Set<DismissTrigger> get _user =>
-      triggers.where((t) => t != DismissTrigger.programmatic).toSet();
+  int get hashCode => Object.hashAllUnordered(triggers);
 }

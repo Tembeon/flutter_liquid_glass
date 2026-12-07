@@ -536,7 +536,9 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
     ),
     dismiss: DismissPolicy({
       if (actionSheet) DismissTrigger.outsideTap,
-      ...closable ? DismissPolicy.modal.triggers : {DismissTrigger.interaction},
+      ...closable
+          ? DismissPolicy.allButOutside.triggers
+          : {DismissTrigger.interaction},
     }),
     dim: anchorRect == null
         ? (motion) => dimming * (motion as AlertMotion).dimming

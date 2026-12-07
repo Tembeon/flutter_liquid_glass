@@ -218,8 +218,8 @@ final class DismissInput extends InteractionInput
 final class DismissPolicy
   const DismissPolicy(Set<DismissTrigger> triggers)
   static const DismissPolicy all
+  static const DismissPolicy allButOutside
   bool allows(DismissTrigger trigger)
-  static const DismissPolicy modal
   Set<DismissTrigger> get triggers
   overrides: ==, hashCode
 enum DismissTrigger
@@ -7380,7 +7380,9 @@ class PresentationPortal extends StatefulWidget
   overrides: createState
 final class PresentationPortalController
   PresentationPortalController()
-  void dismiss(DismissTrigger trigger)
+  bool canDismiss(DismissTrigger trigger)
+  void dismiss(DismissTrigger trigger, [Object? result])
+  bool get isDismissing
   bool get isPresented
   OverlayState get overlay
   void present()

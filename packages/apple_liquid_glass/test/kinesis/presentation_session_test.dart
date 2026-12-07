@@ -34,7 +34,7 @@ PresentationSession _session(_Log log, {MotionSource? source}) {
     },
     builder: (context, _) => const SizedBox(),
     source: source,
-    dismiss: DismissPolicy.modal,
+    dismiss: DismissPolicy.allButOutside,
     modal: (_) => false,
     dismissResult: 'cancel',
     onVeto: log.vetoes.add,

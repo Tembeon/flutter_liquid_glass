@@ -118,7 +118,7 @@ class DemoRoute(final Demo demo) extends PresentationPageRoute<void> {
   late final Presentation<void, Presented> presentation =
       Presentation<void, PageSlide>(
         motion: (environment) => PageSlide(clock: environment.clock),
-        dismiss: DismissPolicy.modal,
+        dismiss: DismissPolicy.allButOutside,
         dim: (motion) => 0.15 * motion.opacity,
         semanticsLabel: demo.title,
         builder: (context, motion) => MotionTransition(

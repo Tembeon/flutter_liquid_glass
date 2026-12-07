@@ -61,7 +61,7 @@ final class const PresentationEnvironment({
 /// final alert = Presentation<bool, AlertMotion>(
 ///   motion: (environment) => AlertMotion(),
 ///   builder: (context, motion) => AlertCard(motion: motion),
-///   dismiss: DismissPolicy.modal,
+///   dismiss: DismissPolicy.allButOutside,
 ///   dim: (motion) => 0.2 * motion.dimming,
 /// );
 /// showPresentation(context, PresentationRoute(presentation: alert));

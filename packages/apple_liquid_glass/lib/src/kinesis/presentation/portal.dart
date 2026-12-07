@@ -28,9 +28,18 @@ final class PresentationPortalController() {
   /// where it is.
   void present() => _portal?._present();
 
-  /// Dismisses for [trigger], through the policy unless it is
-  /// programmatic.
-  void dismiss(DismissTrigger trigger) => _portal?.dismiss(trigger);
+  /// Dismisses for [trigger] with [result], through the policy unless it is
+  /// programmatic, as [PresentationHandle.dismiss] does.
+  void dismiss(DismissTrigger trigger, [Object? result]) =>
+      _portal?.dismiss(trigger, result);
+
+  /// Whether a dismissal by [trigger] would go through now; false while
+  /// nothing is presented.
+  bool canDismiss(DismissTrigger trigger) =>
+      _portal?.canDismiss(trigger) ?? false;
+
+  /// Whether the presentation was dismissed and still leaves.
+  bool get isDismissing => isPresented && _portal!.isDismissing;
 
   /// The overlay the presentation shows on, the root overlay above the portal:
   /// what measures a source and maps a touch for it, as

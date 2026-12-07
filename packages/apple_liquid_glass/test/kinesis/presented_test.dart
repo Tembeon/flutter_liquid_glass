@@ -343,8 +343,18 @@ void main() {
       const DismissPolicy({DismissTrigger.back}),
       const DismissPolicy({DismissTrigger.back, DismissTrigger.programmatic}),
     );
-    expect(DismissPolicy.modal.allows(DismissTrigger.programmatic), isTrue);
-    expect(DismissPolicy.modal, isNot(DismissPolicy.all));
+    expect(
+      const DismissPolicy({
+        DismissTrigger.back,
+        DismissTrigger.programmatic,
+      }).triggers,
+      {DismissTrigger.back},
+    );
+    expect(
+      DismissPolicy.allButOutside.allows(DismissTrigger.programmatic),
+      isTrue,
+    );
+    expect(DismissPolicy.allButOutside, isNot(DismissPolicy.all));
   });
 
   setUp(MotionClock.debugReset);
@@ -748,7 +758,7 @@ void main() {
         final semantics = tester.ensureSemantics();
         for (final (label, policy, platform) in [
           (null, DismissPolicy.all, TargetPlatform.android),
-          ('Dismiss panel', DismissPolicy.modal, TargetPlatform.iOS),
+          ('Dismiss panel', DismissPolicy.allButOutside, TargetPlatform.iOS),
           ('Dismiss panel', DismissPolicy.all, TargetPlatform.linux),
           ('Dismiss panel', DismissPolicy.all, TargetPlatform.windows),
         ]) {
@@ -1111,7 +1121,7 @@ void main() {
         await unnamed.pump(tester, const SizedBox.expand());
         await unnamed.present(
           tester,
-          _presentation([], label: null, dismiss: DismissPolicy.modal),
+          _presentation([], label: null, dismiss: DismissPolicy.allButOutside),
         );
         await tester.pump();
         await _settle(tester);
@@ -1533,6 +1543,35 @@ void main() {
       expect(shell.isPresented, isFalse);
     });
 
+    testWidgets('the controller answers as the handle does: whether a trigger '
+        'would dismiss, whether it is dismissing, and the result it '
+        'dismisses with', (tester) async {
+      final shell = _PortalShell();
+      final made = <_Card>[];
+      final dismissed = <String?>[];
+      await shell.pump(tester, const SizedBox.expand());
+      expect(shell.controller.canDismiss(DismissTrigger.programmatic), isFalse);
+      await shell.present(
+        tester,
+        _presentation(
+          made,
+          dismissed: dismissed,
+          dismiss: const DismissPolicy({DismissTrigger.escape}),
+        ),
+      );
+      await tester.pump();
+      await _settle(tester);
+      expect(shell.controller.canDismiss(DismissTrigger.escape), isTrue);
+      expect(shell.controller.canDismiss(DismissTrigger.outsideTap), isFalse);
+      expect(shell.controller.isDismissing, isFalse);
+      shell.controller.dismiss(DismissTrigger.escape, 'kept');
+      expect(shell.controller.isDismissing, isTrue);
+      expect(shell.controller.canDismiss(DismissTrigger.escape), isFalse);
+      await _settle(tester);
+      expect(dismissed, ['kept']);
+      expect(shell.controller.isDismissing, isFalse);
+    });
+
     testWidgets('a new touch reaches what is below while it leaves, and one '
         'already on it stays', (tester) async {
       final shell = _PortalShell();
@@ -1551,7 +1590,7 @@ void main() {
         tester,
         _presentation(
           made,
-          dismiss: DismissPolicy.modal,
+          dismiss: DismissPolicy.allButOutside,
           onContentPointer: () => onIt++,
         ),
       );

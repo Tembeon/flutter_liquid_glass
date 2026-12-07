@@ -395,7 +395,6 @@ PresentationRoute<T> glassSheetRoute<T>(
             _FormSheetView(motion: motion, spec: spec),
         dismiss: dismiss,
         dim: (motion) => dimming * motion.opacity,
-        modal: (motion) => true,
         onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
         onDismissed: onDismissed == null ? null : (_) => onDismissed(),
         semanticsLabel: semanticLabel,

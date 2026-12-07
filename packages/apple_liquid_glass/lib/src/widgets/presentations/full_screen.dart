@@ -134,7 +134,6 @@ class _FullScreenRoute<T>({
             DismissTrigger.accessibility,
           })
         : const DismissPolicy({DismissTrigger.back}),
-    modal: (motion) => true,
     semanticsLabel: semanticLabel,
     semanticsRole: SemanticsRole.dialog,
     onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt!(),
