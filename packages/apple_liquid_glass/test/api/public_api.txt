@@ -5902,7 +5902,7 @@ class Matched extends SingleChildRenderObjectWidget
   final MatchPolicy policy
   final MatchRole role
   final MotionSemanticsPolicy semanticsPolicy
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 base class MatchedParticipant extends MatchParticipant
   MatchedParticipant()
   bool get drawsFlight
@@ -6599,7 +6599,7 @@ class MotionLayout extends StatefulWidget
   final void Function(LayoutChange)? onLayout
   final LayoutPlanner? planner
   final MotionSemanticsPolicy semanticsPolicy
-  overrides: createState
+  overrides: createState, debugFillProperties
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
 abstract base class MotionLoop extends MotionPart
   MotionLoop({double? rate, int maxFrames = ...})
@@ -6619,7 +6619,7 @@ class MotionMeasure extends SingleChildRenderObjectWidget
     Key? key,
   })
   final void Function(double, Size) onSize
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionNamespace
   MotionNamespace({String? debugLabel})
   final String? debugLabel
@@ -6633,7 +6633,7 @@ class MotionNamespaceScope extends InheritedTheme
   })
   final MotionNamespace namespace
   static MotionNamespace of(BuildContext context)
-  overrides: updateShouldNotify, wrap
+  overrides: debugFillProperties, updateShouldNotify, wrap
 class MotionNumericText extends LeafRenderObjectWidget
   const MotionNumericText(
     String text, {
@@ -6796,7 +6796,7 @@ class MotionSourceBox extends SingleChildRenderObjectWidget
   })
   final BorderRadius borderRadius
   final MotionSource source
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 class MotionSymbol extends StatelessWidget
   const MotionSymbol({
     required SymbolEffectMotion motion,
@@ -8659,7 +8659,7 @@ class SliverMotionList extends StatefulWidget
   final LayoutPlanner? planner
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
-  overrides: createState
+  overrides: createState, debugFillProperties
 final class SmallLens extends Motion
   SmallLens({
     required Size restSize,

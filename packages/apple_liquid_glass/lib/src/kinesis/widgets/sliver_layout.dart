@@ -90,6 +90,51 @@ class const SliverMotionList({
 
   @override
   State<SliverMotionList> createState() => _SliverMotionListState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<Object>('ids', ids, level: DiagnosticLevel.fine))
+      ..add(
+        DiagnosticsProperty<LayoutPlanner>(
+          'planner',
+          planner,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<LayoutMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<LayoutChange>>.has(
+          'onLayout',
+          onLayout,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionHitPolicy>(
+          'hitPolicy',
+          hitPolicy,
+          defaultValue: MotionHitPolicy.model,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.atRest,
+        ),
+      )
+      ..add(DiagnosticsProperty<Object>('raised', raised, defaultValue: null))
+      ..add(
+        IterableProperty<Object>(
+          'lowered',
+          lowered,
+          defaultValue: const <Object>{},
+        ),
+      );
+  }
 }
 
 class _SliverMotionListState()
@@ -300,6 +345,15 @@ class _RenderSliverHost(
 
   @override
   void resolve() => state._resolve(this);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<Object>('leaving', state.ghosts, ifEmpty: 'none'))
+      ..add(DiagnosticsProperty<Object>('raised', _raised, defaultValue: null))
+      ..add(IterableProperty<Object>('lowered', _lowered, ifEmpty: 'none'));
+  }
 }
 
 class _RenderProbe(super.motion, super.entry, {required super.ghost})

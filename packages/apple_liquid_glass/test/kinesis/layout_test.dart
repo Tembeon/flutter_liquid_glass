@@ -1,8 +1,15 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart'
+    show LayoutProbeBox, LayoutProbeHost;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 const _spring = Spring.response(0.4);
 const _frame = Duration(milliseconds: 16);
@@ -721,6 +728,40 @@ void main() {
     expect(layout(LayoutMotion(), null), isA<MotionLayout>());
     expect(layout(null, const LayoutPlanner.flip()), isA<MotionLayout>());
   });
+
+  testWidgets('a MotionLayout, its host and each child describe what they '
+      'lay out', (tester) async {
+    expect(
+      _described(
+        MotionLayout(
+          planner: const _Snapping(),
+          hitPolicy: MotionHitPolicy.drawn,
+          onLayout: (_) {},
+          layoutBuilder: (context, children) => Column(children: children),
+          children: const [],
+        ),
+      ),
+      [
+        'planner: _Snapping()',
+        'has onLayout',
+        'hitPolicy: drawn',
+      ],
+    );
+    await tester.pumpWidget(const _Rows(ids: ['a', 'b']));
+    final rows = tester.state<_RowsState>(find.byType(_Rows));
+    withSpring(_spring, () => rows.change(['a']));
+    await tester.pump(_frame);
+    RenderObject? probe = tester.renderObject(find.byKey(const ValueKey('b')));
+    while (probe is! LayoutProbeBox) {
+      probe = probe!.parent;
+    }
+    expect(_described(probe), containsAll(["id: [<'b'>]", 'leaving']));
+    RenderObject? host = probe;
+    while (host is! LayoutProbeHost) {
+      host = host!.parent;
+    }
+    expect(_described(host), contains("leaving: [<'b'>]"));
+  });
 }
 
 class const _LabeledRows({required final List<String> ids})
@@ -760,6 +801,9 @@ class const _Snapping() extends LayoutPlanner {
   Map<Object, LayoutPlan> plan(LayoutChange change) => {
     for (final key in change.entries.keys) key: const LayoutPlan(),
   };
+
+  @override
+  String toString() => '_Snapping()';
 }
 
 class _ById() extends MultiChildLayoutDelegate {

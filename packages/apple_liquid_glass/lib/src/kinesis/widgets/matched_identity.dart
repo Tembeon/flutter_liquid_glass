@@ -71,6 +71,14 @@ class const MotionNamespaceScope({
   @override
   bool updateShouldNotify(MotionNamespaceScope oldWidget) =>
       !identical(namespace, oldWidget.namespace);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<MotionNamespace>('namespace', namespace),
+    );
+  }
 }
 
 /// What a `Matched` does with its identity.

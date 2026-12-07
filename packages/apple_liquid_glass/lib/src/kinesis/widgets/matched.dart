@@ -145,6 +145,62 @@ class const Matched({
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Object>('id', id))
+      ..add(
+        DiagnosticsProperty<MotionNamespace>(
+          'namespace',
+          namespace,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<MatchRole>(
+          'role',
+          role,
+          defaultValue: MatchRole.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MatchPolicy>(
+          'policy',
+          policy,
+          defaultValue: const MatchPolicy(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MatchedParticipant>(
+          'participant',
+          participant,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionHitPolicy>(
+          'hitPolicy',
+          hitPolicy,
+          defaultValue: MotionHitPolicy.model,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.everyFrame,
+        ),
+      );
+  }
 }
 
 /// The render object of a [Matched].
@@ -573,6 +629,33 @@ class RenderMatched({
   void paint(PaintingContext context, Offset offset) {
     _capture();
     if (_opacity > 0) super.paint(context, offset);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    final membership = _membership;
+    properties
+      ..add(DiagnosticsProperty<MotionNamespace>('namespace', _identity.$1))
+      ..add(DiagnosticsProperty<Object>('id', _identity.$2))
+      ..add(EnumProperty<MatchRole>('role', _role))
+      ..add(FlagProperty('onStage', value: _onStage, ifFalse: 'off stage'))
+      ..add(
+        FlagProperty(
+          'flies',
+          value: membership?.flies ?? false,
+          ifTrue: 'flies',
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'crossFades',
+          value: membership?.crossFades ?? false,
+          ifTrue: 'cross-fades',
+        ),
+      )
+      ..add(FlagProperty('hidden', value: _hidden, ifTrue: 'displaced'))
+      ..add(DoubleProperty('opacity', _opacity, defaultValue: 1.0));
   }
 }
 

@@ -145,6 +145,42 @@ class const MotionLayout({
 
   @override
   State<MotionLayout> createState() => _MotionLayoutState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<LayoutPlanner>(
+          'planner',
+          planner,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<LayoutMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<LayoutChange>>.has(
+          'onLayout',
+          onLayout,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionHitPolicy>(
+          'hitPolicy',
+          hitPolicy,
+          defaultValue: MotionHitPolicy.model,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.atRest,
+        ),
+      );
+  }
 }
 
 class _MotionLayoutState()
@@ -323,6 +359,14 @@ class _RenderHost(var _MotionLayoutState state)
   @override
   Size computeDryLayout(BoxConstraints constraints) =>
       firstChild?.getDryLayout(constraints) ?? constraints.smallest;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      IterableProperty<Object>('leaving', state.ghosts, ifEmpty: 'none'),
+    );
+  }
 }
 
 class _RenderProbe(super.motion, super.entry, {required super.ghost})

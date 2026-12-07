@@ -1,7 +1,13 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 class _Painter(final List<String> log) extends CustomPainter {
   @override
@@ -76,5 +82,9 @@ void main() {
     state.grow(30);
     await tester.pump();
     expect(log, ['size 30.0', 'paint']);
+  });
+
+  test('a MotionMeasure describes that it reports', () {
+    expect(_described(MotionMeasure(onSize: (t, size) {})), ['has onSize']);
   });
 }

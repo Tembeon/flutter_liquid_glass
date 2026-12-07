@@ -487,4 +487,19 @@ abstract class LayoutProbeBox(
 
   @override
   double get drawnBlur => _drawsItem ? _entry.item.value.pose.blur : 0;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Object>('id', id))
+      ..add(FlagProperty('ghost', value: ghost, ifTrue: 'leaving'))
+      ..add(
+        FlagProperty(
+          'adopted',
+          value: _entry.adopted,
+          ifTrue: 'drawn by a descendant',
+        ),
+      );
+  }
 }

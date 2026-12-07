@@ -1,7 +1,15 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart'
+    show LayoutProbeBox, LayoutProbeHost;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 const _spring = Spring.response(0.4);
 const _frame = Duration(milliseconds: 16);
@@ -299,5 +307,39 @@ void main() {
     );
     expect(list(LayoutMotion(), null), isA<SliverMotionList>());
     expect(list(null, const LayoutPlanner.flip()), isA<SliverMotionList>());
+  });
+
+  testWidgets('a SliverMotionList, its host and each row describe what they '
+      'lay out', (tester) async {
+    expect(
+      _described(
+        SliverMotionList(
+          ids: const ['a', 'b'],
+          raised: 'a',
+          lowered: const {'b'},
+          itemBuilder: (context, id) => const SizedBox(),
+        ),
+      ),
+      ['raised: a', 'lowered: b'],
+    );
+    await tester.pumpWidget(
+      const _List(ids: ['a', 'b', 'c'], raised: 'a', lowered: {'c'}),
+    );
+    final list = tester.state<_ListState>(find.byType(_List));
+    withSpring(_spring, () => list.change(['a', 'c']));
+    await tester.pump(_frame);
+    RenderObject? probe = tester.renderObject(find.byKey(const ValueKey('b')));
+    while (probe is! LayoutProbeBox) {
+      probe = probe!.parent;
+    }
+    expect(_described(probe), containsAll(['id: b', 'leaving']));
+    RenderObject? host = probe;
+    while (host is! LayoutProbeHost) {
+      host = host!.parent;
+    }
+    expect(
+      _described(host),
+      containsAll(['leaving: b', 'raised: a', 'lowered: c']),
+    );
   });
 }

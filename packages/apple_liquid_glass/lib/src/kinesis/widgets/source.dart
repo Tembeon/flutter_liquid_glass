@@ -148,6 +148,20 @@ class const MotionSourceBox({
       ..borderRadius = borderRadius
       ..clock = MotionClockScope.of(context);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<MotionSource>('source', source))
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      );
+  }
 }
 
 /// The render object of a [MotionSourceBox].
@@ -192,6 +206,21 @@ class RenderMotionSourceBox({
   void paint(PaintingContext context, Offset offset) {
     if (_view.source.isHidden) return;
     super.paint(context, offset);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<MotionSource>('source', source))
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(FlagProperty('hidden', value: source.isHidden, ifTrue: 'leased'));
   }
 }
 
