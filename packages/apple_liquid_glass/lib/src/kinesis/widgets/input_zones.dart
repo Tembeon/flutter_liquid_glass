@@ -164,8 +164,8 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     }
   }
 
-  // A presentation may let go of a zone's source after the control that
-  // painted the zone disposed of its controller.
+  // A lease change tells a copy of its source's views, so a listener told
+  // for an earlier view may have disposed of this controller.
   bool _disposed = false;
 
   void _sourceHiddenChanged() {
@@ -244,8 +244,8 @@ final class _ZoneSource<T extends Object>(
   final T zone,
   super.source,
 ) extends MotionSourceView {
-  // The host's box and the zone's frame in it, while the host paints it.
-  (RenderBox, InputZoneFrame)? _shown() {
+  @override
+  SourceGeometry? get geometry {
     final host = controller._host;
     final box = host?._box;
     if (host == null || box == null || !box.attached || !box.hasSize) {
@@ -253,15 +253,6 @@ final class _ZoneSource<T extends Object>(
     }
     final frame = host._frameOf(zone);
     if (frame == null || !frame.shown) return null;
-    return (box, frame);
-  }
-
-  @override
-  bool get isLaidOut => _shown() != null;
-
-  @override
-  SourceGeometry restGeometry() {
-    final (box, frame) = _shown()!;
     return sourceGeometryOf(box, frame.rect, frame.borderRadius);
   }
 

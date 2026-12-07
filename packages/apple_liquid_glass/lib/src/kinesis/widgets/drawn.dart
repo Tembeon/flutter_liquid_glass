@@ -226,9 +226,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 /// The clocks of the motions [box] draws its child from now, when it draws
 /// its child where a motion puts it: a `MotionTransition`, a child of a
 /// `MotionContentTransition`, an item of a `MotionLayout` or a
-/// `SliverMotionList`, or a `Matched` while the identity flies or
-/// cross-fades into it. Any other render object answers none, as does
-/// every one in a release build.
+/// `SliverMotionList`, or a `Matched` while the identity flies into it or
+/// cross-fades into or out of it. Any other render object answers none, as
+/// does every one in a release build.
 ///
 /// For a test that checks what a tree moves on.
 Iterable<MotionClock> debugDrawnClocks(RenderObject box) {

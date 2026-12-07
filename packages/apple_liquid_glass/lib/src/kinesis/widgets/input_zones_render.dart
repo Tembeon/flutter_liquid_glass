@@ -69,16 +69,14 @@ class _RenderZones<T extends Object>(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _placeSources();
+    state.controller._place();
   }
 
   @override
   void detach() {
     super.detach();
-    _placeSources();
+    state.controller._place();
   }
-
-  void _placeSources() => state.controller._place();
 
   @override
   double computeMinIntrinsicWidth(double height) =>

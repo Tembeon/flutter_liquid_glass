@@ -54,7 +54,6 @@ final class _Touch<P extends InputTarget>(
   InputTarget? get base => baseSeat?.target;
   P? get part => partSeat?.target;
 
-  // Whether a target still competes for the touch in the gesture arena.
   bool get competing =>
       (baseSeat?.competes ?? false) || (partSeat?.competes ?? false);
 
@@ -129,13 +128,7 @@ abstract class PointerLine<P extends InputTarget>() {
   final Map<int, _Touch<P>> _touches = {};
   final _PointerSpeed _speed = _PointerSpeed();
   InputPort? _port;
-  late final ScopedClock _clock = ScopedClock(
-    context,
-    () =>
-        touched ||
-        !base.session.isIdle ||
-        parts.any((part) => !part.session.isIdle),
-  );
+  MotionClock? _heldClock;
 
   /// The box whose events these are.
   RenderBox? get box;
@@ -156,7 +149,16 @@ abstract class PointerLine<P extends InputTarget>() {
   /// the motions around the box (`MotionClockScope`), kept while the line
   /// follows a touch or a target's session is not idle, so a touch's stamps
   /// and the motions it drives share one time.
-  MotionClock get clock => _clock.clock;
+  MotionClock get clock {
+    final held = _heldClock;
+    if (held != null && (_busy || !context.mounted)) return held;
+    return _heldClock = MotionClockScope.of(context);
+  }
+
+  bool get _busy =>
+      touched ||
+      !base.session.isIdle ||
+      parts.any((part) => !part.session.isIdle);
 
   /// The part that takes input at [position], or null.
   P? partAt(Offset position) => null;
@@ -311,7 +313,7 @@ abstract class PointerLine<P extends InputTarget>() {
 
   // A down comes with the origin of its touch.
   void _heard(PointerEvent event, double time, _Tracked? origin) {
-    if (event is PointerDownEvent && origin != null) {
+    if (origin != null) {
       final Size size;
       switch (origin) {
         case _Captured(:final screen):

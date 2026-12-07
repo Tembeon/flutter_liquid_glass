@@ -192,8 +192,7 @@ class _MotionLayoutState()
   LayoutMotion? get givenMotion => widget.motion;
 
   @override
-  LayoutPlanner get givenPlanner =>
-      widget.planner ?? const LayoutPlanner.flip();
+  LayoutPlanner? get givenPlanner => widget.planner;
 
   @override
   ValueChanged<LayoutChange>? get onLayout => widget.onLayout;

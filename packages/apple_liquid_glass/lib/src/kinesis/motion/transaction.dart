@@ -92,7 +92,7 @@ abstract final class MotionTransaction() {
   /// not slide unrelated layout. A delayed transaction gives layout its
   /// delay through [layoutWait].
   ///
-  /// It is kept only while a `MotionResolveHost` is attached, and forgotten
+  /// It is kept only while a host that reads it is attached, and forgotten
   /// once the frame it belongs to has drawn. A host jumps while it is null
   /// unless it has an animation of its own.
   static MotionAnimation? get layoutAnimation => _layout?.animation;

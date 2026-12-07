@@ -177,8 +177,11 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   /// The motion the widget was given, or null.
   LayoutMotion? get givenMotion;
 
-  /// The planner of the motion the widget keeps itself.
-  LayoutPlanner get givenPlanner;
+  /// The planner of the motion the widget keeps itself, or null for
+  /// [LayoutPlanner.flip].
+  LayoutPlanner? get givenPlanner;
+
+  LayoutPlanner get _planner => givenPlanner ?? const LayoutPlanner.flip();
 
   /// Called with each change of layout, in the frame's resolve phase.
   ValueChanged<LayoutChange>? get onLayout;
@@ -199,7 +202,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   LayoutMotion get motion =>
       givenMotion ??
       (_kept ??= LayoutMotion(
-        planner: givenPlanner,
+        planner: _planner,
         clock: MotionClockScope.of(context),
       ));
 
@@ -250,7 +253,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   /// Follows a change of the given motion from [previous].
   void motionUpdated(LayoutMotion? previous) {
     final kept = _kept;
-    if (givenMotion == null && kept != null) kept.planner = givenPlanner;
+    if (givenMotion == null && kept != null) kept.planner = _planner;
     if (identical(previous, givenMotion)) return;
     entries.clear();
     ghosts.clear();

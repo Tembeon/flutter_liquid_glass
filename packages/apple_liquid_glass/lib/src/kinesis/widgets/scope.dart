@@ -294,22 +294,3 @@ class const MotionClockScope({
     properties.add(DiagnosticsProperty<MotionClock>('clock', clock));
   }
 }
-
-/// The clock an input host stamps its touches and keys on: the nearest
-/// [MotionClockScope]'s, read again at every use while nothing runs on it,
-/// and kept while a touch or a timed reaction does, so one touch has one
-/// time from its down to its up.
-@internal
-final class ScopedClock(
-  final BuildContext _context,
-  final bool Function() _busy,
-) {
-  MotionClock? _held;
-
-  /// The clock now.
-  MotionClock get clock {
-    final held = _held;
-    if (held != null && (_busy() || !_context.mounted)) return held;
-    return _held = MotionClockScope.of(_context);
-  }
-}

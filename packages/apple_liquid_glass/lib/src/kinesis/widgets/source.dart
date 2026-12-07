@@ -37,7 +37,7 @@ final class MotionSource({
   /// Where the source is now, or null when nothing laid out shows it.
   SourceGeometry? get geometry {
     for (final view in _views.reversed) {
-      if (view.isLaidOut) return view.restGeometry();
+      if (view.geometry case final geometry?) return geometry;
     }
     return null;
   }
@@ -93,11 +93,9 @@ abstract class MotionSourceView(var MotionSource _source) {
     if (joined) join();
   }
 
-  /// Whether it is laid out where it paints.
-  bool get isLaidOut;
-
-  /// Where it is laid out, in global coordinates.
-  SourceGeometry restGeometry();
+  /// Where it is laid out, in global coordinates, or null while it is not
+  /// laid out where it paints.
+  SourceGeometry? get geometry;
 
   /// A presentation leased the source or released a lease.
   void leaseChanged();
@@ -223,11 +221,9 @@ class RenderMotionSourceBox({
 final class _BoxView(final RenderMotionSourceBox box, super.source)
     extends MotionSourceView {
   @override
-  bool get isLaidOut => box.attached && box.hasSize;
-
-  @override
-  SourceGeometry restGeometry() =>
-      sourceGeometryOf(box, Offset.zero & box.size, box.borderRadius);
+  SourceGeometry? get geometry => box.attached && box.hasSize
+      ? sourceGeometryOf(box, Offset.zero & box.size, box.borderRadius)
+      : null;
 
   @override
   void leaseChanged() => box.markNeedsPaint();

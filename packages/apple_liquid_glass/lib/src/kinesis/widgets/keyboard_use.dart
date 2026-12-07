@@ -21,9 +21,8 @@ abstract final class KeyboardUse() {
 
   /// Whether the keyboard is in use.
   ///
-  /// It is followed only while [changes] has a listener: a reader that is
-  /// no input region or zone host listens to [changes] for as long as it
-  /// reads, or it may read false after a key went down.
+  /// A reader that is no input region or zone host listens to [changes] for
+  /// as long as it reads.
   static bool get inUse => switch (FocusManager.instance.highlightStrategy) {
     .alwaysTraditional => true,
     .alwaysTouch => false,
