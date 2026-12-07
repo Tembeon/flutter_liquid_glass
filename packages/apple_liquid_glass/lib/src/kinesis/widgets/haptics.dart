@@ -91,7 +91,8 @@ final class const FlutterHapticPlayer() implements MotionHapticPlayer {
 ///
 /// An `InputRegion` or `InputZones` below a scope with [enabled] false
 /// plays no feedback, and [MotionHapticPlay.play] plays nothing there. A
-/// scope cannot turn haptics back on below one that turned them off.
+/// scope cannot turn haptics back on below one that turned them off. A
+/// presentation shown from under it (`showPresentation`) keeps it.
 ///
 /// [MotionHaptic.selection] is throttled to
 /// [MotionHaptic.selectionMinimumInterval].
@@ -197,7 +198,11 @@ class const _HapticScope({
   required final bool enabled,
   required final MotionHapticPlayer? player,
   required super.child,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      _HapticScope(enabled: enabled, player: player, child: child);
+
   @override
   bool updateShouldNotify(_HapticScope oldWidget) =>
       enabled != oldWidget.enabled || player != oldWidget.player;

@@ -72,6 +72,9 @@ class _MotionScopeState() extends State<MotionScope> {
 /// Gives the motions under it these motion preferences instead of the
 /// platform's.
 ///
+/// A presentation shown from under it (`showPresentation`) keeps them, in its
+/// motion and its content.
+///
 /// SwiftUI: `.environment(\.accessibilityReduceMotion, ...)`. Flutter: a
 /// `MediaQuery` that sets `disableAnimations`, which only adds to the
 /// platform's preference.
@@ -86,7 +89,7 @@ class const MotionTraitsOverride({
   required final MotionTraits traits,
   required super.child,
   super.key,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
   /// Gives [traits] to the motions in [child].
   this;
 
@@ -110,6 +113,10 @@ class const MotionTraitsOverride({
     }
     return traits.copyWith(prefersCrossFade: reported);
   }
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionTraitsOverride(traits: traits, child: child);
 
   @override
   bool updateShouldNotify(MotionTraitsOverride oldWidget) =>
@@ -157,7 +164,11 @@ class const MotionPlatformTraits({
 class const _PlatformTraitsScope({
   required final bool? prefersCrossFade,
   required super.child,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      _PlatformTraitsScope(prefersCrossFade: prefersCrossFade, child: child);
+
   @override
   bool updateShouldNotify(_PlatformTraitsScope oldWidget) =>
       prefersCrossFade != oldWidget.prefersCrossFade;
@@ -171,7 +182,9 @@ class const _PlatformTraitsScope({
 /// it (`clock.now`), also before it owns a motion. Without a scope the
 /// clock is [MotionClock.instance]. A test or a replay drives a subtree on
 /// a clock of its own, such as a `ManualMotionClock`, by putting it here.
-/// Motions already made keep their clock when the scope's clock changes.
+/// Motions already made keep their clock when the scope's clock changes. A
+/// presentation shown from under it (`showPresentation`) runs on it, its
+/// content too.
 ///
 /// Flutter: the `vsync` a `State` hands its `AnimationController`s, for a
 /// whole subtree at once.
@@ -186,7 +199,7 @@ class const MotionClockScope({
   required final MotionClock clock,
   required super.child,
   super.key,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
   /// Gives [clock] to the widgets in [child].
   this;
 
@@ -198,6 +211,10 @@ class const MotionClockScope({
   static MotionClock of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<MotionClockScope>()?.clock ??
       MotionClock.instance;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionClockScope(clock: clock, child: child);
 
   @override
   bool updateShouldNotify(MotionClockScope oldWidget) => false;

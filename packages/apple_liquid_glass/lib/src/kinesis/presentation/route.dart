@@ -26,7 +26,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   late final PresentationSession _session = PresentationSession(
     presentation: () => presentation,
-    scopeClock: () => MotionClockScope.of(navigator!.context),
+    scopeClock: () =>
+        _presenter?.clock ?? MotionClockScope.of(navigator!.context),
     dismiss: dismiss,
   );
   late final _RouteHandle<T> _handle = _RouteHandle(this);
@@ -37,6 +38,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   bool _removeAtEnd = false;
   bool _popped = false;
   CapturedThemes? _themes;
+  ({MotionClock clock, MotionTraits traits})? _presenter;
 
   /// Builds the content, which runs the [presentation]'s motion; a
   /// subclass wraps what this builds.
@@ -90,12 +92,25 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// Called when the route is presented, by a push or without one, before
   /// its content builds: the [presentation]'s motion is made and opened at
   /// the clock's time, and its source leased.
+  ///
+  /// A route shown with [showPresentation] commits on the clock and motion
+  /// preferences of the context it was shown from, in the navigator's
+  /// bounds; another commits on the navigator's.
   @protected
   @mustCallSuper
   void didPresent() {
     final navigator = this.navigator;
     if (navigator == null || _session.motion != null) return;
-    _session.commit(PresentationEnvironment.of(navigator.context));
+    final place = PresentationEnvironment.of(navigator.context);
+    _session.commit(switch (_presenter) {
+      null => place,
+      (:final clock, :final traits) => PresentationEnvironment(
+        clock: clock,
+        time: clock.now,
+        bounds: place.bounds,
+        traits: traits,
+      ),
+    });
   }
 
   /// Called once, when the route's close has finished or the route was
@@ -343,6 +358,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   void _presentFrom(BuildContext from, NavigatorState to) {
     _themes = InheritedTheme.capture(from: from, to: to.context);
+    _presenter = (
+      clock: MotionClockScope.of(from),
+      traits: MotionTraitsOverride.of(from),
+    );
     _session.followScrollable(Scrollable.maybeOf(from)?.position);
   }
 
@@ -711,7 +730,9 @@ final class _RouteHandle<T>(final PresentationRouteMixin<T> route)
 /// result.
 ///
 /// The content carries the themes around [context], so a presentation
-/// looks like the place it was shown from.
+/// looks like the place it was shown from, and the motion and its content run
+/// on the clock and motion preferences there (`MotionClockScope`,
+/// `MotionTraitsOverride`).
 ///
 /// See also:
 ///

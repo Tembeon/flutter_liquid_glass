@@ -180,7 +180,8 @@ final class const GlassTraits({
 /// Bold Text, contrast and text size are overridden through `MediaQuery`,
 /// brightness through `GlassThemeData.brightness`, and Reduce Motion
 /// through kinesis's `MotionTraitsOverride` (`MediaQuery.disableAnimations`
-/// can only turn it on).
+/// can only turn it on). A sheet, an alert or a popover shown from under it
+/// keeps its traits.
 ///
 /// See also:
 ///
@@ -243,7 +244,14 @@ class const _GlassTraitsScope({
   required final GlassInterfaceLevel? interfaceLevel,
   required final GlassPlatformSettings settings,
   required super.child,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
+  @override
+  Widget wrap(BuildContext context, Widget child) => _GlassTraitsScope(
+    interfaceLevel: interfaceLevel,
+    settings: settings,
+    child: child,
+  );
+
   @override
   bool updateShouldNotify(_GlassTraitsScope oldWidget) =>
       interfaceLevel != oldWidget.interfaceLevel ||

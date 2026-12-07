@@ -43,6 +43,9 @@ final class MotionNamespace({
 
 /// Gives the [Matched] widgets below it a [namespace] of their own.
 ///
+/// A presentation shown from under it (`showPresentation`) is in the same
+/// namespace, so an identity flies between it and the content it covers.
+///
 /// See also:
 ///
 ///  * [MotionNamespace], what it gives.
@@ -52,7 +55,7 @@ class const MotionNamespaceScope({
   required final MotionNamespace namespace,
   required super.child,
   super.key,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
   /// Puts [child] in [namespace].
   this;
 
@@ -63,6 +66,10 @@ class const MotionNamespaceScope({
           .dependOnInheritedWidgetOfExactType<MotionNamespaceScope>()
           ?.namespace ??
       MotionNamespace.global;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionNamespaceScope(namespace: namespace, child: child);
 
   @override
   bool updateShouldNotify(MotionNamespaceScope oldWidget) =>

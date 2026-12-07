@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/level.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -497,6 +498,79 @@ void main() {
     await tester.pump();
     expect(route.seen, 31);
   });
+
+  testWidgets('showPresentation runs the motion and its content on the '
+      'clock, the motion preferences, the haptics and the namespace around '
+      'its source', (tester) async {
+    final clock = ManualMotionClock();
+    final namespace = MotionNamespace(debugLabel: 'source');
+    const traits = MotionTraits(reduceMotion: true, prefersCrossFade: false);
+    late BuildContext source;
+    await tester.pumpWidget(
+      _app(
+        home: MotionClockScope(
+          clock: clock,
+          child: MotionTraitsOverride(
+            traits: traits,
+            child: MotionHapticScope(
+              enabled: false,
+              child: MotionNamespaceScope(
+                namespace: namespace,
+                child: Builder(
+                  builder: (context) {
+                    source = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    late _Placed placed;
+    late _Clocked motion;
+    final route = PresentationRoute<void>(
+      presentation: Presentation<void, _Clocked>(
+        motion: (environment) => motion = _Clocked(clock: environment.clock),
+        builder: (context, _) {
+          placed = (
+            clock: MotionClockScope.of(context),
+            traits: MotionTraitsOverride.of(context),
+            haptics: MotionHapticScope.enabledOf(context),
+            namespace: MotionNamespaceScope.of(context),
+          );
+          return const SizedBox();
+        },
+      ),
+    );
+    unawaited(showPresentation(source, route));
+    await tester.pump();
+    expect(motion.clock, same(clock));
+    expect(motion.traits, traits);
+    expect(placed.clock, same(clock));
+    expect(placed.traits, traits);
+    expect(placed.haptics, isFalse);
+    expect(placed.namespace, same(namespace));
+  });
+}
+
+typedef _Placed = ({
+  MotionClock clock,
+  MotionTraits traits,
+  bool haptics,
+  MotionNamespace namespace,
+});
+
+final class _Clocked({super.clock}) extends Motion with Presented {
+  @override
+  PresenceStatus get presence => PresenceStatus.shown;
+
+  @override
+  void open(double t) {}
+
+  @override
+  bool leave(double t) => false;
 }
 
 class _Page() extends PresentationPageRoute<String> {

@@ -402,7 +402,9 @@ final class const GlassEnvironment({
 ///
 /// It wins over what a [GlassPlatformScope] reads, wherever the two stand. A
 /// null field keeps the enclosing value, reported, derived or given;
-/// [GlassWindowControls.none] and [GlassBarColumn.none] take one away.
+/// [GlassWindowControls.none] and [GlassBarColumn.none] take one away. It
+/// describes the place content shows in, so a sheet or a popover shown from
+/// under it reads the environment where it shows, not this one.
 ///
 /// See also:
 ///

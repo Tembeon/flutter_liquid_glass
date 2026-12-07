@@ -353,7 +353,8 @@ class const GlassThemeData({
 ///
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
-/// [GlassTheme] gives a subtree a theme of its own.
+/// [GlassTheme] gives a subtree a theme of its own, which a sheet, an alert or
+/// a popover shown from there keeps.
 ///
 /// See also:
 ///
@@ -507,10 +508,13 @@ class const GlassTheme({
   }
 
   @override
-  Widget build(BuildContext context) => _GlassThemeScope(
-    data: maybeOf(context)?.merge(data) ?? data,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final merged = maybeOf(context)?.merge(data) ?? data;
+    return _GlassThemeCapture(
+      data: merged,
+      child: _GlassThemeScope(data: merged, child: child),
+    );
+  }
 }
 
 /// Package-internal members of [GlassTheme].
@@ -538,6 +542,21 @@ enum _GlassThemeAspect(
       data.primaryContrastingColor;
   static Object? _fontFamily(GlassThemeData data) => data.fontFamily;
   static Object? _colorScheme(GlassThemeData data) => data.colorScheme;
+}
+
+// Carries the theme into what is presented from under it
+// (`showPresentation`): the scope is an InheritedModel, which an
+// InheritedTheme cannot be.
+class const _GlassThemeCapture({
+  required final GlassThemeData data,
+  required super.child,
+}) extends InheritedTheme {
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      GlassTheme(data: data, child: child);
+
+  @override
+  bool updateShouldNotify(_GlassThemeCapture oldWidget) => false;
 }
 
 class const _GlassThemeScope({
