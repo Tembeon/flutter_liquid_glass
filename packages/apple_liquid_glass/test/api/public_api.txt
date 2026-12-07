@@ -6900,9 +6900,7 @@ class MotionTransitionLayer extends OffsetLayer
   int? get alpha
   double get blur
   RRect? get clip
-  bool get debugAddsTransform
   Matrix4 get total
-  static bool transparentAt(double opacity)
   void update({
     required Matrix4? transform,
     required RRect? clip,

@@ -592,7 +592,7 @@ const _kinesisBans = [
         'MotionTransitionLayer.update turns an opacity into an alpha by '
         "the SDK's rule, so every layer and a transition's transparency "
         'round it alike.',
-    allowedIn: {'lib/src/widgets/transition.dart'},
+    allowedIn: {'lib/src/widgets/drawn.dart'},
   ),
   Ban(
     'MotionTransaction.layoutAnimation',
@@ -683,7 +683,7 @@ const _kinesisBans = [
         'glyphs on a canvas, reads the fields itself.',
     bannedIn: {'lib/'},
     allowedIn: {
-      'lib/src/widgets/transition.dart',
+      'lib/src/widgets/drawn.dart',
       'lib/src/widgets/motion_numeric_text.dart',
     },
   ),

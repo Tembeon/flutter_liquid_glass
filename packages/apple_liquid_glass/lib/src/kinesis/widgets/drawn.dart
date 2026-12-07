@@ -1,5 +1,7 @@
+import 'dart:ui' as ui;
+
+import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_zone.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -111,8 +113,7 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 
   bool? _wasRead;
 
-  bool get _read =>
-      !absent && !MotionTransitionLayer.transparentAt(drawnOpacity);
+  bool get _read => !absent && _alphaOf(drawnOpacity) != 0;
 
   /// Marks what a change of the look needs: the layer, or the paint while
   /// the box is no repaint boundary; and the semantics when the child turns
@@ -202,3 +203,216 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     );
   }
 }
+
+/// The transform that wears [pose] on content of [size]: its move plus
+/// [shift], its scale times [scale] and then [scaleX] and [scaleY], and its
+/// turn plus [rotation], about [pivot]; null at identity.
+@internal
+Matrix4? poseTransform(
+  MotionPose pose,
+  Size size, {
+  AlignmentGeometry pivot = Alignment.center,
+  TextDirection? textDirection,
+  Offset shift = Offset.zero,
+  double scale = 1,
+  double scaleX = 1,
+  double scaleY = 1,
+  double rotation = 0,
+}) {
+  final offset = shift + pose.offsetFor(size);
+  final scaled = scale * pose.scale;
+  final x = scaled * scaleX;
+  final y = scaled * scaleY;
+  final turn = rotation + pose.rotation;
+  if (offset == Offset.zero && x == 1 && y == 1 && turn == 0) return null;
+  final at = pivot.resolve(textDirection).alongSize(size);
+  final transform = Matrix4.translationValues(
+    offset.dx + at.dx,
+    offset.dy + at.dy,
+    0,
+  );
+  if (turn != 0) transform.rotateZ(turn);
+  return transform
+    ..scaleByDouble(x, y, 1, 1)
+    ..translateByDouble(-at.dx, -at.dy, 0, 1);
+}
+
+/// The composited layer of a box that draws its child where a motion puts
+/// it: one layer that adds a transform, a clip, an opacity and a blur to the
+/// scene, each only while it is not identity, and keeps each engine layer for
+/// retained rendering.
+///
+/// While fully transparent it adds nothing, children included.
+///
+/// See also:
+///
+///  * `MotionTransition`, a widget drawn on it.
+///  * [MotionPose], a look it can wear.
+class MotionTransitionLayer() extends OffsetLayer {
+  /// Creates a layer that neither moves, clips nor fades its children.
+  this;
+
+  Matrix4? _transform;
+  RRect? _clip;
+  int? _alpha;
+  double _blur = 0;
+
+  ui.ClipRRectEngineLayer? _clipLayer;
+  ui.OpacityEngineLayer? _opacityLayer;
+  ui.ImageFilterEngineLayer? _blurLayer;
+
+  /// Sets what the layer adds, marking it to be added again on a change.
+  ///
+  /// The opacity becomes an alpha as `RenderOpacity` turns it into one, so
+  /// an opacity that rounds to an alpha of 255 adds no opacity, and one
+  /// that rounds to the alpha already added changes nothing.
+  void update({
+    required Matrix4? transform,
+    required RRect? clip,
+    required double opacity,
+    required double blur,
+  }) {
+    final rounded = _alphaOf(opacity);
+    final alpha = rounded == 255 ? null : rounded;
+    if (MatrixUtils.matrixEquals(transform, _transform) &&
+        clip == _clip &&
+        alpha == _alpha &&
+        blur == _blur) {
+      return;
+    }
+    _transform = transform;
+    _clip = clip;
+    _alpha = alpha;
+    _blur = blur;
+    markNeedsAddToScene();
+  }
+
+  /// The transform the layer adds, its offset included.
+  Matrix4 get total {
+    final total = Matrix4.translationValues(offset.dx, offset.dy, 0);
+    final transform = _transform;
+    if (transform != null) total.multiply(transform);
+    return total;
+  }
+
+  /// The rounded clip the layer adds inside [total], or null.
+  RRect? get clip => _clip;
+
+  /// The opacity the layer adds inside the clip, or null.
+  int? get alpha => _alpha;
+
+  /// The blur sigma the layer adds innermost; zero adds none.
+  double get blur => _blur;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    // A transparent subtree shows nothing, as RenderOpacity paints nothing
+    // at zero; added, it would still pay for its blur.
+    if (_alpha == 0) {
+      engineLayer = null;
+      _dropEngineLayers();
+      return;
+    }
+    var pushed = 1;
+    if (_transform == null) {
+      final old = engineLayer;
+      engineLayer = builder.pushOffset(
+        offset.dx,
+        offset.dy,
+        oldLayer: old is ui.OffsetEngineLayer ? old : null,
+      );
+    } else {
+      final old = engineLayer;
+      engineLayer = builder.pushTransform(
+        total.storage,
+        oldLayer: old is ui.TransformEngineLayer ? old : null,
+      );
+    }
+    final clip = _clip;
+    _clipLayer = clip == null
+        ? _drop(_clipLayer)
+        : _keep(
+            _clipLayer,
+            builder.pushClipRRect(
+              clip,
+              clipBehavior: _roundedClip,
+              oldLayer: _clipLayer,
+            ),
+          );
+    if (clip != null) pushed++;
+    final alpha = _alpha;
+    _opacityLayer = alpha == null
+        ? _drop(_opacityLayer)
+        : _keep(
+            _opacityLayer,
+            builder.pushOpacity(alpha, oldLayer: _opacityLayer),
+          );
+    if (alpha != null) pushed++;
+    if (_blur > 0) {
+      _blurLayer = _keep(
+        _blurLayer,
+        builder.pushImageFilter(
+          ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+          oldLayer: _blurLayer,
+        ),
+      );
+      pushed++;
+    } else {
+      _blurLayer = _drop(_blurLayer);
+    }
+    addChildrenToScene(builder);
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+  }
+
+  static T _keep<T extends ui.EngineLayer>(T? old, T next) {
+    if (!identical(old, next)) old?.dispose();
+    return next;
+  }
+
+  static T? _drop<T extends ui.EngineLayer>(T? old) {
+    old?.dispose();
+    return null;
+  }
+
+  void _dropEngineLayers() {
+    _clipLayer = _drop(_clipLayer);
+    _opacityLayer = _drop(_opacityLayer);
+    _blurLayer = _drop(_blurLayer);
+  }
+
+  @override
+  bool findAnnotations<S extends Object>(
+    AnnotationResult<S> result,
+    Offset localPosition, {
+    required bool onlyFirst,
+  }) {
+    final inverse = Matrix4.tryInvert(total);
+    if (inverse == null) return false;
+    final inside = MatrixUtils.transformPoint(inverse, localPosition);
+    return super.findAnnotations(
+      result,
+      inside + offset,
+      onlyFirst: onlyFirst,
+    );
+  }
+
+  @override
+  void applyTransform(Layer? child, Matrix4 transform) {
+    transform.multiply(total);
+  }
+
+  @override
+  void dispose() {
+    _dropEngineLayers();
+    super.dispose();
+  }
+}
+
+int _alphaOf(double opacity) => ui.Color.getAlphaFromOpacity(opacity);
+
+// The native scene builder's default. The web's has none and requires the
+// argument, and a constant equal to the native default is reported as
+// redundant, so it is not one.
+Clip get _roundedClip => Clip.antiAlias;

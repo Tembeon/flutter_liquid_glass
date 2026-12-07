@@ -33,6 +33,10 @@ MotionTransitionLayer _layer(WidgetTester tester) =>
     tester.renderObject(find.byType(MotionTransition)).debugLayer!
         as MotionTransitionLayer;
 
+bool _addsTransform(MotionTransitionLayer layer) =>
+    layer.total !=
+    Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0);
+
 List<String> _labels(WidgetTester tester) {
   final labels = <String>[];
   bool visit(SemanticsNode node) {
@@ -95,7 +99,7 @@ void main() {
     expect(child.layouts, 1);
     expect(child.paints, 1);
     expect(_layer(tester).alpha, isNull);
-    expect(_layer(tester).debugAddsTransform, isFalse);
+    expect(_addsTransform(_layer(tester)), isFalse);
   });
 
   testWidgets('a transparent child is left out of the scene, blur and '
@@ -376,7 +380,7 @@ void main() {
     );
     offset.snap(offset.clock.now, const Offset(30, 0));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(_layer(tester).debugAddsTransform, isFalse);
+    expect(_addsTransform(_layer(tester)), isFalse);
     await tester.pumpWidget(
       _app(
         TickerMode(
@@ -385,7 +389,7 @@ void main() {
         ),
       ),
     );
-    expect(_layer(tester).debugAddsTransform, isTrue);
+    expect(_addsTransform(_layer(tester)), isTrue);
   });
 
   testWidgets('at opacity 0 the child has no semantics and takes no hits, '

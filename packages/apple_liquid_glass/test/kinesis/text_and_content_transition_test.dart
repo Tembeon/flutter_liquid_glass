@@ -443,7 +443,9 @@ void main() {
       await at(tester, 0.25);
       expect(
         tester.layers.whereType<MotionTransitionLayer>().where(
-          (layer) => layer.debugAddsTransform,
+          (layer) =>
+              layer.total !=
+              Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0),
         ),
         hasLength(2),
       );

@@ -32,7 +32,7 @@ export '../src/kinesis/widgets/content_transition.dart'
 export '../src/kinesis/widgets/control_states.dart' show ControlStates;
 export '../src/kinesis/widgets/controlled_value.dart' show ControlledValue;
 export '../src/kinesis/widgets/drawn.dart'
-    show MotionHitPolicy, MotionSemanticsPolicy;
+    show MotionHitPolicy, MotionSemanticsPolicy, MotionTransitionLayer;
 export '../src/kinesis/widgets/driven.dart' show MotionDriven;
 export '../src/kinesis/widgets/follow.dart'
     show MotionFollow, RenderMotionFollowMixin, followsMotion;
@@ -80,6 +80,5 @@ export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/kinesis/widgets/source.dart' show MotionSource, MotionSourceBox;
 export '../src/kinesis/widgets/transformed.dart'
     show RectVelocityTransform, SourceGeometryTransform;
-export '../src/kinesis/widgets/transition.dart'
-    show MotionTransition, MotionTransitionLayer;
+export '../src/kinesis/widgets/transition.dart' show MotionTransition;
 export '../src/kinesis/widgets/visibility.dart' show MotionVisibility;
