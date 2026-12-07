@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Stepped([final void Function(double time)? onStep])
-    implements MotionFollowed {
+    implements MotionStepped {
   final List<double> steps = [];
 
   @override
@@ -33,7 +33,7 @@ void main() {
   test('a publish callback runs once, after the values stepped', () {
     final clock = ManualMotionClock();
     final driver = _Stepped();
-    clock.follow(driver);
+    clock.startStepping(driver);
     final seen = <List<double>>[];
     clock.schedulePublish(() => seen.add(List.of(driver.steps)));
     clock.advanceTo(0.1);
@@ -74,7 +74,7 @@ void main() {
     void listener() => heard.add(value.value);
     value.addRenderListener(listener);
     addTearDown(() => value.removeRenderListener(listener));
-    clock.follow(_Stepped((t) => value.snap(t, t)));
+    clock.startStepping(_Stepped((t) => value.snap(t, t)));
     clock.advanceTo(0.1);
     expect(heard, [0.1]);
   });
@@ -175,7 +175,7 @@ void main() {
       'ran still runs in that frame', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final driver = _Stepped();
-    MotionClock.instance.follow(driver);
+    MotionClock.instance.startStepping(driver);
     await tester.pump(const Duration(milliseconds: 16));
     final stepsBefore = driver.steps.length;
     var runs = 0;
@@ -188,7 +188,7 @@ void main() {
     expect(runs, 1);
     expect(driver.steps.length, stepsBefore + 2);
     expect(driver.steps.last, driver.steps[driver.steps.length - 2]);
-    MotionClock.instance.unfollow(driver);
+    MotionClock.instance.stopStepping(driver);
   });
 
   testWidgets('a publish callback outside a frame asks for one frame', (

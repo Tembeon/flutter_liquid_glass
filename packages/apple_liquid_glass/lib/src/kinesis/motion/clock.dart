@@ -11,9 +11,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 /// A value the clock steps and publishes while it moves and something
-/// follows it.
+/// listens to it.
 @internal
-abstract interface class MotionFollowed() {
+abstract interface class MotionStepped() {
   /// Moves to [time] in the step phase; returns whether it needs another
   /// frame.
   bool stepTo(double time);
@@ -136,26 +136,26 @@ sealed class MotionClock() {
   /// the end of a toast's stay, does not count.
   ///
   /// A test waits for it before it takes the motion for settled.
-  bool get isSettled => _followed.isEmpty && !_owesPublish;
+  bool get isSettled => _stepped.isEmpty && !_owesPublish;
 
   bool get _owesPublish =>
       _dirty.isNotEmpty || _owed.isNotEmpty || _owedDerived.isNotEmpty;
 
   final MotionTimeline _timeline = MotionTimeline();
-  final Set<MotionFollowed> _followed = {};
+  final Set<MotionStepped> _stepped = {};
   final Set<MotionDerived> _dirty = {};
-  final Set<MotionFollowed> _owed = {};
+  final Set<MotionStepped> _owed = {};
   final Set<MotionDerived> _owedDerived = {};
 
-  // A frame runs in passes. A value followed in a step joins the pass that
-  // steps; one commanded later is stepped and published in the next pass,
-  // resolve's own in the resolve phase.
+  // A frame runs in passes. A value that starts stepping in a step joins
+  // the pass that steps; one commanded later is stepped and published in the
+  // next pass, resolve's own in the resolve phase.
   bool _inFrame = false;
   bool _stepping = false;
-  final List<MotionFollowed> _pass = [];
-  final Set<MotionFollowed> _inPass = {};
-  final Set<MotionFollowed> _commanded = {};
-  final Set<MotionFollowed> _resolved = {};
+  final List<MotionStepped> _pass = [];
+  final Set<MotionStepped> _inPass = {};
+  final Set<MotionStepped> _commanded = {};
+  final Set<MotionStepped> _resolved = {};
 
   // The resolve phase is the frame's, not one clock's: the clocks whose
   // values it changed, and while it runs.
@@ -248,8 +248,8 @@ sealed class MotionClock() {
     };
   }
 
-  void _follow(MotionFollowed value) {
-    _followed.add(value);
+  void _startStepping(MotionStepped value) {
+    _stepped.add(value);
     if (_stepping) {
       if (_inPass.add(value)) _pass.add(value);
     } else if (_resolving) {
@@ -262,8 +262,8 @@ sealed class MotionClock() {
     }
   }
 
-  void _unfollow(MotionFollowed value) {
-    if (_followed.remove(value)) _idleCheck();
+  void _stopStepping(MotionStepped value) {
+    if (_stepped.remove(value)) _idleCheck();
   }
 
   void _markDirty(MotionDerived derived) {
@@ -338,14 +338,15 @@ sealed class MotionClock() {
 
   /// Runs the phases of one frame at [time].
   ///
-  /// A value followed while the frame runs does not wake the clock: what
-  /// the frame leaves pending shows in [isIdle] and [_wakeTime] after it.
+  /// A value that starts stepping while the frame runs does not wake the
+  /// clock: what the frame leaves pending shows in [isIdle] and [_wakeTime]
+  /// after it.
   void _runFrame(double time) {
     assert(!_inFrame, 'A clock runs one frame at a time.');
     _inFrame = true;
     try {
       _timeline.runDue(time);
-      _beginPass(_followed);
+      _beginPass(_stepped);
       _runPass(time, _commanded, widgets: true);
       for (final value in _owed) {
         if (_inPass.contains(value)) continue;
@@ -374,7 +375,7 @@ sealed class MotionClock() {
     }
   }
 
-  void _beginPass(Iterable<MotionFollowed> values) {
+  void _beginPass(Iterable<MotionStepped> values) {
     _pass.addAll(values);
     _inPass.addAll(values);
   }
@@ -388,14 +389,14 @@ sealed class MotionClock() {
   // turn.
   void _runPass(
     double time,
-    Set<MotionFollowed> commanded, {
+    Set<MotionStepped> commanded, {
     required bool widgets,
   }) {
     _stepping = true;
     try {
       for (var i = 0; i < _pass.length; i++) {
         final value = _pass[i];
-        if (!value.stepTo(time)) _followed.remove(value);
+        if (!value.stepTo(time)) _stepped.remove(value);
       }
     } finally {
       _stepping = false;
@@ -431,7 +432,7 @@ sealed class MotionClock() {
   double? get _wakeTime {
     if (_owesPublish) return null;
     var wake = _timeline.nextDue ?? double.infinity;
-    for (final value in _followed) {
+    for (final value in _stepped) {
       final at = value.wakeTime;
       if (at == null) return null;
       if (at < wake) wake = at;
@@ -446,10 +447,10 @@ sealed class MotionClock() {
 @internal
 extension MotionClockInternal on MotionClock {
   /// Steps and publishes [value] every frame until it rests.
-  void follow(MotionFollowed value) => _follow(value);
+  void startStepping(MotionStepped value) => _startStepping(value);
 
   /// Stops stepping [value].
-  void unfollow(MotionFollowed value) => _unfollow(value);
+  void stopStepping(MotionStepped value) => _stopStepping(value);
 
   /// Recomputes [derived] in the coming publish phase, or in the current one.
   void markDirty(MotionDerived derived) => _markDirty(derived);
@@ -498,13 +499,13 @@ void notifyGuardedWith<T>(
 }
 
 /// The listeners of a value the clock steps and publishes, and the clock it
-/// follows: a value makes one at its first listener and keeps it.
+/// steps on: a value makes one at its first listener and keeps it.
 ///
-/// A part reads its clock through its owner, which may change while it is
-/// followed, so [follow] leaves the clock it followed before.
+/// A part reads its clock through its owner, which may change while it
+/// steps, so [stepOn] leaves the clock it stepped on before.
 @internal
 abstract base class ClockPublisher(final String _context)
-    implements MotionFollowed {
+    implements MotionStepped {
   /// Creates a publisher that reports a failing listener as an error of
   /// [_context].
   this;
@@ -529,30 +530,30 @@ abstract base class ClockPublisher(final String _context)
   /// Removes [listener]; the value leaves its clock when nothing listens.
   void removeListener(VoidCallback listener) {
     _listeners.remove(listener);
-    if (!hasListeners) unfollow();
+    if (!hasListeners) stopStepping();
   }
 
   /// Removes a listener added with [addRenderListener]; the value leaves
   /// its clock when nothing listens.
   void removeRenderListener(VoidCallback listener) {
     _renderListeners.remove(listener);
-    if (!hasListeners) unfollow();
+    if (!hasListeners) stopStepping();
   }
 
-  /// Steps the value on [clock], and no longer on the clock it followed
+  /// Steps the value on [clock], and no longer on the clock it stepped on
   /// before.
-  void follow(MotionClock clock) {
+  void stepOn(MotionClock clock) {
     final previous = _clock;
     if (previous != null && !identical(previous, clock)) {
-      previous._unfollow(this);
+      previous._stopStepping(this);
     }
     _clock = clock;
-    clock._follow(this);
+    clock._startStepping(this);
   }
 
   /// Stops stepping the value.
-  void unfollow() {
-    _clock?._unfollow(this);
+  void stopStepping() {
+    _clock?._stopStepping(this);
     _clock = null;
   }
 

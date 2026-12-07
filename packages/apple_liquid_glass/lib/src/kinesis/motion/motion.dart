@@ -61,7 +61,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   final List<MotionPart> _parts = [];
   final List<_Reaction> _reactions = [];
-  late final _RootFollower _follower = _RootFollower(this);
+  late final _RootStepper _stepper = _RootStepper(this);
   MotionTraits? _traits;
   int _retains = 0;
   double _now = 0;
@@ -99,7 +99,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   void _partChanged() {
     final root = _root;
     root._wake();
-    root._follower.invalidate();
+    root._stepper.invalidate();
   }
 
   /// Tells the root that state of this motion's own changed, such as a
@@ -109,10 +109,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   @protected
   void changed() => _partChanged();
 
-  bool get _attached => _retains > 0 || _follower.hasListeners;
+  bool get _attached => _retains > 0 || _stepper.hasListeners;
 
   void _wake() {
-    if (_attached) clock.follow(_follower);
+    if (_attached) clock.startStepping(_stepper);
   }
 
   /// The latest time the motion was advanced or commanded to; it never moves
@@ -379,7 +379,7 @@ extension MotionSelect<M extends Motion> on M {
     T Function(M motion) read, {
     bool Function(T a, T b)? equals,
   }) => createMotionSelectionOf<T>(
-    _root._follower,
+    _root._stepper,
     () => read(this),
     clock: clock,
     settled: () => isSettled,
@@ -403,21 +403,21 @@ extension MotionInternal on Motion {
   void unretain() {
     final root = _root;
     root._retains--;
-    if (!root._attached) root.clock.unfollow(root._follower);
+    if (!root._attached) root.clock.stopStepping(root._stepper);
   }
 
   /// Keeps the root on the clock while [listener] hears each step it
   /// publishes: for an owner that places the motion in its own phase,
   /// on a clock that may not frame on its own.
-  void hold(VoidCallback listener) => _root._follower.addListener(listener);
+  void hold(VoidCallback listener) => _root._stepper.addListener(listener);
 
   /// Ends a [hold] of [listener].
   void release(VoidCallback listener) =>
-      _root._follower.removeListener(listener);
+      _root._stepper.removeListener(listener);
 }
 
-final class _RootFollower(final Motion motion)
-    implements MotionFollowed, Listenable {
+final class _RootStepper(final Motion motion)
+    implements MotionStepped, Listenable {
   final List<VoidCallback> _listeners = [];
 
   bool get hasListeners => _listeners.isNotEmpty;
@@ -432,7 +432,7 @@ final class _RootFollower(final Motion motion)
   @override
   void removeListener(VoidCallback listener) {
     _listeners.remove(listener);
-    if (!motion._attached) motion.clock.unfollow(this);
+    if (!motion._attached) motion.clock.stopStepping(this);
   }
 
   @override

@@ -6,7 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Stepped({var int frames = 1 << 30}) implements MotionFollowed {
+class _Stepped({var int frames = 1 << 30}) implements MotionStepped {
   double? wake;
   final List<double> steps = [];
 
@@ -77,9 +77,9 @@ void main() {
             addTearDown(ticker.dispose);
             if (tickerFirst) {
               unawaited(ticker.start());
-              clock.follow(driver);
+              clock.startStepping(driver);
             } else {
-              clock.follow(driver);
+              clock.startStepping(driver);
               unawaited(ticker.start());
             }
             final frame = Duration(
@@ -89,7 +89,7 @@ void main() {
               await tester.pump(frame);
             }
             ticker.stop();
-            clock.unfollow(driver);
+            clock.stopStepping(driver);
             final steps = driver.steps;
             for (var i = 2; i < steps.length; i++) {
               expect(read[i], steps[i]);
@@ -139,7 +139,7 @@ void main() {
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final driver = _Stepped();
-    clock.follow(driver);
+    clock.startStepping(driver);
     await tester.pump(frame);
     final start = driver.steps.single;
     driver.wake = start + 0.5;
@@ -155,7 +155,7 @@ void main() {
     final woken = driver.steps[2];
     expect(woken, greaterThan(start + 0.5 - 1 / 60));
     expect(woken, lessThan(start + 0.5 + 2 / 60));
-    clock.unfollow(driver);
+    clock.stopStepping(driver);
     await tester.pump(frame);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
@@ -166,7 +166,7 @@ void main() {
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final driver = _Stepped();
-    clock.follow(driver);
+    clock.startStepping(driver);
     await tester.pump(frame);
     driver.wake = driver.steps.single + 0.5;
     // The test binding pumps its frames itself; the engine's callbacks are
@@ -188,7 +188,7 @@ void main() {
       await tester.pump(frame);
     }
     expect(driver.steps.length, greaterThan(2));
-    clock.unfollow(driver);
+    clock.stopStepping(driver);
     await tester.pump(frame);
   });
 
@@ -205,7 +205,7 @@ void main() {
     Future<bool> frameThrough(VoidCallback draw, {VoidCallback? then}) async {
       final clock = MotionClock.instance;
       final driver = _Stepped();
-      clock.follow(driver);
+      clock.startStepping(driver);
       await tester.pump(frame);
       driver.wake = driver.steps.single + 0.5;
       dispatcher.onBeginFrame = binding.handleBeginFrame;
@@ -216,7 +216,7 @@ void main() {
       then?.call();
       dispatcher.onBeginFrame = null;
       dispatcher.onDrawFrame = null;
-      clock.unfollow(driver);
+      clock.stopStepping(driver);
       await tester.pump(frame);
       return wrapped;
     }
@@ -263,7 +263,7 @@ void main() {
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final driver = _Stepped();
-    clock.follow(driver);
+    clock.startStepping(driver);
     await tester.pump(frame);
     driver.wake = driver.steps.single + 1;
     await tester.pump(frame);
@@ -275,7 +275,7 @@ void main() {
     await tester.pump(frame);
     await tester.pump(frame);
     expect(value.value, greaterThan(0));
-    clock.unfollow(driver);
+    clock.stopStepping(driver);
     await tester.pumpAndSettle();
   });
 
@@ -285,17 +285,17 @@ void main() {
     const frame = Duration(milliseconds: 100);
     final clock = MotionClock.instance;
     final first = _Stepped(frames: 2);
-    clock.follow(first);
+    clock.startStepping(first);
     await tester.pump(frame);
     await tester.pump(frame);
     final slept = clock.now;
     final second = _Stepped(frames: 3);
-    clock.follow(second);
+    clock.startStepping(second);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     expect(second.steps, [slept, closeTo(slept + 0.06, 1e-9)]);
-    clock.unfollow(first);
-    clock.unfollow(second);
+    clock.stopStepping(first);
+    clock.stopStepping(second);
   });
 
   testWidgets('under a fake frame clock, time asleep does not count', (
@@ -305,7 +305,7 @@ void main() {
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final first = _Stepped(frames: 3);
-    clock.follow(first);
+    clock.startStepping(first);
     for (var i = 0; i < 5; i++) {
       await tester.pump(frame);
     }
@@ -313,11 +313,11 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(clock.now, slept);
     final second = _Stepped(frames: 2);
-    clock.follow(second);
+    clock.startStepping(second);
     await tester.pump(frame);
     expect(second.steps.single, closeTo(slept, 0.02));
-    clock.unfollow(first);
-    clock.unfollow(second);
+    clock.stopStepping(first);
+    clock.stopStepping(second);
   });
 
   testWidgets('where frame stamps follow the engine clock, time asleep '
@@ -335,7 +335,7 @@ void main() {
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final first = _Stepped(frames: 3);
-    clock.follow(first);
+    clock.startStepping(first);
     for (var i = 0; i < 5; i++) {
       await tester.pump(frame);
     }
@@ -345,11 +345,11 @@ void main() {
     expect(clock.now, closeTo(slept + 3, 0.001));
     expect(clock.stamp(engine()), closeTo(slept + 3, 0.02));
     final second = _Stepped(frames: 2);
-    clock.follow(second);
+    clock.startStepping(second);
     await tester.pump(frame);
     expect(second.steps.first, closeTo(slept + 3 + 1 / 60, 0.02));
-    clock.unfollow(first);
-    clock.unfollow(second);
+    clock.stopStepping(first);
+    clock.stopStepping(second);
   });
 
   testWidgets('touches while asleep keep their spacing, slowed by '

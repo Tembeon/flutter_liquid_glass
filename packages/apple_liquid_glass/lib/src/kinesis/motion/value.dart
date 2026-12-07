@@ -175,7 +175,7 @@ final class MotionValue<T>._(
         (transaction.animation.isImmediate && transaction.delay <= 0)) {
       _clearPending();
       _snapAt(t, components);
-      _follow();
+      _afterCommand();
       _takenOver(by: transaction?.completion);
       return;
     }
@@ -220,7 +220,7 @@ final class MotionValue<T>._(
   void addListener(VoidCallback listener) {
     final publisher = _publisher ??= _ValuePublisher<T>(this);
     publisher.addListener(listener);
-    if (_needsSteps) publisher.follow(clock);
+    if (_needsSteps) publisher.stepOn(clock);
   }
 
   @override
@@ -231,18 +231,18 @@ final class MotionValue<T>._(
   void addRenderListener(VoidCallback listener) {
     final publisher = _publisher ??= _ValuePublisher<T>(this);
     publisher.addRenderListener(listener);
-    if (_needsSteps) publisher.follow(clock);
+    if (_needsSteps) publisher.stepOn(clock);
   }
 
   @override
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _follow() {
+  void _afterCommand() {
     changed();
     _wakeTime = null;
     if (_publisher case final publisher? when publisher.hasListeners) {
-      publisher.follow(clock);
+      publisher.stepOn(clock);
     }
   }
 
@@ -265,7 +265,7 @@ final class MotionValue<T>._(
       if (pending != null) pending[i] += delta;
     }
     _changed();
-    _follow();
+    _afterCommand();
   }
 
   bool _stepTo(double time) {
@@ -439,7 +439,7 @@ final class MotionValue<T>._(
     }
     _clearPending();
     _retargetAt(t, target, spring, tracking: tracking);
-    _follow();
+    _afterCommand();
   }
 
   void _changeCurve(
@@ -455,7 +455,7 @@ final class MotionValue<T>._(
     }
     _clearPending();
     _startCurveAt(t, target, curve, delay: delay);
-    _follow();
+    _afterCommand();
   }
 
   void _changeSimulated(
@@ -471,7 +471,7 @@ final class MotionValue<T>._(
     }
     _clearPending();
     _startSimulationAt(t, target, simulation);
-    _follow();
+    _afterCommand();
   }
 
   void _defer(
@@ -486,7 +486,7 @@ final class MotionValue<T>._(
     _pendingTarget = target;
     _pendingAnimation = animation;
     _pendingTracking = tracking;
-    _follow();
+    _afterCommand();
   }
 
   void _startCurveAt(
@@ -857,7 +857,7 @@ final class MotionValue<T>._(
     if (_restsOn(t, components)) return;
     _clearPending();
     _snapAt(t, components);
-    _follow();
+    _afterCommand();
     _takenOver();
   }
 
@@ -872,7 +872,7 @@ final class MotionValue<T>._(
   void setVelocity(double t, T velocity) {
     _state(t);
     _place(t, _memoY, _components(velocity));
-    _follow();
+    _afterCommand();
   }
 
   /// Puts the value at [value] with [velocity] (none when null) at time
@@ -884,7 +884,7 @@ final class MotionValue<T>._(
       _components(value),
       velocity == null ? Float64List(_n) : _components(velocity),
     );
-    _follow();
+    _afterCommand();
   }
 
   /// Declares the value at rest from [t] ([restFrom]): the course is kept,
@@ -894,7 +894,7 @@ final class MotionValue<T>._(
   /// target and keeps the curves and the course that still run.
   void settle(double t) {
     restFrom(t);
-    _follow();
+    _afterCommand();
   }
 
   /// A bound on how far any component still swings from its target at any

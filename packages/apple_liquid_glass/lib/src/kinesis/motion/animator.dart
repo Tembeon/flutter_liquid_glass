@@ -106,7 +106,7 @@ final class MotionAnimator({
     0,
     clock: _clock,
   );
-  late final _AnimatorFollower _follower = _AnimatorFollower(this);
+  late final _AnimatorStepper _stepper = _AnimatorStepper(this);
 
   /// The active timing animation.
   MotionAnimation get animation => _animation;
@@ -226,7 +226,7 @@ final class MotionAnimator({
       return;
     }
     _applyAt(_fraction, now);
-    _clock.follow(_follower);
+    _clock.startStepping(_stepper);
   }
 
   /// Pauses a running animator at [at] (defaults to `clock.now`), keeping
@@ -297,7 +297,7 @@ final class MotionAnimator({
       _completeAt(now);
       return;
     }
-    _clock.follow(_follower);
+    _clock.startStepping(_stepper);
   }
 
   /// Stops the animator and freezes every tracked value at its current
@@ -318,7 +318,7 @@ final class MotionAnimator({
       _fraction = _fractionAt(now);
       _applyAt(_fraction, now);
     }
-    _clock.unfollow(_follower);
+    _clock.stopStepping(_stepper);
     _reset(now);
     if (!withoutFinishing) _state = MotionAnimatorState.stopped;
   }
@@ -340,7 +340,7 @@ final class MotionAnimator({
   /// Detaches from the clock.
   void dispose() {
     _isRunning = false;
-    _clock.unfollow(_follower);
+    _clock.stopStepping(_stepper);
   }
 
   double _fractionAt(double time) {
@@ -358,7 +358,7 @@ final class MotionAnimator({
     _fraction = _fractionAt(now);
     _applyAt(_fraction, now);
     _isRunning = false;
-    _clock.unfollow(_follower);
+    _clock.stopStepping(_stepper);
     if (scrubsLinearly) _anchorTracks(now);
   }
 
@@ -388,7 +388,7 @@ final class MotionAnimator({
     _fraction = _endFraction;
     _applyAt(_fraction, time);
     _isRunning = false;
-    _clock.unfollow(_follower);
+    _clock.stopStepping(_stepper);
 
     if (pausesOnCompletion) {
       _state = MotionAnimatorState.active;
@@ -561,8 +561,8 @@ final class _Track<T>(
   }
 }
 
-final class _AnimatorFollower(final MotionAnimator _animator)
-    implements MotionFollowed {
+final class _AnimatorStepper(final MotionAnimator _animator)
+    implements MotionStepped {
   @override
   double? get wakeTime =>
       _animator._isRunning && _animator._clock.now < _animator._segmentStartTime

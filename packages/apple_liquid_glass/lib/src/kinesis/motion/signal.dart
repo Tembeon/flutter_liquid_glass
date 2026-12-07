@@ -54,7 +54,7 @@ final class MotionSignal<T>(T value, {MotionClock? clock})
     _writes.add((t, value));
     changed();
     if (_publisher case final publisher? when publisher.hasListeners) {
-      publisher.follow(clock);
+      publisher.stepOn(clock);
     }
   }
 

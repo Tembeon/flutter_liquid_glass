@@ -543,11 +543,11 @@ const _kinesisBans = [
     allowedIn: {'lib/src/motion/', 'lib/src/widgets/scope.dart'},
   ),
   Ban(
-    'implements MotionFollowed',
-    r'\bimplements\s+MotionFollowed\b',
+    'implements MotionStepped',
+    r'\bimplements\s+MotionStepped\b',
     reason:
         'A value the clock steps and publishes keeps its listeners in a '
-        'ClockPublisher; a motion and an animator follow the clock '
+        'ClockPublisher; a motion and an animator step on the clock '
         'themselves.',
     bannedIn: {'lib/src/motion/'},
     allowedIn: {

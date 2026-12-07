@@ -297,7 +297,7 @@ final class KeyframeValue<T>({
     _playing = true;
     _startTime = t + delay;
     _pausedElapsed = 0;
-    _follow();
+    _afterCommand();
   }
 
   /// Pauses playback at [t], freezing the elapsed progress.
@@ -305,7 +305,7 @@ final class KeyframeValue<T>({
     if (!_playing) return;
     _pausedElapsed = math.max(0, t - _startTime);
     _playing = false;
-    _follow();
+    _afterCommand();
   }
 
   /// Resumes playback from the paused position at [t].
@@ -313,14 +313,14 @@ final class KeyframeValue<T>({
     if (_playing) return;
     _playing = true;
     _startTime = t - _pausedElapsed;
-    _follow();
+    _afterCommand();
   }
 
   /// Resets the sequence to `elapsed = 0` at [t] (staying playing or paused).
   void reset(double t) {
     _startTime = t;
     _pausedElapsed = 0;
-    _follow();
+    _afterCommand();
   }
 
   /// Seeks the sequence to [elapsed] seconds at time [t].
@@ -328,7 +328,7 @@ final class KeyframeValue<T>({
     final clamped = elapsed < 0 ? 0.0 : elapsed;
     _pausedElapsed = clamped;
     _startTime = t - clamped;
-    _follow();
+    _afterCommand();
   }
 
   double _elapsedAt(double t) =>
@@ -348,7 +348,7 @@ final class KeyframeValue<T>({
   void addListener(VoidCallback listener) {
     final publisher = _publisher ??= _KeyframePublisher<T>(this);
     publisher.addListener(listener);
-    if (_playing) publisher.follow(clock);
+    if (_playing) publisher.stepOn(clock);
   }
 
   @override
@@ -359,17 +359,17 @@ final class KeyframeValue<T>({
   void addRenderListener(VoidCallback listener) {
     final publisher = _publisher ??= _KeyframePublisher<T>(this);
     publisher.addRenderListener(listener);
-    if (_playing) publisher.follow(clock);
+    if (_playing) publisher.stepOn(clock);
   }
 
   @override
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _follow() {
+  void _afterCommand() {
     changed();
     if (_publisher case final publisher? when publisher.hasListeners) {
-      publisher.follow(clock);
+      publisher.stepOn(clock);
     }
   }
 
