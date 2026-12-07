@@ -145,4 +145,73 @@ void main() {
     withSpring(const Spring.response(0.1), () => v.target = 10);
     expect(v.spring, spring);
   });
+
+  test('a completion runs once every value the body sent rests, and with '
+      'false as soon as a later change sends one elsewhere', () {
+    final a = value();
+    final b = value();
+    final ends = <bool>[];
+    withSpring(spring, () {
+      a.target = 1;
+      b.target = 2;
+      a.target = 3;
+    }, completion: ends.add);
+    clock.advanceTo(0.2);
+    expect(ends, isEmpty);
+    clock.advanceTo(3);
+    expect(ends, [true]);
+    expect(a.value, 3);
+
+    withSpring(spring, () => a.target = 0, completion: ends.add);
+    clock.advanceTo(3.1);
+    withSpring(spring, () => a.target = 5);
+    expect(ends, [true, false]);
+    withSpring(spring, () => b.target = 0, completion: ends.add);
+    b.snap(3.2, 7);
+    expect(ends, [true, false, false]);
+    clock.advanceTo(10);
+    expect(ends, [true, false, false]);
+  });
+
+  test('a completion runs at once where nothing moves, and waits out a '
+      'delay', () {
+    final a = value();
+    final ends = <bool>[];
+    withSpring(spring, () {}, completion: ends.add);
+    expect(ends, [true]);
+    withSpring(Spring.immediate, () => a.target = 1, completion: ends.add);
+    expect(ends, [true, true]);
+    withSpring(spring, () => a.target = 2, delay: 0.5, completion: ends.add);
+    clock.advanceTo(0.45);
+    expect(ends, [true, true]);
+    clock.advanceTo(3);
+    expect(ends, [true, true, true]);
+  });
+
+  test('a completion runs once the change that ends it is made and no body '
+      'is open: what it changes then moves on its own terms', () {
+    final a = value();
+    final b = value();
+    double? targetHeard;
+    withSpring(
+      spring,
+      () => a.target = 1,
+      completion: (_) {
+        targetHeard = a.target;
+        b.target = 3;
+      },
+    );
+    withSpring(spring, () => a.target = 5);
+    expect(targetHeard, 5);
+    expect(b.value, 3, reason: 'set outside any body, it jumps');
+
+    clock.advanceTo(0.1);
+    withSpring(
+      spring,
+      () => a.target = 0,
+      completion: (_) => targetHeard = a.target,
+    );
+    a.snap(0.1, 7);
+    expect(targetHeard, 7);
+  });
 }

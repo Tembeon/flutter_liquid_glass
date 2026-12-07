@@ -163,6 +163,7 @@ abstract final class MotionTransaction() {
       <MotionTransactionKey<Object?>, (int, Object?)>{};
 
   static _LayoutTransaction? _layout;
+  static final List<VoidCallback> _afterward = [];
 
   /// The animation of the frame's layout changes, a [Spring] or a
   /// [TimingCurve]: that of the latest outermost `withAnimation`,
@@ -243,7 +244,7 @@ abstract final class MotionTransaction() {
       _pendingAnimation = transaction.animation;
       _pendingDelay = transaction.delay;
     }
-    if (_depth == 0) _give();
+    if (_depth == 0) _close();
   }
 
   static void _runValue(
@@ -262,7 +263,24 @@ abstract final class MotionTransaction() {
     if (inner == null || inner.$1 <= depth) {
       _pendingValues[key] = (depth, value);
     }
-    if (_depth == 0) _give();
+    if (_depth == 0) _close();
+  }
+
+  static void _close() {
+    _give();
+    while (_afterward.isNotEmpty) {
+      _afterward.removeAt(0)();
+    }
+  }
+
+  // Runs [action] once no transaction body is open, so what it changes
+  // moves on its own terms and not on the body's.
+  static void _outside(VoidCallback action) {
+    if (_depth == 0) {
+      action();
+    } else {
+      _afterward.add(action);
+    }
   }
 
   static void _give() {
@@ -310,7 +328,48 @@ final class const OpenTransaction({
 
   /// Seconds before the values turn toward their new targets.
   final double delay = 0,
+
+  /// What waits for the values the changes send.
+  final TransactionCompletion? completion,
 }) {}
+
+/// What a transaction's completion waits for: every value its body sent
+/// somewhere, until each has settled or a later change takes one over.
+@internal
+final class TransactionCompletion(final ValueChanged<bool> _done) {
+  final List<(Listenable, bool Function())> _parts = [];
+  bool _fired = false;
+
+  /// Waits for [part] too, until [settled] answers true.
+  void join(Listenable part, bool Function() settled) {
+    if (_fired) return;
+    _parts.add((part, settled));
+    part.addListener(_check);
+  }
+
+  /// Ends the wait unfinished: a later change took a value over.
+  void interrupt() => _fire(finished: false);
+
+  /// Ends the body: the wait ends once every value settled, at once if all
+  /// have.
+  void close() => _check();
+
+  void _check() {
+    if (_parts.every((part) => part.$2())) _fire(finished: true);
+  }
+
+  void _fire({required bool finished}) {
+    if (_fired) return;
+    _fired = true;
+    for (final (part, _) in _parts) {
+      part.removeListener(_check);
+    }
+    _parts.clear();
+    MotionTransaction._outside(
+      () => notifyGuardedWith([_done], finished, 'while running a completion'),
+    );
+  }
+}
 
 /// The innermost open transaction, or null outside a transaction body.
 @internal
@@ -331,6 +390,12 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// layout as it was; a tracking change that jumps is
 /// `withSpring(Spring.immediate, tracking: true)`.
 ///
+/// [completion] runs once every value [changes] sends somewhere has come to
+/// rest, with `true`, or as soon as a later change sends one of them
+/// elsewhere, with `false` (UIKit's completion, SwiftUI's `completion:`).
+/// It runs at once where nothing moves, and does not wait for the layout
+/// the changes cause.
+///
 /// See also:
 ///
 ///  * [withSpring], for a spring.
@@ -341,12 +406,20 @@ void withAnimation(
   VoidCallback changes, {
   bool tracking = false,
   double delay = 0,
+  ValueChanged<bool>? completion,
 }) {
   assert(!tracking || animation is Spring, 'A finger tracks on a Spring.');
+  final waits = completion == null ? null : TransactionCompletion(completion);
   MotionTransaction._run(
-    OpenTransaction(animation: animation, tracking: tracking, delay: delay),
+    OpenTransaction(
+      animation: animation,
+      tracking: tracking,
+      delay: delay,
+      completion: waits,
+    ),
     changes,
   );
+  waits?.close();
 }
 
 /// Animates every motion value whose target [changes] sets, on [spring].
@@ -369,6 +442,8 @@ void withAnimation(
 /// It also animates what layout does in the frame it closes before: a
 /// `MotionLayout` slides its children on [spring], after [delay] too.
 ///
+/// [completion] runs as [withAnimation]'s does.
+///
 /// See also:
 ///
 ///  * [withAnimation], which takes a curve as well.
@@ -379,7 +454,14 @@ void withSpring(
   VoidCallback changes, {
   bool tracking = false,
   double delay = 0,
-}) => withAnimation(spring, changes, tracking: tracking, delay: delay);
+  ValueChanged<bool>? completion,
+}) => withAnimation(
+  spring,
+  changes,
+  tracking: tracking,
+  delay: delay,
+  completion: completion,
+);
 
 /// Makes every motion value whose target [changes] sets jump there, even
 /// inside an enclosing [withAnimation] or [withSpring].

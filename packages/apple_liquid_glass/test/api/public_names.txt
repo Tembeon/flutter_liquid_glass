@@ -506,6 +506,7 @@ MotionTransactionKey
 MotionTransition
 MotionTransitionLayer
 MotionValue
+MotionValueAnimation
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection

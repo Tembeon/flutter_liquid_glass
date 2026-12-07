@@ -142,6 +142,7 @@ final class MotionValue<T>._(
 
   List<_CurveSegment>? _curves;
   _SpringTail? _tail;
+  TransactionCompletion? _completion;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
   /// change switches to its spring when it starts.
@@ -174,6 +175,7 @@ final class MotionValue<T>._(
       _clearPending();
       _snapAt(t, components);
       _follow();
+      _takenOver(by: transaction?.completion);
       return;
     }
     final animation = transaction.animation;
@@ -188,6 +190,7 @@ final class MotionValue<T>._(
       tracking: transaction.tracking,
       delay: transaction.delay,
     );
+    _takenOver(by: transaction.completion);
   }
 
   /// What is on screen at the clock's time: the presentation.
@@ -585,6 +588,15 @@ final class MotionValue<T>._(
     }
   }
 
+  // A change from elsewhere takes the value over from the transaction that
+  // sent it; one inside a transaction with a completion joins its wait.
+  void _takenOver({TransactionCompletion? by}) {
+    if (identical(_completion, by)) return;
+    _completion?.interrupt();
+    _completion = by;
+    by?.join(this, () => settledAt(clock.now));
+  }
+
   void _clearCurves() {
     _curves = null;
     _tail = null;
@@ -740,6 +752,7 @@ final class MotionValue<T>._(
       tracking: tracking,
       delay: delay,
     );
+    _takenOver();
   }
 
   /// Sends the value toward [target] from its state at time [t] using
@@ -766,6 +779,7 @@ final class MotionValue<T>._(
       tracking: tracking,
       delay: delay,
     );
+    _takenOver();
   }
 
   /// Puts the value at rest on [value] at time [t].
@@ -777,6 +791,7 @@ final class MotionValue<T>._(
     _clearPending();
     _snapAt(t, components);
     _follow();
+    _takenOver();
   }
 
   bool _restsOn(double t, List<double> components) =>

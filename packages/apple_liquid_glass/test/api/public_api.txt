@@ -6951,6 +6951,8 @@ final class MotionValue<T> extends MotionPart implements ValueListenable<T>, Ren
   set velocity(T next)
   T velocityAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, toString, value
+extension MotionValueAnimation on MotionValue<double>
+  Animation<double> get asAnimation
 class MotionVisibility extends SingleChildRenderObjectWidget
   const MotionVisibility({
     required ValueListenable<bool> visible,
@@ -9447,6 +9449,7 @@ void withAnimation(
   void Function() changes, {
   bool tracking = ...,
   double delay = ...,
+  void Function(bool)? completion,
 })
 void withGlassContainerAnimation(
   void Function() changes, {
@@ -9457,6 +9460,7 @@ void withSpring(
   void Function() changes, {
   bool tracking = ...,
   double delay = ...,
+  void Function(bool)? completion,
 })
 void withTransaction<T>(
   MotionTransactionKey<T> key,
@@ -9644,6 +9648,7 @@ class MotionTransactionKey (see package:apple_liquid_glass/apple_liquid_glass.da
 class MotionTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransitionLayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9808,6 +9813,7 @@ class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransactionKey (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
+extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PagingPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PredictiveBack (see package:apple_liquid_glass/apple_liquid_glass.dart)

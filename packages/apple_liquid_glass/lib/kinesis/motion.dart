@@ -100,3 +100,4 @@ export '../src/kinesis/motion/transaction.dart'
         withTransaction,
         withoutAnimation;
 export '../src/kinesis/motion/value.dart' show MotionValue;
+export '../src/kinesis/motion/value_animation.dart' show MotionValueAnimation;

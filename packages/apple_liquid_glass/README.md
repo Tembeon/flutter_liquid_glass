@@ -502,6 +502,12 @@ class _GrowState extends State<Grow> {
 }
 ```
 
+`withSpring(spring, changes, completion: (finished) {})` hears when every value
+the changes sent has rested (`true`), or that a later change sent one
+elsewhere first (`false`). A `MotionValue<double>` also reads as a Flutter
+`Animation` (`asAnimation`), for the SDK's transitions such as
+`FadeTransition`.
+
 ### An interaction
 
 A puck follows the finger and, on release, springs home with the finger's
