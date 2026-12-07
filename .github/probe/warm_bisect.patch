@@ -1,0 +1,95 @@
+diff --git a/packages/liquid_glass_renderer/lib/src/rendering/warm_up.dart b/packages/liquid_glass_renderer/lib/src/rendering/warm_up.dart
+index 886dc4a8..f0edab16 100644
+--- a/packages/liquid_glass_renderer/lib/src/rendering/warm_up.dart
++++ b/packages/liquid_glass_renderer/lib/src/rendering/warm_up.dart
+@@ -1,4 +1,5 @@
+ import 'dart:async';
++import 'dart:io' as io;
+ import 'dart:math';
+ import 'dart:ui' as ui;
+ 
+@@ -59,7 +60,12 @@ typedef CopyWarmUp =
+     });
+ 
+ /// The longest the warm-up waits for its scene on the raster thread.
+-const Duration _sceneTimeout = Duration(seconds: 2);
++const Duration _sceneTimeout = Duration(seconds: 600);
++
++Future<void> _say(String what) async {
++  io.stdout.writeln('warm: $what');
++  await io.stdout.flush();
++}
+ 
+ /// The side of one warm-up cell, in logical pixels.
+ const double _cell = 24;
+@@ -138,6 +144,7 @@ Future<void> warmLiquidGlassPipelines(
+       ShapeLooks(List.filled(8, 0), tintOnly: true),
+       ShapeLooks(List.filled(8, 0), tintOnly: false),
+     ]) {
++      await _say('atlas shapes looks=$looks');
+       final atlas = geometry.renderAtlas(
+         Tiling.shapes(
+           shape,
+@@ -155,6 +162,7 @@ Future<void> warmLiquidGlassPipelines(
+         case _:
+           images.add(material = atlas.looks.first.clone());
+       }
++      await _say('atlas field looks=$looks');
+       geometry.renderAtlas(
+         Tiling.field(
+           field,
+@@ -166,7 +174,9 @@ Future<void> warmLiquidGlassPipelines(
+         ),
+       );
+     }
++    await _say('flush');
+     FlutterGpuGeometryRenderer.flush();
++    await _say('flushed');
+ 
+     final variants = FinalShaderVariant.all;
+     final programs = [
+@@ -244,6 +254,7 @@ Future<void> warmLiquidGlassPipelines(
+         fakes.add(resolveFilterEffect(filter)!.filter);
+       }
+     }
++    await _say('variants ${variants.map((v) => v.assetKey).toList()} sigmas $_frostSigmas copies ${copies?.filters.length} fakes ${fakes.length} filters ${filters.length} solids ${solids.length}');
+     await _rasterize((key, cell) {
+       final layers = <Layer>[];
+       for (final filter in [...filters, ...fakes]) {
+@@ -439,21 +450,22 @@ Future<void> _rasterize(
+   ];
+   final count = rows.map((row) => row.length).reduce(max);
+   final bounds = Rect.fromLTWH(0, 0, _cell * count, _cell * 2);
+-  final root = OffsetLayer();
+-  final handle = LayerHandle<OffsetLayer>(root);
+-  try {
+-    root.append(PictureLayer(bounds)..picture = _backdropPicture(bounds));
+-    for (final row in rows) {
+-      row.forEach(root.append);
+-    }
+-    final pending = root.toImage(bounds, pixelRatio: pixelRatio);
+-    try {
+-      (await pending.timeout(_sceneTimeout)).dispose();
+-    } on TimeoutException {
+-      unawaited(pending.then((image) => image.dispose()));
++  for (final (r, row) in rows.indexed) {
++    for (final (i, layer) in row.indexed) {
++      final root = OffsetLayer();
++      final handle = LayerHandle<OffsetLayer>(root);
++      try {
++        root.append(PictureLayer(bounds)..picture = _backdropPicture(bounds));
++        layer.remove();
++        root.append(layer);
++        await _say('row $r layer $i ${layer.runtimeType} ${layer is ContainerLayer && layer.firstChild != null ? layer.firstChild.runtimeType : ""}');
++        final image = await root.toImage(bounds, pixelRatio: pixelRatio);
++        image.dispose();
++        await _say('row $r layer $i done');
++      } finally {
++        handle.layer = null;
++      }
+     }
+-  } finally {
+-    handle.layer = null;
+   }
+ }
+ 

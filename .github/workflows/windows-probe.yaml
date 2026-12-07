@@ -1,6 +1,6 @@
 name: Windows probe
 
-# Temporary: why the gallery's warm-up test does not complete on the hosted
+# Temporary: which pipeline of the warm-up ends the app on the hosted
 # Windows runner (ANGLE over WARP). Removed once that is known.
 
 on:
@@ -10,7 +10,7 @@ jobs:
   probe:
     name: Warm-up on Windows
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
 
-      - name: The warm-up timed, on its own
+      - name: The warm-up, a scene a pipeline
         working-directory: packages/apple_liquid_glass/example
         shell: bash
         continue-on-error: true
@@ -34,6 +34,7 @@ jobs:
           FLUTTER_ENGINE_SWITCH_2: enable-flutter-gpu=true
         run: |
           set +e
+          git -C ../../.. apply .github/probe/warm_bisect.patch
           cat > lib/warm_probe.dart <<'EOF'
           import 'dart:io';
 
@@ -56,23 +57,10 @@ jobs:
           EOF
           flutter build windows --debug -t lib/warm_probe.dart > build.log 2>&1
           echo "build exit $?"
-          tail -5 build.log
+          tail -3 build.log
           exe=build/windows/x64/runner/Debug/apple_liquid_glass_example.exe
-          timeout 1500 "$exe" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done
+          timeout 2400 "$exe" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done
           echo "app exit ${PIPESTATUS[0]}"
-          rm lib/warm_probe.dart
-
-      - name: The warm-up test through flutter run
-        working-directory: packages/apple_liquid_glass/example
-        shell: bash
-        continue-on-error: true
-        run: |
-          set +e
-          timeout 900 flutter run -d windows --debug \
-            -t integration_test/gallery_device_test.dart \
-            --enable-impeller --enable-flutter-gpu 2>&1 \
-            | while IFS= read -r line; do echo "$(date +%T) $line"; done
-          echo "run exit ${PIPESTATUS[0]}"
 
       - name: Crash records
         shell: pwsh
