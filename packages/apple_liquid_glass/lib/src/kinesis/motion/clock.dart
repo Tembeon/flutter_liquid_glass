@@ -92,7 +92,7 @@ sealed class MotionClock() {
   /// shared by every view, as Flutter frames all views in one pass.
   static MotionClock get instance => _instance ??= _BindingClock();
 
-  /// Replaces [instance], for tests and apps that drive time themselves.
+  /// Replaces [instance], for tests.
   ///
   /// A replaced frame clock gives `PlatformDispatcher.onDrawFrame` back;
   /// what it already moves still steps.
@@ -575,8 +575,7 @@ final class _PublishCallback(final VoidCallback callback)
   }
 }
 
-/// A clock that moves only when told to: for tests, replays and apps that drive
-/// time themselves.
+/// A clock that moves only when told to: for tests.
 ///
 /// [advanceTo] runs a frame's phases at once.
 ///
