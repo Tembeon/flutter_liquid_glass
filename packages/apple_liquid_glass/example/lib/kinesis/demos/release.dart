@@ -30,14 +30,7 @@ class _ReleaseDemoState() extends State<ReleaseDemo> {
     onEnd: (details) {
       final position = _snap.value;
       final velocity = details.velocity.dx / _snapTravel;
-      final stop = switch (_projection.choose(
-        position,
-        velocity,
-        stops: _stops,
-      )) {
-        ProjectionStop(:final value) => value,
-        ProjectionExited() => position,
-      };
+      final stop = _stops[_projection.stopIndexFor(position, velocity, _stops)];
       _ghost.target = _projection.landing(position, velocity).clamp(-0.1, 1.1);
       _ghostOpacity.target = 1;
       withAnimation(

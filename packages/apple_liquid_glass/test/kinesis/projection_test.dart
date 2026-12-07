@@ -33,12 +33,8 @@ void main() {
       'it goes one stop on, from that stop or past it that way', () {
     const p = Projection(rate: 0.01);
     const stops = <double>[0, 100, 200];
-    int pick(double at, double velocity) => (p.choose(
-      at,
-      velocity,
-      stops: stops,
-      stepVelocity: 1000,
-    ) as ProjectionStop).index;
+    int pick(double at, double velocity) =>
+        p.stopIndexFor(at, velocity, stops, stepVelocity: 1000);
     expect(pick(100, 999.999), 1, reason: 'under the step speed');
     expect(pick(100, 1000), 2, reason: 'on a stop, up');
     expect(pick(100, -1000), 0, reason: 'on a stop, down');
@@ -55,50 +51,33 @@ void main() {
     expect(p.landing(5, 100), 15);
   });
 
-  test('chooses the stop nearest the landing, the lower one on a tie', () {
+  test('settles on the stop nearest the landing, the lower one on a tie', () {
     const p = Projection(rate: 0.1);
-    final near = p.choose(0, 400, stops: [0, 30, 60]);
-    expect(near, isA<ProjectionStop>());
-    expect((near as ProjectionStop).index, 1);
-    expect(near.value, 30);
-    final tie = p.choose(0, 150, stops: [0, 30]) as ProjectionStop;
-    expect(tie.index, 0);
+    expect(p.stopIndexFor(0, 400, [0, 30, 60]), 1);
+    expect(p.stopIndexFor(0, 150, [0, 30]), 0);
   });
 
-  test('an exit the landing passes, or a flick toward it, wins over the '
-      'stops', () {
+  test('a release with no stop to settle on is an argument error', () {
+    expect(
+      () => Projection.fast.stopIndexFor(0, 400, const []),
+      throwsArgumentError,
+    );
+  });
+
+  test('takes the first exit, in order, its landing passes or it flicks '
+      'toward; none otherwise', () {
     const p = Projection(rate: 0.1);
     const dismiss = ProjectionExit(threshold: 200, flickVelocity: 1000);
     const back = ProjectionExit(
       threshold: -50,
       direction: ProjectionDirection.backward,
     );
-    final stops = <double>[0, 100];
-    expect(
-      p.choose(150, 600, stops: stops, exits: [dismiss]),
-      isA<ProjectionExited>(),
-    );
-    expect(
-      (p.choose(
-        10,
-        1001,
-        stops: stops,
-        exits: [dismiss],
-      ) as ProjectionExited).exit,
-      dismiss,
-    );
-    expect(
-      p.choose(10, 900, stops: stops, exits: [dismiss]),
-      isA<ProjectionStop>(),
-    );
-    expect(
-      (p.choose(
-        0,
-        -600,
-        stops: stops,
-        exits: [dismiss, back],
-      ) as ProjectionExited).exit,
-      back,
-    );
+    const further = ProjectionExit(threshold: 100);
+    expect(p.exitFor(150, 600, [dismiss]), dismiss);
+    expect(p.exitFor(10, 1001, [dismiss]), dismiss);
+    expect(p.exitFor(10, 900, [dismiss]), isNull);
+    expect(p.exitFor(0, -600, [dismiss, back]), back);
+    expect(p.exitFor(150, 600, [further, dismiss]), further);
+    expect(p.exitFor(150, 600, const []), isNull);
   });
 }

@@ -924,12 +924,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     // The tops a release settles at, ascending: the screen's bottom edge
     // where the sheet may leave, then the detents'.
     final stops = [if (leaves) 0.0, ..._heights];
-    final ProjectionStop(index: target) = SheetTuning.release.choose(
+    final target = SheetTuning.release.stopIndexFor(
       top,
       -velocity,
-      stops: stops,
+      stops,
       stepVelocity: SheetTuning.flingVelocity,
-    ) as ProjectionStop;
+    );
     final fling = velocity.abs() >= SheetTuning.flingVelocity;
     final spring = fling ? SheetTuning.flingSpring : SheetTuning.spring;
     final leaving = leaves && target == 0;

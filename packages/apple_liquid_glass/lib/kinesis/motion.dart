@@ -57,13 +57,7 @@ export '../src/kinesis/motion/presence.dart' show Presence, PresenceStatus;
 export '../src/kinesis/motion/presented.dart'
     show PredictiveBack, Presented, PresentedProgress;
 export '../src/kinesis/motion/projection.dart'
-    show
-        Projection,
-        ProjectionChoice,
-        ProjectionDirection,
-        ProjectionExit,
-        ProjectionExited,
-        ProjectionStop;
+    show Projection, ProjectionDirection, ProjectionExit;
 export '../src/kinesis/motion/ramp.dart' show Ramp;
 export '../src/kinesis/motion/rect.dart'
     show MotionRect, RectAnimation, RectVelocity;

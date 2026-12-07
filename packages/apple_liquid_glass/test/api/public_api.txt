@@ -7459,23 +7459,25 @@ final class Projection
     double minDistance = ...,
     double minSpeed = ...,
   })
-  ProjectionChoice choose(
-    double position,
-    double velocity, {
-    List<double> stops = ...,
-    List<ProjectionExit> exits = ...,
-    double? stepVelocity,
-  })
   Projection copyWith({double? rate, double? minDistance, double? minSpeed})
+  ProjectionExit? exitFor(
+    double position,
+    double velocity,
+    List<ProjectionExit> exits,
+  )
   static const Projection fast
   double landing(double position, double velocity)
   final double minDistance
   final double minSpeed
   static const Projection normal
   final double rate
+  int stopIndexFor(
+    double position,
+    double velocity,
+    List<double> stops, {
+    double? stepVelocity,
+  })
   overrides: ==, hashCode, toString
-sealed class ProjectionChoice
-  const ProjectionChoice()
 enum ProjectionDirection
   forward,
   backward,
@@ -7489,15 +7491,6 @@ final class ProjectionExit
   final double? flickVelocity
   bool passes(double landing, double velocity)
   final double threshold
-  overrides: ==, hashCode, toString
-final class ProjectionExited extends ProjectionChoice
-  const ProjectionExited(ProjectionExit exit)
-  final ProjectionExit exit
-  overrides: ==, hashCode, toString
-final class ProjectionStop extends ProjectionChoice
-  const ProjectionStop(int index, double value)
-  final int index
-  final double value
   overrides: ==, hashCode, toString
 final class PulseSymbolEffect extends SymbolEffect
   const PulseSymbolEffect({double minOpacity = ...})
@@ -9685,11 +9678,8 @@ class PresentedProgress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionChoice (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ProjectionDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ProjectionExit (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionExited (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9827,11 +9817,8 @@ enum PresenceStatus (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin Presented (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentedProgress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionChoice (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ProjectionDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ProjectionExit (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionExited (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ProjectionStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)

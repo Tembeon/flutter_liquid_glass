@@ -554,11 +554,8 @@ PressInteraction
 PressReach
 ProgressMotion
 Projection
-ProjectionChoice
 ProjectionDirection
 ProjectionExit
-ProjectionExited
-ProjectionStop
 PulseSymbolEffect
 Ramp
 RawGlassButton

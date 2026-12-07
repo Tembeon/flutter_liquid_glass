@@ -15,18 +15,23 @@ enum ProjectionDirection() {
   backward,
 }
 
-/// Where a release lands and what it picks: the position plus the velocity
-/// times [rate], the nearest of a set of stops, or an exit it passes (a
-/// sheet's dismiss, a page's pop).
+/// Where a release lands and what it does there: the position plus the
+/// velocity times [rate], an exit it takes (a sheet's dismiss, a page's pop)
+/// or the stop it settles on.
 ///
 /// ```dart
-/// final choice = Projection.fast.choose(
-///   offset,
-///   velocity,
-///   stops: detents,
-///   exits: [ProjectionExit(threshold: hidden / 2, flickVelocity: 1000)],
-///   stepVelocity: 1000,
-/// );
+/// final dismiss = ProjectionExit(threshold: hidden / 2, flickVelocity: 1000);
+/// if (Projection.fast.exitFor(offset, velocity, [dismiss]) != null) {
+///   dismissSheet();
+/// } else {
+///   final detent = Projection.fast.stopIndexFor(
+///     offset,
+///     velocity,
+///     detents,
+///     stepVelocity: 1000,
+///   );
+///   settleAt(detents[detent]);
+/// }
 /// ```
 ///
 /// UIKit: the `project(initialVelocity:decelerationRate:)` of Apple's
@@ -35,7 +40,7 @@ enum ProjectionDirection() {
 ///
 /// See also:
 ///
-///  * [ProjectionChoice], what it picks.
+///  * [ProjectionExit], a way out of a release.
 ///  * `ScrollDeceleration`, which plays the deceleration frame by frame.
 ///  * `RubberBand`, for a drag past the ends.
 @immutable
@@ -89,27 +94,41 @@ final class const Projection({
     return ahead.abs() < minDistance ? position : position + ahead;
   }
 
-  /// What a release at [position] moving at [velocity] picks: the first of
-  /// [exits] it passes, in order, or else the stop nearest its [landing]
-  /// (the lower index on a tie).
+  /// The first of [exits], in order, that a release at [position] moving at
+  /// [velocity] takes, judged where it lands ([landing]); null when it takes
+  /// none.
+  ProjectionExit? exitFor(
+    double position,
+    double velocity,
+    List<ProjectionExit> exits,
+  ) {
+    final lands = landing(position, velocity);
+    for (final exit in exits) {
+      if (exit.passes(lands, velocity)) return exit;
+    }
+    return null;
+  }
+
+  /// The index in [stops] of the stop a release at [position] moving at
+  /// [velocity] settles on: the stop nearest its [landing], the lower index
+  /// on a tie.
   ///
   /// From [stepVelocity] on, a release whose landing picks the stop nearest
   /// [position] goes one stop on in the velocity's direction, where there is
   /// one, when it is at that stop or past it that way: a flick never settles
   /// where it started. The step takes [stops] in ascending order.
-  ProjectionChoice choose(
+  ///
+  /// Throws an [ArgumentError] when [stops] is empty.
+  int stopIndexFor(
     double position,
-    double velocity, {
-    List<double> stops = const [],
-    List<ProjectionExit> exits = const [],
+    double velocity,
+    List<double> stops, {
     double? stepVelocity,
   }) {
-    final lands = landing(position, velocity);
-    for (final exit in exits) {
-      if (exit.passes(lands, velocity)) return ProjectionExited(exit);
+    if (stops.isEmpty) {
+      throw ArgumentError.value(stops, 'stops', 'a release needs a stop');
     }
-    assert(stops.isNotEmpty, 'a release that exits nowhere needs a stop');
-    var best = _nearest(stops, lands);
+    var best = _nearest(stops, landing(position, velocity));
     if (stepVelocity != null && velocity.abs() >= stepVelocity) {
       final from = _nearest(stops, position);
       final up = velocity > 0;
@@ -119,7 +138,7 @@ final class const Projection({
         best = next;
       }
     }
-    return ProjectionStop(best, stops[best]);
+    return best;
   }
 
   static int _nearest(List<double> stops, double to) {
@@ -151,8 +170,7 @@ final class const Projection({
 ///
 /// See also:
 ///
-///  * [Projection.choose], which takes exits.
-///  * [ProjectionExited], the choice that took one.
+///  * [Projection.exitFor], which picks the exit a release takes.
 @immutable
 final class const ProjectionExit({
   /// The landing past which the release exits.
@@ -194,67 +212,4 @@ final class const ProjectionExit({
   String toString() =>
       'ProjectionExit(threshold: $threshold, direction: $direction, '
       'flickVelocity: $flickVelocity)';
-}
-
-/// What [Projection.choose] picks.
-///
-/// See also:
-///
-///  * [Projection.choose], which answers one.
-///  * [ProjectionStop], a settle on a stop.
-///  * [ProjectionExited], a way out.
-@immutable
-sealed class const ProjectionChoice();
-
-/// The release settles on stop [index], at [value].
-///
-/// See also:
-///
-///  * [ProjectionExited], the other choice.
-///  * [Projection.choose], which answers it.
-@immutable
-final class const ProjectionStop(
-  /// The index of the stop in the list given to [Projection.choose].
-  final int index,
-
-  /// The stop itself.
-  final double value,
-) extends ProjectionChoice {
-  /// Creates the choice of stop [index].
-  this;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ProjectionStop && other.index == index && other.value == value;
-
-  @override
-  int get hashCode => Object.hash(index, value);
-
-  @override
-  String toString() => 'ProjectionStop($index, $value)';
-}
-
-/// The release takes [exit].
-///
-/// See also:
-///
-///  * [ProjectionStop], the other choice.
-///  * [ProjectionExit], the exit taken.
-@immutable
-final class const ProjectionExited(
-  /// The exit taken.
-  final ProjectionExit exit,
-) extends ProjectionChoice {
-  /// Creates the choice of [exit].
-  this;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ProjectionExited && other.exit == exit;
-
-  @override
-  int get hashCode => exit.hashCode;
-
-  @override
-  String toString() => 'ProjectionExited($exit)';
 }

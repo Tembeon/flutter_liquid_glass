@@ -252,14 +252,13 @@ class _PeekPanelState() extends State<_PeekPanel> {
 
   void _end(DragInteractionDetails details) {
     final motion = widget.motion;
-    final choice = Projection.normal.choose(
+    final dismissal = Projection.normal.exitFor(
       motion.drag.valueAt(details.time),
       details.velocity.dy,
-      stops: const [0],
-      exits: [ProjectionExit(threshold: motion.panel.height / 3)],
+      [ProjectionExit(threshold: motion.panel.height / 3)],
     );
     motion.release(details.time, details.velocity.dy);
-    if (choice is ProjectionExited) {
+    if (dismissal != null) {
       PresentationHandle.of(context).dismiss(DismissTrigger.interaction);
     }
   }

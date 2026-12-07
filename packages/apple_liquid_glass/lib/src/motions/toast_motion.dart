@@ -45,18 +45,13 @@ abstract final class ToastMotion() {
   ///
   /// Its momentum carries it nowhere.
   static bool dismisses(double travel, double velocity) =>
-      const Projection(rate: 0).choose(
-        travel,
-        velocity,
-        stops: const [0],
-        exits: const [
-          ProjectionExit(
-            threshold: -dismissTravel,
-            direction: ProjectionDirection.backward,
-            flickVelocity: dismissVelocity,
-          ),
-        ],
-      ) is ProjectionExited;
+      _dismissal.passes(travel, velocity);
+
+  static const ProjectionExit _dismissal = ProjectionExit(
+    threshold: -dismissTravel,
+    direction: ProjectionDirection.backward,
+    flickVelocity: dismissVelocity,
+  );
 }
 
 const Spring _settle = Spring.smooth;
