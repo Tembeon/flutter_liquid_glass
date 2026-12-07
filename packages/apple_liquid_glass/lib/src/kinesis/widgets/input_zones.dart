@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/input_zone.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/pointer_line.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show HitTestTarget;
@@ -228,7 +227,7 @@ final class _ZoneSource<T extends Object>(
   // A zone's source shows only while the box of its controller's host is
   // attached.
   @override
-  MotionClock get clock => controller._host!._clock.clock;
+  MotionClock get clock => controller._host!._line.clock;
 
   // The host's box and the zone's frame in it, while the host paints it.
   (RenderBox, InputZoneFrame)? _shown() {
@@ -523,15 +522,6 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   late final FocusTraversalPolicy _policy = _ZonesTraversal<T>(this);
   NavigationMode? _navigation;
   T? _lastFocused;
-
-  // The clock of the motions around the zones, so a touch's stamps and the
-  // motions it drives share one time.
-  late final ScopedClock _clock = ScopedClock(context, _busy);
-
-  bool _busy() =>
-      _line.touched ||
-      !_base.session.isIdle ||
-      _zones.values.any((zone) => !zone.target.session.isIdle);
 
   InputZonesController<T> get controller =>
       widget.controller ?? (_ownController ??= InputZonesController<T>());

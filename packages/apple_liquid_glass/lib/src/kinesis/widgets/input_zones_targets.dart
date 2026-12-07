@@ -16,9 +16,6 @@ final class _ZoneTarget<T extends Object>(final _ZoneState<T> zone)
   bool get mounted => zone.mounted;
 
   @override
-  MotionClock get clock => zone.host._clock.clock;
-
-  @override
   PointerLine<InputTarget> get line => zone.host._line;
 
   @override
@@ -66,9 +63,6 @@ final class _HostTarget<T extends Object>(final _InputZonesState<T> host)
   bool get mounted => host.mounted;
 
   @override
-  MotionClock get clock => host._clock.clock;
-
-  @override
   PointerLine<InputTarget> get line => host._line;
 
   // The host's box has no states of its own.
@@ -90,6 +84,10 @@ final class _ZonesLine<T extends Object>(final _InputZonesState<T> host)
   @override
   _ZoneTarget<T>? partAt(Offset position) =>
       host._inputZoneAt(position)?.target;
+
+  @override
+  Iterable<_ZoneTarget<T>> get parts =>
+      host._zones.values.map((zone) => zone.target);
 
   @override
   bool get slides => host.widget.slides;

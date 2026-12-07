@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/control_states.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_intents.dart';
@@ -232,13 +231,6 @@ class _InputRegionState() extends State<InputRegion> {
 
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
-  // The clock of the motions around the region, so a touch's stamps and
-  // the motions it drives share one time.
-  late final ScopedClock _clock = ScopedClock(
-    context,
-    () => _line.touched || !_target.session.isIdle,
-  );
-
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());
 
@@ -369,9 +361,6 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
 
   @override
   bool get mounted => state.mounted;
-
-  @override
-  MotionClock get clock => state._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => state._line;

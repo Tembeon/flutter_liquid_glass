@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_shared.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_target.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -40,38 +41,50 @@ final class _Touch<P extends InputTarget>(
   // dispatched, made as the event reached the box.
   InteractionInput? routed;
 
-  InputTarget? base;
-  P? part;
+  _Seat<InputTarget>? baseSeat;
+  _Seat<P>? partSeat;
 
   // Whether the finger moves the touch from part to part, and the part it
   // is over, which may have turned the touch down.
   bool slides = false;
   P? over;
 
-  bool baseContends = false;
-  bool partContends = false;
-
   int get pointer => down.pointer;
 
-  bool get contended => baseContends || partContends;
+  InputTarget? get base => baseSeat?.target;
+  P? get part => partSeat?.target;
 
-  bool contends(InputTarget target) => identical(target, base)
-      ? baseContends
-      : identical(target, part) && partContends;
+  // Whether a target still competes for the touch in the gesture arena.
+  bool get competing =>
+      (baseSeat?.competes ?? false) || (partSeat?.competes ?? false);
 
-  // Whether target contended until now.
+  bool competes(InputTarget target) => _seatOf(target)?.competes ?? false;
+
+  // Whether target competed until now.
   bool gaveUp(InputTarget target) {
-    if (identical(target, base) && baseContends) {
-      baseContends = false;
-      return true;
+    final seat = _seatOf(target);
+    if (seat == null || !seat.competes) return false;
+    seat.competes = false;
+    return true;
+  }
+
+  _Seat<InputTarget>? _seatOf(InputTarget target) {
+    if (baseSeat case final seat? when identical(seat.target, target)) {
+      return seat;
     }
-    if (identical(target, part) && partContends) {
-      partContends = false;
-      return true;
+    if (partSeat case final seat? when identical(seat.target, target)) {
+      return seat;
     }
-    return false;
+    return null;
   }
 }
+
+// A target on a touch, and whether it still competes for the touch in the
+// gesture arena; one that no longer does may still observe it.
+final class _Seat<T extends InputTarget>(
+  final T target, {
+  var bool competes = false,
+});
 
 /// The pointers of one render box: turns its pointer events into stamped
 /// inputs, keeps the box in the gesture arena, and hands every input to the
@@ -87,7 +100,7 @@ final class _Touch<P extends InputTarget>(
 /// where Flutter's recognizers hear it, after the recognizers inside the
 /// box: a scroll view inside that passes its slop on the same event takes
 /// the touch first, as it would from a recognizer around it. The box stays
-/// in the arena for a pointer while a target contends for it, and takes it
+/// in the arena for a pointer while a target competes for it, and takes it
 /// when one claims.
 ///
 /// The line and its targets do not own each other: the host's state holds
@@ -103,7 +116,7 @@ final class _Touch<P extends InputTarget>(
 ///
 /// ```text
 /// down: host -> pointer -> line: partAt, then for base and part
-///         session.observe + session.track, the arena if one contends,
+///         session.observe + session.track, the arena if one competes,
 ///         target.answer
 /// move: host -> pointer -> line: observers hear it (session.observe)
 ///       arena route -> line: session.track, a sliding finger handed
@@ -116,6 +129,13 @@ abstract class PointerLine<P extends InputTarget>() {
   final Map<int, _Touch<P>> _touches = {};
   final _PointerSpeed _speed = _PointerSpeed();
   InputPort? _port;
+  late final ScopedClock _clock = ScopedClock(
+    context,
+    () =>
+        touched ||
+        !base.session.isIdle ||
+        parts.any((part) => !part.session.isIdle),
+  );
 
   /// The box whose events these are.
   RenderBox? get box;
@@ -132,11 +152,17 @@ abstract class PointerLine<P extends InputTarget>() {
   /// Whether [context] is still in the tree.
   bool get mounted => base.mounted;
 
-  /// The clock that stamps the events.
-  MotionClock get clock => base.clock;
+  /// The clock that stamps the events and the targets' inputs: the clock of
+  /// the motions around the box (`MotionClockScope`), kept while the line
+  /// follows a touch or a target's session is not idle, so a touch's stamps
+  /// and the motions it drives share one time.
+  MotionClock get clock => _clock.clock;
 
   /// The part that takes input at [position], or null.
   P? partAt(Offset position) => null;
+
+  /// Every part, whose sessions keep the [clock] while they run.
+  Iterable<P> get parts => const [];
 
   /// Whether a finger slides from part to part: a touch that lands on a part,
   /// where [slidesFrom] says, or arrives through the [port] stays in the arena
@@ -185,10 +211,12 @@ abstract class PointerLine<P extends InputTarget>() {
     if (event.handOff) {
       final handOff = Matrix4.tryInvert(box.getTransformTo(null));
       if (handOff == null) return;
+      final origin = _HandedOn(handOff);
       clock.input(
         event.time,
         () => _begin(
           _downAt(
+            origin,
             time: event.time,
             pointer: event.pointer,
             position: MatrixUtils.transformPoint(handOff, event.position),
@@ -197,7 +225,7 @@ abstract class PointerLine<P extends InputTarget>() {
             buttons: event.buttons,
             regionSize: box.size,
           ),
-          _HandedOn(handOff),
+          origin,
         ),
       );
       return;
@@ -223,9 +251,14 @@ abstract class PointerLine<P extends InputTarget>() {
       case PointerScrollEvent():
         _wheel(event);
       case PointerDownEvent():
+        final time = clock.stamp(event.timeStamp);
+        clock.input(
+          time,
+          () => _heard(event, time, _Landed(_trackerAt(time, event))),
+        );
       case _ when _touches.containsKey(event.pointer):
         final time = clock.stamp(event.timeStamp);
-        clock.input(time, () => _heard(event, time));
+        clock.input(time, () => _heard(event, time, null));
       default:
         break;
     }
@@ -264,25 +297,37 @@ abstract class PointerLine<P extends InputTarget>() {
   /// later events of a touch it follows reach the targets as they happen.
   void captured(PointerEvent event, Size screen) {
     final time = clock.stamp(event.timeStamp);
-    clock.input(time, () => _heard(event, time, screen: screen));
+    clock.input(
+      time,
+      () => _heard(
+        event,
+        time,
+        event is PointerDownEvent
+            ? _Captured(screen, _trackerAt(time, event))
+            : null,
+      ),
+    );
   }
 
-  // A [screen] marks a captured down.
-  void _heard(PointerEvent event, double time, {Size? screen}) {
-    if (event is PointerDownEvent) {
+  static PanVelocityTracker _trackerAt(double time, PointerEvent down) =>
+      PanVelocityTracker()..addPosition(time, down.localPosition);
+
+  // A down comes with the origin of its touch.
+  void _heard(PointerEvent event, double time, _Tracked? origin) {
+    if (event is PointerDownEvent && origin != null) {
       final Size size;
-      if (screen != null) {
-        size = screen;
-      } else {
-        final box = this.box;
-        if (box == null || !box.hasSize) return;
-        size = box.size;
+      switch (origin) {
+        case _Captured(:final screen):
+          size = screen;
+        case _Landed():
+          final box = this.box;
+          if (box == null || !box.hasSize) return;
+          size = box.size;
       }
       _speed.touched(event.timeStamp);
-      final tracker = PanVelocityTracker()
-        ..addPosition(time, event.localPosition);
       _begin(
         _downAt(
+          origin,
           time: time,
           pointer: event.pointer,
           position: event.localPosition,
@@ -290,9 +335,8 @@ abstract class PointerLine<P extends InputTarget>() {
           kind: event.kind,
           buttons: event.buttons,
           regionSize: size,
-          captured: screen != null,
         ),
-        screen == null ? _Landed(tracker) : _Captured(screen, tracker),
+        origin,
       );
       return;
     }
@@ -355,7 +399,8 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 
   // A captured touch has no scroll view or host around it.
-  PointerDownInput _downAt({
+  PointerDownInput _downAt(
+    _Origin origin, {
     required double time,
     required int pointer,
     required Offset position,
@@ -363,7 +408,6 @@ abstract class PointerLine<P extends InputTarget>() {
     required PointerDeviceKind kind,
     required int buttons,
     required Size regionSize,
-    bool captured = false,
   }) => PointerDownInput(
     time: time,
     pointer: pointer,
@@ -373,8 +417,8 @@ abstract class PointerLine<P extends InputTarget>() {
     globalPosition: globalPosition,
     kind: kind,
     buttons: buttons,
-    scrollAxes: captured ? const {} : _scrollAxesAround(context),
-    contested: !captured && ContestScope.of(context, listen: false),
+    scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+    contested: origin is! _Captured && ContestScope.of(context, listen: false),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );
@@ -412,18 +456,18 @@ abstract class PointerLine<P extends InputTarget>() {
     // nothing must not give up a touch the other takes.
     final baseAsked = base == null ? null : _ask(base, down);
     if (base != null && baseAsked != null) {
-      touch.baseContends =
+      final competes =
           baseAsked.tracked.disposition != GestureDisposition.rejected;
-      if (touch.baseContends || base.session.observes(pointer)) {
-        touch.base = base;
+      if (competes || base.session.observes(pointer)) {
+        touch.baseSeat = _Seat(base, competes: competes);
       }
     }
     final partAsked = part == null ? null : _ask(part, down);
     if (part != null && partAsked != null) {
-      touch.partContends =
+      final competes =
           partAsked.tracked.disposition != GestureDisposition.rejected;
-      if (touch.partContends || part.session.observes(pointer)) {
-        touch.part = part;
+      if (competes || part.session.observes(pointer)) {
+        touch.partSeat = _Seat(part, competes: competes);
       }
     }
     if (touch.base != null || touch.part != null || touch.slides) {
@@ -432,7 +476,7 @@ abstract class PointerLine<P extends InputTarget>() {
       if (target != null && target.mounted) {
         touchBeganHaptics(target.context);
       }
-      if (origin is _Landed && (touch.contended || touch.slides)) {
+      if (origin is _Landed && (touch.competing || touch.slides)) {
         final member = _ArenaMember(_lost, _accepted);
         touch.member = member;
         member.entry = GestureBinding.instance.gestureArena.add(
@@ -532,8 +576,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final to = partAt(position);
     if (identical(to, touch.over)) return false;
     final from = touch.part;
-    touch.part = null;
-    touch.partContends = false;
+    touch.partSeat = null;
     touch.over = to;
     if (from != null) {
       from.answer(
@@ -560,8 +603,7 @@ abstract class PointerLine<P extends InputTarget>() {
       to.answer(output);
       return true;
     }
-    touch.part = to;
-    touch.partContends = true;
+    touch.partSeat = _Seat(to, competes: true);
     slidOnto(to, time);
     _settle(touch, to, output);
     return true;
@@ -569,14 +611,14 @@ abstract class PointerLine<P extends InputTarget>() {
 
   // Acts on what a target made of an input of the touch: a claim takes the
   // pointer in the arena, and the box leaves the arena when the last
-  // target that contended gives the touch up.
+  // target that competed gives the touch up.
   void _settle(_Touch<P> touch, InputTarget target, SessionOutput output) {
     if (output.disposition == GestureDisposition.accepted) {
       touch.member?.entry?.resolve(GestureDisposition.accepted);
     }
     if (output.disposition == GestureDisposition.rejected &&
         touch.gaveUp(target) &&
-        !touch.contended &&
+        !touch.competing &&
         !touch.slides) {
       touch.member?.entry?.resolve(GestureDisposition.rejected);
     }
@@ -612,11 +654,11 @@ abstract class PointerLine<P extends InputTarget>() {
     _leave(touch);
     final base = touch.base;
     final part = touch.part;
-    touch.baseContends = false;
-    touch.partContends = false;
+    touch.baseSeat?.competes = false;
+    touch.partSeat?.competes = false;
     // Observers keep hearing a touch another gesture took.
-    if (base != null && !base.session.observes(pointer)) touch.base = null;
-    if (part != null && !part.session.observes(pointer)) touch.part = null;
+    if (base != null && !base.session.observes(pointer)) touch.baseSeat = null;
+    if (part != null && !part.session.observes(pointer)) touch.partSeat = null;
     if (touch.base == null && touch.part == null) _touches.remove(pointer);
     final time = clock.now;
     base?.answer(base.session.lost(time, pointer));
@@ -625,21 +667,19 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Ends every touch [target] is on, for it alone: it hears a cancel for
   /// [reason], and the box leaves the arena for a touch nothing else
-  /// contends for.
+  /// competes for.
   void drop(InputTarget target, PointerCancelReason reason) {
     for (final touch in _touches.values.toList()) {
       if (identical(touch.base, target)) {
-        touch.base = null;
-        touch.baseContends = false;
+        touch.baseSeat = null;
       } else if (identical(touch.part, target)) {
-        touch.part = null;
-        touch.partContends = false;
+        touch.partSeat = null;
         // The finger comes onto the part afresh with its next move.
         touch.over = null;
       } else {
         continue;
       }
-      if (!touch.contended && !touch.slides) {
+      if (!touch.competing && !touch.slides) {
         final entry = touch.member?.entry;
         _leave(touch);
         entry?.resolve(GestureDisposition.rejected);
@@ -660,11 +700,11 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 
   /// Acts on what a timed reaction of [target] made, for the touch it
-  /// contends for when there is one: a hold that comes due claims the
+  /// competes for when there is one: a hold that comes due claims the
   /// pointer.
   void due(InputTarget target, SessionOutput output) {
     for (final touch in _touches.values) {
-      if (!touch.contends(target)) continue;
+      if (!touch.competes(target)) continue;
       _settle(touch, target, output);
       return;
     }

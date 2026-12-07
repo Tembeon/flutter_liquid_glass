@@ -44,8 +44,8 @@ abstract class InputTarget(
   /// Whether [context] is still in the tree.
   bool get mounted;
 
-  /// The clock that stamps the target's inputs.
-  MotionClock get clock;
+  /// The clock that stamps the target's inputs: its [line]'s.
+  MotionClock get clock => line.clock;
 
   /// The line that brings the target its pointers.
   PointerLine<InputTarget> get line;

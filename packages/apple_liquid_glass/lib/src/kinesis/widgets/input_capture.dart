@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
@@ -47,10 +46,6 @@ final class InputCapture({
     _line = _CaptureLine(_target);
   }
 
-  late final ScopedClock _clock = ScopedClock(
-    _context,
-    () => _line.touched || !_target.session.isIdle,
-  );
   late final _CaptureTarget _target;
   late final _CaptureLine _line;
   bool _armed = false;
@@ -116,9 +111,6 @@ final class _CaptureTarget(final InputCapture capture, super.interactions)
 
   @override
   bool get mounted => capture._context.mounted;
-
-  @override
-  MotionClock get clock => capture._clock.clock;
 
   @override
   PointerLine<InputTarget> get line => capture._line;

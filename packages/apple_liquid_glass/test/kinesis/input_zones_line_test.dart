@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +20,27 @@ final class _Follows() extends Interaction {
       case PointerCancelInput():
         heard.add('cancel');
       default:
+    }
+    return InteractionUpdate.none;
+  }
+}
+
+/// Stamps its inputs [by] seconds after their event's time stamp.
+final class _ShiftedClock(final double by) extends ManualMotionClock {
+  @override
+  double stamp(Duration timeStamp) =>
+      timeStamp.inMicroseconds / Duration.microsecondsPerSecond + by;
+}
+
+/// Writes the times of the downs and the lifts it hears.
+final class _Stamps() extends Interaction {
+  final List<double> times = [];
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input
+        case PointerDownInput(:final time) || PointerUpInput(:final time)) {
+      times.add(time);
     }
     return InteractionUpdate.none;
   }
@@ -102,6 +124,59 @@ void main() {
     final gesture = await pull(tester, 20);
     await gesture.up();
     expect(started, 5);
+  });
+
+  testWidgets('the zones keep their clock while a zone waits for a second '
+      'tap, and take a swapped one once idle', (tester) async {
+    final stamps = _Stamps();
+    final interactions = [stamps, TapInteraction(count: 2)];
+    Widget under(MotionClock clock) => MotionClockScope(
+      clock: clock,
+      child: _zone(interactions, frames, child: const SizedBox.expand()),
+    );
+    await tester.pumpWidget(under(_ShiftedClock(100)));
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pumpWidget(under(_ShiftedClock(200)));
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(200, 300));
+    expect(stamps.times, [100, 100, 100, 100, 200, 200]);
+  });
+
+  testWidgets('a key typed while a zone holds the clock is stamped on it', (
+    tester,
+  ) async {
+    final typed = <double>[];
+    final interactions = [TapInteraction(count: 2)];
+    final controller = InputZonesController<int>();
+    addTearDown(controller.dispose);
+    Widget under(MotionClock clock) => MotionClockScope(
+      clock: clock,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputZones<int>(
+          zones: [InputZone(id: 0, interactions: interactions)],
+          frameOf: (id) => const InputZoneFrame(Rect.fromLTWH(0, 0, 800, 600)),
+          frames: frames,
+          controller: controller,
+          onType: (zone, character, time) {
+            typed.add(time);
+            return true;
+          },
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpWidget(under(_ShiftedClock(100)));
+    controller.requestFocus(0);
+    await tester.pump();
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pumpWidget(under(_ShiftedClock(200)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    expect(typed, [100, 200]);
   });
 
   testWidgets('a zone disabled under a finger leaves the host its touch, and '

@@ -73,10 +73,11 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
         _bound(event, keyboard)) {
       return KeyEventResult.ignored;
     }
-    final time = MotionClockScope.of(context).stamp(event.timeStamp);
-    return onType(id, character, time)
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
+    final clock = target.clock;
+    final time = clock.stamp(event.timeStamp);
+    var handled = false;
+    clock.input(time, () => handled = onType(id, character, time));
+    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   // Whether a Shortcuts above the zone binds the key: the app's intent, or
