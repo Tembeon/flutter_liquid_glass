@@ -97,8 +97,11 @@ class const InputRegion({
 
   /// Where the region publishes its states, or null.
   ///
-  /// The region is its only writer: what else writes to it is written over at
-  /// the next change.
+  /// The region writes the states it keeps: disabled, pressed, hovered,
+  /// focused, dragged and its [states]. A state another writer puts there,
+  /// such as an app's selected or error, stays, as on Flutter's buttons; one
+  /// of the region's own that another writer sets is written over at the
+  /// next change.
   final WidgetStatesController? statesController,
 
   /// What the region's control says of itself, such as selected: never
@@ -124,14 +127,15 @@ class const InputRegion({
 
   /// The cursor over the region, or null for the default.
   ///
-  /// A `WidgetStateMouseCursor` is resolved against the states the region
-  /// publishes: its [states], disabled, and pressed, hovered, focused and
-  /// dragged. The default is `WidgetStateMouseCursor.adaptiveClickable` when
-  /// an interaction takes [InputKind.activation] or [InputKind.adjustment] (a
-  /// button, a switch, a slider: the click cursor on the web, the basic
-  /// arrow elsewhere, as native desktop controls keep it, and while
-  /// disabled), `MouseCursor.defer` otherwise, which leaves the cursor to
-  /// what lies under the region.
+  /// A `WidgetStateMouseCursor` is resolved against the states on the
+  /// [statesController]: its [states], disabled, pressed, hovered, focused and
+  /// dragged, and any an app keeps there. The default is
+  /// `WidgetStateMouseCursor.adaptiveClickable` when an interaction takes
+  /// [InputKind.activation] or [InputKind.adjustment] (a button, a switch, a
+  /// slider: the click cursor on the web, the basic arrow elsewhere, as
+  /// native desktop controls keep it, and while disabled),
+  /// `MouseCursor.defer` otherwise, which leaves the cursor to what lies
+  /// under the region.
   final MouseCursor? mouseCursor,
 
   /// The region's focus node, or null for its own.
@@ -221,6 +225,7 @@ class _InputRegionState() extends State<InputRegion> {
   FocusNode? _ownFocus;
   WidgetStatesController? _ownStates;
   NavigationMode? _navigation;
+  Set<WidgetState> _shown = const {};
   _RenderRegion? _box;
   late final _RegionTarget _target = _RegionTarget(this);
   late final _RegionLine _line = _RegionLine(this);
@@ -271,6 +276,7 @@ class _InputRegionState() extends State<InputRegion> {
         _ownStates = null;
       }
       _states.addListener(_statesChanged);
+      _shown = const {};
     }
     _publish();
   }
@@ -292,13 +298,15 @@ class _InputRegionState() extends State<InputRegion> {
   }
 
   void _publish() {
-    final states = shownStates(
+    final shown = shownStates(
       declared: widget.states,
       enabled: widget.enabled,
       inputStates: _target.inputStates,
       isFocused: widget.isFocused,
       navigation: _navigation,
     );
+    final states = replaceShown(_states.value, before: _shown, shown: shown);
+    _shown = shown;
     if (!setEquals(_states.value, states)) _states.value = states;
   }
 

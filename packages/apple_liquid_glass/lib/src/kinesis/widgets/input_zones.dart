@@ -408,8 +408,10 @@ class const InputZones<T extends Object>({
   /// A node that stands for the host as a whole, such as the control's own
   /// `focusNode`, or null.
   ///
-  /// It is no Tab stop and describes no semantics: when it takes the
-  /// primary focus, it hands it on to the zone Tab enters at ([current]).
+  /// The host sets its `FocusNode.skipTraversal`, where `InputRegion` keeps a
+  /// given node's own: it is no Tab stop and describes no semantics, and
+  /// when it takes the primary focus, it hands it on to the zone Tab enters
+  /// at ([current]).
   final FocusNode? focusNode,
 
   /// Whether the zone an arrow, Home or End moves focus to is activated

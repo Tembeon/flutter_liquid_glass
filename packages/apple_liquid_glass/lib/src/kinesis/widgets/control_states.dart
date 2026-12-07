@@ -41,13 +41,33 @@ Set<WidgetState> shownStates({
   };
 }
 
+/// [current] with the states a control's region writes replaced by [shown].
+///
+/// The region owns disabled, the input states and what it showed [before],
+/// such as a state its control no longer declares; a state another writer
+/// put there, such as an app's selected or error, stays.
+@internal
+Set<WidgetState> replaceShown(
+  Set<WidgetState> current, {
+  required Set<WidgetState> before,
+  required Set<WidgetState> shown,
+}) => {
+  for (final state in current)
+    if (state != WidgetState.disabled &&
+        !_inputStates.contains(state) &&
+        !before.contains(state))
+      state,
+  ...shown,
+};
+
 /// Holds a control's [WidgetState] set in one [WidgetStatesController]: the
 /// one the control's widget gives ([statesController]) or one of the state's
 /// own.
 ///
-/// The control's `InputRegion` is the controller's one writer: the control
-/// says its facts there (`enabled`, `states`, `isFocused`) and builds its
-/// look as the region's child through [withStates], which reads them.
+/// The control's `InputRegion` writes the control's states there: the control
+/// says its facts to the region (`enabled`, `states`, `isFocused`) and builds
+/// its look as the region's child through [withStates], which reads them. A
+/// state an app keeps on a controller it gives (selected, error) stays.
 ///
 /// See also:
 ///

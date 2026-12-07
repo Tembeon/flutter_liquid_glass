@@ -145,8 +145,8 @@ void main() {
     expect(builds.last, {WidgetState.disabled});
   });
 
-  testWidgets('a given controller is an output: what else writes to it is '
-      'written over at the next change', (tester) async {
+  testWidgets('a given controller keeps the states the app writes to it: '
+      'the region writes only its own', (tester) async {
     final builds = <Set<WidgetState>>[];
     await tester.pumpWidget(_app(_Control(enabled: true, builds: builds)));
     final given = WidgetStatesController();
@@ -155,7 +155,90 @@ void main() {
     await tester.pumpWidget(
       _app(_Control(enabled: false, builds: builds, statesController: given)),
     );
+    expect(given.value, {WidgetState.error, WidgetState.disabled});
+    expect(builds.last, {WidgetState.error, WidgetState.disabled});
+  });
+
+  testWidgets('a state the app sets before the region mounts survives the '
+      'mount, and one set later survives a hover and a press', (tester) async {
+    final builds = <Set<WidgetState>>[];
+    final given = WidgetStatesController({WidgetState.error});
+    addTearDown(given.dispose);
+    await tester.pumpWidget(
+      _app(_Control(enabled: true, builds: builds, statesController: given)),
+    );
+    expect(given.value, {WidgetState.error});
+    expect(builds.single, {WidgetState.error});
+
+    given.update(WidgetState.scrolledUnder, true);
+    final center = tester.getCenter(find.byType(SizedBox).last);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(center);
+    await tester.pump();
+    expect(given.value, {
+      WidgetState.error,
+      WidgetState.scrolledUnder,
+      WidgetState.hovered,
+    });
+
+    final touch = await tester.startGesture(center);
+    await tester.pump();
+    expect(given.value, {
+      WidgetState.error,
+      WidgetState.scrolledUnder,
+      WidgetState.hovered,
+      WidgetState.pressed,
+    });
+    await touch.up();
+    await tester.pump();
+    expect(given.value, {
+      WidgetState.error,
+      WidgetState.scrolledUnder,
+      WidgetState.hovered,
+    });
+    expect(builds.last, given.value);
+  });
+
+  testWidgets("a state the control stops declaring goes, and the app's "
+      'stay', (tester) async {
+    final builds = <Set<WidgetState>>[];
+    final given = WidgetStatesController({WidgetState.error});
+    addTearDown(given.dispose);
+    await tester.pumpWidget(
+      _app(
+        _Control(
+          enabled: true,
+          selected: true,
+          builds: builds,
+          statesController: given,
+        ),
+      ),
+    );
+    expect(given.value, {WidgetState.error, WidgetState.selected});
+
+    await tester.pumpWidget(
+      _app(_Control(enabled: true, builds: builds, statesController: given)),
+    );
+    expect(given.value, {WidgetState.error});
+    expect(builds.last, {WidgetState.error});
+  });
+
+  testWidgets('a state the region owns that the app writes is written over '
+      'at the next change', (tester) async {
+    final builds = <Set<WidgetState>>[];
+    final given = WidgetStatesController();
+    addTearDown(given.dispose);
+    await tester.pumpWidget(
+      _app(_Control(enabled: true, builds: builds, statesController: given)),
+    );
+    given.update(WidgetState.pressed, true);
+    expect(given.value, {WidgetState.pressed});
+
+    await tester.pumpWidget(
+      _app(_Control(enabled: false, builds: builds, statesController: given)),
+    );
     expect(given.value, {WidgetState.disabled});
-    expect(builds.last, {WidgetState.disabled});
   });
 }

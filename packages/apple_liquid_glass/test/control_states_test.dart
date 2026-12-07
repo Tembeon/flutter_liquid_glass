@@ -139,6 +139,37 @@ void main() {
     });
   }
 
+  for (final control in _controls) {
+    testWidgets('${control.name} keeps a state the app sets on its controller '
+        'through the mount, a hover and disabling', (tester) async {
+      final states = WidgetStatesController({WidgetState.error});
+      addTearDown(states.dispose);
+      Widget app({required bool enabled}) =>
+          _app(control.build(states, enabled: enabled));
+      await tester.pumpWidget(app(enabled: true));
+      expect(states.value, {...control.said, WidgetState.error});
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.byType(SizedBox).first));
+      await tester.pump();
+      expect(states.value, {
+        ...control.said,
+        WidgetState.error,
+        WidgetState.hovered,
+      });
+
+      await tester.pumpWidget(app(enabled: false));
+      expect(states.value, {
+        ...control.said,
+        WidgetState.error,
+        WidgetState.disabled,
+      });
+      await tester.pumpAndSettle();
+    });
+  }
+
   testWidgets('a list row with no action is disabled only by enabled: '
       'false, from its first build', (tester) async {
     final seen = <Set<WidgetState>>[];
