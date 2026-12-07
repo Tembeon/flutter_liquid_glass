@@ -1,6 +1,6 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart'
-    show debugMatchedIdentities;
 import 'package:apple_liquid_glass/src/kinesis/widgets/source.dart'
     show MotionSourceInternal;
 import 'package:flutter/foundation.dart';
@@ -45,6 +45,24 @@ Widget _boxes(
   ),
 );
 
+class _OtherView(WidgetTester tester) extends TestFlutterView {
+  this
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      );
+
+  @override
+  int get viewId => 100;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {}
+
+  @override
+  void updateSemantics(ui.SemanticsUpdate update) {}
+}
+
 void main() {
   testWidgets('of two boxes showing one source the later answers where it '
       'is, and the other once the later leaves', (tester) async {
@@ -57,8 +75,63 @@ void main() {
     expect(source.geometry, isNull);
   });
 
-  testWidgets('a hold taken before any box shows the source hides the box '
-      'that comes later, and the source leaves nothing behind', (
+  testWidgets('a box a global key moves in a build joins after the others: '
+      'it answers where the source is', (tester) async {
+    final source = MotionSource();
+    final key = GlobalKey();
+    Widget moved({required bool padded}) {
+      final box = MotionSourceBox(key: key, source: source);
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned.fromRect(
+              key: const ValueKey('first'),
+              rect: _first,
+              child: padded
+                  ? Padding(padding: const EdgeInsets.all(5), child: box)
+                  : box,
+            ),
+            Positioned.fromRect(
+              key: const ValueKey('second'),
+              rect: _second,
+              child: MotionSourceBox(source: source),
+            ),
+          ],
+        ),
+      );
+    }
+
+    await tester.pumpWidget(moved(padded: false));
+    expect(source.geometry?.rect, _second);
+    await tester.pumpWidget(moved(padded: true));
+    expect(source.geometry?.rect, _first.deflate(5));
+  });
+
+  testWidgets('of boxes in two views the one that joined later answers '
+      'where the source is', (tester) async {
+    final source = MotionSource();
+    final other = _OtherView(tester);
+    Widget views({required bool second}) => ViewCollection(
+      views: [
+        View(
+          view: tester.view,
+          child: _boxes(source, first: true, second: false),
+        ),
+        View(
+          view: other,
+          child: _boxes(source, first: false, second: second),
+        ),
+      ],
+    );
+    await tester.pumpWidget(views(second: false), wrapWithView: false);
+    expect(source.geometry?.rect, _first);
+    await tester.pumpWidget(views(second: true), wrapWithView: false);
+    expect(source.geometry?.rect, _second);
+  });
+
+  testWidgets('a lease taken before any box shows the source hides the box '
+      'that comes later, and the source keeps no box that left', (
     tester,
   ) async {
     final source = MotionSource();
@@ -66,8 +139,8 @@ void main() {
     expect(source.isHidden, isTrue);
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = find.byType(MotionSourceBox);
-    final owner = tester.renderObject(box).owner!;
     expect(tester.renderObject(box), paintsNothing);
+    expect(source.debugViewCount, 1);
     expect(source.geometry?.rect, _first);
     release();
     release();
@@ -75,8 +148,7 @@ void main() {
     await tester.pump();
     expect(tester.renderObject(box), isNot(paintsNothing));
     await tester.pumpWidget(_boxes(source, first: false, second: false));
-    await tester.pump();
-    expect(debugMatchedIdentities(owner), 0);
+    expect(source.debugViewCount, 0);
   });
 
   testWidgets('a MotionSourceBox and its box describe the source and '

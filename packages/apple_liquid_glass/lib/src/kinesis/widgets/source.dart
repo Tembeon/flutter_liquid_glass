@@ -1,6 +1,4 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/transformed.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -10,13 +8,13 @@ import 'package:meta/meta.dart';
 /// `LayerLink`: a [MotionSourceBox] or a zone of an `InputZones` host
 /// (`InputZonesController.sourceOf`) shows it, a presentation leases it.
 ///
-/// Its views are participants of one matched identity, as `Matched`
-/// widgets are: the latest laid out answers where the source is, and one
-/// that leaves hands that over to the others still laid out. While a lease
-/// is held each box paints nothing, from the frame the presentation
-/// commits, and stays hit-testable, as UIKit hides a zoom transition's
-/// source view; a control that paints its zones itself paints a zone whose
-/// source [isHidden] the same way.
+/// Of the views that show it, in the order they joined, the latest laid
+/// out answers where the source is, and one that leaves hands that over to
+/// the others still laid out. While a lease is held each box paints
+/// nothing, from the frame the presentation commits, and stays
+/// hit-testable, as UIKit hides a zoom transition's source view; a control
+/// that paints its zones itself paints a zone whose source [isHidden] the
+/// same way.
 ///
 /// See also:
 ///
@@ -30,17 +28,25 @@ final class MotionSource({
   /// Creates a source.
   this;
 
-  static final MotionNamespace _namespace = MotionNamespace(
-    debugLabel: 'MotionSource',
-  );
+  final List<MotionSourceView> _views = [];
+  int _leases = 0;
 
-  late final (MotionNamespace, Object) _identity = (_namespace, this);
-
-  /// Whether a presentation holds the source.
-  bool get isHidden => isMatchHeld(_identity);
+  /// Whether a presentation leases the source.
+  bool get isHidden => _leases > 0;
 
   /// Where the source is now, or null when nothing laid out shows it.
-  SourceGeometry? get geometry => matchGeometry(_identity);
+  SourceGeometry? get geometry {
+    for (final view in _views.reversed) {
+      if (view.isLaidOut) return view.restGeometry();
+    }
+    return null;
+  }
+
+  void _leaseChanged() {
+    for (final view in [..._views]) {
+      view.leaseChanged();
+    }
+  }
 
   @override
   String toString() => 'MotionSource(${debugLabel ?? ''})';
@@ -51,65 +57,63 @@ final class MotionSource({
 extension MotionSourceInternal on MotionSource {
   /// Hides the source until the returned callback releases it; later
   /// calls of the callback do nothing.
-  VoidCallback lease() => holdMatch(_identity);
+  VoidCallback lease() {
+    _leases++;
+    _leaseChanged();
+    var leased = true;
+    return () {
+      if (!leased) return;
+      leased = false;
+      _leases--;
+      _leaseChanged();
+    };
+  }
+
+  /// How many views show the source: a test's leak check.
+  @visibleForTesting
+  int get debugViewCount => _views.length;
 }
 
-/// A view of a [MotionSource]: a participant of its identity that shows where
-/// the source is and hides while a presentation holds it.
-///
-/// The views of one source never take it from each other nor fly.
+/// A view of a [MotionSource]: it shows where the source is and hides
+/// while a presentation leases it.
 @internal
-abstract class MotionSourceView(var MotionSource _source)
-    extends MatchParticipant {
+abstract class MotionSourceView(var MotionSource _source) {
   /// A view of [source].
   this;
 
-  MatchMembership? _membership;
-  PipelineOwner? _owner;
+  bool _joined = false;
 
   /// The source shown.
   MotionSource get source => _source;
   set source(MotionSource value) {
     if (identical(value, _source)) return;
-    final owner = _owner;
+    final joined = _joined;
     leave();
     _source = value;
-    join(owner);
+    if (joined) join();
   }
 
-  @override
-  MotionNamespace get namespace => MotionSource._namespace;
+  /// Whether it is laid out where it paints.
+  bool get isLaidOut;
 
-  @override
-  Object get id => _source;
+  /// Where it is laid out, in global coordinates.
+  SourceGeometry restGeometry();
 
-  @override
-  Object get handOverGroup => MotionSource._namespace;
+  /// A presentation leased the source or released a lease.
+  void leaseChanged();
 
-  @override
-  RectAnimation? flightAnimation() => null;
-
-  @override
-  SourceGeometry? lastPresented() => null;
-
-  @override
-  void scheduleDecision() {}
-
-  /// Shows the source in the view of [owner], or nowhere for null.
-  void join(PipelineOwner? owner) {
-    if (identical(owner, _owner)) return;
-    leave();
-    if (owner == null) return;
-    _owner = owner;
-    _membership = MatchMembership.join(owner, this);
+  /// Shows the source, after the views that already show it.
+  void join() {
+    if (_joined) return;
+    _joined = true;
+    _source._views.add(this);
   }
 
   /// Stops showing the source.
   void leave() {
-    final membership = _membership;
-    _membership = null;
-    _owner = null;
-    membership?.leave();
+    if (!_joined) return;
+    _joined = false;
+    _source._views.remove(this);
   }
 }
 
@@ -135,18 +139,13 @@ class const MotionSourceBox({
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderMotionSourceBox(
-        source: source,
-        borderRadius: borderRadius,
-        clock: MotionClockScope.of(context),
-      );
+      RenderMotionSourceBox(source: source, borderRadius: borderRadius);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderMotionSourceBox)
       ..source = source
-      ..borderRadius = borderRadius
-      ..clock = MotionClockScope.of(context);
+      ..borderRadius = borderRadius;
   }
 
   @override
@@ -171,9 +170,6 @@ class RenderMotionSourceBox({
 
   /// The source's corners.
   required var BorderRadius borderRadius,
-
-  /// The clock of the box's place.
-  required var MotionClock clock,
 }) extends RenderProxyBox {
   /// Creates the box of [source].
   this {
@@ -193,7 +189,7 @@ class RenderMotionSourceBox({
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _view.join(owner);
+    _view.join();
   }
 
   @override
@@ -227,9 +223,6 @@ class RenderMotionSourceBox({
 final class _BoxView(final RenderMotionSourceBox box, super.source)
     extends MotionSourceView {
   @override
-  MotionClock get clock => box.clock;
-
-  @override
   bool get isLaidOut => box.attached && box.hasSize;
 
   @override
@@ -237,7 +230,7 @@ final class _BoxView(final RenderMotionSourceBox box, super.source)
       sourceGeometryOf(box, Offset.zero & box.size, box.borderRadius);
 
   @override
-  void ownerChanged() => box.markNeedsPaint();
+  void leaseChanged() => box.markNeedsPaint();
 }
 
 /// The source drawn at [rect] in [box]'s coordinates with [borderRadius], in

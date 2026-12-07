@@ -128,8 +128,8 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// the zone's frame where the host paints it now, in global coordinates
   /// (`InputZones.frameOf`, read again in every frame the presentation
   /// shows), and null while no host holds the controller or the zone is
-  /// not painted. While a presentation holds it, [MotionSource.isHidden]
-  /// is true ([isSourceHidden]), and the controller notifies as the hold
+  /// not painted. While a presentation leases it, [MotionSource.isHidden]
+  /// is true ([isSourceHidden]), and the controller notifies as each lease
   /// begins and ends while the host's box is attached, so the control
   /// paints the zone hidden, as a `MotionSourceBox` does.
   MotionSource sourceOf(T zone) => _sources.putIfAbsent(zone, () {
@@ -138,26 +138,29 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
       zone,
       MotionSource(debugLabel: 'zone $zone'),
     );
-    source.join(_view);
+    if (_boxAttached) source.join();
     return source;
   }).source;
 
-  /// Whether a presentation holds the source of [zone] ([sourceOf]), so the
-  /// control paints the zone hidden: false for a zone no source was asked
-  /// for, without making one.
+  /// Whether a presentation leases the source of [zone] ([sourceOf]), so
+  /// the control paints the zone hidden: false for a zone no source was
+  /// asked for, without making one.
   bool isSourceHidden(T zone) => _sources[zone]?.source.isHidden ?? false;
 
-  // The view the zones' sources show in: the one the host's box is attached
-  // in.
-  PipelineOwner? _view;
+  // The zones' sources show while the host's box is attached.
+  bool _boxAttached = false;
 
   void _place() {
     final box = _host?._box;
-    final view = box != null && box.attached ? box.owner : null;
-    if (identical(view, _view)) return;
-    _view = view;
+    final attached = box != null && box.attached;
+    if (attached == _boxAttached) return;
+    _boxAttached = attached;
     for (final source in _sources.values) {
-      source.join(view);
+      if (attached) {
+        source.join();
+      } else {
+        source.leave();
+      }
     }
   }
 
@@ -241,11 +244,6 @@ final class _ZoneSource<T extends Object>(
   final T zone,
   super.source,
 ) extends MotionSourceView {
-  // A zone's source shows only while the box of its controller's host is
-  // attached.
-  @override
-  MotionClock get clock => controller._host!._line.clock;
-
   // The host's box and the zone's frame in it, while the host paints it.
   (RenderBox, InputZoneFrame)? _shown() {
     final host = controller._host;
@@ -268,7 +266,7 @@ final class _ZoneSource<T extends Object>(
   }
 
   @override
-  void ownerChanged() => controller._sourceHiddenChanged();
+  void leaseChanged() => controller._sourceHiddenChanged();
 }
 
 /// Gives each of the interactive [zones] a control paints inside [child]

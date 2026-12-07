@@ -198,8 +198,7 @@ abstract class MatchParticipant() {
   /// and this is not called: what [departed] was told leaves.
   void taken() {}
 
-  /// It took or lost the identity, its flight landed, or a presentation
-  /// took or let go of the identity: it paints again.
+  /// It took or lost the identity, or its flight landed: it paints again.
   void ownerChanged();
 
   /// Asks for this frame's resolve phase, where it decides again.
@@ -417,14 +416,6 @@ final class MatchEntry(
     if (identical(participant, owner)) return p ?? 1;
     if (identical(participant, _outgoing)) return 1 - (p ?? 0);
     return 0;
-  }
-
-  /// Where the participant that would own the identity now is laid out, in
-  /// global coordinates, or null when none is: read at any time, not only
-  /// in the resolve phase.
-  SourceGeometry? holderGeometry() {
-    final holder = _ownerNow();
-    return holder != null && holder.isLaidOut ? holder.restGeometry() : null;
   }
 
   /// The geometry the identity shows at in [participant], or null for its
@@ -727,30 +718,11 @@ final class MatchRegistry._() {
 
   static final Expando<MatchRegistry> _registries = Expando();
 
-  // The entries of each identity in every view, and how many presentations
-  // hold each identity: a hold is the identity's, in whatever view its
-  // participants show, and outlasts them.
-  static final Map<(MotionNamespace, Object), Set<MatchEntry>> _live = {};
-  static final Map<(MotionNamespace, Object), int> _holds = {};
-
   final Map<(MotionNamespace, Object), MatchEntry> _entries = {};
   bool _sweeping = false;
 
-  MatchEntry entryOf((MotionNamespace, Object) identity) {
-    final entry = _entries[identity];
-    if (entry != null) return entry;
-    final made = _entries[identity] = MatchEntry(this, identity);
-    (_live[identity] ??= {}).add(made);
-    return made;
-  }
-
-  static void _heldChanged((MotionNamespace, Object) identity) {
-    for (final entry in [...?_live[identity]]) {
-      for (final participant in [...entry.participants]) {
-        participant.ownerChanged();
-      }
-    }
-  }
+  MatchEntry entryOf((MotionNamespace, Object) identity) =>
+      _entries[identity] ??= MatchEntry(this, identity);
 
   void sweepAfterFrame() {
     if (_sweeping) return;
@@ -759,59 +731,12 @@ final class MatchRegistry._() {
     // left in, and an identity nothing holds is disposal.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _sweeping = false;
-      _entries.removeWhere((identity, entry) {
+      _entries.removeWhere((_, entry) {
         entry.sweep();
-        if (!entry.isEmpty) return false;
-        final live = _live[identity];
-        if (live != null && live.remove(entry) && live.isEmpty) {
-          _live.remove(identity);
-        }
-        return true;
+        return entry.isEmpty;
       });
     }, debugLabel: 'Matched.sweep');
   }
-}
-
-/// Holds [identity] for a presentation until the returned callback releases it;
-/// later calls of the callback do nothing.
-///
-/// Every participant of it, in every view, hears the change through
-/// [MatchParticipant.ownerChanged], and one that joins while a hold lasts is
-/// held too: a participant that hides for a presentation reads [isMatchHeld].
-@internal
-VoidCallback holdMatch((MotionNamespace, Object) identity) {
-  final holds = MatchRegistry._holds;
-  holds[identity] = (holds[identity] ?? 0) + 1;
-  MatchRegistry._heldChanged(identity);
-  var held = true;
-  return () {
-    if (!held) return;
-    held = false;
-    final left = holds[identity]! - 1;
-    if (left == 0) {
-      holds.remove(identity);
-    } else {
-      holds[identity] = left;
-    }
-    MatchRegistry._heldChanged(identity);
-  };
-}
-
-/// Whether a presentation holds [identity] ([holdMatch]).
-@internal
-bool isMatchHeld((MotionNamespace, Object) identity) =>
-    MatchRegistry._holds.containsKey(identity);
-
-/// Where the participant of [identity] that would own it now is laid out,
-/// in global coordinates, in the first view that has one; null when none
-/// is.
-@internal
-SourceGeometry? matchGeometry((MotionNamespace, Object) identity) {
-  for (final entry in MatchRegistry._live[identity] ?? const <MatchEntry>{}) {
-    final geometry = entry.holderGeometry();
-    if (geometry != null) return geometry;
-  }
-  return null;
 }
 
 /// Whether a box that moved by [moved] on screen while the scroll view it

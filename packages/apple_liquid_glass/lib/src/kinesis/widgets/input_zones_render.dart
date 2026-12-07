@@ -78,8 +78,6 @@ class _RenderZones<T extends Object>(
     _placeSources();
   }
 
-  // The zones' sources show in the view the box of the controller's host
-  // is attached in.
   void _placeSources() => state.controller._place();
 
   @override
