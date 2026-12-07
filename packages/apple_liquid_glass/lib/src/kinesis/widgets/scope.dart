@@ -207,9 +207,10 @@ class const _PlatformTraitsScope({
 /// it (`clock.now`), also before it owns a motion. Without a scope the
 /// clock is [MotionClock.instance]. A test or a replay drives a subtree on
 /// a clock of its own, such as a `ManualMotionClock`, by putting it here.
-/// Motions already made keep their clock when the scope's clock changes;
-/// an input region takes the new one at its next touch, a `Matched` at its
-/// next build. A presentation shown from under it (`showPresentation`) runs
+/// Motions already made keep their clock when the scope's clock changes.
+/// What a build makes takes the new clock at its next build: a `Matched`'s
+/// flight, a `MotionDriven`'s chain. An input region takes it at its next
+/// touch. A presentation shown from under it (`showPresentation`) runs
 /// on it, its content too.
 ///
 /// Flutter: the `vsync` a `State` hands its `AnimationController`s, for a

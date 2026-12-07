@@ -174,8 +174,8 @@ final class const _SlideContentTransition({
 /// [animation] outside one. The size slides from the leaving child's to the
 /// arriving one's with it, so what sits around this widget moves rather than
 /// jumps. A change during a change carries on from what shows: a child
-/// still arriving keeps arriving while it leaves. At most three changes
-/// run at once; a further one ends the oldest.
+/// still arriving keeps arriving while it leaves. A few changes run at
+/// once; a further one ends the oldest.
 ///
 /// Each child keeps its `State` from when it arrives until it has left, and
 /// lays out under the constraints this widget gets. An arriving child

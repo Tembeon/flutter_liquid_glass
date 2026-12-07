@@ -21,8 +21,8 @@ import 'package:meta/meta.dart';
 /// in this frame called [scheduleResolve]; it [resolvesEveryFrame]; or a
 /// resolve round marked it for layout and that layout called
 /// [scheduleResolve] again, which runs it in the next round of the same
-/// frame. A round resolves its hosts from the shallowest down; after eight
-/// rounds the rest waits for the next frame.
+/// frame. A round resolves its hosts from the shallowest down; after a
+/// bounded number of rounds the rest waits for the next frame.
 ///
 /// ```text
 /// build -> layout (hosts call scheduleResolve)

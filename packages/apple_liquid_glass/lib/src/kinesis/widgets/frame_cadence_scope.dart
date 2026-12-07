@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 
 /// Starts the app's frame cadence and tells it the scrolls below.
 ///
-/// On a display faster than 90 Hz the app then draws about 60 frames a
-/// second while nothing fast moves, and every vsync while a scroll below
+/// On a fast display the app then draws about 60 frames a second while
+/// nothing fast moves, and every vsync while a scroll below
 /// this widget or a finger moves fast, or while a motion that needs the
 /// full rate (`Motion.needsFullFrameRate`) moves. A scroll outside any
 /// such scope stays at the lower rate. Only the outermost scope acts.

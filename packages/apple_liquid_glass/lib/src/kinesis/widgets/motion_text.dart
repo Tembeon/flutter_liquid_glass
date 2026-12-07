@@ -3,15 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Displays [data] with a live [ValueListenable<TextStyle>] (such as a
-/// `MotionValue<TextStyle>` using `TextStyleMotionConverter`) by updating the
+/// Displays [data] in a live [ValueListenable<TextStyle>] by updating the
 /// underlying `RenderParagraph` directly, without rebuilding any widgets per
 /// frame.
 ///
-/// Supports smooth animation of `fontSize`, `fontWeight`, `letterSpacing`,
-/// `wordSpacing`, `height`, `color`, and OpenType variable-font axes
-/// (`FontVariation` such as `wght`, `opsz`, `GRAD`). Under a muted
-/// `TickerMode` it stops listening until re-enabled.
+/// It draws whatever style the listenable holds, such as a
+/// `MotionValue<TextStyle>` on `TextStyleMotionConverter`, whose doc says
+/// which fields move. Under a muted `TickerMode` it stops listening until
+/// re-enabled.
 ///
 /// See also:
 ///
