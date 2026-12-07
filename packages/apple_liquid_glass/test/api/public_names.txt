@@ -1,6 +1,5 @@
 ActivateInput
 ActivationEvent
-ActivationSource
 ActivityMotion
 AdaptiveGlassRenderer
 AdjustInput
@@ -373,6 +372,7 @@ InputCommands
 InputKind
 InputPort
 InputRegion
+InputSource
 InputZone
 InputZoneArrows
 InputZoneFrame

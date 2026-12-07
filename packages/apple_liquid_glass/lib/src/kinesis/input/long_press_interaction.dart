@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/press_interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/press_reach.dart';
 import 'package:flutter/foundation.dart';
@@ -182,7 +183,7 @@ class LongPressInteraction({
     onStart?.call(t);
     return InteractionUpdate(
       verdict: .recognized,
-      events: [LongPressStartEvent(time: t)],
+      events: [LongPressStartEvent(time: t, source: InputSource.pointer)],
     );
   }
 

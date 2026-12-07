@@ -27,9 +27,9 @@ abstract final class const InteractionInput({
   /// Creates an input at [time].
   this;
 
-  /// Where the input came from: [ActivationSource.pointer] for a touch, the
+  /// Where the input came from: [InputSource.pointer] for a touch, the
   /// mouse and the wheel.
-  ActivationSource get source => ActivationSource.pointer;
+  InputSource get source => InputSource.pointer;
 
   InteractionInput _shifted(Offset offset);
 }
@@ -354,7 +354,7 @@ final class const ActivateInput({
   required super.time,
 
   /// Where it came from.
-  @override final ActivationSource source = ActivationSource.keyboard,
+  @override final InputSource source = InputSource.keyboard,
 }) extends InteractionInput {
   /// Creates an activation.
   this;
@@ -378,7 +378,7 @@ final class const AdjustInput({
   required final ValueCommand command,
 
   /// Where it came from: the keyboard or accessibility.
-  @override final ActivationSource source = ActivationSource.keyboard,
+  @override final InputSource source = InputSource.keyboard,
 }) extends InteractionInput {
   /// Creates a value command.
   this;
@@ -402,7 +402,7 @@ final class const LongPressInput({
   required super.time,
 
   /// Where it came from.
-  @override final ActivationSource source = ActivationSource.accessibility,
+  @override final InputSource source = InputSource.accessibility,
 }) extends InteractionInput {
   /// Creates a long press without a touch.
   this;
@@ -424,7 +424,7 @@ final class const DismissInput({
   required super.time,
 
   /// Where it came from.
-  @override final ActivationSource source = ActivationSource.accessibility,
+  @override final InputSource source = InputSource.accessibility,
 }) extends InteractionInput {
   /// Creates a dismissal without a touch.
   this;
@@ -456,7 +456,7 @@ final class const ContextMenuInput({
 
   /// A key asked for it.
   @override
-  ActivationSource get source => ActivationSource.keyboard;
+  InputSource get source => InputSource.keyboard;
 
   @override
   InteractionInput _shifted(Offset offset) =>

@@ -694,14 +694,14 @@ void main() {
         await tester.sendKeyEvent(key);
       }
       expect(ltr.heard, [
-        (ValueCommand.increase, ActivationSource.keyboard),
-        (ValueCommand.decrease, ActivationSource.keyboard),
-        (ValueCommand.increase, ActivationSource.keyboard),
-        (ValueCommand.decrease, ActivationSource.keyboard),
-        (ValueCommand.toMinimum, ActivationSource.keyboard),
-        (ValueCommand.toMaximum, ActivationSource.keyboard),
-        (ValueCommand.increaseLarge, ActivationSource.keyboard),
-        (ValueCommand.decreaseLarge, ActivationSource.keyboard),
+        (ValueCommand.increase, InputSource.keyboard),
+        (ValueCommand.decrease, InputSource.keyboard),
+        (ValueCommand.increase, InputSource.keyboard),
+        (ValueCommand.decrease, InputSource.keyboard),
+        (ValueCommand.toMinimum, InputSource.keyboard),
+        (ValueCommand.toMaximum, InputSource.keyboard),
+        (ValueCommand.increaseLarge, InputSource.keyboard),
+        (ValueCommand.decreaseLarge, InputSource.keyboard),
       ]);
       final rtl = _Value();
       await tester.pumpWidget(value(rtl, direction: TextDirection.rtl));
@@ -709,8 +709,8 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       expect(rtl.heard, [
-        (ValueCommand.decrease, ActivationSource.keyboard),
-        (ValueCommand.increase, ActivationSource.keyboard),
+        (ValueCommand.decrease, InputSource.keyboard),
+        (ValueCommand.increase, InputSource.keyboard),
       ]);
       expect(haptics, isEmpty);
     });
@@ -766,7 +766,7 @@ void main() {
         await tester.sendKeyEvent(key);
       }
       expect(interaction.heard, [
-        (ValueCommand.decrease, ActivationSource.keyboard),
+        (ValueCommand.decrease, InputSource.keyboard),
       ]);
       range.value = const AdjustRange.of(0, min: 0, max: 1);
       await tester.pump();
@@ -776,7 +776,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       expect(interaction.heard.last, (
         ValueCommand.increase,
-        ActivationSource.keyboard,
+        InputSource.keyboard,
       ));
       expect(interaction.heard, hasLength(2));
       semantics.dispose();
@@ -805,8 +805,8 @@ void main() {
       tester.semantics.increase(find.semantics.byLabel('level'));
       tester.semantics.decrease(find.semantics.byLabel('level'));
       expect(interaction.heard, [
-        (ValueCommand.increase, ActivationSource.accessibility),
-        (ValueCommand.decrease, ActivationSource.accessibility),
+        (ValueCommand.increase, InputSource.accessibility),
+        (ValueCommand.decrease, InputSource.accessibility),
       ]);
       expect(haptics, isEmpty);
       await tester.pumpWidget(value(_Value(), enabled: false));
@@ -1155,8 +1155,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(pings.raised.map((ping) => ping.source), [
-      ActivationSource.pointer,
-      ActivationSource.keyboard,
+      InputSource.pointer,
+      InputSource.keyboard,
     ]);
     expect(heard, hasLength(1));
     expect(haptics, hasLength(1));
@@ -1203,7 +1203,7 @@ void main() {
   testWidgets("a command's dismiss answers the accessibility dismiss on the "
       'node around its region', (tester) async {
     final handle = tester.ensureSemantics();
-    final heard = <ActivationSource>[];
+    final heard = <InputSource>[];
     Widget region({required bool enabled}) => _app(
       Center(
         child: Semantics(
@@ -1222,7 +1222,7 @@ void main() {
     await tester.pumpWidget(region(enabled: true));
     final toast = find.semantics.byLabel('toast');
     tester.semantics.performAction(toast, SemanticsAction.dismiss);
-    expect(heard, [ActivationSource.accessibility]);
+    expect(heard, [InputSource.accessibility]);
     await tester.pumpWidget(region(enabled: false));
     expect(
       tester
@@ -1360,7 +1360,7 @@ final class _Holds() extends _Cancels {}
 final class _LatePing() extends Interaction {
   final List<_Ping> raised = [];
 
-  ({double at, ActivationSource source})? _pending;
+  ({double at, InputSource source})? _pending;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.activation};
@@ -1392,7 +1392,7 @@ final class _LatePing() extends Interaction {
 }
 
 /// What a [_LatePing] raises.
-final class const _Ping({required super.time, super.source})
+final class const _Ping({required super.time, required super.source})
     extends InteractionEvent {}
 
 final class _ShiftedClock(final double _by) extends ManualMotionClock {
@@ -1451,7 +1451,7 @@ final class _WheelHeard() extends Interaction {
 }
 
 final class _Value() extends Interaction {
-  final List<(ValueCommand, ActivationSource)> heard = [];
+  final List<(ValueCommand, InputSource)> heard = [];
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};

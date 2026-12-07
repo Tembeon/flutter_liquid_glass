@@ -83,8 +83,14 @@ enum MotionHaptic() {
   static const double selectionMinimumInterval = 0.04;
 }
 
-/// Where an activation came from.
-enum ActivationSource() {
+/// Where an input came from: the device or the system path that sent it.
+///
+/// Every input (`InteractionInput.source`) and every event an interaction
+/// raises (`InteractionEvent.source`) carries one. It is not what the input
+/// is, which [InputKind] names: an activation comes from the keyboard or from
+/// accessibility, a touch from a pointer. A control's haptic plays only for
+/// an event a pointer raised.
+enum InputSource() {
   /// A finger, a pen or the mouse.
   pointer,
 

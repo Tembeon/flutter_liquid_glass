@@ -219,7 +219,7 @@ abstract class InputTarget(
   /// Plays the haptic the host picks for [event], when a pointer raised it
   /// ([InteractionEvent.source]): a key or an assistive action plays none.
   void play(InteractionEvent event) {
-    if (!mounted || event.source != ActivationSource.pointer) return;
+    if (!mounted || event.source != InputSource.pointer) return;
     final haptic = feedback(event);
     if (haptic != null) playHaptic(context, haptic);
   }
@@ -233,11 +233,11 @@ abstract class InputTarget(
   }
 
   /// Activates the target for a key or an accessibility tap.
-  void activate(ActivationSource source) =>
+  void activate(InputSource source) =>
       input(ActivateInput(time: clock.now, source: source));
 
   /// Steps the target's value for a key or an accessibility action.
-  void adjust(ValueCommand command, ActivationSource source) => input(
+  void adjust(ValueCommand command, InputSource source) => input(
     AdjustInput(time: clock.now, command: command, source: source),
   );
 
@@ -391,17 +391,17 @@ abstract class InputTarget(
     }
     if (!enabled) return;
     if (_takes.contains(InputKind.activation)) {
-      config.onTap = () => activate(ActivationSource.accessibility);
+      config.onTap = () => activate(InputSource.accessibility);
     }
     if (_takes.contains(InputKind.adjustment)) {
       final range = this.range;
       if (range.canIncrease) {
         config.onIncrease = () =>
-            adjust(ValueCommand.increase, ActivationSource.accessibility);
+            adjust(ValueCommand.increase, InputSource.accessibility);
       }
       if (range.canDecrease) {
         config.onDecrease = () =>
-            adjust(ValueCommand.decrease, ActivationSource.accessibility);
+            adjust(ValueCommand.decrease, InputSource.accessibility);
       }
     }
     if (_takes.contains(InputKind.longPress)) {
@@ -446,7 +446,7 @@ class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
       target.enabled && target.takes.contains(InputKind.activation);
 
   @override
-  void run(I intent) => target.activate(ActivationSource.keyboard);
+  void run(I intent) => target.activate(InputSource.keyboard);
 }
 
 class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {
@@ -458,7 +458,7 @@ class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {
 
   @override
   void run(AdjustValueIntent intent) =>
-      target.adjust(intent.command, ActivationSource.keyboard);
+      target.adjust(intent.command, InputSource.keyboard);
 }
 
 class _ContextMenu(super.target) extends _HostAction<ContextMenuIntent> {

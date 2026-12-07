@@ -53,7 +53,7 @@ PointerUpInput _up(
 );
 
 final class _Value() extends Interaction {
-  final List<(ValueCommand, ActivationSource)> heard = [];
+  final List<(ValueCommand, InputSource)> heard = [];
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
@@ -126,12 +126,12 @@ void main() {
         const AdjustInput(
           time: 2,
           command: ValueCommand.decrease,
-          source: ActivationSource.accessibility,
+          source: InputSource.accessibility,
         ),
       );
       expect(value.heard, [
-        (ValueCommand.toMaximum, ActivationSource.keyboard),
-        (ValueCommand.decrease, ActivationSource.accessibility),
+        (ValueCommand.toMaximum, InputSource.keyboard),
+        (ValueCommand.decrease, InputSource.accessibility),
       ]);
     });
 
@@ -162,7 +162,7 @@ void main() {
         onAdjust: (input) => heard.add(input.command),
       );
       final activated = command.handle(
-        const ActivateInput(time: 1, source: ActivationSource.accessibility),
+        const ActivateInput(time: 1, source: InputSource.accessibility),
       );
       expect(
         activated.events.single,
@@ -172,7 +172,7 @@ void main() {
         const AdjustInput(time: 2, command: ValueCommand.increase),
       );
       expect(adjusted.events, isEmpty);
-      expect(heard, [ActivationSource.accessibility, ValueCommand.increase]);
+      expect(heard, [InputSource.accessibility, ValueCommand.increase]);
     });
   });
 

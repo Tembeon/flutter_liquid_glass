@@ -55,8 +55,8 @@ export '../src/kinesis/input/interaction_session.dart'
     show InteractionSession, SessionOutput;
 export '../src/kinesis/input/interaction_values.dart'
     show
-        ActivationSource,
         AdjustRange,
+        InputSource,
         InteractionRole,
         MotionHaptic,
         PointerCancelReason,

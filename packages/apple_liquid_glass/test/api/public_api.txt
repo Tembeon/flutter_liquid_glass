@@ -1,16 +1,9 @@
 # package:apple_liquid_glass/apple_liquid_glass.dart
 final class ActivateInput extends InteractionInput
-  const ActivateInput({required double time, ActivationSource source = ...})
+  const ActivateInput({required double time, InputSource source = ...})
   overrides: source
 final class ActivationEvent extends InteractionEvent
-  const ActivationEvent({
-    required double time,
-    required ActivationSource source,
-  })
-enum ActivationSource
-  pointer,
-  keyboard,
-  accessibility,
+  const ActivationEvent({required double time, required InputSource source})
 final class ActivityMotion extends Motion
   ActivityMotion({MotionClock? clock})
   static double brightness(int spoke, int image)
@@ -35,7 +28,7 @@ final class AdjustInput extends InteractionInput
   const AdjustInput({
     required double time,
     required ValueCommand command,
-    ActivationSource source = ...,
+    InputSource source = ...,
   })
   final ValueCommand command
   overrides: source
@@ -213,7 +206,7 @@ final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
 final class DismissInput extends InteractionInput
-  const DismissInput({required double time, ActivationSource source = ...})
+  const DismissInput({required double time, InputSource source = ...})
   overrides: source
 final class DismissPolicy
   const DismissPolicy(Set<DismissTrigger> triggers)
@@ -5433,6 +5426,10 @@ class InputRegion extends StatefulWidget
   final Set<WidgetState> states
   final WidgetStatesController? statesController
   overrides: createState
+enum InputSource
+  pointer,
+  keyboard,
+  accessibility,
 class InputZone<T extends Object>
   const InputZone({
     required T id,
@@ -5551,12 +5548,12 @@ abstract class Interaction
   Interaction sequenced(Interaction next)
   Set<InputKind> get takes
 abstract base class InteractionEvent
-  const InteractionEvent({required double time, ActivationSource source = ...})
-  final ActivationSource source
+  const InteractionEvent({required double time, required InputSource source})
+  final InputSource source
   final double time
 abstract final class InteractionInput
   const InteractionInput({required double time})
-  ActivationSource get source
+  InputSource get source
   final double time
 enum InteractionRole
   control,
@@ -5821,7 +5818,7 @@ final class ListRowPlanner extends LayoutPlanner
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
 final class LongPressInput extends InteractionInput
-  const LongPressInput({required double time, ActivationSource source = ...})
+  const LongPressInput({required double time, InputSource source = ...})
   overrides: source
 class LongPressInteraction extends Interaction
   LongPressInteraction({
@@ -5848,10 +5845,7 @@ class LongPressInteraction extends Interaction
   @protected int? get pointer
   overrides: advance, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
-  const LongPressStartEvent({
-    required double time,
-    ActivationSource source = ...,
-  })
+  const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
   factory MatchMembership.join(
     PipelineOwner owner,
@@ -9552,7 +9546,6 @@ variable glassTargetReach (see package:apple_liquid_glass/apple_liquid_glass.dar
 # package:apple_liquid_glass/kinesis.dart
 class ActivateInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ActivationEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum ActivationSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustValueIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9581,6 +9574,7 @@ class InputCommands (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputPort (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputRegion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum InputSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZone (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputZoneArrows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZoneFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9744,7 +9738,6 @@ function withoutAnimation (see package:apple_liquid_glass/apple_liquid_glass.dar
 # package:apple_liquid_glass/kinesis/input.dart
 class ActivateInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ActivationEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum ActivationSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class CommandInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9756,6 +9749,7 @@ class DwellInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FollowInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputPort (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum InputSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Interaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InteractionEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InteractionInput (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -9,7 +9,8 @@ import 'package:flutter/foundation.dart';
 /// they reach the host's `feedback` as the ones below do. The haptic an
 /// event is answered with plays only for an event a pointer raised
 /// ([source]): a key or an assistive action is answered without one, as
-/// UIKit's controls are.
+/// UIKit's controls are. An event says its source, the source of the input
+/// that raised it, so one raised by a key never plays a haptic by default.
 ///
 /// See also:
 ///
@@ -22,9 +23,9 @@ abstract base class const InteractionEvent({
 
   /// Where the input that raised the event came from, a timed reaction's
   /// event included: the input that started it.
-  final ActivationSource source = ActivationSource.pointer,
+  required final InputSource source,
 }) {
-  /// Creates an event at [time].
+  /// Creates an event at [time] raised by an input from [source].
   this;
 }
 
@@ -51,8 +52,8 @@ final class const ActivationEvent({
 ///  * [LongPressStartEvent], the recognition.
 final class const LongPressArmEvent({required super.time})
     extends InteractionEvent {
-  /// Creates an arming event.
-  this;
+  /// Creates an arming event; only a touch arms.
+  this : super(source: InputSource.pointer);
 }
 
 /// A long press was recognized.
@@ -61,8 +62,10 @@ final class const LongPressArmEvent({required super.time})
 ///
 ///  * `LongPressInteraction`, which raises it.
 ///  * [LongPressArmEvent], the arming before it.
-final class const LongPressStartEvent({required super.time, super.source})
-    extends InteractionEvent {
+final class const LongPressStartEvent({
+  required super.time,
+  required super.source,
+}) extends InteractionEvent {
   /// Creates a long press event.
   this;
 }
@@ -77,8 +80,8 @@ final class const LongPressStartEvent({required super.time, super.source})
 ///  * [InteractionEvent], the family it belongs to.
 final class const ScrubChangeEvent({required super.time})
     extends InteractionEvent {
-  /// Creates the event.
-  this;
+  /// Creates the event; only a finger slides.
+  this : super(source: InputSource.pointer);
 }
 
 /// How far an interaction has taken a touch, each one holding what the

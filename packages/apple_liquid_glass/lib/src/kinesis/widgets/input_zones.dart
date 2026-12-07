@@ -771,7 +771,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     zone.node.requestFocus();
     if (widget.activatesOnMove &&
         zone.target.takes.contains(InputKind.activation)) {
-      zone.target.activate(ActivationSource.keyboard);
+      zone.target.activate(InputSource.keyboard);
     }
   }
 
