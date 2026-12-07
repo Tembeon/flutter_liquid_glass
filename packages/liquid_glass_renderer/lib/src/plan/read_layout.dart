@@ -105,6 +105,23 @@ final class CopyLevels {
   /// Whether the glass mixes a fill in.
   bool get fills => fill > 0;
 
+  /// The levels that serve both these and [other]: from the lesser least
+  /// blur of the two that blur to the greater most, this fill, and the
+  /// farther margin.
+  CopyLevels joining(CopyLevels other) => CopyLevels(
+    least: !blurs
+        ? other.least
+        : !other.blurs
+        ? least
+        : min(least, other.least),
+    most: max(most, other.most),
+    fill: fill,
+    margin: switch ((margin, other.margin)) {
+      (final a?, final b?) => max(a, b),
+      _ => null,
+    },
+  );
+
   /// These levels for glass that adds [frost] to its blur ([blurAdding]);
   /// its fill and margin stay.
   CopyLevels adding(double frost) => frost <= 0
@@ -134,9 +151,9 @@ double blurAdding(double sigma, double frost) =>
     sqrt(sigma * sigma + frost * frost);
 
 /// What a site needs of a copy of its backdrop: how many device pixels along
-/// each side one pixel of the copy may stand for, and whether a scroll edge's
-/// shader frosts it ([FrostNeed]), glass blurs it from levels it carries
-/// ([LevelNeed]), or it is read as it is ([PlainNeed]).
+/// each side one pixel of the copy may stand for, and whether a frost's
+/// shader frosts it ([FrostNeed]), glass or a scroll edge blurs it from
+/// levels it carries ([LevelNeed]), or it is read as it is ([PlainNeed]).
 ///
 /// A site states the most a copy may be reduced for it; the read joining
 /// sites takes the least of their shares, and its [ReadLayout] decides the
@@ -203,7 +220,7 @@ sealed class CopyNeed {
     return LevelNeed(levels, share: share);
   }
 
-  /// The need of a scroll edge or fake glass whose frost shader frosts an
+  /// The need of a frost filter or fake glass whose frost shader frosts an
   /// unblurred copy by [sigma] logical pixels, to at most [maxShare], or to
   /// at most [fitShare] where the frost is too wide for the shader at
   /// [maxShare], or null where it is too wide at [fitShare] too. A copy whose
@@ -227,8 +244,8 @@ sealed class CopyNeed {
   /// Device pixels along each side one pixel of the copy may stand for.
   final int share;
 
-  /// The frost a scroll edge's shader draws over the copy, in logical
-  /// pixels; none but for a [FrostNeed].
+  /// The frost a frost's shader draws over the copy, in logical pixels;
+  /// none but for a [FrostNeed].
   double get shaderFrost => 0;
 
   /// Whether a frost shader draws over the copy ([shaderFrost]), where
@@ -239,7 +256,8 @@ sealed class CopyNeed {
   CopyLevels? get levels => null;
 
   /// The least blur, in logical pixels, a shader draws over all of the
-  /// copy it shows: a scroll edge's frost, or the least blur of glass.
+  /// copy it shows: a frost filter's frost, or the least blur of glass or
+  /// of a scroll edge.
   double get leastBlur;
 
   /// The logical pixels a shader frosting or blurring the copy reads around a
@@ -298,7 +316,7 @@ final class LevelNeed extends CopyNeed {
   int get hashCode => Object.hash(LevelNeed, share, levels);
 }
 
-/// A copy a scroll edge's or fake glass's shader frosts by [shaderFrost].
+/// A copy fake glass's or a frost filter's shader frosts by [shaderFrost].
 final class FrostNeed extends CopyNeed {
   /// A copy frosted by [shaderFrost] logical pixels, of [share] device
   /// pixels a pixel.
@@ -321,18 +339,6 @@ final class FrostNeed extends CopyNeed {
           share) /
       devicePixelRatio;
 
-  /// Whether a shader's written-out taps stay smooth drawing a band with this
-  /// need for glass with [glass]'s over one copy, on a screen of
-  /// [devicePixelRatio].
-  bool bandFits(CopyNeed glass, {required double devicePixelRatio}) {
-    final share = min(this.share, glass.share);
-    final residual = _frostResidual(
-      shaderFrost * devicePixelRatio,
-      share: share,
-    );
-    return residual / share <= frostEightMost;
-  }
-
   @override
   bool operator ==(Object other) =>
       other is FrostNeed &&
@@ -344,7 +350,7 @@ final class FrostNeed extends CopyNeed {
 }
 
 /// The frost, in logical pixels, a read's copy holds, frosted once at its own
-/// pixels so the scroll edge or fake glass over it takes one read per
+/// pixels so the frost filter or fake glass over it takes one read per
 /// fragment in place of its taps, or 0 where the shader frosts it.
 ///
 /// Only a copy that every reader frosts by at least [shaderFrost] holds it, at
@@ -715,7 +721,7 @@ final class ReadLayout {
   ///
   /// A copy that holds glass drawn at the screen's pixels lands on the
   /// screen's own pixels ([atScreen]). [shaderFrost] is the frost, in logical
-  /// pixels, of the scroll edge or fake glass that leads the read, where no
+  /// pixels, of the frost filter or fake glass that leads the read, where no
   /// glass reads its copy. An image of a copy that Impeller blurs
   /// by [imageBlur] logical pixels, null for none, lies on the grid its blur
   /// samples ([imageGrid]).
@@ -872,7 +878,8 @@ final class ReadLayout {
   final double bakedFrost;
 
   /// The widest frost of a band left out of the copy under glass that
-  /// frosts as wide, which the glass adds to its own, in logical pixels.
+  /// frosts as wide, which the glass adds to its own, in logical pixels: the
+  /// sigma of the Gaussian it comes to, as glass's blur counts it.
   final double frostLeftOut;
 
   /// Equal while the image read filter the copy is drawn through draws alike,
@@ -957,11 +964,9 @@ final class ReadLayout {
   /// The sigma, in device pixels, the shaders' taps frost a copy whose
   /// pixels hold [share] device pixels by for Impeller's blur by [sigma]
   /// screen logical pixels. The copy's own pixels already blur by what they
-  /// hold, which a band holding glass that a filter draws, at the screen's
+  /// hold, which a frost holding glass that a filter draws, at the screen's
   /// pixels whatever was asked, holds less of. NEAR there: the taps lie up to
-  /// 14 of its pixels apart, past the 3.5 a shader-frosted copy keeps to;
-  /// under the scroll edge over glass the frost is 0.55 levels off the
-  /// backdrop read on average at 2.625 dpr and 0.41 at 3 (host test).
+  /// 14 of its pixels apart, past the 3.5 a shader-frosted copy keeps to.
   double residualAt(int share, double sigma) => sigma > 0
       ? _frostResidual(sigma * view.devicePixelRatio, share: share)
       : 0;
@@ -984,10 +989,11 @@ final class ReadLayout {
     return frostLatticeOf(inCopyPixels)?.passes ?? 1;
   }
 
-  /// The frost, in logical pixels, that stands for [sigma] over what the
-  /// copy left out.
-  double frostFor(double sigma) =>
-      sigma > 0 ? blurAdding(sigma, frostLeftOut) : sigma;
+  /// The frost, in logical pixels as Impeller's blur is asked, that stands
+  /// for [sigma] over what the copy left out.
+  double frostFor(double sigma) => sigma > 0
+      ? blurAdding(sigma, frostLeftOut / ImpellerBlur.deliveredFraction)
+      : sigma;
 
   /// The part of [layer] to draw inside the copy of [outer], which holds
   /// this read's glass, in logical pixels.

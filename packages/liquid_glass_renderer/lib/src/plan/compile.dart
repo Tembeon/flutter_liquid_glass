@@ -47,7 +47,7 @@ bool _insideClips(GlassRead read, SiteFacts site) {
       (own == null || encloses(own, site.ask.drawn));
 }
 
-bool _lookFits(GlassRead read, SiteFacts site, double devicePixelRatio) {
+bool _lookFits(GlassRead read, SiteFacts site) {
   final lead = read.lead.ask.look;
   final look = site.ask.look;
   if (site.isBand) return false;
@@ -56,13 +56,7 @@ bool _lookFits(GlassRead read, SiteFacts site, double devicePixelRatio) {
     return glass != null &&
         glass.drawsBand &&
         meets(site.ask.drawn, read.lead.ask.drawn) &&
-        switch (lead.need) {
-          final FrostNeed band => band.bandFits(
-            look.need,
-            devicePixelRatio: devicePixelRatio,
-          ),
-          _ => true,
-        } &&
+        lead.need is LevelNeed &&
         switch (read.bandPainter?.ask.look) {
           null => true,
           final painter =>
@@ -111,7 +105,7 @@ _Apart? _apart(GlassRead read, SiteFacts site, PlanBasis basis) {
   if (read.lead.order < site.floor) return _Apart.paintedOver;
   if (!site.state.same(read.lead.state)) return _Apart.otherState;
   if (!_insideClips(read, site)) return _Apart.clipCut;
-  if (!_lookFits(read, site, basis.devicePixelRatio)) {
+  if (!_lookFits(read, site)) {
     return _Apart.otherLook;
   }
   if (read.shapes + site.ask.look.shapes > basis.policy.maxShapes) {
@@ -390,17 +384,16 @@ void _resolveLayouts(PlanBasis basis, List<GlassRead> reads) {
       if (below.source is BackdropRead || !_under(below, read)) continue;
       // A band under glass that blurs at least as wide everywhere stays out
       // of the glass's copy, and the glass adds the band's frost to its own
-      // blur. NEAR: a 44 pt glass with 3 px of frost over the hard scroll
-      // edge at dpr 3 differs from a copy that holds the band by at most 13
-      // channel levels on the host.
+      // blur, all of it, where the band's mask narrows it too. NEAR: two
+      // 44 pt shapes tinted apart that blur by 6 pt, over the rows where the
+      // hard scroll edge narrows at dpr 3, differ from a copy that holds the
+      // band by at most 16 channel levels, 2.9 on average (host).
+      final bandFrost = _bandFrost(below.lead.ask.look.need);
       if (below.lead.isBand &&
           below.members.length == 1 &&
           read.leadShaderBlur > 0 &&
-          below.lead.ask.look.need.shaderFrost <= read.leadShaderBlur) {
-        frostLeftOut = math.max(
-          frostLeftOut,
-          below.lead.ask.look.need.shaderFrost,
-        );
+          bandFrost <= read.leadShaderBlur) {
+        frostLeftOut = math.max(frostLeftOut, bandFrost);
         continue;
       }
       read.nested.add(below);
@@ -423,12 +416,26 @@ void _resolveLayouts(PlanBasis basis, List<GlassRead> reads) {
         BlurredImage(:final x, :final y) => math.max(x, y),
         _ => null,
       },
-      levels: read.lead.isBand
-          ? read.bandPainter?.ask.look.need.levels
-          : lead.need.levels,
+      levels: switch ((read.lead.isBand, read.bandPainter)) {
+        (true, final painter?) => switch ((
+          painter.ask.look.need.levels,
+          lead.need.levels,
+        )) {
+          (final glass?, final band?) => glass.joining(band),
+          (final glass, final band) => glass ?? band,
+        },
+        _ => lead.need.levels,
+      },
     );
   }
 }
+
+// The most a band whose copy has [need] blurs by, in logical pixels: the
+// whole of its frost, where its mask keeps all of it.
+double _bandFrost(CopyNeed need) => switch (need) {
+  LevelNeed(:final levels) => levels.most,
+  _ => need.shaderFrost,
+};
 
 // Decides each copy's source (scene, held or new image) and its memo.
 int _chooseSources(

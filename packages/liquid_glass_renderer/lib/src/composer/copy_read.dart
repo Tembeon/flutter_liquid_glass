@@ -64,7 +64,22 @@ final class ImagePart {
       dissolve: dissolve,
     );
   }
+
+  /// How `backdrop_band.frag` reads [source] drawn under [toImage] to draw a
+  /// band's frost, its mask's rows [dissolve] in the screen's logical rows.
+  FrostSampling bandSampling({FrostDissolve dissolve = FrostDissolve.none}) {
+    final image = _copy.image;
+    return _copy.place.frostSampling(
+      Size(image.width.toDouble(), image.height.toDouble()),
+      0,
+      dissolve: dissolve,
+    );
+  }
 }
+
+// The lanes of the levels a place's copy carries, as backdrop_band.frag
+// reads them: chrome over a scroll keeps its place.
+final _bandLanesOf = Expando<List<double>>();
 
 // The lanes a place's copy was last read with: chrome over a scroll keeps
 // its place and its blur.
@@ -82,6 +97,15 @@ sealed class PlacedCopy {
   double get _baked;
 
   double _frostLeft(double frost) => place.tapFrost(frost, baked: _baked);
+
+  /// The levels the copy carries beside it, as `backdrop_band.frag` reads
+  /// them over the texture the copy lies in.
+  List<double> get bandLanes => _bandLanesOf[place] ??= copyLanes(
+    strip: place.levels,
+    blur: GlassBlur.none,
+    at: place.levelAt,
+    share: place.share,
+  );
 
   /// The texels of the texture the copy lies in to a pixel of the final
   /// shader's size.
@@ -221,6 +245,20 @@ final class CornerRead extends PlacedCopy {
   }) => place.frostSampling(
     shown,
     _frostLeft(frost),
+    size: place.layerSize,
+    dissolve: dissolve,
+  );
+
+  /// How `backdrop_band.frag` reads the layer to draw a band's frost over
+  /// [shown] (screen logical pixels) pixel by pixel, its mask's rows
+  /// [dissolve] in the screen's logical rows, or null where none of [shown]
+  /// lies in it.
+  FrostSampling? bandSampling(
+    Rect shown, {
+    FrostDissolve dissolve = FrostDissolve.none,
+  }) => place.frostSampling(
+    shown,
+    0,
     size: place.layerSize,
     dissolve: dissolve,
   );

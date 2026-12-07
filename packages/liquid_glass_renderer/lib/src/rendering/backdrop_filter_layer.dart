@@ -117,6 +117,20 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   // The read of the backdrop, which only a [BackdropFilterLayer] can key.
   final _read = LayerHandle<_BackdropRead>();
 
+  // Under the read, where a band's mask narrows its blur: reads of the same
+  // backdrop blurred by finer shares of the band's sigma ([_stops]), finest
+  // first, which the reads over each mix with row by row.
+  final _narrowReads = <LayerHandle<_BackdropRead>>[];
+
+  // The backdrop the reads share where the layer has none to share.
+  BackdropKey? _sharedKey;
+
+  // The narrow reads' filters, the shares of the sigma they blur by, the
+  // whole last, and what they were made for.
+  List<ui.ImageFilter?> _narrowFilters = const [];
+  List<double> _stops = const [1];
+  Object? _narrowKey;
+
   /// Where the filter applies, in this layer's coordinates.
   Rect get clip => _clip;
   Rect _clip;
@@ -184,8 +198,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     _ => FrostDissolve.none,
   };
 
-  ui.Picture? _mask;
-  Object? _maskKey;
+  // The mask of each read, by its place among the reads, and what it was
+  // drawn for.
+  final _masks = <({Object key, ui.Picture picture})?>[];
 
   late final _site = _FilterSite(this);
 
@@ -262,10 +277,31 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
     final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
-    (_read.layer ??= _BackdropRead(this))
+    final planned = _standIn == null ? _backdropKey : _plannedKey;
+    final narrow = _narrowFiltersNow;
+    final key = narrow.isEmpty
+        ? planned
+        : planned ?? (_sharedKey ??= BackdropKey());
+    while (_narrowReads.length > narrow.length) {
+      _narrowReads.removeLast().layer = null;
+    }
+    for (final (i, filter) in narrow.indexed) {
+      if (i == _narrowReads.length) _narrowReads.add(LayerHandle());
+      final handle = _narrowReads[i];
+      if (filter == null) {
+        handle.layer = null;
+        continue;
+      }
+      (handle.layer ??= _BackdropRead(this, stop: i))
+        ..filter = filter
+        ..blendMode = _blendMode
+        ..backdropKey = key
+        ..addToScene(builder);
+    }
+    (_read.layer ??= _BackdropRead(this, stop: null))
       ..filter = _imageFilter
       ..blendMode = _blendMode
-      ..backdropKey = _standIn == null ? _backdropKey : _plannedKey
+      ..backdropKey = key
       ..addToScene(builder);
     builder.pop();
     for (var i = 0; i < pushed; i++) {
@@ -273,31 +309,96 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
   }
 
-  // What the read of the backdrop holds: the frost's fade, then the
-  // children.
-  void _addFiltered(ui.SceneBuilder builder) {
+  // Whether the layer's band's mask narrows its blur over the backdrop:
+  // where shader filters run, whose backdrop reads share a backdrop by key.
+  // Elsewhere the frost shows by the mask over the sharp content, the color
+  // matrix with it.
+  bool get _narrows =>
+      _band != null && !_dissolve.isNone && FullGlass.shaderFilters;
+
+  // The filters of the reads under the layer's own where its band's mask
+  // narrows the blur, finest first; null for one that would leave the
+  // backdrop as it is. None where the mask does not narrow the blur.
+  List<ui.ImageFilter?> get _narrowFiltersNow {
+    final band = _band;
+    if (band == null || !_narrows) {
+      _narrowKey = null;
+      _stops = const [1];
+      return _narrowFilters = const [];
+    }
+    final dissolve = _dissolve;
+    final key = (
+      band.sigma,
+      band.colorMatrix,
+      dissolve.taper,
+      dissolve.floor,
+      dissolve.fadesOut,
+      _devicePixelRatio,
+    );
+    if (key != _narrowKey) {
+      _narrowKey = key;
+      _stops = dissolve.blurStops();
+      _narrowFilters = [
+        for (final share in _stops.take(_stops.length - 1))
+          narrowBackdropFilterOf(
+            band,
+            share,
+            devicePixelRatio: _devicePixelRatio,
+          ),
+      ];
+    }
+    return _narrowFilters;
+  }
+
+  // What a read of the backdrop holds: what its band's mask keeps of it,
+  // then, in the layer's own read, the children. Where the mask narrows the
+  // blur, each read shows its blur over the finer ones by the share that
+  // mixes them to the variance the mask asks; else the frost shows by the
+  // mask. [stop] is the read's place among the narrow reads, null for the
+  // layer's own.
+  void _addFiltered(ui.SceneBuilder builder, {required int? stop}) {
     final dissolve = _dissolve;
     if (!dissolve.isNone) {
-      final key = (_clip, dissolve);
-      if (key != _maskKey || _mask == null) {
-        _mask?.dispose();
-        final recorder = ui.PictureRecorder();
-        paintFrostDissolve(Canvas(recorder), _clip, dissolve);
-        _mask = recorder.endRecording();
-        _maskKey = key;
+      final narrows = _narrows;
+      final stops = _stops;
+      final at = stop ?? stops.length - 1;
+      final key = (_clip, dissolve, narrows, stops, at);
+      final masks = _masks;
+      while (masks.length <= at) {
+        masks.add(null);
       }
-      builder.addPicture(Offset.zero, _mask!);
+      var held = masks[at];
+      if (held == null || held.key != key) {
+        held?.picture.dispose();
+        final recorder = ui.PictureRecorder();
+        paintFrostMask(
+          Canvas(recorder),
+          _clip,
+          dissolve,
+          narrows
+              ? (mask) => dissolve.blurShareAt(stops, at, mask)
+              : (mask) => mask,
+        );
+        held = masks[at] = (key: key, picture: recorder.endRecording());
+      }
+      builder.addPicture(Offset.zero, held.picture);
     }
-    addChildrenToScene(builder);
+    if (stop == null) addChildrenToScene(builder);
   }
 
   @override
   void dispose() {
     _standIn?.dispose();
     _standIn = null;
-    _mask?.dispose();
-    _mask = null;
+    for (final mask in _masks) {
+      mask?.picture.dispose();
+    }
+    _masks.clear();
     _read.layer = null;
+    for (final read in _narrowReads) {
+      read.layer = null;
+    }
+    _narrowReads.clear();
     _shaderFilter.dispose();
     super.dispose();
   }
@@ -381,13 +482,18 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
 // The layer's read of the backdrop, kept out of the layer tree: it holds
 // what the layer adds in it.
 final class _BackdropRead extends BackdropFilterLayer {
-  _BackdropRead(this._owner);
+  _BackdropRead(this._owner, {required this.stop});
 
   final LiquidGlassBackdropFilterLayer _owner;
 
+  // Its place among the reads under the layer's own (see
+  // [LiquidGlassBackdropFilterLayer._narrowReads]), null for the layer's
+  // own.
+  final int? stop;
+
   @override
   void addChildrenToScene(ui.SceneBuilder builder) =>
-      _owner._addFiltered(builder);
+      _owner._addFiltered(builder, stop: stop);
 }
 
 final class _FilterSite implements FrameSite {

@@ -35,6 +35,7 @@ export 'src/painting/liquid_glass_backdrop_effect.dart'
         LiquidGlassFilterEffect,
         LiquidGlassFrostBand,
         LiquidGlassFrostFilterEffect,
+        LiquidGlassFrostTaper,
         LiquidGlassHardFrostBand,
         LiquidGlassImageFilterEffect,
         LiquidGlassShaderFilterEffect,

@@ -126,7 +126,7 @@ scene.page box ids scrolled 6 2 2 1 36
 scene.page box rest 6 2 2 4 14
 scene.page box scrolled 6 2 2 1 9
 scene.page rest 6 2 6 4 44
-scene.page safe area bar scrolled 12 3 10 0 27
+scene.page safe area bar scrolled 6 2 5 1 21
 scene.page scrolled 6 2 4 1 21
 scene.sheet list pressed 12 10 3 1 21
 scene.sheet list rest 11 9 3 2 20

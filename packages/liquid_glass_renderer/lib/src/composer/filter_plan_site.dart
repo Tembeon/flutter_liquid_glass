@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
@@ -73,9 +74,14 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   final _frostFilters = HeldFilters<(FrostSampling, List<double>?)>(
     _heldScenes,
   );
+  final _bandFilters =
+      HeldFilters<(FrostSampling, LiquidGlassFrostBand, CopyPlace)>(
+        _heldScenes,
+      );
   ui.Picture? _imagePicture;
   Object? _imageKey;
   ui.FragmentShader? _frostShader;
+  ui.FragmentShader? _bandShader;
   final _images = ImageFilterRecorder();
   final _shaderFilter = ShaderEffectFilter(held: _heldScenes);
 
@@ -140,7 +146,6 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       band: frost == null || band == null
           ? null
           : (shown, origin) => BandLook(
-              sigma: frost.sigma,
               band: band,
               dissolve: layer.dissolve,
               origin: origin,
@@ -172,14 +177,36 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     _imageKey = null;
   }
 
+  // The band whose frost this site draws from the levels beside the copy of
+  // [read], which it leads, or null where it frosts otherwise.
+  LiquidGlassFrostBand? _bandDrawnFrom(GlassRead read) =>
+      read.lead.ask.look.need is LevelNeed ? _layer.band : null;
+
   // The frost of the part [corner] holds, as a filter: a band over a scroll
   // keeps its place, so its filter too.
-  ui.ImageFilter? _frostOf(CornerRead corner) {
+  ui.ImageFilter? _frostOf(GlassRead read, CornerRead corner) {
+    final dissolve = _layer.dissolve.mapped(_screenOrigin.dy, 1);
+    if (_bandDrawnFrom(read) case final band?) {
+      final sampling = corner.bandSampling(_shown, dissolve: dissolve);
+      if (sampling == null) return null;
+      return _bandFilters.of(
+        (sampling, band, corner.place),
+        () => bandFilter(
+          sampling,
+          bandFrostOf(
+            band,
+            corner,
+            devicePixelRatio: _layer.devicePixelRatio,
+          ),
+          _bandShader ??= newBandShader(),
+        ),
+      );
+    }
     final frosting = _layer.resolved!.frost!;
     final sampling = corner.frostSampling(
       _shown,
       frosting.sigma,
-      dissolve: _layer.dissolve.mapped(_screenOrigin.dy, 1),
+      dissolve: dissolve,
     );
     if (sampling == null) return null;
     return _frostFilters.of(
@@ -220,8 +247,8 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         clip: null,
       );
     }
-    // A band alone has its frost drawn into the copy, at the copy's pixels.
-    final filter = _frostOf(corner);
+    // A band alone has its frost drawn over the copy, at the copy's pixels.
+    final filter = _frostOf(read, corner);
     return filter == null ? null : (corner: corner, filter: filter, clip: null);
   }
 
@@ -271,6 +298,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final region = _shown.intersect(copy.rect);
     final effect = _layer.effect;
     final frost = _layer.resolved?.frost;
+    final band = _bandDrawnFrom(read);
     final layerDissolve = _layer.dissolve;
     final color = _color;
     final key = switch (effect) {
@@ -294,6 +322,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         region,
         origin,
         frost,
+        band,
         layerDissolve,
         painter?.imageKey(read, copy),
       ),
@@ -317,6 +346,17 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         color,
       ),
       (_, final painter?) => painter.recordImage(read, copy, _deviceToLocal),
+      _ when band != null => _images.recordBand(
+        copy,
+        region,
+        origin,
+        frost: bandFrostOf(
+          band,
+          copy,
+          devicePixelRatio: _layer.devicePixelRatio,
+        ),
+        dissolve: layerDissolve.mapped(origin.dy, 1),
+      ),
       _ => _images.record(
         copy,
         region,
@@ -380,6 +420,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   void dispose() {
     _frostShader?.dispose();
     _frostShader = null;
+    _bandShader?.dispose();
+    _bandShader = null;
+    _bandFilters.clear();
     _images.dispose();
     _shaderFilter.dispose();
     _frostFilters.clear();

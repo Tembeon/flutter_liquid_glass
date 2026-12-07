@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 class _HardBand extends LeafRenderObjectWidget {
@@ -31,7 +32,7 @@ class _RenderHardBand extends RenderBox with LiquidGlassBackdropFilterHost {
   void paint(PaintingContext context, Offset offset) {
     final layer = layerHandle.layer ??= LiquidGlassBackdropFilterLayer(
       effect: const LiquidGlassFrostBand.hard(
-        sigma: 2,
+        sigma: _sigma,
         edge: AxisDirection.up,
         fade: Color(0x80FFFFFF),
         line: Color(0x1A000000),
@@ -72,15 +73,22 @@ void main() {
           .layer!;
     }
 
+    // Impeller's blur falls short of the sigma it is asked for, so the band
+    // asks for that much more.
+    const asked = _sigma / ImpellerBlur.deliveredFraction;
     final pixel = await band(_pixel6aDevicePixelRatio);
-    expect((pixel.effect as LiquidGlassFrostBand).sigma, 2);
+    expect((pixel.effect as LiquidGlassFrostBand).sigma, _sigma);
     final frost = pixel.resolved!.frost!;
-    expect(frost.sigma, greaterThan(2.15));
-    expect(frost.sigma, lessThan(2 * 1.12));
+    expect(frost.sigma, greaterThan(asked * 1.05));
+    expect(frost.sigma, lessThan(asked * 1.12));
 
     final iphone = await band(3);
-    expect(iphone.resolved!.frost!.sigma, 2);
+    expect(iphone.resolved!.frost!.sigma, moreOrLessEquals(asked));
   });
 }
 
 const _pixel6aDevicePixelRatio = 2.625;
+
+// A sigma that a Pixel 6a's ratio blurs just short of half resolution and
+// an iPhone's past it.
+const _sigma = 1.7;

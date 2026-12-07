@@ -165,43 +165,38 @@ void main() {
     debugLiquidGlassReadsCopies = true;
   });
 
-  testWidgets('a soft edge joins the glass over it', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
-    final (alone, mergedAlone) = await _draw(
+  for (final hard in [false, true]) {
+    testWidgets('a ${hard ? 'hard' : 'soft'} edge joins the glass over it', (
       tester,
-      view,
-      hard: false,
-      groups: false,
-    );
-    final (merged, mergedOn) = await _draw(
-      tester,
-      view,
-      hard: false,
-      groups: true,
-    );
-    expect(mergedAlone, isFalse);
-    expect(mergedOn, isTrue);
-    var sum = 0;
-    var most = 0;
-    for (var i = 0; i < alone.length; i++) {
-      if (i % 4 == 3) continue;
-      final delta = (alone[i] - merged[i]).abs();
-      sum += delta;
-      if (delta > most) most = delta;
-    }
-    final mean = sum / (alone.length * 3 / 4);
-    expect(mean, lessThan(0.5), reason: 'mean $mean, most $most');
-  });
-
-  // A hard edge frosts wider than a band's taps reach over a copy at the
-  // screen's pixels, which glass that blurs nothing reads.
-  testWidgets('a hard edge keeps a read of its own', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
-    final (_, mergedOn) = await _draw(tester, view, hard: true, groups: true);
-    expect(mergedOn, isFalse);
-  });
+    ) async {
+      if (!ui.ImageFilter.isShaderFilterSupported) return;
+      final view = _CapturingView(tester);
+      final (alone, mergedAlone) = await _draw(
+        tester,
+        view,
+        hard: hard,
+        groups: false,
+      );
+      final (merged, mergedOn) = await _draw(
+        tester,
+        view,
+        hard: hard,
+        groups: true,
+      );
+      expect(mergedAlone, isFalse);
+      expect(mergedOn, isTrue);
+      var sum = 0;
+      var most = 0;
+      for (var i = 0; i < alone.length; i++) {
+        if (i % 4 == 3) continue;
+        final delta = (alone[i] - merged[i]).abs();
+        sum += delta;
+        if (delta > most) most = delta;
+      }
+      final mean = sum / (alone.length * 3 / 4);
+      expect(mean, lessThan(0.5), reason: 'mean $mean, most $most');
+    });
+  }
 
   // The glass draws the band's frost and fade for all the band covers, not
   // only under the glass.

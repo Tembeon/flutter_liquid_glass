@@ -22,6 +22,9 @@ uniform highp vec2 uSize;
 // struct.
 #include "final_lanes.glsl"
 #include "copy_levels.glsl"
+#if FROST_BAND
+#include "band.glsl"
+#endif
 #define uRefractionFitsShape (uRefractionFits > 0.5)
 
 // The scroll edge's fade over what the glass reads, premultiplied: none
@@ -82,26 +85,29 @@ vec4 bandColor(highp vec2 fragment) {
     highp vec2 invSize = 1.0 / uSize;
     highp float copyScale = 1.0 / fragmentsPerTexel();
     highp vec2 halfTexel = invSize * 0.5;
-    vec4 color = frostEight(
+    highp vec2 copyUV = fragment * invSize * copyScale;
+    vec4 color = texture(
         uBackgroundTexture,
-        fragment * invSize * copyScale,
-        uBandFrost,
-        invSize * copyScale * frostMirror(fragment),
-        halfTexel * copyScale,
-        (vec2(1.0) - halfTexel) * copyScale
+        clamp(copyUV, halfTexel * copyScale, (vec2(1.0) - halfTexel) * copyScale)
     );
-    vec3 rgb = color.rgb;
-    float luminance = dot(rgb, LUMA_WEIGHTS);
-    rgb = clamp(mix(vec3(luminance), rgb, uBandSaturation) + uBandLighten * color.a, 0.0, 1.0);
     float whole = clamp(
         (fragment.y - uBandFadeGone) / (uBandFadeWhole - uBandFadeGone),
         0.0,
         1.0
     );
-    // The frost and the fade dissolve into what lies under them on one
-    // ease, with no slope at either end, each down to its floor.
+    // The mask and the fade fall on one ease, with no slope at either end,
+    // each down to its floor; the mask narrows the blur by the band's taper.
     float eased = frostEase(whole);
-    vec4 filtered = vec4(rgb, color.a) * uBandPresence * mix(uBandFrostFloor, 1.0, eased);
+    float mask = mix(uBandFrostFloor, 1.0, eased);
+    highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
+    if (uLevelCoarsest > 0.0) {
+        color = levelBlur(uBackgroundTexture, color, copyUV, sigma);
+    }
+    vec3 rgb = color.rgb;
+    float luminance = dot(rgb, LUMA_WEIGHTS);
+    rgb = clamp(mix(vec3(luminance), rgb, uBandSaturation) + uBandLighten * color.a, 0.0, 1.0);
+    vec4 filtered = vec4(rgb, color.a) * uBandPresence *
+        bandCover(mask, sigma, uBandFadesOut);
     vec4 fade = uBandFade * mix(uBandFadeFloor, 1.0, eased);
     if (fragment.y >= uBandHairlineRows.x && fragment.y < uBandHairlineRows.y) {
         vec4 line = vec4(uBandHairlineColor * uBandHairlineAlpha, uBandHairlineAlpha) * uBandPresence;
@@ -116,9 +122,17 @@ vec4 bandRim(highp vec2 fragment) {
     vec4 fade = uBandFade;
     return fade + color * (1.0 - fade.a);
 }
-#define EMPTY_FRAGMENT bandColor(FlutterFragCoord().xy - uBackdropOrigin)
+// A band's color is drawn after the glass, where the glass draws none:
+// drawn at each of the glass's exits, its blur from the levels is inlined
+// twice, and the two take the band variant past 32 work registers on a
+// Mali-G78.
+#define GLASS_MAIN bool drawGlass()
+#define EMPTY_EXIT return false
+#define DRAWN_EXIT return true
 #else
-#define EMPTY_FRAGMENT vec4(0.0)
+#define GLASS_MAIN void main()
+#define EMPTY_EXIT fragColor = vec4(0.0); return
+#define DRAWN_EXIT return
 #endif
 
 // The face under a bleed (see BleedRecipe): pulled toward levels of the
@@ -562,7 +576,7 @@ float specularDarkening(vec4 under) {
     return 3.0 * under.a - 2.0 * max(max(under.r, under.g), under.b);
 }
 
-void main() {
+GLASS_MAIN {
     highp vec2 fragCoord = FlutterFragCoord().xy - uBackdropOrigin;
     highp vec2 screenUV = fragCoord / uSize;
 
@@ -576,8 +590,7 @@ void main() {
         any(lessThan(geometryUV, vec2(0.0))) ||
         any(greaterThan(geometryUV, vec2(1.0)))
     ) {
-        fragColor = EMPTY_FRAGMENT;
-        return;
+        EMPTY_EXIT;
     }
 
     #if COMPUTED_SHAPE
@@ -627,7 +640,7 @@ void main() {
             ),
             1.0
         );
-        return;
+        DRAWN_EXIT;
     }
     #endif
     vec4 materialTint = uTint;
@@ -666,8 +679,7 @@ void main() {
     // glint's first row is not diluted by a wider feather.
     float materialAlpha = clamp(signedEdgeDistance + 0.5, 0.0, 1.0);
     if (materialAlpha < 0.01 && !drawsOutside(signedEdgeDistance)) {
-        fragColor = EMPTY_FRAGMENT;
-        return;
+        EMPTY_EXIT;
     }
     // The surface direction is only computed where something uses it: the
     // bevel, for refraction, and the rim lighting near the edge.
@@ -1029,4 +1041,13 @@ void main() {
 #if FROST_BAND
     if (alpha < 0.999) fragColor += bandRim(FlutterFragCoord().xy - uBackdropOrigin) * (1.0 - alpha);
 #endif
+    DRAWN_EXIT;
 }
+
+#if FROST_BAND
+void main() {
+    if (!drawGlass()) {
+        fragColor = bandColor(FlutterFragCoord().xy - uBackdropOrigin);
+    }
+}
+#endif

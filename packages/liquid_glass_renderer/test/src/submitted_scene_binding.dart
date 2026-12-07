@@ -75,9 +75,7 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
           binding.captureWidth,
           binding.captureHeight,
         );
-        binding.captured = binding.isFlutterTester
-            ? image
-            : image.then(_drawn);
+        binding.captured = binding.isFlutterTester ? image : image.then(_drawn);
       }
       return scene;
     }

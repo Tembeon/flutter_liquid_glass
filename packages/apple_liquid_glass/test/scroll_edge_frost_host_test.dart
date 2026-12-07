@@ -5,10 +5,12 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,11 +97,14 @@ Future<Uint8List> _scrolled(
   double dpr, {
   required bool hard,
   Widget bar = const SizedBox(height: 60),
+  EdgeInsets padding = EdgeInsets.zero,
 }) async {
   final controller = ScrollController();
   addTearDown(controller.dispose);
   await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(_page(controller, dpr, hard: hard, bar: bar));
+  await tester.pumpWidget(
+    _page(controller, dpr, hard: hard, bar: bar, padding: padding),
+  );
   await tester.pump();
   controller.jumpTo(200);
   for (var i = 0; i < 60; i++) {
@@ -115,10 +120,17 @@ Future<Uint8List> _scrolled(
   return bytes.buffer.asUint8List();
 }
 
-int _difference(Uint8List a, Uint8List b, {int? width, int? columns}) {
+int _difference(
+  Uint8List a,
+  Uint8List b, {
+  int? width,
+  int? columns,
+  int? rows,
+}) {
   var largest = 0;
   for (var i = 0; i < a.length; i++) {
     if (width != null && (i ~/ 4) % width >= columns!) continue;
+    if (rows != null && (i ~/ 4) ~/ width! >= rows) continue;
     final d = (a[i] - b[i]).abs();
     if (d > largest) largest = d;
   }
@@ -131,25 +143,43 @@ void main() {
     debugLiquidGlassReadsCopies = true;
   });
 
+  // The two paths part where the band's mask falls: the levels narrow the
+  // blur, Impeller's blur shows by the mask over the sharp content. They
+  // are compared where the mask is whole, under a status bar.
   for (final (dpr, hard, near) in [
-    (2.625, true, 13),
-    (2.625, false, 11),
-    (3.0, true, 8),
-    (3.0, false, 8),
+    (2.625, true, 14),
+    (2.625, false, 19),
+    (3.0, true, 14),
+    (3.0, false, 11),
   ]) {
     testWidgets('the ${hard ? 'hard' : 'soft'} band at $dpr frosts a copy '
-        'at half size near the copy it filters', (tester) async {
+        'at half size near the copy it filters, where its mask is whole', (
+      tester,
+    ) async {
       tester.view.physicalSize = Size(300 * dpr, 400 * dpr);
       tester.view.devicePixelRatio = dpr;
       addTearDown(tester.view.reset);
+      const status = EdgeInsets.only(top: 62);
       debugGlassPolicy = const PlanPolicy(maxPasses: 0, shaderBlurs: false);
-      final filtered = await _scrolled(tester, dpr, hard: hard);
+      final filtered = await _scrolled(
+        tester,
+        dpr,
+        hard: hard,
+        padding: status,
+      );
       final full = _band(tester).debugImageCopy!.image.width;
 
       debugGlassPolicy = const PlanPolicy(maxPasses: 0);
-      final frosted = await _scrolled(tester, dpr, hard: hard);
+      final frosted = await _scrolled(
+        tester,
+        dpr,
+        hard: hard,
+        padding: status,
+      );
       // The copy spans the screen's width, at half size.
       expect(_band(tester).debugImageCopy!.image.width, (full / 2).round());
+      final whole = _band(tester).dissolve.whole;
+      expect(whole, greaterThan(40));
       final width = (300 * dpr).ceil();
       expect(
         _difference(
@@ -157,18 +187,21 @@ void main() {
           frosted,
           width: width,
           columns: (300 * dpr).floor(),
+          rows: (whole * dpr).floor(),
         ),
         lessThanOrEqualTo(near),
         reason:
-            'NEAR: the shader frost (PlanPolicy.shaderFrost); a band '
-            "dissolves in a layer that covers the view's last pixel column.",
+            'NEAR: Impeller blurs by its own kernel, the levels mix two of '
+            "theirs; a band dissolves in a layer that covers the view's last "
+            'pixel column.',
       );
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 
-  testWidgets('a hard band under the status bar keeps its frost whole down '
-      'to max(system, pocket - 64) of its pocket and dissolves it to a '
-      'quarter, its fade whole (bars passport, iOS 27.2 simulator)', (
+  testWidgets('a hard band under the status bar keeps its mask whole down '
+      'to max(system, pocket - 64) of its pocket and lets it fall to a '
+      'quarter, which narrows its blur, its fade whole (bars passport, iOS '
+      '27.2 simulator)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 1200);
@@ -193,9 +226,21 @@ void main() {
     final effect = band.effect as LiquidGlassHardFrostBand;
     final pocket = band.clip.height;
     expect(pocket, greaterThan(62));
-    expect(effect.frostStart, 1);
-    expect(effect.frostFloor, 1);
-    expect(band.dissolve.isNone, isTrue);
+    expect(effect.frostStart, math.max(62, pocket - 64) / pocket);
+    expect(effect.frostFloor, 0.25);
+    expect(
+      effect.taper,
+      ScrollEdgeTuning.taperOf(ScrollEdgeTuning.hardBlurOf(pocket - 62)),
+    );
+    expect(band.dissolve.isNone, isFalse);
+    expect(band.dissolve.floor, 0.25);
+    expect(band.dissolve.taper, effect.taper);
+    expect(band.dissolve.fadesOut, isFalse);
+    expect(
+      band.dissolve.whole - band.clip.top,
+      moreOrLessEquals(pocket * effect.frostStart),
+    );
+    expect(band.dissolve.gone, moreOrLessEquals(band.clip.bottom));
   });
 
   // The view ends inside its last column of pixels at 2.625, which only the

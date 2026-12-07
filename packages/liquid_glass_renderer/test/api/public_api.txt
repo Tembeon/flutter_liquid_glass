@@ -250,6 +250,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
     required double lighten,
     double frostStart,
     double frostFloor,
+    LiquidGlassFrostTaper taper,
     double presence,
   })
   const factory LiquidGlassFrostBand.soft({
@@ -258,6 +259,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
     required Color fade,
     required double fadeStart,
     double fadeEnd,
+    LiquidGlassFrostTaper taper,
     double presence,
   })
   final AxisDirection edge
@@ -269,9 +271,25 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
   })
   final double presence
   final double sigma
+  final LiquidGlassFrostTaper taper
 final class LiquidGlassFrostFilterEffect extends LiquidGlassFilterEffect
   final List<double>? colorMatrix
   final double sigma
+  overrides: ==, hashCode, toString
+final class LiquidGlassFrostTaper
+  const LiquidGlassFrostTaper({
+    required double atZero,
+    required double atQuarter,
+    required double atHalf,
+    required double atThreeQuarters,
+  })
+  double at(double mask)
+  final double atHalf
+  final double atQuarter
+  final double atThreeQuarters
+  final double atZero
+  static const LiquidGlassFrostTaper followsMask
+  List<double> get stops
   overrides: ==, hashCode, toString
 final class LiquidGlassGlow
   const LiquidGlassGlow({
@@ -564,6 +582,7 @@ class LiquidGlassField (see package:liquid_glass_renderer/liquid_glass_renderer.
 class LiquidGlassFilterEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassFrostBand (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassFrostFilterEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassFrostTaper (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassGlow (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassHardFrostBand (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassImageFilterEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

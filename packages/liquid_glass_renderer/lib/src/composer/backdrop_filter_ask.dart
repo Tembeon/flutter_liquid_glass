@@ -56,9 +56,13 @@ SiteAsk backdropFilterAsk({
       paints: paints,
     );
   }
-  final need = frost == null
-      ? null
-      : frostNeed(frost.sigma, devicePixelRatio: dpr);
+  final over = blendMode == BlendMode.srcOver;
+  final bandLook = over && frost != null ? band?.call(shown, origin) : null;
+  final need = switch ((frost, bandLook)) {
+    (null, _) => null,
+    (_, final look?) => bandNeed(look.band, devicePixelRatio: dpr),
+    (final frost?, null) => frostNeed(frost.sigma, devicePixelRatio: dpr),
+  };
   if (need == null) {
     return SiteAsk(
       drawn: shown,
@@ -76,8 +80,6 @@ SiteAsk backdropFilterAsk({
       paints: paints,
     );
   }
-  final over = blendMode == BlendMode.srcOver;
-  final bandLook = over ? band?.call(shown, origin) : null;
   return SiteAsk(
     drawn: shown,
     reads: shown.inflate(need.reachAt(dpr)),

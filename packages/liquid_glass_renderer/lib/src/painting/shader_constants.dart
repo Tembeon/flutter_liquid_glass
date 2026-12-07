@@ -343,6 +343,12 @@ const double levelSpanKnee =
 @internal
 const frostEase = (10.0, -15.0, 6.0);
 
+/// The mask below which a band that fades out gives way to what lies under
+/// it, all of it where the mask is gone, as iOS 27's soft scroll edge does
+/// (measured on the simulator).
+@internal
+const double bandFadeMask = 0.03;
+
 /// Rec.709's luminance weights, the material's luminance basis: a
 /// color-card fit on the host's Metal shows less blue and cyan transfer error
 /// with them than with Rec.601's.
@@ -876,13 +882,14 @@ enum BandLane implements UniformLane {
   /// The band's rect.
   rect(4),
 
-  /// The frost, in device pixels, the band adds to what it reads.
-  frost,
+  /// The sigma, in device pixels, of the band's blur where its mask is
+  /// whole.
+  sigma,
 
-  /// The fragment row where the fade and the frost are whole.
+  /// The fragment row where the fade and the mask are whole.
   fadeWhole,
 
-  /// The fragment row where the fade and the frost are down to their
+  /// The fragment row where the fade and the mask are down to their
   /// floors.
   fadeGone,
 
@@ -901,12 +908,65 @@ enum BandLane implements UniformLane {
   saturation,
   hairlineColor(3),
 
-  /// How much of the frost, and of the fade, shows past the row where they
-  /// dissolve: a hard band's frost keeps a floor and its fade stays whole.
+  /// What the mask, and the fade, fall to past the row where they dissolve:
+  /// a hard band's mask keeps a floor and its fade stays whole.
   frostFloor,
-  fadeFloor;
+  fadeFloor,
+
+  /// The share of [sigma] the blur keeps where the mask is at 0, 0.25, 0.5
+  /// and 0.75.
+  taper(4),
+
+  /// 1 where the band gives way to what lies under it as its mask goes, as
+  /// a soft band does; 0 where it covers it to its edge.
+  fadesOut;
 
   const BandLane([this.width = 1]);
+
+  @override
+  final int width;
+}
+
+/// The floats of `backdrop_band.frag`'s uBandFrost: a scroll edge's frost
+/// drawn from a copy and the levels beside it, in fragment coordinates.
+@internal
+enum BandFrostLane implements UniformLane {
+  /// The color matrix's 4 x 4 part, a column each: what the red, green,
+  /// blue and alpha it reads add to each channel it draws.
+  fromRed(4),
+  fromGreen(4),
+  fromBlue(4),
+  fromAlpha(4),
+
+  /// The color matrix's offset, as a share of full intensity.
+  offset(4),
+
+  /// The copy in the texture, in its pixels, half a pixel in from its edge.
+  bounds(4),
+
+  /// The fragments the frost covers: each pixel is covered as much as it
+  /// lies inside.
+  shown(4),
+
+  /// The share of [sigma] the blur keeps where the mask is at 0, 0.25, 0.5
+  /// and 0.75.
+  taper(4),
+
+  /// The fragment rows where the mask is whole and where it is down to its
+  /// floor, and the floor.
+  rows(3),
+
+  /// 1 where the frost gives way to what lies under it as its mask goes, as
+  /// a soft band's does; 0 where it covers it to its edge.
+  fadesOut,
+
+  /// The copy's pixels per fragment.
+  scale,
+
+  /// The sigma, in the copy's pixels, of the blur where the mask is whole.
+  sigma;
+
+  const BandFrostLane([this.width = 1]);
 
   @override
   final int width;
@@ -1069,6 +1129,7 @@ const float kLevelSourceTent = ${_float(levelSourceTent)};
 const float kLevelSourceSpan = ${_float(levelSourceSpan)};
 const float kLevelSpanKnee = ${_float(levelSpanKnee)};
 const vec3 kFrostEase = ${_vec3(frostEase)};
+const float kBandFadeMask = ${_float(bandFadeMask)};
 const vec3 LUMA_WEIGHTS = ${_vec3(lumaWeights)};
 const float kFaceChromaLift = ${_float(faceChromaLift)};
 const vec3 kPartingMirror = ${_vec3(partingMirror)};
@@ -1094,6 +1155,14 @@ const float kLeastBevelShadowStrength = ${_float(GlassRim.leastBevelShadowStreng
     'bent_content_lanes.glsl',
     _lanes('uBent', BentContentLane.values),
   ),
+  'copy_lanes.glsl': _guarded(
+    'copy_lanes.glsl',
+    _lanes('uCopy', CopyLane.values, highp: true),
+  ),
+  'band_frost_lanes.glsl': _guarded(
+    'band_frost_lanes.glsl',
+    _lanes('uBandFrost', BandFrostLane.values, highp: true),
+  ),
   'final_lanes.glsl': _guarded('final_lanes.glsl', '''
 ${_lanes('uGeometry', GeometryLane.values, highp: true)}
 
@@ -1105,7 +1174,7 @@ ${_slotLanes('uRecipes', RecipeLane.values, slots: colorModelSlotCount, prefix: 
 
 ${_lanes('uEffects', EffectsLane.values, highp: true)}
 
-${_lanes('uCopy', CopyLane.values, highp: true)}
+#include "copy_lanes.glsl"
 
 #if FROST_BAND
 ${_lanes('uBand', BandLane.values, highp: true, prefix: 'uBand')}

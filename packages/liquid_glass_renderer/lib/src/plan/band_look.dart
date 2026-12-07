@@ -9,16 +9,12 @@ import 'package:meta/meta.dart';
 final class BandLook {
   /// Creates the look.
   const BandLook({
-    required this.sigma,
     required this.band,
     required this.dissolve,
     required this.origin,
     required this.shown,
     required this.devicePixelRatio,
   });
-
-  /// Its frost as drawn, in logical pixels.
-  final double sigma;
 
   /// The band.
   final LiquidGlassFrostBand band;
@@ -38,7 +34,6 @@ final class BandLook {
   @override
   bool operator ==(Object other) =>
       other is BandLook &&
-      other.sigma == sigma &&
       other.band == band &&
       other.dissolve == dissolve &&
       other.origin == origin &&
@@ -47,5 +42,5 @@ final class BandLook {
 
   @override
   int get hashCode =>
-      Object.hash(sigma, band, dissolve, origin, shown, devicePixelRatio);
+      Object.hash(band, dissolve, origin, shown, devicePixelRatio);
 }

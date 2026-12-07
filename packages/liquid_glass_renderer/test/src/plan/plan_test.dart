@@ -112,7 +112,6 @@ final class _Glass extends GlassSiteRole {
 }
 
 const _bandLook = BandLook(
-  sigma: 2,
   band: LiquidGlassFrostBand.soft(
     sigma: 2,
     edge: AxisDirection.up,
@@ -368,15 +367,18 @@ void main() {
 
     test('a band joins the glass over it that can draw it', () {
       final band = _site(0, const Rect.fromLTWH(0, 0, 411, 100));
-      band.takeAsk(
+      void bandNeeds(CopyNeed need) => band.takeAsk(
         SiteAsk(
           drawn: band.ask.drawn,
           reads: band.ask.reads,
-          look: const FilterLook(
-            key: null,
-            need: FrostNeed(2, share: 2),
-          ),
+          look: FilterLook(key: null, need: need),
           role: const BandSiteRole(_bandLook),
+        ),
+      );
+      bandNeeds(
+        const LevelNeed(
+          CopyLevels(least: 0.7, most: 2.9, margin: 0),
+          share: 2,
         ),
       );
       final glass = _site(2, const Rect.fromLTWH(8, 50, 44, 44));
@@ -391,8 +393,20 @@ void main() {
       );
       final beside = _site(4, const Rect.fromLTWH(8, 110, 44, 44));
       beside.takeAsk(beside._with(look: glass.ask.look));
-      expect(_plan(_Scene([band, glass])).reads, hasLength(1));
+      final joined = _plan(_Scene([band, glass])).reads;
+      expect(joined, hasLength(1));
+      expect(
+        joined.single.layout.levels,
+        const CopyLevels(least: 0.7, most: 2.9, margin: 0),
+        reason: 'the copy carries the levels the band blurs from',
+      );
       expect(_plan(_Scene([band, beside])).reads, hasLength(2));
+      bandNeeds(const PlainNeed(share: 2));
+      expect(
+        _plan(_Scene([band, glass])).reads,
+        hasLength(2),
+        reason: 'a band whose copy holds its frost has no levels to draw from',
+      );
     });
 
     test('glass stays over the glass it overlaps', () {

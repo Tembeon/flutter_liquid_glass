@@ -414,15 +414,13 @@ BandLook? _bandOf(GlassRead read) => switch (read.lead.ask.role) {
 
 // The band [look] in a draw whose fragment zero lies at [origin] on the
 // screen, one fragment [targetShare] device pixels: [shown] (device pixels
-// from [origin]) of the band in it, frosted by [whole] device pixels. The
-// copy glass draws a band from holds none of its frost: the plan bakes a
-// band's frost into a copy only where no glass draws the band.
+// from [origin]) of the band in it, blurred from the levels beside the copy
+// the glass reads, which the plan lays out for the band's frost too.
 BandUniforms _bandUniformsOf(
   BandLook look, {
   required Offset origin,
   required int targetShare,
   required Rect shown,
-  required double whole,
 }) {
   final band = look.band;
   final dpr = look.devicePixelRatio;
@@ -444,7 +442,7 @@ BandUniforms _bandUniformsOf(
         shown.right / targetShare,
         shown.bottom / targetShare,
       ],
-      BandLane.frost: [whole / targetShare],
+      BandLane.sigma: [band.sigma * dpr],
       BandLane.fadeWhole: [row(dissolve.whole)],
       BandLane.fadeGone: [row(dissolve.gone)],
       BandLane.lighten: [band.drawnLighten],
@@ -456,6 +454,8 @@ BandUniforms _bandUniformsOf(
       BandLane.hairlineColor: [line.r, line.g, line.b],
       BandLane.frostFloor: [dissolve.floor],
       BandLane.fadeFloor: [if (band.fadeDissolves) 0 else 1],
+      BandLane.taper: dissolve.taper.stops,
+      BandLane.fadesOut: [if (dissolve.fadesOut) 1 else 0],
     }),
   );
 }
@@ -553,7 +553,6 @@ final class GlassPainter implements ReadPainter {
               origin: zero,
               targetShare: reading.targetShare,
               shown: copy.place.fragmentsOf(look.shown) ?? Rect.zero,
-              whole: copy.place.residual(look.sigma),
             ),
       faded: copy.place.blursOrFills,
       groupTints: groupTints,

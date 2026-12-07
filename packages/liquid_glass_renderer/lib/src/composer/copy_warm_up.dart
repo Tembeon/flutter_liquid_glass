@@ -22,13 +22,15 @@ const List<ShaderProgram> copyPrograms = [
   ShaderProgram.backdropFrostAxis,
   ShaderProgram.copyLevels,
   ShaderProgram.copyLevelsCover,
+  ShaderProgram.backdropBand,
 ];
 
 /// What the composer adds to the warm-up (`warmLiquidGlassPipelines`): every
 /// final shader as the filter of a read over a plain copy, one over copies
 /// drawn through their levels, with and without a fill, Impeller's blur and
-/// their frost in one pass and in a pass an axis, and a band's frost as a
-/// backdrop filter and painted over a held image.
+/// their frost in one pass and in a pass an axis, and a band's frost, from
+/// the copy and from its levels, as a backdrop filter and painted over a
+/// held image.
 @internal
 ({
   List<ui.ImageFilter> filters,
@@ -93,6 +95,25 @@ warmCopies({
     filters.add(frostFilter(_frostSampling(copySize, 4), null, band));
     solids.add(band);
     drawn.add(ShaderProgram.backdropFrost.key);
+  }
+  final levelled = GlassShaderPrograms.cached(
+    ShaderProgram.backdropBand.key,
+  )?.fragmentShader();
+  if (levelled != null) {
+    owned.add(levelled.dispose);
+    filters.add(
+      bandFilter(
+        _frostSampling(copySize, 4),
+        (
+          sigma: 4,
+          colorMatrix: null,
+          levels: copyLanes(strip: null, blur: GlassBlur.none),
+        ),
+        levelled,
+      ),
+    );
+    solids.add(levelled);
+    drawn.add(ShaderProgram.backdropBand.key);
   }
   assert(
     drawn.every((key) => copyPrograms.any((program) => program.key == key)),

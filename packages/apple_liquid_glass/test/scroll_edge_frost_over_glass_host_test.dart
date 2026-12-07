@@ -164,10 +164,11 @@ void main() {
       expect(_band(tester).debugImageCopy, isNull);
       expect(
         _meanInBand(backdrop, copied, dpr),
-        lessThan(0.6),
+        lessThan(0.8),
         reason:
-            'A copy frosted as drawn lies 0.35 levels off on average, one '
-            'frosted for the share it asked for 1.45.',
+            'NEAR: where the mask narrows the blur, the backdrop mixes up to '
+            "three of Impeller's blurs and the copy two of its levels: 0.74 "
+            'levels apart on average at 2.625, 0.77 at 3.',
       );
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }

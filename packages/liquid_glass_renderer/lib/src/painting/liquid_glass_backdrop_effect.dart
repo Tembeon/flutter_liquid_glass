@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -307,11 +308,38 @@ LiquidGlassFrostFilterEffect? backdropFrostOf(
 }) => switch (effect) {
   final LiquidGlassFrostFilterEffect frost => frost,
   final LiquidGlassFrostBand band when band.blurs => backdropFrost(
-    sigma: ImpellerBlur.halfResolution(band.sigma, devicePixelRatio),
+    sigma: ImpellerBlur.halfResolution(
+      band.sigma / ImpellerBlur.deliveredFraction,
+      devicePixelRatio,
+    ),
     colorMatrix: band.colorMatrix,
   ),
   _ => null,
 };
+
+/// The filter of a read a band's backdrop read draws over where its mask
+/// narrows its blur ([LiquidGlassFrostBand.taper]): the blur by [share] of
+/// its sigma with its color matrix, on a screen of [devicePixelRatio]; null
+/// for a share that blurs nothing of a band with no matrix.
+@internal
+ui.ImageFilter? narrowBackdropFilterOf(
+  LiquidGlassFrostBand band,
+  double share, {
+  required double devicePixelRatio,
+}) {
+  final sigma = band.sigma * share;
+  final matrix = band.colorMatrix;
+  if (sigma <= 0) return matrix == null ? null : ui.ColorFilter.matrix(matrix);
+  return resolveFilterEffect(
+    backdropFrost(
+      sigma: ImpellerBlur.halfResolution(
+        sigma / ImpellerBlur.deliveredFraction,
+        devicePixelRatio,
+      ),
+      colorMatrix: matrix,
+    ),
+  )!.filter;
+}
 
 /// What [effect] comes to on a screen of [devicePixelRatio], which a band's
 /// frost depends on; null for an app's shader.
@@ -372,6 +400,68 @@ LiquidGlassFrostFilterEffect backdropFrost({
   tileMode: tileMode,
 );
 
+/// How a [LiquidGlassFrostBand]'s blur narrows as its mask falls: the share
+/// of the band's sigma it keeps where the mask is at 0, 1/4, 1/2 and 3/4,
+/// linearly between them, and all of it where the mask is whole.
+@immutable
+final class LiquidGlassFrostTaper {
+  /// A taper through [atZero], [atQuarter], [atHalf] and [atThreeQuarters],
+  /// each from 0 to 1.
+  const LiquidGlassFrostTaper({
+    required this.atZero,
+    required this.atQuarter,
+    required this.atHalf,
+    required this.atThreeQuarters,
+  });
+
+  /// A blur that narrows in proportion to the mask.
+  static const followsMask = LiquidGlassFrostTaper(
+    atZero: 0,
+    atQuarter: 0.25,
+    atHalf: 0.5,
+    atThreeQuarters: 0.75,
+  );
+
+  /// The share of the sigma kept where the mask is gone.
+  final double atZero;
+
+  /// The share of the sigma kept where the mask is at a quarter.
+  final double atQuarter;
+
+  /// The share of the sigma kept where the mask is at half.
+  final double atHalf;
+
+  /// The share of the sigma kept where the mask is at three quarters.
+  final double atThreeQuarters;
+
+  /// The four stops, from where the mask is gone.
+  List<double> get stops => [atZero, atQuarter, atHalf, atThreeQuarters];
+
+  /// The share of the sigma kept where the mask is at [mask], 0 to 1.
+  double at(double mask) {
+    final along = clampDouble(mask, 0, 1) * 4;
+    final stops = [...this.stops, 1.0];
+    final stop = math.min(along.floor(), 3);
+    return stops[stop] + (stops[stop + 1] - stops[stop]) * (along - stop);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassFrostTaper &&
+      other.atZero == atZero &&
+      other.atQuarter == atQuarter &&
+      other.atHalf == atHalf &&
+      other.atThreeQuarters == atThreeQuarters;
+
+  @override
+  int get hashCode => Object.hash(atZero, atQuarter, atHalf, atThreeQuarters);
+
+  @override
+  String toString() =>
+      'LiquidGlassFrostTaper(atZero: $atZero, atQuarter: $atQuarter, '
+      'atHalf: $atHalf, atThreeQuarters: $atThreeQuarters)';
+}
+
 /// The band of a scroll edge: what lies under it frosted, and a fade over
 /// the frost, along the top or the bottom edge of the screen.
 ///
@@ -386,6 +476,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required this.edge,
     required this.fade,
     required this.presence,
+    this.taper = LiquidGlassFrostTaper.followsMask,
   }) : assert(sigma >= 0, 'A band blurs by no less than nothing.'),
        assert(
          edge == AxisDirection.up || edge == AxisDirection.down,
@@ -395,13 +486,15 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
 
   /// A hard band, a navigation bar's, along the [edge] of the screen
   /// ([AxisDirection.up] or [AxisDirection.down]): what lies under it
-  /// blurred by [sigma] logical pixels, saturated by [saturation] and
-  /// lightened by [lighten], all of it faded toward [fade], and a
-  /// hairline of [line], one device pixel wide, along its side away from
-  /// [edge]. The frost is whole from [edge] to [frostStart] of the way
-  /// across the band, then dissolves into what lies under it, down to
-  /// [frostFloor] of itself at the far side; the fade stays whole. [presence]
-  /// is how much of the band shows.
+  /// blurred, saturated by [saturation] and lightened by [lighten], all of
+  /// it faded toward [fade], and a hairline of [line], one device pixel
+  /// wide, along its side away from [edge].
+  ///
+  /// The band's mask is whole from [edge] to [frostStart] of the way across
+  /// the band, then eases down to [frostFloor] at the far side. The blur
+  /// narrows with it, as [taper] says, from [sigma] logical pixels where the
+  /// mask is whole; the saturation, the lightening and the fade hold all
+  /// across. [presence] is how much of the band shows.
   const factory LiquidGlassFrostBand.hard({
     required double sigma,
     required AxisDirection edge,
@@ -411,29 +504,46 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required double lighten,
     double frostStart,
     double frostFloor,
+    LiquidGlassFrostTaper taper,
     double presence,
   }) = LiquidGlassHardFrostBand._;
 
   /// A soft band along the [edge] of the screen ([AxisDirection.up] or
-  /// [AxisDirection.down]): what lies under it blurred by [sigma] logical
-  /// pixels and faded toward [fade], whole from [edge] to [fadeStart] of
-  /// the way across the band and gone from [fadeEnd] of the way on, the
-  /// fade and the frost dissolving together on one ease. [presence] is how
-  /// much of the band shows.
+  /// [AxisDirection.down]): what lies under it blurred and faded toward
+  /// [fade].
+  ///
+  /// The band's mask is whole from [edge] to [fadeStart] of the way across
+  /// the band and gone from [fadeEnd] of the way on, on one ease. The blur
+  /// narrows with it, as [taper] says, from [sigma] logical pixels where the
+  /// mask is whole; the fade falls with the mask, and what lies under the
+  /// band shows as it is where the mask is gone. [presence] is
+  /// how much of the band shows.
   const factory LiquidGlassFrostBand.soft({
     required double sigma,
     required AxisDirection edge,
     required Color fade,
     required double fadeStart,
     double fadeEnd,
+    LiquidGlassFrostTaper taper,
     double presence,
   }) = LiquidGlassSoftFrostBand._;
 
-  /// The blur of what lies under the band, in logical pixels.
+  /// The sigma, in logical pixels, of the Gaussian that blurs what lies
+  /// under the band where its mask is whole.
   ///
-  /// NEAR: drawn up to 12 % wider where that lets Impeller blur at half
-  /// resolution.
+  /// Where shader filters run, the blur narrows with the band's mask: drawn
+  /// from levels of a copy of the band where the frame's composer is
+  /// installed, else from up to three of Impeller's blurs of what lies under
+  /// it, mixed row by row. Elsewhere the mask is how much of one blur shows.
+  /// Impeller's blurs are asked for as much more as they fall short of the
+  /// sigma asked.
+  ///
+  /// NEAR: where Impeller blurs it, drawn up to 12 % wider where that lets
+  /// Impeller blur at half resolution.
   final double sigma;
+
+  /// How the blur narrows from [sigma] as the band's mask falls.
+  final LiquidGlassFrostTaper taper;
 
   /// The edge of the screen the band lies along: [AxisDirection.up] or
   /// [AxisDirection.down].
@@ -472,6 +582,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     required this.lighten,
     this.frostStart = 1,
     this.frostFloor = 1,
+    super.taper,
     super.presence = 1,
   }) : assert(
          frostStart >= 0 && frostStart <= 1,
@@ -479,19 +590,19 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
        ),
        assert(
          frostFloor >= 0 && frostFloor <= 1,
-         'A frost keeps between none and all of itself.',
+         'A mask falls to between none and all of itself.',
        ),
        super._();
 
   /// The hairline along the band's side away from [edge], straight.
   final Color line;
 
-  /// Where the frost starts to dissolve, as a fraction of the way across the
-  /// band from [edge]: it is whole up to it.
+  /// Where the band's mask starts to fall, as a fraction of the way across
+  /// the band from [edge]: it is whole up to it.
   final double frostStart;
 
-  /// How much of the frost shows at the band's side away from [edge], where
-  /// it has dissolved from [frostStart] on: 1 for a frost whole all across.
+  /// The band's mask at its side away from [edge], where it has fallen from
+  /// [frostStart] on: 1 for a mask whole all across.
   final double frostFloor;
 
   /// The saturation of what lies under the band.
@@ -532,6 +643,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       other.lighten == lighten &&
       other.frostStart == frostStart &&
       other.frostFloor == frostFloor &&
+      other.taper == taper &&
       other.presence == presence;
 
   @override
@@ -544,6 +656,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     lighten,
     frostStart,
     frostFloor,
+    taper,
     presence,
   );
 
@@ -552,7 +665,8 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       'LiquidGlassFrostBand.hard(sigma: $sigma, edge: $edge, '
       'fade: $fade, line: $line, saturation: $saturation, '
       'lighten: $lighten, frostStart: $frostStart, '
-      'frostFloor: $frostFloor, presence: $presence)';
+      'frostFloor: $frostFloor, taper: $taper, '
+      'presence: $presence)';
 }
 
 /// The soft [LiquidGlassFrostBand], which dissolves into what lies under it
@@ -564,6 +678,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     required super.fade,
     required this.fadeStart,
     this.fadeEnd = 1,
+    super.taper,
     super.presence = 1,
   }) : assert(
          fadeStart <= fadeEnd,
@@ -571,12 +686,12 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
        ),
        super._();
 
-  /// Where the fade starts to dissolve, as a fraction of the way across the
-  /// band from [edge]: the fade and the frost are whole up to it.
+  /// Where the band's mask starts to fall, as a fraction of the way across
+  /// the band from [edge]: the mask is whole up to it.
   final double fadeStart;
 
-  /// Where the fade and the frost are gone, as a fraction of the way across
-  /// the band from [edge].
+  /// Where the band's mask is gone, as a fraction of the way across the band
+  /// from [edge].
   final double fadeEnd;
 
   @override
@@ -599,17 +714,25 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
       other.fade == fade &&
       other.fadeStart == fadeStart &&
       other.fadeEnd == fadeEnd &&
+      other.taper == taper &&
       other.presence == presence;
 
   @override
-  int get hashCode =>
-      Object.hash(sigma, edge, fade, fadeStart, fadeEnd, presence);
+  int get hashCode => Object.hash(
+    sigma,
+    edge,
+    fade,
+    fadeStart,
+    fadeEnd,
+    taper,
+    presence,
+  );
 
   @override
   String toString() =>
       'LiquidGlassFrostBand.soft(sigma: $sigma, edge: $edge, '
       'fade: $fade, fadeStart: $fadeStart, fadeEnd: $fadeEnd, '
-      'presence: $presence)';
+      'taper: $taper, presence: $presence)';
 }
 
 /// What the renderer draws of a band.
@@ -618,6 +741,18 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
   /// Whether the band blurs what lies under it: at any pixel ratio, since
   /// the half resolution blur only ever raises a sigma.
   bool get blurs => sigma > 0;
+
+  /// The share of [LiquidGlassFrostBand.sigma] the band blurs by where its
+  /// mask is at [mask], 0 to 1.
+  double taperAt(double mask) => taper.at(mask);
+
+  /// The least the band's mask falls to: its floor where it dissolves, 1
+  /// where it is whole all across.
+  double get leastMask => switch (this) {
+    LiquidGlassHardFrostBand(:final frostStart, :final frostFloor) =>
+      frostStart >= 1 ? 1 : frostFloor,
+    LiquidGlassSoftFrostBand(:final fadeStart) => fadeStart >= 1 ? 1 : 0,
+  };
 
   /// The saturation of what lies under the band.
   double get drawnSaturation => switch (this) {

@@ -58,6 +58,7 @@ const float kLevelSourceTent = 2.6666666666666665;
 const float kLevelSourceSpan = 8.0;
 const float kLevelSpanKnee = 72.0;
 const vec3 kFrostEase = vec3(10.0, -15.0, 6.0);
+const float kBandFadeMask = 0.03;
 const vec3 LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const float kFaceChromaLift = 0.3;
 const vec3 kPartingMirror = vec3(-0.258819, 0.965926, 0.258819);

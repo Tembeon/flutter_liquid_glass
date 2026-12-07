@@ -15,8 +15,32 @@ void main() {
     expect(bottom.end * 126, moreOrLessEquals(120));
   });
 
-  test("a hard band's frost is whole down to max(system, pocket - 64) of its "
-      'pocket, then dissolves to a quarter at its inner side (bars passport, '
+  test("a radius of UIKit's scroll edge blur comes to the spread of its "
+      'kernel, linear between quarters, held past 2.5 (bars passport, iOS '
+      '27.2 simulator)', () {
+    expect(ScrollEdgeTuning.blurSigmaOf(0), 0);
+    expect(ScrollEdgeTuning.blurSigmaOf(1), 1.776);
+    expect(ScrollEdgeTuning.blurSigmaOf(1.5), 2.866);
+    expect(ScrollEdgeTuning.blurSigmaOf(2), 3.835);
+    expect(ScrollEdgeTuning.blurSigmaOf(2.5), 4.94);
+    expect(ScrollEdgeTuning.blurSigmaOf(3), 4.94);
+    expect(
+      ScrollEdgeTuning.blurSigmaOf(1.125),
+      moreOrLessEquals((1.776 + 2.359) / 2),
+    );
+  });
+
+  test('the blur of a radius narrows as the mask scales the radius down', () {
+    final taper = ScrollEdgeTuning.taperOf(2);
+    expect(taper.at(1), 1);
+    expect(taper.at(0.25), moreOrLessEquals(1.041 / 3.835));
+    expect(taper.at(0.5), moreOrLessEquals(1.776 / 3.835));
+    expect(taper.at(0), 0);
+    expect(taper.at(0.375), moreOrLessEquals((1.041 + 1.776) / 2 / 3.835));
+  });
+
+  test("a hard band's mask is whole down to max(system, pocket - 64) of its "
+      'pocket, then falls to a quarter at its inner side (bars passport, '
       'iOS 27.2 simulator)', () {
     expect(ScrollEdgeTuning.hardFloor, 0.25);
     expect(

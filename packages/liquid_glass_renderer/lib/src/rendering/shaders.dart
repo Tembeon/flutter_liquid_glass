@@ -60,6 +60,9 @@ enum ShaderProgram {
   /// One axis of a frost drawn into a copy.
   backdropFrostAxis('backdrop_frost_axis', ShaderCompiler.hook),
 
+  /// A scroll edge's frost drawn from a copy and the levels beside it.
+  backdropBand('backdrop_band', ShaderCompiler.hook),
+
   /// The levels a copy carries beside it, up to the level the coarser ones
   /// average.
   copyLevels('copy_levels', ShaderCompiler.hook),

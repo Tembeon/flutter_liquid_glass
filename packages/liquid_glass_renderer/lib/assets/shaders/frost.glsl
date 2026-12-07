@@ -56,3 +56,12 @@ float frostDissolve(
 ) {
     return mix(kept, 1.0, frostEase(clamp((row - gone) / (whole - gone), 0.0, 1.0)));
 }
+
+// The share of a frost's sigma that [taper]'s stops keep where its mask is
+// at [mask]: linear between the stops at 0, 0.25, 0.5 and 0.75, whole at 1
+// (LiquidGlassFrostTaper.at).
+float frostTaper(float mask, vec4 taper) {
+    float at = clamp(mask, 0.0, 1.0) * 4.0;
+    vec4 along = clamp(vec4(at) - vec4(0.0, 1.0, 2.0, 3.0), 0.0, 1.0);
+    return taper.x + dot(vec4(taper.yzw, 1.0) - taper, along);
+}

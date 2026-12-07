@@ -10,7 +10,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 /// The numbers of iOS 27's scroll edge effect.
 ///
-/// Radii are taken as Gaussian sigmas.
+/// Radii come to Gaussian sigmas by [blurSigmaOf].
 ///
 /// From UIKit's code, confirmed layer by layer on the iOS 27.2 simulator (bars
 /// passport, "Scroll edge pocket: how UIKit's pocket settings produce the
@@ -37,36 +37,70 @@ abstract final class ScrollEdgeTuning() {
     return (start: whole / frame, end: pocket / frame);
   }
 
-  /// The blur of the soft band.
+  /// The sigma, in points, of UIKit's scroll edge blur of [radius]: the
+  /// spread of its kernel, linear between radii a quarter apart, from 0 to
+  /// 2.5.
+  ///
+  /// UIKit's blur mixes two levels of a pyramid by the radius, so the sigma
+  /// does not follow the radius in proportion, and no one Gaussian matches
+  /// it: the spread, which a mix of levels holds by its variance, is fitted
+  /// to a step under the blur on the iOS 27.2 simulator, less the capture's
+  /// own 0.44 point. Fine texture keeps more contrast under the mix than
+  /// under a Gaussian of this sigma: stripes of 12 points keep 0.17 of theirs
+  /// under radius 2, where the Gaussian leaves 0.12.
+  static double blurSigmaOf(double radius) {
+    final along = radius.clamp(0.0, 2.5) * 4;
+    final stop = math.min(along.floor(), _sigmas.length - 2);
+    return _sigmas[stop] + (_sigmas[stop + 1] - _sigmas[stop]) * (along - stop);
+  }
+
+  static const _sigmas = [
+    0, 0.620, 1.041, 1.346, 1.776, 2.359, //
+    2.866, 3.321, 3.835, 4.388, 4.940,
+  ];
+
+  /// How the blur of [radius] narrows as the band's mask scales its radius
+  /// down: the sigma at the radius times the mask, over the sigma at the
+  /// radius.
+  static LiquidGlassFrostTaper taperOf(double radius) {
+    final whole = blurSigmaOf(radius);
+    double at(double mask) => blurSigmaOf(radius * mask) / whole;
+    return LiquidGlassFrostTaper(
+      atZero: at(0),
+      atQuarter: at(0.25),
+      atHalf: at(0.5),
+      atThreeQuarters: at(0.75),
+    );
+  }
+
+  /// The blur radius of the soft band.
   static const double softBlur = 1.5;
 
-  /// The blur of a hard band whose bar, past the system's own (the status bar
-  /// at a full-screen top), is [bar] long: 2 + (b - 54) / 88, from 2 to 2.5, at
-  /// either edge.
+  /// The blur radius of a hard band whose bar, past the system's own (the
+  /// status bar at a full-screen top), is [bar] long: 2 + (b - 54) / 88, from
+  /// 2 to 2.5, at either edge.
   static double hardBlurOf(double bar) => (2 + (bar - 54) / 88).clamp(2.0, 2.5);
 
-  /// How far from its inner side a hard band's frost dissolves, in points.
+  /// How far from its inner side a hard band's mask falls, in points.
   static const double hardRamp = 64;
 
-  /// How much of a hard band's frost shows at its inner side: UIKit's mask
-  /// eases down to 63 / 255 there.
+  /// What a hard band's mask falls to at its inner side: UIKit's eases down
+  /// to 63 / 255 there.
   static const double hardFloor = 0.25;
 
-  /// Where the frost of a hard band [pocket] points long, over [system] points
-  /// of the system's own inset at its edge, starts to dissolve, as a fraction
-  /// of the band from its edge: whole down to max(system, pocket - 64) /
-  /// pocket, then down to [hardFloor] at the inner side.
+  /// Where the mask of a hard band [pocket] points long, over [system] points
+  /// of the system's own inset at its edge, starts to fall, as a fraction of
+  /// the band from its edge: whole down to max(system, pocket - 64) / pocket,
+  /// then down to [hardFloor] at the inner side. The mask scales the blur's
+  /// radius ([taperOf]); the saturation, the added brightness and the fade
+  /// hold all across.
   ///
   /// A pocket no longer than the system's inset stays whole.
   ///
-  /// NEAR: UIKit's mask eases in and out as Core Animation does; the frost
-  /// dissolves on the ease of the soft band's ([LiquidGlassFrostBand.soft]),
-  /// within 6.5 of 255. Approximations, not measured against UIKit: its mask
-  /// scales the blur's radius, where the frost here mixes with the sharp
-  /// content under it (a quarter of it frosted at the inner side, against
-  /// UIKit's quarter radius); and the saturation and the added brightness
-  /// dissolve with the frost, where UIKit's colour matrix has a mask of its own
-  /// that was not read.
+  /// NEAR: UIKit's mask eases in and out as Core Animation does; the mask
+  /// falls on the ease of the soft band's ([LiquidGlassFrostBand.soft]),
+  /// within 6.5 of 255. Where shader filters do not run, the mask is how
+  /// much of one blur shows over the sharp content under it.
   static double hardFrostStart(double pocket, {required double system}) =>
       pocket <= 0
       ? 1
@@ -265,12 +299,13 @@ class RenderScrollEdge({
   );
 
   /// The band at [presence] as the glass renderer's values describe it: the
-  /// blur of the content under it (UIKit's hard or soft radius, as a Gaussian
-  /// sigma), the saturation and added brightness under the hard band, the color
-  /// the content fades toward (the background at UIKit's fade for the
-  /// brightness), the hard band's hairline, where along the soft band the fade
-  /// starts to dissolve and where the hard band's frost starts to dissolve to
-  /// its floor ([ScrollEdgeTuning.hardFrostStart]).
+  /// blur of the content under it (UIKit's hard or soft radius as a Gaussian
+  /// sigma, narrowing as the band's mask scales the radius down), the
+  /// saturation and added brightness under the hard band, the color the
+  /// content fades toward (the background at UIKit's fade for the
+  /// brightness), the hard band's hairline, where along the soft band its
+  /// mask starts to fall and where the hard band's mask starts to fall to its
+  /// floor ([ScrollEdgeTuning.hardFrostStart]).
   ///
   /// The flat effect paints its fade and hairline; a renderer that blurs the
   /// band draws all of it.
@@ -292,18 +327,29 @@ class RenderScrollEdge({
           presence: presence,
         )
       : _details.hard
-      ? LiquidGlassFrostBand.hard(
-          sigma: ScrollEdgeTuning.hardBlurOf(
-            bandSize.height - _details.systemExtent,
-          ),
-          edge: _details.edge,
-          fade: _fadeColor,
-          line: ScrollEdgeTuning.hairline(_brightness),
-          saturation: ScrollEdgeTuning.hardSaturation,
-          lighten: ScrollEdgeTuning.hardLighten,
-          presence: presence,
-        )
+      ? _hard(presence)
       : _soft(presence);
+
+  LiquidGlassFrostBand _hard(double presence) {
+    final radius = ScrollEdgeTuning.hardBlurOf(
+      bandSize.height - _details.systemExtent,
+    );
+    return LiquidGlassFrostBand.hard(
+      sigma: ScrollEdgeTuning.blurSigmaOf(radius),
+      taper: ScrollEdgeTuning.taperOf(radius),
+      edge: _details.edge,
+      fade: _fadeColor,
+      line: ScrollEdgeTuning.hairline(_brightness),
+      saturation: ScrollEdgeTuning.hardSaturation,
+      lighten: ScrollEdgeTuning.hardLighten,
+      frostStart: ScrollEdgeTuning.hardFrostStart(
+        bandSize.height,
+        system: _details.systemExtent,
+      ),
+      frostFloor: ScrollEdgeTuning.hardFloor,
+      presence: presence,
+    );
+  }
 
   LiquidGlassFrostBand _soft(double presence) {
     final fade = ScrollEdgeTuning.softFade(
@@ -311,7 +357,8 @@ class RenderScrollEdge({
       system: _details.systemExtent,
     );
     return LiquidGlassFrostBand.soft(
-      sigma: ScrollEdgeTuning.softBlur,
+      sigma: ScrollEdgeTuning.blurSigmaOf(ScrollEdgeTuning.softBlur),
+      taper: ScrollEdgeTuning.taperOf(ScrollEdgeTuning.softBlur),
       edge: _details.edge,
       fade: _fadeColor,
       fadeStart: fade.start,
