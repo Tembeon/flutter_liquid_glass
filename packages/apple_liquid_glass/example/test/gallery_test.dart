@@ -399,11 +399,17 @@ void galleryTests({bool onDevice = false}) {
     await _open(tester, 'Refresh control');
     await flip('Title under the ticks');
     await press(find.text('Open the letters'));
-    await tester.timedDrag(
-      find.text('Letter 6'),
-      const Offset(0, 520),
-      const Duration(milliseconds: 700),
+    // The control arms on a frame that lays it out pulled past its trigger
+    // while the finger is down. On a device the tester's own drag shows a
+    // handful of frames, so the pull draws a frame per move.
+    final pull = await tester.startGesture(
+      tester.getCenter(find.text('Letter 6')),
     );
+    for (var move = 0; move < 42; move++) {
+      await pull.moveBy(const Offset(0, 520 / 42));
+      await tester.pump(_frame);
+    }
+    await pull.up();
     await _frames(tester, 200);
     expect(find.text('Letter 7'), findsOneWidget);
     await leave(find.text('Letter 7'));
