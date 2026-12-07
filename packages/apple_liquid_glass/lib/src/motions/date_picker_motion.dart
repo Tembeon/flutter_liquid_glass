@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/src/motions/anchored_placement.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:meta/meta.dart';
 
 /// The tuning and geometry of the iOS 27 compact date picker
 /// (UIDatePicker with the compact style) and the overlay it opens.
@@ -341,7 +340,7 @@ final class DatePickerMotion({
 
   bool _open = false;
   double? _pendingAt;
-  MotionCancel _cancelPending = _keep;
+  VoidCallback _cancelPending = _keep;
   int _pending = 0;
   bool _switching = false;
 

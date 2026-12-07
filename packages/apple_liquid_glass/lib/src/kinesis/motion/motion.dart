@@ -8,9 +8,6 @@ import 'package:apple_liquid_glass/src/kinesis/motion/selection.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:flutter/foundation.dart';
 
-/// Drops a reaction scheduled with [Motion.at] before it runs.
-typedef MotionCancel = void Function();
-
 /// A tree of parts with one time cursor and one timeline of delayed
 /// reactions: the shape of every measured motion.
 ///
@@ -173,8 +170,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// slot (`#rise`, `#fall`) does, where every `const Object()` is one and
   /// the same object. Reactions with equal times run in the order they
   /// were scheduled.
+  ///
+  /// Returns a callback that drops the reaction before it runs.
   @protected
-  MotionCancel at(double t, void Function(double t) action, {Object? slot}) {
+  VoidCallback at(double t, void Function(double t) action, {Object? slot}) {
     final root = _root;
     if (slot != null) root._reactions.removeWhere((r) => r.fills(this, slot));
     if (t <= root._now) {

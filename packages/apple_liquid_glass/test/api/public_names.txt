@@ -462,7 +462,6 @@ MotionAnimation
 MotionAnimator
 MotionAnimatorPosition
 MotionAnimatorState
-MotionCancel
 MotionClock
 MotionClockScope
 MotionContentTransition

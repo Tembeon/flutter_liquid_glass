@@ -608,7 +608,7 @@ final class MenuMotion._({
   /// after it: a reaction writes, and the reactions of the law's parts at
   /// the same time read what it wrote.
   @override
-  MotionCancel at(double t, void Function(double t) action, {Object? slot}) =>
+  VoidCallback at(double t, void Function(double t) action, {Object? slot}) =>
       super.at(t, (double s) {
         _frameMemo = null;
         action(s);

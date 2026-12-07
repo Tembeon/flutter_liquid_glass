@@ -49,7 +49,7 @@ export '../src/kinesis/motion/listen.dart'
 export '../src/kinesis/motion/loop.dart' show MotionLoop;
 export '../src/kinesis/motion/match.dart' show MatchPolicy;
 export '../src/kinesis/motion/motion.dart'
-    show Motion, MotionCancel, MotionSelect;
+    show Motion, MotionSelect;
 export '../src/kinesis/motion/numeric_text.dart' show NumericRollDirection;
 export '../src/kinesis/motion/part.dart' show MotionPart;
 export '../src/kinesis/motion/pose.dart' show MotionPose;

@@ -6437,7 +6437,6 @@ enum MotionAnimatorState
   inactive,
   active,
   stopped,
-typedef MotionCancel = void Function()
 sealed class MotionClock
   MotionClock()
   static const double assumedFrameRate
@@ -9595,7 +9594,6 @@ class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimator (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionAnimatorPosition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionAnimatorState (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MotionCancel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9786,7 +9784,6 @@ class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimator (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionAnimatorPosition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionAnimatorState (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef MotionCancel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
