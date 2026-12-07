@@ -42,6 +42,24 @@ class _RenderZones<T extends Object>(
   }
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<T>('zones', [
+          for (final zone in state.widget.zones) zone.id,
+        ]),
+      )
+      ..add(
+        FlagProperty(
+          'excludeChildSemantics',
+          value: excludeChildSemantics,
+          ifFalse: 'keeps child semantics',
+        ),
+      );
+  }
+
+  @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _ZoneParentData) {
       child.parentData = _ZoneParentData();
@@ -227,6 +245,12 @@ class _RenderZoneAnchor<T extends Object>(
 
   /// The size to lay out to: its zone's when the frame began.
   Size wanted = Size.zero;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<T>('zone', zone.id));
+  }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) =>

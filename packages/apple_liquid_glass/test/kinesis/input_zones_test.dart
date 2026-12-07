@@ -85,6 +85,33 @@ final class _Card() extends Motion with Presented, Sourced {
 }
 
 void main() {
+  testWidgets("a host's boxes describe their zones for the inspector", (
+    tester,
+  ) async {
+    final frames = ValueNotifier<int>(0);
+    addTearDown(frames.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputZones<int>(
+          zones: [
+            for (final id in [3, 7])
+              InputZone(id: id, interactions: [PressInteraction()]),
+          ],
+          frameOf: (id) => InputZoneFrame(Rect.fromLTWH(id * 10.0, 0, 10, 10)),
+          frames: frames,
+          child: const SizedBox(width: 100, height: 10),
+        ),
+      ),
+    );
+    final described = tester
+        .renderObject(find.byType(InputZones<int>))
+        .toStringDeep();
+    expect(described, contains('zones: 3, 7'));
+    expect(described, contains('zone: 3'));
+    expect(described, contains('zone: 7'));
+  });
+
   test('a host describes its settings for the inspector', () {
     final described = InputZones<int>(
       zones: const [],
