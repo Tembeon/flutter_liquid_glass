@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
+import 'package:liquid_glass_renderer/widgets.dart';
 
 const _key = ValueKey('page');
 const _shape = Rect.fromLTWH(40, 30, 120, 70);
@@ -77,7 +79,7 @@ class _RenderBent extends RenderBox {
       radius: _radius,
       bends: bends,
       devicePixelRatio: 1,
-      partedAs: _partedBy(aberration, aberrationDepth),
+      parting: _partedBy(aberration, aberrationDepth),
       content: (inner, offset) {
         paintedInPlace = identical(inner, context);
         for (final mark in marks) {
@@ -294,7 +296,7 @@ class _RenderSharp extends RenderBox {
       radius: _radius,
       bends: const [LiquidGlassContentBend(amount: 6, depth: 10)],
       devicePixelRatio: 3,
-      partedAs: parted ? _partedBy(3.7, 14) : null,
+      parting: parted ? _partedBy(3.7, 14) : null,
       content: (context, offset) => _thinLines(context.canvas, shape, offset),
     );
   }
@@ -362,6 +364,42 @@ void main() {
     expect(bend.shownDepth(-1), -1);
   });
 
+  test('glass parts content by its lens: a lifted lens by its size and '
+      'lift, custom glass by its own, other glass not at all', () {
+    for (final lift in [0.0, 0.5, 1.0, 1.5]) {
+      final lens = liquidGlassLensOf(
+        LiquidGlassSettings.ios27Lens(lift: lift),
+        shortSide: 76,
+      );
+      final parting = lensParting(76, lift: lift.clamp(0, 1));
+      expect(lens.aberration, parting.amount);
+      expect(lens.aberrationDepth, parting.depth);
+      for (final small in [
+        LiquidGlassSettings.ios27Knob(lift: lift),
+        LiquidGlassSettings.ios27Thumb(lift: lift),
+      ]) {
+        expect(liquidGlassLensOf(small, shortSide: 76).aberration, 0);
+      }
+    }
+    final own = _partedBy(3, 14);
+    expect(
+      liquidGlassLensOf(
+        LiquidGlassSettings.custom(
+          colorModel: const LiquidGlassColorModel.direct(),
+          lens: own,
+        ),
+        shortSide: 76,
+      ),
+      own,
+    );
+    for (final glass in const [
+      LiquidGlassSettings.ios27Regular(),
+      LiquidGlassSettings.ios27Clear(),
+    ]) {
+      expect(liquidGlassLensOf(glass, shortSide: 76), LiquidGlassLens.none);
+    }
+  });
+
   testWidgets('the parting draws each of its passes with a shader of its own, '
       'kept from one paint to the next', (tester) async {
     final bent = LiquidGlassBentContent();
@@ -375,7 +413,7 @@ void main() {
         radius: _radius,
         bends: const [LiquidGlassContentBend(amount: 4, depth: 12)],
         devicePixelRatio: 1,
-        partedAs: _partedBy(3, 14),
+        parting: _partedBy(3, 14),
         content: (inner, offset) =>
             inner.canvas.drawRect(_shape.shift(offset), Paint()..color = _red),
       );
@@ -694,8 +732,5 @@ void main() {
 }
 
 // Custom glass that parts colors by [aberration], fading over [depth].
-LiquidGlassSettings _partedBy(double aberration, double depth) =>
-    LiquidGlassSettings.custom(
-      colorModel: const LiquidGlassColorModel.direct(),
-      lens: LiquidGlassLens(aberration: aberration, aberrationDepth: depth),
-    );
+LiquidGlassLens _partedBy(double aberration, double depth) =>
+    LiquidGlassLens(aberration: aberration, aberrationDepth: depth);

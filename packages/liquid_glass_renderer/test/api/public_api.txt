@@ -581,6 +581,10 @@ sealed class LiquidShape extends OutlinedBorder
 @visibleForTesting void debugOverrideLiquidGlassSupport(
   LiquidGlassSupport? support,
 )
+LiquidGlassLens liquidGlassLensOf(
+  LiquidGlassSettings settings, {
+  required double shortSide,
+})
 final ValueListenable<LiquidGlassSupport> liquidGlassSupport
 Future<LiquidGlassSupport> precacheLiquidGlass({bool warmUp = ...})
 
@@ -660,7 +664,7 @@ final class LiquidGlassBentContent
     required double devicePixelRatio,
     required void Function(PaintingContext, Offset) content,
     Path? clip,
-    LiquidGlassSettings? partedAs,
+    LiquidGlassLens? parting,
   })
 class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBackdropFilterHost
   RenderLiquidGlassBackdropFilter({
@@ -690,5 +694,6 @@ class LiquidGlassPlace (see package:liquid_glass_renderer/liquid_glass_renderer.
 class LiquidGlassTheme (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassVisibility (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 function debugOverrideLiquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+function liquidGlassLensOf (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 variable liquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 function precacheLiquidGlass (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

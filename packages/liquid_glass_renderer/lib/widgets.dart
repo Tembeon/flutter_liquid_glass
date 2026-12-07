@@ -23,6 +23,7 @@ export 'src/widgets/liquid_glass_backdrop_filter.dart'
     show LiquidGlassBackdropFilter;
 export 'src/widgets/liquid_glass_blend_group.dart' show LiquidGlassBlendGroup;
 export 'src/widgets/liquid_glass_layer.dart' show LiquidGlassLayer;
+export 'src/widgets/liquid_glass_lens_of.dart' show liquidGlassLensOf;
 export 'src/widgets/liquid_glass_place.dart' show LiquidGlassPlace;
 export 'src/widgets/liquid_glass_precache.dart'
     show

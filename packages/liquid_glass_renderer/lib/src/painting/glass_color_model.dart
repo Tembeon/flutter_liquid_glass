@@ -198,6 +198,58 @@ abstract base class GlassLook extends GlassColorModel {
   List<num> distance(WornLook worn, WornLook other);
 }
 
+/// A look that wears one [recipe] at every size and under every setting,
+/// its tint following [tint].
+@internal
+final class FixedLook extends GlassLook {
+  /// Glass that draws [recipe], its tint following [tint].
+  const FixedLook(this.recipe, {required this.tint});
+
+  /// What glass of this look draws.
+  final GlassRecipe recipe;
+
+  /// The law its tint follows, a grey tint's too.
+  final TintLaw tint;
+
+  @override
+  GlassLook get blursAs => this;
+
+  @override
+  double wornSide(double shortSide) => 0;
+
+  @override
+  GlassRecipe recipeAt(double side, GlassSystem system) => recipe;
+
+  @override
+  TintLaw tintLaw({required bool greyTint}) => tint;
+
+  @override
+  double blurSigmaAt(
+    double? side,
+    GlassSystem system,
+    double devicePixelRatio,
+  ) =>
+      recipe.blur.radius *
+      recipe.blur.stops.first.strength *
+      recipe.blur.unit /
+      ImpellerBlur.deliveredFraction;
+
+  @override
+  bool blursUnder(GlassSystem system) => blurSigmaAt(null, system, 1) > 0;
+
+  @override
+  List<num> distance(WornLook worn, WornLook other) => [
+    if (other.look == this) 0 else 1,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is FixedLook && other.recipe == recipe && other.tint == tint;
+
+  @override
+  int get hashCode => Object.hash(recipe, tint);
+}
+
 GlassLook _regularOf(Brightness brightness) => switch (brightness) {
   Brightness.light => const GlassIos27RegularColorModel(
     brightness: Brightness.light,

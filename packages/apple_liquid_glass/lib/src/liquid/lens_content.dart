@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/widgets.dart';
 
 /// How a lifted lens shows what it selects, as iOS 27 does.
 ///
@@ -135,7 +136,10 @@ final class LensContentBend() implements GlassLensContent {
         lift: lift,
         reduceTransparency: reduceTransparency,
       ),
-      partedAs: LiquidGlassSettings.ios27Lens(lift: lift),
+      parting: liquidGlassLensOf(
+        LiquidGlassSettings.ios27Lens(lift: lift),
+        shortSide: drawn.shortestSide,
+      ),
       devicePixelRatio: devicePixelRatio,
       content: content,
     );
