@@ -1,7 +1,7 @@
 name: Windows probe
 
-# Temporary: why the gallery's warm-up ends the app on the hosted Windows
-# runner (ANGLE over WARP). Removed once that is known.
+# Temporary: why the gallery's warm-up test does not complete on the hosted
+# Windows runner (ANGLE over WARP). Removed once that is known.
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ jobs:
   probe:
     name: Warm-up on Windows
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,19 +24,7 @@ jobs:
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
 
-      - name: The warm-up through the tool, verbose
-        working-directory: packages/apple_liquid_glass/example
-        shell: bash
-        continue-on-error: true
-        run: |
-          set +e
-          flutter test integration_test/gallery_device_test.dart -d windows \
-            --enable-impeller --enable-flutter-gpu -r expanded \
-            --plain-name "glass warms up" -v > tool.log 2>&1
-          echo "exit $?"
-          grep -v "^\[ *[0-9]* ms\] *$" tool.log | tail -250
-
-      - name: The app on its own, with the engine's output
+      - name: The warm-up timed, on its own
         working-directory: packages/apple_liquid_glass/example
         shell: bash
         continue-on-error: true
@@ -46,17 +34,50 @@ jobs:
           FLUTTER_ENGINE_SWITCH_2: enable-flutter-gpu=true
         run: |
           set +e
+          cat > lib/warm_probe.dart <<'EOF'
+          import 'dart:io';
+
+          import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+          import 'package:flutter/widgets.dart';
+
+          Future<void> main() async {
+            WidgetsFlutterBinding.ensureInitialized();
+            final clock = Stopwatch()..start();
+            void say(String what) => stdout.writeln('probe ${clock.elapsedMilliseconds} ms: $what');
+            say('start');
+            runApp(const ColoredBox(color: Color(0xFF3366AA)));
+            final loaded = await precacheGlass();
+            say('loaded $loaded');
+            final warmed = await precacheGlass(warmUp: true);
+            say('warmed $warmed');
+            await stdout.flush();
+            exit(0);
+          }
+          EOF
+          flutter build windows --debug -t lib/warm_probe.dart > build.log 2>&1
+          echo "build exit $?"
+          tail -5 build.log
           exe=build/windows/x64/runner/Debug/apple_liquid_glass_example.exe
-          ls -la build/windows/x64/runner/Debug/ || true
-          ls -R build/windows/x64/runner/Debug/data/flutter_assets/packages/liquid_glass_renderer 2>/dev/null | head -40
-          timeout 300 "$exe" > app.log 2>&1
-          echo "exit $?"
-          tail -200 app.log
+          timeout 1500 "$exe" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done
+          echo "app exit ${PIPESTATUS[0]}"
+          rm lib/warm_probe.dart
+
+      - name: The warm-up test through flutter run
+        working-directory: packages/apple_liquid_glass/example
+        shell: bash
+        continue-on-error: true
+        run: |
+          set +e
+          timeout 900 flutter run -d windows --debug \
+            -t integration_test/gallery_device_test.dart \
+            --enable-impeller --enable-flutter-gpu 2>&1 \
+            | while IFS= read -r line; do echo "$(date +%T) $line"; done
+          echo "run exit ${PIPESTATUS[0]}"
 
       - name: Crash records
         shell: pwsh
         continue-on-error: true
         run: |
-          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-30)} -ErrorAction SilentlyContinue |
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-60)} -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -in @('Application Error','Windows Error Reporting') } |
             Select-Object -First 6 | Format-List TimeCreated, ProviderName, Message
