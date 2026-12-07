@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/input_shared.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -137,8 +136,7 @@ class const MotionHapticScope({
 }
 
 /// Plays [haptic] for the control at [context], unless a scope there turns
-/// haptics off, an input host is handling a keyboard or accessibility input,
-/// or a [MotionHaptic.selection] tick arrived within
+/// haptics off or a [MotionHaptic.selection] tick arrived within
 /// [MotionHaptic.selectionMinimumInterval] of the previous one.
 @internal
 void playHaptic(
@@ -146,7 +144,6 @@ void playHaptic(
   MotionHaptic haptic, {
   double intensity = 1,
 }) {
-  if (!gestureInput) return;
   final player = _playerAt(context);
   if (player == null) return;
   if (haptic == MotionHaptic.selection) {
@@ -227,11 +224,11 @@ extension MotionHapticPlay on MotionHaptic {
   /// `InputRegion.feedback` and `InputZones.feedback`, which play the same
   /// way.
   ///
-  /// It plays nothing below a [MotionHapticScope] that turns haptics off,
-  /// and nothing while an input region or a zone handles a keyboard or
-  /// accessibility input (an `ActivateInput` or `AdjustInput` whose source
-  /// is not the pointer): a control that answers a key or an assistive
-  /// action by calling it stays silent, as UIKit's controls are.
+  /// It plays nothing below a [MotionHapticScope] that turns haptics off.
+  /// Otherwise it plays when called, whatever started it: a control that
+  /// answers a key or an assistive action with no haptic, as UIKit's
+  /// controls do, answers its activation through `feedback`, which plays
+  /// only for an event a pointer raised (`InteractionEvent.source`).
   ///
   /// Consecutive [MotionHaptic.selection] calls within
   /// [MotionHaptic.selectionMinimumInterval] are dropped. An impact plays

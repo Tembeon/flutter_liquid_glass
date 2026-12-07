@@ -302,7 +302,7 @@ final class _SwitchInput({
       case ActivateInput():
         toggle();
         return InteractionUpdate(
-          events: [ActivationEvent(time: input.time)],
+          events: [ActivationEvent(time: input.time, source: input.source)],
         );
       case PointerDownInput() when accepts(input):
         _mirrored = input.textDirection == TextDirection.rtl;

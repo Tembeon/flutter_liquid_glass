@@ -85,7 +85,9 @@ class InteractionSession(List<Interaction> interactions) {
 
   /// UIScrollView's delay before content hears a touch, in seconds.
   ///
-  /// Source not recorded.
+  /// From UIKit's code; a list row held on the iOS 27 simulator highlights
+  /// 0.155 to 0.166 s after the touch (lists passport, "Highlight
+  /// timing").
   static const double scrollDelay = 0.15;
 
   /// The interactions; when two recognize on one input, the first wins.
@@ -104,6 +106,11 @@ class InteractionSession(List<Interaction> interactions) {
 
   /// Whether a touch is being followed.
   bool get isActive => _down != null;
+
+  /// Whether nothing the interactions started is under way: no touch, no
+  /// pointer an observer hears, and no held delivery or timed reaction due,
+  /// a second tap's wait included.
+  bool get isIdle => _down == null && _observing.isEmpty && nextDue == null;
 
   /// Whether an observer hears [pointer]: one accepted its down and it has
   /// not lifted or been cancelled.
@@ -164,12 +171,7 @@ class InteractionSession(List<Interaction> interactions) {
         observers = _observing[pointer];
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
         observers = _observing.remove(pointer);
-      case PointerAcceptedInput() ||
-          PointerHoverInput() ||
-          PointerScrollInput() ||
-          ActivateInput() ||
-          AdjustInput() ||
-          ContextMenuInput():
+      default:
         return SessionOutput.none;
     }
     if (observers == null) return SessionOutput.none;
@@ -250,11 +252,7 @@ class InteractionSession(List<Interaction> interactions) {
         final output = _deliver(SessionOutput.none, input);
         _end();
         return output;
-      case PointerHoverInput() ||
-          PointerScrollInput() ||
-          ActivateInput() ||
-          AdjustInput() ||
-          ContextMenuInput():
+      default:
         var output = SessionOutput.none;
         for (final interaction in interactions) {
           output = _apply(output, interaction, interaction.handle(input));

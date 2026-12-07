@@ -51,7 +51,7 @@ final class CommandInteraction({
       case ActivateInput() when onActivate != null:
         onActivate!(input);
         return InteractionUpdate(
-          events: [ActivationEvent(time: input.time)],
+          events: [ActivationEvent(time: input.time, source: input.source)],
         );
       case AdjustInput() when onAdjust != null:
         onAdjust!(input);

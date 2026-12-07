@@ -35,6 +35,9 @@ class _Downs() extends Interaction {
   }
 }
 
+/// A [_Downs] of another kind.
+class _OtherDowns() extends _Downs {}
+
 /// Three sliding rows of 100 x 40, [gap] apart at the top of each 40
 /// point band, in a menu at (50, 50), whose host follows the touch.
 class const _Rows({
@@ -163,7 +166,7 @@ void main() {
   testWidgets('a row whose interactions change under the finger ends its '
       'touch, and the next move comes onto it afresh', (tester) async {
     final first = _Downs();
-    final second = _Downs();
+    final second = _OtherDowns();
     var row = <Interaction>[first];
     late StateSetter rebuild;
     await tester.pumpWidget(
@@ -205,6 +208,62 @@ void main() {
     await tester.pump();
     expect(second.downs, hasLength(1));
     await finger.up();
+  });
+
+  testWidgets('a row whose interactions rebuild under the finger keeps its '
+      'touch with the ones it started on, and the rebuilt ones hear the next', (
+    tester,
+  ) async {
+    final first = _Downs();
+    final second = _Downs();
+    var row = <Interaction>[first];
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return SizedBox(
+              height: 300,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 50,
+                    top: 50,
+                    child: InputZones<int>(
+                      zones: [InputZone(id: 0, interactions: row)],
+                      frameOf: (id) =>
+                          const InputZoneFrame(Rect.fromLTWH(0, 0, 100, 40)),
+                      frames: const AlwaysStoppedAnimation(0),
+                      controller: zones,
+                      slides: true,
+                      child: const SizedBox(width: 100, height: 40),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(_row(0));
+    await tester.pump();
+    expect(first.downs, hasLength(1));
+    rebuild(() => row = [second]);
+    await tester.pump();
+    expect(second.downs, isEmpty);
+    await finger.moveTo(_row(0).translate(2, 0));
+    await tester.pump();
+    expect(second.downs, isEmpty);
+    expect(first.downs, hasLength(1));
+    await finger.up();
+    await tester.pump();
+    final next = await tester.startGesture(_row(0));
+    await tester.pump();
+    expect(second.downs, hasLength(1));
+    expect(first.downs, hasLength(1));
+    await next.up();
   });
 
   testWidgets('a scroll view that takes the finger ends the wait of a dwell '

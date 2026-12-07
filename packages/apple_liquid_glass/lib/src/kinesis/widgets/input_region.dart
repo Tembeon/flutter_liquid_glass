@@ -23,8 +23,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// Every event of a touch the region follows is stamped on the clock of the
 /// nearest [MotionClockScope] at its own time stamp, the release included,
-/// and the release carries the velocity of the base `VelocityTracker`
-/// estimated with the release's own sample, so a live drag ends as its
+/// and the release carries the velocity UIKit's pan recognizer reports from
+/// the touch's own moves ([PanVelocityTracker]), so a live drag ends as its
 /// replay does. The region joins the gesture arena only for touches an
 /// interaction accepts, so one that takes nothing never blocks a scroll,
 /// and it holds or gives up a touch as its [InteractionSession] decides,
@@ -115,11 +115,11 @@ class const InputRegion({
 
   /// The haptic for an event, or null for none.
   ///
-  /// The region plays it as the event happens, never for a keyboard or
-  /// accessibility input, and plays none under a [MotionHapticScope] that
-  /// turns haptics off. A haptic for something that is not an event of the
-  /// interactions goes through [MotionHapticPlay.play], under the same
-  /// rules.
+  /// The region plays it as the event happens, only for an event a pointer
+  /// raised ([InteractionEvent.source]), never for a key or an assistive
+  /// action, and plays none under a [MotionHapticScope] that turns haptics
+  /// off. A haptic for something that is not an event of the interactions
+  /// goes through [MotionHapticPlay.play].
   final MotionHaptic? Function(InteractionEvent event)? feedback,
 
   /// Whether the region takes input; disabling it ends a touch.

@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,7 +77,6 @@ class const _Menu({
   final InputPort? port,
   final List<int>? rowTaps,
   final List<Interaction> others = const [],
-  final MotionHaptic? Function(InteractionEvent event)? hostFeedback,
   final List<String>? rowInputs,
   final Widget child = const SizedBox(width: 100, height: 120),
 }) extends StatelessWidget {
@@ -101,7 +99,6 @@ class const _Menu({
       frames: frames,
       controller: zones,
       interactions: [finger, ...others],
-      hostFeedback: hostFeedback,
       port: port,
       child: child,
     ),
@@ -309,55 +306,6 @@ void main() {
     expect(zones.requestFocus(0), isTrue);
     await tester.pump();
     expect(zones.focusedZone, 0);
-  });
-
-  testWidgets('the haptics of a host interaction play through hostFeedback '
-      'as the finger slides onto another row', (tester) async {
-    final haptics = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          haptics.add(call.arguments as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    final finger = _Finger(zones);
-    await tester.pumpWidget(
-      _screen([
-        _Menu(
-          zones: zones,
-          finger: finger,
-          frames: frames,
-          others: [_Listener(zones)],
-          hostFeedback: (event) =>
-              event is ScrubChangeEvent ? MotionHaptic.selection : null,
-        ),
-      ]),
-    );
-    final gesture = await tester.startGesture(const Offset(100, 70));
-    await gesture.moveTo(const Offset(100, 75));
-    expect(haptics, isEmpty);
-    await gesture.moveTo(
-      const Offset(100, 110),
-      timeStamp: const Duration(milliseconds: 50),
-    );
-    await gesture.moveTo(
-      const Offset(100, 150),
-      timeStamp: const Duration(milliseconds: 100),
-    );
-    await gesture.up();
-    expect(haptics, [
-      'HapticFeedbackType.selectionClick',
-      'HapticFeedbackType.selectionClick',
-    ]);
   });
 
   testWidgets('the host and the row under the finger hear the arena give '

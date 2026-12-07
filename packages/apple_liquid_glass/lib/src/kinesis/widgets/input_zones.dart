@@ -456,9 +456,9 @@ class const InputZones<T extends Object>({
 
   /// The haptic for an event of a zone, or null for none.
   ///
-  /// As `InputRegion.feedback`: played as the event happens, never for a
-  /// keyboard or accessibility activation, and not below a
-  /// `MotionHapticScope` that turns haptics off.
+  /// As `InputRegion.feedback`: played as the event happens, only for an
+  /// event a pointer raised, and not below a `MotionHapticScope` that turns
+  /// haptics off.
   final MotionHaptic? Function(T zone, InteractionEvent event)? feedback,
 
   /// Called when an arrow finds no zone in its direction, with the focused
@@ -493,16 +493,9 @@ class const InputZones<T extends Object>({
   /// host, as `PointerHoverInput`s with `inside` true. When one
   /// [Interaction.contendsWithControls], the controls inside [child] start
   /// their touches contested, as below an `InputRegion`. Keys and
-  /// accessibility stay the zones'; the haptics of the host's interactions
-  /// are [hostFeedback]'s.
+  /// accessibility stay the zones', and the events of the host's
+  /// interactions play no haptic.
   final List<Interaction> interactions = const [],
-
-  /// The haptic for an event of [interactions], or null for none.
-  ///
-  /// As [feedback]: played as the event happens, never for a keyboard or
-  /// accessibility input, and not below a `MotionHapticScope` that turns
-  /// haptics off.
-  final MotionHaptic? Function(InteractionEvent event)? hostFeedback,
   super.key,
 }) extends StatefulWidget {
   /// Hosts [zones] over [child].

@@ -1,9 +1,12 @@
 # package:apple_liquid_glass/apple_liquid_glass.dart
 final class ActivateInput extends InteractionInput
   const ActivateInput({required double time, ActivationSource source = ...})
-  final ActivationSource source
+  overrides: source
 final class ActivationEvent extends InteractionEvent
-  const ActivationEvent({required double time})
+  const ActivationEvent({
+    required double time,
+    required ActivationSource source,
+  })
 enum ActivationSource
   pointer,
   keyboard,
@@ -35,7 +38,7 @@ final class AdjustInput extends InteractionInput
     ActivationSource source = ...,
   })
   final ValueCommand command
-  final ActivationSource source
+  overrides: source
 final class AdjustRange
   const AdjustRange({bool canIncrease = ..., bool canDecrease = ...})
   const AdjustRange.of(double value, {required double min, required double max})
@@ -139,6 +142,7 @@ final class ContextHold extends Motion
 final class ContextMenuInput extends InteractionInput
   const ContextMenuInput({required double time, required Offset position})
   final Offset position
+  overrides: source
 class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
@@ -5471,7 +5475,6 @@ class InputZones<T extends Object> extends StatefulWidget
     InputPort? port,
     bool excludeChildSemantics = ...,
     List<Interaction> interactions = ...,
-    MotionHaptic? Function(InteractionEvent)? hostFeedback,
     Key? key,
   })
   final bool activatesOnMove
@@ -5485,7 +5488,6 @@ class InputZones<T extends Object> extends StatefulWidget
   final InputZoneFrame? Function(T) frameOf
   final Listenable frames
   static bool hitsZone(HitTestTarget target)
-  final MotionHaptic? Function(InteractionEvent)? hostFeedback
   final List<Interaction> interactions
   final bool Function(T, TraversalDirection)? onEdge
   final bool Function(T, String, double)? onType
@@ -5524,11 +5526,13 @@ abstract class Interaction
   final InteractionRole role
   Interaction sequenced(Interaction next)
   Set<InputKind> get takes
-sealed class InteractionEvent
-  const InteractionEvent({required double time})
+abstract base class InteractionEvent
+  const InteractionEvent({required double time, ActivationSource source = ...})
+  final ActivationSource source
   final double time
-sealed class InteractionInput
+abstract final class InteractionInput
   const InteractionInput({required double time})
+  ActivationSource get source
   final double time
 enum InteractionRole
   control,
@@ -5541,6 +5545,7 @@ class InteractionSession
   SessionOutput handle(InteractionInput input)
   final List<Interaction> interactions
   bool get isActive
+  bool get isIdle
   SessionOutput lost(int pointer, double time)
   double? get nextDue
   SessionOutput observe(InteractionInput input)
@@ -9076,7 +9081,7 @@ final class TouchGlowMotion extends Motion
   static const double washOffset
   double washOpacity(double t)
   double get washPeak
-sealed class TouchInput extends InteractionInput
+sealed final class TouchInput extends InteractionInput
   const TouchInput({required double time, required int pointer})
   final int pointer
 enum ValueCommand

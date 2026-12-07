@@ -53,24 +53,29 @@ abstract class InputTarget(
   /// Whether the target takes input now.
   bool get enabled => _enabled;
 
-  /// Takes what the host says at a build, in this order: other
-  /// [interactions] end the touches the target follows
-  /// ([PointerCancelReason.platform]) and start a new [session]; then a
-  /// change of [enabled] ends them ([PointerCancelReason.disabled]), or
-  /// hovers a mouse resting over the target; then another [adjustRange] is
-  /// heard instead of the last.
+  /// Takes what the host says at a build, in this order: [interactions]
+  /// rebuilt (the same kinds in the same order, taking the same input) take
+  /// over once the [session] is idle, the ones before finishing what they
+  /// started, while other interactions end the touches the target follows
+  /// ([PointerCancelReason.platform]) and start a new [session] at once;
+  /// then a change of [enabled] ends them ([PointerCancelReason.disabled]),
+  /// or hovers a mouse resting over the target; then another [adjustRange]
+  /// is heard instead of the last.
   void update({
     required List<Interaction> interactions,
     bool enabled = true,
     ValueListenable<AdjustRange>? adjustRange,
   }) {
-    if (!listEquals(interactions, _interactions)) {
-      line.drop(this, PointerCancelReason.platform);
-      _interactions = interactions;
-      final takes = _takesOf(interactions);
-      if (!setEquals(takes, _takes)) _takes = takes;
-      session = InteractionSession(interactions);
-      _scheduleDue();
+    if (!listEquals(interactions, _waiting ?? _interactions)) {
+      final rebuilt = _rebuilds(interactions);
+      if (rebuilt && !session.isIdle) {
+        _waiting = interactions;
+      } else {
+        _waiting = null;
+        if (!rebuilt) line.drop(this, PointerCancelReason.platform);
+        _start(interactions);
+        _scheduleDue();
+      }
     }
     if (enabled != _enabled) {
       _enabled = enabled;
@@ -82,6 +87,25 @@ abstract class InputTarget(
       adjustRange?.addListener(rangeChanged);
       rangeChanged();
     }
+  }
+
+  List<Interaction>? _waiting;
+
+  bool _rebuilds(List<Interaction> interactions) {
+    if (interactions.length != _interactions.length) return false;
+    for (var i = 0; i < interactions.length; i++) {
+      if (interactions[i].runtimeType != _interactions[i].runtimeType) {
+        return false;
+      }
+    }
+    return setEquals(_takesOf(interactions), _takes);
+  }
+
+  void _start(List<Interaction> interactions) {
+    _interactions = interactions;
+    final takes = _takesOf(interactions);
+    if (!setEquals(takes, _takes)) _takes = takes;
+    session = InteractionSession(interactions);
   }
 
   /// [input], given in the coordinates of the [line]'s box, in the
@@ -162,7 +186,8 @@ abstract class InputTarget(
       _interactions.any((i) => i.contendsWithControls);
 
   /// Carries out what the session made of an input: plays the events'
-  /// haptics, publishes pressed and dragged, and waits for the next timed
+  /// haptics, publishes pressed and dragged, hands over to rebuilt
+  /// interactions once the session is idle, and waits for the next timed
   /// reaction.
   void answer(SessionOutput output) {
     for (final event in output.events) {
@@ -172,6 +197,10 @@ abstract class InputTarget(
       _pressed = _interactions.any((i) => i.pressed);
       _dragged = _interactions.any((i) => i.dragged);
       publish();
+    }
+    if (_waiting case final waiting? when session.isIdle) {
+      _waiting = null;
+      _start(waiting);
     }
     _scheduleDue();
   }
@@ -187,10 +216,10 @@ abstract class InputTarget(
     if (_hasFocus && KeyboardUse.inUse) WidgetState.focused,
   };
 
-  /// Plays the haptic the host picks for [event]; none while a key or
-  /// accessibility input is dispatched (`gestureInput`).
+  /// Plays the haptic the host picks for [event], when a pointer raised it
+  /// ([InteractionEvent.source]): a key or an assistive action plays none.
   void play(InteractionEvent event) {
-    if (!mounted) return;
+    if (!mounted || event.source != ActivationSource.pointer) return;
     final haptic = feedback(event);
     if (haptic != null) playHaptic(context, haptic);
   }
@@ -200,13 +229,7 @@ abstract class InputTarget(
   /// box, and answers it.
   void input(InteractionInput input) {
     if (!enabled) return;
-    dispatchInput(
-      input,
-      () => clock.input(
-        input.time,
-        () => answer(session.handle(local(input))),
-      ),
-    );
+    clock.input(input.time, () => answer(session.handle(local(input))));
   }
 
   /// Activates the target for a key or an accessibility tap.

@@ -1,16 +1,27 @@
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:flutter/foundation.dart';
 
 /// Something an interaction did at a modelled time, which a control may
 /// answer with a haptic.
+///
+/// An app's interaction raises events of its own by extending this class;
+/// they reach the host's `feedback` as the ones below do. The haptic an
+/// event is answered with plays only for an event a pointer raised
+/// ([source]): a key or an assistive action is answered without one, as
+/// UIKit's controls are.
 ///
 /// See also:
 ///
 ///  * [InteractionUpdate], which carries the events of one input.
 ///  * `MotionHaptic`, a haptic a control may answer an event with.
 @immutable
-sealed class const InteractionEvent({
+abstract base class const InteractionEvent({
   /// The motion time of the event.
   required final double time,
+
+  /// Where the input that raised the event came from, a timed reaction's
+  /// event included: the input that started it.
+  final ActivationSource source = ActivationSource.pointer,
 }) {
   /// Creates an event at [time].
   this;
@@ -22,8 +33,10 @@ sealed class const InteractionEvent({
 ///
 ///  * `PressInteraction`, which raises one on a release inside.
 ///  * `CommandInteraction`, which raises one for a key or an assistive action.
-final class const ActivationEvent({required super.time})
-    extends InteractionEvent {
+final class const ActivationEvent({
+  required super.time,
+  required super.source,
+}) extends InteractionEvent {
   /// Creates an activation event.
   this;
 }

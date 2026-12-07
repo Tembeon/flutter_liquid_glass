@@ -1054,10 +1054,9 @@ void main() {
     expect(haptics, ['HapticFeedbackType.mediumImpact']);
   });
 
-  testWidgets('a control plays its own haptic for a touch, not for a key, '
-      'an assistive action or below a scope that turns haptics off', (
-    tester,
-  ) async {
+  testWidgets("a press's haptic plays for a touch and not for a key or an "
+      'assistive tap, while a direct play plays when called, and none below '
+      'a scope that turns haptics off', (tester) async {
     final handle = tester.ensureSemantics();
     late BuildContext context;
     var taps = 0;
@@ -1068,14 +1067,9 @@ void main() {
           builder: (inner) {
             context = inner;
             return InputRegion(
-              interactions: [
-                PressInteraction(
-                  onTap: (t) {
-                    taps++;
-                    MotionHaptic.heavyImpact.play(context);
-                  },
-                ),
-              ],
+              interactions: [PressInteraction(onTap: (t) => taps++)],
+              feedback: (event) =>
+                  event is ActivationEvent ? MotionHaptic.heavyImpact : null,
               semantics: const SemanticsProperties(label: 'press'),
               child: const SizedBox(width: 80, height: 40),
             );
@@ -1106,6 +1100,45 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("an interaction's own event reaches the region's feedback for "
+      'a touch, and plays no haptic for a key even when the event comes '
+      'later', (tester) async {
+    final heard = <InteractionEvent>[];
+    final pings = _LatePing();
+    await tester.pumpWidget(
+      _widgetsApp(
+        InputRegion(
+          interactions: [pings],
+          feedback: (event) {
+            heard.add(event);
+            return event is _Ping ? MotionHaptic.heavyImpact : null;
+          },
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(InputRegion));
+    await tester.pump();
+    expect(heard, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(heard, [isA<_Ping>()]);
+    expect(haptics, ['HapticFeedbackType.heavyImpact']);
+    Focus.of(
+      tester.element(find.byType(SizedBox).last),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(pings.raised.map((ping) => ping.source), [
+      ActivationSource.pointer,
+      ActivationSource.keyboard,
+    ]);
+    expect(heard, hasLength(1));
+    expect(haptics, hasLength(1));
+  });
+
   group('a build', () {
     Widget region(List<Interaction> interactions, {required bool enabled}) =>
         _app(
@@ -1134,7 +1167,7 @@ void main() {
     testWidgets('that changes the interactions and disables the region ends '
         'the touch as the platform did, once', (tester) async {
       final first = _Cancels();
-      final second = _Cancels();
+      final second = _Holds();
       await tester.pumpWidget(region([first], enabled: true));
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(InputRegion)),
@@ -1144,11 +1177,71 @@ void main() {
       expect(second.heard, isEmpty);
       await gesture.up();
     });
+
+    testWidgets('that rebuilds the interactions keeps the touch with the ones '
+        'it started on, and the new ones take the next', (tester) async {
+      final taps = <int>[];
+      var generation = 0;
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                final built = generation;
+                return InputRegion(
+                  interactions: [
+                    PressInteraction(onTap: (t) => taps.add(built)),
+                  ],
+                  child: const SizedBox(width: 80, height: 40),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(InputRegion)),
+      );
+      rebuild(() => generation = 1);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(taps, [0]);
+      await tester.tap(find.byType(InputRegion));
+      await tester.pump();
+      expect(taps, [0, 1]);
+    });
+
+    testWidgets('that rebuilds the interactions and disables the region ends '
+        'the touch as disabled, and the rebuilt ones hear the next', (
+      tester,
+    ) async {
+      final first = _Cancels();
+      final second = _Cancels();
+      await tester.pumpWidget(region([first], enabled: true));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(InputRegion)),
+      );
+      await tester.pumpWidget(region([second], enabled: false));
+      expect(first.heard, [PointerCancelReason.disabled]);
+      expect(second.heard, isEmpty);
+      await gesture.up();
+      await tester.pumpWidget(region([second], enabled: true));
+      final next = await tester.startGesture(
+        tester.getCenter(find.byType(InputRegion)),
+      );
+      await tester.pumpWidget(region([second], enabled: false));
+      expect(second.heard, [PointerCancelReason.disabled]);
+      expect(first.heard, hasLength(1));
+      await next.up();
+    });
   });
 }
 
 /// Claims a touch and keeps why each one it held ended early.
-final class _Cancels() extends Interaction {
+base class _Cancels() extends Interaction {
   final List<PointerCancelReason> heard = [];
 
   @override
@@ -1163,6 +1256,49 @@ final class _Cancels() extends Interaction {
     return InteractionUpdate.none;
   }
 }
+
+/// A [_Cancels] of another kind.
+final class _Holds() extends _Cancels {}
+
+/// Answers an activation, a touch's or a key's, with a [_Ping] a tenth of a
+/// second later.
+final class _LatePing() extends Interaction {
+  final List<_Ping> raised = [];
+
+  ({double at, ActivationSource source})? _pending;
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.activation};
+
+  @override
+  double? get nextDue => _pending?.at;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput():
+        return const InteractionUpdate(verdict: .claimed);
+      case PointerUpInput() || ActivateInput():
+        _pending = (at: input.time + 0.1, source: input.source);
+      default:
+    }
+    return InteractionUpdate.none;
+  }
+
+  @override
+  InteractionUpdate advance(double time) {
+    final pending = _pending;
+    if (pending == null || time < pending.at) return InteractionUpdate.none;
+    _pending = null;
+    final ping = _Ping(time: time, source: pending.source);
+    raised.add(ping);
+    return InteractionUpdate(events: [ping]);
+  }
+}
+
+/// What a [_LatePing] raises.
+final class const _Ping({required super.time, super.source})
+    extends InteractionEvent {}
 
 final class _StampClock() extends ManualMotionClock {
   @override

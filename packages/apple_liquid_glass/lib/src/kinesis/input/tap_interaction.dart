@@ -78,7 +78,7 @@ class TapInteraction({
         return InteractionUpdate(
           verdict: .recognized,
           events: [
-            ActivationEvent(time: input.time),
+            ActivationEvent(time: input.time, source: input.source),
           ],
         );
       case PointerCancelInput() when input.pointer == _pointer:
@@ -88,7 +88,7 @@ class TapInteraction({
       case ActivateInput():
         onTap?.call(input.time);
         return InteractionUpdate(
-          events: [ActivationEvent(time: input.time)],
+          events: [ActivationEvent(time: input.time, source: input.source)],
         );
       default:
         return InteractionUpdate.none;

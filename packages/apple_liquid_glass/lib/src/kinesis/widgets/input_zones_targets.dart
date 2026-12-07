@@ -76,8 +76,7 @@ final class _HostTarget<T extends Object>(final _InputZonesState<T> host)
   void publish() {}
 
   @override
-  MotionHaptic? feedback(InteractionEvent event) =>
-      host.widget.hostFeedback?.call(event);
+  MotionHaptic? feedback(InteractionEvent event) => null;
 }
 
 final class _ZonesLine<T extends Object>(final _InputZonesState<T> host)

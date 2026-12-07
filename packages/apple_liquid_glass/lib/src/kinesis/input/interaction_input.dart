@@ -10,18 +10,28 @@ import 'package:flutter/painting.dart';
 /// One stamped input to an [InteractionSession], at [time] on the motion
 /// clock.
 ///
+/// Input hosts are the only producers of inputs, so an app cannot add one.
+/// The type is not sealed: a switch over it ends in a default, and a later
+/// kind of input (a pinch, a pen's pressure) does not break it.
+///
 /// See also:
 ///
 ///  * [InteractionSession.handle], which takes inputs.
 ///  * [TouchInput], the inputs of one touch.
 ///  * [Interaction], which answers them.
 @immutable
-sealed class const InteractionInput({
+abstract final class const InteractionInput({
   /// The motion time of the input, in seconds.
   required final double time,
 }) {
   /// Creates an input at [time].
   this;
+
+  /// Where the input came from: [ActivationSource.pointer] for a touch, the
+  /// mouse and the wheel.
+  ActivationSource get source => ActivationSource.pointer;
+
+  InteractionInput _shifted(Offset offset);
 }
 
 /// An input of one touch, from its [PointerDownInput] to its
@@ -116,6 +126,10 @@ final class const PointerDownInput({
   /// region's at the touch-down ([regionSize]); [globalPosition] stays.
   PointerDownInput mirrored(double width) =>
       copyWith(position: _mirroredIn(position, width));
+
+  @override
+  InteractionInput _shifted(Offset offset) =>
+      copyWith(position: position + offset);
 }
 
 Offset _mirroredIn(Offset position, double width) =>
@@ -155,6 +169,12 @@ final class const PointerMoveInput({
   PointerMoveInput mirrored(double width) => copyWith(
     position: _mirroredIn(position, width),
     regionBox: _boxMirroredIn(regionBox, width),
+  );
+
+  @override
+  InteractionInput _shifted(Offset offset) => copyWith(
+    position: position + offset,
+    regionBox: regionBox.shift(offset),
   );
 }
 
@@ -211,6 +231,12 @@ final class const PointerUpInput({
     velocity: Offset(-velocity.dx, velocity.dy),
     regionBox: _boxMirroredIn(regionBox, width),
   );
+
+  @override
+  InteractionInput _shifted(Offset offset) => copyWith(
+    position: position + offset,
+    regionBox: regionBox.shift(offset),
+  );
 }
 
 /// The gesture arena gave the region the touch of [pointer]: no other
@@ -231,6 +257,9 @@ final class const PointerAcceptedInput({
 }) extends TouchInput {
   /// Creates an acceptance of [pointer].
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
 }
 
 /// A tracked pointer ended without a release.
@@ -248,6 +277,9 @@ final class const PointerCancelInput({
 }) extends TouchInput {
   /// Creates a cancel input.
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
 }
 
 /// The mouse moved over the region, or left it.
@@ -267,6 +299,13 @@ final class const PointerHoverInput({
 }) extends InteractionInput {
   /// Creates a hover input.
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => PointerHoverInput(
+    time: time,
+    position: position + offset,
+    inside: inside,
+  );
 }
 
 /// A scroll wheel or a trackpad scrolled over the region.
@@ -294,6 +333,14 @@ final class const PointerScrollInput({
 }) extends InteractionInput {
   /// Creates a scroll input.
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => PointerScrollInput(
+    time: time,
+    position: position + offset,
+    scrollDelta: scrollDelta,
+    kind: kind,
+  );
 }
 
 /// The region was activated without a touch.
@@ -307,10 +354,13 @@ final class const ActivateInput({
   required super.time,
 
   /// Where it came from.
-  final ActivationSource source = ActivationSource.keyboard,
+  @override final ActivationSource source = ActivationSource.keyboard,
 }) extends InteractionInput {
   /// Creates an activation.
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
 }
 
 /// The region's value was asked to step without a touch: by a key or an
@@ -328,10 +378,13 @@ final class const AdjustInput({
   required final ValueCommand command,
 
   /// Where it came from: the keyboard or accessibility.
-  final ActivationSource source = ActivationSource.keyboard,
+  @override final ActivationSource source = ActivationSource.keyboard,
 }) extends InteractionInput {
   /// Creates a value command.
   this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
 }
 
 /// The region was asked for its context menu without a pointer: a key of
@@ -354,6 +407,14 @@ final class const ContextMenuInput({
 }) extends InteractionInput {
   /// Creates a request at [position].
   this;
+
+  /// A key asked for it.
+  @override
+  ActivationSource get source => ActivationSource.keyboard;
+
+  @override
+  InteractionInput _shifted(Offset offset) =>
+      ContextMenuInput(time: time, position: position + offset);
 }
 
 /// Package-internal moves of an [InteractionInput] into other coordinates.
@@ -362,38 +423,7 @@ extension InteractionInputInternal on InteractionInput {
   /// This input in coordinates whose origin lies at -[offset]: its position
   /// and a move's or a lift's region box move by [offset]; its global
   /// coordinates stay.
-  InteractionInput shifted(Offset offset) => switch (this) {
-    final PointerDownInput input => input.copyWith(
-      position: input.position + offset,
-    ),
-    final PointerMoveInput input => input.copyWith(
-      position: input.position + offset,
-      regionBox: input.regionBox.shift(offset),
-    ),
-    final PointerUpInput input => input.copyWith(
-      position: input.position + offset,
-      regionBox: input.regionBox.shift(offset),
-    ),
-    final PointerHoverInput input => PointerHoverInput(
-      time: input.time,
-      position: input.position + offset,
-      inside: input.inside,
-    ),
-    final PointerScrollInput input => PointerScrollInput(
-      time: input.time,
-      position: input.position + offset,
-      scrollDelta: input.scrollDelta,
-      kind: input.kind,
-    ),
-    final ContextMenuInput input => ContextMenuInput(
-      time: input.time,
-      position: input.position + offset,
-    ),
-    PointerAcceptedInput() ||
-    PointerCancelInput() ||
-    ActivateInput() ||
-    AdjustInput() => this,
-  };
+  InteractionInput shifted(Offset offset) => _shifted(offset);
 }
 
 /// Package-internal copies of a [PointerDownInput].
