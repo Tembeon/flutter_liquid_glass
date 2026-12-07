@@ -332,18 +332,17 @@ class RenderMatched({
     if (membership == null || membership.hidden || !hasSize) return null;
     final drawn = _drawn;
     if (drawn == null) return null;
-    final global = getTransformTo(null)..multiply(drawn);
     return SourceGeometry(
-      rect: MatrixUtils.transformRect(global, Offset.zero & size),
+      rect: Offset.zero & size,
       borderRadius: membership.presented?.borderRadius ?? _borderRadius,
-    );
+    ).transformed(getTransformTo(null)..multiply(drawn));
   }
 
   /// Where this participant is laid out, in global coordinates.
   SourceGeometry restGeometry() => SourceGeometry(
-    rect: MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size),
+    rect: Offset.zero & size,
     borderRadius: _borderRadius,
-  );
+  ).transformed(getTransformTo(null));
 
   void _join() => _membership = MatchMembership.join(owner!, _participant);
 
@@ -467,10 +466,11 @@ class RenderMatched({
   }
 
   static bool _isIdentity(Matrix4 m) {
-    const epsilon = 1e-6;
     final identity = Matrix4.identity();
     for (var i = 0; i < 16; i++) {
-      if ((m.storage[i] - identity.storage[i]).abs() > epsilon) return false;
+      if ((m.storage[i] - identity.storage[i]).abs() > samePlaceTolerance) {
+        return false;
+      }
     }
     return true;
   }
@@ -502,7 +502,7 @@ class RenderMatched({
       final moved =
           MatrixUtils.transformPoint(transform, Offset.zero) -
           MatrixUtils.transformPoint(was, Offset.zero);
-      _followsBoundary = (moved + by).distance < 1e-4;
+      _followsBoundary = movedWithScroll(moved, by);
     }
     _boundary = node;
     _toBoundary = transform;

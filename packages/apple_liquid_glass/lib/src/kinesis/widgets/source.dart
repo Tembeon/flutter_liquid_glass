@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/transformed.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
@@ -218,6 +219,6 @@ SourceGeometry sourceGeometryOf(
   Rect rect,
   BorderRadius borderRadius,
 ) => SourceGeometry(
-  rect: MatrixUtils.transformRect(box.getTransformTo(null), rect),
+  rect: rect,
   borderRadius: borderRadius,
-);
+).transformed(box.getTransformTo(null));

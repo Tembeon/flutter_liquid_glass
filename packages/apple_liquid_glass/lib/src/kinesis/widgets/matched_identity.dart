@@ -461,7 +461,7 @@ final class MatchEntry(
         : null;
     final was = _restedAt;
     if (by != Offset.zero && rest != null && was != null) {
-      _follows = (rest - was + by).distance < 1e-4;
+      _follows = movedWithScroll(rest - was, by);
     }
     if (rest != null) _restedAt = rest;
     if (_follows) _carried += by;
@@ -491,10 +491,10 @@ final class MatchEntry(
   }
 
   static bool _sameRect(Rect a, Rect b) =>
-      (a.left - b.left).abs() < 1e-6 &&
-      (a.top - b.top).abs() < 1e-6 &&
-      (a.right - b.right).abs() < 1e-6 &&
-      (a.bottom - b.bottom).abs() < 1e-6;
+      (a.left - b.left).abs() < samePlaceTolerance &&
+      (a.top - b.top).abs() < samePlaceTolerance &&
+      (a.right - b.right).abs() < samePlaceTolerance &&
+      (a.bottom - b.bottom).abs() < samePlaceTolerance;
 
   /// Something about the participants changed: each resolves this frame.
   void stir() {
@@ -813,6 +813,21 @@ SourceGeometry? matchGeometry((MotionNamespace, Object) identity) {
   }
   return null;
 }
+
+/// Whether a box that moved by [moved] on screen while the scroll view it
+/// is in scrolled its content by [scrolled] rode that scroll, as a row of a
+/// list does and a header the scroll view pins does not.
+@internal
+bool movedWithScroll(Offset moved, Offset scrolled) =>
+    (moved + scrolled).distance < _scrollRideTolerance;
+
+const double _scrollRideTolerance = 1e-4;
+
+/// How far apart two places of a matched identity may be, in logical pixels
+/// or in entries of the transform from one to the other, and still be one
+/// place.
+@internal
+const double samePlaceTolerance = 1e-6;
 
 /// How many identities the view of [owner] holds: a test's leak check.
 @visibleForTesting

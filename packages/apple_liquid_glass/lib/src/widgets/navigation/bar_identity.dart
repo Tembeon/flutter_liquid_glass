@@ -168,9 +168,9 @@ final class _CapsuleParticipant(
   Matrix4 _toGlobal() => bar.items!.getTransformTo(null);
 
   SourceGeometry _global(Rect rect) => SourceGeometry(
-    rect: MatrixUtils.transformRect(_toGlobal(), rect),
+    rect: rect,
     borderRadius: BorderRadius.circular(rect.shortestSide / 2),
-  );
+  ).transformed(_toGlobal());
 
   @override
   SourceGeometry restGeometry() => _global(capsule.rect);
