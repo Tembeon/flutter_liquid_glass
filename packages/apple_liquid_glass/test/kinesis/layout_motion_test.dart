@@ -470,4 +470,17 @@ void main() {
       isNot(closeTo(_at(normal, 0.15, 'a').left, 1e-2)),
     );
   });
+
+  test('under Reduce Motion a layout whose animation reduces to a jump '
+      'jumps: an item that left goes at once', () {
+    final motion = _laidOut({'a': _a, 'b': _b})
+      ..traits = const MotionTraits(reduceMotion: true);
+    motion.layout(
+      0,
+      {'a': _far},
+      animation: const Spring.response(0.3, reduced: Spring.immediate),
+    );
+    expect(motion.contains('b'), isFalse);
+    expect(_at(motion, 0, 'a'), _far);
+  });
 }

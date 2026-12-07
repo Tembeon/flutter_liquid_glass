@@ -100,4 +100,18 @@ void main() {
       MotionPose.identity,
     );
   });
+
+  test('under Reduce Motion a change runs the reduced form once removed, '
+      'not its own reduced form', () {
+    const last = Spring.response(0.8);
+    const reduced = Spring.response(0.2, reduced: last);
+    final changes = MotionChanges()
+      ..traits = const MotionTraits(reduceMotion: true);
+    final change = changes.start(
+      0,
+      const Spring.response(0.5, reduced: reduced),
+    );
+    final expected = MotionValue<double>(0)..animate(0, 1, animation: reduced);
+    expect(change.valueAt(0.1), closeTo(expected.valueAt(0.1), 1e-9));
+  });
 }

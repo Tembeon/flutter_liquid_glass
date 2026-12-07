@@ -59,8 +59,8 @@ final class MotionChanges({
   /// Whether [change] still runs.
   bool runs(MotionValue<double> change) => _running.contains(change);
 
-  /// Starts a change at [t] on [animation], resolved by [traits]; with
-  /// [maxChanges] running, the oldest ends at once.
+  /// Starts a change at [t] on [animation], which the change resolves for
+  /// [traits]; with [maxChanges] running, the oldest ends at once.
   MotionValue<double> start(double t, MotionAnimation animation) {
     advance(t);
     if (_running.length >= maxChanges) _retire(_running.first..snap(t, 1));
@@ -68,11 +68,7 @@ final class MotionChanges({
       MotionValue<double>(0, restDistance: () => MotionRest.opacity),
     );
     _running.add(change);
-    change.animate(
-      t,
-      1,
-      animation: animation.resolve(reduceMotion: traits.reduceMotion),
-    );
+    change.animate(t, 1, animation: animation);
     return change;
   }
 

@@ -823,10 +823,9 @@ class _GlassContainerState() extends State<GlassContainer> {
   // container's own with none.
   _FrameChange _change() {
     final asked = MotionTransaction.layoutValue(_changeKey);
-    final given = MotionTransaction.layoutAnimation?.resolve(
-      reduceMotion: _traits.reduceMotion,
-    );
-    if (given != null && given.isImmediate) {
+    final given = MotionTransaction.layoutAnimation;
+    if (given?.resolve(reduceMotion: _traits.reduceMotion).isImmediate ??
+        false) {
       return _FrameChange(animation: null, variant: widget.variant);
     }
     final wait = MotionTransaction.layoutWait(_clock);
@@ -840,9 +839,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       );
     }
     final variant = asked?.variant ?? widget.variant;
-    final own = RectAnimation.all(
-      variant.spring.resolve(reduceMotion: _traits.reduceMotion),
-    );
+    final own = RectAnimation.all(variant.spring);
     return _FrameChange(
       animation: own,
       moveAnimation: layout ?? own,

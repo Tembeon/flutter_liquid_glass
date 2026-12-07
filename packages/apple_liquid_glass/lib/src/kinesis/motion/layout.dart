@@ -242,9 +242,7 @@ final class LayoutMotion({
     advance(t);
     final jumps = _jumps(animation);
     final carry = animation == null && !jumps;
-    final moving = _rawAnimation(
-      animation,
-    )?.resolve(reduceMotion: traits.reduceMotion);
+    final moving = _movingOn(animation);
     _laidOut = true;
     final entries = <Object, LayoutEntry>{};
     var changed = false;
@@ -290,9 +288,11 @@ final class LayoutMotion({
   }
 
   bool _jumps(MotionAnimation? animation) =>
-      !_laidOut || (animation?.isImmediate ?? false);
+      !_laidOut ||
+      (animation?.resolve(reduceMotion: traits.reduceMotion).isImmediate ??
+          false);
 
-  MotionAnimation? _rawAnimation(MotionAnimation? animation) =>
+  MotionAnimation? _movingOn(MotionAnimation? animation) =>
       _jumps(animation) ? null : planner.animation ?? animation;
 
   MotionPose _absent(MotionPose pose) {
@@ -438,7 +438,7 @@ final class _Slot(Rect rect) {
 extension LayoutMotionHosting on LayoutMotion {
   /// Whether a layout given [animation] keeps an item that left drawn
   /// while it leaves.
-  bool animates(MotionAnimation? animation) => _rawAnimation(animation) != null;
+  bool animates(MotionAnimation? animation) => _movingOn(animation) != null;
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.
