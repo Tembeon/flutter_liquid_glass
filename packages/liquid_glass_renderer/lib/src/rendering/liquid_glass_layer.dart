@@ -8,8 +8,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
@@ -81,10 +81,10 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   void _debugWarnLookLimitExceeded() => _debugWarn(
     'a LiquidGlassLayer draws glass in more than $colorModelSlotCount '
-    'iOS 27 looks; the glass past them draws with the look nearest its '
-    "own. A look is the glass's kind and its size, which changes the look "
-    'between ${ios27SizeRamp.control.round()} and '
-    '${ios27SizeRamp.panel.round()} points. Split the glass across several '
+    'looks; the glass past them draws with the look nearest its own. A '
+    "look is the glass's kind at the size it wears it: glass of one kind "
+    "looks alike up to a control's size and from a panel's, and each size "
+    'between wears a look of its own. Split the glass across several '
     'layers.',
   );
 
@@ -1156,23 +1156,18 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     (depth: 0.0, strength: 1.0),
   ];
 
-  // The look whose recipe the glass blurs by: its own at rest (a lifted
-  // lens blurs as its resting glass), at the size of its smallest shape; for
-  // the direct model, which has none, regular glass of its scheme.
-  RecipeLook get _blurLook {
+  // The look whose recipe the glass blurs by (WornColorModel.blursAs), at
+  // the size of its smallest shape as it is, not as the look wears it: the
+  // recipe's capture margin follows the side itself.
+  WornLook get _blurLook {
     final model = _blurModel;
-    final (:variant, :brightness) = model.blurredAs;
-    final recipe = switch (model) {
-      WornRecipe(:final look) => look,
-      WornDirect() => null,
-    };
     return (
-      variant: variant,
-      brightness: brightness,
-      shortSide: shapeShortSide,
-      greyTint: recipe?.greyTint ?? false,
-      highContrast: recipe?.highContrast ?? false,
-      lift: GlassLift.resting,
+      look: model.blursAs,
+      side: shapeShortSide,
+      greyTint: switch (model) {
+        WornRecipe(:final look) => look.greyTint,
+        WornDirect() => false,
+      },
     );
   }
 

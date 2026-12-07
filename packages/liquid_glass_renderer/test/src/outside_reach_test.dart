@@ -21,14 +21,14 @@ void main() {
       for (final variant in GlassVariant.values) {
         for (final brightness in Brightness.values) {
           for (final shortSide in [40.0, 120.0, 300.0]) {
-            final recipe = (
-              variant: variant,
-              brightness: brightness,
-              shortSide: shortSide,
-              greyTint: false,
-              highContrast: false,
-              lift: GlassLift.resting,
-            );
+            final model = switch (variant) {
+              GlassVariant.regular => GlassIos27RegularColorModel(
+                brightness: brightness,
+              ),
+              GlassVariant.clear =>
+                GlassColorModel.ios27Clear(brightness: brightness) as GlassLook,
+            };
+            final recipe = (look: model, side: shortSide, greyTint: false);
             final outward = recipeEdges(
               [recipe],
               (slider: slider, reduceTransparency: false),
@@ -42,7 +42,7 @@ void main() {
         }
       }
       const direct = WornColorModel.direct(
-        brightness: Brightness.light,
+        blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
         rim: DirectRim(
           glintStrength: 1,
           contourStrength: 1,
@@ -57,7 +57,9 @@ void main() {
       expect(
         fakeGlassSurfaceOutset(
           look,
-          const WornColorModel.direct(brightness: Brightness.light),
+          const WornColorModel.direct(
+            blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+          ),
         ),
         1,
       );

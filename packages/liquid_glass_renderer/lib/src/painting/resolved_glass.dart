@@ -121,7 +121,7 @@ ResolvedGlass _lens(GlassLensLaw law, Brightness brightness) => (
 /// short side keeps the bevel of the glass it rests as.
 @internal
 @immutable
-final class GlassLensLaw {
+final class GlassLensLaw implements GlassOpticsLaw {
   /// The law of a lens [lift] of the way lifted over [resting].
   const GlassLensLaw({
     required this.lift,
@@ -146,8 +146,7 @@ final class GlassLensLaw {
   /// deep from the edge the pull reaches, in logical pixels.
   static const lensPull = (amount: 9.0, depth: 36.0);
 
-  /// The optics at [shortSide], the lens's short side as the glass draws it,
-  /// or with none known yet.
+  @override
   GlassOptics opticsAt(double? shortSide) {
     final l = lift.clamp(0.0, 1.0);
     final base = resting.copyWith(

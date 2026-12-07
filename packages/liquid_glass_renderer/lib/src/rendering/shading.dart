@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -99,7 +100,7 @@ final class GlassFace {
   factory GlassFace.of({
     required GlassOptics settings,
     required WornAppearance appearance,
-    required List<RecipeLook> colorModels,
+    required List<WornLook> colorModels,
     required double devicePixelRatio,
     required bool blurs,
     DirectRim rim = DirectRim.none,

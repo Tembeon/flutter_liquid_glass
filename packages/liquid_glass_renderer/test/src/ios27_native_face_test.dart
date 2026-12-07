@@ -208,8 +208,8 @@ void main() {
           expect(identical(lens.wornAt(side), worn), isTrue);
         }
         expect(
-          worn.blurredAs,
-          (variant: GlassVariant.regular, brightness: brightness),
+          worn.blursAs,
+          GlassColorModel.ios27Regular(brightness: brightness),
         );
       }
     }
@@ -229,7 +229,7 @@ void main() {
     const grey = Color(0x80808080);
     // The tone of channel [c] of a tint over a face of luminance [face].
     double tone(WornColorModel worn, double c, double face) {
-      final law = tintLawOf((worn as WornRecipe).look);
+      final law = (worn as WornRecipe).look.tintLaw;
       final low = law.lowScale * c + law.lowBias;
       final high = law.highScale * c + law.highBias;
       return (low < law.lowFloor ? law.lowFloor : low) +
@@ -273,12 +273,9 @@ void main() {
   test('glass between a control and a panel wears part of the veil', () {
     final panel = recipeOf(
       (
-        variant: GlassVariant.regular,
-        brightness: Brightness.dark,
-        shortSide: 120,
+        look: const GlassIos27RegularColorModel(brightness: Brightness.dark),
+        side: 120,
         greyTint: false,
-        highContrast: false,
-        lift: GlassLift.resting,
       ),
       (slider: 0, reduceTransparency: false),
     );

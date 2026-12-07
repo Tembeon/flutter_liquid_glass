@@ -1,10 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui' show Brightness;
 
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
-import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_lens.dart';
 import 'package:meta/meta.dart';
@@ -249,33 +247,34 @@ final class GlassOptics {
       '${reduceTransparency ? ', reduceTransparency: true' : ''})';
 }
 
+/// A law that gives the optics of glass whose size changes them, as a
+/// lifted lens's do.
+@internal
+abstract interface class GlassOpticsLaw {
+  /// The optics at [shortSide], the glass's shorter side as it draws, or
+  /// with none known yet.
+  GlassOptics opticsAt(double? shortSide);
+}
+
 /// The one blur, in logical pixels, that glass blurs what it shows by where
-/// a single blur stands in for iOS 27's: [blur] as given (a negative one as
-/// `0`), or else iOS 27's for glass of [variant] under [system], whose
-/// short side is [shapeShortSide] logical pixels (toolbar size without one),
-/// on a display of [devicePixelRatio] device pixels per logical pixel.
+/// a single blur stands in for its look's: [blur] as given (a negative one
+/// as `0`), or else the one of [blursAs], the look whose blur the glass
+/// takes, under [system], whose short side is [shapeShortSide] logical
+/// pixels (toolbar size without one), on a display of [devicePixelRatio]
+/// device pixels per logical pixel ([GlassLook.blurSigmaAt]).
 ///
-/// iOS 27's grows with the short side and is raised for the display; `0`
-/// stays `0`. Pass the smaller axis scale when [devicePixelRatio] is not
-/// uniform.
-///
-/// Under Reduce Transparency iOS 27's is the deep blur of its recipe, as
-/// Impeller's blur is asked for it.
+/// Pass the smaller axis scale when [devicePixelRatio] is not uniform.
 @internal
 double glassBlurSigma({
   required double? blur,
   required GlassSystem system,
-  required GlassVariant variant,
+  required GlassLook blursAs,
   required double devicePixelRatio,
   double? shapeShortSide,
-}) => blur == null && system.reduceTransparency
-    ? _transparencyBlur(variant, shapeShortSide)
-    : blurSigmaOf(
-        _glassBlurBase(blur: blur, system: system, variant: variant),
-        fitted: blur == null,
-        devicePixelRatio: devicePixelRatio,
-        shapeShortSide: shapeShortSide,
-      );
+}) => switch (blur) {
+  final sigma? => math.max(0, sigma),
+  null => blursAs.blurSigmaAt(shapeShortSide, system, devicePixelRatio),
+};
 
 /// Whether glass blurs at all: [glassBlurSigma] is above zero, at every
 /// size, exactly where this holds.
@@ -283,38 +282,11 @@ double glassBlurSigma({
 bool glassBlurs({
   required double? blur,
   required GlassSystem system,
-  required GlassVariant variant,
-}) =>
-    blur == null && system.reduceTransparency ||
-    _glassBlurBase(blur: blur, system: system, variant: variant) > 0;
-
-// [glassBlurSigma] at toolbar size before the display raises it, but under
-// Reduce Transparency, which [glassBlurSigma] answers itself.
-double _glassBlurBase({
-  required double? blur,
-  required GlassSystem system,
-  required GlassVariant variant,
-}) => switch ((blur, variant)) {
-  (final sigma?, _) => math.max(0, sigma),
-  (null, GlassVariant.regular) => ios27RegularBlur(system.slider),
-  (null, GlassVariant.clear) =>
-    system.slider <= 0
-        ? 0
-        : math.max(minBlurSigma, ios27ClearBlur(system.slider)),
+  required GlassLook blursAs,
+}) => switch (blur) {
+  final sigma? => sigma > 0,
+  null => blursAs.blursUnder(system),
 };
-
-double _transparencyBlur(GlassVariant variant, double? shapeShortSide) {
-  final GlassRecipe(:blur) = GlassRecipe.of(
-    variant: variant,
-    brightness: Brightness.light,
-    shortSide: shapeShortSide ?? blurFitShortSides.toolbar,
-    reduceTransparency: true,
-  );
-  return blur.radius *
-      blur.stops.first.strength *
-      ios27BlurUnit /
-      ImpellerBlur.deliveredFraction;
-}
 
 /// What the platform's settings ask of iOS 27 glass, as a [GlassRecipe] reads
 /// them: the Liquid Glass slider on its steps and Reduce Transparency.

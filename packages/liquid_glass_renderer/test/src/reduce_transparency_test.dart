@@ -1,6 +1,7 @@
 import 'dart:ui' show Brightness;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
@@ -47,7 +48,14 @@ void main() {
         glassBlurSigma(
           blur: null,
           system: system,
-          variant: variant,
+          blursAs: switch (variant) {
+            GlassVariant.regular => const GlassIos27RegularColorModel(
+              brightness: Brightness.light,
+            ),
+            GlassVariant.clear => const GlassColorModel.ios27Clear(
+              brightness: Brightness.light,
+            ) as GlassLook,
+          },
           devicePixelRatio: 3,
           shapeShortSide: side,
         ),
@@ -62,7 +70,9 @@ void main() {
       glassBlurSigma(
         blur: 6,
         system: system,
-        variant: GlassVariant.regular,
+        blursAs: const GlassIos27RegularColorModel(
+          brightness: Brightness.light,
+        ),
         devicePixelRatio: 3,
       ),
       6,

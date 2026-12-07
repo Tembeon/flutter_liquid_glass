@@ -8,7 +8,6 @@ import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
-import 'package:liquid_glass_renderer/src/painting/resolved_glass.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
@@ -120,7 +119,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     if (!painting) markNeedsPaint();
   }
 
-  GlassLensLaw? _lens;
+  GlassOpticsLaw? _lens;
   double? _lensShortSide;
 
   /// The law a lifted lens's [settings] follow at the short side its shapes
@@ -129,8 +128,8 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// The optics are worn when a frame's shapes are committed, before the
   /// glass draws them or a planner reads them; until shapes have drawn, at
   /// the short side last drawn, or with none.
-  GlassLensLaw? get lens => _lens;
-  set lens(GlassLensLaw? value) {
+  GlassOpticsLaw? get lens => _lens;
+  set lens(GlassOpticsLaw? value) {
     if (_lens == value) return;
     _lens = value;
     if (value != null) _setSettings(value.opticsAt(_lensShortSide));

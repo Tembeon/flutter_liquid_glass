@@ -6,7 +6,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 
@@ -287,13 +286,15 @@ void main() {
     );
   });
 
-  test('a color model is one of four kinds, each with its own fields', () {
+  test('a color model is the direct one or a look, each kind with its own '
+      'fields', () {
     String kind(GlassColorModel model) => switch (model) {
       GlassDirectColorModel(:final saturation) => 'direct $saturation',
       GlassIos27RegularColorModel(:final brightness) =>
         'regular ${brightness.name}',
       GlassIos27ClearColorModel() => 'clear',
       GlassIos27LensColorModel(:final small) => small ? 'small lens' : 'lens',
+      GlassLook() => throw StateError('$model is no look of iOS 27'),
     };
     expect(
       kind(
@@ -400,58 +401,52 @@ void main() {
   test('worn models compare by their recipe and numbers', () {
     _holdsValue(
       WornColorModel.recipe((
-        variant: GlassVariant.regular,
-        brightness: Brightness.light,
-        shortSide: _n(100),
+        look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+        side: _n(100),
         greyTint: false,
-        highContrast: false,
-        lift: GlassLift.resting,
       )),
       WornColorModel.recipe((
-        variant: GlassVariant.regular,
-        brightness: Brightness.light,
-        shortSide: _n(100),
+        look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+        side: _n(100),
         greyTint: false,
-        highContrast: false,
-        lift: GlassLift.resting,
       )),
       [
         WornColorModel.recipe((
-          variant: GlassVariant.regular,
-          brightness: Brightness.light,
-          shortSide: _n(101),
+          look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+          side: _n(101),
           greyTint: false,
-          highContrast: false,
-          lift: GlassLift.resting,
         )),
         WornColorModel.recipe((
-          variant: GlassVariant.regular,
-          brightness: Brightness.light,
-          shortSide: _n(100),
+          look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+          side: _n(100),
           greyTint: true,
-          highContrast: false,
-          lift: GlassLift.resting,
         )),
         WornColorModel.recipe((
-          variant: GlassVariant.regular,
-          brightness: Brightness.light,
-          shortSide: _n(100),
+          look: const GlassIos27RegularColorModel(
+            brightness: Brightness.light,
+            highContrast: true,
+          ),
+          side: _n(100),
           greyTint: false,
-          highContrast: true,
-          lift: GlassLift.resting,
         )),
         WornColorModel.recipe((
-          variant: GlassVariant.regular,
-          brightness: Brightness.light,
-          shortSide: _n(100),
+          look: const GlassColorModel.ios27Lens(
+            brightness: Brightness.light,
+          ) as GlassLook,
+          side: _n(100),
           greyTint: false,
-          highContrast: false,
-          lift: GlassLift.lens,
         )),
-        WornColorModel.direct(brightness: Brightness.light, saturation: _n(1)),
-        const WornColorModel.direct(brightness: Brightness.dark),
+        WornColorModel.direct(
+          blursAs: const GlassIos27RegularColorModel(
+            brightness: Brightness.light,
+          ),
+          saturation: _n(1),
+        ),
         const WornColorModel.direct(
-          brightness: Brightness.light,
+          blursAs: GlassIos27RegularColorModel(brightness: Brightness.dark),
+        ),
+        const WornColorModel.direct(
+          blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
           rim: DirectRim(
             glintStrength: 0.6,
             contourStrength: 0,

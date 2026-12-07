@@ -1,8 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' show Brightness, clampDouble;
+import 'dart:ui' show clampDouble;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -78,7 +79,7 @@ extension DrawnColorModel on WornColorModel {
     final model = this;
     if (model is! WornRecipe) return tint;
     if (tint.a <= 0) return const Color(0x00000000);
-    final law = tintLawOf(model.look);
+    final law = model.look.tintLaw;
     double middle(double c) => clampDouble(
       (math.max(law.lowFloor, law.lowScale * c + law.lowBias) +
               law.highScale * c +
@@ -96,32 +97,23 @@ extension DrawnColorModel on WornColorModel {
   }
 }
 
-/// The tint law glass of [look] follows.
-TintLaw tintLawOf(RecipeLook look) => tintLaw(
-  dark:
-      look.variant == GlassVariant.regular &&
-      look.brightness == Brightness.dark,
-  grey: look.greyTint,
-);
+/// A [WornLook] as glass draws it.
+extension DrawnLook on WornLook {
+  /// The law its tint follows ([GlassLook.tintLaw]).
+  TintLaw get tintLaw => look.tintLaw(greyTint: greyTint);
+}
 
-/// The recipe of [look] under the platform's settings [system].
-GlassRecipe recipeOf(RecipeLook look, GlassSystem system) {
+/// The recipe of [look] under the platform's settings [system]
+/// ([GlassLook.recipeAt]).
+GlassRecipe recipeOf(WornLook look, GlassSystem system) {
   final key = (look, system);
   final cached = _recipes[key];
   if (cached != null) return cached;
   if (_recipes.length >= 64) _recipes.clear();
-  return _recipes[key] = GlassRecipe.of(
-    variant: look.variant,
-    brightness: look.brightness,
-    shortSide: look.shortSide,
-    slider: system.slider,
-    highContrast: look.highContrast,
-    reduceTransparency: system.reduceTransparency,
-    lift: look.lift,
-  );
+  return _recipes[key] = look.look.recipeAt(look.side, system);
 }
 
-final _recipes = <(RecipeLook, GlassSystem), GlassRecipe>{};
+final _recipes = <(WornLook, GlassSystem), GlassRecipe>{};
 
 /// The floats of one slot of the final shader's uRecipes for [look] under
 /// [system], by [RecipeLane], its widths in device pixels at
@@ -132,7 +124,7 @@ final _recipes = <(RecipeLook, GlassSystem), GlassRecipe>{};
 /// less two. The dark specular's band runs from its inset inside
 /// the edge to its outset past it.
 List<double> recipeLanes(
-  RecipeLook look, {
+  WornLook look, {
   required GlassSystem system,
   required double devicePixelRatio,
 }) {
@@ -148,7 +140,7 @@ List<double> recipeLanes(
   final highlight = recipe.rimHighlight;
   final specular = recipe.darkSpecular;
   final ring = recipe.ringShadow;
-  final law = tintLawOf(look);
+  final law = look.tintLaw;
   final lanes = laneBlock(RecipeLane.values, {
     RecipeLane.face: [face.black, face.white, face.saturation],
     RecipeLane.faceRollOff: [face.rollOff],
@@ -205,7 +197,7 @@ List<double> recipeLanes(
   return _recipeLanes[key] = lanes;
 }
 
-final _recipeLanes = <(RecipeLook, GlassSystem, double), List<double>>{};
+final _recipeLanes = <(WornLook, GlassSystem, double), List<double>>{};
 
 /// How far glass wearing [model] under [system] draws outside its shape, in
 /// logical pixels: the direct model's contour, or the recipe's dark
@@ -221,7 +213,7 @@ double outsideReachOf(WornColorModel model, GlassSystem system) =>
 /// past the moved outline and a lifted lens's dark specular, and out of it,
 /// its dark specular band.
 ({double inward, double outward}) recipeEdges(
-  List<RecipeLook> looks,
+  List<WornLook> looks,
   GlassSystem system,
 ) {
   var inward = 0.0;
@@ -303,14 +295,14 @@ extension WornBlur on GlassBlurBy {
   }) => glassBlurSigma(
     blur: blur,
     system: system,
-    variant: model.blurredAs.variant,
+    blursAs: model.blursAs,
     devicePixelRatio: devicePixelRatio,
     shapeShortSide: shapeShortSide,
   );
 
   /// Whether glass wearing [model] blurs at all ([glassBlurs]).
   bool blursWearing(WornColorModel model) =>
-      glassBlurs(blur: blur, system: system, variant: model.blurredAs.variant);
+      glassBlurs(blur: blur, system: system, blursAs: model.blursAs);
 }
 
 /// What [GlassOptics] blurs by.

@@ -2,6 +2,7 @@ import 'dart:ui' show Brightness;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -39,7 +40,9 @@ void main() {
 
   test('a look blur and the same blur given look different: only the look '
       'grows with the glass', () {
-    const regular = WornColorModel.direct(brightness: Brightness.light);
+    const regular = WornColorModel.direct(
+      blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+    );
     final base = ios27RegularBlur(0);
     final given = FakeGlassLook.of(settings.copyWith(blur: base));
     expect(given, isNot(FakeGlassLook.of(settings)));

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
@@ -34,7 +35,9 @@ ShapeSet _set(List<List<double>> rows, {List<double>? visibilities}) =>
             tint: const Color(0x00000000),
             visibility: visibility,
             colorModel: const WornColorModel.direct(
-              brightness: Brightness.light,
+              blursAs: GlassIos27RegularColorModel(
+                brightness: Brightness.light,
+              ),
             ),
           ),
       ],
