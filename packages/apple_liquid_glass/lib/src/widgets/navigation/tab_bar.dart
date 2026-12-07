@@ -203,6 +203,49 @@ enum GlassTabAccessoryPlacement() {
   inline,
 }
 
+/// Live geometry and motion state given to [GlassTabBar.trailingBuilder].
+@immutable
+final class const GlassTabBarTrailingDetails({
+  /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
+  required final ValueListenable<double> minimized,
+
+  /// The metrics the tab bar lays out by.
+  required final GlassTabBarMetrics metrics,
+}) {
+  /// Creates trailing slot details.
+  this;
+}
+
+/// Builds a custom trailing circle beside a [GlassTabBar], participating in
+/// the bar's `GlassGroup`, minimize shrink, and inline accessory layout.
+typedef GlassTabBarTrailingBuilder = Widget Function(
+  BuildContext context,
+  GlassTabBarTrailingDetails details,
+);
+
+/// Live frame and placement given to [GlassTabBar.accessoryBuilder].
+@immutable
+final class const GlassTabBarAccessoryDetails({
+  /// The animated glass frame of the accessory (expanded above the bar or
+  /// inline beside the minimized circle).
+  required final ValueListenable<GlassFrame> frame,
+
+  /// Whether the accessory is currently heading for expanded or inline.
+  required final ValueListenable<GlassTabAccessoryPlacement> placement,
+
+  /// The [GlassTabBar.bottomAccessory] widget.
+  required final Widget child,
+}) {
+  /// Creates accessory slot details.
+  this;
+}
+
+/// Builds the surface/chrome of [GlassTabBar.bottomAccessory].
+typedef GlassTabBarAccessoryBuilder = Widget Function(
+  BuildContext context,
+  GlassTabBarAccessoryDetails details,
+);
+
 /// An iOS 27 tab bar: two to five tabs on a floating glass bar, the
 /// selected one under a lens.
 ///
@@ -321,49 +364,6 @@ enum GlassTabAccessoryPlacement() {
 ///  * `GlassFloatingTabBar`, which floats it over pages an app keeps.
 ///  * `GlassTabSidebar`, the same destinations in a sidebar.
 ///  * [RawGlassSelector], whose motion it has.
-/// Live geometry and motion state given to [GlassTabBar.trailingBuilder].
-@immutable
-final class const GlassTabBarTrailingDetails({
-  /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
-  required final ValueListenable<double> minimized,
-
-  /// The metrics the tab bar lays out by.
-  required final GlassTabBarMetrics metrics,
-}) {
-  /// Creates trailing slot details.
-  this;
-}
-
-/// Builds a custom trailing circle beside a [GlassTabBar], participating in
-/// the bar's `GlassGroup`, minimize shrink, and inline accessory layout.
-typedef GlassTabBarTrailingBuilder = Widget Function(
-  BuildContext context,
-  GlassTabBarTrailingDetails details,
-);
-
-/// Live frame and placement given to [GlassTabBar.accessoryBuilder].
-@immutable
-final class const GlassTabBarAccessoryDetails({
-  /// The animated glass frame of the accessory (expanded above the bar or
-  /// inline beside the minimized circle).
-  required final ValueListenable<GlassFrame> frame,
-
-  /// Whether the accessory is currently heading for expanded or inline.
-  required final ValueListenable<GlassTabAccessoryPlacement> placement,
-
-  /// The [GlassTabBar.bottomAccessory] widget.
-  required final Widget child,
-}) {
-  /// Creates accessory slot details.
-  this;
-}
-
-/// Builds the surface/chrome of [GlassTabBar.bottomAccessory].
-typedef GlassTabBarAccessoryBuilder = Widget Function(
-  BuildContext context,
-  GlassTabBarAccessoryDetails details,
-);
-
 class const GlassTabBar({
   /// The tabs, two to five.
   required final List<GlassTabDestination> destinations,

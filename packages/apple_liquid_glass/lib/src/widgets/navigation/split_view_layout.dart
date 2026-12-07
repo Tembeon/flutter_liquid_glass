@@ -5,16 +5,17 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 // its own coordinates: a status cluster beside the column still tells its
 // rows they share the status row. Its navigation bars keep the window's.
 class const _ColumnEnvironment({
+  // The navigation bar of the window around the view.
   required final NavigationBarSize bars,
+  // Where the column's box starts in the view's, and how wide it is.
   required final double left,
   required final double width,
+  // The view's width.
   required final double whole,
+  // The column's width past what covers its leading side.
   required final double ownWidth,
   required final Widget child,
 }) extends StatelessWidget {
-  // Where the column's box starts in the view's, and how wide it is.
-  // The view's width.
-  // The column's width past what covers its leading side.
   static const double _tolerance = 0.5;
 
   @override

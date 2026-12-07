@@ -62,6 +62,7 @@ abstract final class _Regular() {
 // hand on the side's edge resizes the sidebar, folds it into the rail past
 // its minimum and hides the rail past its width.
 class const _RegularChrome({
+  // The size the scaffold lays the chrome out in.
   required final Size size,
   required final List<GlassTabDestination> items,
   required final int? selected,
@@ -71,7 +72,10 @@ class const _RegularChrome({
   required final ValueChanged<bool> onSidebar,
   required final bool rail,
   required final ValueChanged<bool> onRail,
+  // The sidebar's button: hides the side, or folds the sidebar into the
+  // rail and back.
   required final _SideToggle? toggle,
+  // The sidebar's width as drawn, within its limits for [size].
   required final double sidebarWidth,
   required final double minSidebarWidth,
   required final double maxSidebarWidth,
@@ -81,7 +85,10 @@ class const _RegularChrome({
   required final ValueChanged<double> onSidebarWidth,
   required final VoidCallback onSidebarReset,
   required final bool resizable,
+  // How far a floating side stands from the window's edges and the
+  // content, 0 where it touches them.
   required final double margin,
+  // Whether the side is a flush panel, an opaque fill the glass fades into.
   required final bool opaque,
   required final bool quiet,
   required final GlassTabBarStyle? look,
@@ -96,12 +103,6 @@ class const _RegularChrome({
   required final Color background,
   required final Widget child,
 }) extends StatefulWidget {
-  // The sidebar's button: hides the side, or folds the sidebar into the
-  // rail and back.
-  // The sidebar's width as drawn, within its limits for [size].
-  // How far a floating side stands from the window's edges and the
-  // content, 0 where it touches them.
-  // Whether the side is a flush panel, an opaque fill the glass fades into.
   @override
   State<_RegularChrome> createState() => _RegularChromeState();
 }

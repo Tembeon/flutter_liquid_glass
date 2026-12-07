@@ -5,14 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('every style has its merge, lerp, == and hashCode written by '
       'glass_style_generator', () {
-    final header = RegExp(
-      r'\nclass (\w+)(?:<[^>{]*>)? extends (\w+)(?:<[^>{]*>)?([^{]*)\{',
-    );
+    final header = RegExp(r'\nclass (?:const )?(\w+)(?:<[^>{(]*>)?');
+    final supertype = RegExp(r'^\s*extends (\w+)(?:<[^>{]*>)?([^{]*)$');
     final classes = <String, (String, String)>{};
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
-      for (final match in header.allMatches(file.readAsStringSync())) {
-        classes[match.group(1)!] = (match.group(2)!, match.group(3)!);
+      final source = file.readAsStringSync();
+      for (final match in header.allMatches(source)) {
+        // A primary constructor's parameters stand between the name and
+        // the supertype.
+        var end = match.end;
+        if (source.startsWith('(', end)) end = _closing(source, end) + 1;
+        final rest = source.substring(end, source.indexOf('{', end));
+        if (supertype.firstMatch(rest) case final declared?) {
+          classes[match.group(1)!] = (declared.group(1)!, declared.group(2)!);
+        }
       }
     }
     bool isStyle(String name) {
@@ -34,4 +41,13 @@ void main() {
       isEmpty,
     );
   });
+}
+
+int _closing(String source, int open) {
+  var depth = 0;
+  for (var i = open; i < source.length; i++) {
+    if (source[i] == '(') depth++;
+    if (source[i] == ')' && --depth == 0) return i;
+  }
+  return source.length;
 }

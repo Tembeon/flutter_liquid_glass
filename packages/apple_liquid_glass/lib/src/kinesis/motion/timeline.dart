@@ -4,6 +4,9 @@
 /// frame still applies every action at its own time. Actions with equal
 /// times run in the order they were inserted.
 class MotionTimeline() {
+  /// Creates a timeline with no action pending.
+  this;
+
   final List<(double, void Function(double))> _events = [];
 
   /// Whether no action is pending.

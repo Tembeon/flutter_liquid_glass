@@ -60,7 +60,7 @@ enum MotionAnimatorPosition() {
 ///  * [MotionValue], what it drives.
 ///  * `Motion`, for a motion of many parts written as one class.
 final class MotionAnimator({
-  required MotionAnimation animation,
+  required var MotionAnimation _animation,
   MotionClock? clock,
 
   /// Whether scrubbing while paused maps [fractionComplete] linearly across
@@ -78,9 +78,8 @@ final class MotionAnimator({
   /// Creates an animator driven by [animation] on [clock] (defaults to
   /// [MotionClock.instance]).
   this
-    : _animation = animation,
-      _running = animation,
-      _originalDuration = _durationOf(animation),
+    : _running = _animation,
+      _originalDuration = _durationOf(_animation),
       _clock = clock ?? MotionClock.instance;
 
   static double _durationOf(MotionAnimation animation) => switch (animation) {
@@ -92,7 +91,6 @@ final class MotionAnimator({
   final MotionClock _clock;
   final double _originalDuration;
 
-  MotionAnimation _animation;
   MotionAnimation _running;
   MotionAnimatorState _state = MotionAnimatorState.inactive;
   bool _isRunning = false;

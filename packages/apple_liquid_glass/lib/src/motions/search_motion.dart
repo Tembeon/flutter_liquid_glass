@@ -353,6 +353,7 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   SearchMotion({MotionClock? clock})
     : this._(SearchTuning.transitionSpring, clock: clock);
 
+  /// Creates a search motion whose focus rides `spring`.
   this
     : _progress = MotionValue<double>(0, spring: spring, restDistance: _rest) {
     own(_progress);

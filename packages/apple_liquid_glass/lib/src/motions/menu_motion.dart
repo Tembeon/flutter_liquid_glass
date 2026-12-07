@@ -166,6 +166,7 @@ final class MenuMotion._({
          clock: clock,
        );
 
+  /// Creates a menu motion; the package's menus build one.
   this : _layoutFor = layout {
     _radius = own(
       MotionValue<double>(

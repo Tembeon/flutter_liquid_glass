@@ -171,7 +171,7 @@ class const PinnedListSection({
   required super.slivers,
   super.key,
 }) extends SliverMainAxisGroup {
-  /// Lays out [slivers] as a section whose header pins.
+  /// Lays out `slivers` as a section whose header pins.
   this;
 
   @override

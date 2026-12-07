@@ -61,6 +61,7 @@ final class LensMotion._({
   final void Function(LensEvent event)? onEvent,
   super.clock,
 }) extends Motion {
+  /// Creates a lens motion; the package's controls build one.
   this
     : startDelay = startDelay ?? _tuning.startDelay,
       _slots = List.of(slots),

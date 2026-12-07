@@ -41,7 +41,7 @@ final class InputCapture({
   final MotionHaptic? Function(InteractionEvent event)? _feedback,
 }) {
   /// Creates a disarmed capture that runs touches through [interactions],
-  /// plays haptics and reads its clock at [context].
+  /// plays haptics and reads its clock at `context`.
   this : _clock = MotionClockScope.of(_context) {
     _target = _CaptureTarget(this, interactions);
     _line = _CaptureLine(_target);

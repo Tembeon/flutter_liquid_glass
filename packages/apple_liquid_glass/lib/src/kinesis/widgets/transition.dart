@@ -455,6 +455,9 @@ Matrix4? poseTransform(
 ///  * [MotionTransition], the widget built on it.
 ///  * `MotionPose`, a look it can wear.
 class MotionTransitionLayer() extends OffsetLayer {
+  /// Creates a layer that neither moves, clips nor fades its children.
+  this;
+
   Matrix4? _transform;
   RRect? _clip;
   int? _alpha;

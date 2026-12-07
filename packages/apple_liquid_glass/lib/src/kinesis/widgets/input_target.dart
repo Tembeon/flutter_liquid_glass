@@ -25,7 +25,7 @@ abstract class InputTarget(
   var bool _enabled = true,
   var ValueListenable<AdjustRange>? _adjustRange,
 }) {
-  /// Creates a target over [interactions], as [update] describes.
+  /// Creates a target over `interactions`, as [update] describes.
   this
     : _takes = _takesOf(_interactions),
       session = InteractionSession(_interactions) {

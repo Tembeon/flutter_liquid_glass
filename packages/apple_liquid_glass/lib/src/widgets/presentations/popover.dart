@@ -557,6 +557,7 @@ class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderPopover({
   required var Rect _source,
+  // The view's own selections, which live as long as the view.
   required final ValueListenable<double> scale,
   required final ValueListenable<double> opacity,
   required var double _maxWidth,
@@ -577,7 +578,6 @@ class _RenderPopover({
     motionFollow.hear([(scale, markNeedsPaint), (opacity, markNeedsPaint)]);
   }
 
-  // The view's own selections, which live as long as the view.
   void update({
     required Rect source,
     required double maxWidth,

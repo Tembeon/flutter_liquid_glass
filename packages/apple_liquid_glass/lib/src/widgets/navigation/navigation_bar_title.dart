@@ -97,13 +97,14 @@ class _TitleLayout(
 /// takes input (a listener, a mouse region, an editable), so a window is
 /// dragged by a title of text as by the rest of the bar.
 class const _CrampedTitleDrops({
+  // The page's end of its bar, which asks the title for its width.
   required final GlassPageBarLink link,
+  // Whether the title opens a menu, and so takes every hit on it while it
+  // shows more than half: not under a large title at rest.
   required final bool opensMenu,
   required final ValueListenable<double> shown,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
-  // Whether the title opens a menu, and so takes every hit on it while it
-  // shows more than half: not under a large title at rest.
   @override
   _RenderCrampedTitleDrops createRenderObject(BuildContext context) =>
       _RenderCrampedTitleDrops()

@@ -376,6 +376,7 @@ final class SelectorMotion._({
   required final void Function(LensEvent event) onEvent,
   super.clock,
 }) extends Motion {
+  /// Creates a selector motion; the package's selectors build one.
   this : _pending = selected;
 
   /// The dimming of a pressed segment.

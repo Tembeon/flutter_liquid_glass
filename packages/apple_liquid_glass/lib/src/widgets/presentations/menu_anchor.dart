@@ -43,6 +43,9 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.da
 ///
 ///  * [GlassMenuAnchor] and [GlassContextMenu], which it opens.
 class GlassMenuController() {
+  /// Creates a controller no menu has taken yet.
+  this;
+
   _MenuHost<StatefulWidget>? _host;
 
   /// Whether the menu shows or is on its way to showing.

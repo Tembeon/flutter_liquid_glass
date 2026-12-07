@@ -554,12 +554,12 @@ class const _Surfaces({
 
 class const _BarItem({
   required final _Bar bar,
+  // The zones of the band that builds the item: its menu holds the item's.
   required final InputZonesController<Object> zones,
   required final Object id,
   required final _Button button,
   super.key,
 }) extends StatelessWidget {
-  // The zones of the band that builds the item: its menu holds the item's.
   // The item's zone in the bar's InputZones takes its input and speaks for
   // it, so its glyph is not read on its own.
   @override

@@ -12,8 +12,10 @@ class const _SheetBox({
       _RenderSheetBox(frame);
 }
 
-class _RenderSheetBox(final ValueListenable<_Frame> _frame)
-    extends RenderProxyBox {
+class _RenderSheetBox(
+  // The view's own notifier, which lives as long as the view.
+  final ValueListenable<_Frame> _frame,
+) extends RenderProxyBox {
   double _laidOut = -1;
   Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();

@@ -371,9 +371,11 @@ class const _OpenMenuSemantics({
       _RenderOpenMenuSemantics(bar, id);
 }
 
-class _RenderOpenMenuSemantics(final _Bar bar, final Object id)
-    extends RenderProxyBox {
+class _RenderOpenMenuSemantics(
+  final _Bar bar,
   // The item's element is keyed by its id, so the id never changes.
+  final Object id,
+) extends RenderProxyBox {
   bool _open = false;
 
   void _check() {

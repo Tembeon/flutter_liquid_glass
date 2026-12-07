@@ -591,6 +591,7 @@ extension on TextStyle {
 }
 
 class const _AlertView({
+  // An AlertMotion, or a PopoverMotion for an action sheet with a source.
   required final PresentedProgress motion,
   required final Widget? title,
   required final Widget? message,

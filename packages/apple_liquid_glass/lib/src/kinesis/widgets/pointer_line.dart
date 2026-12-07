@@ -28,6 +28,7 @@ final class _Captured(final Size screen, super.tracker) extends _Tracked {}
 final class _HandedOn(final Matrix4 toLocal) extends _Origin {}
 
 final class _Touch<P extends InputTarget>(
+  // In the coordinates of the line's box.
   final PointerDownInput down,
   final _Origin origin,
 ) {

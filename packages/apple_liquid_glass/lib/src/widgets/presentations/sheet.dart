@@ -543,6 +543,9 @@ extension GlassSheetInternal on GlassSheet {
 ///  * [GlassSheet.of], the same from inside the sheet.
 ///  * [showGlassSheet], which takes it.
 class GlassSheetController() extends ChangeNotifier {
+  /// Creates a controller no sheet has taken yet.
+  this;
+
   _SheetHost? _sheet;
 
   /// Whether a sheet shown with this controller is up.
@@ -651,12 +654,11 @@ class const _Frame({
   required final double height,
   required final Matrix4 transform,
   required final RSuperellipse body,
-  final bool hidden = false,
-  final double cover = 0,
-}) {
   // Whether a sheet stacked over this one hides it.
+  final bool hidden = false,
   // The opacity of the black a sheet stacked over this one dims it with.
-}
+  final double cover = 0,
+}) {}
 
 /// The colors of a sheet, light and dark (simulator).
 abstract final class _Colors() {

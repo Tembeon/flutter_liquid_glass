@@ -606,6 +606,7 @@ Widget _islandScene({required bool islands}) {
 }
 
 class const _Islands({
+  // Whether islands 0 and 1 are one union.
   final bool united = false,
   final bool reduceMotion = false,
 }) extends StatefulWidget {

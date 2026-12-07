@@ -19,7 +19,7 @@ import 'package:flutter/foundation.dart';
 ///  * [Motion], the base of every motion.
 final class CaretBlinkMotion({var bool _visible = false, super.clock})
     extends Motion {
-  /// Creates a caret blink motion starting [visible] (hidden by default).
+  /// Creates a caret blink motion starting `visible` (hidden by default).
   this {
     _blink = own(KeyframeValue<double>(blinkKeyframes, playing: _visible));
   }

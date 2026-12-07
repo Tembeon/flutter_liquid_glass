@@ -113,6 +113,9 @@ final class FrameCadence._() {
 /// What [FrameCadence] decides, from the vsyncs and reports it is told.
 @visibleForTesting
 final class CadencePolicy() {
+  /// Creates a policy that has been told nothing.
+  this;
+
   // UIKit's scroll stops asking 64 ms after movement ends: 8 vsyncs at 120 Hz.
   static const int _fullVsyncs = 8;
 

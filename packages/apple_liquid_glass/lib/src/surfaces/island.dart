@@ -293,20 +293,21 @@ void withGlassContainerAnimation(
 /// What the frame's change asks of one container, read from the
 /// transaction it was made in.
 final class const _FrameChange({
+  // The springs the glass moves on, or null for a cut.
   required final RectSprings? springs,
+  // The variant whose law runs: its stagger and its partner's swell.
   required final GlassContainerVariant variant,
+  // The springs an island that layout moved slides on, the layout's own as
+  // a MotionLayout's children take them, or null for a cut.
   final RectSprings? moveSprings,
+  // Whether the change runs the container's own animation, with its swell,
+  // push and stagger.
   final bool byContainer = false,
   final bool matches = true,
   final bool cutsUnmatchedInserts = false,
+  // Seconds from now until the change starts.
   final double wait = 0,
 }) {
-  // The springs an island that layout moved slides on, the layout's own as
-  // a MotionLayout's children take them, or null for a cut.
-  // The variant whose law runs: its stagger and its partner's swell.
-  // Whether the change runs the container's own animation, with its swell,
-  // push and stagger.
-  // Seconds from now until the change starts.
   // The transition an island takes in this change.
   GlassIslandTransition transitionOf(GlassIslandTransition transition) =>
       matches || transition != GlassIslandTransition.matched
@@ -391,28 +392,28 @@ final class _Departure({
   required final bool hasId,
   required final ui.Image? Function() content,
   required final Color? tint,
-  required final _UnionSlot? union,
-  required final bool holds,
-  required final GlassIslandMomentum? momentum,
-  var Rect? box,
-  var Rect? drawn,
-  final _GlassIslandState? live,
-}) {
   // The union whose body drew the island's glass, if any: while the union
   // keeps another member, the island leaves no glass of its own.
+  required final _UnionSlot? union,
   // Whether the island still held its appearance as it turned to leave: it
   // leaves from where it stood as the last frame ended, at its full size and
   // presence, not from where it was presented.
+  required final bool holds,
   // How the island came in as it turned to leave, if a leave picks it up.
-  // An image of the content as it last drew, taken only for an island that
-  // draws leaving: the content's layer lives until the frame ends.
-  // The island itself, where its presence owner keeps it built as it
-  // leaves: it draws its own leave, with its content live.
+  required final GlassIslandMomentum? momentum,
   // Where the island's box stood and its body was drawn as the last frame
   // ended, in the container, unless its identity flew: [presented] is read
   // in the build, where a scroll since the last layout has not moved the
   // screen's coordinates yet, and these are read so that it moves neither.
   // The container moves them as it re-anchors what it keeps.
+  var Rect? box,
+  var Rect? drawn,
+  // The island itself, where its presence owner keeps it built as it
+  // leaves: it draws its own leave, with its content live.
+  final _GlassIslandState? live,
+}) {
+  // An image of the content as it last drew, taken only for an island that
+  // draws leaving: the content's layer lives until the frame ends.
   // Where the island was drawn, on screen through [toGlobal].
   Rect shownThrough(Matrix4 toGlobal) => switch (drawn) {
     final drawn? => MatrixUtils.transformRect(toGlobal, drawn),
@@ -1879,10 +1880,10 @@ class _GlassContainerState() extends State<GlassContainer> {
 
 class const _ContainerScope({
   required final _GlassContainerState state,
+  // The islands fly their identities on its match policy.
   required final GlassContainerVariant variant,
   required super.child,
 }) extends InheritedWidget {
-  // The islands fly their identities on its match policy.
   @override
   bool updateShouldNotify(_ContainerScope oldWidget) =>
       !identical(state, oldWidget.state) || variant != oldWidget.variant;

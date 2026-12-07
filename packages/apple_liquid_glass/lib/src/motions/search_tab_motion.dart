@@ -15,7 +15,7 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 ///  * `searchTabLayout`, the rects it morphs between.
 final class SearchTabMotion({required var bool _open, super.clock})
     extends Motion {
-  /// Creates the motion of a bar that is [open] or not, at rest.
+  /// Creates the motion of a bar that is `open` or not, at rest.
   this {
     _morph = own(
       MotionValue<double>(

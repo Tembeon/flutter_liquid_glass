@@ -1,8 +1,10 @@
 part of 'list.dart';
 
-class const _Chevron({required final Color color, required final Size size})
-    extends StatelessWidget {
+class const _Chevron({
+  required final Color color,
   // The box at the text size.
+  required final Size size,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: size,

@@ -157,12 +157,12 @@ final class GlassPageBarLink._(
   /// The page's route, or null for a page outside any glass page route.
   final ModalRoute<Object?>? route,
   final ValueListenable<double>? _presence,
-  final String? _title, {
-  final bool _slides = true,
-}) {
   // The route's own name for the page.
+  final String? _title, {
   // Whether the page slides on and off: a zooming page leaves the bar in
   // place.
+  final bool _slides = true,
+}) {
   GlassPageBarLink? _below;
   GlassBarDeclaration? _declaration;
   Object? _declarer;

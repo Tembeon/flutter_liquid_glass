@@ -18,6 +18,9 @@ import 'package:meta/meta.dart';
 ///  * `MotionValue`, a value on a spring or a curve.
 ///  * `MotionLoop`, a part that steps frames.
 abstract base class MotionPart() {
+  /// Creates a part no motion owns yet.
+  this;
+
   Motion? _owner;
 
   /// Tells the owning motion that the part changed, so its root wakes on

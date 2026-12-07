@@ -2,14 +2,14 @@ part of 'bar.dart';
 
 // A change of the bar waiting for the layout it heads to.
 final class _Change(
+  // The page whose layout the bar heads to; null is an empty bar.
   final GlassPageBarLink? page,
   final double time,
-  final GlassBarTransitionSpec? spec, {
-  final bool fromEmpty = false,
-}) {
   // Null snaps.
+  final GlassBarTransitionSpec? spec, {
   // The bar starts empty: the page's groups appear in place.
-}
+  final bool fromEmpty = false,
+}) {}
 
 // What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
@@ -31,12 +31,13 @@ final class _Button {
 }
 
 final class _Back({
+  // The previous page title the page gives.
   required final String? title,
+  // The page below's name.
   required final String? below,
   required final GlassBackButtonDisplayMode mode,
   required final VoidCallback onPressed,
 }) {
-  // The page below's name.
   // What the button shows beside its chevron: only a previous page title
   // the page gives. On an iPhone UIKit 27.2 draws the chevron alone in
   // every mode whatever the page below is called; a short given title
@@ -914,7 +915,6 @@ final class _Made(
   final List<Object?> from,
   final _Sides? sides,
   final List<List<List<(Object, _Button)>>> runs,
-  final Map<Object, double> gaps,
-) {
   // The room fixed spacers leave before capsules, by their first button.
-}
+  final Map<Object, double> gaps,
+);

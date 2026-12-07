@@ -60,7 +60,7 @@ final class ColumnFold(
   /// The column's forms, narrowest first.
   final List<ColumnForm> forms, {
   required var int _form,
-  required double width,
+  required var double _width,
   double position = 0,
 
   /// How far past a form's limit the hand folds the column.
@@ -71,15 +71,13 @@ final class ColumnFold(
   this
     : assert(forms.isNotEmpty, 'a column has a form'),
       assert(_form >= 0 && _form < forms.length, 'one of the forms'),
-      _width = width,
       _anchor = position,
-      _anchorWidth = width;
+      _anchorWidth = _width;
 
   /// How far past a form's limit a hand goes before the column folds,
   /// the package's own: UIKit's is not measured.
   static const double defaultDistance = 50;
 
-  double _width;
   double _anchor;
   double _anchorWidth;
 

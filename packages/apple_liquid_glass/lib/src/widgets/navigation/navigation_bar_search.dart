@@ -16,16 +16,16 @@ import 'package:flutter/widgets.dart';
 @internal
 class const StackedSearch({
   required final Widget field,
+  // How far the content has scrolled from its start.
   required final ValueListenable<double> offset,
+  // How far the field rises to sit under the status bar.
   required final double travel,
+  // The page's lift, which this search writes.
   required final ValueNotifier<double>? lift,
+  // The navigation bar's fade, which this search drives.
   required final MotionValue<double> fade,
   super.key,
 }) extends StatefulWidget {
-  // How far the content has scrolled from its start.
-  // How far the field rises to sit under the status bar.
-  // The page's lift, which this search writes.
-  // The navigation bar's fade, which this search drives.
   @override
   State<StackedSearch> createState() => _StackedSearchState();
 }

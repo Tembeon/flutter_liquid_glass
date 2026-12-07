@@ -9,6 +9,9 @@
 ///
 ///  * `GlassStepper`, which repeats by it.
 final class HoldRepeat() {
+  /// Creates a repeat that has not started.
+  this;
+
   /// The wait before the next repeat after [count] repeats in a row.
   static double interval(int count) => count <= 5
       ? 0.5

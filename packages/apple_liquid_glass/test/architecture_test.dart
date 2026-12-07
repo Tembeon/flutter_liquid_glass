@@ -32,7 +32,7 @@ final _bans = <String, (RegExp, Set<String>)>{
     RegExp(r'(?<!other )\bis!? (?:Flat|Liquid|Adaptive)GlassRenderer\b'),
     {},
   ),
-  'a press is a GlassPress': (RegExp(r'\bFlexInteraction\('), {}),
+  'a press is a GlassPress': (RegExp(r'(?<!class )\bFlexInteraction\('), {}),
   'what content sits on is a GlassMaterialContext': (
     RegExp(r'\bGlassSheet\.fillOf\b|\b_GlassCard\b|\b_CardPress\b'),
     {},
@@ -134,7 +134,8 @@ void main() {
           for (final name in names.split(',').map((name) => name.trim())) {
             final declared = RegExp(
               r'((?:^@\w+(?:\([^)]*\))?\n)*)^[^\n/]*?'
-              '(?:class|enum|typedef|mixin|extension)\\s+$name\\b',
+              r'(?:class|enum|typedef|mixin|extension)\s+(?:const\s+)?'
+              '$name\\b',
               multiLine: true,
             ).firstMatch(source);
             if (declared?.group(1)?.contains('@internal') ?? false) {

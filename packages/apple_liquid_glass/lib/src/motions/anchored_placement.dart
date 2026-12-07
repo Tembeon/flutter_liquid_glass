@@ -7,8 +7,8 @@ import 'package:meta/meta.dart';
 /// (menus, popovers, compact date pickers, tooltips).
 @internal
 abstract final class AnchoredPlacement() {
-  /// The safe rectangle inside [bounds] less [padding] and horizontal/vertical
-  /// [margin].
+  /// The safe rectangle inside `bounds` less `padding`, `horizontalMargin`
+  /// and `verticalMargin`.
   static Rect safeArea(
     Size bounds,
     EdgeInsets padding, {

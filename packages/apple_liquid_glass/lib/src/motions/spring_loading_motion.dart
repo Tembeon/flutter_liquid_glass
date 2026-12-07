@@ -2,7 +2,8 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
-/// The state of a spring-loaded interaction (`UISpringLoadedInteractionEffectState`).
+/// The state of a spring-loaded interaction
+/// (`UISpringLoadedInteractionEffectState`).
 enum GlassSpringLoadingState() {
   /// No drag is dwelling over the target.
   inactive,
@@ -46,10 +47,12 @@ final class SpringLoadingMotion({
   /// Stored canceling velocity threshold (pt/s) from UIKit defaults.
   static const double cancelingVelocityThreshold = 40;
 
-  /// Dwell time in [GlassSpringLoadingState.possible] before blinking (`0.8 s`).
+  /// Dwell time in [GlassSpringLoadingState.possible] before blinking
+  /// (`0.8 s`).
   static const double possibleDuration = 0.8;
 
-  /// Dwell time in [GlassSpringLoadingState.activating] while blinking (`0.4 s`).
+  /// Dwell time in [GlassSpringLoadingState.activating] while blinking
+  /// (`0.4 s`).
   static const double activatingDuration = 0.4;
 
   /// Steady overlay opacity while [GlassSpringLoadingState.possible] (`0.2`).

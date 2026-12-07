@@ -793,11 +793,11 @@ class const _RowPlace({
   required final bool last,
   required final bool separators,
   required final GlassListLayout layout,
+  // Whether the last row draws a separator too.
   required final bool endSeparator,
   required final GlassListStyle look,
   required super.child,
 }) extends InheritedWidget {
-  // Whether the last row draws a separator too.
   static _RowPlace? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_RowPlace>();
 

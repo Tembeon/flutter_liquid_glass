@@ -8,11 +8,11 @@ class const _CompactLabel({
   required final GlassDatePickerStyle look,
   required final String? semanticLabel,
   required final void Function(BuildContext anchor) onOpen,
+  // What the label shows where [text] does not fit on its line, cut short
+  // in turn where it does not fit either: a date's numeric form.
   final String? fallback,
   super.key,
 }) extends StatefulWidget {
-  // What the label shows where [text] does not fit on its line, cut short
-  // in turn where it does not fit either: a date's numeric form.
   @override
   State<_CompactLabel> createState() => _CompactLabelState();
 }

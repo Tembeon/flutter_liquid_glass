@@ -216,10 +216,12 @@ enum _SafeAreaBarSlot() {
   bar,
 }
 
-class _SafeAreaBarLayout({required final bool top, required final double line})
-    extends MultiChildLayoutDelegate {
+class _SafeAreaBarLayout({
+  required final bool top,
   // The distance of the bar's edge from the page's edge: the padding at
   // that edge, the far edge of the page's bar.
+  required final double line,
+}) extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final bar = layoutChild(

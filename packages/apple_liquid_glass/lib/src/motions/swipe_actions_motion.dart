@@ -25,8 +25,8 @@ enum SwipeRelease() {
 ///   the row has moved its commit distance ([commitDistance]), whatever
 ///   the speed. A destructive trailing action then moves [commitStep]
 ///   further and keeps that step for the rest of the touch; past a leading
-///   commit the row follows the finger at [leadingCommitResistance] of its
-///   travel. The commit is decided as the finger moves, never at the
+///   commit the row resists the finger, moving the excess to the power 0.7.
+///   The commit is decided as the finger moves, never at the
 ///   release and never by speed.
 /// - A release past the commit performs the first action. Otherwise a
 ///   finger faster than [releaseSpeed] at the release (the pan's velocity,

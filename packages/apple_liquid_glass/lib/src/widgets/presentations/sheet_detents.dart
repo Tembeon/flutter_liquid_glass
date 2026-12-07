@@ -55,6 +55,7 @@ class const _DetentValue({
 }
 
 class _RenderDetentValue(
+  // The view's own notifiers, which live as long as the view.
   final _SheetViewState _state,
   var GlassLocalizations _strings,
   var TextDirection _textDirection,

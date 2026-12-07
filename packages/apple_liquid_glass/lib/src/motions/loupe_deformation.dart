@@ -97,7 +97,7 @@ final class LoupeDeformation({
 /// (`LensMotion` and `SmallLens`).
 @internal
 final class LensDeformationLoop({
-  /// Advances one frame at [t]; returns true while another frame is needed.
+  /// Advances one frame at `t`; returns true while another frame is needed.
   required final bool Function(double t) onStep,
 
   /// Called when the loop settles into rest.

@@ -82,6 +82,7 @@ final class MotionValue<T>._(
     return MotionValue._(value, resolved, restDistance, clock, spring);
   }
 
+  /// Creates a value from what the public constructors resolved.
   this
     : _named = _spring,
       _n = converter.dimensions,

@@ -192,6 +192,7 @@ class _RenderValueRow({
     with
         ContainerRenderObjectMixin<RenderBox, _ValueRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData> {
+  // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
   bool get stacked => _stacked;
@@ -328,8 +329,11 @@ class _RenderValueRow({
 
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
 /// centered, or as wide as a wider image, which it never squeezes.
-class const _LeadingSlot({required final double width, required super.child})
-    extends SingleChildRenderObjectWidget {
+class const _LeadingSlot({
+  // The slot's least width at the text size.
+  required final double width,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderLeadingSlot createRenderObject(BuildContext context) =>
       _RenderLeadingSlot(width);
@@ -389,6 +393,8 @@ class const _LabelHeight({required super.child})
 }
 
 class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
+  // The engine reports line heights in single precision: a line of
+  // exactly 47 pixels can come back a millionth of a pixel over.
   static const double _pixelTolerance = 1e-3;
 
   double get pixelRatio => _pixelRatio;

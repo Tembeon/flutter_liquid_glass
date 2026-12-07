@@ -38,9 +38,9 @@ class const _SheetPart({required final Widget child}) extends StatelessWidget {
 class const _SheetView({
   required final SheetMotion motion,
   required final _SheetSpec spec,
+  // The sheet this one was shown from, which it stacks on.
   final _SheetViewState? parent,
 }) extends StatefulWidget {
-  // The sheet this one was shown from, which it stacks on.
   @override
   State<_SheetView> createState() => _SheetViewState();
 }
