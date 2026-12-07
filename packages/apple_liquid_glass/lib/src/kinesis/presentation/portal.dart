@@ -42,9 +42,9 @@ final class PresentationPortalController() {
   /// Whether the presentation was dismissed and still leaves.
   bool get isDismissing => isPresented && _portal!.isDismissing;
 
-  /// The overlay the presentation shows on, the window's (see
-  /// [PresentationLevel.window]): what measures a source and maps a touch for
-  /// it, as `NavigatorState.overlay` does for a route.
+  /// The overlay the presentation shows on, as [PresentationContext] says for
+  /// a portal: what measures a source and maps a touch for it, as
+  /// `NavigatorState.overlay` does for a route.
   ///
   /// It answers while the portal is mounted, presented or not, and throws
   /// otherwise.
@@ -66,12 +66,11 @@ final class PresentationPortalController() {
   }
 }
 
-/// The overlay shell: the [presentation] shows on the window's overlay over
-/// [child] (the root overlay, or inside a [PresentationContext] the context's),
-/// with the dismissal policy, dim, barrier, focus, Escape, Back and
-/// the screen reader's dismiss of a route, but nothing is pushed, so the touch
-/// that presented it is never cancelled: a hold that opens a context menu keeps
-/// its finger on the rows.
+/// The overlay shell: the [presentation] shows over [child] on the overlay
+/// [PresentationContext] names for a portal, with the dismissal policy, dim,
+/// barrier, focus, Escape, Back and the screen reader's dismiss of a route,
+/// but nothing is pushed, so the touch that presented it is never
+/// cancelled: a hold that opens a context menu keeps its finger on the rows.
 ///
 /// The content's `PopScope`s are not asked. As on a route, new touches reach
 /// what is below as soon as the presentation leaves, while its close plays on.

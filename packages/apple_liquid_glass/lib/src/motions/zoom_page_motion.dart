@@ -720,21 +720,24 @@ final class ZoomPageMotion({
             (_finger - from).dy > ZoomPageTuning.pinchDismissDrop,
       null =>
         _began &&
-            _dismissal.passes(
-              Projection.fast.landing(_along(_translation), velocity),
-              velocity,
-            ),
+            Projection.fast.exitFor(
+                  _along(_translation),
+                  velocity,
+                  _edgeFrom == null ? _dismissals : _edgeDismissals,
+                ) !=
+                null,
     };
     if (dismisses) return true;
     stay(t);
     return false;
   }
 
-  ProjectionExit get _dismissal => ProjectionExit(
-    threshold: _edgeFrom == null
-        ? ZoomPageTuning.dismissThreshold
-        : ZoomPageTuning.edgeDismissThreshold,
-  );
+  static const _dismissals = [
+    ProjectionExit(threshold: ZoomPageTuning.dismissThreshold),
+  ];
+  static const _edgeDismissals = [
+    ProjectionExit(threshold: ZoomPageTuning.edgeDismissThreshold),
+  ];
 
   /// Returns the page to full screen from time [t]: the finger let go
   /// short of a dismissal, or the dismissal it asked for was refused.

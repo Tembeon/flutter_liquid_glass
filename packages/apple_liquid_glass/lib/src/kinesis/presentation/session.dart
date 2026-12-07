@@ -186,10 +186,8 @@ final class PresentationSession({
   // in the clock's coming publish phase, before the next frame builds.
   void _modalityChanged() {
     final modality = _modality;
-    final motion = _motion;
-    if (modality == null || motion == null) return;
-    if (modality.value == _modal.value) return;
-    motion.clock.runOutsideBuild(() {
+    if (modality == null || modality.value == _modal.value) return;
+    modality.clock.runOutsideBuild(() {
       if (!_disposed && _modality != null) _modal.value = _modality!.value;
     });
   }

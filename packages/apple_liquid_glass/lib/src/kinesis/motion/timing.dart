@@ -6,8 +6,8 @@ part of 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 /// By default a new [TimingCurve] retargets a `MotionValue` from where its
 /// course stands when the curve starts. With [additive] true, the model jumps
 /// to the new target and adds an offset curve from the previous target to 0,
-/// so it sums with the curves or spring already running, without a jump in
-/// place or velocity (Core Animation's `isAdditive = YES`).
+/// so it sums with the curves, spring or simulation already running, without
+/// a jump in place or velocity (Core Animation's `isAdditive = YES`).
 ///
 /// UIKit picks by property: a layer's geometry stacks additively, its opacity
 /// and colors replace. A value does not know which it animates, so a curve is
@@ -27,7 +27,8 @@ final class const TimingCurve({
   final Curve curve = Curves.easeInOut,
 
   /// Whether the curve sums with what the value runs (curves and a spring's
-  /// course) instead of replacing it from where the value is.
+  /// or a simulation's course) instead of replacing it from where the value
+  /// is.
   final bool additive = false,
   @override final MotionAnimation? reduced,
 }) extends MotionAnimation {

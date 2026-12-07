@@ -66,9 +66,7 @@ final class DismissPolicy {
   /// The user triggers let through.
   Set<DismissTrigger> get triggers => switch (_triggers) {
     null => _everyUser,
-    final given => Set.unmodifiable(
-      given.where((trigger) => trigger != DismissTrigger.programmatic),
-    ),
+    final given => Set.unmodifiable(given.where(_everyUser.contains)),
   };
 
   /// Whether [trigger] may dismiss.

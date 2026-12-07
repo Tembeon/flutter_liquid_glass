@@ -95,9 +95,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// its content builds: the [presentation]'s motion is made and opened at
   /// the clock's time, and its source leased.
   ///
-  /// A route shown with [showPresentation] commits on the clock and motion
-  /// preferences of the context it was shown from, in the navigator's
-  /// bounds; another commits on the navigator's.
+  /// It commits on [clock] and the motion preferences of the context that
+  /// clock comes from, in the navigator's bounds.
   @protected
   @mustCallSuper
   void didPresent() {
@@ -569,7 +568,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// unless a `traversalEdgeBehavior` is given, and the navigator hands the
 /// focus back to the route below, to what had it there, at the pop.
 ///
-/// It takes no `filter`, as [PopupRoute] does: the presentation's motion
+/// Unlike a [PopupRoute], it takes no `filter`: the presentation's motion
 /// draws what is behind it ([Presentation.dim]), where a filter would stand
 /// at full strength from the push to the end of the close.
 ///
@@ -604,7 +603,7 @@ class PresentationRoute<T>({
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
 ///
-/// It takes no `allowSnapshotting`, as [PageRoute] does: its transition is
+/// Unlike a [PageRoute], it takes no `allowSnapshotting`: its transition is
 /// its content's motion, which no page transition builder snapshots.
 ///
 /// See also:
