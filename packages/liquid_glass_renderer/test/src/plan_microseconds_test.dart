@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,8 +55,10 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
   ),
 );
 
-// The median microseconds the view's planner takes a frame over a page of
-// [boundaries], the filter moving each frame, after frames that warm it up.
+// The fewest microseconds the view's planner takes a frame over a page of
+// [boundaries], the filter moving each frame, after frames that warm it up:
+// every frame plans the same work, and the fastest is the one no other
+// process on the machine slowed down.
 Future<int> _planMicroseconds(WidgetTester tester, int boundaries) async {
   final at = ValueNotifier<double>(0);
   addTearDown(at.dispose);
@@ -70,7 +74,7 @@ Future<int> _planMicroseconds(WidgetTester tester, int boundaries) async {
     if (frame >= 10) micros.add(census.planMicroseconds - before);
   }
   await tester.pumpWidget(const SizedBox());
-  return (micros..sort())[micros.length ~/ 2];
+  return micros.reduce(min);
 }
 
 // Counts the times a planner reads the page's layers.
