@@ -297,7 +297,8 @@ final class const TextStyleMotionConverter(
 
   // The metrics, then the color's four channels, each times its presence:
   // a 1 where the style sets it and a 0 where it does not, the metrics'
-  // first, then the color's.
+  // first, then the color's. A metric is written in its unit times its
+  // scale, so the whole value rests at MotionRest.opacity.
   static final int _color = _Metric.values.length;
   static final int _presence = _color + 4;
   static final int _colorPresence = _presence + _Metric.values.length;
@@ -325,7 +326,7 @@ final class const TextStyleMotionConverter(
   @override
   void write(TextStyle value, List<double> out) {
     void metric(_Metric slot, double? amount) {
-      out[slot.index] = amount ?? 0;
+      out[slot.index] = (amount ?? 0) * slot.scale;
       out[_presence + slot.index] = amount == null ? 0 : 1;
     }
 
@@ -347,11 +348,8 @@ final class const TextStyleMotionConverter(
     for (var i = 0; i < variationAxes.length; i++) {
       final axis = variationAxes[i];
       final fallback = _variationValue(base.fontVariations, axis, 0);
-      out[_fixedDimensions + i] = _variationValue(
-        value.fontVariations,
-        axis,
-        fallback,
-      );
+      out[_fixedDimensions + i] =
+          _variationValue(value.fontVariations, axis, fallback) * _Metric.axis;
     }
   }
 
@@ -359,7 +357,7 @@ final class const TextStyleMotionConverter(
   TextStyle read(List<double> values) {
     double? metric(_Metric slot) {
       final presence = values[_presence + slot.index];
-      return presence < 0.5 ? null : values[slot.index] / presence;
+      return presence < 0.5 ? null : values[slot.index] / presence / slot.scale;
     }
 
     final fontSize = metric(_Metric.fontSize);
@@ -381,7 +379,12 @@ final class const TextStyleMotionConverter(
         }
       }
       for (var i = 0; i < variationAxes.length; i++) {
-        list.add(FontVariation(variationAxes[i], values[_fixedDimensions + i]));
+        list.add(
+          FontVariation(
+            variationAxes[i],
+            values[_fixedDimensions + i] / _Metric.axis,
+          ),
+        );
       }
       variations = list;
     }
@@ -403,12 +406,19 @@ final class const TextStyleMotionConverter(
 }
 
 /// The numeric metrics of a [TextStyleMotionConverter], in the order of
-/// their slots.
-enum _Metric() {
-  fontSize,
-  fontWeight,
-  letterSpacing,
-  wordSpacing,
-  height,
-  decorationThickness,
+/// their slots, each with the scale it is written at.
+///
+/// A length in pixels, and a variation axis in its own unit, rests within
+/// about [MotionRest.length], 0.128; a weight within a sixth of its step of
+/// 100. Powers of two read back exactly.
+enum _Metric(final double scale) {
+  fontSize(pixel),
+  fontWeight(1 / 8192),
+  letterSpacing(pixel),
+  wordSpacing(pixel),
+  height(1),
+  decorationThickness(1);
+
+  static const double pixel = 1 / 64;
+  static const double axis = pixel;
 }

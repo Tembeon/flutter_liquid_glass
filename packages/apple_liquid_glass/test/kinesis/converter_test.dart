@@ -94,11 +94,56 @@ void main() {
       decorationThickness: 2,
       color: Color.from(alpha: 0.75, red: 0.2, green: 0.4, blue: 0.6),
     );
-    const converter = TextStyleMotionConverter(TextStyle());
+    const converter = TextStyleMotionConverter(
+      TextStyle(fontVariations: [FontVariation('wght', 450)]),
+      variationAxes: ['wght'],
+    );
     final slots = List<double>.filled(converter.dimensions, 0);
     converter.write(style, slots);
-    expect(converter.read(slots), style);
+    expect(
+      converter.read(slots),
+      style.copyWith(fontVariations: const [FontVariation('wght', 450)]),
+    );
   });
+
+  test(
+    'a TextStyle rests once its size is within a tenth of a pixel or so '
+    'and its weight within a fraction of a step, not at a color threshold',
+    () {
+      const spring = Spring.response(0.5);
+      final size = MotionValue<TextStyle>(const TextStyle(fontSize: 17))
+        ..animate(0, const TextStyle(fontSize: 22), animation: spring);
+      final sizeRest = size.restTime()!;
+      expect(sizeRest, lessThan(0.6));
+      final pixels = MotionValue<double>(17)..animate(0, 22, animation: spring);
+      expect((pixels.valueAt(sizeRest) - 22).abs(), lessThan(0.13));
+
+      final weight =
+          MotionValue<TextStyle>(
+            const TextStyle(fontWeight: FontWeight.w400),
+          )..animate(
+            0,
+            const TextStyle(fontWeight: FontWeight.w700),
+            animation: spring,
+          );
+      expect(weight.restTime(), lessThan(0.6));
+
+      final color =
+          MotionValue<TextStyle>(
+            const TextStyle(color: Color(0xFF000000)),
+          )..animate(
+            0,
+            const TextStyle(color: Color(0xFFFFFFFF)),
+            animation: spring,
+          );
+      final plain = MotionValue<Color>(const Color(0xFF000000))
+        ..animate(0, const Color(0xFFFFFFFF), animation: spring);
+      expect(
+        color.restTime(),
+        moreOrLessEquals(plain.restTime()!, epsilon: 1e-9),
+      );
+    },
+  );
 
   test('a TextStyle keeps the fields neither it nor the base sets unset', () {
     final style = MotionValue<TextStyle>(const TextStyle(fontSize: 14));
