@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motions/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
@@ -499,7 +500,8 @@ void main() {
     });
 
     test("a committed preview grows as UIKit's commit runs: the size on "
-        '0.5 / 0.7 with a kick, the center and the page on a critically '
+        "UIKit's solved 0.5 / 0.7 spring with a kick, the center and the page "
+        'on a critically '
         'damped 0.35, the preview out over 0.14 s, the backdrop covered from '
         '0.105 to 0.245 s, both filling the container', () {
       final motion = ZoomPageMotion(page: _page, commits: true);
@@ -520,6 +522,16 @@ void main() {
       final w = 2 * math.pi / center.response;
       final left = (1 + w * 0.07) * math.exp(-w * 0.07);
       expect(travel, closeTo(1 - left, 0.03));
+      final size = SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 387.2746, damping: 27.551),
+        0,
+        1,
+        15,
+      );
+      expect(
+        mid.rect.width,
+        closeTo(_card.width + (_page.width - _card.width) * size.x(0.07), 1e-6),
+      );
       motion.advance(0.175);
       expect(motion.seenAt(0.175).dimming, closeTo(0.5, 0.02));
       expect(motion.seenAt(0.175).lookOpacity, 0);

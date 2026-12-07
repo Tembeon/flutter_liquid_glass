@@ -225,7 +225,8 @@ final class ZoomPageMotion({
 
   /// Whether the page grows out of a context menu's preview, as iOS commits a
   /// tapped preview into the page it opens: the container's size and corners
-  /// move on a spring of 0.5 s and damping 0.7 that starts at 15 times its
+  /// move on a spring of 0.5 s and damping 0.7, as UIKit solves it (mass 1,
+  /// stiffness 387.2746, damping 27.551), that starts at 15 times its
   /// distance a second, its center and the page's fade on a critically damped
   /// 0.35 s spring; the preview fades out over the first 0.14 s, and the screen
   /// behind gives way to the page's background from 0.105 s to 0.245 s.
@@ -241,7 +242,7 @@ final class ZoomPageMotion({
   /// Creates a motion for a page filling [page], in global coordinates.
   this : _origin = page.topLeft, _size = page.size;
 
-  static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
+  static const _commitSize = Spring.mass(stiffness: 387.2746, damping: 27.551);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);
   static const double _commitKick = 15;
   static const _commitLook = TimingCurve(0.14, curve: Curves.linear);

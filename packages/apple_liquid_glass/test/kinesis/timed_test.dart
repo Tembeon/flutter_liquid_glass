@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/animation.dart';
@@ -290,5 +292,69 @@ void main() {
     expect(x.reach(0.2), greaterThanOrEqualTo(100));
     expect(x.reach(1), closeTo(50, 1e-9));
     expect(x.reach(1.5), 0);
+  });
+
+  test('an additive curve over a moving spring stacks on its course, as '
+      "UIKit stacks a layer's geometry: the spring runs on to where it "
+      'headed and the curve carries the change on top, so neither place '
+      'nor velocity jumps', () {
+    final clock = ManualMotionClock();
+    const spring = Spring.response(0.5, dampingRatio: 0.7);
+    final x = MotionValue<double>(0, clock: clock)
+      ..retarget(0, 100, spring: spring);
+    final alone = MotionValue<double>(0, clock: clock)
+      ..retarget(0, 100, spring: spring);
+    clock.advanceTo(0.1);
+    x.animate(
+      0.1,
+      150,
+      animation: const TimingCurve.linear(duration: 0.5, additive: true),
+    );
+    expect(x.valueAt(0.1), closeTo(alone.valueAt(0.1), 1e-9));
+    expect(x.velocityAt(0.2), closeTo(alone.velocityAt(0.2) + 100, 1e-6));
+    for (final t in [0.2, 0.35, 0.6, 0.7]) {
+      final carried = 50 * ((t - 0.1) / 0.5).clamp(0.0, 1.0);
+      expect(x.valueAt(t), closeTo(alone.valueAt(t) + carried, 1e-9));
+    }
+    expect(
+      x.reach(0.65),
+      closeTo(math.max(alone.reach(0.65), x.restDistance), 1e-9),
+    );
+    final rest = x.restTime()!;
+    expect(rest, closeTo(math.max(alone.restTime()!, 0.6), 1e-9));
+    expect(x.restsAt(rest - 0.01), isFalse);
+    expect(x.valueAt(rest + 0.01), 150);
+    expect(x.restsAt(rest + 0.01), isTrue);
+  });
+
+  test('a plain curve over a moving spring takes over from where the value '
+      'is, as UIKit replaces an opacity animation: the place carries on, the '
+      "spring's velocity does not", () {
+    final clock = ManualMotionClock();
+    final x = MotionValue<double>(0, clock: clock)
+      ..retarget(0, 100, spring: const Spring.response(0.5));
+    clock.advanceTo(0.1);
+    final from = x.valueAt(0.1);
+    x.animate(0.1, 150, animation: const TimingCurve.linear(duration: 0.5));
+    expect(x.valueAt(0.1), closeTo(from, 1e-9));
+    expect(x.velocityAt(0.2), closeTo((150 - from) / 0.5, 1e-6));
+    expect(x.valueAt(0.35), closeTo(from + (150 - from) / 2, 1e-9));
+  });
+
+  test('a plain curve after an additive one over a spring takes the whole '
+      "value over, the spring's tail with it", () {
+    final clock = ManualMotionClock();
+    final x = MotionValue<double>(0, clock: clock)
+      ..retarget(0, 100, spring: const Spring.response(0.5))
+      ..animate(
+        0.1,
+        150,
+        animation: const TimingCurve.linear(duration: 0.5, additive: true),
+      );
+    final from = x.valueAt(0.2);
+    x.animate(0.2, 0, animation: const TimingCurve.linear(duration: 0.5));
+    expect(x.valueAt(0.45), closeTo(from / 2, 1e-9));
+    expect(x.valueAt(0.7), 0);
+    expect(x.restTime(), closeTo(0.7, 1e-9));
   });
 }

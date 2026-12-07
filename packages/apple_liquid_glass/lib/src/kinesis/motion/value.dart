@@ -22,8 +22,9 @@ import 'package:flutter/physics.dart';
 /// now. A new target mid-flight on a spring continues from the current value
 /// and velocity, so an interrupted spring never jumps in position, nor in speed
 /// unless it gives a retarget [Spring.impulse]. A plain [TimingCurve] starts
-/// from the current value; additive ones sum on top of running curves just as
-/// Core Animation's `isAdditive` animations do.
+/// from the current value, its velocity dropped; an additive one sums on top
+/// of what runs, curves and a spring's course alike, just as Core Animation's
+/// `isAdditive` animations do, so neither place nor velocity jumps.
 ///
 /// Every operation also has a form with an explicit time in seconds
 /// ([retarget], [animate], [snap], [setVelocity], [valueAt], ...): a motion
@@ -140,6 +141,7 @@ final class MotionValue<T>._(
   bool _pendingTracking = false;
 
   List<_CurveSegment>? _curves;
+  _SpringTail? _tail;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
   /// change switches to its spring when it starts.
@@ -289,7 +291,7 @@ final class MotionValue<T>._(
   double? restTime([double? tolerance]) {
     if (_pendingDue != null) return null;
     if (_curves case final curves?) {
-      var end = double.negativeInfinity;
+      var end = _tail?.until ?? double.negativeInfinity;
       for (final seg in curves) {
         end = math.max(end, seg.end);
       }
@@ -312,6 +314,7 @@ final class MotionValue<T>._(
   @override
   bool restsAt(double t, [double? tolerance]) {
     if (_curves case final curves?) {
+      if (_tail case final tail? when t < tail.until) return false;
       for (final seg in curves) {
         if (t >= seg.start && t < seg.end) return false;
       }
@@ -478,10 +481,13 @@ final class MotionValue<T>._(
     final curves = _curves;
     if (curves == null) {
       _state(at);
+      final tail = curve.additive && !_atRest ? _tailAt(at) : null;
+      final from = tail == null ? _memoY : _target;
       for (var i = 0; i < _n; i++) {
-        step[i] = target[i] - _memoY[i];
+        step[i] = target[i] - from[i];
       }
       span.setAll(0, step);
+      _tail = tail;
       _curves = [_CurveSegment(start, curve, step, span)];
     } else {
       curves.removeWhere((seg) => seg.end <= at);
@@ -495,6 +501,7 @@ final class MotionValue<T>._(
         for (var i = 0; i < _n; i++) {
           span[i] = target[i] - span[i];
         }
+        if (_tail case final tail?) tail.cutoff = math.min(tail.cutoff, start);
         for (final seg in curves) {
           if (seg.start < start) {
             seg.cutoff = math.min(seg.cutoff, start);
@@ -578,7 +585,22 @@ final class MotionValue<T>._(
     }
   }
 
-  void _clearCurves() => _curves = null;
+  void _clearCurves() {
+    _curves = null;
+    _tail = null;
+  }
+
+  _SpringTail? _tailAt(double t) {
+    final end = restTime();
+    if (end == null || end <= t) return null;
+    return _SpringTail(
+      _origin,
+      end,
+      Float64List.fromList(_target),
+      [for (var i = 0; i < _n; i++) _simulation(i)],
+      _motion,
+    );
+  }
 
   void _clearPending() {
     _pendingDue = null;
@@ -653,6 +675,7 @@ final class MotionValue<T>._(
   ) {
     outY.setAll(0, _target);
     outV?.fillRange(0, _n, 0);
+    if (_tail case final tail? when t < tail.until) tail.addAt(t, outY, outV);
     for (final seg in curves) {
       if (t >= seg.cutoff) continue;
       final course = seg.courseAt(t);
@@ -672,24 +695,7 @@ final class MotionValue<T>._(
     _v0[i],
   );
 
-  double _reach(double a, double v) {
-    final motion = _motion;
-    final w0 = motion.omega;
-    final zeta = motion.dampingRatio;
-    if (isUnderdamped(zeta)) {
-      final wd = w0 * math.sqrt(1 - zeta * zeta);
-      final b = (v + zeta * w0 * a) / wd;
-      return math.sqrt(a * a + b * b);
-    }
-    if (isNearCritical(zeta)) {
-      return a.abs() + (v + w0 * a).abs() / (w0 * math.e);
-    }
-    final s = w0 * math.sqrt(zeta * zeta - 1);
-    final r1 = -zeta * w0 + s;
-    final r2 = -zeta * w0 - s;
-    final c2 = (v - r1 * a) / (r2 - r1);
-    return (a - c2).abs() + c2.abs();
-  }
+  double _reach(double a, double v) => _springReach(_motion, a, v);
 
   @override
   String toString() =>
@@ -815,10 +821,14 @@ final class MotionValue<T>._(
   /// critically damped or overdamped one inside the sum of its modes.
   double reach(double t) {
     if (_curves case final curves?) {
-      if (!curves.any((seg) => seg.end > t)) return 0;
+      final tail = switch (_tail) {
+        final tail? when t < tail.until => tail,
+        _ => null,
+      };
+      if (tail == null && !curves.any((seg) => seg.end > t)) return 0;
       var reach = 0.0;
       for (var i = 0; i < _n; i++) {
-        var left = 0.0;
+        var left = tail?.reachAt(t, i) ?? 0.0;
         for (final seg in curves) {
           if (t >= seg.end) continue;
           left += t >= seg.start
@@ -875,4 +885,55 @@ final class _CurveSegment(
 
   double velocityAt(double t) =>
       t < start ? 0 : timing.progressVelocityAt(t - start);
+}
+
+double _springReach(Spring motion, double a, double v) {
+  final w0 = motion.omega;
+  final zeta = motion.dampingRatio;
+  if (isUnderdamped(zeta)) {
+    final wd = w0 * math.sqrt(1 - zeta * zeta);
+    final b = (v + zeta * w0 * a) / wd;
+    return math.sqrt(a * a + b * b);
+  }
+  if (isNearCritical(zeta)) {
+    return a.abs() + (v + w0 * a).abs() / (w0 * math.e);
+  }
+  final s = w0 * math.sqrt(zeta * zeta - 1);
+  final r1 = -zeta * w0 + s;
+  final r2 = -zeta * w0 - s;
+  final c2 = (v - r1 * a) / (r2 - r1);
+  return (a - c2).abs() + c2.abs();
+}
+
+/// What a spring had still to move when an additive curve took its value
+/// over: its course toward the target it headed for, less that target, run
+/// on until it rests or a plain curve takes the value over.
+final class _SpringTail(
+  final double origin,
+  final double end,
+  final Float64List target,
+  final List<SpringSimulation> simulations,
+  final Spring motion,
+) {
+  /// When a later plain curve takes the value over.
+  double cutoff = double.infinity;
+
+  double get until => math.min(end, cutoff);
+
+  void addAt(double t, Float64List outY, Float64List? outV) {
+    final dt = t - origin;
+    for (var i = 0; i < target.length; i++) {
+      outY[i] += simulations[i].x(dt) - target[i];
+      if (outV != null) outV[i] += simulations[i].dx(dt);
+    }
+  }
+
+  double reachAt(double t, int i) {
+    final dt = t - origin;
+    return _springReach(
+      motion,
+      simulations[i].x(dt) - target[i],
+      simulations[i].dx(dt),
+    );
+  }
 }

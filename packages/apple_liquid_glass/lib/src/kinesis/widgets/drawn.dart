@@ -24,8 +24,10 @@ enum MotionHitPolicy() {
   /// arrive, as UIKit hit-tests a view's model layer while it animates.
   model,
 
-  /// Nowhere until it rests, as UIKit leaves a view that animates without
-  /// `allowUserInteraction`.
+  /// Nowhere until it rests, and a press where it is drawn reaches nothing
+  /// under it either, as UIKit drops a touch on a view that animates
+  /// without `allowUserInteraction`. Its ancestors still hear it, as they
+  /// hear a press an `AbsorbPointer` takes.
   none,
 }
 
@@ -153,17 +155,21 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     if (_read) super.visitChildrenForSemantics(visitor);
   }
 
-  // Where the child is hit now, or null where it takes no touch.
-  ({Matrix4? move, RRect? clip})? get _hitPlace {
+  // Where the child is hit now, or null where it takes no touch; a place
+  // the child does not take presses at swallows them.
+  ({Matrix4? move, RRect? clip, bool takes})? get _hitPlace {
     if (absent) return null;
     final moving = this.moving;
-    if (moving && _hitPolicy == MotionHitPolicy.none) return null;
     if (moving && _hitPolicy == MotionHitPolicy.model) {
       if (modelOpacity < InputZoneFrame.minimumOpacity) return null;
-      return (move: modelTransform, clip: modelClip);
+      return (move: modelTransform, clip: modelClip, takes: true);
     }
     if (drawnOpacity < InputZoneFrame.minimumOpacity) return null;
-    return (move: drawnTransform, clip: drawnClip);
+    return (
+      move: drawnTransform,
+      clip: drawnClip,
+      takes: !moving || _hitPolicy != MotionHitPolicy.none,
+    );
   }
 
   // As RenderTransform does, a moved child is hit where it is placed, not
@@ -183,6 +189,7 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     bool inside(BoxHitTestResult result, Offset position) {
       final clip = place.clip;
       if (clip != null && !clip.contains(position)) return false;
+      if (!place.takes) return size.contains(position);
       return super.hitTestChildren(result, position: position);
     }
 

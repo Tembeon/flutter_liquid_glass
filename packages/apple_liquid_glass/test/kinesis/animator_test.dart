@@ -496,6 +496,66 @@ void main() {
     expect(endOf(0.99), closeTo(spring.settlingDuration * 0.99, 0.01));
   });
 
+  test("continueWith runs UIKit's case: a 1 s linear run paused at 0.315 "
+      'and continued on a 0.8 spring with factor 0.5 lasts 0.5 s, its '
+      'progress linear over 0.7298 s, the spring settling as the run '
+      'ends', () {
+    final clock = ManualMotionClock();
+    final x = MotionValue<double>(0, clock: clock);
+    final animator = MotionAnimator(
+      animation: const TimingCurve.linear(duration: 1),
+      clock: clock,
+    )..addAnimation<double>(x, 200);
+    addTearDown(animator.dispose);
+
+    animator.start();
+    clock.advanceTo(0.315);
+    animator
+      ..pause()
+      ..continueWith(
+        animation: Spring.settling(duration: 1, dampingRatio: 0.8),
+        durationFactor: 0.5,
+      );
+    clock.advanceTo(0.315 + 0.25);
+    expect(animator.fractionComplete, closeTo(0.315 + 0.25 / 0.7298, 1e-4));
+    clock.advanceTo(0.815 - 1 / 120);
+    expect(animator.state, MotionAnimatorState.active);
+    expect(x.value, closeTo(200, 0.5));
+    clock.advanceTo(0.815);
+    expect(animator.state, MotionAnimatorState.inactive);
+    expect(x.value, 200);
+  });
+
+  test('a spring continued with a factor runs time-scaled, as the spring '
+      'that settles in that time: its damping kept, frame by frame', () {
+    List<double> run(Spring spring, double factor) {
+      final clock = ManualMotionClock();
+      final x = MotionValue<double>(0, clock: clock);
+      final animator = MotionAnimator(
+        animation: const TimingCurve.linear(duration: 1),
+        clock: clock,
+      )..addAnimation<double>(x, 200);
+      animator.start();
+      clock.advanceTo(0.315);
+      animator
+        ..pause()
+        ..continueWith(animation: spring, durationFactor: factor);
+      final seen = <double>[];
+      for (var frame = 1; frame <= 60; frame++) {
+        clock.advanceTo(0.315 + frame / 120);
+        seen.add(x.value);
+      }
+      animator.dispose();
+      return seen;
+    }
+
+    final halved = run(Spring.settling(duration: 1, dampingRatio: 0.8), 0.5);
+    final settled = run(Spring.settling(duration: 0.5, dampingRatio: 0.8), 1);
+    for (var i = 0; i < halved.length; i++) {
+      expect(halved[i], closeTo(settled[i], 1e-9), reason: 'frame ${i + 1}');
+    }
+  });
+
   for (final early in [true, false]) {
     test("a tracked value is heard once a frame with that frame's value, "
         'listened ${early ? 'before' : 'after'} the start', () {

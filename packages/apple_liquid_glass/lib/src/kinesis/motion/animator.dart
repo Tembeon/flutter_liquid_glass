@@ -262,9 +262,14 @@ final class MotionAnimator({
   /// Runs the rest of the animation from where the values are, on
   /// [animation] when given: the remaining portion takes [durationFactor]
   /// times the animation's duration ([TimingCurve.duration], or
-  /// [Spring.settlingDuration] for a spring).
+  /// [Spring.settlingDuration] for a spring), and a spring is scaled in time
+  /// to settle as the portion ends, keeping its damping ratio. A factor of 0
+  /// ends the run at once.
   ///
-  /// UIKit: `continueAnimation(withTimingParameters:durationFactor:)`.
+  /// UIKit: `continueAnimation(withTimingParameters:durationFactor:)`, whose
+  /// factor counts in the animator's original duration: a spring UIKit is
+  /// given by its damping ratio alone is, here, [Spring.settling] with
+  /// [duration] and that ratio.
   void continueWith({
     MotionAnimation? animation,
     double durationFactor = 1,
@@ -430,7 +435,7 @@ final class MotionAnimator({
   void _applyAt(double fraction, double time) {
     final animation = !_isRunning && scrubsLinearly ? null : _running;
     for (final track in _tracks) {
-      track.apply(time, fraction, animation, _segmentDuration);
+      track.apply(time, fraction, animation);
     }
     _writeProgress(time, fraction);
   }
@@ -442,16 +447,21 @@ final class MotionAnimator({
   }
 }
 
-double _progressOf(MotionAnimation animation, double u, double seconds) {
+double _progressOf(MotionAnimation animation, double u) {
   if (u <= 0) return 0;
   if (u >= 1) return 1;
   return switch (animation) {
     final TimingCurve curve => curve.curve.transform(u),
-    final Spring spring =>
-      spring.isImmediate || seconds <= 0
-          ? 1.0
-          : SpringSimulation(spring.description, 0, 1, 0).x(u * seconds),
+    final Spring spring => _springProgress(spring, u),
   };
+}
+
+// A spring is scaled in time to settle as its part of the run ends, its
+// damping kept, as UIKit solves a spring for the duration it is given.
+double _springProgress(Spring spring, double u) {
+  final settles = spring.settlingDuration;
+  if (!settles.isFinite || settles <= 0) return 1;
+  return SpringSimulation(spring.description, 0, 1, 0).x(u * settles);
 }
 
 /// One value of a [MotionAnimator]: where it started, where it ends, and the
@@ -503,25 +513,14 @@ final class _Track<T>(
     _anchorLocal = _local(fraction);
   }
 
-  void apply(
-    double t,
-    double fraction,
-    MotionAnimation? animation,
-    double secondsPerFraction,
-  ) {
+  void apply(double t, double fraction, MotionAnimation? animation) {
     final local = _local(fraction);
     final forward = local >= _anchorLocal;
     final span = forward ? 1 - _anchorLocal : _anchorLocal;
     final u = span <= 0
         ? 1.0
         : (forward ? local - _anchorLocal : _anchorLocal - local) / span;
-    final mapped = animation == null
-        ? u
-        : _progressOf(
-            animation,
-            u,
-            span * secondsPerFraction * (1 - delayFactor),
-          );
+    final mapped = animation == null ? u : _progressOf(animation, u);
     final destination = forward ? _end : _start;
     for (var i = 0; i < _n; i++) {
       _scratch[i] = _anchor[i] + (destination[i] - _anchor[i]) * mapped;

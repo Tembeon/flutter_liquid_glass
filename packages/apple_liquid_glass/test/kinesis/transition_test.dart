@@ -190,10 +190,12 @@ void main() {
   });
 
   testWidgets('while it moves, the model hit policy hits the child where '
-      'its values head, none takes no touch, drawn hits it where it is '
-      'drawn', (tester) async {
+      'its values head, drawn hits it where it is drawn, and none swallows a '
+      'press where it is drawn, as UIKit drops it; others reach what is '
+      'under it', (tester) async {
     final offset = MotionValue(Offset.zero);
     var taps = 0;
+    var behind = 0;
     Widget stage(MotionHitPolicy policy) => _app(
       Align(
         alignment: Alignment.topLeft,
@@ -202,6 +204,12 @@ void main() {
           height: 50,
           child: Stack(
             children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => behind++,
+                ),
+              ),
               Positioned(
                 left: 0,
                 top: 0,
@@ -221,20 +229,20 @@ void main() {
         ),
       ),
     );
-    Future<List<int>> tapsAt(List<double> xs) async {
-      final hit = <int>[];
+    Future<List<(int, int)>> tapsAt(List<double> xs) async {
+      final hit = <(int, int)>[];
       for (final x in xs) {
-        final before = taps;
+        final (box, under) = (taps, behind);
         await tester.tapAt(Offset(x, 25));
-        hit.add(taps - before);
+        hit.add((taps - box, behind - under));
       }
       return hit;
     }
 
     for (final (policy, expected) in [
-      (MotionHitPolicy.drawn, [0, 1, 0]),
-      (MotionHitPolicy.model, [0, 0, 1]),
-      (MotionHitPolicy.none, [0, 0, 0]),
+      (MotionHitPolicy.drawn, [(0, 1), (1, 0), (0, 1)]),
+      (MotionHitPolicy.model, [(0, 1), (0, 1), (1, 0)]),
+      (MotionHitPolicy.none, [(0, 1), (0, 0), (0, 1)]),
     ]) {
       withoutAnimation(() => offset.target = Offset.zero);
       await tester.pumpWidget(stage(policy));
@@ -246,7 +254,10 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(await tapsAt([25, 125, 225]), expected, reason: '$policy');
       await tester.pump(const Duration(seconds: 6));
-      expect(await tapsAt([25, 225]), [0, 1], reason: '$policy at rest');
+      expect(await tapsAt([25, 225]), [
+        (0, 1),
+        (1, 0),
+      ], reason: '$policy at rest');
     }
   });
 
