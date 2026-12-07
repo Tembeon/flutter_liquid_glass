@@ -6490,8 +6490,10 @@ abstract class MotionConverter<T>
   static const MotionConverter<Color> color
   abstract int get dimensions
   static const MotionConverter<EdgeInsets> edgeInsets
+  static const MotionConverter<double> length
   static MotionConverter<T> of<T>()
   static const MotionConverter<Offset> offset
+  static const MotionConverter<double> opacity
   static const MotionConverter<Radius> radius
   abstract T read(List<double> values)
   static const MotionConverter<Rect> rect

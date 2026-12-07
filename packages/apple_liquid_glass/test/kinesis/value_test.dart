@@ -405,7 +405,7 @@ void main() {
       final length = MotionValue<double>(
         0,
         spring: Spring.snappy,
-        restDistance: () => MotionRest.length,
+        converter: MotionConverter.length,
       )..retarget(0, 120);
       expect(value.restDistance, MotionRest.length);
       expect(value.restTime(), length.restTime());

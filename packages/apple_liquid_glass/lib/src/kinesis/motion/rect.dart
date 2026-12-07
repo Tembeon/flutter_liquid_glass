@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/part.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
@@ -120,10 +121,14 @@ final class MotionRect(
   this
     : _rest = restDistance,
       _center = MotionValue<Offset>(value.center),
-      _width = MotionValue<double>(value.width, restDistance: _length),
-      _height = MotionValue<double>(value.height, restDistance: _length);
-
-  static double _length() => MotionRest.length;
+      _width = MotionValue<double>(
+        value.width,
+        converter: MotionConverter.length,
+      ),
+      _height = MotionValue<double>(
+        value.height,
+        converter: MotionConverter.length,
+      );
 
   final ValueGetter<double>? _rest;
 

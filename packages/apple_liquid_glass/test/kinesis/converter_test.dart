@@ -30,6 +30,18 @@ void main() {
     expect(align.valueAt(0.5), Alignment.center);
   });
 
+  test('a length and an opacity rest at their unit whatever they swing, a '
+      'plain double by its swing', () {
+    for (final swing in [0.01, 1.0, 300.0]) {
+      expect(MotionConverter.length.restFor(swing), MotionRest.length);
+      expect(MotionConverter.opacity.restFor(swing), MotionRest.opacity);
+      expect(MotionConverter.single.restFor(swing), MotionRest.unitless(swing));
+    }
+    final opacity = MotionValue<double>(0, converter: MotionConverter.opacity)
+      ..retarget(0, 300);
+    expect(opacity.restDistance, MotionRest.opacity);
+  });
+
   test('a radius overshooting below 0 on a bouncy spring stays at 0', () {
     const bouncy = Spring.response(0.4, dampingRatio: 0.3);
     final radius = MotionValue<Radius>(const Radius.circular(20))

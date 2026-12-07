@@ -14,7 +14,7 @@ final class _Card({super.clock}) extends Motion {
     MotionValue<double>(
       0,
       spring: const Spring.response(0.3),
-      restDistance: () => MotionRest.opacity,
+      converter: MotionConverter.opacity,
     ),
   );
 

@@ -163,7 +163,7 @@ final class DragLiftMotion({super.clock}) extends Motion {
     MotionValue<double>(
       0,
       spring: _liftSpring,
-      restDistance: () => MotionRest.opacity,
+      converter: MotionConverter.opacity,
     ),
   );
 

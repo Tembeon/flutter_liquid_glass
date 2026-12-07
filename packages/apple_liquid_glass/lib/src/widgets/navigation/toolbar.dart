@@ -310,7 +310,7 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
   late final _rise = MotionValue<double>(
     0,
     spring: SearchMotionInternal.toolbarBarSpring,
-    restDistance: () => MotionRest.opacity,
+    converter: MotionConverter.opacity,
     clock: _clock,
   );
   ValueNotifier<double>? _searching;

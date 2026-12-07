@@ -150,7 +150,7 @@ final class PageControlMotion({
           MotionValue<double>(
             _restWidth(i == _page, showsProgress),
             spring: PageControlTuning.widthSpring,
-            restDistance: () => MotionRest.length,
+            converter: MotionConverter.length,
           ),
         ),
     ];
@@ -260,8 +260,6 @@ final class PageControlMotion({
   // The distance between two dot centers.
   double get _pitch => indicatorSize + PageControlTuning.spacing;
 
-  static double _opacity() => MotionRest.opacity;
-
   /// Whether the control never shows its platter, and so drops the
   /// platter's padding and height: one page is a 9.67 point square.
   bool get platterless => _platterless;
@@ -279,14 +277,14 @@ final class PageControlMotion({
     MotionValue<double>(
       0,
       spring: PageControlTuning.platterInSpring,
-      restDistance: _opacity,
+      converter: MotionConverter.opacity,
     ),
   );
   late final _fade = own(
     MotionValue<double>(
       0,
       spring: PageControlTuning.fadeSpring,
-      restDistance: _opacity,
+      converter: MotionConverter.opacity,
     ),
   );
   int _fading = -1;

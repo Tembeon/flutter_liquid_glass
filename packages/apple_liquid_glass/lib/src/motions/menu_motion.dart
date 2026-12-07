@@ -181,7 +181,7 @@ final class MenuMotion._({
       MotionValue<double>(
         _visibleRoot(_root),
         spring: _tuning.growSpring,
-        restDistance: () => MotionRest.length,
+        converter: MotionConverter.length,
       ),
     );
     _cardContainer = own(
@@ -311,7 +311,7 @@ final class MenuMotion._({
   late final TouchGlowMotion _touchGlow = own(_tuning.touchGlow());
 
   late final MotionValue<double> _dim = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
   // Whether the menu's glass fades with the dim: from a close until a

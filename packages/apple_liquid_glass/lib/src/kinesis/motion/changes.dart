@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/pose.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:meta/meta.dart';
@@ -74,7 +74,7 @@ final class MotionChanges({
     }
     if (_running.length >= maxChanges) _retire(_running.first..snap(t, 1));
     final change = own(
-      MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+      MotionValue<double>(0, converter: MotionConverter.opacity),
     );
     _running.add(change);
     change.animate(t, 1, animation: animation);

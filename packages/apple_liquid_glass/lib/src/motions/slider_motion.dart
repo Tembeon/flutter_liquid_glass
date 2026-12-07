@@ -293,7 +293,7 @@ final class SliderMotion({
       MotionValue<double>(
         0,
         spring: SliderTuning.releaseSpring,
-        restDistance: () => MotionRest.length,
+        converter: MotionConverter.length,
       ),
     );
     _settle = own(
@@ -555,7 +555,7 @@ final class SliderMotion({
   bool thumbless = false;
 
   late final MotionValue<double> _pressed = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
   /// The track height: a thumbless track grown under a finger, and thinner

@@ -24,7 +24,19 @@ abstract class const MotionConverter<T>() {
   /// A plain double.
   ///
   /// Its unit is unknown, so it rests by its swing ([MotionRest.unitless]).
-  static const MotionConverter<double> single = _SingleConverter();
+  static const MotionConverter<double> single = _DoubleConverter();
+
+  /// A double in logical pixels, a position or a length, at rest within
+  /// [MotionRest.length].
+  static const MotionConverter<double> length = _DoubleConverter(
+    MotionRest.length,
+  );
+
+  /// A double from 0 to 1, an opacity or a mix, at rest within
+  /// [MotionRest.opacity].
+  static const MotionConverter<double> opacity = _DoubleConverter(
+    MotionRest.opacity,
+  );
 
   /// An [Offset] as dx and dy, at rest within [MotionRest.length].
   static const MotionConverter<Offset> offset = _OffsetConverter();
@@ -95,9 +107,10 @@ abstract class const _LengthConverter<T>() extends MotionConverter<T> {
   double restFor(double swing) => MotionRest.length;
 }
 
-class const _SingleConverter() extends _LengthConverter<double> {
+class const _DoubleConverter([final double? _rest])
+    extends MotionConverter<double> {
   @override
-  double restFor(double swing) => MotionRest.unitless(swing);
+  double restFor(double swing) => _rest ?? MotionRest.unitless(swing);
 
   @override
   int get dimensions => 1;

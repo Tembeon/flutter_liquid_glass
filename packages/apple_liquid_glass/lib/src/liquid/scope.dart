@@ -86,7 +86,7 @@ class const GlassScope({
 class _GlassScopeState() extends State<GlassScope> {
   late final _progress = MotionValue<double>(
     1,
-    restDistance: () => MotionRest.opacity,
+    converter: MotionConverter.opacity,
     clock: MotionClockScope.of(context),
   );
   late GlassThemeData _from = widget.data;

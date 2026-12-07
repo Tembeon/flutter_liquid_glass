@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/pose.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
@@ -427,7 +428,7 @@ final class _Slot(Rect rect) {
   late final MotionRect frame;
   final MotionValue<double> presence = MotionValue<double>(
     1,
-    restDistance: () => MotionRest.opacity,
+    converter: MotionConverter.opacity,
   );
   MotionPose absent = MotionPose.identity;
   Rect? mask;

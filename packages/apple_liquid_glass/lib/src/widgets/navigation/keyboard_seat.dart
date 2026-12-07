@@ -38,7 +38,7 @@ final class KeyboardRide({required final MotionClock _clock})
   late final _motion = MotionValue<double>(
     0,
     spring: SheetMotionInternal.keyboardSpring,
-    restDistance: () => MotionRest.length,
+    converter: MotionConverter.length,
     clock: _clock,
   );
   bool _springing = false;

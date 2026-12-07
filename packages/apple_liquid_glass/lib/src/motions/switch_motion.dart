@@ -162,14 +162,14 @@ final class SwitchMotion({
       MotionValue<double>(
         _value ? _metrics.travel : 0,
         spring: SwitchTuning.knobSpring,
-        restDistance: () => MotionRest.length,
+        converter: MotionConverter.length,
       ),
     );
     _color = own(
       MotionValue<double>(
         _value ? 1 : 0,
         spring: SwitchTuning.onColorSpring,
-        restDistance: () => MotionRest.opacity,
+        converter: MotionConverter.opacity,
       ),
     );
     lens = own(

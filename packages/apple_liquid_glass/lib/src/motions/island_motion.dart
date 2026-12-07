@@ -675,7 +675,7 @@ final class GlassIslandMotion({
   }
 
   late final MotionValue<double> _presence = own(
-    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
   // How a materializing body grows, or null for a body that only fades.
@@ -698,7 +698,7 @@ final class GlassIslandMotion({
   Color? _mixFrom;
   Color? _mixTo;
   late final MotionValue<double> _mix = own(
-    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
   /// The body as it draws now, pressed, or as it leaves once it turned to
@@ -1116,7 +1116,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   );
 
   late final MotionValue<double> _presence = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
   LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
@@ -1262,7 +1262,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   this;
 
   late final MotionValue<double> _presence = own(
-    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
   // Where the content stands at no presence, in its box, or null while it
@@ -1628,7 +1628,7 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
     _box = box;
     final start = t + delay;
     MotionValue<double> progress(double value) => own(
-      MotionValue<double>(value, restDistance: () => MotionRest.opacity),
+      MotionValue<double>(value, converter: MotionConverter.opacity),
     );
     final pulse = _PartnerPulse(
       up: progress(0),
@@ -1657,7 +1657,7 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
     if (kick == Offset.zero) return;
     final push = _PartnerKick(
       own(
-        MotionValue<Offset>(Offset.zero, restDistance: () => MotionRest.length),
+        MotionValue<Offset>(Offset.zero),
       ),
       settlesFrom: start + tuning.kickBackDelay,
     );
@@ -1769,7 +1769,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   );
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
   late final MotionValue<double> _presence = own(
-    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(1, converter: MotionConverter.opacity),
   );
   RectAnimation? _animation;
   bool _placed = false;

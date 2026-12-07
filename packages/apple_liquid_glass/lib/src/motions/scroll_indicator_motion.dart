@@ -63,7 +63,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   static const _hideSlot = #hide;
 
   late final _opacity = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final _expansion = own(
     MotionValue<double>(

@@ -65,7 +65,9 @@ final class MotionValue<T>._(
   /// Creates a value resting at [value].
   ///
   /// [converter] maps the value to the doubles the animation moves;
-  /// [MotionConverter.of] gives the built-in one when it is null.
+  /// [MotionConverter.of] gives the built-in one when it is null. A double
+  /// that is a length or an opacity names [MotionConverter.length] or
+  /// [MotionConverter.opacity] to rest as one.
   /// [restDistance] answers how far a component may still swing before it
   /// counts as at rest, asked each time rest is; when it is null, the
   /// converter's rest for the value's swing. Whoever asks without a

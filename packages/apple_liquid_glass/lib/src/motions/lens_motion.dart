@@ -74,14 +74,14 @@ final class LensMotion._({
       MotionValue<double>(
         slot.center,
         spring: _tuning.travelSpring,
-        restDistance: _length,
+        converter: MotionConverter.length,
       ),
     );
     _width = own(
       MotionValue<double>(
         slot.width,
         spring: _tuning.liftSpring,
-        restDistance: _length,
+        converter: MotionConverter.length,
       ),
     );
     _lift = own(
@@ -102,7 +102,7 @@ final class LensMotion._({
         MotionValue<double>(
           0,
           spring: _tuning.presentationSpring,
-          restDistance: _length,
+          converter: MotionConverter.length,
         ),
       ),
       scaleX: own(
@@ -205,8 +205,6 @@ final class LensMotion._({
     }
     _loop.wake(t);
   }
-
-  static double _length() => MotionRest.length;
 
   double _liftRest() =>
       MotionRest.scale(math.max(_tuning.liftWidth, _tuning.liftHeight));

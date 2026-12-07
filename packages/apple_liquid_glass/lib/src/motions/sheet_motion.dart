@@ -199,21 +199,21 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     MotionValue<double>(
       _restingHeight,
       spring: SheetTuning.spring,
-      restDistance: () => MotionRest.length,
+      converter: MotionConverter.length,
     ),
   );
   late final MotionValue<double> _offset = own(
     MotionValue<double>(
       0,
       spring: SheetTuning.spring,
-      restDistance: () => MotionRest.length,
+      converter: MotionConverter.length,
     ),
   );
   late final MotionValue<double> _fill = own(
     MotionValue<double>(
       _restingFill,
       spring: SheetTuning.spring,
-      restDistance: () => MotionRest.opacity,
+      converter: MotionConverter.opacity,
     ),
   );
   // How far the touch's lift has come, 0 to 1: the swell is the flex lift

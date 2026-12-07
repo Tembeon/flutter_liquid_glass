@@ -264,45 +264,47 @@ final class ZoomPageMotion({
     MotionValue<double>(
       0,
       spring: ZoomPageTuning.openSpring,
-      restDistance: _length,
+      converter: MotionConverter.length,
     ),
   );
   late final _cy = own(
     MotionValue<double>(
       0,
       spring: ZoomPageTuning.openSpring,
-      restDistance: _length,
+      converter: MotionConverter.length,
     ),
   );
   late final _w = own(
     MotionValue<double>(
       0,
       spring: ZoomPageTuning.openSpring,
-      restDistance: _length,
+      converter: MotionConverter.length,
     ),
   );
   late final _h = own(
     MotionValue<double>(
       0,
       spring: ZoomPageTuning.openHeightSpring,
-      restDistance: _length,
+      converter: MotionConverter.length,
     ),
   );
   late final _fade = own(
     MotionValue<double>(
       1,
       spring: ZoomPageTuning.openFadeSpring,
-      restDistance: _opacity,
+      converter: MotionConverter.opacity,
     ),
   );
   late final _dim = own(
     MotionValue<double>(
       1,
       spring: ZoomPageTuning.openDimmingSpring,
-      restDistance: _opacity,
+      converter: MotionConverter.opacity,
     ),
   );
-  late final _look = own(MotionValue<double>(1, restDistance: _opacity));
+  late final _look = own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
   final Offset _origin;
   Size _size;
   bool _shown = false;
@@ -337,9 +339,6 @@ final class ZoomPageMotion({
   // The velocity UIKit's pan releases at, from each move that changes the
   // finger's place.
   PanVelocityTracker _pan = PanVelocityTracker();
-
-  static double _length() => MotionRest.length;
-  static double _opacity() => MotionRest.opacity;
 
   Rect get _page => Offset.zero & _size;
 

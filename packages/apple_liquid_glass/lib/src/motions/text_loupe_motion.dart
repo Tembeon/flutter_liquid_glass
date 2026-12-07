@@ -115,13 +115,13 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   static final double _trackRest = math.pow(2, -23).toDouble();
 
   late final _morph = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final _rise = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.length),
+    MotionValue<double>(0, converter: MotionConverter.length),
   );
   late final _center = own(
-    MotionValue<Offset>(Offset.zero, restDistance: () => MotionRest.length),
+    MotionValue<Offset>(Offset.zero),
   );
   // The caret's rect the loupe opens out of and closes into: it moves on the
   // open or the close spring when the caret changes mid-morph, so the body

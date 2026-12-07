@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/converter.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:flutter/painting.dart';
@@ -74,10 +74,7 @@ final class MatchFlight(final SourceGeometry _from, {super.clock})
   }
 
   late final MotionValue<BorderRadius> _corners = own(
-    MotionValue<BorderRadius>(
-      _from.borderRadius,
-      restDistance: () => MotionRest.length,
-    ),
+    MotionValue<BorderRadius>(_from.borderRadius),
   );
 
   /// Flies from where the flight is at [t], keeping its velocity, to [to]
@@ -116,7 +113,7 @@ final class MatchFade({super.clock}) extends Motion {
   this;
 
   late final MotionValue<double> _progress = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
   /// Fades in from [t] on [animation].

@@ -413,7 +413,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   late final _bar = GlassBarClient(this);
   late final _fade = MotionValue<double>(
     1,
-    restDistance: () => MotionRest.opacity,
+    converter: MotionConverter.opacity,
     clock: _clock,
   );
   // The toolbar's search has the bar out of the way: the row, the large
@@ -430,7 +430,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   bool _risen = false;
   late final _itemsFade = MotionValue<double>(
     1,
-    restDistance: () => MotionRest.opacity,
+    converter: MotionConverter.opacity,
     clock: _clock,
   );
   late final _itemsShown = MotionSelection<double>(

@@ -109,7 +109,7 @@ final class SmallLens({
     MotionValue<double>(
       0,
       spring: SmallLensTuning.liftSpring,
-      restDistance: () => MotionRest.opacity,
+      converter: MotionConverter.opacity,
     ),
   );
   late final _size = own(
@@ -138,7 +138,7 @@ final class SmallLens({
       MotionValue<double>(
         0,
         spring: SmallLensTuning.stretchSpring,
-        restDistance: () => MotionRest.length,
+        converter: MotionConverter.length,
       ),
     ),
   );

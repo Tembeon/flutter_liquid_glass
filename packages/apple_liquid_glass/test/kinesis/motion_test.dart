@@ -45,7 +45,7 @@ final class _Outer() extends Motion {
     MotionValue<double>(
       0,
       spring: _glow,
-      restDistance: () => MotionRest.opacity,
+      converter: MotionConverter.opacity,
     ),
   );
 }

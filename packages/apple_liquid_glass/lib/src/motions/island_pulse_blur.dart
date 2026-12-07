@@ -26,10 +26,10 @@ final class GlassIslandPulseBlur({super.clock}) extends Motion {
   static const spring = Spring.bouncy;
 
   late final MotionValue<double> _lead = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final MotionValue<double> _trail = own(
-    MotionValue<double>(0, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
   int _pulses = 0;

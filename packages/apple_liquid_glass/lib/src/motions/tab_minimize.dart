@@ -461,7 +461,7 @@ final class TabBarMinimizeMotion({
   /// animations").
   double get accessoryShown => _accessoryShown.valueAt(now).clamp(0.0, 1.0);
   late final _accessoryShown = own(
-    MotionValue<double>(1, restDistance: () => MotionRest.opacity),
+    MotionValue<double>(1, converter: MotionConverter.opacity),
   );
   static const _accessoryFade = TimingCurve(duration: 0.3);
 
