@@ -64,6 +64,11 @@ melos run test-without-goldens
 # Run the renderer's tests with no composer installed
 melos run test-without-composer
 
+# Run what CI runs for this change: the packages changed since the branch's
+# upstream (or CHANGED_BASE) and the packages that depend on them
+melos run test:changed
+melos run analyze:changed
+
 # Update golden test images (on macOS 27.2.1 or 27.0.1, see Testing > Golden Tests)
 melos run update-goldens
 
@@ -193,7 +198,9 @@ regenerates and fails on a diff.
 Golden tests verify visual output and are tagged with `golden` in `dart_test.yaml`. They only run:
 - On main branch
 - On PRs labeled with "goldens"
-- On macOS 27 only, against references rendered by `flutter test --update-goldens` on macOS 27.2.1 (26B131, arm64); the golden job's `xcode-27` image is macOS 27.0.1 (26A434), which draws the same pixels (see `.github/workflows/main.yaml`)
+- On macOS 27 only, against references rendered by `flutter test --update-goldens` on macOS 27.2.1 (26B131, arm64); the golden job's `xcode-27` image is macOS 27.0.1 (26A434), which draws the same pixels (see `.github/workflows/goldens.yaml`)
+
+The tests tagged `macos_pixels` (the cost table, `cost_test.dart`, among them) run in the same job.
 
 **Regenerating goldens:** GPU output differs between hosts, so regenerate references only on macOS 27.2.1 or 27.0.1. On such a machine run:
 
@@ -221,6 +228,17 @@ flutter drive --driver=test_driver/backdrop_seed_driver.dart \
   --enable-impeller --enable-flutter-gpu
 ```
 
+### What CI runs, and what it leaves to this Mac
+
+- Every package's host tests, the accessibility matrix and kinesis's tests (with their own
+  `flutter_test_config.dart`) run in tier 2 when their package changed; goldens and
+  `macos_pixels` tests in tier 4; the renderer without the composer in tiers 3 and 4.
+- `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio), which no
+  runner has: the Mali register counts are checked here, after a shader change.
+- The renderer's device tests above (Metal) run nightly in tier 3 on the `xcode-27`
+  runner, and by hand here after a change to how glass reads its backdrop. Pixel and iPhone
+  checks are never CI's.
+
 ### Test Structure
 - Tests are in `packages/*/test/` directories
 - Test config: `dart_test.yaml` at root and package level
@@ -229,7 +247,9 @@ flutter drive --driver=test_driver/backdrop_seed_driver.dart \
 
 ## CI/CD Workflows
 
-- **main.yaml**: Runs analysis, tests, and golden tests
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, dart fix data, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**). Its header holds the table of tiers
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES gallery tour, the renderer's macOS device tests
+- **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
 - **version.yaml**: Automated versioning with melos
 - **tag-release.yaml**: Creates GitHub releases from tags
 - **benchmark.yaml**: Performance benchmarking

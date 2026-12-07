@@ -56,8 +56,11 @@ scripts:
     description: Run all tests in this project.
 
   coverage:select:
+    # Coverage runs on Linux in CI (full.yaml), where the goldens and the
+    # macOS pixel tests do not hold.
     run: >-
       flutter test --coverage --enable-impeller --enable-flutter-gpu
+      --exclude-tags=golden,macos_pixels
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BACKGROUND=true
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BLUR=5
     exec:
@@ -88,6 +91,41 @@ scripts:
   test-without-goldens:
     run: melos run test-without-goldens:select --no-select
     description: Run all tests in this project without golden tests.
+
+  goldens:select:
+    # Exit 79 means the package has no tests with either tag.
+    run: >-
+      flutter test --enable-impeller --enable-flutter-gpu
+      --tags "golden || macos_pixels"
+      --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BACKGROUND=true
+      --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BLUR=5
+      || [ \$? -eq 79 ]
+    exec:
+      failFast: true
+      concurrency: 1
+    packageFilters:
+      dirExists: test
+    description: Run the golden and macOS pixel tests of the selected packages (macOS 27 only).
+
+  test:changed:
+    # The tests CI runs for the change since CHANGED_BASE (the branch's
+    # upstream by default): the packages it touches and their dependents.
+    run: |
+      base=${CHANGED_BASE:-}
+      [ -n "$base" ] || base='@{upstream}'
+      packages=$(tool/ci/changed_packages.sh --print tests "$base") || exit 1
+      if [ -z "$packages" ]; then echo "No package changed since $base."; exit 0; fi
+      MELOS_PACKAGES=$packages melos run test-without-goldens:select --no-select
+    description: Run the tests of the packages changed since the upstream branch, as CI does.
+
+  analyze:changed:
+    run: |
+      base=${CHANGED_BASE:-}
+      [ -n "$base" ] || base='@{upstream}'
+      packages=$(tool/ci/changed_packages.sh --print packages "$base") || exit 1
+      if [ -z "$packages" ]; then echo "No package changed since $base."; exit 0; fi
+      MELOS_PACKAGES=$packages melos run analyze
+    description: Analyze the packages changed since the upstream branch, as CI does.
 
   test-without-composer:
     # The renderer with no composer installed, where each glass reads its own
