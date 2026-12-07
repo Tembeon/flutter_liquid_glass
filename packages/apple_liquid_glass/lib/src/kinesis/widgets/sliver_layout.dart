@@ -264,7 +264,7 @@ class _RenderSliverHost(
               !lowered.contains(probe.id) &&
               probe.id != raised)
             probe,
-      ]..sort((a, b) => a.layoutRect.top.compareTo(b.layoutRect.top));
+      ]..sort((a, b) => a._listIndex.compareTo(b._listIndex));
       shown.forEach(again);
     }
     if (raised == null) return;
@@ -328,6 +328,17 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
     size = constraints.constrain(
       _vertical ? Size(child.size.width, 0) : Size(0, child.size.height),
     );
+  }
+
+  int get _listIndex {
+    RenderObject? node = this;
+    while (node is RenderBox) {
+      if (node.parentData case final SliverMultiBoxAdaptorParentData data) {
+        return data.index ?? 0;
+      }
+      node = node.parent;
+    }
+    return 0;
   }
 
   /// The child's size: a ghost takes no room but keeps what it drew.

@@ -12,6 +12,7 @@ class const _List({
   final LayoutPlanner planner = const LayoutPlanner.flip(),
   final String? raised,
   final Set<Object> lowered = const {},
+  final Axis axis = Axis.vertical,
 }) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
@@ -33,6 +34,7 @@ class _ListState() extends State<_List> {
         height: 100,
         child: CustomScrollView(
           controller: widget.controller,
+          scrollDirection: widget.axis,
           slivers: [
             SliverMotionList(
               ids: ids,
@@ -45,7 +47,7 @@ class _ListState() extends State<_List> {
                 onTap: () => taps.add(id),
                 child: Semantics(
                   label: id,
-                  child: const SizedBox(height: 20),
+                  child: const SizedBox.square(dimension: 20),
                 ),
               ),
             ),
@@ -252,6 +254,21 @@ void main() {
       _paintIndex(_layer(tester, 'a')),
       lessThan(_paintIndex(_layer(tester, 'b'))),
     );
+  });
+
+  testWidgets('in a horizontal list the rows drawn over a lowered one go '
+      'in the order of the list, a row inserted first included', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const _List(ids: ['a', 'b', 'c'], lowered: {'b'}, axis: Axis.horizontal),
+    );
+    tester.state<_ListState>(find.byType(_List)).change(['z', 'a', 'b', 'c']);
+    await tester.pump();
+    final order = [
+      for (final id in ['b', 'z', 'a', 'c']) _paintIndex(_layer(tester, id)),
+    ];
+    expect(order, [...order]..sort(), reason: 'b, then z, a, c: $order');
   });
 
   testWidgets('a lowered row is drawn below the rows before it', (
