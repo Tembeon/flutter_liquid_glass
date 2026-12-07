@@ -452,9 +452,18 @@ void galleryTests({bool onDevice = false}) {
     expect(tester.widget<GlassPageControl>(side).page, 1);
     await flip('Side pager turns by itself');
     await _bring(tester, side, page);
+    // A page lasts 2.5 s, and frames on a slow device engine are far apart,
+    // so no fixed count of frames holds exactly one turn there. From the
+    // last page the timer goes back to the first, past the pages between.
     final from = tester.widget<GlassPageControl>(side).page;
-    await _frames(tester, 170);
-    expect(tester.widget<GlassPageControl>(side).page, (from + 1) % 4);
+    for (var i = 0; i < 300; i++) {
+      if (tester.widget<GlassPageControl>(side).page != from) break;
+      await tester.pump(_frame);
+    }
+    expect(
+      tester.widget<GlassPageControl>(side).page,
+      from == 3 ? lessThan(3) : from + 1,
+    );
     await flip('Side pager turns by itself');
     await _back(tester);
 
