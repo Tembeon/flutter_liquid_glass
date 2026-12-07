@@ -291,11 +291,14 @@ const _glassBans = [
     reason:
         'A motion takes the preferences of its place from the MotionScope '
         'that holds it, which also holds it while it follows; a render '
-        'object fed by its look sets them from the look, and a menu anchor, '
+        'object fed by its look sets them from the look, a menu anchor, '
         'whose motion opens under a press before its presentation holds '
-        'it, from its own place.',
+        'it, from its own place, and a glass container from its own for '
+        'the leaving bodies its render host draws with no widget of their '
+        'own.',
     allowedIn: {
       'lib/src/surfaces/highlight.dart',
+      'lib/src/surfaces/island.dart',
       'lib/src/widgets/presentations/menu_anchor.dart',
     },
   ),

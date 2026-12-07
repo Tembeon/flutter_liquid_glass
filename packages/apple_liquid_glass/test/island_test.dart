@@ -908,6 +908,44 @@ void main() {
     expect(reduced.every((blur) => blur == 0), isTrue);
   });
 
+  testWidgets('under Reduce Motion an island with no neighbour fades in and '
+      "out on its container's reduced spring, whatever the platform's "
+      'setting', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const _Bar(ids: ['ab'], gap: 120, reduceMotion: true),
+    );
+    await tester.pump();
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
+    final reduced = MotionValue<double>(0)
+      ..retarget(0, 1, spring: const Spring.response(0.5));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      final frame = _frameOf(tester, 'cdef');
+      expect(frame.blur, 0);
+      expect(
+        frame.opacity,
+        moreOrLessEquals(reduced.valueAt(i * 0.016), epsilon: 1e-3),
+        reason: 'frame $i',
+      );
+    }
+
+    await tester.pump(const Duration(seconds: 2));
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+      final leaving = [
+        for (final slot in _slots(tester)) slot.frame!.value.opacity,
+      ].reduce(math.max);
+      expect(
+        leaving,
+        moreOrLessEquals(1 - reduced.valueAt(i * 0.016), epsilon: 1e-3),
+        reason: 'leaving, frame $i',
+      );
+    }
+  });
+
   testWidgets('an identity transition, or a change without animation, '
       'shows and removes an island at once', (tester) async {
     await tester.pumpWidget(

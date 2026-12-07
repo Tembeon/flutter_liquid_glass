@@ -782,7 +782,8 @@ class _GlassContainerState() extends State<GlassContainer> {
 
   _LeaveSlot _join(_GlassIslandState island) {
     _islands.add(island);
-    final slot = _LeaveSlot(_clock, island.widget.glass);
+    final slot = _LeaveSlot(_clock, island.widget.glass)
+      ..motion.traits = _traits;
     _slots.add(slot);
     _rebuildSlots();
     return slot;
@@ -1816,6 +1817,10 @@ class _GlassContainerState() extends State<GlassContainer> {
   @override
   Widget build(BuildContext context) {
     _traits = MotionTraitsOverride.of(context);
+    _leavingMembers.traits = _traits;
+    for (final slot in _slots) {
+      slot.motion.traits = _traits;
+    }
     _outerItem = MotionLayout.maybeItemOf(context);
     // The members draw their content alone from this build on, the body
     // under them: both in this frame.
@@ -2584,12 +2589,12 @@ class _GlassIslandState() extends State<GlassIsland> {
       policy: (container?.widget.variant ?? GlassContainerVariant.standard)
           .matchPolicy,
       participant: _participant,
-      child: widget.interactive
-          ? MotionScope(
-              motion: _motion,
-              child: InputRegion(interactions: _follow, child: surface),
-            )
-          : surface,
+      child: MotionScope(
+        motion: _motion,
+        child: widget.interactive
+            ? InputRegion(interactions: _follow, child: surface)
+            : surface,
+      ),
     );
   }
 }
