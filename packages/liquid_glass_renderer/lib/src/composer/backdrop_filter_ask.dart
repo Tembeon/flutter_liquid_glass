@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
@@ -19,6 +21,10 @@ import 'package:meta/meta.dart';
 /// otherwise, or is [imageOnly], from an image. [band], given what the
 /// filter shows and the place's offset, makes a filter that draws over its
 /// backdrop a band the glass over it can draw.
+///
+/// An app's color filter that draws over its backdrop reads only the pixel
+/// it draws, so a copy at the screen's pixels serves it, as it serves an
+/// app's shader.
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
@@ -42,6 +48,14 @@ SiteAsk backdropFilterAsk({
   }
   final origin = place.offset;
   final shown = clip.shift(origin);
+  if (colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
+    return SiteAsk(
+      drawn: shown,
+      reads: shown,
+      noJoin: NoJoin.noGeometry,
+      paints: paints,
+    );
+  }
   final need = frost == null
       ? null
       : frostNeed(frost.sigma, devicePixelRatio: dpr);
@@ -59,7 +73,6 @@ SiteAsk backdropFilterAsk({
         ),
       ),
       noJoin: NoJoin.noGeometry,
-      groupsBackdrop: false,
       paints: paints,
     );
   }
@@ -75,7 +88,6 @@ SiteAsk backdropFilterAsk({
     ),
     role: bandLook == null ? null : BandSiteRole(bandLook),
     noJoin: bandLook == null ? NoJoin.noGeometry : null,
-    groupsBackdrop: bandLook != null,
     paints: paints,
   );
 }
@@ -106,10 +118,20 @@ SiteAsk shaderFilterAsk({
     drawn: shown,
     reads: shown.inflate(reach),
     noJoin: NoJoin.noGeometry,
-    groupsBackdrop: false,
     paints: paints,
   );
 }
+
+/// The app's color filter of [filter] where a copy at the screen's pixels
+/// serves it, which it does unless [imageOnly]: composited with [blendMode]
+/// [BlendMode.srcOver], it draws over its backdrop and reads only the pixel
+/// it draws.
+@internal
+ui.ColorFilter? colorOverCopy(
+  ResolvedBackdropFilter filter,
+  BlendMode blendMode, {
+  bool imageOnly = false,
+}) => blendMode == BlendMode.srcOver && !imageOnly ? filter.color : null;
 
 // The ask of a filter that reads its backdrop alone: drawn in [clip], which
 // [toScreen] maps, and reading [reach] logical pixels past it.
@@ -124,7 +146,6 @@ SiteAsk _backdropOnly(
     drawn: drawn,
     reads: drawn.inflate(reach),
     noJoin: NoJoin.noGeometry,
-    groupsBackdrop: false,
     backdropOnly: true,
     paints: paints,
   );

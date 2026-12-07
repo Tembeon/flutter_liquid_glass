@@ -34,7 +34,11 @@ import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 ///
 /// An app's shader filters the copy in the frame, cut to the layer's clip,
 /// or, from an image, once into an image of its own while the image and the
-/// effect hold.
+/// effect hold. An app's color filter filters the copy in the frame too, or
+/// is drawn through with the image.
+///
+/// Where the plan has it read the backdrop, it shares the backdrop the plan
+/// gives it.
 @internal
 final class FilterPlanSite implements PlanSite, SceneStandIn {
   FilterPlanSite._(this._layer);
@@ -51,6 +55,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   // Where the layer's coordinates begin on the screen, while on it untouched.
   Offset? _origin;
+
+  // The app's color filter a copy serves this frame, if any.
+  ui.ColorFilter? _color;
+
   SiteFate _fate = const HiddenFate();
 
   @override
@@ -85,6 +93,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   Rect get _shown => _layer.clip.shift(_screenOrigin);
 
+  Matrix4 get _deviceToLocal =>
+      frostToLocal(_screenOrigin, _layer.devicePixelRatio);
+
   /// The glass that draws this layer's frost in its filter, if any.
   static ReadPainter? _painterOf(SiteFate fate) => switch (fate) {
     LeadFate(:final read) => switch (read.bandPainter?.ask.role) {
@@ -101,6 +112,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final screen = siteToScreen(layer, dpr, walk: walk);
     final place = ScreenPlace.of(screen);
     _origin = place is Shifted ? place.offset : null;
+    _color = switch ((place, layer.resolved)) {
+      (Shifted(), final filter?) => colorOverCopy(filter, layer.blendMode),
+      _ => null,
+    };
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
@@ -141,7 +156,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   void beginFate(SiteFate fate) {
     if (fate.runtimeType != _fate.runtimeType) _layer.markStandInChanged();
     _fate = fate;
-    if (fate is HiddenFate) _showNothing();
+    if (fate is HiddenFate) {
+      _layer.sharePlannedBackdrop(null);
+      _showNothing();
+    }
   }
 
   void _showNothing() {
@@ -175,6 +193,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   }
 
   _Scene? _sceneOf(GlassRead read, CornerRead corner) {
+    if (_color case final color?) {
+      return (
+        corner: corner,
+        filter: color,
+        clip: _shown.scaled(_layer.devicePixelRatio),
+      );
+    }
     if (_layer.effect case final LiquidGlassShaderFilterEffect shader) {
       if (!meets(_shown, corner.place.cut)) return null;
       assert(
@@ -202,6 +227,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   @override
   void show(GlassRead read, ReadPixels pixels) {
+    _layer.sharePlannedBackdrop(switch (pixels) {
+      BackdropPixels(:final group) => group,
+      _ => null,
+    });
     switch (pixels) {
       case ScenePixels(:final corner):
         _showScene(read, corner);
@@ -243,6 +272,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final effect = _layer.effect;
     final frost = _layer.resolved?.frost;
     final layerDissolve = _layer.dissolve;
+    final color = _color;
     final key = switch (effect) {
       LiquidGlassShaderFilterEffect() => (
         copy.image,
@@ -250,6 +280,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         _shown,
         origin,
         effect,
+      ),
+      _ when color != null => (
+        copy.image,
+        copy.placement,
+        region,
+        origin,
+        color,
       ),
       _ => (
         copy.image,
@@ -273,11 +310,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         origin,
         (shown) => _shaderFilter.of(shader, shown),
       ),
-      (_, final painter?) => painter.recordImage(
-        read,
+      _ when color != null => _images.recordColored(
         copy,
-        frostToLocal(origin, _layer.devicePixelRatio),
+        region,
+        origin,
+        color,
       ),
+      (_, final painter?) => painter.recordImage(read, copy, _deviceToLocal),
       _ => _images.record(
         copy,
         region,
@@ -305,7 +344,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     scene.corner.addToScene(
       out.builder,
       scene.filter,
-      frostToLocal(_screenOrigin, _layer.devicePixelRatio),
+      _deviceToLocal,
       out.retained,
       screenClip: scene.clip,
     );
@@ -320,7 +359,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       scene.corner.addToScene(
         builder,
         scene.filter,
-        frostToLocal(_screenOrigin, _layer.devicePixelRatio),
+        _deviceToLocal,
         _held,
         screenClip: scene.clip,
       );
@@ -354,8 +393,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   String toString() => _serves ? 'draws a copy' : 'reads the backdrop';
 }
 
-// A frost, a group's glass or an app's shader drawn over a layer of the
-// scene, cut to [clip] in the screen's device pixels where it has one.
+// A frost, a group's glass, an app's shader or its color filter drawn over
+// a layer of the scene, cut to [clip] in the screen's device pixels where it
+// has one.
 typedef _Scene = ({CornerRead corner, ui.ImageFilter filter, Rect? clip});
 
 /// What the package and its tests read of a

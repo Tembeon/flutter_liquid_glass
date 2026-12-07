@@ -296,11 +296,16 @@ const _rules = LayerRules(
       reason:
           "Which backdrop a glass's filter reads is its rig's to set: its "
           'own key until a read shares the backdrop of a group '
-          '(BackdropRig.shareBackdrop). The warm-up keys the filters of '
-          'its own detached tree.',
+          "(BackdropRig.shareBackdrop). An app's LiquidGlassBackdropFilter "
+          "reads the backdrop its widget names, as Flutter's BackdropFilter "
+          'does, and its layer alone picks that or the one the plan gives. '
+          'The warm-up keys the filters of its own detached tree.',
       allowedIn: {
         'lib/src/rendering/backdrop_rig.dart',
+        'lib/src/rendering/backdrop_filter_layer.dart',
+        'lib/src/rendering/render_backdrop_filter.dart',
         'lib/src/rendering/warm_up.dart',
+        'lib/src/widgets/liquid_glass_backdrop_filter.dart',
       },
     ),
     Ban(

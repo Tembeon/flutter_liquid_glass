@@ -24,7 +24,8 @@ import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 /// ([LiquidGlassFilterEffect.frost] or a band), composited with
 /// [BlendMode.srcOver], is drawn over the copy unblurred in the frame itself
 /// and frosted as it is drawn; an app's shader
-/// ([LiquidGlassFilterEffect.shader]), composited the same way, filters the
+/// ([LiquidGlassFilterEffect.shader]) or color filter (a [ui.ColorFilter]
+/// as [LiquidGlassFilterEffect.image]), composited the same way, filters the
 /// copy in the frame while what lies under it moves and an image of it while
 /// it rests; any other copy is drawn into a small image, filtered as the
 /// backdrop would be, which serves later frames while those layers are
@@ -87,6 +88,34 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     _blendMode = value;
     markNeedsAddToScene();
   }
+
+  /// The backdrop this layer's read shares with every other read of the
+  /// key, as [BackdropFilterLayer.backdropKey] shares one: Impeller takes the
+  /// backdrop once, at the first read of the key in the frame, so a later
+  /// read of it does not see what was painted after that one. Null for a
+  /// backdrop of its own.
+  ///
+  /// Where the frame's composer is installed, its plan decides which reads
+  /// share a backdrop, and this key goes unused.
+  BackdropKey? get backdropKey => _backdropKey;
+  BackdropKey? _backdropKey;
+  set backdropKey(BackdropKey? value) {
+    if (value == _backdropKey) return;
+    _backdropKey = value;
+    if (_standIn == null) markNeedsAddToScene();
+  }
+
+  // The backdrop the composer's plan has the read share this frame.
+  BackdropKey? _plannedKey;
+
+  void _sharePlannedBackdrop(BackdropKey? key) {
+    if (key == _plannedKey) return;
+    _plannedKey = key;
+    markNeedsAddToScene();
+  }
+
+  // The read of the backdrop, which only a [BackdropFilterLayer] can key.
+  final _read = LayerHandle<_BackdropRead>();
 
   /// Where the filter applies, in this layer's coordinates.
   Rect get clip => _clip;
@@ -205,6 +234,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       ..add(DiagnosticsProperty<Rect>('clip', _clip))
       ..add(EnumProperty<BlendMode>('blendMode', _blendMode))
       ..add(
+        DiagnosticsProperty<BackdropKey>(
+          'backdropKey',
+          _backdropKey,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<SceneStandIn>(
           'standIn',
           _standIn,
@@ -225,9 +261,21 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       return;
     }
     final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
-    builder
-      ..pushClipRect(_clip, clipBehavior: Clip.hardEdge)
-      ..pushBackdropFilter(_imageFilter, blendMode: _blendMode);
+    builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
+    (_read.layer ??= _BackdropRead(this))
+      ..filter = _imageFilter
+      ..blendMode = _blendMode
+      ..backdropKey = _standIn == null ? _backdropKey : _plannedKey
+      ..addToScene(builder);
+    builder.pop();
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+  }
+
+  // What the read of the backdrop holds: the frost's fade, then the
+  // children.
+  void _addFiltered(ui.SceneBuilder builder) {
     final dissolve = _dissolve;
     if (!dissolve.isNone) {
       final key = (_clip, dissolve);
@@ -241,12 +289,6 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       builder.addPicture(Offset.zero, _mask!);
     }
     addChildrenToScene(builder);
-    builder
-      ..pop()
-      ..pop();
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
   }
 
   @override
@@ -255,6 +297,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     _standIn = null;
     _mask?.dispose();
     _mask = null;
+    _read.layer = null;
     _shaderFilter.dispose();
     super.dispose();
   }
@@ -328,6 +371,23 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// Has the layer added to the scene again: what its [standIn] adds
   /// changed.
   void markStandInChanged() => _markStandInChanged();
+
+  /// Has the layer's read of the backdrop, where it reads one this frame,
+  /// share the backdrop of [key], or take its own without one, as the
+  /// composer's plan says.
+  void sharePlannedBackdrop(BackdropKey? key) => _sharePlannedBackdrop(key);
+}
+
+// The layer's read of the backdrop, kept out of the layer tree: it holds
+// what the layer adds in it.
+final class _BackdropRead extends BackdropFilterLayer {
+  _BackdropRead(this._owner);
+
+  final LiquidGlassBackdropFilterLayer _owner;
+
+  @override
+  void addChildrenToScene(ui.SceneBuilder builder) =>
+      _owner._addFiltered(builder);
 }
 
 final class _FilterSite implements FrameSite {

@@ -146,9 +146,9 @@ final class SiteAsk {
   /// What keeps it out of every group, if anything does.
   final NoJoin? noJoin;
 
-  /// Whether its backdrop read may share one backdrop read with the glass
-  /// beside it: it draws through its geometry or a band's paint that the shared
-  /// filter takes.
+  /// Whether its read of the backdrop, where it reads one, may share one
+  /// backdrop with the reads beside it: glass with no shape to draw shares
+  /// none.
   final bool groupsBackdrop;
 
   /// Whether its read can only be the backdrop: it lies turned on the

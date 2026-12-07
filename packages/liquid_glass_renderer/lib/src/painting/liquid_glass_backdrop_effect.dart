@@ -64,11 +64,13 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
 /// A [LiquidGlassFilterEffect] that is any image filter
 /// ([LiquidGlassFilterEffect.image]).
 ///
-/// Where the frame's composer is installed, a copy of what lies under the
-/// layer is filtered as the backdrop would be, into an image of its own; the
-/// renderer draws no part of it with a shader of its own. That image is drawn
-/// again every frame what lies under the layer moves, a render pass and a
-/// snapshot on the raster thread each time: over a list that scrolls, a
+/// Where the frame's composer is installed, a [ui.ColorFilter] composited
+/// with [ui.BlendMode.srcOver] filters a copy of what lies under the layer
+/// in the frame while that moves, and draws an image of it while it rests,
+/// as an app's shader does: it reads only the pixel it draws. Any other
+/// filter filters a copy into an image of its own, drawn again every frame
+/// what lies under the layer moves, a render pass and a snapshot on the
+/// raster thread each time: over a list that scrolls, a
 /// [LiquidGlassFilterEffect.shader] or a [LiquidGlassFilterEffect.frost] is
 /// drawn from a copy in the frame instead.
 final class LiquidGlassImageFilterEffect extends LiquidGlassFilterEffect {
@@ -234,13 +236,14 @@ final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect {
 }
 
 /// What an image filter, a frost or a band comes to: the image filter that
-/// reads the backdrop, the frost a shader may draw over a copy instead, and
-/// how far past its clip, in logical pixels, a filter with no such frost
-/// reads.
+/// reads the backdrop, the frost a shader may draw over a copy instead, the
+/// app's color filter, which reads only the pixel it draws, and how far past
+/// its clip, in logical pixels, a filter with no such frost reads.
 @internal
 typedef ResolvedBackdropFilter = ({
   ui.ImageFilter filter,
   LiquidGlassFrostFilterEffect? frost,
+  ui.ColorFilter? color,
   double reach,
 });
 
@@ -281,11 +284,13 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
       LiquidGlassImageFilterEffect(:final filter, :final reach) => (
         filter: filter,
         frost: null,
+        color: filter is ui.ColorFilter ? filter : null,
         reach: reach,
       ),
       final LiquidGlassFrostFilterEffect frost => (
         filter: _frostFilter(frost),
         frost: frost,
+        color: null,
         reach: 0,
       ),
       LiquidGlassShaderFilterEffect() => null,
@@ -324,6 +329,7 @@ ResolvedBackdropFilter? resolveBackdropEffect(
     null => (
       filter: ui.ColorFilter.matrix(band.colorMatrix ?? identityColorMatrix),
       frost: null,
+      color: null,
       reach: 0,
     ),
   },

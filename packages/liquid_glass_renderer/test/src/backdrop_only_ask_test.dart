@@ -19,6 +19,7 @@ void main() {
         filter: (
           filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
           frost: null,
+          color: null,
           reach: 12,
         ),
         devicePixelRatio: 3,
@@ -33,6 +34,7 @@ void main() {
       filter: (
         filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
         frost: null,
+        color: null,
         reach: 12,
       ),
       devicePixelRatio: 3,

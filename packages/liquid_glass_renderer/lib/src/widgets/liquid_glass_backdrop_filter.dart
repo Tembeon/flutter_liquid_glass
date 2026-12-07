@@ -19,9 +19,11 @@ import 'package:liquid_glass_renderer/src/rendering/render_backdrop_filter.dart'
 ///
 /// It filters its own bounds, where a [BackdropFilter] filters everything
 /// inside the clip around it; a clip above it, such as a [ClipRRect], cuts
-/// it further. Filters that read their backdrop share no read the way a
-/// [BackdropGroup] shares one, and with the composer each draws from copies
-/// of its own.
+/// it further. Without the composer, filters made with
+/// [LiquidGlassBackdropFilter.grouped] under one [BackdropGroup], or given
+/// one [backdropGroupKey], take one backdrop between them, as
+/// [BackdropFilter]s do; with it, the composer decides which reads share a
+/// backdrop, and each filter draws from a copy of its own.
 ///
 /// The effect is a frost ([LiquidGlassFilterEffect.frost]), an image
 /// filter ([LiquidGlassFilterEffect.image]) or a fragment shader of the
@@ -31,14 +33,27 @@ import 'package:liquid_glass_renderer/src/rendering/render_backdrop_filter.dart'
 /// fade.
 class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget {
   /// Creates a filter of [effect] under [child], composited by [blendMode],
-  /// drawn while [enabled].
+  /// drawn while [enabled], which shares the backdrop of [backdropGroupKey]
+  /// where given.
   const LiquidGlassBackdropFilter({
+    required this.effect,
+    this.blendMode = BlendMode.srcOver,
+    this.enabled = true,
+    this.backdropGroupKey,
+    super.child,
+    super.key,
+  }) : _grouped = false;
+
+  /// Creates a filter that shares the backdrop of the nearest
+  /// [BackdropGroup], as [BackdropFilter.grouped] does.
+  const LiquidGlassBackdropFilter.grouped({
     required this.effect,
     this.blendMode = BlendMode.srcOver,
     this.enabled = true,
     super.child,
     super.key,
-  });
+  }) : backdropGroupKey = null,
+       _grouped = true;
 
   /// What the filter does to what lies under it.
   final LiquidGlassFilterEffect effect;
@@ -51,12 +66,23 @@ class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget {
   /// [BackdropFilter.enabled] does.
   final bool enabled;
 
+  /// The backdrop the filter shares with every other read of the key, as
+  /// [BackdropFilter.backdropGroupKey] does, or null for one of its own.
+  final BackdropKey? backdropGroupKey;
+
+  // Whether the key is the nearest [BackdropGroup]'s.
+  final bool _grouped;
+
+  BackdropKey? _keyOf(BuildContext context) =>
+      _grouped ? BackdropGroup.of(context)?.backdropKey : backdropGroupKey;
+
   @override
   RenderLiquidGlassBackdropFilter createRenderObject(BuildContext context) =>
       RenderLiquidGlassBackdropFilter(
         effect: effect,
         blendMode: blendMode,
         enabled: enabled,
+        backdropKey: _keyOf(context),
       );
 
   @override
@@ -67,7 +93,8 @@ class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget {
     renderObject
       ..effect = effect
       ..blendMode = blendMode
-      ..enabled = enabled;
+      ..enabled = enabled
+      ..backdropKey = _keyOf(context);
   }
 
   @override
@@ -84,6 +111,14 @@ class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget {
       )
       ..add(
         FlagProperty('enabled', value: enabled, ifFalse: 'disabled'),
+      )
+      ..add(FlagProperty('grouped', value: _grouped, ifTrue: 'grouped'))
+      ..add(
+        DiagnosticsProperty<BackdropKey>(
+          'backdropGroupKey',
+          backdropGroupKey,
+          defaultValue: null,
+        ),
       );
   }
 }

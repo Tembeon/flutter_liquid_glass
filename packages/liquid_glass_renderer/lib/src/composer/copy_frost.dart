@@ -114,6 +114,37 @@ final class ImageFilterRecorder {
     return drawn.endRecording();
   }
 
+  /// The part [shown] of [copy], in screen coordinates, drawn through
+  /// [color] over what lies under it, cut to [shown] at whole pixels as a
+  /// backdrop filter of the color in a clip draws it, into coordinates that
+  /// [origin] shifts to the screen's.
+  ///
+  /// The whole copy is drawn and the clip cuts it: an image whose edge lies
+  /// inside a pixel covers that pixel in part under Impeller's multisampling,
+  /// whether or not the paint antialiases.
+  ui.Picture recordColored(
+    ImageCopy copy,
+    Rect shown,
+    Offset origin,
+    ui.ColorFilter color,
+  ) {
+    if (!kReleaseMode) GlassWork.pictures++;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..translate(-origin.dx, -origin.dy)
+      ..clipRect(shown, doAntiAlias: false)
+      ..drawImageRect(
+        copy.image,
+        copy.readOf(copy.rect).source,
+        copy.rect,
+        Paint()
+          ..colorFilter = color
+          ..filterQuality = FilterQuality.none
+          ..isAntiAlias = false,
+      );
+    return recorder.endRecording();
+  }
+
   /// Lets go of the frost's shader.
   void dispose() {
     _shader?.dispose();

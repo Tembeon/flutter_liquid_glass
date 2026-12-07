@@ -100,13 +100,22 @@ sealed class LiquidGlassBackdrop
   const factory LiquidGlassBackdrop.solid(Color color)
 sealed class LiquidGlassBackdropEffect
 class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget
-  const LiquidGlassBackdropFilter({
+  const LiquidGlassBackdropFilter.grouped({
     required LiquidGlassFilterEffect effect,
     BlendMode blendMode = ...,
     bool enabled = ...,
     Widget? child,
     Key? key,
   })
+  const LiquidGlassBackdropFilter({
+    required LiquidGlassFilterEffect effect,
+    BlendMode blendMode = ...,
+    bool enabled = ...,
+    BackdropKey? backdropGroupKey,
+    Widget? child,
+    Key? key,
+  })
+  final BackdropKey? backdropGroupKey
   final BlendMode blendMode
   final LiquidGlassFilterEffect effect
   final bool enabled
@@ -593,6 +602,8 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer
     required Rect clip,
     BlendMode blendMode = ...,
   })
+  BackdropKey? get backdropKey
+  set backdropKey(BackdropKey? value)
   BlendMode get blendMode
   set blendMode(BlendMode value)
   Rect get clip
@@ -619,8 +630,11 @@ class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBac
     required LiquidGlassFilterEffect effect,
     BlendMode blendMode = ...,
     bool enabled = ...,
+    BackdropKey? backdropKey,
     RenderBox? child,
   })
+  BackdropKey? get backdropKey
+  set backdropKey(BackdropKey? value)
   BlendMode get blendMode
   set blendMode(BlendMode value)
   LiquidGlassFilterEffect get effect
