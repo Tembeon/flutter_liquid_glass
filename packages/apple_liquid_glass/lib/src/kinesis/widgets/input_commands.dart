@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The commands of a part of the screen while the focus is in it, such as
@@ -38,4 +39,24 @@ class const InputCommands({
     shortcuts: shortcuts,
     child: Actions(actions: actions, child: child),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<Map<ShortcutActivator, Intent>>(
+          'shortcuts',
+          shortcuts,
+          defaultValue: const <ShortcutActivator, Intent>{},
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Map<Type, Action<Intent>>>(
+          'actions',
+          actions,
+          defaultValue: const <Type, Action<Intent>>{},
+        ),
+      );
+  }
 }

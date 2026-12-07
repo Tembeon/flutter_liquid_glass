@@ -519,6 +519,91 @@ class const InputZones<T extends Object>({
 
   @override
   State<InputZones<T>> createState() => _InputZonesState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<InputZone<T>>('zones', zones))
+      ..add(
+        ObjectFlagProperty<InputZoneFrame? Function(T)>.has('frameOf', frameOf),
+      )
+      ..add(DiagnosticsProperty<Listenable>('frames', frames))
+      ..add(
+        DiagnosticsProperty<InputZonesController<T>>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<InputZoneArrows>(
+          'arrows',
+          arrows,
+          defaultValue: InputZoneArrows.horizontal,
+        ),
+      )
+      ..add(
+        EnumProperty<InputZoneStops>(
+          'stops',
+          stops,
+          defaultValue: InputZoneStops.each,
+        ),
+      )
+      ..add(DiagnosticsProperty<T>('current', current, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'activatesOnMove',
+          value: activatesOnMove,
+          ifTrue: 'activates on move',
+        ),
+      )
+      ..add(FlagProperty('slides', value: slides, ifTrue: 'slides'))
+      ..add(
+        ObjectFlagProperty<bool Function(Offset)>.has('slidesFrom', slidesFrom),
+      )
+      ..add(ObjectFlagProperty<T? Function(Offset)>.has('zoneAt', zoneAt))
+      ..add(
+        ObjectFlagProperty<MotionHaptic? Function(T, InteractionEvent)>.has(
+          'feedback',
+          feedback,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(T, TraversalDirection)>.has(
+          'onEdge',
+          onEdge,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(T, String, double)>.has(
+          'onType',
+          onType,
+        ),
+      )
+      ..add(DiagnosticsProperty<InputPort>('port', port, defaultValue: null))
+      ..add(
+        FlagProperty(
+          'excludeChildSemantics',
+          value: excludeChildSemantics,
+          ifFalse: 'keeps child semantics',
+        ),
+      )
+      ..add(
+        IterableProperty<Interaction>(
+          'interactions',
+          interactions,
+          defaultValue: const <Interaction>[],
+        ),
+      );
+  }
 }
 
 class _InputZonesState<T extends Object>() extends State<InputZones<T>> {

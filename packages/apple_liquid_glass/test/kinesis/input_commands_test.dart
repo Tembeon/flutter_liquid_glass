@@ -15,6 +15,15 @@ Future<bool> _press(WidgetTester tester) async {
 }
 
 void main() {
+  test('the commands describe their keys for the inspector', () {
+    final described = const InputCommands(
+      shortcuts: {SingleActivator(LogicalKeyboardKey.keyA): _Toggle()},
+      child: SizedBox(),
+    ).toStringDeep();
+    expect(described, contains('shortcuts:'));
+    expect(described, isNot(contains('actions:')));
+  });
+
   testWidgets('a key reaches the innermost part that answers its intent, and '
       'goes on to the part above where the inner one has no action', (
     tester,

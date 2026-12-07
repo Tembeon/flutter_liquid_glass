@@ -99,12 +99,12 @@ class const AdjustValueIntent(
     ),
   };
 
-  static final Map<ShortcutActivator, Intent> _traditionalLeftToRight = {
+  static const Map<ShortcutActivator, Intent> _traditionalLeftToRight = {
     ..._leftToRight,
     ..._vertical,
   };
 
-  static final Map<ShortcutActivator, Intent> _traditionalRightToLeft = {
+  static const Map<ShortcutActivator, Intent> _traditionalRightToLeft = {
     ..._rightToLeft,
     ..._vertical,
   };

@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 final Expando<_SelectionThrottle> _lastSelectionByClock =
     Expando<_SelectionThrottle>('kinesis.lastSelectionHaptic');
@@ -123,6 +123,27 @@ class const MotionHapticScope({
   /// Rebuilds [context] when that changes.
   static bool enabledOf(BuildContext context) =>
       _enabledUnder(context.dependOnInheritedWidgetOfExactType<_HapticScope>());
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty(
+          'enabled',
+          value: enabled,
+          ifTrue: 'haptics on',
+          ifFalse: 'haptics off',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionHapticPlayer>(
+          'player',
+          player,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {

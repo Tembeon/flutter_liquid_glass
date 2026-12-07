@@ -85,6 +85,22 @@ final class _Card() extends Motion with Presented, Sourced {
 }
 
 void main() {
+  test('a host describes its settings for the inspector', () {
+    final described = InputZones<int>(
+      zones: const [],
+      frameOf: (_) => null,
+      frames: ValueNotifier<int>(0),
+      arrows: InputZoneArrows.vertical,
+      slides: true,
+      onType: (_, _, _) => false,
+      child: const SizedBox(),
+    ).toStringDeep();
+    expect(described, contains('arrows: vertical'));
+    expect(described, contains('slides'));
+    expect(described, contains('has onType'));
+    expect(described, isNot(contains('stops')));
+  });
+
   testWidgets('a child of the host reads what a zone says in the build '
       'that says it', (tester) async {
     final zones = InputZonesController<String>();

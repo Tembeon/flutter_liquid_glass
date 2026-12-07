@@ -6,6 +6,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a haptic scope describes itself for the inspector', () {
+    expect(
+      const MotionHapticScope(enabled: false, child: SizedBox()).toStringDeep(),
+      contains('haptics off'),
+    );
+  });
+
   testWidgets('selection haptics throttle at their minimum interval while '
       'impacts play freely', (tester) async {
     const interval = MotionHaptic.selectionMinimumInterval;

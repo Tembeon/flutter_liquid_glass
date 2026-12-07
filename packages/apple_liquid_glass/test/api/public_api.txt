@@ -5378,7 +5378,7 @@ class InputCommands extends StatelessWidget
   final Map<Type, Action<Intent>> actions
   final Widget child
   final Map<ShortcutActivator, Intent> shortcuts
-  overrides: build
+  overrides: build, debugFillProperties
 enum InputKind
   pointer,
   wheel,
@@ -5423,7 +5423,7 @@ class InputRegion extends StatefulWidget
   final SemanticsProperties? semantics
   final Set<WidgetState> states
   final WidgetStatesController? statesController
-  overrides: createState
+  overrides: createState, debugFillProperties
 enum InputSource
   pointer,
   keyboard,
@@ -5515,7 +5515,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final InputZoneStops stops
   final T? Function(Offset)? zoneAt
   final List<InputZone<T>> zones
-  overrides: createState
+  overrides: createState, debugFillProperties
 class InputZonesController<T extends Object> extends ChangeNotifier
   InputZonesController()
   T? get focusedZone
@@ -6552,7 +6552,7 @@ class MotionHapticScope extends StatelessWidget
   final bool enabled
   static bool enabledOf(BuildContext context)
   final MotionHapticPlayer? player
-  overrides: build
+  overrides: build, debugFillProperties
 enum MotionHitPolicy
   drawn,
   model,

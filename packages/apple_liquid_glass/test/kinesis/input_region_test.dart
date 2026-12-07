@@ -1178,6 +1178,19 @@ void main() {
     handle.dispose();
   });
 
+  test('a region describes its settings for the inspector', () {
+    final described = InputRegion(
+      interactions: [PressInteraction()],
+      enabled: false,
+      autofocus: true,
+      child: const SizedBox(),
+    ).toStringDeep();
+    expect(described, contains('interactions:'));
+    expect(described, contains('disabled'));
+    expect(described, contains('autofocus'));
+    expect(described, isNot(contains('reach')));
+  });
+
   testWidgets("a region's selection ticks of one touch are spaced on the "
       'clock the touch holds, though the scope gives another', (tester) async {
     final first = ManualMotionClock();

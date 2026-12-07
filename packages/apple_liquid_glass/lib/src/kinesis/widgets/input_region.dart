@@ -224,6 +224,74 @@ class const InputRegion({
 
   @override
   State<InputRegion> createState() => _InputRegionState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<Interaction>('interactions', interactions))
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
+      ..add(
+        IterableProperty<WidgetState>(
+          'states',
+          states,
+          defaultValue: const <WidgetState>{},
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('isFocused', isFocused, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<MotionHaptic? Function(InteractionEvent)>.has(
+          'feedback',
+          feedback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<SemanticsProperties>(
+          'semantics',
+          semantics,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<InputPort>('port', port, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PressReach>(
+          'reach',
+          reach,
+          defaultValue: PressReach.box,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<AdjustRange>>(
+          'adjustRange',
+          adjustRange,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _InputRegionState() extends State<InputRegion> {
