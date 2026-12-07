@@ -147,16 +147,17 @@ void main() {
   });
 
   testWidgets(
-    'selection haptics advance with frames while binding clock sleeps',
+    'selection haptics advance with frames while the binding clock sleeps, '
+    'given by a scope or not',
     (
       tester,
     ) async {
-      MotionClock.debugReset();
-      final played = <MotionHaptic>[];
-      late BuildContext leafContext;
+      for (final scoped in [false, true]) {
+        MotionClock.debugReset();
+        final played = <MotionHaptic>[];
+        late BuildContext leafContext;
 
-      await tester.pumpWidget(
-        MotionHapticScope(
+        final scope = MotionHapticScope(
           enabled: true,
           player: _Spy(played),
           child: Builder(
@@ -165,19 +166,29 @@ void main() {
               return const SizedBox.shrink();
             },
           ),
-        ),
-      );
+        );
+        await tester.pumpWidget(
+          scoped
+              ? MotionClockScope(clock: MotionClock.instance, child: scope)
+              : scope,
+        );
 
-      MotionHaptic.selection.play(leafContext);
-      SchedulerBinding.instance.scheduleFrame();
-      await tester.pump(const Duration(milliseconds: 20));
-      MotionHaptic.selection.play(leafContext);
-      expect(played, [MotionHaptic.selection]);
+        MotionHaptic.selection.play(leafContext);
+        SchedulerBinding.instance.scheduleFrame();
+        await tester.pump(const Duration(milliseconds: 20));
+        MotionHaptic.selection.play(leafContext);
+        expect(played, [MotionHaptic.selection]);
 
-      SchedulerBinding.instance.scheduleFrame();
-      await tester.pump(const Duration(milliseconds: 30));
-      MotionHaptic.selection.play(leafContext);
-      expect(played, [MotionHaptic.selection, MotionHaptic.selection]);
+        SchedulerBinding.instance.scheduleFrame();
+        await tester.pump(const Duration(milliseconds: 30));
+        MotionHaptic.selection.play(leafContext);
+        expect(
+          played,
+          [MotionHaptic.selection, MotionHaptic.selection],
+          reason: 'scoped: $scoped',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
     },
   );
 

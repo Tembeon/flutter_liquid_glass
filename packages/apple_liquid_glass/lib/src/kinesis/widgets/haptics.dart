@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -169,10 +169,7 @@ void playHaptic(
   if (player == null) return;
   if (haptic == MotionHaptic.selection) {
     final now = clock.now > clock.frameTime ? clock.now : clock.frameTime;
-    // Where no scope gives a clock, the binding's runs: it sleeps between
-    // motions, while the frames it sleeps through still pass.
-    final frameStamp =
-        context.getInheritedWidgetOfExactType<MotionClockScope>() == null
+    final frameStamp = clock.ridesBindingFrames
         ? SchedulerBinding.instance.currentSystemFrameTimeStamp
         : null;
     final last = _lastSelectionByClock[clock];

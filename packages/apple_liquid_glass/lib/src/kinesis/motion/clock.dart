@@ -446,6 +446,10 @@ sealed class MotionClock() {
 /// Internal clock registration hooks for motion parts and selections.
 @internal
 extension MotionClockInternal on MotionClock {
+  /// Whether the clock rides the binding's frames: it sleeps between
+  /// motions, while the frames it sleeps through still pass.
+  bool get ridesBindingFrames => this is _BindingClock;
+
   /// Steps and publishes [value] every frame until it rests.
   void startStepping(MotionStepped value) => _startStepping(value);
 
