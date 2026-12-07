@@ -11,40 +11,34 @@ dev_dependencies:
     sdk: flutter
 ```
 
-It gives a `WidgetTester` the actions a user takes on the package's widgets, finders for what
-they draw, and a wait for their motion:
+What it gives a test, by group (the API docs list every member):
 
-- `settleMotion()` pumps real frames until nothing has asked for one and every motion value on
-  the binding's clock has rested for its quiet stretch, so every spring has come to rest by its
-  own rule, a spring given a delay has run, and a gesture's timers have run out (a toast's stay
-  is not waited out); it fails if a motion never rests, and at once if the motion runs on a
-  `ManualMotionClock`. `pumpAndSettle` steps by 100 ms, which a spring crosses in large jumps.
-- A tree on a `ManualMotionClock` (re-exported here) under a `MotionClockScope` moves only as
-  the test runs it: `runMotionClock(clock, duration)` steps that clock by its own frames,
-  `expectOnMotionClock(clock, moment)` fails when the tree asks the binding for frames or draws
-  from a motion on another clock, and `drawnFromMotion` lists what it draws from.
-- Controls: `toggleGlassSwitch`, `stepGlassStepper`, `setGlassSlider`, `selectGlassSegment`,
-  `selectGlassPage` (page control), `selectGlassWheelRow`, `selectGlassDate`, `enterGlassText`,
-  `clearGlassField`, `swipeGlassRow` and `pickGlassSwipeAction`.
-- Bars and pages: `tapGlassBarItem`, `selectGlassTab` (a tab bar, a tab sidebar, or a sidebar
-  hidden behind its button), `toggleGlassSidebar` (a tab scaffold's, a tab sidebar's or a
-  split view's), `scrollGlassContent` (a finger's scroll under the bars) and `pullGlassRefresh`.
-- Presentations: `pickGlassMenuItem` and `pickGlassContextMenuItem` (both through submenus),
-  `openGlassContextMenu` (press and hold), `pickGlassAlertAction` (alerts and action sheets),
-  `dismissGlassPresentation` (what a tap outside dismisses: a popover, an action sheet, a menu,
-  a compact date picker, a sheet over dimming), `dismissGlassToast` and `selectGlassSheetDetent`.
-- Each acts as a finger and the keyboard do, then waits for the motion; only
-  `dismissGlassPresentation` acts as a screen reader does, through the dismissal the dimming
-  offers, which a tap outside makes too.
-- `find.glassBarItem(key)` finds a navigation bar or toolbar item by its `GlassBarItem.key`,
-  `find.glassTab(tab)` a tab by its id or title, in a tab bar or a tab sidebar, and
-  `find.glassListRow(row)` a list row by its value or title. `find.semantics.glassMenuItem(title)`
-  finds a menu entry as a screen reader hears it, apart from the anchor or a preview showing
-  the same title.
-- `GlassTestScope` is a `GlassScope` on the flat renderer, so goldens draw the same on every
+- `GlassTester`, actions on the package's widgets as a finger and the keyboard take them:
+  controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
+  bars and pages (`tapGlassBarItem`, `selectGlassTab`, `scrollGlassContent`, ...) and
+  presentations (`pickGlassMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`, ...).
+  `select` chooses a value among stops, `set` a continuous one, and `pick` performs an entry.
+- `settleMotion()`, the wait every action ends in: it pumps real frames until nothing has asked
+  for one and every motion value on the binding's clock has rested for a quiet stretch, so a
+  spring rests by its own rule rather than after a count of frames. `pumpAndSettle` steps by
+  100 ms, which a spring crosses in large jumps.
+- `GlassFinders` and `GlassSemanticsFinders`: `find.glassBarItem`, `find.glassTab`,
+  `find.glassListRow` and `find.semantics.glassMenuItem`, which find what the widgets draw apart
+  from the same text elsewhere.
+- `MotionClockTester`, for a tree on a `ManualMotionClock` (re-exported here) under a
+  `MotionClockScope`: `runMotionClock` steps that clock by its own frames, and
+  `expectOnMotionClock` fails when the tree moves on another clock.
+- `probeGlassContainer()`: the glass bodies a `GlassContainer` draws now, its islands', its
+  unions' and those of islands leaving.
+- `GlassTestScope`, a `GlassScope` on the flat renderer, so goldens draw the same on every
   machine: liquid glass reads the GPU, the flat renderer does not.
 
+The motion clock is the process's: reset it before each test, or values still moving and
+actions it scheduled (a toast's stay) carry over from the test before.
+
 ```dart
+setUp(MotionClock.debugReset);
+
 testWidgets('an alarm turns on, then goes', (tester) async {
   await tester.pumpWidget(
     WidgetsApp(

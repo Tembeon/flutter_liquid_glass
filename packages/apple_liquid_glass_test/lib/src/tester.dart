@@ -203,7 +203,8 @@ extension GlassTester on WidgetTester {
   /// waits.
   ///
   /// It holds until a menu's entries show rather than for a set time, so
-  /// it follows the hold the menu asks for.
+  /// it follows the hold the menu asks for, and fails when none shows
+  /// within 3 s.
   Future<void> openGlassContextMenu(Finder target) async {
     final semantics = ensureSemantics();
     try {
@@ -433,7 +434,8 @@ extension GlassTester on WidgetTester {
   ///
   /// The finger drags slowly and holds still before it lifts, so the wheel
   /// snaps to the row under it without a glide. The wheel's value must
-  /// follow its `onChanged`.
+  /// follow its `onChanged`; it fails when 4 drags do not bring the wheel
+  /// to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
     for (var attempt = 0; attempt < 4; attempt++) {
@@ -463,7 +465,9 @@ extension GlassTester on WidgetTester {
   ///
   /// The arrows and the days are found by what a screen reader reads for
   /// them in the picker's `GlassLocalizations`, where [calendar]'s picker
-  /// shows, so another calendar on screen is left alone.
+  /// shows, so another calendar on screen is left alone. It reads the month
+  /// shown within 120 months of the picker's value, and fails when 240
+  /// turns do not bring [day] on screen.
   Future<void> selectGlassDate(Finder calendar, DateTime day) async {
     final semantics = ensureSemantics();
     try {
@@ -554,8 +558,8 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Focuses the field [field] finds, a text or search field, puts [text]
-  /// in it as the keyboard would and waits.
+  /// Focuses the field [field] finds, a text or search field, replaces its
+  /// text with [text] as flutter_test's `enterText` does, and waits.
   Future<void> enterGlassText(Finder field, String text) async {
     final editable = find.descendant(
       of: field,
@@ -606,10 +610,13 @@ extension GlassTester on WidgetTester {
   /// The finger starts at the middle of the scroll view, clear of the bars,
   /// moves past the drag's slop, which scrolls nothing, then follows the
   /// content until it has moved [by], or to the end it reaches first, and
-  /// holds still
-  /// before it lifts, so the content does not glide on. The bars see a
-  /// finger's scroll, so their edge effects fade as they do under a finger,
-  /// where a jump of the content shows them at once.
+  /// holds still before it lifts, so the content does not glide on. The
+  /// bars see a finger's scroll, so their edge effects fade as they do
+  /// under a finger, where a jump of the content shows them at once.
+  ///
+  /// The finger moves for at most 600 frames and stops once the content
+  /// has not moved for 8 of them; it fails when the content stops half a
+  /// point or more short of [by].
   Future<void> scrollGlassContent(Finder scrollView, double by) async {
     final scrollable = _inside<Scrollable>(scrollView);
     final state = this.state<ScrollableState>(scrollable);

@@ -1,11 +1,24 @@
-/// Test helpers for apps built with `apple_liquid_glass`: actions on its
-/// widgets as a user takes them, finders for what its widgets draw, a wait
-/// for its motion to settle, and a scope whose glass draws the same on
-/// every machine.
+/// Test helpers for apps built with `apple_liquid_glass`.
 ///
-/// Add it to `dev_dependencies` beside `flutter_test`:
+/// - `GlassTester`: actions a user takes on the package's widgets, each
+///   ending in `GlassTester.settleMotion`, the wait for the motion of the
+///   binding's clock to rest, which pumps by `glassPumpStep`.
+/// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
+///   widgets draw and read to assistive technology.
+/// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
+///   and checks that it moves on that clock alone.
+/// - `GlassContainerProbing.probeGlassContainer`: the glass bodies a
+///   `GlassContainer` draws, as a `GlassContainerProbe`.
+/// - `GlassTestScope`: a `GlassScope` whose glass draws the same on every
+///   machine.
+///
+/// Add it to `dev_dependencies` beside `flutter_test`. The motion clock is
+/// the process's: reset it before each test, or values still moving and
+/// actions it scheduled (a toast's stay) carry over from the test before.
 ///
 /// ```dart
+/// setUp(MotionClock.debugReset);
+///
 /// testWidgets('the alarm turns on', (tester) async {
 ///   await tester.pumpWidget(
 ///     WidgetsApp(
