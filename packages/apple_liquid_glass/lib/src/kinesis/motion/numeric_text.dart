@@ -177,9 +177,8 @@ final class NumericTextMotion(
     }
     final previous = _text;
     _text = next;
-    final runOn = animation ?? this.animation;
-    if (runOn.resolve(reduceMotion: traits.reduceMotion).isImmediate) {
-      _changes.end();
+    final change = _changes.start(t, animation ?? this.animation);
+    if (change == null) {
       _glyphs
         ..clear()
         ..addAll(_laidOut(next, boxes));
@@ -187,7 +186,6 @@ final class NumericTextMotion(
       changed();
       return;
     }
-    final change = _changes.start(t, runOn);
     final direction = roll ?? _inferRoll(previous, next);
 
     final staying = [

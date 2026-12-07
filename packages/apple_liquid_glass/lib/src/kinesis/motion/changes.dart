@@ -61,8 +61,17 @@ final class MotionChanges({
 
   /// Starts a change at [t] on [animation], which the change resolves for
   /// [traits]; with [maxChanges] running, the oldest ends at once.
-  MotionValue<double> start(double t, MotionAnimation animation) {
+  ///
+  /// An animation that resolves to an immediate change is a cut: every
+  /// running change retires where it is and none starts (null).
+  MotionValue<double>? start(double t, MotionAnimation animation) {
     advance(t);
+    if (animation.resolve(reduceMotion: traits.reduceMotion).isImmediate) {
+      while (_running.isNotEmpty) {
+        _retire(_running.first);
+      }
+      return null;
+    }
     if (_running.length >= maxChanges) _retire(_running.first..snap(t, 1));
     final change = own(
       MotionValue<double>(0, restDistance: () => MotionRest.opacity),
@@ -70,13 +79,6 @@ final class MotionChanges({
     _running.add(change);
     change.animate(t, 1, animation: animation);
     return change;
-  }
-
-  /// Retires every running change where it is.
-  void end() {
-    while (_running.isNotEmpty) {
-      _retire(_running.first);
-    }
   }
 
   @override

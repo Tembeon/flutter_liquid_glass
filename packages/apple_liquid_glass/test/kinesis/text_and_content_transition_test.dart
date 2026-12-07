@@ -229,6 +229,7 @@ void main() {
       Key? key,
       Widget Function(Widget host) around = _bare,
       Clip clipBehavior = Clip.none,
+      MotionAnimation animation = const TimingCurve.linear(duration: 0.5),
     }) => Directionality(
       textDirection: TextDirection.ltr,
       child: MotionClockScope(
@@ -237,7 +238,7 @@ void main() {
           child: around(
             MotionContentTransition(
               transition: transition,
-              animation: const TimingCurve.linear(duration: 0.5),
+              animation: animation,
               clipBehavior: clipBehavior,
               child: _Probe(
                 label,
@@ -311,6 +312,19 @@ void main() {
       expect(find.byKey(const ValueKey('b')), findsNothing);
       expect(inits, ['a', 'b', 'c']);
       expect(size(tester).width, 20);
+    });
+
+    testWidgets('a change on an immediate animation cuts to the arriving '
+        'child, the leaving ones gone at once', (tester) async {
+      await tester.pumpWidget(app('a', 100));
+      await tester.pumpWidget(app('b', 60));
+      await at(tester, 0.1);
+      await tester.pumpWidget(app('c', 20, animation: Spring.immediate));
+      expect(find.byKey(const ValueKey('a')), findsNothing);
+      expect(find.byKey(const ValueKey('b')), findsNothing);
+      expect(find.byKey(const ValueKey('c')), findsOneWidget);
+      expect(size(tester).width, 20);
+      expect(inits, ['a', 'b', 'c']);
     });
 
     testWidgets('changes in quick succession keep few children', (

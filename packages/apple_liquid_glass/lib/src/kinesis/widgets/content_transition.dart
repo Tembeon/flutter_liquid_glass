@@ -281,6 +281,12 @@ class _MotionContentTransitionState() extends State<MotionContentTransition> {
       return;
     }
     final change = _changes.start(_clock.now, widget.animation);
+    if (change == null) {
+      _entries
+        ..clear()
+        ..add(_Entry(_keys++, widget.child));
+      return;
+    }
     current.departure = change;
     if (widget.child.key case final GlobalKey key) {
       _entries.removeWhere((entry) => entry.child.key == key);

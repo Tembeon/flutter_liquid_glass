@@ -8,7 +8,7 @@ void main() {
   test('a change runs from 0 to 1 and retires once it rests', () {
     final retired = <MotionValue<double>>[];
     final changes = MotionChanges(onRetire: retired.add);
-    final change = changes.start(0, _spring);
+    final change = changes.start(0, _spring)!;
     changes.advance(0.1);
     expect(changes.progress.single, inExclusiveRange(0, 1));
     expect(changes.runs(change), isTrue);
@@ -32,40 +32,42 @@ void main() {
   test('a change beyond the third ends the oldest at once', () {
     final retired = <MotionValue<double>>[];
     final changes = MotionChanges(onRetire: retired.add);
-    final first = changes.start(0, _spring);
+    final first = changes.start(0, _spring)!;
     changes
       ..start(0.01, _spring)
       ..start(0.02, _spring);
     expect(changes.progress, hasLength(MotionChanges.maxChanges));
     expect(retired, isEmpty);
-    final fourth = changes.start(0.03, _spring);
+    final fourth = changes.start(0.03, _spring)!;
     expect(retired, [first]);
     expect(first.valueAt(0.03), 1);
     expect(changes.progress, hasLength(MotionChanges.maxChanges));
     expect(changes.runs(fourth), isTrue);
   });
 
-  test('end retires every change where it is', () {
+  test('a change on an immediate animation is a cut: every change retires '
+      'where it is and none starts', () {
     final retired = <MotionValue<double>>[];
     final changes = MotionChanges(onRetire: retired.add);
-    final first = changes.start(0, _spring);
+    final first = changes.start(0, _spring)!;
     final second = changes.start(0.05, _spring);
     changes.advance(0.1);
     final shown = first.valueAt(0.1);
-    changes.end();
+    expect(changes.start(0.1, Spring.immediate), isNull);
     expect(changes.isEmpty, isTrue);
     expect(retired, [first, second]);
     expect(first.valueAt(0.1), shown);
   });
 
-  test('a change runs on the animation its traits resolve', () {
+  test('a change whose animation its traits resolve to immediate is a cut', () {
     final changes = MotionChanges()
       ..traits = const MotionTraits(reduceMotion: true);
-    final change = changes.start(
-      0,
-      _spring.copyWith(reduced: Spring.immediate),
+    changes.start(0, _spring);
+    expect(
+      changes.start(0.05, _spring.copyWith(reduced: Spring.immediate)),
+      isNull,
     );
-    expect(change.valueAt(0), 1);
+    expect(changes.isEmpty, isTrue);
   });
   test('content arriving while it leaves wears both looks, and under Reduce '
       'Motion only their opacity', () {
@@ -110,7 +112,7 @@ void main() {
     final change = changes.start(
       0,
       const Spring.response(0.5, reduced: reduced),
-    );
+    )!;
     final expected = MotionValue<double>(0)..animate(0, 1, animation: reduced);
     expect(change.valueAt(0.1), closeTo(expected.valueAt(0.1), 1e-9));
   });
