@@ -97,7 +97,8 @@ class const InputZone<T extends Object>({
 
   /// The zone's interactions; when two recognize on one input, the first wins.
   ///
-  /// Their owner makes them once, one set per zone.
+  /// One list per zone, rebuilt or replaced at a build as
+  /// `InputRegion.interactions` says.
   ///
   /// A press with [InteractionRole.content] lets a gesture around the host
   /// (a row that slides, a selector's drag) take the touch once it moves.

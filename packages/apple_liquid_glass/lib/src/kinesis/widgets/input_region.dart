@@ -88,7 +88,11 @@ import 'package:flutter/widgets.dart';
 class const InputRegion({
   /// The interactions; when two recognize on one input, the first wins.
   ///
-  /// Their owner makes them once.
+  /// A list built anew at each build is fine. A rebuilt list (the same
+  /// kinds in the same order, taking the same input) takes over once no
+  /// touch or timed reaction runs, the list before finishing what it
+  /// started; any other list ends the region's touches and takes over at
+  /// once.
   required final List<Interaction> interactions,
 
   /// The widget the region covers.

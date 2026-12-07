@@ -347,9 +347,9 @@ final class _ZoneSource<T extends Object>(
 /// binding the key, goes to [onType]. A zone whose interaction adjusts keeps
 /// the arrows, Home and End for its value
 /// (`AdjustValueIntent.defaultShortcuts`). Space and Enter activate the
-/// focused zone through `ActivateIntent`, and the context menu key and
-/// Shift+F10 open the context menu of a focused zone that has a secondary
-/// click (`ContextMenuIntent`, at the zone's centre), which an app
+/// focused zone through `ActivateIntent`, and the keys of
+/// `ContextMenuIntent.defaultShortcuts` open the context menu of a focused
+/// zone that has a secondary click (at the zone's centre), which an app
 /// overrides with `Actions` above the host, as for `InputRegion`; from a
 /// focused zone without one, they open the context menu of a region
 /// around the host.
@@ -439,10 +439,11 @@ class const InputZones<T extends Object>({
   /// through [port] slides: the zone it leaves hears a cancel and the zone
   /// it comes over a down, a fresh contact there, and a finger over no
   /// zone is on none until it comes over one again. A zone whose
-  /// interactions change under the finger ends its touch, and the finger
-  /// comes onto it afresh with its next move. The host alone decides where
-  /// the finger is: a zone's interactions hold the finger for as long as
-  /// they hear it, whatever their [InputZone.reach]. One touch at a time
+  /// interactions another list replaces under the finger (not a rebuilt
+  /// one, as `InputRegion.interactions` says) ends its touch, and the
+  /// finger comes onto it afresh with its next move. The host alone decides
+  /// where the finger is: a zone's interactions hold the finger for as long
+  /// as they hear it, whatever their [InputZone.reach]. One touch at a time
   /// slides; another finger reaches no zone.
   ///
   /// A control whose finger drags one thing across its parts leaves this
@@ -493,7 +494,8 @@ class const InputZones<T extends Object>({
   final bool excludeChildSemantics = true,
 
   /// What hears the touches on the host as a whole, in the host's
-  /// coordinates; when two recognize on one input, the first wins.
+  /// coordinates; when two recognize on one input, the first wins. A
+  /// rebuilt list takes over as `InputRegion.interactions` says.
   ///
   /// They hear a touch that lands anywhere on the host, on a zone or
   /// between the zones, or arrives through [port], from its down to its

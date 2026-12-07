@@ -11,8 +11,8 @@ import 'package:flutter/widgets.dart';
 /// `FocusManager.highlightMode` cannot say this on a desktop: there it is
 /// traditional until a finger touches the screen, mouse or not.
 ///
-/// A shortcut is not use of the keyboard to move around: a key pressed with
-/// Control, Alt or Meta held, and a modifier on its own, change nothing.
+/// A shortcut ([isShortcut]) is not use of the keyboard to move around: it
+/// and a modifier on its own change nothing.
 ///
 /// An app that sets `FocusManager.highlightStrategy` decides instead: always
 /// traditional means always in use, always touch never.
@@ -20,6 +20,10 @@ abstract final class KeyboardUse() {
   static final _KeyboardUse _tracker = _KeyboardUse();
 
   /// Whether the keyboard is in use.
+  ///
+  /// It is followed only while [changes] has a listener: a reader that is
+  /// no input region or zone host listens to [changes] for as long as it
+  /// reads, or it may read false after a key went down.
   static bool get inUse => switch (FocusManager.instance.highlightStrategy) {
     .alwaysTraditional => true,
     .alwaysTouch => false,
@@ -35,6 +39,13 @@ abstract final class KeyboardUse() {
   /// listener, which every input region and zone host is; with none, the
   /// keyboard is not in use.
   static Listenable get changes => _tracker;
+
+  /// Whether a key pressed now, with what [keyboard] holds, is a shortcut:
+  /// Control, Alt or Meta is held.
+  static bool isShortcut(HardwareKeyboard keyboard) =>
+      keyboard.isControlPressed ||
+      keyboard.isAltPressed ||
+      keyboard.isMetaPressed;
 }
 
 final class _KeyboardUse() extends ChangeNotifier {
@@ -68,11 +79,8 @@ final class _KeyboardUse() extends ChangeNotifier {
   bool keyCameLast = false;
 
   bool _key(KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
     if (event is KeyDownEvent &&
-        !keyboard.isControlPressed &&
-        !keyboard.isAltPressed &&
-        !keyboard.isMetaPressed &&
+        !KeyboardUse.isShortcut(HardwareKeyboard.instance) &&
         !_aloneSaysNothing.contains(event.logicalKey)) {
       _set(true);
     }

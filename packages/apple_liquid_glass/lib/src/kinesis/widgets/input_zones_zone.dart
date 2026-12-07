@@ -66,9 +66,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     final keyboard = HardwareKeyboard.instance;
     if (character == null ||
         character.trim().isEmpty ||
-        keyboard.isControlPressed ||
-        keyboard.isMetaPressed ||
-        keyboard.isAltPressed ||
+        KeyboardUse.isShortcut(keyboard) ||
         _bound(event, keyboard)) {
       return KeyEventResult.ignored;
     }
