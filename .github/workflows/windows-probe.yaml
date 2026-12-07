@@ -1,17 +1,16 @@
 name: Windows probe
 
-# Temporary: which atlas shader ends the app on the hosted Windows runner
-# (ANGLE over D3D11: d3dcompiler_47 faults assigning constant buffer slots
-# while ANGLE links it), and the HLSL ANGLE hands it. Removed once known.
+# Temporary: the Windows device tour alone, by hand, while the atlas shaders'
+# Direct3D compile is checked. Removed once the tour passes.
 
 on:
   workflow_dispatch:
 
 jobs:
   probe:
-    name: Atlas shaders on Windows
+    name: Windows Device Tour
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,147 +24,16 @@ jobs:
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
 
-      - name: One process per shader
+      - name: Run the gallery on Windows
         working-directory: packages/apple_liquid_glass/example
-        shell: bash
-        continue-on-error: true
-        env:
-          FLUTTER_ENGINE_SWITCHES: "2"
-          FLUTTER_ENGINE_SWITCH_1: enable-impeller=true
-          FLUTTER_ENGINE_SWITCH_2: enable-flutter-gpu=true
-        run: |
-          set +e
-          cat > lib/shader_probe.dart <<'EOF'
-          import 'dart:io';
-          import 'dart:typed_data';
-
-          import 'package:flutter/widgets.dart';
-          import 'package:flutter_gpu/gpu.dart' as gpu;
-          import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
-
-          const _layout = gpu.VertexLayout(
-            buffers: [
-              gpu.VertexBuffer(
-                strideInBytes: 8,
-                attributes: [
-                  gpu.VertexAttribute(name: 'corner', format: gpu.VertexFormat.float32x2),
-                ],
-              ),
-              gpu.VertexBuffer(
-                strideInBytes: 48,
-                stepMode: gpu.VertexStepMode.instance,
-                attributes: [
-                  gpu.VertexAttribute(name: 'rect', format: gpu.VertexFormat.float32x4),
-                  gpu.VertexAttribute(name: 'value', format: gpu.VertexFormat.float32x4, offsetInBytes: 16),
-                  gpu.VertexAttribute(name: 'ramp', format: gpu.VertexFormat.float32x4, offsetInBytes: 32),
-                ],
-              ),
-            ],
-          );
-
-          Future<void> main() async {
-            WidgetsFlutterBinding.ensureInitialized();
-            final name = Platform.environment['PROBE_SHADER']!;
-            final log = File(Platform.environment['PROBE_LOG']!);
-            final clock = Stopwatch()..start();
-            void say(String what) => log.writeAsStringSync(
-              '$name ${clock.elapsedMilliseconds} ms: $what\n',
-              mode: FileMode.append,
-              flush: true,
-            );
-            runApp(const ColoredBox(color: Color(0xFF3366AA)));
-            try {
-              final library = (await gpu.ShaderLibrary.fromAsset(geometryBundleKey))!;
-              final fragment = library[name]!;
-              final pipeline = gpu.gpuContext.createRenderPipeline(
-                library['TileVertex']!,
-                fragment,
-                vertexLayout: _layout,
-              );
-              gpu.BufferView zeros(int bytes) => gpu.BufferView(
-                gpu.gpuContext.createDeviceBufferWithCopy(ByteData(bytes)),
-                offsetInBytes: 0,
-                lengthInBytes: bytes,
-              );
-              final corners = Float32List.fromList(const [0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1]);
-              final target = gpu.gpuContext.createTexture(
-                gpu.StorageMode.devicePrivate, 16, 16,
-                format: gpu.PixelFormat.r16g16b16a16Float,
-              );
-              final commands = gpu.gpuContext.createCommandBuffer();
-              final pass = commands.createRenderPass(
-                gpu.RenderTarget.singleColor(gpu.ColorAttachment(texture: target)),
-              )
-                ..setPrimitiveType(gpu.PrimitiveType.triangle)
-                ..bindPipeline(pipeline)
-                ..bindVertexBuffer(
-                  gpu.BufferView(
-                    gpu.gpuContext.createDeviceBufferWithCopy(ByteData.sublistView(corners)),
-                    offsetInBytes: 0,
-                    lengthInBytes: 48,
-                  ),
-                );
-              for (final block in ['GeometryUniforms', 'TileFieldUniforms']) {
-                final slot = fragment.getUniformSlot(block);
-                final size = slot.sizeInBytes;
-                say('block $block ${size ?? "absent"}');
-                if (size != null) pass.bindUniform(slot, zeros(size));
-              }
-              if (name.contains('Field')) {
-                pass.bindTexture(
-                  fragment.getUniformSlot('uField'),
-                  gpu.gpuContext.createTexture(
-                    gpu.StorageMode.devicePrivate, 4, 4,
-                    format: gpu.PixelFormat.r32g32b32a32Float,
-                  ),
-                );
-              }
-              pass
-                ..bindVertexBuffer(zeros(48), slot: 1)
-                ..draw(6, instanceCount: 1);
-              commands.submit();
-              say('submitted');
-            } catch (error) {
-              say('threw $error');
-            }
-            await Future<void>.delayed(const Duration(seconds: 150));
-            say('survived');
-            exit(0);
-          }
-          EOF
-          flutter build windows --debug -t lib/shader_probe.dart > build.log 2>&1
-          echo "build exit $?"
-          tail -5 build.log
-          exe="$PWD/build/windows/x64/runner/Debug/apple_liquid_glass_example.exe"
-          out="$GITHUB_WORKSPACE/probe-out"
-          mkdir -p "$out"
-          for shader in TileFieldFragment TileShapesOnlyTintFragment \
-              TileFieldOnlyGeometryFragment TileFieldOnlyTintFragment \
-              TileFieldOnlyResponseFragment TileFieldOnlyWeightsFragment \
-              TileFieldLooksFragment TileShapesLooksFragment; do
-            dump="$out/$shader"
-            mkdir -p "$dump"
-            PROBE_SHADER=$shader PROBE_LOG="$(cygpath -w "$out/$shader.log")" \
-              ANGLE_FEATURE_OVERRIDES_ENABLED="dumpShaderSource:dumpTranslatedShaders" \
-              ANGLE_SHADER_DUMP_PATH="$(cygpath -w "$dump")" \
-              timeout 900 "$exe" > "$out/$shader.stdout" 2>&1
-            code=$?
-            echo "== $shader exit $code ($(ls "$dump" | wc -l) dumped)"
-            cat "$out/$shader.log" 2>/dev/null
-          done
-          ls -laR "$out" | head -80
-
-      - name: Upload what the probe dumped
-        uses: actions/upload-artifact@v4
-        with:
-          name: probe-out
-          path: probe-out
-          if-no-files-found: warn
+        run: >-
+          flutter test integration_test/gallery_device_test.dart -d windows
+          --enable-impeller --enable-flutter-gpu -r expanded
 
       - name: Crash records
+        if: failure()
         shell: pwsh
-        continue-on-error: true
         run: |
-          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-120)} -ErrorAction SilentlyContinue |
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-60)} -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -in @('Application Error','Windows Error Reporting') } |
             Select-Object -First 10 | Format-List TimeCreated, ProviderName, Message
