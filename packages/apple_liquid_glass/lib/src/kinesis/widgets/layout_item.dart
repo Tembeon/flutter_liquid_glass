@@ -441,9 +441,16 @@ abstract class LayoutProbeBox(
     if (_drawsItem || !moving) drawnChanged();
   }
 
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  bool get moving => !motion.itemRests(id);
+
   /// The move, scale and turn the item's motion gives the child, or null
   /// at identity or while a descendant draws the item.
-  Matrix4? get _itemTransform {
+  @override
+  Matrix4? get drawnTransform {
     if (!_drawsItem || !hasSize) return null;
     final placed = this.placed;
     if (placed == null) return null;
@@ -454,15 +461,6 @@ abstract class LayoutProbeBox(
       shift: item.rect.center - placed.center,
     );
   }
-
-  @override
-  bool get isRepaintBoundary => true;
-
-  @override
-  bool get moving => !motion.itemRests(id);
-
-  @override
-  Matrix4? get drawnTransform => _itemTransform;
 
   @override
   Iterable<Listenable> get drawnFrom => [if (_drawsItem) _entry.item];

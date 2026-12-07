@@ -444,8 +444,7 @@ class RenderMatched({
   // layer of its own, so a flight frame updates the layer and repaints
   // nothing.
   @override
-  bool get isRepaintBoundary =>
-      child != null && (_drawn != null || _crossFades);
+  bool get isRepaintBoundary => child != null && moving;
 
   @override
   Matrix4? get drawnTransform => _drawn;
@@ -457,7 +456,7 @@ class RenderMatched({
   bool get moving => _drawn != null || _crossFades;
 
   @override
-  bool get absent => _hidden;
+  bool get absent => _membership?.hidden ?? false;
 
   @override
   Iterable<Listenable> get drawnFrom => const [];
@@ -621,8 +620,6 @@ class RenderMatched({
     return transform;
   }
 
-  bool get _hidden => _membership?.hidden ?? false;
-
   double get _opacity => _membership?.opacity ?? 1;
 
   @override
@@ -657,7 +654,7 @@ class RenderMatched({
           ifTrue: 'cross-fades',
         ),
       )
-      ..add(FlagProperty('hidden', value: _hidden, ifTrue: 'displaced'))
+      ..add(FlagProperty('hidden', value: absent, ifTrue: 'displaced'))
       ..add(DoubleProperty('opacity', _opacity, defaultValue: 1.0));
   }
 }
