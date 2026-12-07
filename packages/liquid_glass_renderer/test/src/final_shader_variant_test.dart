@@ -145,7 +145,7 @@ void main() {
         ),
       );
   for (final (name, appearances, models) in [
-    ('one iOS 27 model', [null, null], FinalShaderModels.ios27),
+    ('one iOS 27 model', [null, null], FinalShaderModels.recipe),
     ('the direct model', [direct, direct], FinalShaderModels.direct),
     ('mixed models', [null, direct], FinalShaderModels.all),
   ]) {

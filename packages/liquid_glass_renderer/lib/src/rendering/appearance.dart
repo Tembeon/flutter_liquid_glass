@@ -305,7 +305,7 @@ FinalShaderModels colorModelFamily(List<WornAppearance> shaded) {
   if (!shaded.every(sameAsFirst)) return FinalShaderModels.all;
   return switch (first) {
     WornDirect() => FinalShaderModels.direct,
-    WornRecipe() => FinalShaderModels.ios27,
+    WornRecipe() => FinalShaderModels.recipe,
   };
 }
 

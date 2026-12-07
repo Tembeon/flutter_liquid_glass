@@ -29,8 +29,8 @@ enum FinalShaderModels {
   /// Every model, blended by weight.
   all(''),
 
-  /// One iOS 27 model, in the first color model slot.
-  ios27('_ios27'),
+  /// One recipe model, in the first color model slot.
+  recipe('_recipe'),
 
   /// The direct model alone.
   direct('_direct');
@@ -85,10 +85,10 @@ final class FinalShaderVariant {
   bool get aberrates => models == FinalShaderModels.all;
 
   /// Whether the face in the middle of the glass has a fixed shape, which
-  /// the variant takes in a few 16-bit operations: one iOS 27 model and one
+  /// the variant takes in a few 16-bit operations: one recipe model and one
   /// appearance.
   bool get plainInterior =>
-      models == FinalShaderModels.ios27 && kind == FinalShaderKind.single;
+      models == FinalShaderModels.recipe && kind == FinalShaderKind.single;
 
   /// What the variant's file defines for liquid_glass_final_render_core.glsl.
   Map<String, String> get defines {
@@ -152,7 +152,8 @@ final class FinalShaderVariant {
     else
       for (final models in FinalShaderModels.values) ...[
         FinalShaderVariant._(kind, models, shape: shape),
-        if (kind == FinalShaderKind.single && models == FinalShaderModels.ios27)
+        if (kind == FinalShaderKind.single &&
+            models == FinalShaderModels.recipe)
           FinalShaderVariant._(kind, models, band: true, shape: shape),
       ],
   ];
