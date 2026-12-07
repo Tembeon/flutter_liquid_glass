@@ -466,7 +466,7 @@ void main() {
       'with one dip and comes to rest as it was (islands passport, partner '
       'pulse; iOS 27.2 simulator, an 80 x 50 partner: 1.245 at 0.17 s, 0.946 '
       'at 0.40 s, 1.012 at 0.73 s)', () {
-    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
     const box = Size(80, 50);
     motion.react(0, box: box, anchor: const Offset(0, 0.5));
     var tallest = 0.0;
@@ -497,7 +497,7 @@ void main() {
       'keeping its velocity: about 0.78 of it at 0.22 s, a 1 % dip, at rest '
       'by 0.85 s (islands passport, partner kick; iOS 27.2 simulator: an '
       'offset of (200, 300) pushes it 46 points at 0.23 s)', () {
-    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
     const box = Size(80, 50);
     final kick = GlassIslandLaw.kickOf(
       Offset.zero & box,
@@ -571,7 +571,7 @@ void main() {
   test('a body slides on a curve, and a slide in the middle of one stacks on '
       'it, as UIKit stacks geometry: no jump, no lost speed', () {
     const curve = RectAnimation.all(TimingCurve.easeInOut(duration: 0.5));
-    final motion = GlassIslandMotion(LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
     double drawnLeft(double box) => box + (motion.placed?.left ?? 0);
     motion.slide(
       0,

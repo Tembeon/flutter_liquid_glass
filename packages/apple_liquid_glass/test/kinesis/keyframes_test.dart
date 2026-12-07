@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 final class _Blinker(MotionKeyframes<double> frames, {super.clock})
     extends Motion {
   this {
-    opacity = own(KeyframeValue<double>(frames));
+    opacity = own(KeyframeValue<double>(keyframes: frames));
   }
 
   late final KeyframeValue<double> opacity;
@@ -115,7 +115,7 @@ void main() {
 
     // Finite sequence settles automatically.
     final finite = KeyframeValue<double>(
-      const MotionKeyframes<double>(
+      keyframes: const MotionKeyframes<double>(
         duration: 0.5,
         stops: [KeyframeStop(0, 0), KeyframeStop(1, 1)],
       ),

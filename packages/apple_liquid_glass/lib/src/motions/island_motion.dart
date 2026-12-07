@@ -632,8 +632,10 @@ abstract final class GlassIslandLaw() {
 /// flies or layout moves it, its presence while it comes in, the body it
 /// leaves with while its presence owner keeps it built, and the press of a
 /// touch on an interactive island.
-final class GlassIslandMotion(var LiquidShape _shape, {super.clock})
-    extends Motion {
+final class GlassIslandMotion({
+  required var LiquidShape _shape,
+  super.clock,
+}) extends Motion {
   /// Creates the motion of an island of [shape], fully present.
   this;
 

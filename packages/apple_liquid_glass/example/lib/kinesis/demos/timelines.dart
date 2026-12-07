@@ -55,10 +55,10 @@ class _TimelinesDemoState() extends State<TimelinesDemo> {
     stops: [KeyframeStop(0, 1), KeyframeStop(1, 1.18)],
   );
 
-  final _popValue = KeyframeValue(_pop, playing: false);
-  final _shakeValue = KeyframeValue(_shake, playing: false);
-  final _tickValue = KeyframeValue(_tick, playing: false);
-  final _breatheValue = KeyframeValue(_breathe, playing: false);
+  final _popValue = KeyframeValue(keyframes: _pop, playing: false);
+  final _shakeValue = KeyframeValue(keyframes: _shake, playing: false);
+  final _tickValue = KeyframeValue(keyframes: _tick, playing: false);
+  final _breatheValue = KeyframeValue(keyframes: _breathe, playing: false);
 
   final _x = MotionValue<double>(0);
   final _turn = MotionValue<double>(0);

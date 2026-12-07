@@ -1851,7 +1851,7 @@ final class GlassIslandMomentum
   final RectVelocity velocity
   overrides: ==, hashCode
 final class GlassIslandMotion extends Motion
-  GlassIslandMotion(LiquidShape _shape, {MotionClock? clock})
+  GlassIslandMotion({required LiquidShape shape, MotionClock? clock})
   static Color? appearingTint(
     Color? tint,
     double presence, {
@@ -5594,8 +5594,8 @@ final class KeyframeStop<T>
   final T value
   overrides: ==, hashCode, toString
 final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, RenderListenable
-  KeyframeValue(
-    MotionKeyframes<T> _keyframes, {
+  KeyframeValue({
+    required MotionKeyframes<T> keyframes,
     MotionClock? clock,
     bool playing = ...,
     double startTime = ...,

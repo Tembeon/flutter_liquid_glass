@@ -316,15 +316,16 @@ void main() {
                 ),
           );
       expect(toolbar.stagger(Offset.zero, container), 0.083);
-      final partner = GlassIslandMotion(LiquidRoundedSuperellipse.capsule)
-        ..react(
-          0,
-          box: _boxOf(tester, 'ab').size,
-          anchor: Offset.zero,
-          variant: toolbar,
-        );
-      final standard = GlassIslandMotion(LiquidRoundedSuperellipse.capsule)
-        ..react(0, box: _boxOf(tester, 'ab').size, anchor: Offset.zero);
+      final partner =
+          GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule)..react(
+            0,
+            box: _boxOf(tester, 'ab').size,
+            anchor: Offset.zero,
+            variant: toolbar,
+          );
+      final standard = GlassIslandMotion(
+        shape: LiquidRoundedSuperellipse.capsule,
+      )..react(0, box: _boxOf(tester, 'ab').size, anchor: Offset.zero);
       for (var i = 1; i <= 12; i++) {
         await tester.pump(_frame);
         final t = i * 0.016;

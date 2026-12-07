@@ -261,13 +261,13 @@ final class const MotionKeyframes<T>({
 ///
 ///  * [MotionKeyframes], the timeline it plays.
 ///  * `MotionValue`, a value that moves to a target instead.
-final class KeyframeValue<T>(
-  var MotionKeyframes<T> _keyframes, {
+final class KeyframeValue<T>({
+  required var MotionKeyframes<T> _keyframes,
   MotionClock? clock,
   var bool _playing = true,
   var double _startTime = 0,
 }) extends MotionPart implements ValueListenable<T>, RenderListenable {
-  /// Creates a keyframe player for [keyframes].
+  /// Creates a player of `keyframes`.
   ///
   /// When `playing` is true (default), playback begins at `startTime`.
   this : _givenClock = clock;

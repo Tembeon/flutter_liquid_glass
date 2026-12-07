@@ -6,7 +6,7 @@ final class _Parts() extends Motion {
   late final curve = own(MotionValue<double>(0));
   late final frames = own(
     KeyframeValue<double>(
-      const MotionKeyframes(
+      keyframes: const MotionKeyframes(
         duration: 0.4,
         mode: KeyframeMode.discrete,
         stops: [KeyframeStop(0, 0), KeyframeStop(0.5, 1), KeyframeStop(1, 2)],

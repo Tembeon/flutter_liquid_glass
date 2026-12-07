@@ -21,7 +21,9 @@ final class CaretBlinkMotion({var bool _visible = false, super.clock})
     extends Motion {
   /// Creates a caret blink motion starting `visible` (hidden by default).
   this {
-    _blink = own(KeyframeValue<double>(blinkKeyframes, playing: _visible));
+    _blink = own(
+      KeyframeValue<double>(keyframes: blinkKeyframes, playing: _visible),
+    );
   }
 
   /// Duration of one full blink cycle, in seconds.

@@ -27,7 +27,7 @@ class _ZonesDemoState() extends State<ZonesDemo> {
   );
   static const _bubbles = 3;
   static const _bubble = 56.0;
-  final _turn = KeyframeValue(_orbit, playing: false);
+  final _turn = KeyframeValue(keyframes: _orbit, playing: false);
   final _bubbleSize = MotionSignal(Size.zero);
   final _popped = [for (var i = 0; i < _bubbles; i++) MotionValue<double>(0)];
   int _hits = 0;

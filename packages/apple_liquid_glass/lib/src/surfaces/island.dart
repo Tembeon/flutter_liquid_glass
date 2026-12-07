@@ -2176,7 +2176,7 @@ class const GlassIsland({
 
 class _GlassIslandState() extends State<GlassIsland> {
   late final MotionClock _clock = MotionClockScope.of(context);
-  late final _motion = GlassIslandMotion(widget.shape, clock: _clock);
+  late final _motion = GlassIslandMotion(shape: widget.shape, clock: _clock);
   late final MotionSelection<GlassFrame> _frame = _motion.select(
     (motion) => motion.frame,
   );
