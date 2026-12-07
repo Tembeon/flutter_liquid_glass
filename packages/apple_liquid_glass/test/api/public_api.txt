@@ -6386,8 +6386,7 @@ abstract base class Motion extends MotionPart
   @protected void unscheduleAll()
   double? get wakeTime
   overrides: changed, dueAfter, restFrom, restTime, restsAt
-sealed class MotionAnimation
-  const MotionAnimation()
+abstract base class MotionAnimation
   abstract bool get isImmediate
   abstract MotionAnimation? get reduced
   MotionAnimation resolve({required bool reduceMotion})
@@ -6782,6 +6781,10 @@ final class MotionSignal<T> extends MotionPart implements ValueListenable<T>, Re
   T valueAt(double t)
   void write(double t, T value)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, toString, value
+abstract base class MotionSimulation extends MotionAnimation
+  const MotionSimulation({MotionAnimation? reduced})
+  abstract Simulation simulate(double from, double to, double velocity)
+  overrides: isImmediate, reduced
 final class MotionSource
   MotionSource({String? debugLabel})
   final String? debugLabel
@@ -9637,6 +9640,7 @@ extension MotionSelect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionSemanticsPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSignal (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionSimulation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSymbol (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9809,6 +9813,7 @@ class MotionRest (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionSelect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSignal (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionSimulation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransactionKey (see package:apple_liquid_glass/apple_liquid_glass.dart)

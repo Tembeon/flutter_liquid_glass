@@ -10,8 +10,9 @@ import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 
-/// A value that moves to its target on a [Spring] or [TimingCurve]: what is on
-/// screen, where it is heading and how fast it goes.
+/// A value that moves to its target on a [Spring], a [TimingCurve] or an
+/// app's [MotionSimulation]: what is on screen, where it is heading and how
+/// fast it goes.
 ///
 /// UIKit: a view property inside `UIView.animate`, with its model and
 /// presentation values. SwiftUI: an animatable property.
@@ -141,7 +142,7 @@ final class MotionValue<T>._(
   bool _pendingTracking = false;
 
   List<_CurveSegment>? _curves;
-  _SpringTail? _tail;
+  _Course? _course;
   TransactionCompletion? _completion;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
@@ -284,7 +285,8 @@ final class MotionValue<T>._(
   /// [tolerance] ([restDistance] when it is null) of its target until the
   /// next change, or null while a delayed change is pending.
   ///
-  /// For a [TimingCurve], returns the end of the last running curve.
+  /// For a [TimingCurve], returns the end of the last running curve; for a
+  /// [MotionSimulation], when the last component's simulation is done.
   /// For a [Spring], found from the course, not from frames: closed form for
   /// an underdamped spring, whose remaining swing ([reach]) decays on its
   /// envelope; for a critically damped or overdamped one, the first time
@@ -294,7 +296,7 @@ final class MotionValue<T>._(
   double? restTime([double? tolerance]) {
     if (_pendingDue != null) return null;
     if (_curves case final curves?) {
-      var end = _tail?.until ?? double.negativeInfinity;
+      var end = _course?.until ?? double.negativeInfinity;
       for (final seg in curves) {
         end = math.max(end, seg.end);
       }
@@ -317,7 +319,7 @@ final class MotionValue<T>._(
   @override
   bool restsAt(double t, [double? tolerance]) {
     if (_curves case final curves?) {
-      if (_tail case final tail? when t < tail.until) return false;
+      if (_course case final course? when t < course.until) return false;
       for (final seg in curves) {
         if (t >= seg.start && t < seg.end) return false;
       }
@@ -331,6 +333,7 @@ final class MotionValue<T>._(
     if (_pendingDue != null) return;
     if (_curves case final curves?) {
       if (curves.any((seg) => seg.end > t)) return;
+      if (_course case final course? when course.until > t) return;
       _clearCurves();
       _y0.setAll(0, _target);
       _v0.fillRange(0, _n, 0);
@@ -416,6 +419,10 @@ final class MotionValue<T>._(
         _change(t, target, spring, tracking: tracking, delay: delay);
       case final TimingCurve curve:
         _changeCurve(t, target, curve, delay: delay);
+      case final MotionSimulation simulation:
+        _changeSimulated(t, target, simulation, delay: delay);
+      default:
+        throw UnsupportedError('${animation.runtimeType} is not a kind');
     }
   }
 
@@ -452,6 +459,22 @@ final class MotionValue<T>._(
     _follow();
   }
 
+  void _changeSimulated(
+    double t,
+    Float64List target,
+    MotionSimulation simulation, {
+    required double delay,
+  }) {
+    _applyPending(t);
+    if (delay > 0) {
+      _defer(t, target, simulation, tracking: false, delay: delay);
+      return;
+    }
+    _clearPending();
+    _startSimulationAt(t, target, simulation);
+    _follow();
+  }
+
   void _defer(
     double t,
     Float64List target,
@@ -484,13 +507,13 @@ final class MotionValue<T>._(
     final curves = _curves;
     if (curves == null) {
       _state(at);
-      final tail = curve.additive && !_atRest ? _tailAt(at) : null;
-      final from = tail == null ? _memoY : _target;
+      final course = curve.additive && !_atRest ? _springCourseAt(at) : null;
+      final from = course == null ? _memoY : _target;
       for (var i = 0; i < _n; i++) {
         step[i] = target[i] - from[i];
       }
       span.setAll(0, step);
-      _tail = tail;
+      _course = course;
       _curves = [_CurveSegment(start, curve, step, span)];
     } else {
       curves.removeWhere((seg) => seg.end <= at);
@@ -504,7 +527,9 @@ final class MotionValue<T>._(
         for (var i = 0; i < _n; i++) {
           span[i] = target[i] - span[i];
         }
-        if (_tail case final tail?) tail.cutoff = math.min(tail.cutoff, start);
+        if (_course case final course?) {
+          course.cutoff = math.min(course.cutoff, start);
+        }
         for (final seg in curves) {
           if (seg.start < start) {
             seg.cutoff = math.min(seg.cutoff, start);
@@ -557,6 +582,43 @@ final class MotionValue<T>._(
     _changed();
   }
 
+  void _startSimulationAt(
+    double t,
+    Float64List target,
+    MotionSimulation simulation,
+  ) {
+    if (simulation.isImmediate) {
+      _snapAt(t, target);
+      return;
+    }
+    final at = _since(t);
+    _state(at);
+    final simulations = [
+      for (var i = 0; i < _n; i++)
+        simulation.simulate(_memoY[i], target[i], _memoV[i]),
+    ];
+    final ends = Float64List(_n);
+    _swing = 0;
+    for (var i = 0; i < _n; i++) {
+      ends[i] = at + settlingTimeOf(simulations[i]);
+      _swing = math.max(_swing, (_memoY[i] - target[i]).abs());
+    }
+    _clearCurves();
+    _curves = [];
+    _course = _Course(
+      at,
+      ends,
+      Float64List.fromList(target),
+      simulations,
+      null,
+    );
+    _target.setAll(0, target);
+    _atRest = false;
+    _restedAt = null;
+    _origin = at;
+    _changed();
+  }
+
   void _snapAt(double t, Float64List value) {
     _clearCurves();
     _atRest = true;
@@ -599,15 +661,15 @@ final class MotionValue<T>._(
 
   void _clearCurves() {
     _curves = null;
-    _tail = null;
+    _course = null;
   }
 
-  _SpringTail? _tailAt(double t) {
+  _Course? _springCourseAt(double t) {
     final end = restTime();
     if (end == null || end <= t) return null;
-    return _SpringTail(
+    return _Course(
       _origin,
-      end,
+      Float64List(_n)..fillRange(0, _n, end),
       Float64List.fromList(_target),
       [for (var i = 0; i < _n; i++) _simulation(i)],
       _motion,
@@ -633,6 +695,10 @@ final class MotionValue<T>._(
         _retargetAt(due, target, spring, tracking: tracking);
       case final TimingCurve curve:
         _startCurveAt(due, target, curve, delay: 0);
+      case final MotionSimulation simulation:
+        _startSimulationAt(due, target, simulation);
+      default:
+        throw UnsupportedError('${animation.runtimeType} is not a kind');
     }
   }
 
@@ -687,7 +753,9 @@ final class MotionValue<T>._(
   ) {
     outY.setAll(0, _target);
     outV?.fillRange(0, _n, 0);
-    if (_tail case final tail? when t < tail.until) tail.addAt(t, outY, outV);
+    if (_course case final course? when t < course.until) {
+      course.addAt(t, outY, outV);
+    }
     for (final seg in curves) {
       if (t >= seg.cutoff) continue;
       final course = seg.courseAt(t);
@@ -756,7 +824,7 @@ final class MotionValue<T>._(
   }
 
   /// Sends the value toward [target] from its state at time [t] using
-  /// [animation] (a [Spring] or a [TimingCurve]), or its
+  /// [animation] (a [Spring], a [TimingCurve] or a [MotionSimulation]), or its
   /// [MotionAnimation.reduced] form under Reduce Motion, as [retarget] does.
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
@@ -823,7 +891,8 @@ final class MotionValue<T>._(
   /// Declares the value at rest from [t] ([restFrom]): the course is kept,
   /// reads from [t] on answer its target and its listeners hear it.
   ///
-  /// [t] is no earlier than [restTime]; an earlier one jumps to the target.
+  /// [t] is no earlier than [restTime]; an earlier one jumps a spring to its
+  /// target and keeps the curves and the course that still run.
   void settle(double t) {
     restFrom(t);
     _follow();
@@ -833,17 +902,18 @@ final class MotionValue<T>._(
   /// time from [t] on, until the next change.
   ///
   /// An underdamped spring's offset stays inside its decaying envelope; a
-  /// critically damped or overdamped one inside the sum of its modes.
+  /// critically damped or overdamped one inside the sum of its modes. A
+  /// [MotionSimulation] gives no bound: infinite until it is done.
   double reach(double t) {
     if (_curves case final curves?) {
-      final tail = switch (_tail) {
-        final tail? when t < tail.until => tail,
+      final course = switch (_course) {
+        final course? when t < course.until => course,
         _ => null,
       };
-      if (tail == null && !curves.any((seg) => seg.end > t)) return 0;
+      if (course == null && !curves.any((seg) => seg.end > t)) return 0;
       var reach = 0.0;
       for (var i = 0; i < _n; i++) {
-        var left = tail?.reachAt(t, i) ?? 0.0;
+        var left = course?.reachAt(t, i) ?? 0.0;
         for (final seg in curves) {
           if (t >= seg.end) continue;
           left += t >= seg.start
@@ -920,16 +990,27 @@ double _springReach(Spring motion, double a, double v) {
   return (a - c2).abs() + c2.abs();
 }
 
-/// What a spring had still to move when an additive curve took its value
-/// over: its course toward the target it headed for, less that target, run
-/// on until it rests or a plain curve takes the value over.
-final class _SpringTail(
+/// A course the value runs beside its curves, each component's simulation
+/// toward its target, less that target, until it ends, the course ends or a
+/// plain curve takes the value over: what a spring had still to move when an
+/// additive curve took its value over, or a [MotionSimulation]'s course.
+final class _Course(
   final double origin,
-  final double end,
+
+  /// When each component's simulation is done; from then on the component
+  /// stands at its target.
+  final Float64List ends,
   final Float64List target,
-  final List<SpringSimulation> simulations,
-  final Spring motion,
+  final List<Simulation> simulations,
+
+  /// The spring the simulations run, which bounds their swing; an app's
+  /// simulation gives no bound.
+  final Spring? spring,
 ) {
+  this : end = ends.reduce(math.max);
+
+  final double end;
+
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 
@@ -938,15 +1019,18 @@ final class _SpringTail(
   void addAt(double t, Float64List outY, Float64List? outV) {
     final dt = t - origin;
     for (var i = 0; i < target.length; i++) {
+      if (t >= ends[i]) continue;
       outY[i] += simulations[i].x(dt) - target[i];
       if (outV != null) outV[i] += simulations[i].dx(dt);
     }
   }
 
   double reachAt(double t, int i) {
+    final spring = this.spring;
+    if (spring == null) return double.infinity;
     final dt = t - origin;
     return _springReach(
-      motion,
+      spring,
       simulations[i].x(dt) - target[i],
       simulations[i].dx(dt),
     );

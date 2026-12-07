@@ -131,7 +131,7 @@ class const MotionNumericText(
   /// down when the new one is smaller.
   final NumericRollDirection? roll,
 
-  /// The [Spring] or [TimingCurve] a change runs on.
+  /// The [MotionAnimation] a change runs on.
   final MotionAnimation animation = defaultAnimation,
 
   /// How glyphs come and go.

@@ -3,25 +3,29 @@ import 'dart:math' as math;
 import 'package:flutter/animation.dart';
 import 'package:meta/meta.dart';
 
+part 'package:apple_liquid_glass/src/kinesis/motion/simulation.dart';
 part 'package:apple_liquid_glass/src/kinesis/motion/spring.dart';
 part 'package:apple_liquid_glass/src/kinesis/motion/timing.dart';
 
-/// How a value travels from its current state to a new target: either a
-/// physically damped [Spring] or a duration-based [TimingCurve].
+/// How a value travels from its current state to a new target: a physically
+/// damped [Spring], a duration-based [TimingCurve], or an app's own
+/// [MotionSimulation].
+///
+/// An app's kind extends [MotionSimulation]. Later versions may add kinds,
+/// so a switch over an animation keeps an arm for the others.
 ///
 /// UIKit: `UITimingCurveProvider` (`UISpringTimingParameters` and
-/// `UICubicTimingParameters`). SwiftUI: `Animation`.
+/// `UICubicTimingParameters`). SwiftUI: `Animation`, with
+/// `CustomAnimation` for an app's own.
 ///
 /// See also:
 ///
 ///  * [Spring], the physical kind.
 ///  * [TimingCurve], the timed kind.
+///  * [MotionSimulation], an app's kind.
 ///  * `withAnimation`, which animates changes with one.
 @immutable
-sealed class const MotionAnimation() {
-  /// Creates an animation.
-  this;
-
+abstract base class const MotionAnimation._() {
   /// Whether the animation finishes immediately without traveling over time.
   bool get isImmediate;
 

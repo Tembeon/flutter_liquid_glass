@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 /// height on their own (a pulse that swells one axis, a height that settles
 /// as it is measured).
 ///
-/// Each is a [Spring] or a [TimingCurve]. A curve stacks on what its axis
+/// Each is any [MotionAnimation]. A curve stacks on what its axis
 /// already runs, curves or a spring, whatever its [TimingCurve.additive], as
 /// UIKit's layer geometry does.
 ///

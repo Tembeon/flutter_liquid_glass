@@ -24,7 +24,7 @@
 library;
 
 export '../src/kinesis/motion/animation.dart'
-    show MotionAnimation, Spring, TimingCurve;
+    show MotionAnimation, MotionSimulation, Spring, TimingCurve;
 export '../src/kinesis/motion/animator.dart'
     show MotionAnimator, MotionAnimatorPosition, MotionAnimatorState;
 export '../src/kinesis/motion/caret_blink.dart' show CaretBlinkMotion;

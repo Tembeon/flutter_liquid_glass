@@ -376,7 +376,7 @@ final class TransactionCompletion(final ValueChanged<bool> _done) {
 OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 
 /// Animates every motion value whose target [changes] sets, using [animation]
-/// (a [Spring] or a [TimingCurve]).
+/// (a [Spring], a [TimingCurve] or an app's [MotionSimulation]).
 ///
 /// UIKit: `UIView.animate(withDuration:...)` and
 /// `UIView.animate(springDuration:bounce:)`. SwiftUI: `withAnimation(_:_:)`.

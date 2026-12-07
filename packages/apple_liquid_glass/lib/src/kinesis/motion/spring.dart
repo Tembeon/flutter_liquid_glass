@@ -68,7 +68,8 @@ final class Spring extends MotionAnimation {
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false;
+       isImmediate = false,
+       super._();
 
   /// Creates a spring from UIKit's [response], the undamped period in
   /// seconds, and [dampingRatio], where 1 is critically damped and below 1
@@ -84,7 +85,8 @@ final class Spring extends MotionAnimation {
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false;
+       isImmediate = false,
+       super._();
 
   /// Creates a spring from physical [mass], [stiffness] and [damping].
   ///
@@ -106,7 +108,8 @@ final class Spring extends MotionAnimation {
        _response = null,
        _dampingRatio = null,
        _bounce = null,
-       isImmediate = false;
+       isImmediate = false,
+       super._();
 
   /// Creates a spring whose settling duration matches [duration] seconds at
   /// [dampingRatio], matching UIKit's legacy
@@ -150,7 +153,8 @@ final class Spring extends MotionAnimation {
       tracking = null,
       impulse = 0,
       reduced = null,
-      isImmediate = true;
+      isImmediate = true,
+      super._();
 
   /// Linearly interpolates response and damping ratio between [a] and [b].
   ///

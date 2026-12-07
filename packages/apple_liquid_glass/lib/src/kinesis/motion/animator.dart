@@ -43,8 +43,8 @@ enum MotionAnimatorPosition() {
 ///
 /// Register target changes with [addAnimation], attach optional completion
 /// callbacks with [addCompletion], then call [start], [pause], [scrub]
-/// (or set [fractionComplete]), flip [isReversed], [continueWith] a new
-/// [Spring] or [TimingCurve], or [stop] and [finish].
+/// (or set [fractionComplete]), flip [isReversed], [continueWith] another
+/// animation, or [stop] and [finish].
 ///
 /// While paused, [scrubsLinearly] controls whether [fractionComplete] maps
 /// linearly across each property (`true`, UIKit default) or evaluates the
@@ -82,11 +82,15 @@ final class MotionAnimator({
       _originalDuration = _durationOf(_animation),
       _clock = clock ?? MotionClock.instance;
 
-  static double _durationOf(MotionAnimation animation) => switch (animation) {
-    final TimingCurve curve => curve.duration,
-    final Spring spring =>
-      spring.settlingDuration.isFinite ? spring.settlingDuration : 0,
-  };
+  static double _durationOf(MotionAnimation animation) {
+    final duration = switch (animation) {
+      final TimingCurve curve => curve.duration,
+      final Spring spring => spring.settlingDuration,
+      final MotionSimulation simulation => _unitRunOf(simulation).$2,
+      _ => throw UnsupportedError('${animation.runtimeType} is not a kind'),
+    };
+    return duration.isFinite ? duration : 0;
+  }
 
   final MotionClock _clock;
   final double _originalDuration;
@@ -119,7 +123,9 @@ final class MotionAnimator({
   /// seconds.
   ///
   /// For a [TimingCurve] this is its duration; for a [Spring] this is
-  /// [Spring.settlingDuration]. A run may last another time: under Reduce
+  /// [Spring.settlingDuration]; for a [MotionSimulation], how long its
+  /// simulation from 0 to 1 at rest takes to be done, which scales it in time
+  /// as a spring is. A run may last another time: under Reduce
   /// Motion it runs the animation's reduced alternative, and [continueWith]
   /// may give it another animation.
   double get duration => _originalDuration;
@@ -453,6 +459,8 @@ double _progressOf(MotionAnimation animation, double u) {
   return switch (animation) {
     final TimingCurve curve => curve.curve.transform(u),
     final Spring spring => _springProgress(spring, u),
+    final MotionSimulation simulation => _simulatedProgress(simulation, u),
+    _ => throw UnsupportedError('${animation.runtimeType} is not a kind'),
   };
 }
 
@@ -463,6 +471,23 @@ double _springProgress(Spring spring, double u) {
   if (!settles.isFinite || settles <= 0) return 1;
   return SpringSimulation(spring.description, 0, 1, 0).x(u * settles);
 }
+
+// An app's simulation from 0 to 1 at rest, scaled in time as a spring is.
+double _simulatedProgress(MotionSimulation simulation, double u) {
+  final (course, settles) = _unitRunOf(simulation);
+  if (!settles.isFinite || settles <= 0) return 1;
+  return course.x(u * settles);
+}
+
+final Expando<(Simulation, double)> _unitRuns = Expando(
+  'MotionSimulation from 0 to 1',
+);
+
+(Simulation, double) _unitRunOf(MotionSimulation simulation) =>
+    _unitRuns[simulation] ??= () {
+      final course = simulation.simulate(0, 1, 0);
+      return (course, settlingTimeOf(course));
+    }();
 
 /// One value of a [MotionAnimator]: where it started, where it ends, and the
 /// anchor its path runs from, the value it had at a local fraction of the

@@ -194,7 +194,7 @@ class const MotionContentTransition({
   /// How children come and go.
   final ContentTransition transition = const ContentTransition.blurReplace(),
 
-  /// The [Spring] or [TimingCurve] a change runs on.
+  /// The [MotionAnimation] a change runs on.
   final MotionAnimation animation = defaultAnimation,
 
   /// Where children sit in this widget's sliding size.

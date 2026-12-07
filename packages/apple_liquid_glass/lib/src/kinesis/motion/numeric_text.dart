@@ -130,7 +130,7 @@ final class NumericTextMotion(
   required List<Rect> boxes,
   required var double _width,
 
-  /// The [Spring] or [TimingCurve] a change runs on.
+  /// The [MotionAnimation] a change runs on.
   var MotionAnimation animation = defaultAnimation,
   super.clock,
 }) extends Motion {
