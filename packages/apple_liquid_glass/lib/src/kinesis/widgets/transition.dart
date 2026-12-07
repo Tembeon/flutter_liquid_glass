@@ -38,7 +38,7 @@ import 'package:flutter/widgets.dart';
 /// it as [semanticsPolicy] says, by default once they come to rest. As with
 /// `FadeTransition`'s render object, a child whose presented opacity rounds
 /// to 0 is left out of semantics, without a build; below input's opacity
-/// threshold (`InputZoneFrame.minimumOpacity`) it takes no hits. Under a
+/// threshold (`PressReach.minimumOpacity`) it takes no hits. Under a
 /// muted `TickerMode` it stops following its values.
 ///
 /// See also:

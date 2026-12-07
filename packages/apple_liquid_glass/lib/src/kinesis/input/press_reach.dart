@@ -29,6 +29,15 @@ final class const PressReach({
   /// The body alone: it takes and holds a finger only inside itself.
   static const PressReach box = PressReach();
 
+  /// The opacity below which painted content takes no press: a zone fading
+  /// in starts to take input at it, a zone fading out stops, and content
+  /// that moves takes no touch while drawn fainter.
+  ///
+  /// UIKit: `UIView.hitTest(_:with:)` skips a view with an alpha below it.
+  ///
+  /// Source not recorded.
+  static const double minimumOpacity = 0.01;
+
   /// The area a press on [body] starts in: [body] grown about its centre to
   /// at least [minimumHit].
   Rect hitRect(Rect body) {

@@ -578,7 +578,7 @@ void main() {
 
   testWidgets("below input's opacity threshold the child takes no hits but "
       'keeps its semantics', (tester) async {
-    final opacity = MotionValue<double>(InputZoneFrame.minimumOpacity / 2);
+    final opacity = MotionValue<double>(PressReach.minimumOpacity / 2);
     var taps = 0;
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -604,7 +604,7 @@ void main() {
     expect(_labels(tester), contains('faint'));
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 0);
-    opacity.target = InputZoneFrame.minimumOpacity;
+    opacity.target = PressReach.minimumOpacity;
     await tester.pump();
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 1);

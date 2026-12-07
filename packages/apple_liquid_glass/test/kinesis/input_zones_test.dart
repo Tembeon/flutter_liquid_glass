@@ -499,7 +499,7 @@ void main() {
     ) async {
       await tester.pumpWidget(_app(toolbar(disabled: {'b'})));
       motion.leaving.add('c');
-      motion.opacity['a'] = InputZoneFrame.minimumOpacity / 2;
+      motion.opacity['a'] = PressReach.minimumOpacity / 2;
       motion.changed();
       await tester.pump();
       for (final item in ToyMotion.items) {
@@ -507,7 +507,7 @@ void main() {
       }
       expect(pressed, isEmpty);
       expect(zones.states('b').value, contains(WidgetState.disabled));
-      motion.opacity['a'] = InputZoneFrame.minimumOpacity;
+      motion.opacity['a'] = PressReach.minimumOpacity;
       motion.changed();
       await tester.pump();
       await tester.tapAt(_at(motion, 'a'));

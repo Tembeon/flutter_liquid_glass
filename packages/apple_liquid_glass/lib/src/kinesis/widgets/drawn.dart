@@ -1,16 +1,15 @@
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/input_zone.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 /// Where content that moves takes touches while it moves.
 ///
-/// At rest all three hit it where it is drawn. Content under one percent
-/// opacity ([InputZoneFrame.minimumOpacity]) takes no touch, as UIKit's hit
-/// test skips a view of alpha under 0.01: under [drawn] the opacity it is
-/// drawn at, under [model] the one its values head for.
+/// At rest all three hit it where it is drawn. Content fainter than
+/// [PressReach.minimumOpacity] takes no touch: under [drawn] the opacity it
+/// is drawn at, under [model] the one its values head for.
 ///
 /// See also:
 ///
@@ -181,10 +180,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     if (absent) return null;
     final moving = this.moving;
     if (moving && _hitPolicy == MotionHitPolicy.model) {
-      if (modelOpacity < InputZoneFrame.minimumOpacity) return null;
+      if (modelOpacity < PressReach.minimumOpacity) return null;
       return (move: modelTransform, clip: modelClip, takes: true);
     }
-    if (drawnOpacity < InputZoneFrame.minimumOpacity) return null;
+    if (drawnOpacity < PressReach.minimumOpacity) return null;
     return (
       move: drawnTransform,
       clip: drawnClip,

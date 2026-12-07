@@ -5465,7 +5465,6 @@ final class InputZoneFrame
   final BorderRadius borderRadius
   final bool interactive
   bool get live
-  static const double minimumOpacity
   final double opacity
   final Rect rect
   bool get shown
@@ -7449,6 +7448,7 @@ final class PressReach
   Rect hitRect(Rect body)
   final double holdMargin
   final Size? minimumHit
+  static const double minimumOpacity
   overrides: ==, hashCode, toString
 final class ProgressMotion
   ProgressMotion({required double progress, required MotionClock clock})

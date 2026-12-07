@@ -38,23 +38,15 @@ final class const InputZoneFrame(
   /// taking input while [interactive] holds.
   this;
 
-  /// UIKit's hit-testing rule: a view painted with an alpha below 0.01
-  /// takes no touch (`UIView.hitTest(_:with:)`).
-  ///
-  /// It is the one opacity threshold of input: a zone fading in starts to
-  /// take input at this opacity, a zone fading out stops. A control that
-  /// wants a zone to stop earlier, such as an item that is leaving while
-  /// its replacement fades in over it, says so with [interactive].
-  ///
-  /// Source not recorded.
-  static const double minimumOpacity = 0.01;
-
-  /// Whether the zone is painted enough to be seen: at [minimumOpacity] or
-  /// more, with an area.
+  /// Whether the zone is painted enough to be seen: at
+  /// [PressReach.minimumOpacity] or more, with an area.
   ///
   /// A presentation may grow out of a shown zone that is no longer
-  /// [interactive], such as an item being dismissed.
-  bool get shown => opacity >= minimumOpacity && !rect.isEmpty;
+  /// [interactive], such as an item being dismissed. A control that wants a
+  /// zone to stop taking input before it fades below the threshold, such as
+  /// an item that is leaving while its replacement fades in over it, says so
+  /// with [interactive].
+  bool get shown => opacity >= PressReach.minimumOpacity && !rect.isEmpty;
 
   /// Whether the zone is there for input and accessibility in this frame:
   /// it is [interactive] and [shown].
