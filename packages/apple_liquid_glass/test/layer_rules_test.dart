@@ -773,8 +773,8 @@ const _kinesisBans = [
       'lib/src/widgets/input_target.dart',
       'lib/src/widgets/input_zones.dart',
       'lib/src/widgets/keyboard_use.dart',
-      'lib/src/presentation/presentation.dart',
       'lib/src/presentation/session.dart',
+      'lib/src/presentation/shell.dart',
     },
   ),
   Ban(

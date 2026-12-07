@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/kinesis/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/level.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/session.dart';
+import 'package:apple_liquid_glass/src/kinesis/presentation/shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
