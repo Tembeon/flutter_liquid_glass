@@ -60,12 +60,9 @@ class _RenderZones<T extends Object>(
     _placeSources();
   }
 
-  // The zones' sources show in the view this box is attached in, while its
-  // host serves the controller.
-  void _placeSources() {
-    final controller = state.controller;
-    if (identical(controller._host, state)) controller._place();
-  }
+  // The zones' sources show in the view the box of the controller's host
+  // is attached in.
+  void _placeSources() => state.controller._place();
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -202,6 +199,7 @@ class const _ZoneAnchor<T extends Object>({required final _ZoneState<T> state})
     state._anchor = renderObject;
     renderObject.markNeedsLayout();
     renderObject.markNeedsSemanticsUpdate();
+    renderObject.cursorChanged();
   }
 }
 

@@ -308,6 +308,49 @@ void main() {
     expect(zones.focusedZone, 0);
   });
 
+  testWidgets('a host that holds the controller no more writes nothing: a '
+      'mouse over the old grid leaves the states the newest host wrote', (
+    tester,
+  ) async {
+    Widget grid(Key key, double left, {bool secondEnabled = true}) =>
+        Positioned(
+          key: key,
+          left: left,
+          top: 0,
+          child: InputZones<int>(
+            zones: [
+              const InputZone(id: 0),
+              InputZone(id: 1, enabled: secondEnabled),
+              if (left == 0) const InputZone(id: 2),
+            ],
+            frameOf: (id) =>
+                InputZoneFrame(Rect.fromLTWH(id * 50.0, 0, 50, 40)),
+            frames: frames,
+            controller: zones,
+            child: const SizedBox(width: 150, height: 40),
+          ),
+        );
+    const old = ValueKey('old');
+    const next = ValueKey('next');
+    await tester.pumpWidget(_screen([grid(old, 0)]));
+    await tester.pumpWidget(
+      _screen([grid(old, 0), grid(next, 200, secondEnabled: false)]),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(75, 20));
+    await tester.pump();
+    await mouse.moveTo(const Offset(125, 20));
+    await tester.pump();
+    expect(zones.states(1).value, {WidgetState.disabled});
+    expect(zones.states(2).value, isEmpty);
+    await tester.pumpWidget(
+      _screen([grid(next, 200, secondEnabled: false)]),
+    );
+    expect(zones.states(1).value, {WidgetState.disabled});
+    expect(zones.states(2).value, isEmpty);
+  });
+
   testWidgets('the host and the row under the finger hear the arena give '
       'the host the touch', (tester) async {
     final finger = _Finger(zones);

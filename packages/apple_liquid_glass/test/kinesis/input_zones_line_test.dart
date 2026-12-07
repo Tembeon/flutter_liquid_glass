@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,11 +174,70 @@ void main() {
     await tester.pump();
     await tester.tapAt(const Offset(200, 300));
     await tester.pumpWidget(under(_ShiftedClock(200)));
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyK), isTrue);
     await tester.tapAt(const Offset(200, 300));
     await tester.pump(const Duration(seconds: 1));
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyK), isTrue);
     expect(typed, [100, 200]);
+  });
+
+  testWidgets("a host's rebuild that changes what a zone says shows the "
+      'cursor it resolves to under a resting mouse', (tester) async {
+    Widget host({required bool selected}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: InputZones<int>(
+        zones: [
+          InputZone(
+            id: 0,
+            interactions: [PressInteraction()],
+            states: {if (selected) WidgetState.selected},
+            mouseCursor: WidgetStateMouseCursor.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? SystemMouseCursors.click
+                  : SystemMouseCursors.basic,
+            ),
+          ),
+        ],
+        frameOf: (id) => const InputZoneFrame(Rect.fromLTWH(0, 0, 800, 600)),
+        frames: frames,
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(host(selected: false));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(200, 300));
+    await tester.pump();
+    MouseCursor active() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!;
+    expect(active(), SystemMouseCursors.basic);
+    await tester.pumpWidget(host(selected: true));
+    await tester.pump();
+    expect(active(), SystemMouseCursors.click);
+  });
+
+  testWidgets('zones that share an id fail on the first build too', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputZones<int>(
+          zones: const [InputZone(id: 0), InputZone(id: 0)],
+          frameOf: (id) => const InputZoneFrame(Rect.fromLTWH(0, 0, 80, 40)),
+          frames: frames,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<AssertionError>().having(
+        (error) => error.message,
+        'message',
+        'Every zone of an InputZones has its own id.',
+      ),
+    );
   });
 
   testWidgets('a zone disabled under a finger leaves the host its touch, and '

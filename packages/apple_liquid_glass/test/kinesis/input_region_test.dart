@@ -74,6 +74,31 @@ void main() {
     expect(haptics, ['HapticFeedbackType.lightImpact']);
   });
 
+  testWidgets('a states controller its owner disposed as it swapped it '
+      'takes nothing more', (tester) async {
+    final first = WidgetStatesController();
+    final second = WidgetStatesController();
+    addTearDown(second.dispose);
+    Widget region(WidgetStatesController states) => _app(
+      Center(
+        child: InputRegion(
+          interactions: [PressInteraction()],
+          statesController: states,
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      ),
+    );
+    await tester.pumpWidget(region(first));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(InputRegion)),
+    );
+    await tester.pump();
+    first.dispose();
+    await tester.pumpWidget(region(second));
+    expect(tester.takeException(), isNull);
+    await gesture.up();
+  });
+
   testWidgets('in a scroll view a held press highlights after 0.15 s', (
     tester,
   ) async {

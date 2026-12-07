@@ -30,10 +30,11 @@ part 'package:apple_liquid_glass/src/kinesis/widgets/input_zones_zone.dart';
 ///
 /// The controller is the one place a zone's states live, by the zone's
 /// id: a zone that rebuilds keeps them, and a zone that leaves the host
-/// drops them. The host is their only writer: it writes what each zone
-/// says ([InputZone.states]), disabled while it is not enabled, and while
-/// it is the states input keeps (pressed, dragged, hovered, and focused
-/// while focus should show, as `InputRegion` does). What a zone says is
+/// drops them. The host that holds the controller is their only writer,
+/// through its zones: it writes what each zone says ([InputZone.states]),
+/// disabled while it is not enabled, and while it is the states input
+/// keeps (pressed, dragged, hovered, and focused while focus should show,
+/// as `InputRegion` does). What a zone says is
 /// written before the host's child builds, so a look below the host reads
 /// it in the build that says it, and notifies nobody; the controller
 /// notifies its listeners, and those of the zone's [states], on every
@@ -41,8 +42,9 @@ part 'package:apple_liquid_glass/src/kinesis/widgets/input_zones_zone.dart';
 ///
 /// A controller serves one host at a time. While two hosts hold it, as when
 /// a date picker builds the next month's grid before the old one leaves,
-/// the newest host wins: it drives [zoneAt], [requestFocus] and [sourceOf],
-/// and the host that leaves afterwards changes nothing it wrote.
+/// the newest host wins: it drives [zoneAt], [requestFocus] and [sourceOf]
+/// and alone writes the states and the focus, and the host that leaves
+/// afterwards changes nothing.
 ///
 /// See also:
 ///
@@ -176,8 +178,19 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     super.dispose();
   }
 
-  void _publish(T zone, Set<WidgetState> states, {required bool notify}) {
-    if (setEquals(_states[zone], states)) return;
+  void _release(_InputZonesState<T> host) {
+    if (!identical(_host, host)) return;
+    _host = null;
+    _place();
+  }
+
+  void _publish(
+    _InputZonesState<T> host,
+    T zone,
+    Set<WidgetState> states, {
+    required bool notify,
+  }) {
+    if (!identical(host, _host) || setEquals(_states[zone], states)) return;
     _states[zone] = states;
     if (!notify) return;
     notifyListeners();
@@ -188,9 +201,12 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     }
   }
 
-  void _forget(T zone) => _states.remove(zone);
+  void _forget(_InputZonesState<T> host, T zone) {
+    if (identical(host, _host)) _states.remove(zone);
+  }
 
-  void _focus(T zone, {required bool focused}) {
+  void _focus(_InputZonesState<T> host, T zone, {required bool focused}) {
+    if (!identical(host, _host)) return;
     final now = focused ? zone : (_focused == zone ? null : _focused);
     if (now == _focused) return;
     _focused = now;
@@ -529,6 +545,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   @override
   void initState() {
     super.initState();
+    assert(_idsUnique(), _idsUniqueMessage);
     controller._host = this;
     _declare();
     widget.frames.addListener(_framesChanged);
@@ -556,12 +573,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       widget.frames.addListener(_framesChanged);
     }
     if (oldWidget.controller != widget.controller) {
-      final old = oldWidget.controller ?? _ownController;
-      if (old != null && identical(old._host, this)) {
-        old
-          .._host = null
-          .._place();
-      }
+      (oldWidget.controller ?? _ownController)?._release(this);
       if (widget.controller != null) {
         _ownController?.dispose();
         _ownController = null;
@@ -573,11 +585,14 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     _declare();
     _line.port = widget.port;
     _base.update(interactions: widget.interactions);
-    assert(
-      widget.zones.map((zone) => zone.id).toSet().length == widget.zones.length,
-      'Every zone of an InputZones has its own id.',
-    );
+    assert(_idsUnique(), _idsUniqueMessage);
   }
+
+  static const _idsUniqueMessage =
+      'Every zone of an InputZones has its own id.';
+
+  bool _idsUnique() =>
+      widget.zones.map((zone) => zone.id).toSet().length == widget.zones.length;
 
   @override
   void dispose() {
@@ -588,11 +603,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     if (_resize case final id?) {
       SchedulerBinding.instance.cancelFrameCallbackWithId(id);
     }
-    if (identical(controller._host, this)) {
-      controller
-        .._host = null
-        .._place();
-    }
+    controller._release(this);
     _ownController?.dispose();
     super.dispose();
   }
@@ -680,7 +691,6 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   }
 
   void _declare() {
-    if (!identical(controller._host, this)) return;
     for (final zone in widget.zones) {
       _write(
         zone,
@@ -695,6 +705,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     required Set<WidgetState> inputStates,
     required bool notify,
   }) => controller._publish(
+    this,
     zone.id,
     shownStates(
       declared: zone.states,

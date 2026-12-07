@@ -38,9 +38,8 @@ class const _Zone<T extends Object>({
 /// One zone's session, focus node, hit target and semantics anchor.
 ///
 /// The zone keeps none of its states. They live in the host's
-/// [InputZonesController], by zone id, and the zone is their only writer.
-/// A zone that leaves clears its states only while its host still holds the
-/// controller, so a newer host's zone of the same id keeps them.
+/// [InputZonesController], by zone id, and the zone writes them through its
+/// host.
 class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   late final _ZoneTarget<T> target = _ZoneTarget<T>(this);
   final FocusNode node = FocusNode();
@@ -134,12 +133,8 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   void dispose() {
     target.dispose();
     if (identical(host._zones[id], this)) host._zones.remove(id);
-    // A host that leaves after a newer one took its controller leaves the
-    // states and the focus to the newer host's zones of the same ids.
-    if (identical(_controller._host, host)) {
-      _controller._forget(id);
-      if (target.hasFocus) _controller._focus(id, focused: false);
-    }
+    _controller._forget(host, id);
+    if (target.hasFocus) _controller._focus(host, id, focused: false);
     node.dispose();
     super.dispose();
   }
@@ -161,7 +156,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
 
   void _focusChanged(bool focused) {
     target.hasFocus = focused;
-    _controller._focus(id, focused: focused);
+    _controller._focus(host, id, focused: focused);
     if (focused) host._lastFocused = id;
     _anchor?.markNeedsSemanticsUpdate();
   }
