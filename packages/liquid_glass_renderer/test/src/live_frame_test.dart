@@ -4,10 +4,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
-import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,7 +103,7 @@ Future<void> _drawsWhereFixedGlassDoes(
   await tester.pump();
   final fixed = await boundaryPixels(tester, find.byKey(_key));
 
-  final frame = ValueNotifier(const RawShapeFrame(shape: _shape));
+  final frame = ValueNotifier(const LiquidGlassShapeFrame(shape: _shape));
   addTearDown(frame.dispose);
   await tester.pumpWidget(
     _scene(
@@ -121,7 +119,7 @@ Future<void> _drawsWhereFixedGlassDoes(
     rebuilt.add(element.widget);
   };
   addTearDown(() => debugOnRebuildDirtyWidget = null);
-  frame.value = RawShapeFrame(
+  frame.value = LiquidGlassShapeFrame(
     shape: _shape,
     rect: _drawn.shift(-_box.topLeft),
     scaleX: scaleX,
@@ -174,18 +172,15 @@ void main() {
     );
   }, skip: skipProperGlassTests);
 
-  testWidgets('a live frame writes shape, appearance and shadows into fake '
-      'glass without rebuilding', (tester) async {
+  testWidgets('a live frame writes shape and tint into fake glass without '
+      'rebuilding', (tester) async {
     tester.view
       ..physicalSize = _view
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     const after = LiquidRoundedSuperellipse(radius: 44);
-    const tinted = GlassAppearance.ios27Regular(
-      brightness: Brightness.light,
-      tint: Color(0x66FF3B30),
-    );
+    const tint = Color(0x66FF3B30);
     const shadows = [
       ShapeShadow(color: Color(0x40000000), blurRadius: 12),
     ];
@@ -195,7 +190,7 @@ void main() {
         at: _drawn,
         glass: const RawGlass(
           shape: after,
-          appearance: tinted,
+          tint: tint,
           shadows: shadows,
           child: _content,
         ),
@@ -204,18 +199,17 @@ void main() {
     await tester.pump();
     final fixed = await boundaryPixels(tester, find.byKey(_key));
 
-    final frame = ValueNotifier(
-      const RawShapeFrame(
-        shape: _shape,
-        shadows: [ShapeShadow(color: Color(0x20000000), blurRadius: 4)],
-      ),
-    );
+    final frame = ValueNotifier(const LiquidGlassShapeFrame(shape: _shape));
     addTearDown(frame.dispose);
     await tester.pumpWidget(
       _scene(
         fake: true,
         at: _drawn,
-        glass: RawGlass.live(frame: frame, child: _content),
+        glass: RawGlass.live(
+          frame: frame,
+          shadows: shadows,
+          child: _content,
+        ),
       ),
     );
     await tester.pump();
@@ -225,11 +219,7 @@ void main() {
       rebuilt.add(element.widget);
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
-    frame.value = const RawShapeFrame(
-      shape: after,
-      appearance: tinted,
-      shadows: shadows,
-    );
+    frame.value = const LiquidGlassShapeFrame(shape: after, tint: tint);
     await tester.pump();
     debugOnRebuildDirtyWidget = null;
 
@@ -264,7 +254,7 @@ void main() {
     await tester.pump();
     final fixed = await boundaryPixels(tester, find.byKey(_key));
 
-    final frame = ValueNotifier(const RawShapeFrame(shape: _shape));
+    final frame = ValueNotifier(const LiquidGlassShapeFrame(shape: _shape));
     addTearDown(frame.dispose);
     await tester.pumpWidget(
       grouped(
@@ -273,7 +263,7 @@ void main() {
       ),
     );
     await tester.pump();
-    frame.value = RawShapeFrame(
+    frame.value = LiquidGlassShapeFrame(
       shape: _shape,
       rect: _drawn.shift(-_box.topLeft),
     );
@@ -293,7 +283,7 @@ void main() {
 
     var taps = 0;
     final frame = ValueNotifier(
-      RawShapeFrame(
+      LiquidGlassShapeFrame(
         shape: _shape,
         rect: _drawn.shift(-_box.topLeft),
       ),

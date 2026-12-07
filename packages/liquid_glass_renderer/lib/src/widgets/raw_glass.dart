@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
-import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
@@ -53,7 +52,8 @@ class RawGlass extends StatefulWidget {
     super.key,
   }) : frame = null;
 
-  /// Creates a shape whose geometry, material and shadows follow [frame].
+  /// Creates a shape whose geometry, tint and visibility follow [frame],
+  /// wearing [appearance] and casting [shadows].
   ///
   /// Every notification of [frame] writes the new frame straight into the
   /// shape's render objects, on real and fake glass alike, and builds
@@ -67,13 +67,13 @@ class RawGlass extends StatefulWidget {
   /// the frame draws it at, as iOS hit-tests a view where it is laid out
   /// rather than where an animation shows it.
   const RawGlass.live({
-    required ValueListenable<RawShapeFrame> this.frame,
+    required ValueListenable<LiquidGlassShapeFrame> this.frame,
     required this.child,
     this.clipBehavior = Clip.hardEdge,
+    this.shadows,
+    this.appearance,
     super.key,
   }) : shape = null,
-       shadows = null,
-       appearance = null,
        tint = null;
 
   /// The child of this widget.
@@ -90,7 +90,7 @@ class RawGlass extends StatefulWidget {
   final LiquidShape? shape;
 
   /// The source of a live shape's frames, or null for a fixed shape.
-  final ValueListenable<RawShapeFrame>? frame;
+  final ValueListenable<LiquidGlassShapeFrame>? frame;
 
   /// The clip behavior of this glass.
   ///
@@ -104,14 +104,12 @@ class RawGlass extends StatefulWidget {
   /// shape alone on its layer casts them as
   /// [LiquidGlassSilhouette.paintShadows] does.
   ///
-  /// Null to cast the layer's (`RawGlassLayer.shadows`), and for a live
-  /// shape, which takes them from its [frame].
+  /// Null to cast the layer's (`RawGlassLayer.shadows`).
   final List<ShapeShadow>? shadows;
 
   /// Color and materialization override for this shape.
   ///
-  /// Omit this to inherit the containing layer's default appearance. Null
-  /// for a live shape, which takes it from its [frame].
+  /// Omit this to inherit the containing layer's default appearance.
   final GlassAppearance? appearance;
 
   /// The tint the shape wears over its [appearance] or its layer's, which
@@ -146,7 +144,7 @@ class _LiquidGlassState extends State<RawGlass> {
   // last took.
   final _rawKey = GlobalKey(debugLabel: 'LiquidGlass.raw');
   final _fadeKey = GlobalKey(debugLabel: 'LiquidGlass.fade');
-  RawShapeFrame? _last;
+  LiquidGlassShapeFrame? _last;
   late GlassAppearance _defaultAppearance;
   double _visibility = 1;
 
@@ -178,19 +176,15 @@ class _LiquidGlassState extends State<RawGlass> {
     // The rect and scale reach the render objects that listen to the frame.
     if (last != null &&
         frame.shape == last.shape &&
-        frame.appearance == last.appearance &&
         frame.tint == last.tint &&
-        frame.visibility == last.visibility &&
-        listEquals(frame.shadows, last.shadows)) {
+        frame.visibility == last.visibility) {
       return;
     }
-    final appearance = _visibleAppearance(frame.appearance);
+    final appearance = _visibleAppearance(widget.appearance);
     if (_rawKey.currentContext?.findRenderObject()
         case final RenderLiquidGlass raw) {
       raw
         ..shape = frame.shape
-        ..shadows = frame.shadows
-        ..appearance = frame.appearance
         ..tint = frame.tint
         ..visibility = _shownVisibility;
     }
@@ -201,16 +195,6 @@ class _LiquidGlassState extends State<RawGlass> {
   }
 
   LiquidShape get _shape => widget.frame?.value.shape ?? widget.shape!;
-
-  List<ShapeShadow>? get _shadows => switch (widget.frame) {
-    final frame? => frame.value.shadows,
-    null => widget.shadows,
-  };
-
-  GlassAppearance? get _appearance => switch (widget.frame) {
-    final frame? => frame.value.appearance,
-    null => widget.appearance,
-  };
 
   Color? get _tint => switch (widget.frame) {
     final frame? => frame.value.tint,
@@ -256,7 +240,7 @@ class _LiquidGlassState extends State<RawGlass> {
     _defaultAppearance = LiquidGlassRenderScope.defaultAppearanceOf(context);
     _visibility = LiquidGlassVisibility.of(context);
     final shape = _shape;
-    final appearance = _visibleAppearance(_appearance);
+    final appearance = _visibleAppearance(widget.appearance);
     final place = switch (GlassHost.of(context)?.place) {
       final DrawnPlace place => place,
       _ => throw noLiquidGlassLayerError(context),
@@ -264,12 +248,12 @@ class _LiquidGlassState extends State<RawGlass> {
     return _RawLiquidGlass(
       key: _rawKey,
       place: place,
-      appearance: _appearance,
+      appearance: widget.appearance,
       tint: _tint,
       visibility: _shownVisibility,
       devicePixelRatio: glassDevicePixelRatioOf(context),
       shape: shape,
-      shadows: _shadows,
+      shadows: widget.shadows,
       live: widget.frame,
       child: OptimizedClip(
         shape: shape,
@@ -301,7 +285,7 @@ class _RawLiquidGlass extends SingleChildRenderObjectWidget {
 
   final LiquidShape shape;
 
-  final ValueListenable<RawShapeFrame>? live;
+  final ValueListenable<LiquidGlassShapeFrame>? live;
 
   final List<ShapeShadow>? shadows;
 
@@ -348,7 +332,7 @@ class _RawLiquidGlass extends SingleChildRenderObjectWidget {
 class _LiveGlassFrame extends SingleChildRenderObjectWidget {
   const _LiveGlassFrame({required this.frame, required super.child});
 
-  final ValueListenable<RawShapeFrame> frame;
+  final ValueListenable<LiquidGlassShapeFrame> frame;
 
   @override
   RenderLiveGlassFrame createRenderObject(BuildContext context) =>
@@ -366,7 +350,7 @@ class _LiveGlassFrame extends SingleChildRenderObjectWidget {
 class _CenteredOnRect extends SingleChildRenderObjectWidget {
   const _CenteredOnRect({required this.live, required super.child});
 
-  final ValueListenable<RawShapeFrame> live;
+  final ValueListenable<LiquidGlassShapeFrame> live;
 
   @override
   _RenderCenteredOnRect createRenderObject(BuildContext context) =>

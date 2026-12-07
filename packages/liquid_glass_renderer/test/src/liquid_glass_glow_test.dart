@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -28,11 +27,11 @@ const _glow = LiquidGlassGlow(
   wash: 0.1,
 );
 
-RawShapeFrame _frame(LiquidGlassGlow? glow, {double visibility = 1}) =>
-    RawShapeFrame(shape: _shape, glow: glow, visibility: visibility);
+LiquidGlassShapeFrame _frame(LiquidGlassGlow? glow, {double visibility = 1}) =>
+    LiquidGlassShapeFrame(shape: _shape, glow: glow, visibility: visibility);
 
 Widget _scene(
-  List<(Rect, ValueListenable<RawShapeFrame>)> glass, {
+  List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
 }) => Directionality(
   textDirection: TextDirection.ltr,
@@ -70,7 +69,7 @@ Widget _scene(
 
 Future<Uint8List> _render(
   WidgetTester tester,
-  List<(Rect, ValueListenable<RawShapeFrame>)> glass, {
+  List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
 }) async {
   tester.view

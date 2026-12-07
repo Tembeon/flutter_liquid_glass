@@ -2,7 +2,7 @@ import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
 /// The glow a finger raises on one glass shape, for
-/// `RawShapeFrame.glow`, in the shape's own space: the body the frame
+/// `LiquidGlassShapeFrame.glow`, in the shape's own space: the body the frame
 /// draws, from its top left corner, so it moves and scales with the body.
 ///
 /// A wash adds [wash] to every color channel and a spot multiplies the

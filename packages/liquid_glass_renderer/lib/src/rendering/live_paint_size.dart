@@ -1,20 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
-import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 
 /// A glass render object that paints at the size of a live shape frame's
 /// rect, and with its glow, which the frame changes without a layout.
 mixin LivePaintSize on RenderBox {
-  ValueListenable<RawShapeFrame>? _live;
+  ValueListenable<LiquidGlassShapeFrame>? _live;
   Size? _liveSize;
   DrawnGlow? _glow;
 
   /// The live frame whose rect sets [paintSize], or null to paint at the
   /// layout size.
-  ValueListenable<RawShapeFrame>? get live => _live;
-  set live(ValueListenable<RawShapeFrame>? value) {
+  ValueListenable<LiquidGlassShapeFrame>? get live => _live;
+  set live(ValueListenable<LiquidGlassShapeFrame>? value) {
     if (identical(_live, value)) return;
     if (attached) _live?.removeListener(_onLive);
     _live = value;

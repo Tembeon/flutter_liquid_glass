@@ -4,7 +4,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/raw_layer_frame.dart';
-import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
@@ -24,15 +23,12 @@ const _view = Size(260, 180);
 const _gray = Color(0xFF808080);
 const _box = Rect.fromLTWH(20, 30, 220, 120);
 
-const _first = RawShapeFrame(
+const _first = LiquidGlassShapeFrame(
   shape: LiquidRoundedSuperellipse(radius: 20),
 );
-const _second = RawShapeFrame(
+const _second = LiquidGlassShapeFrame(
   shape: LiquidRoundedSuperellipse(radius: 44),
-  appearance: GlassAppearance.ios27Regular(
-    brightness: Brightness.light,
-    tint: Color(0x66FF3B30),
-  ),
+  tint: Color(0x66FF3B30),
 );
 const _glow = LiquidGlassGlow(
   center: Offset(90, 90),
@@ -90,7 +86,7 @@ void main() {
         layer: _layer(
           glass: RawGlass(
             shape: _second.shape,
-            appearance: _second.appearance,
+            tint: _second.tint,
             child: const SizedBox.expand(),
           ),
         ),
@@ -175,9 +171,8 @@ void main() {
     debugOnRebuildDirtyWidget = (element, builtOnce) {
       rebuilt.add(element.widget);
     };
-    shape.value = RawShapeFrame(
+    shape.value = LiquidGlassShapeFrame(
       shape: _first.shape,
-      appearance: _first.appearance,
       glow: _glow,
     );
     await tester.pump();
@@ -580,7 +575,7 @@ void main() {
     );
     await tester.pump();
     final raw = tester.allRenderObjects.whereType<RenderLiquidGlass>().single;
-    shape.value = const RawShapeFrame(shape: LiquidOval());
+    shape.value = const LiquidGlassShapeFrame(shape: LiquidOval());
     await tester.pump();
     expect(
       tester.allRenderObjects.whereType<RenderLiquidGlass>().single,

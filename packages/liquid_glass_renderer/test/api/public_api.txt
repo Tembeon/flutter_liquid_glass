@@ -72,7 +72,7 @@ bool debugPrintLiquidGlassFrameReports
 void installLiquidGlassComposer({bool readsCopies = ...})
 
 # package:liquid_glass_renderer/liquid_glass_renderer.dart
-class LiquidGlass extends StatefulWidget
+class LiquidGlass extends StatelessWidget
   const LiquidGlass.live({
     required ValueListenable<LiquidGlassShapeFrame> frame,
     required Widget child,
@@ -91,7 +91,7 @@ class LiquidGlass extends StatefulWidget
   final ValueListenable<LiquidGlassShapeFrame>? frame
   final LiquidShape? shape
   final Color? tint
-  overrides: createState, debugFillProperties
+  overrides: build, debugFillProperties
 final class LiquidGlassAvailableSupport extends LiquidGlassSupport
   final LiquidGlassDeviceClass deviceClass
   overrides: ==, hashCode, toString
