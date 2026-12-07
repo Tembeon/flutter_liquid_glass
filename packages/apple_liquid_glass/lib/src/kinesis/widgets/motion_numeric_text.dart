@@ -155,9 +155,12 @@ class const MotionNumericText(
   this;
 
   /// The animation a change runs on by default: a crisp, nearly critical
-  /// spring.
-  static const MotionAnimation defaultAnimation =
-      NumericTextMotion.defaultAnimation;
+  /// spring, approximated, as SwiftUI's own spring for `.numericText` is
+  /// unmeasured.
+  static const MotionAnimation defaultAnimation = Spring.response(
+    0.34,
+    dampingRatio: 0.88,
+  );
 
   @override
   RenderObject createRenderObject(BuildContext context) {

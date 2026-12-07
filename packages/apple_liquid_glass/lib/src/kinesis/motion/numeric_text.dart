@@ -122,16 +122,13 @@ final class const NumericTextFrame({
 /// its own, a glyph still arriving when the next change replaces it keeps
 /// arriving while it leaves, and slides add up. At most three changes run
 /// at once; a further one finishes the oldest at once.
-///
-/// SwiftUI's own spring for `.numericText` is unmeasured;
-/// [defaultAnimation] is a crisp, nearly critical spring.
 final class NumericTextMotion(
   var String _text, {
   required List<Rect> boxes,
   required var double _width,
 
-  /// The [MotionAnimation] a change runs on.
-  var MotionAnimation animation = defaultAnimation,
+  /// The [MotionAnimation] a change runs on unless it is given its own.
+  required var MotionAnimation animation,
   super.clock,
 }) extends Motion {
   /// Creates the motion showing [text], laid out in [boxes] (one per
@@ -140,12 +137,6 @@ final class NumericTextMotion(
     own(_changes);
     _glyphs.addAll(_laidOut(_text, boxes));
   }
-
-  /// The default animation of a change, approximated.
-  static const MotionAnimation defaultAnimation = Spring.response(
-    0.34,
-    dampingRatio: 0.88,
-  );
 
   final List<_Glyph> _glyphs = [];
   final List<_Move> _widthMoves = [];
@@ -168,14 +159,16 @@ final class NumericTextMotion(
   ///
   /// [roll] picks the way the glyphs roll; when null it compares the first
   /// signed number of the old and new text (`next < old` rolls down).
-  /// Unanimated, [next] shows at once and running changes end.
+  /// The change runs on [animation], or on [this.animation] when null; one
+  /// that resolves to an immediate change shows [next] at once and ends the
+  /// running changes.
   void setText(
     double t,
     String next, {
     required List<Rect> boxes,
     required double width,
     NumericRollDirection? roll,
-    bool animated = true,
+    MotionAnimation? animation,
   }) {
     advance(t);
     if (next == _text) {
@@ -184,7 +177,8 @@ final class NumericTextMotion(
     }
     final previous = _text;
     _text = next;
-    if (!animated) {
+    final runOn = animation ?? this.animation;
+    if (runOn.resolve(reduceMotion: traits.reduceMotion).isImmediate) {
       _changes.end();
       _glyphs
         ..clear()
@@ -193,7 +187,7 @@ final class NumericTextMotion(
       changed();
       return;
     }
-    final change = _changes.start(t, animation);
+    final change = _changes.start(t, runOn);
     final direction = roll ?? _inferRoll(previous, next);
 
     final staying = [

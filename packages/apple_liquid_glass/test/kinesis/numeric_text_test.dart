@@ -17,8 +17,12 @@ List<Rect> _boxes(String text, {double left = 0}) => [
 
 double _width(String text) => text.runes.length * 10.0;
 
-NumericTextMotion _motion(String text) =>
-    NumericTextMotion(text, boxes: _boxes(text), width: _width(text));
+NumericTextMotion _motion(String text) => NumericTextMotion(
+  text,
+  boxes: _boxes(text),
+  width: _width(text),
+  animation: MotionNumericText.defaultAnimation,
+);
 
 extension on NumericTextMotion {
   void show(
@@ -161,14 +165,14 @@ void main() {
       expect(_shown(frame), '0');
     });
 
-    test('unanimated, the text shows at once', () {
+    test('on an immediate animation, the text shows at once', () {
       final motion = _motion('1')..show(0, '2');
       motion.setText(
         0.05,
         '345',
         boxes: _boxes('345'),
         width: 30,
-        animated: false,
+        animation: Spring.immediate,
       );
       final frame = motion.frameAt(0.05);
       expect(frame.settled, isTrue);
