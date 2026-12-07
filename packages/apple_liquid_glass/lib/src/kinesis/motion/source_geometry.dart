@@ -27,6 +27,16 @@ final class const SourceGeometry({
   /// [velocity].
   this;
 
+  /// This geometry moved by [offset]: its [rect] shifted, its corners and
+  /// velocity as they are.
+  SourceGeometry shift(Offset offset) => offset == Offset.zero
+      ? this
+      : SourceGeometry(
+          rect: rect.shift(offset),
+          borderRadius: borderRadius,
+          velocity: velocity,
+        );
+
   @override
   bool operator ==(Object other) =>
       other is SourceGeometry &&

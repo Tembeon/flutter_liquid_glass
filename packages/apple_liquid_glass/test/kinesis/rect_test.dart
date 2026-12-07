@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/animation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(0.35, dampingRatio: 0.8);
@@ -181,5 +182,23 @@ void main() {
     expect(m.isSettled, isTrue);
     m.settle();
     expect(m.rect.valueAt(3), const Rect.fromLTWH(0, 0, 10, 10));
+  });
+
+  test('a source geometry shifts its rect and keeps its corners and '
+      'velocity', () {
+    const geometry = SourceGeometry(
+      rect: Rect.fromLTWH(10, 20, 30, 40),
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      velocity: RectVelocity(center: Offset(100, 0)),
+    );
+    expect(
+      geometry.shift(const Offset(5, -5)),
+      const SourceGeometry(
+        rect: Rect.fromLTWH(15, 15, 30, 40),
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        velocity: RectVelocity(center: Offset(100, 0)),
+      ),
+    );
+    expect(geometry.shift(Offset.zero), same(geometry));
   });
 }

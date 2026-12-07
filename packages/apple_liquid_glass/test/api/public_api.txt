@@ -8690,6 +8690,7 @@ final class SourceGeometry
   })
   final BorderRadius borderRadius
   final Rect rect
+  SourceGeometry shift(Offset offset)
   final RectVelocity velocity
   overrides: ==, hashCode
 extension SourceGeometryTransform on SourceGeometry

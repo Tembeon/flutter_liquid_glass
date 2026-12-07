@@ -445,12 +445,12 @@ final class MatchEntry(
   SourceGeometry? _flownAt(double t, {bool judges = true}) {
     final flight = _flight;
     if (flight == null) return null;
-    return _shifted(flight.geometryAt(t), -_carry(judges: judges));
+    return flight.geometryAt(t).shift(-_carry(judges: judges));
   }
 
   // [geometry], in global coordinates, in the space the flight moves in.
   SourceGeometry _inContent(SourceGeometry geometry) =>
-      _shifted(geometry, _carry());
+      geometry.shift(_carry());
 
   // Counts the scroll since the last read where the owner moved with it.
   // Only after layout ([judges]) is where the owner rests as far scrolled as
@@ -475,15 +475,6 @@ final class MatchEntry(
     if (_follows) _carried += by;
     return _carried;
   }
-
-  static SourceGeometry _shifted(SourceGeometry geometry, Offset by) =>
-      by == Offset.zero
-      ? geometry
-      : SourceGeometry(
-          rect: geometry.rect.shift(by),
-          borderRadius: geometry.borderRadius,
-          velocity: geometry.velocity,
-        );
 
   // The flight follows the scroll view [owner] is in from now on: a scroll
   // carries it as far as it carries the owner.
