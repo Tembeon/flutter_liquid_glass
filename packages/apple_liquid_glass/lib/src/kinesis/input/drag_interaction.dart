@@ -76,9 +76,9 @@ class DragInteraction({
   /// Global positions are not mirrored.
   final bool global = false,
 
-  /// Whether the travel follows the reading direction: a touch whose
-  /// [PointerDownInput.textDirection] is right to left is heard mirrored,
-  /// region positions only.
+  /// Whether the travel follows the reading direction: the drag hears its
+  /// touch through the touch's [PointerDownInput.readingMirror], region
+  /// positions only.
   final bool followsTextDirection = false,
 
   /// Called when the drag starts.
@@ -99,8 +99,7 @@ class DragInteraction({
 
   int? _pointer;
   Offset _origin = Offset.zero;
-  double _width = 0;
-  bool _mirrored = false;
+  ReadingMirror _mirror = ReadingMirror.none;
   bool _started = false;
   bool _accepted = false;
   Set<Axis> _scrollAxes = const {};
@@ -148,22 +147,22 @@ class DragInteraction({
       case PointerDownInput():
         if (_pointer != null || !accepts(input)) return InteractionUpdate.none;
         _pointer = input.pointer;
-        _width = input.regionSize.width;
         _started = false;
         _accepted = false;
         _startSlop = null;
         _arenaSlop = input.arenaSlop;
         _scrollAxes = input.scrollAxes;
-        _mirrored =
-            followsTextDirection && input.textDirection == TextDirection.rtl;
-        final local = _mirrored ? input.mirrored(_width) : input;
+        _mirror = followsTextDirection
+            ? input.readingMirror
+            : ReadingMirror.none;
+        final local = _mirror.map(input);
         _origin = _at(local.position, local.globalPosition);
         return InteractionUpdate.none;
       case PointerAcceptedInput() when input.pointer == _pointer:
         _accepted = true;
         return InteractionUpdate.none;
       case PointerMoveInput() when input.pointer == _pointer:
-        final local = _mirrored ? input.mirrored(_width) : input;
+        final local = _mirror.map(input);
         final at = _at(local.position, local.globalPosition);
         final travel = _travel(at);
         final details = DragInteractionDetails(
@@ -186,7 +185,7 @@ class DragInteraction({
         _pointer = null;
         _started = false;
         if (!started) return const InteractionUpdate(fails: true);
-        final local = _mirrored ? input.mirrored(_width) : input;
+        final local = _mirror.map(input);
         onEnd?.call(
           DragInteractionDetails(
             time: input.time,

@@ -50,6 +50,7 @@ export '../src/kinesis/input/interaction_input.dart'
         PointerMoveInput,
         PointerScrollInput,
         PointerUpInput,
+        ReadingMirror,
         TouchInput;
 export '../src/kinesis/input/interaction_session.dart'
     show InteractionSession, SessionOutput;

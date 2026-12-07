@@ -98,7 +98,8 @@ final class const PointerDownInput({
   final DeviceGestureSettings? gestureSettings,
 
   /// The reading direction around the region where it touched; a
-  /// right-to-left touch is heard [mirrored] where travel follows it.
+  /// right-to-left touch is heard through its [readingMirror] where travel
+  /// follows it.
   final TextDirection textDirection = TextDirection.ltr,
 }) extends TouchInput {
   /// Creates a down input.
@@ -121,22 +122,74 @@ final class const PointerDownInput({
   /// When it touched; differs from [time] when the delivery was held back.
   final double contactTime;
 
-  /// This input as a right-to-left layout of the region hears it:
-  /// [position] reflected about the middle of a [width] wide box, the
-  /// region's at the touch-down ([regionSize]); [globalPosition] stays.
-  PointerDownInput mirrored(double width) =>
-      copyWith(position: _mirroredIn(position, width));
+  /// How a layout that follows the reading direction hears this touch:
+  /// mirrored about the middle of the region's width ([regionSize]) when
+  /// [textDirection] is right to left, as it came otherwise.
+  ReadingMirror get readingMirror => textDirection == TextDirection.rtl
+      ? ReadingMirror._(regionSize.width)
+      : ReadingMirror.none;
 
   @override
   InteractionInput _shifted(Offset offset) =>
       copyWith(position: position + offset);
 }
 
-Offset _mirroredIn(Offset position, double width) =>
-    Offset(width - position.dx, position.dy);
+/// How the inputs of one touch are heard where its travel follows the
+/// reading direction: a right-to-left touch mirrored about the middle of
+/// its region's width at the down, so a control laid out left to right
+/// reads its travel the same both ways.
+///
+/// A touch makes its own at the down ([PointerDownInput.readingMirror]); a
+/// control keeps it for the rest of the touch and maps each input through
+/// it ([map]).
+///
+/// See also:
+///
+///  * `DragInteraction.followsTextDirection`, a drag that hears its touch
+///    through its mirror.
+@immutable
+final class const ReadingMirror._(final double? _width) {
+  /// The mirror of a left-to-right touch: its inputs as they came.
+  static const ReadingMirror none = ReadingMirror._(null);
 
-Rect _boxMirroredIn(Rect box, double width) =>
-    Rect.fromLTRB(width - box.right, box.top, width - box.left, box.bottom);
+  /// [input] as the layout hears it: its region position and box reflected
+  /// about the middle of the region's width at the down, and a lift's
+  /// velocity reversed along the width; global positions and velocities
+  /// stay.
+  T map<T extends TouchInput>(T input) {
+    final width = _width;
+    if (width == null) return input;
+    Offset at(Offset position) => Offset(width - position.dx, position.dy);
+    Rect box(Rect box) =>
+        Rect.fromLTRB(width - box.right, box.top, width - box.left, box.bottom);
+    return switch (input) {
+      PointerDownInput() => input.copyWith(position: at(input.position)),
+      PointerMoveInput() => input.copyWith(
+        position: at(input.position),
+        regionBox: box(input.regionBox),
+      ),
+      PointerUpInput() => input.copyWith(
+        position: at(input.position),
+        velocity: Offset(-input.velocity.dx, input.velocity.dy),
+        regionBox: box(input.regionBox),
+      ),
+      PointerAcceptedInput() || PointerCancelInput() => input,
+    } as T;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadingMirror && other._width == _width;
+
+  @override
+  int get hashCode => _width.hashCode;
+
+  @override
+  String toString() => switch (_width) {
+    final width? => 'ReadingMirror(width: $width)',
+    null => 'ReadingMirror.none',
+  };
+}
 
 /// A tracked pointer moved.
 ///
@@ -162,14 +215,6 @@ final class const PointerMoveInput({
   /// Where it is, in global coordinates; [position] when the input did not
   /// say.
   Offset get globalPosition => _globalPosition ?? position;
-
-  /// This input as a right-to-left layout of the region hears it:
-  /// [position] and [regionBox] reflected about the middle of a [width]
-  /// wide box, the region's at the touch-down; [globalPosition] stays.
-  PointerMoveInput mirrored(double width) => copyWith(
-    position: _mirroredIn(position, width),
-    regionBox: _boxMirroredIn(regionBox, width),
-  );
 
   @override
   InteractionInput _shifted(Offset offset) => copyWith(
@@ -221,16 +266,6 @@ final class const PointerUpInput({
   /// [velocity] in global coordinates; [velocity] when the input did not
   /// say.
   Offset get globalVelocity => _globalVelocity ?? velocity;
-
-  /// This input as a right-to-left layout of the region hears it:
-  /// [position], [regionBox] and [velocity] reflected about the middle of
-  /// a [width] wide box, the region's at the touch-down; [globalPosition]
-  /// and [globalVelocity] stay.
-  PointerUpInput mirrored(double width) => copyWith(
-    position: _mirroredIn(position, width),
-    velocity: Offset(-velocity.dx, velocity.dy),
-    regionBox: _boxMirroredIn(regionBox, width),
-  );
 
   @override
   InteractionInput _shifted(Offset offset) => copyWith(

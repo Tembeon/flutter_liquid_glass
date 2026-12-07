@@ -665,6 +665,45 @@ void main() {
     expect(_x(tester, 'Next'), 201);
   });
 
+  testWidgets('right to left, a flick from the right edge pops the page and '
+      'a swipe along the page pops it leftward only', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Next')),
+      ),
+    );
+    await _settle(tester);
+    final now = _deviceTime(tester);
+
+    final held = await tester.createGesture();
+    await held.down(const Offset(392, 400), timeStamp: now());
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(_frame);
+      await held.moveBy(const Offset(-20, 0), timeStamp: now());
+    }
+    await tester.pump(_frame);
+    expect(find.text('Home'), findsOneWidget);
+    expect(_x(tester, 'Next'), lessThan(201 - 60));
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(_frame);
+      await held.moveBy(Offset.zero, timeStamp: now());
+    }
+    await held.up(timeStamp: now());
+    await _settle(tester);
+    expect(_x(tester, 'Next'), 201);
+
+    await _swipe(tester, now, const Offset(200, 400), const Offset(150, 0));
+    await _settle(tester);
+    expect(_x(tester, 'Next'), 201);
+    await _swipe(tester, now, const Offset(200, 400), const Offset(-150, 30));
+    await _settle(tester);
+    expect(find.text('Next'), findsNothing);
+    expect(_x(tester, 'Home'), 201);
+  });
+
   group('on a page that scrolls', () {
     final key = GlobalKey();
 

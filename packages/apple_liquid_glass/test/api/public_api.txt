@@ -7156,9 +7156,9 @@ final class PointerDownInput extends TouchInput
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   final PointerDeviceKind kind
-  PointerDownInput mirrored(double width)
   final Offset position
   final PressReach reach
+  ReadingMirror get readingMirror
   final Size regionSize
   final Set<Axis> scrollAxes
   double get tapSlop
@@ -7187,7 +7187,6 @@ final class PointerMoveInput extends TouchInput
     Offset? globalPosition,
   })
   Offset get globalPosition
-  PointerMoveInput mirrored(double width)
   final Offset position
   final Rect regionBox
 final class PointerScrollInput extends InteractionInput
@@ -7214,7 +7213,6 @@ final class PointerUpInput extends TouchInput
   Offset get globalPosition
   Offset get globalVelocity
   final bool heldStill
-  PointerUpInput mirrored(double width)
   final Offset position
   final Rect regionBox
   final Offset velocity
@@ -8025,6 +8023,10 @@ final class RawTooltipScope extends InheritedWidget
   static RawTooltipScope? maybeOf(BuildContext context)
   final String message
   overrides: updateShouldNotify
+final class ReadingMirror
+  T map<T extends TouchInput>(T input)
+  static const ReadingMirror none
+  overrides: ==, hashCode, toString
 final class RectAnimation
   const RectAnimation.all(MotionAnimation animation)
   const RectAnimation({
@@ -9699,6 +9701,7 @@ enum ProjectionDirection (see package:apple_liquid_glass/apple_liquid_glass.dart
 class ProjectionExit (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Ramp (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ReadingMirror (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9778,6 +9781,7 @@ class PointerScrollInput (see package:apple_liquid_glass/apple_liquid_glass.dart
 class PointerUpInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ReadingMirror (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrubChangeEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SecondaryClickInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SessionOutput (see package:apple_liquid_glass/apple_liquid_glass.dart)

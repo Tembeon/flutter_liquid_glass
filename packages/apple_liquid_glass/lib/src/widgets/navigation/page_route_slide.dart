@@ -122,7 +122,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
 
   double _width = 400;
   bool _touching = false;
-  bool _rtl = false;
+  ReadingMirror _mirror = ReadingMirror.none;
   Offset _start = Offset.zero;
   Offset _last = Offset.zero;
   double _downTime = 0;
@@ -130,8 +130,6 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
   bool _dragging = false;
   double _out = 0;
   late NavigationPopMotion _predictor;
-
-  double _along(Offset position) => _rtl ? -position.dx : position.dx;
 
   @override
   bool get dragged => _dragging;
@@ -145,31 +143,31 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
       case PointerDownInput() when accepts(input):
         _width = input.regionSize.width;
         _touching = true;
-        _rtl = input.textDirection == TextDirection.rtl;
-        _start = input.position;
-        _last = input.position;
+        _mirror = input.readingMirror;
+        final position = _mirror.map(input).position;
+        _start = position;
+        _last = position;
         _downTime = input.time;
-        final x = (_rtl ? input.mirrored(_width) : input).position.dx;
         _fromEdge =
-            x <=
+            position.dx <=
             NavigationPopMotion.edgeWidth(
               _slide._portraitWidth,
               phone: _slide._phone,
             );
         _dragging = false;
         _predictor = NavigationPopMotion(_width);
-        _predictor.addPosition(input.time, _along(input.position));
+        _predictor.addPosition(input.time, position.dx);
       case PointerMoveInput() when _touching:
+        final position = _mirror.map(input).position;
         final last = _last;
-        _last = input.position;
-        final along = _along(input.position);
+        _last = position;
         final predictor = _predictor;
-        predictor.addPosition(input.time, along);
-        final travel = along - _along(_start);
+        predictor.addPosition(input.time, position.dx);
+        final travel = position.dx - _start.dx;
         if (!_dragging) {
           if (_fromEdge) {
             if (travel <= NavigationPopMotion.edgeHysteresis) {
-              final drift = (input.position.dy - _start.dy).abs();
+              final drift = (position.dy - _start.dy).abs();
               if (drift >
                   NavigationPopMotion.edgeDrift(input.time - _downTime)) {
                 _touching = false;
@@ -178,7 +176,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
               break;
             }
           } else {
-            final across = (input.position.dy - _start.dy).abs();
+            final across = (position.dy - _start.dy).abs();
             if (across >= NavigationPopMotion.contentFunnel(travel) ||
                 travel <= -NavigationPopMotion.contentHysteresis) {
               _touching = false;
@@ -190,11 +188,11 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
           // UIKit's edge pan takes its hysteresis out of the travel at the
           // touch before the one that begins it, so the page starts a
           // step along; its content swipe starts from where it begins.
-          _start = _fromEdge ? last : input.position;
+          _start = _fromEdge ? last : position;
           _out = _slide._dragStarted(input.time);
           predictor.begin(input.time, progress: _out);
           if (_fromEdge) {
-            final progress = _out + (along - _along(_start)) / _width;
+            final progress = _out + (position.dx - _start.dx) / _width;
             _slide.motion.drag(input.time, progress);
             predictor.update(input.time, progress);
           }
@@ -209,7 +207,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
         _dragging = false;
         final predictor = _predictor;
         final progress =
-            _out + (_along(input.position) - _along(_start)) / _width;
+            _out + (_mirror.map(input).position.dx - _start.dx) / _width;
         predictor.update(input.time, progress, ending: true);
         _slide._released(
           input.time,

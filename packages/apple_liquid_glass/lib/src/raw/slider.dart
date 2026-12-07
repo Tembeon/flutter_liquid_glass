@@ -604,8 +604,7 @@ final class _SliderInput({
   this : super(role: InteractionRole.control);
 
   bool _touching = false;
-  bool _mirrored = false;
-  double _width = 0;
+  ReadingMirror _mirror = ReadingMirror.none;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
@@ -619,14 +618,10 @@ final class _SliderInput({
   @override
   bool get dragged => _touching && motion.isDragging;
 
-  PointerDownInput _local(PointerDownInput down) =>
-      down.textDirection == TextDirection.rtl
-      ? down.mirrored(down.regionSize.width)
-      : down;
-
   @override
   bool accepts(PointerDownInput down) =>
-      super.accepts(down) && motion.hitsThumb(_local(down).position.dx);
+      super.accepts(down) &&
+      motion.hitsThumb(down.readingMirror.map(down).position.dx);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -638,15 +633,13 @@ final class _SliderInput({
         return const InteractionUpdate(fails: true);
       case PointerDownInput() when accepts(input):
         _touching = true;
-        _mirrored = input.textDirection == TextDirection.rtl;
-        _width = input.regionSize.width;
+        _mirror = input.readingMirror;
         start();
-        motion.pointerDown(input.time, _local(input).position.dx);
+        motion.pointerDown(input.time, _mirror.map(input).position.dx);
         return const InteractionUpdate(verdict: .claimed);
       case PointerMoveInput() when _touching:
         final began = motion.isDragging;
-        final local = _mirrored ? input.mirrored(_width) : input;
-        motion.pointerMove(input.time, local.position.dx);
+        motion.pointerMove(input.time, _mirror.map(input).position.dx);
         // UISlider keeps a pan along its track that starts on the thumb
         // from the views around it (gestureRecognizerShouldBegin:), so a
         // sheet's pan no longer takes the touch once the slider's began.
@@ -655,8 +648,7 @@ final class _SliderInput({
         }
       case PointerUpInput() when _touching:
         _touching = false;
-        final local = _mirrored ? input.mirrored(_width) : input;
-        motion.pointerUp(input.time, local.position.dx);
+        motion.pointerUp(input.time, _mirror.map(input).position.dx);
         end();
         return const InteractionUpdate(verdict: .recognized);
       case PointerCancelInput() when _touching:

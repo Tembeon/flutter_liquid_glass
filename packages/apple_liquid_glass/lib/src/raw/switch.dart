@@ -290,8 +290,7 @@ final class _SwitchInput({
   required final SwitchMotion motion,
   required final VoidCallback toggle,
 }) extends PressInteraction {
-  bool _mirrored = false;
-  double _width = 0;
+  ReadingMirror _mirror = ReadingMirror.none;
 
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
@@ -303,16 +302,12 @@ final class _SwitchInput({
         toggle();
         return InteractionUpdate.activated(input);
       case PointerDownInput() when accepts(input):
-        _mirrored = input.textDirection == TextDirection.rtl;
-        _width = input.regionSize.width;
-        final local = _mirrored ? input.mirrored(_width) : input;
-        motion.pointerDown(input.time, local.position.dx);
+        _mirror = input.readingMirror;
+        motion.pointerDown(input.time, _mirror.map(input).position.dx);
       case PointerMoveInput() when input.pointer == pointer:
-        final local = _mirrored ? input.mirrored(_width) : input;
-        motion.pointerMove(input.time, local.position.dx);
+        motion.pointerMove(input.time, _mirror.map(input).position.dx);
       case PointerUpInput() when input.pointer == pointer:
-        final local = _mirrored ? input.mirrored(_width) : input;
-        motion.pointerUp(input.time, local.position.dx);
+        motion.pointerUp(input.time, _mirror.map(input).position.dx);
       case PointerCancelInput() when input.pointer == pointer:
         motion.pointerCancel(input.time);
       default:

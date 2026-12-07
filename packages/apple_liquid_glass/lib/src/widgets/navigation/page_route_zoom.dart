@@ -287,13 +287,12 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
     final motion = _zoom.motion;
     switch (input) {
       case PointerDownInput() when accepts(input):
-        final width = input.regionSize.width;
         _touching = true;
         _rtl = input.textDirection == TextDirection.rtl;
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
-        final x = (_rtl ? input.mirrored(width) : input).position.dx;
+        final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
             x <=
             NavigationPopMotion.edgeWidth(

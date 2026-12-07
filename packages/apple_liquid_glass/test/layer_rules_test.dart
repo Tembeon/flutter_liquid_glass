@@ -471,8 +471,8 @@ const _glassBans = [
     'a touch mirrored by hand',
     r'width - \w+(?:\.\w+)*\.dx\b',
     reason:
-        'A touch is mirrored for a right-to-left layout by its input '
-        '(PointerDownInput.mirrored and the move and up forms), about the '
+        'A touch is mirrored for a right-to-left layout by the mirror its '
+        'down makes (PointerDownInput.readingMirror), about the '
         "region's width at the down; a control whose motion space is not "
         'its region mirrors about that space, with the reason beside it.',
     allowedIn: {'lib/src/raw/selector.dart'},
@@ -656,10 +656,11 @@ const _kinesisBans = [
     'a touch mirrored by hand',
     r'width - \w+(?:\.\w+)*\.dx\b',
     reason:
-        'A touch is mirrored for a right-to-left layout by its input '
-        '(PointerDownInput.mirrored and the move and up forms), about the '
-        "region's width at the down, when its down's textDirection says "
-        'so, never by subtracting from a width of its own.',
+        'A touch is mirrored for a right-to-left layout by the mirror its '
+        'down makes (PointerDownInput.readingMirror, ReadingMirror.map), '
+        "about the region's width at the down, when its down's "
+        'textDirection says so, never by subtracting from a width of its '
+        'own.',
     allowedIn: {'lib/src/input/interaction_input.dart'},
   ),
   Ban(
