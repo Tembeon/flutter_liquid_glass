@@ -2,3 +2,12 @@
 # The list only shrinks: a new break fails the test, and so does a line
 # that lists more than the code has. After fixing one, rewrite this file
 # with UPDATE_DEBT=1 (it never grows an entry).
+
+5:ios27-law  lib/src/composer/glass_plan_site.dart        2
+5:ios27-law  lib/src/rendering/appearance.dart            23
+5:ios27-law  lib/src/rendering/bent_content.dart          1
+5:ios27-law  lib/src/rendering/drawn_values.dart          3
+5:ios27-law  lib/src/rendering/final_shader_variant.dart  3
+5:ios27-law  lib/src/rendering/liquid_glass_layer.dart    4
+5:ios27-law  lib/src/rendering/shape_set.dart             1
+5:ios27-law  lib/src/rendering/warm_up.dart               3

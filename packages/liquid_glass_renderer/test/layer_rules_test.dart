@@ -330,6 +330,19 @@ const _rules = LayerRules(
           '(CopyNeed.reachAt) where a shader frosts.',
       allowedIn: {'lib/src/painting/impeller_blur.dart'},
     ),
+    Ban(
+      'ios27-law',
+      r'[Ii]os27|GlassRecipe\.of|GlassVariant|GlassLift|recipeSizes',
+      reason:
+          "How iOS 27 glass looks at a size is its law's to say, behind the "
+          'look the glass wears (GlassLook): rendering, the plan and the '
+          'composer draw what a look answers and name no platform.',
+      bannedIn: {
+        'lib/src/rendering/',
+        'lib/src/plan/',
+        'lib/src/composer/',
+      },
+    ),
   ],
 );
 
