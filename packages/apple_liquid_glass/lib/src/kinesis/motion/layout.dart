@@ -295,11 +295,6 @@ final class LayoutMotion({
   MotionAnimation? _movingOn(MotionAnimation? animation) =>
       _jumps(animation) ? null : planner.animation ?? animation;
 
-  MotionPose _absent(MotionPose pose) {
-    final worn = pose.wornUnder(traits);
-    return worn == MotionPose.identity ? MotionPose.identity : worn;
-  }
-
   void _place(
     Object id,
     LayoutEntry entry,
@@ -331,7 +326,7 @@ final class LayoutMotion({
         slot.leaving = false;
         slot.restDistance = plan.restDistance;
         slot.model = to;
-        slot.absent = _absent(plan.absent);
+        slot.absent = plan.absent.wornUnder(traits);
         slot.mask = moves ? plan.mask : null;
         if (!moves) {
           slot.frame.snap(t, to);
@@ -361,7 +356,7 @@ final class LayoutMotion({
         final slot = _slots[id]!;
         slot.leaving = true;
         slot.restDistance = plan.restDistance;
-        slot.absent = _absent(plan.absent);
+        slot.absent = plan.absent.wornUnder(traits);
         slot.mask = moves ? plan.mask : null;
         final destination = plan.destination;
         if (!moves) {
@@ -465,7 +460,7 @@ extension LayoutMotionHosting on LayoutMotion {
         ? slot.mask
         : null;
     final absent = slot.absent;
-    final p = identical(absent, MotionPose.identity)
+    final p = absent.isIdentity
         ? 1.0
         : slot.presence.valueAt(now).clamp(0.0, 1.0);
     if (p == 1) return LayoutItem(rect: rect, mask: mask);
