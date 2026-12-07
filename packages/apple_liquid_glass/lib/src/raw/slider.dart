@@ -540,7 +540,7 @@ final class _SliderFrames(
       double at(double u) => width <= 0
           ? ends.left
           : ends.left +
-                (motion.metrics.thumbSize.width / 2 + u * motion.travel) *
+                motion.metrics.thumbCenterAt(width, u) *
                     (ends.right - ends.left) /
                     width;
       final from = at(neutral);
