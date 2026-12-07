@@ -193,12 +193,37 @@ jobs:
       - name: Run the gallery on Impeller's OpenGL ES
         working-directory: packages/apple_liquid_glass/example
         run: |
-          flutter config --enable-linux-desktop
-          flutter create --platforms linux .
-          rm -f test/widget_test.dart
           xvfb-run -a -s "-screen 0 1280x900x24" \
             flutter test integration_test/gallery_device_test.dart -d linux \
             --enable-impeller --enable-flutter-gpu
+
+  windows_device:
+    name: Windows Device Tour
+    # The gallery's tour on the Windows desktop engine, which draws with
+    # Impeller's OpenGL ES backend through ANGLE; a hosted runner has no GPU,
+    # so ANGLE draws over WARP, Direct3D's software device.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Set up Melos
+        uses: bluefireteam/melos-action@v3
+
+      - name: Run the gallery on Windows
+        working-directory: packages/apple_liquid_glass/example
+        run: >-
+          flutter test integration_test/gallery_device_test.dart -d windows
+          --enable-impeller --enable-flutter-gpu
 
   macos_device:
     name: Renderer device tests, macOS
