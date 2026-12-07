@@ -82,15 +82,10 @@ final class MotionAnimator({
       _originalDuration = _durationOf(_animation),
       _clock = clock ?? MotionClock.instance;
 
-  static double _durationOf(MotionAnimation animation) {
-    final duration = switch (animation) {
-      final TimingCurve curve => curve.duration,
-      final Spring spring => spring.settlingDuration,
-      final MotionSimulation simulation => _unitRunOf(simulation).$2,
-      _ => throw UnsupportedError('${animation.runtimeType} is not a kind'),
-    };
-    return duration.isFinite ? duration : 0;
-  }
+  static double _durationOf(MotionAnimation animation) => switch (animation) {
+    final TimingCurve curve => curve.duration,
+    _ => _unitRunOf(animation).duration,
+  };
 
   final MotionClock _clock;
   final double _originalDuration;
@@ -458,36 +453,37 @@ double _progressOf(MotionAnimation animation, double u) {
   if (u >= 1) return 1;
   return switch (animation) {
     final TimingCurve curve => curve.curve.transform(u),
-    final Spring spring => _springProgress(spring, u),
-    final MotionSimulation simulation => _simulatedProgress(simulation, u),
-    _ => throw UnsupportedError('${animation.runtimeType} is not a kind'),
+    _ => _unitRunOf(animation).progressAt(u),
   };
 }
 
-// A spring is scaled in time to settle as its part of the run ends, its
-// damping kept, as UIKit solves a spring for the duration it is given.
-double _springProgress(Spring spring, double u) {
-  final settles = spring.settlingDuration;
-  if (!settles.isFinite || settles <= 0) return 1;
-  return SpringSimulation(spring.description, 0, 1, 0).x(u * settles);
+// A spring's or an app's simulation's run from 0 to 1 at rest, and how long
+// it takes to settle, by which it is scaled in time to settle as its part of
+// the run ends, its damping kept, as UIKit solves a spring for the duration
+// it is given. A run that settles at once or never takes no time.
+final class const _UnitRun._(final Simulation? _course, final double duration) {
+  factory _UnitRun.settling(double settles, Simulation Function() course) =>
+      settles.isFinite && settles > 0 ? _UnitRun._(course(), settles) : none;
+
+  static const _UnitRun none = _UnitRun._(null, 0);
+
+  double progressAt(double u) => _course?.x(u * duration) ?? 1;
 }
 
-// An app's simulation from 0 to 1 at rest, scaled in time as a spring is.
-double _simulatedProgress(MotionSimulation simulation, double u) {
-  final (course, settles) = _unitRunOf(simulation);
-  if (!settles.isFinite || settles <= 0) return 1;
-  return course.x(u * settles);
-}
+final Expando<_UnitRun> _unitRuns = Expando('a run from 0 to 1');
 
-final Expando<(Simulation, double)> _unitRuns = Expando(
-  'MotionSimulation from 0 to 1',
-);
-
-(Simulation, double) _unitRunOf(MotionSimulation simulation) =>
-    _unitRuns[simulation] ??= () {
-      final course = simulation.simulate(0, 1, 0);
-      return (course, settlingTimeOf(course));
-    }();
+_UnitRun _unitRunOf(MotionAnimation animation) =>
+    _unitRuns[animation] ??= switch (animation) {
+      final Spring spring => _UnitRun.settling(
+        spring.settlingDuration,
+        () => SpringSimulation(spring.description, 0, 1, 0),
+      ),
+      final MotionSimulation simulation => () {
+        final course = simulation.simulate(0, 1, 0);
+        return _UnitRun.settling(settlingTimeOf(course), () => course);
+      }(),
+      _ => throw UnsupportedError('${animation.runtimeType} is not a kind'),
+    };
 
 /// One value of a [MotionAnimator]: where it started, where it ends, and the
 /// anchor its path runs from, the value it had at a local fraction of the
