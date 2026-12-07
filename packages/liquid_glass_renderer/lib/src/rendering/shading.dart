@@ -28,13 +28,11 @@ final class GlassDraw {
   GlassDraw({
     required this.variant,
     required this.face,
-    required GlowUniforms glow,
     required this.geometry,
     required this.mapping,
     this.reading = const BackdropReading(),
     this.band,
-  }) : glow = FinalShaderVariant.all[variant].glows ? glow : noGlowUniforms,
-       assert(
+  }) : assert(
          (band != null) == FinalShaderVariant.all[variant].band,
          'A band variant draws a band, and no other variant does.',
        );
@@ -44,10 +42,6 @@ final class GlassDraw {
 
   /// The material: settings, appearance and color models.
   final GlassFace face;
-
-  /// The touch glow, none where the variant draws none
-  /// ([FinalShaderVariant.glows]).
-  final GlowUniforms glow;
 
   /// Where the shader reads its shapes.
   final GeometryBinding geometry;
@@ -66,7 +60,6 @@ final class GlassDraw {
       GlassDraw(
         variant: variant,
         face: face,
-        glow: glow,
         geometry: geometry,
         mapping: mapping ?? this.mapping,
         reading: reading ?? this.reading,
@@ -78,7 +71,6 @@ final class GlassDraw {
       other is GlassDraw &&
       other.variant == variant &&
       other.face == face &&
-      _sameLanes(other.glow, glow) &&
       other.geometry == geometry &&
       other.mapping == mapping &&
       other.reading == reading &&
@@ -86,11 +78,6 @@ final class GlassDraw {
 
   @override
   int get hashCode => Object.hash(variant, geometry, mapping, reading);
-
-  static bool _sameLanes(GlowUniforms a, GlowUniforms b) =>
-      identical(a, b) ||
-      a.length == b.length &&
-          a.entries.every((lane) => listEquals(b[lane.key], lane.value));
 }
 
 /// The final shader's floats one layout of the glass's material sets.
@@ -954,7 +941,6 @@ final class GlassShading {
     put(layout.colorModels, face.colorModels);
     putLanes(shader, layout.effects, EffectsLane.values, {
       EffectsLane.solidBackdrop: reading.solid,
-      ...draw.glow,
       EffectsLane.backdropReduced: [reading.texels.encoded],
       EffectsLane.backdropPull: [
         binding.edge.pull,

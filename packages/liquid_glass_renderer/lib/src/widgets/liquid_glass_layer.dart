@@ -30,7 +30,6 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 ///    changes the look between 64 and 160 points) with a grey or a coloured
 ///    tint; glass past them draws with the look nearest its own, and debug
 ///    builds say so;
-///  * one shape glows at a time, and none where shapes differ in visibility;
 ///  * a lens pulls and shrinks about the middle of the layer's glass.
 ///
 /// What the system asks of the glass, and whether it draws full or fake

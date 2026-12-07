@@ -66,14 +66,11 @@ uniform vec4 uRecipes[30];
 #define recipeRingInverseRadius(slot) uRecipes[(slot) * 10 + 8].w
 #define recipeSpecularInset(slot) uRecipes[(slot) * 10 + 9].x
 
-uniform highp vec4 uEffects[5];
+uniform highp vec4 uEffects[3];
 #define uSolidBackdrop uEffects[0]
-#define uGlowSpot uEffects[1]
-#define uGlowBox uEffects[2]
-#define uBackdropPull uEffects[3]
-#define uBackdropAberration uEffects[4].xy
-#define uGlowWash uEffects[4].z
-#define uBackdropReduced uEffects[4].w
+#define uBackdropPull uEffects[1]
+#define uBackdropAberration uEffects[2].xy
+#define uBackdropReduced uEffects[2].z
 
 uniform highp vec4 uCopy[6];
 #define uLevelTexels uCopy[0].x

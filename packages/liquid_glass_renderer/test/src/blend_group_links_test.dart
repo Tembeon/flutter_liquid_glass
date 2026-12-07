@@ -110,10 +110,10 @@ void main() {
           : _below<LiquidGlassRenderObject>(node);
     }
 
-    expect(layer(0).link.lit, same(glass));
+    expect(layer(0).link.lit, [glass]);
     await tester.pumpWidget(tree(on: 1));
-    expect(layer(1).link.lit, same(glass));
-    expect(layer(0).link.lit, isNull);
+    expect(layer(1).link.lit, [glass]);
+    expect(layer(0).link.lit, isEmpty);
   });
 }
 

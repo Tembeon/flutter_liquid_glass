@@ -28,6 +28,7 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_glow.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
@@ -176,11 +177,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     _ => const [],
   };
 
-  // The material and glow the glass draws with, made again after their
-  // inputs change.
+  // The material the glass draws with, made again after its inputs change.
   GlassFace? _face;
   GlassFace? _fadedFace;
-  GlowUniforms? _glowUniforms;
 
   void _shadingChanged() {
     _face = null;
@@ -200,24 +199,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       rim: _rim,
       edges: _recipeEdges,
     );
-  }
-
-  GlowUniforms get _glowNow => _glowUniforms ??= _litGlow();
-
-  GlowUniforms _litGlow() {
-    if (frameShapes.drawnOf(link.lit)
-        case FrameShape(:final glow?) && final lit) {
-      final fencesNeighbors = frameShapes.drawn.length > 1;
-      return glowUniforms(
-        glow,
-        toLayer: lit.toLayer,
-        box: fencesNeighbors
-            ? Offset.zero & lit.shape.renderObject.paintSize
-            : null,
-        devicePixelRatio: devicePixelRatio,
-      );
-    }
-    return noGlowUniforms;
   }
 
   static void _keepsRetainedEffect(PaintingContext _, Offset _) {}
@@ -275,20 +256,37 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   @override
   void glowChanged() {
-    _glowUniforms = null;
-    if (!_refreshRetainedFilter()) markNeedsPaint();
+    if (!_refreshGlows()) markNeedsPaint();
   }
 
-  /// Hands the final pass's current uniforms to the retained filter layer
-  /// and schedules a frame to composite it; false when there is no
-  /// retained pass to update, so the layer has to paint.
-  bool _refreshRetainedFilter() {
-    if (!attached || drawableEmpty || !hasReusableGeometry) return false;
-    if (readsBackdrop) {
-      if (!_rebindsBackdropFilter) return false;
-      _bindFilter();
-    } else if (!_rig.hasSlot) {
-      return false;
+  // The glows of the shapes, drawn over the glass and under its content.
+  final _glows = LayerHandle<PictureLayer>();
+  Offset _glowsOffset = Offset.zero;
+
+  void _paintGlows(PaintingContext context, Offset offset) {
+    _glowsOffset = offset;
+    final layer = _glows.layer = _recordGlows(null);
+    if (layer != null) context.addLayer(layer);
+  }
+
+  PictureLayer? _recordGlows(PictureLayer? layer) {
+    if (!frameShapes.drawn.any((drawn) => drawn.glow != null)) return null;
+    final recorder = ui.PictureRecorder();
+    paintShapeGlows(Canvas(recorder), frameShapes.drawn, _glowsOffset);
+    return (layer ?? PictureLayer(effectPaintBounds.shift(_glowsOffset)))
+      ..picture = recorder.endRecording();
+  }
+
+  /// Draws the shapes' new glows into the glows the layer last painted and
+  /// schedules a frame to composite them; false where the layer has to
+  /// paint, as when glass starts to glow.
+  bool _refreshGlows() {
+    final layer = _glows.layer;
+    if (layer == null || !layer.attached || drawableEmpty) return false;
+    final next = _recordGlows(layer);
+    if (next == null) {
+      layer.remove();
+      _glows.layer = null;
     }
     SchedulerBinding.instance.ensureVisualUpdate();
     return true;
@@ -312,9 +310,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   /// Whether the committed shapes exist but none is drawn.
   bool get drawableEmpty =>
       frameShapes.geometries.isNotEmpty && frameShapes.drawn.isEmpty;
-
-  @override
-  void onFrameGeometryCommitted() => _glowUniforms = null;
 
   /// True once geometry has been encoded, so ancestor motion can stay on the
   /// compositor without crossing this layer's repaint boundary.
@@ -370,7 +365,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void onDevicePixelRatioChanged() {
     _shadingChanged();
-    _glowUniforms = null;
     needsGeometryUpdate = true;
   }
 
@@ -536,6 +530,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
         if (recordGlassShadows(effectOffset) case final shadows?) {
           effectContext.addLayer(shadows);
         }
+        _paintGlows(effectContext, effectOffset);
       }
     });
   }
@@ -935,6 +930,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   @override
   void dispose() {
+    _glows.layer = null;
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
@@ -1180,9 +1176,6 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     );
   }
 
-  /// Whether a finger lights the glass.
-  bool get glows => !identical(_glowNow, noGlowUniforms);
-
   /// Whether the glass parts colors at its rim.
   bool get aberrates => _aberrates;
 
@@ -1223,7 +1216,6 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     return GlassDraw(
       variant: variant,
       face: faded ? (_fadedFace ??= _glassFace.fadedByAlpha) : _glassFace,
-      glow: _glowNow,
       geometry: binding,
       mapping: mapping,
       reading: reading,

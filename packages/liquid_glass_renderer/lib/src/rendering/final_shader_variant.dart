@@ -84,10 +84,6 @@ final class FinalShaderVariant {
   /// Mali-G78, so only the variants that shade every color model do.
   bool get aberrates => models == FinalShaderModels.all;
 
-  /// Whether the variant draws the touch glow. The variant of per-shape
-  /// appearances does not: the glow would spill its registers on Mali GPUs.
-  bool get glows => kind != FinalShaderKind.material;
-
   /// Whether the face in the middle of the glass has a fixed shape, which
   /// the variant takes in a few 16-bit operations: one iOS 27 model and one
   /// appearance.
@@ -104,7 +100,6 @@ final class FinalShaderVariant {
       'BLUR': flag(blurs),
       'FROST_BAND': flag(band),
       'ABERRATION': flag(aberrates),
-      'GLOW': flag(glows),
       'PLAIN_INTERIOR': flag(plainInterior),
     };
   }

@@ -17,6 +17,5 @@
 #define BLUR 1
 #define FROST_BAND 0
 #define ABERRATION 0
-#define GLOW 1
 #define PLAIN_INTERIOR 0
 #include "liquid_glass_final_render_core.glsl"

@@ -176,15 +176,6 @@ final class FrameShapes {
     return encodesGeometry ? GlassFrameState.idle : GlassFrameState.empty;
   }
 
-  /// The drawn shape of [renderObject], or null where the frame draws none.
-  FrameShape? drawnOf(RenderObject? renderObject) {
-    if (renderObject == null) return null;
-    for (final drawn in _drawn) {
-      if (identical(drawn.shape.renderObject, renderObject)) return drawn;
-    }
-    return null;
-  }
-
   /// Takes [geometries] as the committed frame.
   void commit(List<CommittedGeometry> geometries) {
     _geometries

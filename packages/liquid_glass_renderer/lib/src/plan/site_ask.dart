@@ -325,9 +325,6 @@ enum NoJoin {
   /// Part of a fused field, or its shapes have appearances of their own.
   field,
 
-  /// Its glow is drawn per surface.
-  glow,
-
   /// Its backdrop shrinks, pulls or parts around its own center.
   ownCenter,
 

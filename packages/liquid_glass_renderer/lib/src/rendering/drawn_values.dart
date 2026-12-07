@@ -272,58 +272,6 @@ extension type const DrawnGlow._(LiquidGlassGlow _glow)
   bool get drawsWash => wash > 0;
 }
 
-/// The glow's lanes of the final shader's uEffects: glowSpot, glowBox and
-/// glowWash.
-typedef GlowUniforms = Map<EffectsLane, List<double>>;
-
-/// The glow of a layer whose glass glows nowhere.
-const GlowUniforms noGlowUniforms = {
-  EffectsLane.glowSpot: [0, 0, 0, 0],
-  EffectsLane.glowBox: [0, 0, 0, 0],
-  EffectsLane.glowWash: [0],
-};
-
-/// The glow of [glow] on a shape that [toLayer] maps into a layer whose
-/// matte has [devicePixelRatio] device pixels per unit.
-///
-/// The spot's radius goes in as its falloff `log2(e) / (2 sigma^2)` per
-/// squared device pixel, so the shader's Gaussian is one exp2 with no divide.
-GlowUniforms glowUniforms(
-  DrawnGlow glow, {
-  required Matrix4 toLayer,
-  required Rect? box,
-  required double devicePixelRatio,
-}) {
-  final dpr = devicePixelRatio;
-  final m = toLayer.storage;
-  final stretch = math.sqrt((m[0] * m[5] - m[1] * m[4]).abs());
-  final sigma = glow.sigma * stretch * dpr;
-  final spot = glow.drawsSpot && sigma > 0;
-  final center = MatrixUtils.transformPoint(toLayer, glow.center) * dpr;
-  final lit = box == null ? null : MatrixUtils.transformRect(toLayer, box);
-  return Map.unmodifiable(<EffectsLane, List<double>>{
-    EffectsLane.glowSpot: [
-      center.dx,
-      center.dy,
-      if (spot) math.log2e / (2 * sigma * sigma) else 0,
-      if (spot) glow.gain else 0,
-    ],
-    EffectsLane.glowBox: lit == null
-        ? const [0, 0, _unboxed, _unboxed]
-        : [
-            lit.center.dx * dpr,
-            lit.center.dy * dpr,
-            lit.width / 2 * dpr + _antialiasedEdgeRoom,
-            lit.height / 2 * dpr + _antialiasedEdgeRoom,
-          ],
-    EffectsLane.glowWash: [if (glow.drawsWash) glow.wash else 0],
-  });
-}
-
-const double _unboxed = 1000000;
-
-const double _antialiasedEdgeRoom = 1;
-
 /// The slider position of [GlassOptics] as glass draws it.
 @internal
 extension DrawnSlider on GlassOptics {

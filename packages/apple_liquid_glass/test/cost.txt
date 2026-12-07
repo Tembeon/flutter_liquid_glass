@@ -55,11 +55,11 @@ GlassSwipeActions.row pressed 0 0 0 0 0
 GlassSwipeActions.row rest 0 0 0 0 0
 GlassSwitch pressed 3 1 3 0 2
 GlassSwitch rest 0 0 0 0 0
-GlassTabBar pressed 7 2 7 0 7
+GlassTabBar pressed 7 2 7 1 8
 GlassTabBar rest 3 1 3 2 1
-GlassTabBar.action pressed 7 2 5 2 7
+GlassTabBar.action pressed 7 2 5 2 8
 GlassTabBar.action rest 3 1 1 2 1
-GlassTabBar.search pressed 13 3 10 0 12
+GlassTabBar.search pressed 13 3 10 1 14
 GlassTabBar.search rest 3 1 3 4 1
 GlassTabSidebar pressed 3 1 0 0 0
 GlassTabSidebar rest 3 1 3 2 1

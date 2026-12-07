@@ -121,7 +121,6 @@ void main() {
     GlassDraw tinted(Color tint) => GlassDraw(
       variant: live.variant,
       face: _face(tint),
-      glow: live.glow,
       geometry: live.geometry,
       mapping: const MatteMapping((1, 0, 0, 1, 0, 0), Rect.largest),
     );

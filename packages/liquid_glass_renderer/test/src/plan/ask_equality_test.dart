@@ -16,7 +16,7 @@ SiteAsk _ask({
   Object? tint = const Color(0x40FF0000),
   ShapeCensus census = const ShapeCensus(shapes: 2),
   ImageReadFilter? imageRead = const BlurredImage(2, 2),
-  NoJoin? noJoin = NoJoin.glow,
+  NoJoin? noJoin = NoJoin.ownCenter,
   bool groupsBackdrop = true,
   Object? paints = 'paints',
   Rect? clip = const Rect.fromLTWH(0, 0, 200, 200),

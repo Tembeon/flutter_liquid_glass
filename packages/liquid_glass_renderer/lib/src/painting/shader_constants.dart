@@ -786,13 +786,6 @@ enum EffectsLane implements UniformLane {
   /// reads the backdrop.
   solidBackdrop(4),
 
-  /// The touch glow of one lit shape (glass_glow.glsl): its spot (center,
-  /// falloff, gain), in matte device pixels.
-  glowSpot(4),
-
-  /// The lit shape's box: center and half size.
-  glowBox(4),
-
   /// How far outside itself the glass reads the backdrop at its edge and how
   /// deep from the edge that reaches, both in matte device pixels (zero pulls
   /// nothing); half the center line the pull and the aberration point away
@@ -804,9 +797,6 @@ enum EffectsLane implements UniformLane {
   /// lie, and how deep from the edge the parting fades to nothing, both in
   /// matte device pixels; zero parts nothing.
   backdropAberration(2),
-
-  /// The glow's wash over the whole lit shape.
-  glowWash,
 
   /// Above zero when the copy the glass samples has fewer pixels than the
   /// screen, so no glass reads its own texel; at 1 or more, the copy fills

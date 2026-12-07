@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -6,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/raw_shape_frame.dart';
-import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -30,8 +28,8 @@ const _glow = LiquidGlassGlow(
   wash: 0.1,
 );
 
-RawShapeFrame _frame(LiquidGlassGlow? glow) =>
-    RawShapeFrame(shape: _shape, glow: glow);
+RawShapeFrame _frame(LiquidGlassGlow? glow, {double visibility = 1}) =>
+    RawShapeFrame(shape: _shape, glow: glow, visibility: visibility);
 
 Widget _scene(
   List<(Rect, ValueListenable<RawShapeFrame>)> glass, {
@@ -107,12 +105,6 @@ void main() {
       (_glass, ValueNotifier(_frame(null))),
     ]);
     final lit = await _render(tester, [(_glass, ValueNotifier(_frame(_glow)))]);
-    final uniforms = glowUniforms(
-      DrawnGlow.of(_glow)!,
-      toLayer: Matrix4.translationValues(_glass.left, _glass.top, 0),
-      box: null,
-      devicePixelRatio: 1,
-    );
 
     for (final p in [
       _spot,
@@ -122,7 +114,7 @@ void main() {
     ]) {
       _expectClose(
         _at(lit, p),
-        _shade(uniforms, p + const Offset(0.5, 0.5), _at(plain, p)),
+        _shade(_glow, _spot, p + const Offset(0.5, 0.5), _at(plain, p)),
         '$p',
       );
     }
@@ -204,86 +196,137 @@ void main() {
     expect(DrawnGlow.of(null), isNull);
   });
 
-  testWidgets('a new glow reaches the retained pass without a repaint', (
-    tester,
-  ) async {
-    final frame = ValueNotifier(_frame(null));
+  testWidgets('a glow that moves reaches the retained glass without a '
+      'repaint', (tester) async {
+    final frame = ValueNotifier(_frame(_glow));
     addTearDown(frame.dispose);
+    // Over the backdrop, where the glass draws through a filter.
+    tester.view
+      ..physicalSize = _view
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: RawGlassLayer(
-          settings: const GlassOptics.ios27Regular(),
-          child: Stack(
-            children: [
-              Positioned.fromRect(
-                rect: _glass,
-                child: RawGlass.live(
-                  frame: frame,
-                  child: const SizedBox.expand(),
-                ),
+        child: RepaintBoundary(
+          key: _key,
+          child: ColoredBox(
+            color: _gray,
+            child: RawGlassLayer(
+              settings: const GlassOptics.ios27Regular(),
+              child: Stack(
+                children: [
+                  Positioned.fromRect(
+                    rect: _glass,
+                    child: RawGlass.live(
+                      frame: frame,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
     await tester.pump();
+    final before = await boundaryPixels(tester, find.byKey(_key));
     final layer = tester.allRenderObjects
         .whereType<RenderLiquidGlassLayer>()
         .toSet()
         .single;
     final shape = tester.allRenderObjects.whereType<RenderLiquidGlass>().single;
-    final unlit = layer.debugBackdropFilterLayer!.filter;
+    expect(layer.link.lit, [shape]);
 
-    frame.value = _frame(_glow);
+    const moved = LiquidGlassGlow(
+      center: Offset(150, 50),
+      sigma: 20,
+      gain: 0.5,
+      wash: 0.1,
+    );
+    frame.value = _frame(moved);
     expect(layer.debugNeedsPaint, isFalse);
     expect(shape.debugNeedsPaint, isFalse);
-    expect(layer.debugBackdropFilterLayer!.filter, isNot(unlit));
     expect(tester.binding.hasScheduledFrame, isTrue);
     await tester.pump();
-    expect(layer.link.lit, shape);
+    final after = await boundaryPixels(tester, find.byKey(_key));
+    final spot = _glass.topLeft + moved.center;
+    expect(_at(after, spot).$1, greaterThan(_at(before, spot).$1));
+    expect(_at(after, _spot).$1, lessThan(_at(before, _spot).$1));
+
+    frame.value = _frame(null);
+    expect(layer.debugNeedsPaint, isFalse);
+    await tester.pump();
+    expect(layer.link.lit, isEmpty);
+    final unlit = await boundaryPixels(tester, find.byKey(_key));
+    expect(_at(unlit, spot).$1, lessThan(_at(after, spot).$1));
   }, skip: skipProperGlassTests);
 
-  test('the shader holds device pixels in highp', () {
-    final source = File(
-      'lib/assets/shaders/glass_glow.glsl',
-    ).readAsStringSync();
+  testWidgets('two shapes of a layer each keep their glow', (tester) async {
+    const left = Rect.fromLTWH(20, 40, 100, 100);
+    const right = Rect.fromLTWH(140, 40, 100, 100);
+    final plain = await _render(tester, [
+      (left, ValueNotifier(_frame(null))),
+      (right, ValueNotifier(_frame(null))),
+    ]);
+    final lit = await _render(tester, [
+      (left, ValueNotifier(_frame(_glow))),
+      (right, ValueNotifier(_frame(_glow))),
+    ]);
 
-    for (final variable in const [
-      'highp vec2 q',
-      'highp vec2 r',
-      'highp float factor',
-    ]) {
-      expect(source, contains(variable));
+    for (final glass in [left, right]) {
+      final spot = glass.topLeft + _glow.center;
+      _expectClose(
+        _at(lit, spot),
+        _shade(_glow, spot, spot + const Offset(0.5, 0.5), _at(plain, spot)),
+        '$glass',
+      );
     }
-  });
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a shape glows beside a shape that shows less', (tester) async {
+    const left = Rect.fromLTWH(20, 40, 100, 100);
+    const right = Rect.fromLTWH(140, 40, 100, 100);
+    final plain = await _render(tester, [
+      (left, ValueNotifier(_frame(null))),
+      (right, ValueNotifier(_frame(null, visibility: 0.5))),
+    ]);
+    final lit = await _render(tester, [
+      (left, ValueNotifier(_frame(_glow))),
+      (right, ValueNotifier(_frame(null, visibility: 0.5))),
+    ]);
+    final layer = tester.allRenderObjects
+        .whereType<RenderLiquidGlassLayer>()
+        .toSet()
+        .single;
+    expect(layer.debugUsesShapeAppearances, isTrue);
+
+    final spot = left.topLeft + _glow.center;
+    _expectClose(
+      _at(lit, spot),
+      _shade(_glow, spot, spot + const Offset(0.5, 0.5), _at(plain, spot)),
+      'the lit shape',
+    );
+    for (final p in const [Offset(150, 50), Offset(190, 90)]) {
+      expect(_at(lit, p), _at(plain, p), reason: '$p is on the other shape');
+    }
+  }, skip: skipProperGlassTests);
 }
 
-/// The color the final pass gives the glass color [rgb] at [point], in matte
-/// device pixels, under the glow [uniforms] (the renderer's `glowUniforms`):
-/// the CPU reference of shaders/glass_glow.glsl and of the branch that skips
-/// it.
+/// The color [glow], its spot at [spot] in the view, gives the glass color
+/// [rgb] at [point]: the wash adds to every channel, the spot multiplies them
+/// by `1 + gain exp(-r^2 / (2 sigma^2))`, and white clamps them.
 (double, double, double) _shade(
-  GlowUniforms uniforms,
+  LiquidGlassGlow glow,
+  Offset spot,
   Offset point,
   (double, double, double) rgb,
 ) {
-  final [spotX, spotY, falloff, gain] = uniforms[EffectsLane.glowSpot]!;
-  final [boxX, boxY, halfWidth, halfHeight] = uniforms[EffectsLane.glowBox]!;
-  final [wash] = uniforms[EffectsLane.glowWash]!;
-  if (gain <= 0 && wash <= 0) return rgb;
-  final qx = (point.dx - boxX).abs() - halfWidth;
-  final qy = (point.dy - boxY).abs() - halfHeight;
-  final cover = (0.5 - math.max(qx, qy)).clamp(0.0, 1.0);
-  final rx = point.dx - spotX;
-  final ry = point.dy - spotY;
-  final factor = 1 + gain * math.exp(-falloff * (rx * rx + ry * ry) * math.ln2);
-  double channel(double c) {
-    final raised = (c + wash) * factor;
-    final lit = raised < 1 ? raised : 1.0;
-    return c + (lit - c) * cover;
-  }
-
+  final r = point - spot;
+  final factor =
+      1 +
+      glow.gain * math.exp(-r.distanceSquared / (2 * glow.sigma * glow.sigma));
+  double channel(double c) => math.min((c + glow.wash) * factor, 1);
   return (channel(rgb.$1), channel(rgb.$2), channel(rgb.$3));
 }

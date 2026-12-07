@@ -11,7 +11,6 @@ precision mediump float;
 #include "contour.glsl"
 #include "rim_light.glsl"
 #include "render.glsl"
-#include "glass_glow.glsl"
 #if FROST_BAND
 #include "frost.glsl"
 #endif
@@ -482,8 +481,6 @@ float plainInteriorDepth() {
         max(uBlurSigmas.x, uBlurSigmas.y) <= 0.0 &&
         uTint.a < 0.001 &&
         uVisibility >= 1.0 &&
-        uGlowSpot.w <= 0.0 &&
-        uGlowWash <= 0.0 &&
         uSolidBackdrop.a <= 0.5 &&
         backdropFade.a <= 0.0;
     return plain ? uReadDepth : 32000.0;
@@ -1016,23 +1013,6 @@ void main() {
             specularDarkening(refractColor);
     }
     #endif
-#if GLOW
-    // The matte coordinate is derived again, so no register holds it across
-    // the shading.
-    if (uGlowSpot.w > 0.0 || uGlowWash > 0.0) {
-        highp vec2 glowCoord = FlutterFragCoord().xy - uBackdropOrigin;
-        finalColor = applyGlassGlow(
-            finalColor,
-            vec2(
-                dot(uFilterToMatteBasis.xy, glowCoord),
-                dot(uFilterToMatteBasis.zw, glowCoord)
-            ) + uFilterToMatteOffset,
-            uGlowSpot,
-            uGlowBox,
-            uGlowWash
-        );
-    }
-#endif
     vec3 premultipliedColor = finalColor * visibleMaterialAlpha;
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {
