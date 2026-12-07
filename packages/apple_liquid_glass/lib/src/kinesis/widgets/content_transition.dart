@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -167,8 +168,11 @@ final class const _SlideContentTransition({
 /// one arrives through [transition], each on a composited layer of its own,
 /// with no rebuild per frame.
 ///
-/// The size slides from the leaving child's to the arriving one's on the
-/// same [animation], so what sits around this widget moves rather than
+/// A change runs on the frame's transaction, as a `MotionLayout` does: on
+/// the animation of a `withAnimation` or `withSpring` it was made in, not at
+/// all inside `withoutAnimation` (the new child shows at once), and on
+/// [animation] outside one. The size slides from the leaving child's to the
+/// arriving one's with it, so what sits around this widget moves rather than
 /// jumps. A change during a change carries on from what shows: a child
 /// still arriving keeps arriving while it leaves. At most three changes
 /// run at once; a further one ends the oldest.
@@ -200,7 +204,7 @@ class const MotionContentTransition({
   /// How children come and go.
   final ContentTransition transition = const ContentTransition.blurReplace(),
 
-  /// The [MotionAnimation] a change runs on.
+  /// The [MotionAnimation] a change made outside a transaction runs on.
   final MotionAnimation animation = defaultAnimation,
 
   /// Where children sit in this widget's sliding size.
@@ -286,7 +290,10 @@ class _MotionContentTransitionState() extends State<MotionContentTransition> {
       current.child = widget.child;
       return;
     }
-    final change = _changes.start(_clock.now, widget.animation);
+    final change = _changes.start(
+      _clock.now,
+      MotionTransaction.layoutAnimation ?? widget.animation,
+    );
     if (change == null) {
       _entries
         ..clear()
@@ -397,7 +404,8 @@ class _RenderContentHost({
           _RenderContentSlot,
           _ContentHostParentData
         >,
-        RenderMotionFollowMixin {
+        RenderMotionFollowMixin,
+        MotionTransactionReader {
   this {
     this.following = following;
     motionFollow.hear([(_progress, _progressed)]);

@@ -74,6 +74,38 @@ mixin MotionResolveHost on RenderObject {
   }
 }
 
+/// A render object that reads the frame's transaction
+/// (`MotionTransaction.layoutAnimation`) where its content changes, without
+/// resolving anything: while one is attached, what a transaction gives the
+/// frame is kept until the frame has drawn, as it is for a
+/// [MotionResolveHost].
+@internal
+mixin MotionTransactionReader on RenderObject {
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _keepTransactions();
+  }
+
+  @override
+  void detach() {
+    _releaseTransactions();
+    super.detach();
+  }
+}
+
+int _transactionKeepers = 0;
+
+void _keepTransactions() {
+  if (_transactionKeepers++ == 0) {
+    onLayoutTransaction = _ResolveOwner._clearAfterFrame;
+  }
+}
+
+void _releaseTransactions() {
+  if (--_transactionKeepers == 0) onLayoutTransaction = null;
+}
+
 /// How many rounds a frame's resolve phase runs before what is still
 /// scheduled waits for the next frame: layouts that keep scheduling each
 /// other's resolve finish there.
@@ -96,8 +128,7 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     if (existing != null) return existing;
     final owner = _ResolveOwner._(view);
     _owners[view] = owner;
-    _live++;
-    onLayoutTransaction = _clearAfterFrame;
+    _keepTransactions();
     view.adoptChild(owner);
     return owner;
   }
@@ -107,7 +138,6 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   this : super(onSemanticsUpdate: (_) {});
 
   static final Expando<_ResolveOwner> _owners = Expando<_ResolveOwner>();
-  static int _live = 0;
 
   final Set<MotionResolveHost> _hosts = {};
   final Set<MotionResolveHost> _scheduled = {};
@@ -121,7 +151,7 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     _owners[view] = null;
     view.dropChild(owner);
     owner.dispose();
-    if (--_live == 0) onLayoutTransaction = null;
+    _releaseTransactions();
   }
 
   static bool _clearing = false;

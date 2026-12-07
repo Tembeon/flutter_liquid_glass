@@ -604,8 +604,10 @@ const _kinesisBans = [
         'matched identity reads it where its flight starts, in '
         'MatchParticipant.flightAnimation.',
     allowedIn: {
+      'lib/src/widgets/content_transition.dart',
       'lib/src/widgets/layout_item.dart',
       'lib/src/widgets/matched_identity.dart',
+      'lib/src/widgets/motion_numeric_text.dart',
     },
   ),
   Ban(

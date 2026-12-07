@@ -327,6 +327,28 @@ void main() {
       expect(inits, ['a', 'b', 'c']);
     });
 
+    testWidgets('a change inside withoutAnimation shows the arriving child '
+        'at once, and one inside withSpring runs on its spring, with no '
+        'layout host in the tree', (tester) async {
+      final label = ValueNotifier('a');
+      addTearDown(label.dispose);
+      Widget host(MotionAnimation animation) => ValueListenableBuilder(
+        valueListenable: label,
+        builder: (context, value, _) => app(value, 20, animation: animation),
+      );
+      await tester.pumpWidget(host(const TimingCurve.linear(duration: 0.5)));
+      withoutAnimation(() => label.value = 'b');
+      await tester.pump();
+      expect(find.byKey(const ValueKey('a')), findsNothing);
+      expect(find.byKey(const ValueKey('b')), findsOneWidget);
+
+      await tester.pumpWidget(host(Spring.immediate));
+      withSpring(Spring.snappy, () => label.value = 'c');
+      await tester.pump();
+      expect(find.byKey(const ValueKey('b')), findsOneWidget);
+      expect(find.byKey(const ValueKey('c')), findsOneWidget);
+    });
+
     testWidgets('changes in quick succession keep few children', (
       tester,
     ) async {

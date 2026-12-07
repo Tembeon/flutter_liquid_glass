@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/kinesis/motion/numeric_text.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/content_transition.dart'
     show standInChange;
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -110,7 +111,12 @@ final class const _RollTransition({
 /// characters stay; changed ones come and go through [transition] while
 /// the characters that stay slide to their new places and the width
 /// slides with them, so nothing around the text jumps. A change during a
-/// change carries on from what shows. At rest it paints one paragraph; a
+/// change carries on from what shows.
+///
+/// A change runs on the frame's transaction, as a `MotionLayout` does: on
+/// the animation of a `withAnimation` or `withSpring` it was made in, not at
+/// all inside `withoutAnimation` (the new text shows at once), and on
+/// [animation] outside one. At rest it paints one paragraph; a
 /// frame of a change builds nothing, and only a moving width lays out.
 ///
 /// Under Reduce Motion (`MotionTraits.reduceMotion`) glyphs wear only the
@@ -132,7 +138,7 @@ class const MotionNumericText(
   /// down when the new one is smaller.
   final NumericRollDirection? roll,
 
-  /// The [MotionAnimation] a change runs on.
+  /// The [MotionAnimation] a change made outside a transaction runs on.
   final MotionAnimation animation = defaultAnimation,
 
   /// How glyphs come and go.
@@ -247,7 +253,7 @@ class RenderMotionNumericText({
   required var String? _semanticsLabel,
   required bool following,
   required final MotionClock _clock,
-}) extends RenderBox with RenderMotionFollowMixin {
+}) extends RenderBox with RenderMotionFollowMixin, MotionTransactionReader {
   /// Lays [text] out and starts its motion on `clock`.
   this {
     this.following = following;
@@ -281,7 +287,7 @@ class RenderMotionNumericText({
   int get debugLayers => _debugLayers;
 
   /// Takes the widget's configuration; a new [text] starts a change at the
-  /// clock's time.
+  /// clock's time, on the frame's transaction or else [animation].
   void update({
     required String text,
     required TextStyle style,
@@ -333,6 +339,7 @@ class RenderMotionNumericText({
         boxes: _boxesOf(text, laidOut),
         width: laidOut.width,
         roll: roll,
+        animation: MotionTransaction.layoutAnimation,
       );
       _laidOut.dispose();
       _laidOut = laidOut;

@@ -272,6 +272,33 @@ void main() {
       }
     }
 
+    testWidgets('a change inside withoutAnimation shows the text at once, '
+        'and one inside withSpring runs on its spring', (tester) async {
+      final shown = ValueNotifier('1');
+      addTearDown(shown.dispose);
+      Widget host(MotionAnimation animation) => ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (context, value, _) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: MotionClockScope(
+            clock: clock,
+            child: Center(
+              child: MotionNumericText(value, animation: animation),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(MotionNumericText.defaultAnimation));
+      withoutAnimation(() => shown.value = '2');
+      await tester.pump();
+      expect(text(tester).debugFrame.settled, isTrue);
+
+      await tester.pumpWidget(host(Spring.immediate));
+      withSpring(Spring.snappy, () => shown.value = '3');
+      await tester.pump();
+      expect(text(tester).debugFrame.settled, isFalse);
+    });
+
     testWidgets('a change builds no widget per frame', (tester) async {
       await tester.pumpWidget(app('42'));
       await tester.pumpWidget(app('43'));
