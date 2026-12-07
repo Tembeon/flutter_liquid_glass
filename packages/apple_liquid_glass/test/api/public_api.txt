@@ -5236,14 +5236,14 @@ final class GlassTraits
     bool prefersCrossFade = ...,
     bool showBorders = ...,
     bool reduceHighlighting = ...,
-    double glassTintAmount = ...,
+    double glassSliderPosition = ...,
     bool prefersReducedResourceUsage = ...,
     double viewPixelRatio = ...,
   })
   factory GlassTraits.of(BuildContext context)
   final bool boldText
   final Brightness brightness
-  final double glassTintAmount
+  final double glassSliderPosition
   final bool highContrast
   final GlassInterfaceLevel interfaceLevel
   final bool onOffSwitchLabels
@@ -5263,12 +5263,12 @@ class GlassTraitsOverride extends StatelessWidget
     bool? prefersCrossFade,
     bool? showBorders,
     bool? reduceHighlighting,
-    double? glassTintAmount,
+    double? glassSliderPosition,
     bool? prefersReducedResourceUsage,
     Key? key,
   })
   final Widget child
-  final double? glassTintAmount
+  final double? glassSliderPosition
   final GlassInterfaceLevel? interfaceLevel
   final bool? prefersCrossFade
   final bool? prefersReducedResourceUsage

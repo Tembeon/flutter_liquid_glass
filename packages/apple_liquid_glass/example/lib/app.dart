@@ -51,7 +51,7 @@ class _GalleryAppState() extends State<GalleryApp> {
             reduceTransparency: settings.reduceTransparency ? true : null,
             showBorders: settings.showBorders ? true : null,
             prefersCrossFade: settings.crossFade ? true : null,
-            glassTintAmount: settings.glassTint,
+            glassSliderPosition: settings.glassTint,
             child: FrameMeter(
               shown: settings.frameMeter,
               child: const bool.fromEnvironment('GLASS_REPORT_OVERLAY')

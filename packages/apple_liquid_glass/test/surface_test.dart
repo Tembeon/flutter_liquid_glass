@@ -406,7 +406,7 @@ void main() {
           _app(
             const LiquidGlassRenderer(),
             GlassTraitsOverride(
-              glassTintAmount: 0.6,
+              glassSliderPosition: 0.6,
               child: GlassSurface(
                 glass: glass,
                 child: const SizedBox(width: 60, height: 30),
@@ -1215,6 +1215,36 @@ void main() {
       expect(find.byType(LiquidGlass), findsOneWidget);
       await tester.pumpWidget(app(reduced: true));
       expect(find.byType(LiquidGlass), findsNothing);
+    });
+
+    testWidgets("adaptive follows the fallback policy of the renderer's "
+        'theme above it', (tester) async {
+      await tester.runAsync(precacheGlass);
+      final support = liquidGlassSupport.value;
+      for (final policy in LiquidGlassFallback.values) {
+        await tester.pumpWidget(
+          LiquidGlassTheme.merge(
+            fallback: policy,
+            child: _app(
+              const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+              const GlassSurface(child: SizedBox(width: 100, height: 44)),
+            ),
+          ),
+        );
+        expect(
+          find.byType(LiquidGlass),
+          policy.drawsFullGlass(support) ? findsOneWidget : findsNothing,
+          reason: '$policy on $support',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(
+        LiquidGlassFallback.values.map(
+          (policy) => policy.drawsFullGlass(support),
+        ),
+        support == _capable ? [true, true, false] : [false, true, false],
+        reason: 'The policies must differ on this host for the test to hold.',
+      );
     });
 
     testWidgets('adaptive draws its fallback from the first frame where '

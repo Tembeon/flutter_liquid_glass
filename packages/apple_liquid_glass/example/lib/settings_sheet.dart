@@ -113,7 +113,7 @@ class const _SettingsSheet() extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: GlassSlider(
-                      value: GlassTraits.of(context).glassTintAmount,
+                      value: GlassTraits.of(context).glassSliderPosition,
                       semanticLabel: 'Glass',
                       onChanged: (value) =>
                           update((s) => s.copyWith(glassTint: () => value)),

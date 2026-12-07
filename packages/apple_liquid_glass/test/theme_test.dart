@@ -303,7 +303,7 @@ void main() {
           media: const MediaQueryData(highContrast: true),
           GlassTraitsOverride(
             reduceTransparency: true,
-            glassTintAmount: 0.4,
+            glassSliderPosition: 0.4,
             prefersReducedResourceUsage: true,
             child: GlassScope(
               data: const GlassThemeData(brightness: .dark),

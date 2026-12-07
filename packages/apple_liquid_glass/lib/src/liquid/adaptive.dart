@@ -25,15 +25,17 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = false}) {
   return precacheLiquidGlass(warmUp: warmUp);
 }
 
-/// Draws with [capable] where full glass runs well and with [fallback]
-/// elsewhere, as `liquidGlassSupport` says; [capable] draws until full
-/// glass has loaded, which the first adaptive surface starts if
-/// [precacheGlass] has not. Where the engine draws no shader filters, as
-/// on the web, [fallback] draws from the first frame.
+/// Draws with [capable] where the renderer's fallback policy draws full
+/// glass on this device and with [fallback] elsewhere: the policy is the
+/// one `LiquidGlassTheme` gives its glass (`LiquidGlassFallback`, by
+/// default full glass where it runs well), as `liquidGlassSupport` says.
+/// [capable] draws until full glass has loaded, which the first adaptive
+/// surface starts if [precacheGlass] has not. Where the engine draws no
+/// shader filters, as on the web, [fallback] draws from the first frame.
 ///
 /// While the system prefers that the app reduce its resource usage
-/// (`GlassTraits.prefersReducedResourceUsage`), [fallback] draws, and full
-/// glass does not start loading.
+/// (`GlassTraits.prefersReducedResourceUsage`), the policy is fake glass
+/// everywhere: [fallback] draws, and full glass does not start loading.
 final class const AdaptiveGlassRenderer({
   /// The renderer for a GPU that draws full glass well.
   final GlassRenderer capable = const LiquidGlassRenderer(),
@@ -45,15 +47,12 @@ final class const AdaptiveGlassRenderer({
   /// well and fake glass elsewhere.
   this;
 
-  GlassRenderer _of(LiquidGlassSupport support, {required bool reduced}) =>
+  GlassRenderer _of(LiquidGlassSupport support, LiquidGlassFallback policy) =>
       switch (support) {
-        _ when reduced => fallback,
-        LiquidGlassPendingSupport() ||
-        LiquidGlassAvailableSupport(
-          deviceClass: LiquidGlassDeviceClass.capable,
-        ) => capable,
-        LiquidGlassAvailableSupport() ||
-        LiquidGlassUnavailableSupport() => fallback,
+        _ when policy == LiquidGlassFallback.always => fallback,
+        LiquidGlassPendingSupport() => capable,
+        _ when policy.drawsFullGlass(support) => capable,
+        _ => fallback,
       };
 
   @override
@@ -117,7 +116,7 @@ class const _Resolve(
 }
 
 class _ResolveState() extends State<_Resolve> {
-  late bool _reduced;
+  late LiquidGlassFallback _policy;
 
   @override
   void initState() {
@@ -128,8 +127,11 @@ class _ResolveState() extends State<_Resolve> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduced = GlassTraits.of(context).prefersReducedResourceUsage;
-    if (!_reduced && liquidGlassSupport.value is LiquidGlassPendingSupport) {
+    _policy = GlassTraits.of(context).prefersReducedResourceUsage
+        ? LiquidGlassFallback.always
+        : LiquidGlassTheme.of(context).fallback;
+    if (_policy != LiquidGlassFallback.always &&
+        liquidGlassSupport.value is LiquidGlassPendingSupport) {
       precacheLiquidGlass().ignore();
     }
   }
@@ -145,6 +147,6 @@ class _ResolveState() extends State<_Resolve> {
   @override
   Widget build(BuildContext context) => widget.builder(
     context,
-    widget.adaptive._of(liquidGlassSupport.value, reduced: _reduced),
+    widget.adaptive._of(liquidGlassSupport.value, _policy),
   );
 }

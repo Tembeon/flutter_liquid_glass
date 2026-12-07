@@ -86,7 +86,7 @@ final class const GlassTraits({
   /// Where the Liquid Glass slider of iOS 27 (Settings, Appearance) stands,
   /// from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its
   /// wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
-  final double glassTintAmount = 0,
+  final double glassSliderPosition = 0,
 
   /// Whether the system prefers that the app scale back resource-intensive
   /// work, such as live effects: `AdaptiveGlassRenderer` draws its
@@ -125,7 +125,7 @@ final class const GlassTraits({
       prefersCrossFade: motion.prefersCrossFade,
       showBorders: settings.showBorders ?? false,
       reduceHighlighting: settings.reduceHighlighting ?? false,
-      glassTintAmount: (settings.glassTintAmount ?? 0).clamp(0.0, 1.0),
+      glassSliderPosition: (settings.glassSliderPosition ?? 0).clamp(0.0, 1.0),
       prefersReducedResourceUsage:
           settings.prefersReducedResourceUsage ?? false,
       viewPixelRatio: _viewPixelRatioOf(context),
@@ -152,7 +152,7 @@ final class const GlassTraits({
       other.prefersCrossFade == prefersCrossFade &&
       other.showBorders == showBorders &&
       other.reduceHighlighting == reduceHighlighting &&
-      other.glassTintAmount == glassTintAmount &&
+      other.glassSliderPosition == glassSliderPosition &&
       other.prefersReducedResourceUsage == prefersReducedResourceUsage &&
       other.viewPixelRatio == viewPixelRatio;
 
@@ -168,7 +168,7 @@ final class const GlassTraits({
     prefersCrossFade,
     showBorders,
     reduceHighlighting,
-    glassTintAmount,
+    glassSliderPosition,
     prefersReducedResourceUsage,
     viewPixelRatio,
   );
@@ -206,8 +206,8 @@ class const GlassTraitsOverride({
   /// See [GlassTraits.reduceHighlighting].
   final bool? reduceHighlighting,
 
-  /// See [GlassTraits.glassTintAmount].
-  final double? glassTintAmount,
+  /// See [GlassTraits.glassSliderPosition].
+  final double? glassSliderPosition,
 
   /// See [GlassTraits.prefersReducedResourceUsage].
   final bool? prefersReducedResourceUsage,
@@ -227,7 +227,7 @@ class const GlassTraitsOverride({
           reduceTransparency: reduceTransparency,
           showBorders: showBorders,
           reduceHighlighting: reduceHighlighting,
-          glassTintAmount: glassTintAmount,
+          glassSliderPosition: glassSliderPosition,
           prefersReducedResourceUsage: prefersReducedResourceUsage,
         ),
       ),

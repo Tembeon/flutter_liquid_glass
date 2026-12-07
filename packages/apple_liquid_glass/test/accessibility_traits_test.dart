@@ -67,7 +67,7 @@ void main() {
           reduceHighlighting: true,
           child: GlassTraitsOverride(
             reduceHighlighting: false,
-            glassTintAmount: 0.4,
+            glassSliderPosition: 0.4,
             child: Builder(
               builder: (context) {
                 _seen = GlassTraits.of(context);
@@ -80,7 +80,7 @@ void main() {
     );
     expect(_seen.showBorders, isTrue);
     expect(_seen.reduceHighlighting, isFalse);
-    expect(_seen.glassTintAmount, 0.4);
+    expect(_seen.glassSliderPosition, 0.4);
     expect(_seen.reduceTransparency, isFalse);
     expect(
       const GlassPlatformSettings(

@@ -132,7 +132,7 @@ const _allOn = GlassPlatformSettings(
   reduceTransparency: true,
   showBorders: true,
   prefersCrossFade: true,
-  glassTintAmount: 0.4,
+  glassSliderPosition: 0.4,
   prefersReducedResourceUsage: true,
 );
 
@@ -487,7 +487,7 @@ void main() {
       expect(seen.reduceTransparency, isTrue);
       expect(seen.showBorders, isTrue);
       expect(seen.prefersCrossFade, isTrue);
-      expect(seen.glassTintAmount, 0.4);
+      expect(seen.glassSliderPosition, 0.4);
       expect(seen.prefersReducedResourceUsage, isTrue);
     });
 
@@ -498,14 +498,14 @@ void main() {
         tester,
         GlassTraitsOverride(
           reduceTransparency: false,
-          glassTintAmount: 1,
+          glassSliderPosition: 1,
           child: traits.widget(),
         ),
       );
 
       final seen = traits.seen!;
       expect(seen.reduceTransparency, isFalse);
-      expect(seen.glassTintAmount, 1);
+      expect(seen.glassSliderPosition, 1);
       expect(seen.showBorders, isTrue);
     });
 

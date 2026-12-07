@@ -32,7 +32,7 @@ Widget themedLiquidGlass(
   return LiquidGlassTheme.merge(
     brightness: traits.brightness,
     highContrast: traits.highContrast,
-    sliderPosition: traits.glassTintAmount,
+    sliderPosition: traits.glassSliderPosition,
     reduceTransparency: traits.reduceTransparency,
     fallback: traits.prefersReducedResourceUsage
         ? LiquidGlassFallback.always
@@ -60,7 +60,7 @@ Widget themedLiquidGlass(
 /// as UIKit draws the clear and the regular glass of a container as two
 /// groups; a group of one kind is one layer. The renderer draws them under
 /// the ambient traits ([GlassTraits.brightness],
-/// [GlassTraits.highContrast], [GlassTraits.glassTintAmount],
+/// [GlassTraits.highContrast], [GlassTraits.glassSliderPosition],
 /// [GlassTraits.reduceTransparency]), which it hands the glass once
 /// (`LiquidGlassTheme`).
 ///

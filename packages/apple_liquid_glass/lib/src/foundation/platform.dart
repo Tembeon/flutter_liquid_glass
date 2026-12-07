@@ -486,8 +486,8 @@ final class const GlassPlatformSettings({
   /// See [GlassTraits.reduceHighlighting].
   final bool? reduceHighlighting,
 
-  /// See [GlassTraits.glassTintAmount].
-  final double? glassTintAmount,
+  /// See [GlassTraits.glassSliderPosition].
+  final double? glassSliderPosition,
 
   /// See [GlassTraits.prefersReducedResourceUsage].
   final bool? prefersReducedResourceUsage,
@@ -506,7 +506,7 @@ final class const GlassPlatformSettings({
       showBorders: other.showBorders ?? showBorders,
       prefersCrossFade: other.prefersCrossFade ?? prefersCrossFade,
       reduceHighlighting: other.reduceHighlighting ?? reduceHighlighting,
-      glassTintAmount: other.glassTintAmount ?? glassTintAmount,
+      glassSliderPosition: other.glassSliderPosition ?? glassSliderPosition,
       prefersReducedResourceUsage:
           other.prefersReducedResourceUsage ?? prefersReducedResourceUsage,
     );
@@ -524,7 +524,7 @@ final class const GlassPlatformSettings({
       other.showBorders == showBorders &&
       other.prefersCrossFade == prefersCrossFade &&
       other.reduceHighlighting == reduceHighlighting &&
-      other.glassTintAmount == glassTintAmount &&
+      other.glassSliderPosition == glassSliderPosition &&
       other.prefersReducedResourceUsage == prefersReducedResourceUsage;
 
   @override
@@ -533,7 +533,7 @@ final class const GlassPlatformSettings({
     showBorders,
     prefersCrossFade,
     reduceHighlighting,
-    glassTintAmount,
+    glassSliderPosition,
     prefersReducedResourceUsage,
   );
 
@@ -542,7 +542,7 @@ final class const GlassPlatformSettings({
       'GlassPlatformSettings(reduceTransparency: $reduceTransparency, '
       'showBorders: $showBorders, prefersCrossFade: $prefersCrossFade, '
       'reduceHighlighting: $reduceHighlighting, '
-      'glassTintAmount: $glassTintAmount, '
+      'glassSliderPosition: $glassSliderPosition, '
       'prefersReducedResourceUsage: $prefersReducedResourceUsage)';
 }
 
