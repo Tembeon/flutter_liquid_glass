@@ -22,9 +22,15 @@ mixin SubmittedSceneCapture on RendererBinding {
   int captureWidth = 1080;
   int captureHeight = 2100;
 
+  /// The backdrop ids the backdrop filters of the last scene built pushed,
+  /// in order: equal ids share one backdrop, null reads one of its own.
+  final backdropIds = <int?>[];
+
   @override
-  ui.SceneBuilder createSceneBuilder() =>
-      _CaptureBuilder(super.createSceneBuilder(), this);
+  ui.SceneBuilder createSceneBuilder() {
+    backdropIds.clear();
+    return _CaptureBuilder(super.createSceneBuilder(), this);
+  }
 }
 
 /// Returns [image] once two reads of it give the same pixels.
@@ -74,6 +80,9 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
             : image.then(_drawn);
       }
       return scene;
+    }
+    if (invocation.memberName == #pushBackdropFilter) {
+      binding.backdropIds.add(invocation.namedArguments[#backdropId] as int?);
     }
     final method = switch (invocation.memberName) {
       #pushTransform => delegate.pushTransform,

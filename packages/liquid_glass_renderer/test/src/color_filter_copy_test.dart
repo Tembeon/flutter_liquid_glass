@@ -1,6 +1,7 @@
 @Tags(['composer'])
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -25,7 +26,7 @@ const _matrix = <double>[
 
 const _rows = 40;
 const _rowHeight = 13.7;
-const _filteredRows = [5, 6];
+const _filteredRows = [9, 10];
 const _left = 30.3;
 const _right = 20.7;
 const _view = Size(200, 160);
@@ -46,18 +47,55 @@ Widget _filter({required bool enabled}) => LiquidGlassBackdropFilter(
   child: const SizedBox.expand(),
 );
 
-// Rows of three colored blocks, painted in one picture under the filters.
-// Two rows that tile have a color filter each over their blocks, or one
-// filter stands over the list.
+// How the color filters lie over the blocks.
+enum _Lay {
+  // One filter stands over a list of the blocks.
+  standing,
+  // Two rows of a list of the blocks that tile have a filter each.
+  onRows,
+  // Two rows that tile of a list with nothing else in it have a filter
+  // each, over blocks that hold still.
+  overStill,
+}
+
+// Rows of three colored blocks, painted in one picture.
+Widget _blocks(int rows) => Column(
+  children: [
+    for (var row = 0; row < rows; row++)
+      SizedBox(
+        height: _rowHeight,
+        child: Row(
+          children: [
+            for (var column = 0; column < 3; column++)
+              Expanded(
+                child: ColoredBox(
+                  color: _block(row, column),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+  ],
+);
+
 Widget _list(
   ScrollController controller, {
   required bool filters,
-  bool standing = false,
+  _Lay lay = _Lay.onRows,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     fit: StackFit.expand,
     children: [
+      if (lay == _Lay.overStill)
+        Positioned(
+          left: 0,
+          top: 0,
+          right: 0,
+          height: _rows * _rowHeight,
+          child: _blocks(_rows),
+        ),
       ListView(
         controller: controller,
         children: [
@@ -65,26 +103,8 @@ Widget _list(
             height: _rows * _rowHeight,
             child: Stack(
               children: [
-                Column(
-                  children: [
-                    for (var row = 0; row < _rows; row++)
-                      SizedBox(
-                        height: _rowHeight,
-                        child: Row(
-                          children: [
-                            for (var column = 0; column < 3; column++)
-                              Expanded(
-                                child: ColoredBox(
-                                  color: _block(row, column),
-                                  child: const SizedBox.expand(),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                if (!standing)
+                if (lay != _Lay.overStill) _blocks(_rows),
+                if (lay != _Lay.standing)
                   for (final row in _filteredRows)
                     Positioned(
                       left: _left,
@@ -98,7 +118,7 @@ Widget _list(
           ),
         ],
       ),
-      if (standing)
+      if (lay == _Lay.standing)
         Positioned(
           left: _left,
           right: _right,
@@ -140,7 +160,8 @@ void main() {
 
   Future<List<LiquidGlassFrameReport>> scroll(
     WidgetTester tester, {
-    required bool standing,
+    required _Lay lay,
+    required double step,
   }) async {
     tester.view
       ..physicalSize = _view * 3
@@ -148,38 +169,58 @@ void main() {
     addTearDown(tester.view.reset);
     final controller = ScrollController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _list(controller, filters: true, standing: standing),
-    );
+    await tester.pumpWidget(_list(controller, filters: true, lay: lay));
     final reports = <LiquidGlassFrameReport>[];
     LiquidGlassFrameReports.addListener(reports.add);
     addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
-    for (var frame = 1; frame <= 20; frame++) {
-      controller.jumpTo(frame * 0.7);
+    final frames = math.min(20, 140 ~/ step);
+    for (var frame = 1; frame <= frames; frame++) {
+      controller.jumpTo(frame * step);
       await tester.pump();
       for (final layer in _layers(tester)) {
         expect(layer.serves, isTrue);
-        expect(layer.debugImageCopy, isNull);
       }
     }
     return reports;
   }
 
-  for (final standing in [true, false]) {
-    final where = standing
-        ? 'over a list that scrolls under it'
-        : 'on a list that scrolls';
+  for (final step in [0.7, 12.0]) {
+    for (final lay in [_Lay.standing, _Lay.onRows]) {
+      final where = lay == _Lay.standing
+          ? 'over a list that scrolls under it'
+          : 'on a list that scrolls with what lies under it';
+      testWidgets(
+        'a color filter $where by $step points a frame is drawn from a copy '
+        'in the frame, and no frame draws an image of it',
+        (tester) async {
+          final reports = await scroll(tester, lay: lay, step: step);
+          expect(
+            reports.map(
+              (report) => report.picturesRecorded + report.imagesDrawn,
+            ),
+            everyElement(0),
+          );
+        },
+        skip: skipProperGlassTests,
+      );
+    }
+
+    // What lies under it holds still, so the plan buys an image of it, with
+    // room around it, as it does for glass, and buys another where the
+    // filter leaves the room.
     testWidgets(
-      'a color filter $where is drawn from a copy in the frame, and no frame '
-      'draws an image of it',
+      'a color filter that scrolls by $step points a frame over what holds '
+      'still never draws an image two frames running',
       (tester) async {
-        final reports = await scroll(tester, standing: standing);
-        expect(
-          reports.map(
-            (report) => report.picturesRecorded + report.imagesDrawn,
-          ),
-          everyElement(0),
-        );
+        final reports = await scroll(tester, lay: _Lay.overStill, step: step);
+        final drawn = [for (final report in reports) report.imagesDrawn > 0];
+        for (var frame = 1; frame < drawn.length; frame++) {
+          expect(
+            drawn[frame] && drawn[frame - 1],
+            isFalse,
+            reason: 'frames ${frame - 1} and $frame',
+          );
+        }
       },
       skip: skipProperGlassTests,
     );
