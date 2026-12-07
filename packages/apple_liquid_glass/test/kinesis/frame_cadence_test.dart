@@ -1,7 +1,29 @@
+import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/frame_cadence.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _vsync120 = 8333;
+
+class _Stepped implements MotionStepped {
+  final List<double> steps = [];
+
+  @override
+  bool stepTo(double time) {
+    steps.add(time);
+    return true;
+  }
+
+  @override
+  double? get wakeTime => null;
+
+  @override
+  void publish({required bool widgets}) {}
+
+  @override
+  bool get hasWidgetFollowers => false;
+}
 
 // Runs [count] vsyncs [period] microseconds apart after [start]; which draw.
 List<bool> _run(
@@ -227,4 +249,79 @@ void main() {
       );
     });
   });
+
+  testWidgets(
+    'the frame clock wraps the draw before the cadence and again after it: '
+    "a frame the cadence draws runs the clock's phases once before its draw, "
+    'one it skips neither begins nor draws, and a replaced clock gives the '
+    "cadence's draw back",
+    (tester) async {
+      await tester.pumpWidget(const SizedBox());
+      final binding = tester.binding;
+      final dispatcher = binding.platformDispatcher;
+      final base = binding.currentSystemFrameTimeStamp;
+      final driver = _Stepped();
+      MotionClock.instance.startStepping(driver);
+      // The test binding pumps its frames itself and refuses to schedule one
+      // while the engine's callbacks are set: they are set here so the clock
+      // and the cadence wrap them as in an app, and each frame schedules the
+      // next with them taken off for that call.
+      void unhooked(VoidCallback body) {
+        final begin = dispatcher.onBeginFrame;
+        final draw = dispatcher.onDrawFrame;
+        dispatcher.onBeginFrame = null;
+        dispatcher.onDrawFrame = null;
+        body();
+        dispatcher.onBeginFrame = begin;
+        dispatcher.onDrawFrame = draw;
+      }
+
+      var begun = 0;
+      final stepsAtDraw = <int>[];
+      dispatcher.onBeginFrame = (stamp) {
+        begun++;
+        binding.handleBeginFrame(stamp);
+        unhooked(binding.scheduleFrame);
+      };
+      dispatcher.onDrawFrame = () {
+        stepsAtDraw.add(driver.steps.length);
+        binding.handleDrawFrame();
+      };
+      addTearDown(() {
+        dispatcher.onBeginFrame = null;
+        dispatcher.onDrawFrame = null;
+      });
+      void vsync(int index) {
+        dispatcher.onBeginFrame!(
+          base + Duration(microseconds: (index + 1) * _vsync120),
+        );
+        dispatcher.onDrawFrame!();
+      }
+
+      FrameCadence.instance.start();
+      vsync(0);
+      final cadenceDraw = dispatcher.onDrawFrame;
+      final steps = driver.steps.length;
+      expect(stepsAtDraw, [steps]);
+      vsync(1);
+      expect(begun, 2);
+      expect(stepsAtDraw, [steps, steps + 1]);
+      expect(identical(dispatcher.onDrawFrame, cadenceDraw), isFalse);
+      vsync(2);
+      expect(begun, 2);
+      expect(stepsAtDraw, [steps, steps + 1]);
+      expect(driver.steps, hasLength(steps + 1));
+      vsync(3);
+      expect(begun, 3);
+      expect(stepsAtDraw, [steps, steps + 1, steps + 2]);
+      MotionClock.instance.stopStepping(driver);
+      MotionClock.instance = ManualMotionClock();
+      expect(identical(dispatcher.onDrawFrame, cadenceDraw), isTrue);
+      vsync(5);
+      expect(begun, 4);
+      expect(stepsAtDraw, [steps, steps + 1, steps + 2, steps + 2]);
+      dispatcher.onBeginFrame = null;
+      dispatcher.onDrawFrame = null;
+    },
+  );
 }
