@@ -450,8 +450,15 @@ sealed class LiquidGlassSupport
   })
   const factory LiquidGlassSupport.pending()
   const factory LiquidGlassSupport.unavailable(String reason)
-class LiquidGlassTheme extends StatelessWidget
+class LiquidGlassTheme extends InheritedTheme
   const LiquidGlassTheme({
+    required LiquidGlassThemeData data,
+    required Widget child,
+    Key? key,
+  })
+  final LiquidGlassThemeData data
+  static LiquidGlassThemeData? maybeOf(BuildContext context)
+  static Widget merge({
     required Widget child,
     Brightness? brightness,
     bool? highContrast,
@@ -460,15 +467,14 @@ class LiquidGlassTheme extends StatelessWidget
     LiquidGlassFallback? fallback,
     Key? key,
   })
-  final Brightness? brightness
-  final Widget child
-  final LiquidGlassFallback? fallback
-  final bool? highContrast
   static LiquidGlassThemeData of(BuildContext context)
-  final bool? reduceTransparency
-  final double? sliderPosition
-  overrides: build, debugFillProperties
-final class LiquidGlassThemeData
+  overrides: debugFillProperties, updateShouldNotify, wrap
+final class LiquidGlassThemeData with Diagnosticable
+  factory LiquidGlassThemeData.lerp(
+    LiquidGlassThemeData a,
+    LiquidGlassThemeData b,
+    double t,
+  )
   const LiquidGlassThemeData({
     Brightness? brightness,
     bool? highContrast,
@@ -488,7 +494,7 @@ final class LiquidGlassThemeData
   final bool? highContrast
   final bool reduceTransparency
   final double sliderPosition
-  overrides: ==, hashCode, toString
+  overrides: ==, debugFillProperties, hashCode
 final class LiquidGlassUnavailableSupport extends LiquidGlassSupport
   final String reason
   overrides: ==, hashCode, toString

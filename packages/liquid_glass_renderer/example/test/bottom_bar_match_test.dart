@@ -82,7 +82,7 @@ void main() {
                 theme: CupertinoThemeData(brightness: brightness),
                 home: ColoredBox(
                   color: color,
-                  child: LiquidGlassTheme(
+                  child: LiquidGlassTheme.merge(
                     brightness: material.brightness,
                     sliderPosition: material.drawnSliderPosition,
                     child: LiquidGlassLayer(

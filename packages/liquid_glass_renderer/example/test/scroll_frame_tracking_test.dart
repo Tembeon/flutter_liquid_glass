@@ -27,7 +27,7 @@ void main() {
           addTearDown(tester.view.reset);
           await tester.pumpWidget(
             CupertinoApp(
-              home: LiquidGlassTheme(
+              home: LiquidGlassTheme.merge(
                 brightness: Brightness.light,
                 fallback: fake
                     ? LiquidGlassFallback.always

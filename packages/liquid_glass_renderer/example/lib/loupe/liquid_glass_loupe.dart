@@ -138,7 +138,7 @@ class LiquidGlassLoupe extends StatelessWidget {
             focalPointOffset: focalPointOffset,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
-          LiquidGlassTheme(
+          LiquidGlassTheme.merge(
             sliderPosition: 0,
             child: LiquidGlassLayer(
               settings: settings,

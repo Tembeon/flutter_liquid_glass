@@ -37,7 +37,7 @@ Widget _scene(
   double shift = 0,
 }) => Directionality(
   textDirection: TextDirection.ltr,
-  child: LiquidGlassTheme(
+  child: LiquidGlassTheme.merge(
     fallback: fake
         ? LiquidGlassFallback.always
         : LiquidGlassFallback.whereUnavailable,

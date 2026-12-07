@@ -51,7 +51,7 @@ Widget _scene(
   Rect glass = _glass,
 }) => Directionality(
   textDirection: TextDirection.ltr,
-  child: LiquidGlassTheme(
+  child: LiquidGlassTheme.merge(
     sliderPosition: slider,
     child: RepaintBoundary(
       key: _key,

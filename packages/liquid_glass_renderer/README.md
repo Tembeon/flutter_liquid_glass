@@ -325,18 +325,19 @@ Flutter reports neither the slider nor Reduce Transparency, so pass them
 once, above your glass:
 
 ```dart
-LiquidGlassTheme(
+LiquidGlassTheme.merge(
   sliderPosition: glassSlider,
   reduceTransparency: reduceTransparency,
   child: app,
 )
 ```
 
-A theme lays the values it gives over the theme above it, so a subtree can
-change one of them:
+`LiquidGlassTheme.merge` lays the values it gives over the theme above it,
+so a subtree can change one of them; `LiquidGlassTheme(data: ...)` replaces
+the theme above whole:
 
 ```dart
-LiquidGlassTheme(
+LiquidGlassTheme.merge(
   brightness: Brightness.dark,
   child: LiquidGlassLayer(
     settings: const LiquidGlassSettings.ios27Clear(),
@@ -809,7 +810,7 @@ looks iOS never draws.
   `LiquidGlassColorModel.direct()`.
 - **System state.** `tintAmount` becomes the theme's `sliderPosition`, and a
   `brightness` you passed the theme's `brightness`:
-  `LiquidGlassTheme(brightness: b, sliderPosition: s, child: ...)` above the
+  `LiquidGlassTheme.merge(brightness: b, sliderPosition: s, child: ...)` above the
   glass. Left out, the appearance and Increase Contrast follow `MediaQuery`.
 - **Reading settings.** `LiquidGlassSettings` has no getters and no
   `copyWith`: a value is one of its kinds. `LiquidGlassCustomSettings` has
@@ -830,7 +831,7 @@ looks iOS never draws.
   as the `BoxShadow`s were: `LiquidGlassShadow(color: c, offset: o,
   blurRadius: b, spreadRadius: s)`.
 - **Fake glass.** `LiquidGlassLayer(fake: true)` becomes a
-  `LiquidGlassTheme(fallback: LiquidGlassFallback.always)` above the layer.
+  `LiquidGlassTheme.merge(fallback: LiquidGlassFallback.always)` above the layer.
   `FakeGlass` and `FakeGlass.inLayer` are gone: put a `LiquidGlass` in a
   `LiquidGlassLayer` under that theme. By default glass now draws fake glass on
   slow GPUs too (`LiquidGlassFallback.whereWeak`); pass

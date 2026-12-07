@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/widgets.dart';
 
 Widget _app(Widget child, {MediaQueryData media = const MediaQueryData()}) =>
     MediaQuery(
@@ -292,6 +294,41 @@ void main() {
   });
 
   group('theme', () {
+    testWidgets("an app's own renderer glass takes the scope's traits", (
+      tester,
+    ) async {
+      late LiquidGlassThemeData data;
+      await tester.pumpWidget(
+        _app(
+          media: const MediaQueryData(highContrast: true),
+          GlassTraitsOverride(
+            reduceTransparency: true,
+            glassTintAmount: 0.4,
+            prefersReducedResourceUsage: true,
+            child: GlassScope(
+              data: const GlassThemeData(brightness: .dark),
+              child: Builder(
+                builder: (context) {
+                  data = LiquidGlassTheme.of(context);
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        data,
+        const LiquidGlassThemeData(
+          brightness: Brightness.dark,
+          highContrast: true,
+          sliderPosition: 0.4,
+          reduceTransparency: true,
+          fallback: LiquidGlassFallback.always,
+        ),
+      );
+    });
+
     testWidgets('a nested theme merges into the enclosing one', (
       tester,
     ) async {

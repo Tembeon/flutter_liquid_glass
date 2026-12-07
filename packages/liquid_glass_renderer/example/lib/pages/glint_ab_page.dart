@@ -90,7 +90,7 @@ class _GlintAbPageState extends State<GlintAbPage> {
   );
 
   Widget _ours(Brightness brightness) {
-    return LiquidGlassTheme(
+    return LiquidGlassTheme.merge(
       brightness: brightness,
       child: LiquidGlassLayer(
         settings: _clear

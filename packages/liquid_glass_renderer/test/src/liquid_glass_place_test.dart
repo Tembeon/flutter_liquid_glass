@@ -14,7 +14,7 @@ const _clear = LiquidGlassSettings.ios27Clear();
 // one on its nearest layer. [shift] moves the last capsule.
 Widget _scene({required bool fake, double shift = 0}) => Directionality(
   textDirection: TextDirection.ltr,
-  child: LiquidGlassTheme(
+  child: LiquidGlassTheme.merge(
     fallback: fake
         ? LiquidGlassFallback.always
         : LiquidGlassFallback.whereUnavailable,

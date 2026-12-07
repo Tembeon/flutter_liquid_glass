@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/liquid/adaptive.dart';
+import 'package:apple_liquid_glass/src/liquid/liquid.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
 
@@ -54,6 +55,13 @@ import 'package:flutter/widgets.dart';
 ///
 /// Under Reduce Transparency the liquid renderer draws iOS 27's glass for
 /// it ([GlassTraits.reduceTransparency]).
+///
+/// An app's own `liquid_glass_renderer` glass below draws under the traits
+/// at the scope (`LiquidGlassTheme`): its brightness, contrast, glass tint
+/// and Reduce Transparency, and fake glass while the system prefers that
+/// the app reduce its resource usage. Under a [GlassTheme] or
+/// `GlassTraitsOverride` that changes them, wrap such glass in a
+/// `LiquidGlassTheme` of its own.
 class const GlassScope({
   /// The subtree the theme and renderer apply to.
   required final Widget child,
@@ -113,7 +121,12 @@ class _GlassScopeState() extends State<GlassScope> {
         builder: (context, child) => GlassTheme(data: _shown, child: child!),
         child: FrameCadenceScope(
           child: GlassPlatformScope(
-            child: GlassThemeInternal.occlusion(child: widget.child),
+            child: Builder(
+              builder: (context) => themedLiquidGlass(
+                context,
+                GlassThemeInternal.occlusion(child: widget.child),
+              ),
+            ),
           ),
         ),
       ),

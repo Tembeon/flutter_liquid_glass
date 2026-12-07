@@ -19,6 +19,28 @@ import 'package:liquid_glass_renderer/widgets.dart';
 
 part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
 
+/// [child] under the system state the traits at [context] ask of the
+/// renderer's glass (`LiquidGlassTheme`): fake glass everywhere while the
+/// system prefers that the app reduce its resource usage, and [fallback]
+/// otherwise, the theme above's where it is null.
+Widget themedLiquidGlass(
+  BuildContext context,
+  Widget child, {
+  LiquidGlassFallback? fallback,
+}) {
+  final traits = GlassTraits.of(context);
+  return LiquidGlassTheme.merge(
+    brightness: traits.brightness,
+    highContrast: traits.highContrast,
+    sliderPosition: traits.glassTintAmount,
+    reduceTransparency: traits.reduceTransparency,
+    fallback: traits.prefersReducedResourceUsage
+        ? LiquidGlassFallback.always
+        : fallback,
+    child: child,
+  );
+}
+
 /// The liquid renderer: every surface is liquid glass, and the members of
 /// a group share one glass layer.
 ///
@@ -61,23 +83,12 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
       buildHighlights(
         context,
         details,
-        _themed(context, _body(context, details)),
+        themedLiquidGlass(
+          context,
+          _body(context, details),
+          fallback: _fallback,
+        ),
       );
-
-  // [child] under the glass the traits at [context] ask for.
-  Widget _themed(BuildContext context, Widget child) {
-    final traits = GlassTraits.of(context);
-    return LiquidGlassTheme(
-      brightness: traits.brightness,
-      highContrast: traits.highContrast,
-      sliderPosition: traits.glassTintAmount,
-      reduceTransparency: traits.reduceTransparency,
-      fallback: traits.prefersReducedResourceUsage
-          ? LiquidGlassFallback.always
-          : _fallback,
-      child: child,
-    );
-  }
 
   Widget _body(BuildContext context, GlassSurfaceDetails details) {
     if (details.role == GlassRole.track) {
@@ -150,10 +161,12 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
   }
 
   @override
-  Widget buildGroup(BuildContext context, GlassGroupDetails details) => _themed(
-    context,
-    _LiquidGroup(blend: details.merge.spacing, child: details.child),
-  );
+  Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
+      themedLiquidGlass(
+        context,
+        _LiquidGroup(blend: details.merge.spacing, child: details.child),
+        fallback: _fallback,
+      );
 
   @override
   bool operator ==(Object other) => other.runtimeType == runtimeType;

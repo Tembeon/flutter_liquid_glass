@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_support.dart';
 
@@ -41,7 +43,7 @@ enum LiquidGlassFallback {
 ///
 /// `LiquidGlassTheme` puts it in the tree; `LiquidGlassTheme.of` resolves it.
 @immutable
-final class LiquidGlassThemeData {
+final class LiquidGlassThemeData with Diagnosticable {
   /// System state for glass. A null [brightness] or [highContrast] follows
   /// `MediaQuery` where the theme is read.
   const LiquidGlassThemeData({
@@ -51,6 +53,25 @@ final class LiquidGlassThemeData {
     this.reduceTransparency = false,
     this.fallback = LiquidGlassFallback.whereWeak,
   });
+
+  /// The state [t] of the way from [a] to [b]: the slider position moves
+  /// linearly; the brightness, contrast, Reduce Transparency and fallback
+  /// switch halfway, as the system switches them.
+  factory LiquidGlassThemeData.lerp(
+    LiquidGlassThemeData a,
+    LiquidGlassThemeData b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    final near = t < 0.5 ? a : b;
+    return LiquidGlassThemeData(
+      brightness: near.brightness,
+      highContrast: near.highContrast,
+      sliderPosition: lerpDouble(a.sliderPosition, b.sliderPosition, t)!,
+      reduceTransparency: near.reduceTransparency,
+      fallback: near.fallback,
+    );
+  }
 
   /// Light or dark glass, or null for the platform's
   /// (`MediaQuery.platformBrightnessOf`).
@@ -117,8 +138,27 @@ final class LiquidGlassThemeData {
   );
 
   @override
-  String toString() =>
-      'LiquidGlassThemeData(brightness: $brightness, '
-      'highContrast: $highContrast, sliderPosition: $sliderPosition, '
-      'reduceTransparency: $reduceTransparency, fallback: $fallback)';
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty('brightness', brightness, defaultValue: null))
+      ..add(
+        DiagnosticsProperty('highContrast', highContrast, defaultValue: null),
+      )
+      ..add(DoubleProperty('sliderPosition', sliderPosition, defaultValue: 0))
+      ..add(
+        FlagProperty(
+          'reduceTransparency',
+          value: reduceTransparency,
+          ifTrue: 'reduce transparency',
+        ),
+      )
+      ..add(
+        EnumProperty(
+          'fallback',
+          fallback,
+          defaultValue: LiquidGlassFallback.whereWeak,
+        ),
+      );
+  }
 }

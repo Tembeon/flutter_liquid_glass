@@ -292,10 +292,10 @@ void main() {
             platformBrightness: Brightness.dark,
             highContrast: true,
           ),
-          child: LiquidGlassTheme(
+          child: LiquidGlassTheme.merge(
             sliderPosition: 0.7,
             reduceTransparency: true,
-            child: LiquidGlassTheme(
+            child: LiquidGlassTheme.merge(
               fallback: LiquidGlassFallback.always,
               child: Builder(
                 builder: (context) {
@@ -319,6 +319,84 @@ void main() {
       );
     });
 
+    testWidgets('data replaces the theme above, and a route or overlay that '
+        'captures the themes carries it', (tester) async {
+      late LiquidGlassThemeData? none;
+      late LiquidGlassThemeData given;
+      late LiquidGlassThemeData carried;
+      await tester.pumpWidget(
+        LiquidGlassTheme.merge(
+          sliderPosition: 0.7,
+          child: LiquidGlassTheme(
+            data: const LiquidGlassThemeData(brightness: Brightness.dark),
+            child: Builder(
+              builder: (context) {
+                given = LiquidGlassTheme.maybeOf(context)!;
+                final captured = InheritedTheme.capture(
+                  from: context,
+                  to: null,
+                );
+                return captured.wrap(
+                  Builder(
+                    builder: (context) {
+                      carried = LiquidGlassTheme.of(context);
+                      return const SizedBox();
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      expect(
+        given,
+        const LiquidGlassThemeData(brightness: Brightness.dark),
+      );
+      expect(carried, given.copyWith(highContrast: false));
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            none = LiquidGlassTheme.maybeOf(context);
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(none, isNull);
+    });
+
+    test('lerp moves the slider and switches the rest halfway', () {
+      const a = LiquidGlassThemeData(
+        brightness: Brightness.light,
+        sliderPosition: 0.25,
+      );
+      const b = LiquidGlassThemeData(
+        brightness: Brightness.dark,
+        sliderPosition: 0.75,
+        reduceTransparency: true,
+        fallback: LiquidGlassFallback.always,
+      );
+      expect(
+        LiquidGlassThemeData.lerp(a, b, 0.25),
+        const LiquidGlassThemeData(
+          brightness: Brightness.light,
+          sliderPosition: 0.375,
+        ),
+      );
+      expect(
+        LiquidGlassThemeData.lerp(a, b, 0.75),
+        b.copyWith(sliderPosition: 0.625),
+      );
+      expect(
+        b.toString(),
+        allOf(
+          contains('brightness: dark'),
+          contains('reduce transparency'),
+          contains('fallback: always'),
+        ),
+      );
+    });
+
     testWidgets('a shape on regular glass casts the shadow of its theme and '
         'wears its face in its own tint, and one on clear glass casts none', (
       tester,
@@ -327,7 +405,7 @@ void main() {
         await tester.pumpWidget(
           Directionality(
             textDirection: TextDirection.ltr,
-            child: LiquidGlassTheme(
+            child: LiquidGlassTheme.merge(
               brightness: Brightness.dark,
               child: Center(
                 child: LiquidGlassLayer(
@@ -410,7 +488,7 @@ void main() {
       addTearDown(frame.dispose);
       Widget scene(LiquidGlassSettings settings) => Directionality(
         textDirection: TextDirection.ltr,
-        child: LiquidGlassTheme(
+        child: LiquidGlassTheme.merge(
           brightness: Brightness.dark,
           child: Center(
             child: LiquidGlassLayer.live(
