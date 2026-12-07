@@ -6,6 +6,19 @@ import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/value.dart';
 import 'package:meta/meta.dart';
 
+/// Where content [progress] of the way in, when [incoming], or of the way
+/// out stands in a change: how far `away` from rest, 0 at rest and 1 at the
+/// far end of the change, past either while a spring overshoots; and how
+/// far it is `shown`, from 0 to 1 and never past.
+@internal
+({double away, double shown}) standInChange(
+  double progress, {
+  required bool incoming,
+}) {
+  final away = incoming ? 1 - progress : progress;
+  return (away: away, shown: (1 - away).clamp(0.0, 1.0));
+}
+
 /// The look of content that a change brings in with [arriving] and another
 /// takes away with [leaving], null for a change it is not part of: content
 /// still arriving when the next change replaces it wears both, under

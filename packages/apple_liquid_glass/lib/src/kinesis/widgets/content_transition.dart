@@ -60,19 +60,6 @@ abstract class const ContentTransition() {
   AlignmentGeometry get alignment => Alignment.center;
 }
 
-/// Where content [progress] of the way in, when [incoming], or of the way
-/// out stands in a change: how far `away` from rest, 0 at rest and 1 at the
-/// far end of the change, past either while a spring overshoots; and how
-/// far it is `shown`, from 0 to 1 and never past.
-@internal
-({double away, double shown}) standInChange(
-  double progress, {
-  required bool incoming,
-}) {
-  final away = incoming ? 1 - progress : progress;
-  return (away: away, shown: (1 - away).clamp(0.0, 1.0));
-}
-
 final class const _FadeContentTransition() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>

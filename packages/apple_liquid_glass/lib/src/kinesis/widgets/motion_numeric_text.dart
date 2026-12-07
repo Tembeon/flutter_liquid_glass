@@ -4,8 +4,6 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/numeric_text.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/content_transition.dart'
-    show standInChange;
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
