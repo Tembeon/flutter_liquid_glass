@@ -84,7 +84,7 @@ class _InteractionsDemoState() extends State<InteractionsDemo> {
     duration: 0.8,
     armAfter: 0.4,
     allowableMovement: kTouchSlop,
-    contends: true,
+    contendsWithControls: true,
     onArmed: (_) {
       _stage.value = 'Armed: a release now opens it.';
       withSpring(Spring.snappy, () => _held.target = 1);

@@ -290,7 +290,7 @@ class _ToastViewState() extends State<_ToastView> {
     FollowInteraction(_Hold(this), role: InteractionRole.observer),
     DragInteraction(
       axis: Axis.vertical,
-      contends: true,
+      contendsWithControls: true,
       global: true,
       onUpdate: _dragged,
       onEnd: _released,

@@ -120,7 +120,7 @@ class _SheetViewState()
   // begun after another gesture failed, starts from where it began.
   late final _drag = DragInteraction(
     axis: Axis.vertical,
-    contends: true,
+    contendsWithControls: true,
     global: true,
     onStart: _dragStart,
     onUpdate: _dragUpdate,

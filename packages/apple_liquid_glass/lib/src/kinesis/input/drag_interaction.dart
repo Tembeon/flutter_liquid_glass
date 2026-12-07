@@ -63,9 +63,10 @@ class DragInteraction({
   var double slop = InteractionSession.panHysteresis,
 
   /// Whether the drag takes touches from the controls inside its region
-  /// ([contendsWithControls]): while another gesture still competes for the
-  /// touch, it starts past the farther of [slop] and the arena's slop.
-  final bool contends = false,
+  /// ([Interaction.contendsWithControls]): while another gesture still
+  /// competes for the touch, it starts past the farther of [slop] and the
+  /// arena's slop.
+  @override final bool contendsWithControls = false,
 
   /// Whether the drag measures the finger in global coordinates
   /// ([PointerDownInput.globalPosition]) instead of its region's: for a drag
@@ -108,9 +109,6 @@ class DragInteraction({
   bool get dragged => _started;
 
   @override
-  bool get contendsWithControls => contends;
-
-  @override
   Set<Axis> get dragAxes => switch (axis) {
     final axis? => {axis},
     null => const {Axis.horizontal, Axis.vertical},
@@ -123,7 +121,9 @@ class DragInteraction({
 
   double get _slop {
     if (_startSlop case final started?) return started;
-    return _accepted || !contends ? slop : math.max(slop, _arenaSlop);
+    return _accepted || !contendsWithControls
+        ? slop
+        : math.max(slop, _arenaSlop);
   }
 
   Offset _at(Offset local, Offset globalPosition) =>

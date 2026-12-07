@@ -71,7 +71,7 @@ class _SheetState() extends State<_Sheet> {
 DragInteraction _pan(ValueNotifier<double> offset) => DragInteraction(
   axis: Axis.vertical,
   slop: 12,
-  contends: true,
+  contendsWithControls: true,
   global: true,
   onUpdate: (details) => offset.value = details.translation.dy,
 );
@@ -347,7 +347,7 @@ void main() {
 
   test('a replayed drag starts at its contended slop until the arena gives '
       'it the touch, then at its own', () {
-    final drag = DragInteraction(slop: 12, contends: true);
+    final drag = DragInteraction(slop: 12, contendsWithControls: true);
     final session = InteractionSession([drag]);
     session.handle(
       const PointerDownInput(

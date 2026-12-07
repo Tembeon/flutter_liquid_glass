@@ -228,7 +228,7 @@ class DragInteraction extends Interaction
     InteractionRole role = ...,
     Axis? axis,
     double slop = ...,
-    bool contends = ...,
+    bool contendsWithControls = ...,
     bool global = ...,
     bool followsTextDirection = ...,
     void Function(DragInteractionDetails)? onStart,
@@ -237,7 +237,6 @@ class DragInteraction extends Interaction
     void Function(double)? onCancel,
   })
   Axis? axis
-  final bool contends
   final bool followsTextDirection
   bool global
   void Function(double)? onCancel
@@ -5826,7 +5825,7 @@ class LongPressInteraction extends Interaction
     double duration = ...,
     double? allowableMovement = ...,
     double? armAfter,
-    bool contends = ...,
+    bool contendsWithControls = ...,
     void Function(double)? onArmed,
     void Function(double)? onStart,
     void Function(double)? onCommit,
@@ -5835,7 +5834,6 @@ class LongPressInteraction extends Interaction
   })
   double? allowableMovement
   double? armAfter
-  final bool contends
   double duration
   void Function(double)? onArmed
   void Function(double)? onCancel

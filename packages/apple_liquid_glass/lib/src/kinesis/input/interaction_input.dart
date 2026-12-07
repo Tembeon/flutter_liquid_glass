@@ -249,8 +249,8 @@ final class const PointerUpInput({
 /// See also:
 ///
 ///  * [PointerDownInput], which starts the touch.
-///  * `DragInteraction.contends`, a drag that waits for the arena's slop until
-///    this arrives.
+///  * `DragInteraction.contendsWithControls`, a drag that waits for the
+///    arena's slop until this arrives.
 final class const PointerAcceptedInput({
   required super.time,
   required super.pointer,

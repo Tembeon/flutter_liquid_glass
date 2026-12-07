@@ -172,7 +172,7 @@ final class _SourceHold(
   super.onCommit,
   super.onFail,
 }) extends LongPressInteraction {
-  this : super(contends: true);
+  this : super(contendsWithControls: true);
 
   @override
   bool accepts(PointerDownInput down) =>

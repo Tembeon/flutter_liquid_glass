@@ -18,7 +18,7 @@ class _HeldButtonState() extends State<_HeldButton> {
       duration: 0.78,
       armAfter: 0.42,
       allowableMovement: 18,
-      contends: widget.contends,
+      contendsWithControls: widget.contends,
       onArmed: (t) => widget.heard.add('armed'),
       onStart: (t) => widget.heard.add('start'),
       onFail: (t) => widget.heard.add('fail'),

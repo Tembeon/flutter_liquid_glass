@@ -319,7 +319,7 @@ class _PointMenuState() extends State<_PointMenu> {
     LongPressInteraction(
       duration: 0.3,
       allowableMovement: null,
-      contends: true,
+      contendsWithControls: true,
       onStart: (_) => _show(),
     ).sequenced(_port.forward),
     PressInteraction(onTap: (_) => _hide()),

@@ -711,7 +711,7 @@ void main() {
     test('contends with the controls inside its region when told, also '
         'sequenced or exclusive', () {
       expect(LongPressInteraction().contendsWithControls, isFalse);
-      final contending = LongPressInteraction(contends: true);
+      final contending = LongPressInteraction(contendsWithControls: true);
       expect(contending.contendsWithControls, isTrue);
       expect(
         contending.sequenced(InputPort().forward).contendsWithControls,
@@ -773,7 +773,7 @@ void main() {
         final drag = DragInteraction(
           axis: Axis.horizontal,
           slop: 2,
-          contends: true,
+          contendsWithControls: true,
           onStart: (_) => started = true,
         );
         drag.handle(

@@ -21,9 +21,9 @@ import 'package:flutter/painting.dart';
 /// the touch from then on, and a release before [duration] recognizes it
 /// at the release instead of failing it. Travel still fails an armed press.
 ///
-/// A press that [contends] takes the touch from the controls inside its
-/// region once it arms or is recognized, as a context menu takes it from a
-/// button under the finger.
+/// A press that [contendsWithControls] takes the touch from the controls
+/// inside its region once it arms or is recognized, as a context menu takes
+/// it from a button under the finger.
 ///
 /// The accessibility long press reaches it too ([LongPressInput]): between
 /// touches it is a press recognized and released at once, [onStart] then
@@ -51,10 +51,10 @@ class LongPressInteraction({
   var double? armAfter,
 
   /// Whether the press takes touches from the controls inside its region
-  /// ([contendsWithControls]): their claims do not hold a touch below it,
-  /// so the press holds it once it arms or is recognized, unless a control
-  /// recognizes its gesture first.
-  final bool contends = false,
+  /// ([Interaction.contendsWithControls]): their claims do not hold a touch
+  /// below it, so the press holds it once it arms or is recognized, unless
+  /// a control recognizes its gesture first.
+  @override final bool contendsWithControls = false,
 
   /// Called when the press arms, at its due time: [armAfter] after contact.
   var void Function(double t)? onArmed,
@@ -97,9 +97,6 @@ class LongPressInteraction({
   double? _due;
   bool _armed = false;
   bool _recognized = false;
-
-  @override
-  bool get contendsWithControls => contends;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.longPress};
