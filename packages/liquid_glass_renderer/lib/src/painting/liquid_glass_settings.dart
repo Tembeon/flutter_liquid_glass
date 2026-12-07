@@ -213,10 +213,10 @@ final class LiquidGlassCustomSettings extends LiquidGlassSettings {
   /// center line, and glass more than 64 logical pixels across also bends the
   /// backdrop partly toward its center near its corners. When `false`, as on
   /// iOS 27 clear glass, the bevel is at most 0.36 of the short side and the
-  /// rim samples up to 0.65 of it inside. These are UIKit's own values for
-  /// its two glass kinds (a 70 pt shape: regular bevel 17.5 and depth 35,
-  /// clear bevel 20 at most and depth 45.5). Shapes of a
-  /// `LiquidGlassBlendGroup` share one lens, sized by the smallest of them.
+  /// rim samples up to 0.65 of it inside. iOS 27 glass measures these on
+  /// both kinds (a 70 pt shape: regular bevel 17.5 and depth 35, clear bevel
+  /// 20 at most and depth 45.5). Shapes of a `LiquidGlassBlendGroup` share
+  /// one lens, sized by the smallest of them.
   final bool refractionFitsShape;
 
   /// What the glass does as a lens to what lies under it: its pull, shrink,
