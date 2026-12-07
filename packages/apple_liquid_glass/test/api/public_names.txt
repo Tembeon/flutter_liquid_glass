@@ -97,6 +97,7 @@ GlassColumnDivider
 GlassCompactDatePicker
 GlassContainer
 GlassContainerChange
+GlassContainerDrawing
 GlassContainerVariant
 GlassContentScroll
 GlassContextMenu

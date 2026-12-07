@@ -351,6 +351,14 @@ class const RawGlassPageControl({
   /// Creates a page control of [count] pages showing [page].
   this;
 
+  /// The way the pages run where the reading direction is [textDirection]:
+  /// [direction], or else the reading direction's.
+  AxisDirection directionIn(TextDirection? textDirection) =>
+      direction ??
+      (textDirection == TextDirection.rtl
+          ? AxisDirection.left
+          : AxisDirection.right);
+
   @override
   State<RawGlassPageControl> createState() => _RawGlassPageControlState();
 }
@@ -455,10 +463,8 @@ class _RawGlassPageControlState()
 
   bool get _vertical => axisDirectionToAxis(_direction) == Axis.vertical;
 
-  // The direction the pages run in this context.
   AxisDirection _directionIn(BuildContext context) =>
-      widget.direction ??
-      (context.isRightToLeft ? AxisDirection.left : AxisDirection.right);
+      widget.directionIn(Directionality.maybeOf(context));
 
   @override
   WidgetStatesController? get statesController => widget.statesController;

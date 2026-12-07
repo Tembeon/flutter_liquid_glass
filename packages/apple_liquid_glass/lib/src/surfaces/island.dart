@@ -141,17 +141,15 @@ class const GlassContainer({
   /// Groups the islands in [child].
   this;
 
-  /// The bodies [context]'s container draws itself, rather than inside an
-  /// island: the glass of each union and of each island leaving that shows,
-  /// as they draw now, in the container's coordinates, in the order they
-  /// are drawn.
+  /// The glass bodies [context]'s container draws now, as they draw:
+  /// [GlassContainerDrawing.none] in release builds, as Flutter's members
+  /// for tests answer nothing there.
   ///
   /// For tests: a read of what a container draws, which
   /// `apple_liquid_glass_test` builds its island probe on. [context] is the
   /// container's own or one under it.
-  static ({List<GlassFrame> unions, List<GlassFrame> leaving}) debugDrawn(
-    BuildContext context,
-  ) {
+  static GlassContainerDrawing debugDrawn(BuildContext context) {
+    if (kReleaseMode) return GlassContainerDrawing.none;
     final own = context is StatefulElement ? context.state : null;
     final state = own is _GlassContainerState
         ? own
@@ -159,17 +157,52 @@ class const GlassContainer({
     if (state == null) {
       throw FlutterError('No GlassContainer is at or above $context.');
     }
-    return (
+    return GlassContainerDrawing(
+      islands: {
+        for (final island in {...state._islands, ...state._liveLeaving})
+          if (island.mounted && !(island._unionSlot?.built.value ?? false))
+            island.context: island._drawn.value,
+      },
       unions: [for (final slot in state._unions.values) slot.frame.value],
       leaving: [
         for (final slot in state._slots)
-          if (slot.frame.value.opacity > 0) slot.frame.value,
+          if (slot.motion.isActive) slot.frame.value,
       ],
     );
   }
 
   @override
   State<GlassContainer> createState() => _GlassContainerState();
+}
+
+/// The glass bodies a [GlassContainer] draws at one moment, as
+/// [GlassContainer.debugDrawn] reads them for tests: an island draws a body
+/// of its own, the islands of a union draw one together, and an island that
+/// left draws its body out where it was.
+@immutable
+final class const GlassContainerDrawing({
+  /// The frame of each island that draws a body of its own, by the island's
+  /// context: its rect in the island's coordinates, or null for the
+  /// island's box.
+  required final Map<BuildContext, GlassFrame> islands,
+
+  /// The frame of each union's body, in the container's coordinates, in the
+  /// order they are drawn.
+  required final List<GlassFrame> unions,
+
+  /// The frame of each body of an island leaving, in the container's
+  /// coordinates, in the order they are drawn, faded out or not.
+  required final List<GlassFrame> leaving,
+}) {
+  /// Describes what a container draws.
+  this;
+
+  /// A container that draws nothing.
+  static const none = GlassContainerDrawing(
+    islands: {},
+    unions: [],
+    leaving: [],
+  );
 }
 
 /// What one change asks of the glass containers it reaches: which variant's

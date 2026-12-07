@@ -1192,9 +1192,7 @@ class GlassContainer extends StatefulWidget
     Key? key,
   })
   final Widget child
-  static ({List<GlassFrame> leaving, List<GlassFrame> unions}) debugDrawn(
-    BuildContext context,
-  )
+  static GlassContainerDrawing debugDrawn(BuildContext context)
   final double? spacing
   final GlassContainerVariant variant
   overrides: createState
@@ -1210,6 +1208,16 @@ final class GlassContainerChange
   final bool matches
   final GlassContainerVariant? variant
   overrides: ==, hashCode, toString
+final class GlassContainerDrawing
+  const GlassContainerDrawing({
+    required Map<BuildContext, GlassFrame> islands,
+    required List<GlassFrame> unions,
+    required List<GlassFrame> leaving,
+  })
+  final Map<BuildContext, GlassFrame> islands
+  final List<GlassFrame> leaving
+  static const GlassContainerDrawing none
+  final List<GlassFrame> unions
 final class GlassContainerVariant
   GlassContainerVariant get interactive
   static const GlassContainerVariant search
@@ -3595,6 +3603,7 @@ final class GlassSliderMetrics
   final Size liftedThumbSize
   final double pressedThumblessTrackHeight
   double get scale
+  double thumbCenterAt(double width, double position)
   final Size thumbSize
   final double thumblessTrackHeight
   List<double> tickCenters(double width, int ticks)
@@ -3602,6 +3611,7 @@ final class GlassSliderMetrics
   final double tickOffset
   final double tickSize
   final double trackHeight
+  double travelIn(double width)
   overrides: ==, hashCode
 class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   const GlassSliderStyle({
@@ -7645,6 +7655,7 @@ class RawGlassPageControl extends StatefulWidget
   final Widget Function(BuildContext, GlassPageControlDetails) builder
   final int count
   final AxisDirection? direction
+  AxisDirection directionIn(TextDirection? textDirection)
   final FocusNode? focusNode
   final void Function(int)? onChanged
   final int page
@@ -10192,6 +10203,7 @@ class GlassBackdropFillDetails (see package:apple_liquid_glass/apple_liquid_glas
 class GlassClip (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerChange (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassContainerDrawing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroupDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)

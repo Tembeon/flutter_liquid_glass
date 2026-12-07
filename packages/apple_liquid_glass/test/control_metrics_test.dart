@@ -104,6 +104,16 @@ class _SliderHostState() extends State<_SliderHost> {
 void main() {
   setUp(MotionClock.debugReset);
 
+  test("a slider's thumb rests half a thumb in, then along its travel", () {
+    const metrics = GlassSliderMetrics.ios;
+    final half = metrics.thumbSize.width / 2;
+    expect(metrics.travelIn(300), 300 - metrics.thumbSize.width);
+    expect(metrics.travelIn(10), 0);
+    expect(metrics.thumbCenterAt(300, 0), half);
+    expect(metrics.thumbCenterAt(300, 1), 300 - half);
+    expect(metrics.thumbCenterAt(300, 0.5), 150);
+  });
+
   testWidgets("a switch takes the theme's metrics under its own style: its "
       'box, its knob, and a drag that flips it at twice the distance', (
     tester,

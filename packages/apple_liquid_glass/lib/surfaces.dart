@@ -37,6 +37,7 @@ export 'src/surfaces/island.dart'
     show
         GlassContainer,
         GlassContainerChange,
+        GlassContainerDrawing,
         GlassIsland,
         withGlassContainerAnimation;
 export 'src/surfaces/magnifier.dart'

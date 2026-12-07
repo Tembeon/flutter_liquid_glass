@@ -25,6 +25,11 @@ void _window(WidgetTester tester, Size size) {
 }
 
 const _phone = Size(402, 874);
+
+final class _Fade({super.clock}) extends PresentedProgress {
+  this : super(openSpring: const Spring(duration: 0.3), restDistance: 1e-3);
+}
+
 const _iPad = Size(1024, 1366);
 
 void main() {
@@ -136,6 +141,28 @@ void main() {
     await tester.dismissGlassPresentation();
     expect(closed, isTrue);
     expect(find.text('Details'), findsNothing);
+  });
+
+  testWidgets("dismissGlassPresentation closes an app's own presentation "
+      'through the barrier label it gives', (tester) async {
+    _window(tester, _phone);
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showPresentation(
+        _context,
+        PresentationRoute<void>(
+          presentation: Presentation<void, _Fade>(
+            motion: (environment) => _Fade(clock: environment.clock),
+            barrierLabel: 'Close the note',
+            builder: (context, motion) => const Center(child: Text('Note')),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Note'), findsOneWidget);
+    await tester.dismissGlassPresentation();
+    expect(find.text('Note'), findsNothing);
   });
 
   testWidgets('dismissGlassPresentation closes a sheet over dimming', (

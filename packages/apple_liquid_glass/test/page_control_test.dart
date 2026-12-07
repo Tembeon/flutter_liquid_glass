@@ -87,6 +87,24 @@ List<Object?> _haptics(WidgetTester tester) {
 void main() {
   setUp(MotionClock.debugReset);
 
+  test('the pages run its direction, or else the reading direction', () {
+    RawGlassPageControl control([AxisDirection? direction]) =>
+        RawGlassPageControl(
+          count: 3,
+          page: 0,
+          onChanged: null,
+          direction: direction,
+          builder: (context, details) => const SizedBox(),
+        );
+    expect(control().directionIn(TextDirection.ltr), AxisDirection.right);
+    expect(control().directionIn(TextDirection.rtl), AxisDirection.left);
+    expect(control().directionIn(null), AxisDirection.right);
+    expect(
+      control(AxisDirection.down).directionIn(TextDirection.rtl),
+      AxisDirection.down,
+    );
+  });
+
   testWidgets("the dots' box follows the text size: 8.67 up to Medium, 9.67 "
       'at Large, 11 at Extra Large, 12 from Extra Extra Large', (tester) async {
     for (final (body, box) in [

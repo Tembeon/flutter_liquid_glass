@@ -108,8 +108,11 @@ final class const _PageId(
 /// Whether [widget] is what a bar draws the item of [key] ([GlassBarItem.key])
 /// with, the first item of that key on its bar: how a test finds a bar
 /// item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+///
+/// False in release builds, as Flutter's members for tests answer nothing
+/// there.
 bool debugIsGlassBarItem(Widget widget, LocalKey key) {
-  if (widget is! _BarItem) return false;
+  if (kReleaseMode || widget is! _BarItem) return false;
   final id = widget.id;
   final identity = id is _PageId ? id.identity : id;
   return identity is _Explicit && identity.key == key;

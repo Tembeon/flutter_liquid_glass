@@ -127,6 +127,7 @@ extension GlassContainerProbing on WidgetTester {
         .single;
     Finder at(Element e) => find.byElementPredicate((it) => it == e);
     final box = getRect(at(element));
+    final drawn = GlassContainer.debugDrawn(element);
     final islands = <GlassBody>[];
     final ofIsland = <Element, GlassBody>{};
     final islandElements = find
@@ -136,15 +137,7 @@ extension GlassContainerProbing on WidgetTester {
         )
         .evaluate();
     for (final island in islandElements) {
-      final surfaces = find
-          .descendant(
-            of: at(island),
-            matching: find.byType(GlassSurface),
-          )
-          .evaluate();
-      final frame = surfaces.isEmpty
-          ? null
-          : (surfaces.first.widget as GlassSurface).frame?.value;
+      final frame = drawn.islands[island];
       if (frame == null) continue;
       final own = getRect(at(island));
       final body = GlassBody(
@@ -156,7 +149,6 @@ extension GlassContainerProbing on WidgetTester {
       islands.add(body);
       ofIsland[island] = body;
     }
-    final drawn = GlassContainer.debugDrawn(element);
     GlassBody drawnBy(GlassBodyKind kind, GlassFrame frame) => GlassBody(
       kind: kind,
       frame: frame,

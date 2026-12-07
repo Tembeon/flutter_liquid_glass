@@ -85,4 +85,34 @@ void main() {
     expect(tester.probeGlassContainer().leaving, isEmpty);
     expect(tester.probeGlassContainer().shown, hasLength(1));
   });
+
+  testWidgets("a container's probe lists its own islands, not those of a "
+      'container inside it', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassTestScope(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: GlassContainer(
+              key: const ValueKey('outer'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _island('own'),
+                  const SizedBox(width: 40),
+                  GlassContainer(child: _island('inner')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final outer = tester.probeGlassContainer(
+      find.byKey(const ValueKey('outer')),
+    );
+    expect(outer.islands.map((body) => body.id), ['own']);
+  });
 }

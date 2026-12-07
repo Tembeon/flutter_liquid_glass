@@ -276,19 +276,19 @@ extension GlassTester on WidgetTester {
   /// picker's calendar or a sheet over dimming, and waits for it to close.
   ///
   /// It acts on the dimming around the presentation as a screen reader
-  /// does, through the dismissal the dimming offers under its label in the
-  /// app's `GlassLocalizations` (Dismiss popover, Dismiss menu and so on),
-  /// the same dismissal a finger's tap outside makes.
+  /// does, through the dismissal the dimming offers under its label (Dismiss
+  /// popover, Dismiss menu and so on, or an app's presentation's own
+  /// `barrierLabel`), the same dismissal a finger's tap outside makes.
   Future<void> dismissGlassPresentation() async {
     final semantics = ensureSemantics();
     try {
-      final strings = _strings();
       final labels = {
-        strings.popoverDismissLabel,
-        strings.actionSheetDismissLabel,
-        strings.menuDismissLabel,
-        strings.datePickerDismissLabel,
-        strings.sheetDismissLabel,
+        for (final barrier in find.byType(ModalBarrier).evaluate())
+          if (barrier.widget case ModalBarrier(
+            barrierSemanticsDismissible: true,
+            :final semanticsLabel?,
+          ))
+            semanticsLabel,
       };
       final dimmings = find.semantics
           .byPredicate((node) => labels.contains(node.label))
@@ -354,14 +354,9 @@ extension GlassTester on WidgetTester {
   /// when [up] is false; in right to left the halves trade sides, as the
   /// stepper's do.
   Future<void> stepGlassStepper(Finder stepper, {bool up = true}) async {
-    final box = getRect(stepper);
-    final rtl = Directionality.of(element(stepper)) == TextDirection.rtl;
-    final increments = up != rtl;
+    final half = up ? GlassStepperHalf.increment : GlassStepperHalf.decrement;
     await tapAt(
-      Offset(
-        increments ? box.right - box.width / 4 : box.left + box.width / 4,
-        box.center.dy,
-      ),
+      half.rectIn(getRect(stepper), Directionality.of(element(stepper))).center,
     );
     await settleMotion();
   }
@@ -383,9 +378,9 @@ extension GlassTester on WidgetTester {
       final control = widget<RawGlassPageControl>(raw);
       if (control.page == page) return;
       final box = getRect(raw);
-      final rtl = Directionality.of(element(raw)) == TextDirection.rtl;
-      final forward =
-          control.direction ?? (rtl ? AxisDirection.left : AxisDirection.right);
+      final forward = control.directionIn(
+        Directionality.maybeOf(element(raw)),
+      );
       final toward = page > control.page ? forward : flipAxisDirection(forward);
       final end = switch (toward) {
         AxisDirection.right => box.centerRight - const Offset(6, 0),
@@ -416,9 +411,7 @@ extension GlassTester on WidgetTester {
     final rtl = Directionality.of(element(raw)) == TextDirection.rtl;
     double unit(double v) =>
         ((v - widget.min) / (widget.max - widget.min)).clamp(0.0, 1.0);
-    final along =
-        metrics.thumbSize.width / 2 +
-        unit(widget.value) * (box.width - metrics.thumbSize.width);
+    final along = metrics.thumbCenterAt(box.width, unit(widget.value));
     final from = Offset(
       rtl ? box.right - along : box.left + along,
       box.center.dy,

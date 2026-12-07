@@ -119,11 +119,20 @@ final class const GlassSliderMetrics({
   /// than two.
   List<double> tickCenters(double width, int ticks) {
     if (ticks < 2) return const [];
-    final travel = math.max<double>(0, width - thumbSize.width);
+    final travel = travelIn(width);
     return [
       for (var i = 0; i < ticks; i++) tickInset + i * travel / (ticks - 1),
     ];
   }
+
+  /// How far the thumb center travels between the ends of a slider [width]
+  /// wide.
+  double travelIn(double width) => math.max(0, width - thumbSize.width);
+
+  /// Where the resting thumb's center stands along a slider [width] wide
+  /// that shows [position], 0 at its start to 1 at its end.
+  double thumbCenterAt(double width, double position) =>
+      thumbSize.width / 2 + position * travelIn(width);
 
   /// These metrics with the given fields replaced.
   GlassSliderMetrics copyWith({
@@ -460,7 +469,7 @@ final class SliderMotion({
   static const _release = #release;
 
   /// How far the thumb center travels between the ends.
-  double get travel => math.max(0, width - metrics.thumbSize.width);
+  double get travel => metrics.travelIn(width);
 
   /// The value's visible rest: a swing that moves the thumb less than
   /// [MotionRest.length] along [travel].
@@ -515,7 +524,7 @@ final class SliderMotion({
     final u = position;
     final half = metrics.thumbSize.width / 2;
     final slope = half / fillRamp + travel;
-    final center = half + u * travel;
+    final center = metrics.thumbCenterAt(width, u);
     final end = u < 0.5
         ? math.min(center, slope * u)
         : width - math.min(width - center, slope * (1 - u));
@@ -813,9 +822,7 @@ final class SliderMotion({
   }
 
   double _thumbAt(double t) =>
-      metrics.thumbSize.width / 2 +
-      _positionAt(t) * travel +
-      _stretch.valueAt(t);
+      metrics.thumbCenterAt(width, _positionAt(t)) + _stretch.valueAt(t);
 }
 
 /// The value's glide after a release: the release speed held for
