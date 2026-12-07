@@ -400,8 +400,10 @@ void galleryTests({bool onDevice = false}) {
     await flip('Title under the ticks');
     await press(find.text('Open the letters'));
     // The control arms on a frame that lays it out pulled past its trigger
-    // while the finger is down. On a device the tester's own drag shows a
-    // handful of frames, so the pull draws a frame per move.
+    // while the finger is down. On a device the tester's own drag pumps a
+    // frame only while it keeps ahead of its schedule, so where frames are
+    // slow its moves arrive with none between them: the pull draws a frame
+    // per move.
     final pull = await tester.startGesture(
       tester.getCenter(find.text('Letter 6')),
     );
@@ -671,7 +673,9 @@ void galleryTests({bool onDevice = false}) {
       final removeTwo = find.widgetWithText(GlassButton, 'Remove two');
       await _bring(tester, removeTwo, page);
       await tester.tap(removeTwo);
-      await _frames(tester, 3);
+      // Read on the first frame of their leaving: a device's frames come on
+      // its own clock, and a slow one has them gone by the third.
+      await _frames(tester, 1);
       final container = find.ancestor(
         of: island(#play),
         matching: find.byType(GlassContainer),
