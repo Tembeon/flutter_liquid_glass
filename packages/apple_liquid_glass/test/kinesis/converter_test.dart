@@ -30,6 +30,25 @@ void main() {
     expect(align.valueAt(0.5), Alignment.center);
   });
 
+  test('a radius overshooting below 0 on a bouncy spring stays at 0', () {
+    const bouncy = Spring.response(0.4, dampingRatio: 0.3);
+    final radius = MotionValue<Radius>(const Radius.circular(20))
+      ..animate(0, Radius.zero, animation: bouncy);
+    final radii = MotionValue<BorderRadius>(
+      const BorderRadius.all(Radius.circular(20)),
+    )..animate(0, BorderRadius.zero, animation: bouncy);
+    final plain = MotionValue<double>(20)..animate(0, 0, animation: bouncy);
+    final under = [
+      for (var t = 0.0; t < 1; t += 0.01)
+        if (plain.valueAt(t) < 0) t,
+    ];
+    expect(under, isNotEmpty);
+    for (final t in under) {
+      expect(radius.valueAt(t), Radius.zero);
+      expect(radii.valueAt(t), BorderRadius.zero);
+    }
+  });
+
   test(
     'TextStyleMotionConverter interpolates metrics, color, and FontVariation '
     'axes while preserving base properties',

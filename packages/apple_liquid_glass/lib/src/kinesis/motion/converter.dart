@@ -165,8 +165,15 @@ class const _RadiusConverter() extends _LengthConverter<Radius> {
   }
 
   @override
-  Radius read(List<double> values) => Radius.elliptical(values[0], values[1]);
+  Radius read(List<double> values) => _radiusAt(values, 0);
 }
+
+/// The radius whose two axes start at [at], none of them below 0: a spring
+/// overshoots a radius below 0, which an `RRect` refuses.
+Radius _radiusAt(List<double> values, int at) => Radius.elliptical(
+  math.max(values[at], 0),
+  math.max(values[at + 1], 0),
+);
 
 class const _ColorConverter() extends MotionConverter<Color> {
   @override
@@ -233,22 +240,10 @@ class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
 
   @override
   BorderRadius read(List<double> values) => BorderRadius.only(
-    topLeft: Radius.elliptical(
-      values[0] < 0 ? 0 : values[0],
-      values[1] < 0 ? 0 : values[1],
-    ),
-    topRight: Radius.elliptical(
-      values[2] < 0 ? 0 : values[2],
-      values[3] < 0 ? 0 : values[3],
-    ),
-    bottomRight: Radius.elliptical(
-      values[4] < 0 ? 0 : values[4],
-      values[5] < 0 ? 0 : values[5],
-    ),
-    bottomLeft: Radius.elliptical(
-      values[6] < 0 ? 0 : values[6],
-      values[7] < 0 ? 0 : values[7],
-    ),
+    topLeft: _radiusAt(values, 0),
+    topRight: _radiusAt(values, 2),
+    bottomRight: _radiusAt(values, 4),
+    bottomLeft: _radiusAt(values, 6),
   );
 }
 
