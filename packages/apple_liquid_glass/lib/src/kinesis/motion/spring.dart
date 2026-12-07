@@ -111,19 +111,12 @@ final class Spring extends MotionAnimation {
        isImmediate = false,
        super._();
 
-  /// Creates a spring whose settling duration matches [duration] seconds at
+  /// Creates a spring whose [settlingDuration] is [duration] seconds at
   /// [dampingRatio], matching UIKit's legacy
-  /// `UIView.animate(withDuration:usingSpringWithDamping:)`.
+  /// `UIView.animate(withDuration:usingSpringWithDamping:)` (`m = 1`).
   ///
-  /// For critical or overdamped ratios (`dampingRatio >= 1`), uses UIKit's
-  /// exact relation `omega = 9.2335 / duration` (`m = 1`).
-  ///
-  /// For underdamped ratios (`0 < dampingRatio < 1`) it approximates with the
-  /// analytic 0.001 envelope `omega = ln(1000 / sqrt(1 - z^2)) / (z *
-  /// duration)`, as the underdamped settling of iOS is unmeasured.
-  ///
-  /// Measured on the iOS 27.2 simulator: the relation at and above critical
-  /// damping (animation API passport, "Springs").
+  /// The settling law is UIKit's at and above critical damping and an
+  /// approximation below it; see [settlingDuration].
   factory Spring.settling({
     required double duration,
     required double dampingRatio,

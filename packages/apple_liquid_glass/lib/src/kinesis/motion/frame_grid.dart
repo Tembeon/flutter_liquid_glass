@@ -11,7 +11,8 @@ import 'package:meta/meta.dart';
 /// are.
 ///
 /// A grid starts at a frame and is spaced by the median step of the last
-/// steady frames (steps of 4 - 50 ms), fixed for the grid's life; it
+/// steady frames (steps from [shortestStep] to [longestStep]), fixed for
+/// the grid's life; it
 /// carries over to the next grid until new steps replace it, so a motion
 /// after a pause predicts from its first frame. [snap] moves a time to the
 /// nearest node within [reach], so a dropped frame lands on a node a
@@ -25,6 +26,10 @@ import 'package:meta/meta.dart';
 class FrameGrid() {
   /// How far, in seconds, a time may move onto the grid.
   static const double reach = 0.001;
+
+  /// The shortest gap, in seconds, between two frames that is a frame's
+  /// step: a 250 Hz display's.
+  static const double shortestStep = 0.004;
 
   /// The longest gap, in seconds, between two frames that is still a
   /// frame's step and not a pause.
@@ -46,7 +51,7 @@ class FrameGrid() {
     _raw = t;
     if (raw != null) {
       final step = t - raw;
-      if (step > 0.004 && step < longestStep) {
+      if (step > shortestStep && step < longestStep) {
         _steps[_count % _steps.length] = step;
         _count++;
       } else if (step != 0) {
