@@ -4,7 +4,7 @@
 #ifndef BAND_FROST_LANES_GLSL
 #define BAND_FROST_LANES_GLSL
 
-uniform highp vec4 uBandFrost[10];
+uniform highp vec4 uBandFrost[12];
 #define uFromRed uBandFrost[0]
 #define uFromGreen uBandFrost[1]
 #define uFromBlue uBandFrost[2]
@@ -17,5 +17,7 @@ uniform highp vec4 uBandFrost[10];
 #define uFadesOut uBandFrost[8].w
 #define uScale uBandFrost[9].x
 #define uSigma uBandFrost[9].y
+#define uFill vec4(uBandFrost[9].z, uBandFrost[9].w, uBandFrost[10].x, uBandFrost[10].y)
+#define uFillAt vec3(uBandFrost[10].z, uBandFrost[10].w, uBandFrost[11].x)
 
 #endif

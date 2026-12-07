@@ -96,12 +96,21 @@ vec4 bandColor(highp vec2 fragment) {
         1.0
     );
     // The mask and the fade fall on one ease, with no slope at either end,
-    // each down to its floor; the mask narrows the blur by the band's taper.
+    // each down to its floor; the mask narrows the blur by the band's taper
+    // and, for a soft band, its fill too.
     float eased = frostEase(whole);
     float mask = mix(uBandFrostFloor, 1.0, eased);
     highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
     if (uLevelCoarsest > 0.0) {
         color = levelBlur(uBackgroundTexture, color, copyUV, sigma);
+    }
+    if (uBandFillAt.x > 0.0 && color.a > 0.0) {
+        color.rgb = bandFillMix(
+            color.rgb / color.a,
+            levelFillAt(uBackgroundTexture, copyUV, uBandFillAt),
+            mask,
+            uBandFill
+        ) * color.a;
     }
     vec3 rgb = color.rgb;
     float luminance = dot(rgb, LUMA_WEIGHTS);

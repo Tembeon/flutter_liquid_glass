@@ -76,12 +76,15 @@ vec4 levelBlur(
     return mix(low, high, toHigh);
 }
 
+// The fill level [at] says over the copy's uv [copyUV]: the inverse of its
+// stride, then the offset to its cells.
+vec4 levelFillAt(sampler2D copy, highp vec2 copyUV, highp vec3 at) {
+    return texture(copy, copyUV * at.x + at.yz / levelTexture());
+}
+
 // The fill level over the copy's uv [copyUV].
 vec4 levelFill(sampler2D copy, highp vec2 copyUV) {
-    return texture(
-        copy,
-        copyUV * uFillInverseStride + uFillOffset / levelTexture()
-    );
+    return levelFillAt(copy, copyUV, vec3(uFillInverseStride, uFillOffset));
 }
 
 // [c] moved to the fill [f] by one amount where [f] is lighter and by

@@ -165,10 +165,11 @@ void main() {
         }
         last = line;
       }
-      // 3 to 6 as the glass slides over the stripes; 15 to 24 at each stripe
-      // where cut cells repeated the copy's edge, and 22 to 38 where the
-      // strip moved a cell under a ring that repeated the edge.
-      expect(worst, lessThanOrEqualTo(6), reason: 'at $worstAt');
+      // 3 to 7 as the glass slides over the stripes (7 once a fill cell
+      // averages by a tent two strides either side, 6 with one); 15 to 24 at
+      // each stripe where cut cells repeated the copy's edge, and 22 to 38
+      // where the strip moved a cell under a ring that repeated the edge.
+      expect(worst, lessThanOrEqualTo(7), reason: 'at $worstAt');
     }, skip: skipProperGlassTests);
   }
 }

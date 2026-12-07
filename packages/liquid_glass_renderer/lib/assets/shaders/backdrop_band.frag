@@ -2,7 +2,8 @@
 
 // A scroll edge's frost drawn from an unblurred copy and the levels beside
 // it (copy_levels.glsl): each row's mask narrows the blur by the band's
-// taper, then the color matrix on unpremultiplied color. Drawn in the copy
+// taper, the band's fill is mixed in, then the color matrix on
+// unpremultiplied color. Drawn in the copy
 // image's pixels, or as the image filter of a layer whose top-left corner
 // holds the copy, so the fragment coordinate times uScale is where the copy
 // holds the fragment.
@@ -48,6 +49,9 @@ void main() {
     }
     coverage *= bandCover(mask, sigma, uFadesOut);
     vec3 rgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
+    if (uFillAt.x > 0.0) {
+        rgb = bandFillMix(rgb, levelFillAt(uCopyTexture, uv, uFillAt), mask, uFill);
+    }
     vec4 filtered = clamp(
         mat4(uFromRed, uFromGreen, uFromBlue, uFromAlpha) * vec4(rgb, color.a) +
             uOffset,

@@ -108,6 +108,8 @@ warmCopies({
           sigma: 4,
           colorMatrix: null,
           levels: copyLanes(strip: null, blur: GlassBlur.none),
+          fill: const [0.6, 0.4, 0.25, 0],
+          fillAt: bandFillLanes(null),
         ),
         levelled,
       ),

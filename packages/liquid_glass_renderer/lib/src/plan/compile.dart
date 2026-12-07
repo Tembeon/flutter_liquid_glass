@@ -53,9 +53,15 @@ bool _lookFits(GlassRead read, SiteFacts site) {
   if (site.isBand) return false;
   if (read.lead.isBand) {
     final glass = look.glass;
+    final band = read.lead.ask.drawn;
+    // Glass mixes a band's fill in all over itself, so it draws a band that
+    // fills only from inside it.
+    final fills = (lead.need.levels?.bandFill ?? 0) > 0;
     return glass != null &&
         glass.drawsBand &&
-        meets(site.ask.drawn, read.lead.ask.drawn) &&
+        (fills
+            ? encloses(band, site.ask.drawn)
+            : meets(site.ask.drawn, band)) &&
         lead.need is LevelNeed &&
         switch (read.bandPainter?.ask.look) {
           null => true,
@@ -387,10 +393,19 @@ void _resolveLayouts(PlanBasis basis, List<GlassRead> reads) {
       // blur, all of it, where the band's mask narrows it too. NEAR: two
       // 44 pt shapes tinted apart that blur by 6 pt, over the rows where the
       // hard scroll edge narrows at dpr 3, differ from a copy that holds the
-      // band by at most 16 channel levels, 2.9 on average (host).
-      final bandFrost = _bandFrost(below.lead.ask.look.need);
+      // band by at most 16 channel levels, 2.9 on average (host). A band
+      // that fills stays in: its fill is wider than any glass blurs. NEAR:
+      // where the band's levels, under its part of the glass's copy, reach
+      // too far past that copy for Impeller to draw them whole
+      // (CornerPlace.levels), as under clear glass that does not join a
+      // band covering its copy, the glass shows the band blurred but not
+      // filled: 11.3 levels from the backdrop read on average under a 44 pt
+      // clear button over a soft edge, 1.9 with no fill (host).
+      final need = below.lead.ask.look.need;
+      final bandFrost = _bandFrost(need);
       if (below.lead.isBand &&
           below.members.length == 1 &&
+          (need.levels?.bandFill ?? 0) <= 0 &&
           read.leadShaderBlur > 0 &&
           bandFrost <= read.leadShaderBlur) {
         frostLeftOut = math.max(frostLeftOut, bandFrost);
@@ -426,6 +441,7 @@ void _resolveLayouts(PlanBasis basis, List<GlassRead> reads) {
         },
         _ => lead.need.levels,
       },
+      band: read.lead.isBand ? read.lead.ask.drawn : null,
     );
   }
 }

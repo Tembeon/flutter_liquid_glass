@@ -20,6 +20,7 @@ LiquidGlassFrameReport
 LiquidGlassFrameReportCallback
 LiquidGlassFrameReports
 LiquidGlassFrostBand
+LiquidGlassFrostFill
 LiquidGlassFrostFilterEffect
 LiquidGlassFrostTaper
 LiquidGlassGlow

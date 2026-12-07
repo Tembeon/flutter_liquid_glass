@@ -121,13 +121,25 @@ sealed class CopyPlace {
     null => layout.levels?.blurs ?? false,
   };
 
-  LevelStrip _stripOf(CopyLevels levels, Size copy) => LevelStrip(
-    levels,
-    devicePixelRatio: devicePixelRatio,
-    share: share,
-    copy: copy,
-    grid: _onScreen(zero) + levelAt,
-  );
+  LevelStrip _stripOf(CopyLevels levels, Size copy) {
+    final grid = _onScreen(zero) + levelAt;
+    return LevelStrip(
+      levels,
+      devicePixelRatio: devicePixelRatio,
+      share: share,
+      copy: copy,
+      grid: grid,
+      band: switch (layout.band) {
+        final band? => Rect.fromLTRB(
+          band.left * pixels - grid.dx,
+          band.top * pixels - grid.dy,
+          band.right * pixels - grid.dx,
+          band.bottom * pixels - grid.dy,
+        ),
+        null => null,
+      },
+    );
+  }
 
   /// The sigma, in device pixels, the shaders' taps frost the copy by for
   /// Impeller's blur by [frost] logical pixels of glass.

@@ -145,15 +145,16 @@ void main() {
       copy: const Size(300, 60),
       grid: Offset.zero,
     );
-    // 8 / 3 + 28^2 / 3 is a sigma of 16.2: the stride is a whole number of
-    // level 2's cells, which it averages.
-    expect(strip.fillStride, 28);
+    // 8 / 3 + 16^2 * 5 / 6 is a sigma of 14.7: the stride is a whole number
+    // of level 2's cells, which it averages by a tent two strides either
+    // side of a cell, read bilinearly between cells.
+    expect(strip.fillStride, 16);
     expect(strip.blurs, isFalse);
     expect((strip.first, strip.last), (2, 2));
-    // Twelve cells across and a ring, then level 2's 76 and its ring.
-    expect(strip.fillColumns, 14);
-    expect(strip.columnOf(2), 15);
-    expect(strip.across, 92);
+    // Twenty cells across and a ring, then level 2's 76 and its ring.
+    expect(strip.fillColumns, 22);
+    expect(strip.columnOf(2), 23);
+    expect(strip.across, 100);
     // Level 2's 16 rows and its ring, and a row for Impeller to lose.
     expect(strip.rows, 19);
     expect(strip.size, const Size(300, 79));

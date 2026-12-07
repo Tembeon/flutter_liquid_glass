@@ -17,7 +17,9 @@ final class GlassLook {
     this.census = ShapeCensus.one,
   });
 
-  /// Whether this glass's shader can draw a scroll edge beside it.
+  /// Whether this glass's shader can draw a scroll edge beside it: glass
+  /// that neither blurs nor fills what it shows, so the levels of the copy
+  /// they share are the band's alone.
   final bool drawsBand;
 
   /// The tint, which one filter can draw per shape, but not beside a band.

@@ -66,7 +66,8 @@ final class GlassBlur {
 /// a pixel of the shader's size, each copy pixel [share] device pixels along
 /// each side; with no [strip], a read of no levels. Where the levels blur,
 /// every stop of [blur] takes the [frost], in device pixels, the copy leaves
-/// to it ([blurAdding]).
+/// to it ([blurAdding]). With [bandFill], the glass fills from the scroll
+/// edge's fill level in place of its own.
 @internal
 List<double> copyLanes({
   required LevelStrip? strip,
@@ -75,17 +76,13 @@ List<double> copyLanes({
   Offset at = Offset.zero,
   double texels = 1,
   int share = 1,
+  bool bandFill = false,
 }) {
   if (strip == null) return noCopyLanes(share: share);
   final grid = strip.grid;
-  final stride = strip.fillStride.toDouble();
-  final fill = at + strip.fillCellsAt;
-  final fillOffset = stride > 0
-      ? Offset(
-          fill.dx + (grid.dx - at.dx) / stride - (grid.dx / stride).floor(),
-          fill.dy + (grid.dy - at.dy) / stride - (grid.dy / stride).floor(),
-        )
-      : Offset.zero;
+  final (:inverseStride, :offset) = bandFill
+      ? _fillAt(strip, strip.bandFillStride, strip.bandFillCellsAt, at)
+      : _fillAt(strip, strip.fillStride, strip.fillCellsAt, at);
   return laneBlock(CopyLane.values, {
     CopyLane.levelTexels: [texels],
     CopyLane.levelGrid: [grid.dx, grid.dy],
@@ -100,10 +97,46 @@ List<double> copyLanes({
         ? [for (final sigma in blur.sigmas) blurAdding(sigma, frost)]
         : GlassBlur.none.sigmas,
     CopyLane.blurDepths: blur.depths,
-    CopyLane.fillInverseStride: [if (stride > 0) 1 / stride else 0],
-    CopyLane.fillMix: stride > 0 ? blur.fillMix : GlassBlur.none.fillMix,
-    CopyLane.fillOffset: [fillOffset.dx, fillOffset.dy],
+    CopyLane.fillInverseStride: [inverseStride],
+    CopyLane.fillMix: inverseStride > 0 ? blur.fillMix : GlassBlur.none.fillMix,
+    CopyLane.fillOffset: [offset.dx, offset.dy],
   });
+}
+
+/// Where a scroll edge reads its fill from the levels [strip] lays out from
+/// [at] (see [copyLanes]): the inverse of the fill level's stride, 0 for
+/// none, and where a copy pixel's fill cell lies, as `levelFill` takes them.
+@internal
+List<double> bandFillLanes(LevelStrip? strip, {Offset at = Offset.zero}) {
+  if (strip == null) return const [0, 0, 0];
+  final (:inverseStride, :offset) = _fillAt(
+    strip,
+    strip.bandFillStride,
+    strip.bandFillCellsAt,
+    at,
+  );
+  return [inverseStride, offset.dx, offset.dy];
+}
+
+// The inverse of [stride], 0 for none, and the offset `levelFill` adds to a
+// copy uv scaled by it to reach the cell of a fill level of [stride] whose
+// cells start at [cells], from [at] of the texture.
+({double inverseStride, Offset offset}) _fillAt(
+  LevelStrip strip,
+  int stride,
+  Offset cells,
+  Offset at,
+) {
+  if (stride <= 0) return (inverseStride: 0, offset: Offset.zero);
+  final grid = strip.grid;
+  final fill = at + cells;
+  return (
+    inverseStride: 1 / stride,
+    offset: Offset(
+      fill.dx + (grid.dx - at.dx) / stride - (grid.dx / stride).floor(),
+      fill.dy + (grid.dy - at.dy) / stride - (grid.dy / stride).floor(),
+    ),
+  );
 }
 
 /// The levels a copy carries beside it ([LevelStrip]), drawn by one or two
@@ -135,12 +168,16 @@ final class CopyLevelPasses extends PinnedPasses {
 
   // Where [strip]'s copy lies on the screen's grid up to whole periods of
   // the passes: a cell of level k starts on the grid every 2^k pixels and a
-  // fill cell every fillStride, so the passes draw the same strip for any
-  // grid that many pixels on, as glass moving across the screen passes it.
+  // fill cell every stride of its level, so the passes draw the same strip
+  // for any grid that many pixels on, as glass moving across the screen
+  // passes it.
   static Offset _phaseOf(LevelStrip strip) {
-    final cell = 1 << strip.last;
-    final stride = strip.fillStride;
-    final period = stride > 0 ? cell * stride ~/ _gcd(cell, stride) : cell;
+    int joined(int period, int stride) =>
+        stride > 0 ? period * stride ~/ _gcd(period, stride) : period;
+    final period = joined(
+      joined(1 << strip.last, strip.fillStride),
+      strip.bandFillStride,
+    );
     return Offset(strip.grid.dx % period, strip.grid.dy % period);
   }
 
@@ -165,7 +202,7 @@ final class CopyLevelPasses extends PinnedPasses {
 
     final top = at.dy + strip.top;
     final grid = strip.grid;
-    final copy = at & strip.copy;
+    final within = strip.band ?? Offset.zero & strip.copy;
     ui.ImageFilter pass(
       ui.FragmentShader shader, {
       required double from,
@@ -180,6 +217,10 @@ final class CopyLevelPasses extends PinnedPasses {
         top,
         strip.fillColumns.toDouble(),
         strip.fillStride.toDouble(),
+      ]);
+      putUniform(shader, 'uBandFill', [
+        strip.bandFillColumns.toDouble(),
+        strip.bandFillStride.toDouble(),
       ]);
       putUniform(shader, 'uLevels', [
         strip.width.toDouble(),
@@ -197,9 +238,11 @@ final class CopyLevelPasses extends PinnedPasses {
         bounds.bottom,
       ]);
       if (identical(shader, covering)) {
-        putUniform(shader, 'uCopySize', [
-          strip.copy.width,
-          strip.copy.height,
+        putUniform(shader, 'uWithin', [
+          within.left,
+          within.top,
+          within.right,
+          within.bottom,
         ]);
       }
       // The shader holds other uniforms by the time a scene takes its
@@ -214,7 +257,7 @@ final class CopyLevelPasses extends PinnedPasses {
       fill: false,
       source: grid - at,
       stride: 1,
-      bounds: copy.deflate(0.5),
+      bounds: within.shift(at).deflate(0.5),
     );
     if (strip.passes == 1) return _cached[key] = CopyLevelPasses._([fine]);
     const source = coarseSourceLevel;
@@ -224,7 +267,7 @@ final class CopyLevelPasses extends PinnedPasses {
       strip.covers ? covering : plain,
       from: (source + 1).toDouble(),
       to: strip.last.toDouble(),
-      fill: strip.fillStride > 0,
+      fill: strip.fillStride > 0 || strip.bandFillStride > 0,
       source: Offset(
         stride * ((grid.dx / stride).floor() - base.dx),
         stride * ((grid.dy / stride).floor() - base.dy),

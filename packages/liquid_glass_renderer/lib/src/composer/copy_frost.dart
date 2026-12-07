@@ -39,34 +39,45 @@ CopyNeed? frostNeed(double sigma, {required double devicePixelRatio}) {
   );
 }
 
+/// Whether a band draws its law, the blur its mask narrows and its fill:
+/// from the levels beside a copy ([bandNeed]) or from reads of its backdrop.
+/// Not where shader frost is off, the renderer is not Impeller or the
+/// programs are not loaded yet: there every read of a band, a copy Impeller
+/// filtered or its backdrop, frosts by the mask's alpha over one blur, so a
+/// band looks the same in a frame whichever way it reads.
+@internal
+bool get bandLawDrawn =>
+    glassPolicy.shaderBlurs &&
+    FullGlass.shaderFilters &&
+    GlassShaderPrograms.load(ShaderProgram.backdropBand.key) != null &&
+    CopyLevelPasses.ready;
+
 /// The need of a copy `backdrop_band.frag` draws [band]'s frost from, out of
-/// the levels beside it, or null where it cannot: shader frost is off, the
-/// renderer is not Impeller, or the programs are not loaded yet.
+/// the levels beside it, or null where the band does not draw its law
+/// ([bandLawDrawn]).
 ///
 /// The levels run from the blur where the band's mask is least to all of
-/// it. The copy holds the band alone: as iOS 27's scroll edge does, the blur
-/// reads nothing past the band's edges and weighs what it reads inside them
-/// as a whole.
+/// it, with a level of the band's fill. The copy holds the band alone: as
+/// iOS 27's scroll edge does, the blur and the fill read nothing past the
+/// band's edges and weigh what they read inside them as a whole.
 ///
 /// NEAR: a band shown before the programs load, which the warm-up loads,
 /// frosts as the baked filter does for those frames, by the mask's alpha
-/// over one blur, and from its levels after. The policy and the platform do
-/// not change while it shows, so that is the one change of look it has.
+/// over one blur with no fill, and from its levels after. The policy and
+/// the platform do not change while it shows, so that is the one change of
+/// look it has.
 @internal
 CopyNeed? bandNeed(
   LiquidGlassFrostBand band, {
   required double devicePixelRatio,
 }) {
-  if (!glassPolicy.shaderBlurs || !FullGlass.shaderFilters) return null;
-  if (GlassShaderPrograms.load(ShaderProgram.backdropBand.key) == null ||
-      !CopyLevelPasses.ready) {
-    return null;
-  }
+  if (!bandLawDrawn) return null;
   final whole = band.sigma;
   return CopyNeed.levelled(
     CopyLevels(
       least: whole * band.taperAt(band.leastMask),
       most: whole,
+      bandFill: band.fill.fills ? band.fill.sigma : 0,
       margin: 0,
     ),
     devicePixelRatio: devicePixelRatio,
@@ -274,14 +285,33 @@ ui.FragmentShader newBandShader() =>
 
 /// What `backdrop_band.frag` draws of a band from a copy beside the copy's
 /// sampling: the sigma, in the copy's pixels, of its blur where its mask is
-/// whole, its color matrix, and the levels the copy carries
-/// ([PlacedCopy.bandLanes]).
+/// whole, its color matrix, the levels the copy carries
+/// ([PlacedCopy.bandLanes]), how it mixes its fill in ([bandFillOf]) and
+/// where it reads the fill ([bandFillLanes]).
 @internal
 typedef BandFrost = ({
   double sigma,
   List<double>? colorMatrix,
   List<double> levels,
+  List<double> fill,
+  List<double> fillAt,
 });
+
+/// How [band] mixes its fill in, as `bandFillMix` takes it: how far a
+/// channel moves toward the fill where it is lighter and where it is darker,
+/// how much of the result the fill covers, and 1 where all three fall with
+/// the mask, 0 where they hold.
+@internal
+List<double> bandFillOf(LiquidGlassFrostBand band) {
+  final fill = band.fill;
+  if (!fill.fills) return const [0, 0, 0, 0];
+  return [
+    clampDouble(fill.lighten, 0, 1),
+    clampDouble(fill.darken, 0, 1),
+    clampDouble(fill.cover, 0, 1),
+    if (band.fillFollowsMask) 1 else 0,
+  ];
+}
 
 /// What `backdrop_band.frag` draws of [band] from [copy], on a screen of
 /// [devicePixelRatio].
@@ -294,6 +324,10 @@ BandFrost bandFrostOf(
   sigma: band.sigma * devicePixelRatio / copy.place.share,
   colorMatrix: band.colorMatrix,
   levels: copy.bandLanes,
+  fill: bandFillOf(band),
+  fillAt: band.fill.fills
+      ? bandFillLanes(copy.place.levels, at: copy.place.levelAt)
+      : const [0, 0, 0],
 );
 
 /// The filter that draws [frost] as [sampling] says.
@@ -690,6 +724,8 @@ void _setBand(
     BandFrostLane.fadesOut: [if (dissolve.fadesOut) 1 else 0],
     BandFrostLane.scale: [texelsPerFragment],
     BandFrostLane.sigma: [frost.sigma],
+    BandFrostLane.fill: frost.fill,
+    BandFrostLane.fillAt: frost.fillAt,
   });
   putFloats(shader, layout.copy, frost.levels);
 }

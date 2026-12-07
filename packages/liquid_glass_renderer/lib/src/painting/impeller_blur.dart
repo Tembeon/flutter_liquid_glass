@@ -51,6 +51,20 @@ abstract final class ImpellerBlur {
   static double _correction(double sigma) =>
       1 - 3.4e-3 * sigma + 3.4e-6 * sigma * sigma;
 
+  /// The sigma, in logical pixels, to ask of Impeller's blur for it to
+  /// blur by [sigma]: it delivers [deliveredFraction] of what it blurs by,
+  /// and it blurs by less than it is asked, the more so the wider the blur
+  /// (its sigma correction): 14 % less at the 36 pt a scroll edge's fill
+  /// asks for 30 pt.
+  static double askedFor(double sigma) {
+    final target = sigma / deliveredFraction;
+    var asked = target;
+    for (var i = 0; i < 4; i++) {
+      asked = target / _correction(asked);
+    }
+    return asked;
+  }
+
   /// The logical pixels around a region that Impeller's blur of [sigma]
   /// logical pixels reads at [devicePixelRatio], drawn on a canvas that
   /// stretches it by [stretch]: its kernel reaches 1.732 of its device sigma

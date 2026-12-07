@@ -75,7 +75,7 @@ uniform highp vec4 uEffects[3];
 #include "copy_lanes.glsl"
 
 #if FROST_BAND
-uniform highp vec4 uBand[7];
+uniform highp vec4 uBand[9];
 #define uBandRect uBand[0]
 #define uBandSigma uBand[1].x
 #define uBandFadeWhole uBand[1].y
@@ -91,6 +91,8 @@ uniform highp vec4 uBand[7];
 #define uBandFadeFloor uBand[5].y
 #define uBandTaper vec4(uBand[5].z, uBand[5].w, uBand[6].x, uBand[6].y)
 #define uBandFadesOut uBand[6].z
+#define uBandFill vec4(uBand[6].w, uBand[7].x, uBand[7].y, uBand[7].z)
+#define uBandFillAt vec3(uBand[7].w, uBand[8].x, uBand[8].y)
 #endif
 
 #if !COMPUTED_SHAPE

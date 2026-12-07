@@ -137,6 +137,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final filter = layer.resolved!;
     final frost = filter.frost;
     final band = layer.band;
+    if (band != null) layer.drawsBandLaw = bandLawDrawn;
     return backdropFilterAsk(
       clip: clip,
       place: place,

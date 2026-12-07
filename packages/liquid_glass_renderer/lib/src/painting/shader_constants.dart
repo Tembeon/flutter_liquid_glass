@@ -285,12 +285,14 @@ const double fakeFieldOutside = 8;
 const double ios27RimLightAmount = 0.5;
 
 /// The pairs of pixels along each side of a cell that copy_levels.frag has
-/// room to average.
+/// room to average: a fill level's tent reaches [fillLevelReach] of its
+/// strides either side of the cell, so its stride may be as wide as a
+/// blur level's tent of half as many pairs reaches.
 @internal
-const int levelMostPairs = 32;
+const int levelMostPairs = 64;
 
 /// The coarsest blur level a copy carries: its cells average level 2 by
-/// [levelMostPairs] / 2 pairs along each side.
+/// 16 pairs along each side.
 @internal
 const int levelMostDeep = 6;
 
@@ -326,6 +328,23 @@ const double levelSpanScale = 1 / (2 * bilinearTapVariance);
 @internal
 const double levelSourceTent =
     (1 << 2 * coarseSourceLevel) * bilinearTapVariance;
+
+/// How many of its strides the tent a fill level averages each cell by
+/// reaches either side of the cell's middle. A read between cells is a
+/// tent of one stride, so the fill's kernel moves with what it averages
+/// only as far as the cell tent smooths it: a step under a scroll edge's
+/// 30 pt fill read from a copy at half size lies up to 6 levels of 128 off
+/// where it crosses a cell with a tent of one stride, against 1.5 with two
+/// (in a model of the two tents).
+@internal
+const int fillLevelReach = 2;
+
+/// A fill level's variance past its source's, in units of this many to a
+/// copy pixel squared: a stride squared holds this many of them, its tent
+/// reaching [fillLevelReach] strides and a bilinear read between cells.
+@internal
+const double fillSpanScale =
+    1 / ((fillLevelReach * fillLevelReach + 1) * bilinearTapVariance);
 
 /// [levelSourceTent] in [levelSpanScale]'s units.
 @internal
@@ -919,7 +938,18 @@ enum BandLane implements UniformLane {
 
   /// 1 where the band gives way to what lies under it as its mask goes, as
   /// a soft band does; 0 where it covers it to its edge.
-  fadesOut;
+  fadesOut,
+
+  /// How the band mixes its fill in: how far a channel moves toward the
+  /// fill where it is lighter and where it is darker, how much of the result
+  /// it covers, and 1 where all three fall with the mask, as a soft band's
+  /// do, 0 where they hold.
+  fill(4),
+
+  /// Where the band reads its fill from the levels beside the copy
+  /// (`bandFillLanes`): the inverse of the level's stride, 0 for none, and
+  /// the offset to its cells.
+  fillAt(3);
 
   const BandLane([this.width = 1]);
 
@@ -964,7 +994,13 @@ enum BandFrostLane implements UniformLane {
   scale,
 
   /// The sigma, in the copy's pixels, of the blur where the mask is whole.
-  sigma;
+  sigma,
+
+  /// How the frost mixes its fill in, as [BandLane.fill].
+  fill(4),
+
+  /// Where the frost reads its fill, as [BandLane.fillAt].
+  fillAt(3);
 
   const BandFrostLane([this.width = 1]);
 
@@ -1125,6 +1161,7 @@ const float kCopyPixelBoxVariance = ${_float(copyPixelBoxVariance)};
 const float kCoarseSourceLevel = ${_float(coarseSourceLevel.toDouble())};
 const float kLevelRing = ${_float(levelRing.toDouble())};
 const float kLevelSpanScale = ${_float(levelSpanScale)};
+const float kFillLevelReach = ${_float(fillLevelReach.toDouble())};
 const float kLevelSourceTent = ${_float(levelSourceTent)};
 const float kLevelSourceSpan = ${_float(levelSourceSpan)};
 const float kLevelSpanKnee = ${_float(levelSpanKnee)};

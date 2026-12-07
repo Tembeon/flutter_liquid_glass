@@ -83,7 +83,7 @@ final _bandLanesOf = Expando<List<double>>();
 
 // The lanes a place's copy was last read with: chrome over a scroll keeps
 // its place and its blur.
-final _lanesOf = Expando<(GlassBlur, List<double>)>();
+final _lanesOf = Expando<(GlassBlur, bool, List<double>)>();
 
 /// A read's copy where glass reads it: laid out over a layer of the frame's
 /// scene ([CornerRead]) or held in an image ([ImageCopy]).
@@ -111,8 +111,9 @@ sealed class PlacedCopy {
   /// shader's size.
   double get _texels;
 
-  List<double> _copyLanes(GlassBlur blur) {
-    if (_lanesOf[place] case (final held, final lanes) when held == blur) {
+  List<double> _copyLanes(GlassBlur blur, {bool bandFill = false}) {
+    if (_lanesOf[place] case (final held, final heldFill, final lanes)
+        when held == blur && heldFill == bandFill) {
       return lanes;
     }
     final layout = place.layout;
@@ -123,14 +124,28 @@ sealed class PlacedCopy {
       at: place.levelAt,
       texels: _texels,
       share: place.share,
+      bandFill: bandFill,
     );
-    _lanesOf[place] = (blur, lanes);
+    _lanesOf[place] = (blur, bandFill, lanes);
     return lanes;
   }
 
+  // The lanes of glass blurring by [blur], or of glass that draws a band
+  // beside it and mixes the band's fill in by [bandFill].
+  List<double> _lanesUnder(GlassBlur blur, List<double>? bandFill) =>
+      switch (bandFill) {
+        final fillMix? => _copyLanes(
+          GlassBlur(sigmas: blur.sigmas, depths: blur.depths, fillMix: fillMix),
+          bandFill: true,
+        ),
+        null => _copyLanes(blur),
+      };
+
   /// How the final shader reads the copy to blur it by [blur] from the
-  /// levels beside it.
-  PlacedReading glassReading(GlassBlur blur);
+  /// levels beside it; for glass that draws a scroll edge's band beside it,
+  /// which fills nothing of its own, mixing the band's fill in by
+  /// [bandFill], as `fillMix` takes it.
+  PlacedReading glassReading(GlassBlur blur, {List<double>? bandFill});
 }
 
 /// A read's copy in an image held between frames: [rect] of the screen, in
@@ -167,14 +182,14 @@ final class ImageCopy extends PlacedCopy {
   // The glass is painted over the image, as many times larger as the copy is
   // smaller, so a texel spans as many fragments as device pixels.
   @override
-  PlacedReading glassReading(GlassBlur blur) {
+  PlacedReading glassReading(GlassBlur blur, {List<double>? bandFill}) {
     final share = place.share;
     return (
       reading: CopyReading(
         origin: place.zero,
         targetShare: 1,
         texels: share > 1 ? const StretchedTexels() : const OwnTexels(),
-        copy: _copyLanes(blur),
+        copy: _lanesUnder(blur, bandFill),
         size: Size(
           image.width * share.toDouble(),
           image.height * share.toDouble(),
@@ -216,14 +231,14 @@ final class CornerRead extends PlacedCopy {
 
   // The glass filters the layer, whose texture and size the engine binds.
   @override
-  PlacedReading glassReading(GlassBlur blur) {
+  PlacedReading glassReading(GlassBlur blur, {List<double>? bandFill}) {
     final perTexel = place.fragmentsPerTexel;
     return (
       reading: CopyReading(
         origin: Offset.zero,
         targetShare: place.targetShare,
         texels: perTexel > 1 ? CornerTexels(perTexel) : const OwnTexels(),
-        copy: _copyLanes(blur),
+        copy: _lanesUnder(blur, bandFill),
         size: null,
         image: null,
       ),

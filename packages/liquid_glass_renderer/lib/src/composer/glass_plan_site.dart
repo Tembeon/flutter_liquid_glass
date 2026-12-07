@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
@@ -271,10 +272,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         need: need,
         imageRead: sigma > 0 ? BlurredImage(blurX, blurY) : null,
         glass: GlassLook(
-          drawsBand:
-              glass.bandVariant != null &&
-              sigma == 0 &&
-              !(levels?.blurs ?? false),
+          drawsBand: glass.bandVariant != null && sigma == 0 && levels == null,
           tint: appearance.tint,
           census: census,
         ),
@@ -412,15 +410,35 @@ BandLook? _bandOf(GlassRead read) => switch (read.lead.ask.role) {
   _ => null,
 };
 
+// How far glass that draws [look]'s band beside it moves what it shows
+// toward the band's fill, as `fillMix` takes it, or null where the band
+// fills nothing: the glass fills nothing of its own, and under it the band
+// fills as its mask keeps the fill at the middle row of the glass [read]
+// draws. NEAR: a soft band's mask falls across glass that spans part of its
+// dissolve, which this takes at one row.
+List<double>? _bandFillUnder(GlassRead read, BandLook? look) {
+  if (look == null || !look.band.fill.fills) return null;
+  final [lighten, darken, cover, follows] = bandFillOf(look.band);
+  final glass = read.glassMembers
+      .map((site) => site.ask.drawn)
+      .reduce((a, b) => a.expandToInclude(b));
+  final kept = follows > 0
+      ? look.dissolve.at(glass.center.dy - look.origin.dy)
+      : 1.0;
+  return [lighten * kept, darken * kept, cover * kept];
+}
+
 // The band [look] in a draw whose fragment zero lies at [origin] on the
 // screen, one fragment [targetShare] device pixels: [shown] (device pixels
 // from [origin]) of the band in it, blurred from the levels beside the copy
-// the glass reads, which the plan lays out for the band's frost too.
+// the glass reads, which the plan lays out for the band's frost too, and
+// filled from the band's fill level beside it, which [fillAt] finds.
 BandUniforms _bandUniformsOf(
   BandLook look, {
   required Offset origin,
   required int targetShare,
   required Rect shown,
+  required List<double> fillAt,
 }) {
   final band = look.band;
   final dpr = look.devicePixelRatio;
@@ -456,6 +474,8 @@ BandUniforms _bandUniformsOf(
       BandLane.fadeFloor: [if (band.fadeDissolves) 0 else 1],
       BandLane.taper: dissolve.taper.stops,
       BandLane.fadesOut: [if (dissolve.fadesOut) 1 else 0],
+      BandLane.fill: bandFillOf(band),
+      BandLane.fillAt: band.fill.fills ? fillAt : const [0, 0, 0],
     }),
   );
 }
@@ -514,8 +534,11 @@ final class GlassPainter implements ReadPainter {
 
   GlassDraw _readDraw(GlassRead read, _Frame frame, PlacedCopy copy) {
     final glass = _glass;
-    final (:reading, :zero, :covers) = copy.glassReading(frame.blur);
     final look = _bandOf(read);
+    final (:reading, :zero, :covers) = copy.glassReading(
+      frame.blur,
+      bandFill: _bandFillUnder(read, look),
+    );
     final kind = read.geometryKind;
     assert(
       kind is SharedAtlas ||
@@ -553,6 +576,10 @@ final class GlassPainter implements ReadPainter {
               origin: zero,
               targetShare: reading.targetShare,
               shown: copy.place.fragmentsOf(look.shown) ?? Rect.zero,
+              fillAt: bandFillLanes(
+                copy.place.levels,
+                at: copy.place.levelAt,
+              ),
             ),
       faded: copy.place.blursOrFills,
       groupTints: groupTints,

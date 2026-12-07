@@ -317,28 +317,65 @@ LiquidGlassFrostFilterEffect? backdropFrostOf(
   _ => null,
 };
 
-/// The filter of a read a band's backdrop read draws over where its mask
-/// narrows its blur ([LiquidGlassFrostBand.taper]): the blur by [share] of
-/// its sigma with its color matrix, on a screen of [devicePixelRatio]; null
-/// for a share that blurs nothing of a band with no matrix.
+/// The filter of a read of a band's backdrop where its mask narrows its blur
+/// ([LiquidGlassFrostBand.taper]): the blur by [share] of its sigma with its
+/// color matrix, on a screen of [devicePixelRatio], reading nothing past
+/// [bounds] and weighing what it reads inside as a whole; null for a share
+/// that blurs nothing of a band with no matrix.
 @internal
 ui.ImageFilter? narrowBackdropFilterOf(
   LiquidGlassFrostBand band,
   double share, {
   required double devicePixelRatio,
+  required Rect bounds,
 }) {
   final sigma = band.sigma * share;
   final matrix = band.colorMatrix;
   if (sigma <= 0) return matrix == null ? null : ui.ColorFilter.matrix(matrix);
-  return resolveFilterEffect(
-    backdropFrost(
-      sigma: ImpellerBlur.halfResolution(
-        sigma / ImpellerBlur.deliveredFraction,
-        devicePixelRatio,
-      ),
-      colorMatrix: matrix,
-    ),
-  )!.filter;
+  return _boundedFrost(sigma, matrix, devicePixelRatio, bounds);
+}
+
+/// The filter of the read of a band's backdrop that its fill is mixed in
+/// from: what lies under it blurred by the fill's sigma, through its color
+/// matrix, read as [narrowBackdropFilterOf] reads.
+@internal
+ui.ImageFilter fillBackdropFilterOf(
+  LiquidGlassFrostBand band, {
+  required double devicePixelRatio,
+  required Rect bounds,
+}) => _boundedFrost(
+  band.fill.sigma,
+  band.colorMatrix,
+  devicePixelRatio,
+  bounds,
+);
+
+// Impeller's blur by [sigma] logical pixels, as much more as it falls short,
+// that reads nothing past [bounds], through [matrix] where there is one. Its
+// tile mode is set: a blur left to the backdrop's own is made again without
+// its bounds when the engine gives it one.
+ui.ImageFilter _boundedFrost(
+  double sigma,
+  List<double>? matrix,
+  double devicePixelRatio,
+  Rect bounds,
+) {
+  if (!kReleaseMode) GlassWork.filters++;
+  final asked = ImpellerBlur.halfResolution(
+    ImpellerBlur.askedFor(sigma),
+    devicePixelRatio,
+  );
+  final blur = ui.ImageFilter.blur(
+    sigmaX: asked,
+    sigmaY: asked,
+    tileMode: ui.TileMode.decal,
+    bounds: bounds,
+  );
+  if (matrix == null) return blur;
+  return ui.ImageFilter.compose(
+    outer: ui.ColorFilter.matrix(matrix),
+    inner: blur,
+  );
 }
 
 /// What [effect] comes to on a screen of [devicePixelRatio], which a band's
@@ -462,6 +499,61 @@ final class LiquidGlassFrostTaper {
       'atHalf: $atHalf, atThreeQuarters: $atThreeQuarters)';
 }
 
+/// A wide blur a [LiquidGlassFrostBand] mixes into its own, as iOS 27's
+/// scroll edge does: each channel moves toward the fill by [lighten] where
+/// the fill is lighter and by [darken] where it is darker, then the fill
+/// covers [cover] of the result.
+@immutable
+final class LiquidGlassFrostFill {
+  /// A fill blurred by [sigma] logical pixels, mixed in by [lighten],
+  /// [darken] and [cover], each from 0 to 1.
+  const LiquidGlassFrostFill({
+    required this.sigma,
+    required this.lighten,
+    required this.darken,
+    required this.cover,
+  }) : assert(sigma >= 0, 'A fill blurs by no less than nothing.');
+
+  /// No fill.
+  static const none = LiquidGlassFrostFill(
+    sigma: 0,
+    lighten: 0,
+    darken: 0,
+    cover: 0,
+  );
+
+  /// The blur of the fill, in logical pixels.
+  final double sigma;
+
+  /// How far a channel moves toward the fill where the fill is lighter.
+  final double lighten;
+
+  /// How far a channel moves toward the fill where the fill is darker.
+  final double darken;
+
+  /// How much of the result the fill covers.
+  final double cover;
+
+  /// Whether the fill changes what the band shows.
+  bool get fills => sigma > 0 && (lighten > 0 || darken > 0 || cover > 0);
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassFrostFill &&
+      other.sigma == sigma &&
+      other.lighten == lighten &&
+      other.darken == darken &&
+      other.cover == cover;
+
+  @override
+  int get hashCode => Object.hash(sigma, lighten, darken, cover);
+
+  @override
+  String toString() =>
+      'LiquidGlassFrostFill(sigma: $sigma, lighten: $lighten, '
+      'darken: $darken, cover: $cover)';
+}
+
 /// The band of a scroll edge: what lies under it frosted, and a fade over
 /// the frost, along the top or the bottom edge of the screen.
 ///
@@ -477,6 +569,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required this.fade,
     required this.presence,
     this.taper = LiquidGlassFrostTaper.followsMask,
+    this.fill = LiquidGlassFrostFill.none,
   }) : assert(sigma >= 0, 'A band blurs by no less than nothing.'),
        assert(
          edge == AxisDirection.up || edge == AxisDirection.down,
@@ -486,15 +579,15 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
 
   /// A hard band, a navigation bar's, along the [edge] of the screen
   /// ([AxisDirection.up] or [AxisDirection.down]): what lies under it
-  /// blurred, saturated by [saturation] and lightened by [lighten], all of
-  /// it faded toward [fade], and a hairline of [line], one device pixel
-  /// wide, along its side away from [edge].
+  /// blurred, with [fill] mixed in, saturated by [saturation] and
+  /// lightened by [lighten], all of it faded toward [fade], and a hairline
+  /// of [line], one device pixel wide, along its side away from [edge].
   ///
   /// The band's mask is whole from [edge] to [frostStart] of the way across
   /// the band, then eases down to [frostFloor] at the far side. The blur
   /// narrows with it, as [taper] says, from [sigma] logical pixels where the
-  /// mask is whole; the saturation, the lightening and the fade hold all
-  /// across. [presence] is how much of the band shows.
+  /// mask is whole; the fill, the saturation, the lightening and the fade
+  /// hold all across. [presence] is how much of the band shows.
   const factory LiquidGlassFrostBand.hard({
     required double sigma,
     required AxisDirection edge,
@@ -505,18 +598,19 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     double frostStart,
     double frostFloor,
     LiquidGlassFrostTaper taper,
+    LiquidGlassFrostFill fill,
     double presence,
   }) = LiquidGlassHardFrostBand._;
 
   /// A soft band along the [edge] of the screen ([AxisDirection.up] or
-  /// [AxisDirection.down]): what lies under it blurred and faded toward
-  /// [fade].
+  /// [AxisDirection.down]): what lies under it blurred, with [fill] mixed
+  /// in, and faded toward [fade].
   ///
   /// The band's mask is whole from [edge] to [fadeStart] of the way across
   /// the band and gone from [fadeEnd] of the way on, on one ease. The blur
   /// narrows with it, as [taper] says, from [sigma] logical pixels where the
-  /// mask is whole; the fade falls with the mask, and what lies under the
-  /// band shows as it is where the mask is gone. [presence] is
+  /// mask is whole; the fill and the fade fall with the mask, and what lies
+  /// under the band shows as it is where the mask is gone. [presence] is
   /// how much of the band shows.
   const factory LiquidGlassFrostBand.soft({
     required double sigma,
@@ -525,6 +619,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required double fadeStart,
     double fadeEnd,
     LiquidGlassFrostTaper taper,
+    LiquidGlassFrostFill fill,
     double presence,
   }) = LiquidGlassSoftFrostBand._;
 
@@ -544,6 +639,9 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
 
   /// How the blur narrows from [sigma] as the band's mask falls.
   final LiquidGlassFrostTaper taper;
+
+  /// The wide blur mixed into the band's own.
+  final LiquidGlassFrostFill fill;
 
   /// The edge of the screen the band lies along: [AxisDirection.up] or
   /// [AxisDirection.down].
@@ -583,6 +681,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     this.frostStart = 1,
     this.frostFloor = 1,
     super.taper,
+    super.fill,
     super.presence = 1,
   }) : assert(
          frostStart >= 0 && frostStart <= 1,
@@ -644,6 +743,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       other.frostStart == frostStart &&
       other.frostFloor == frostFloor &&
       other.taper == taper &&
+      other.fill == fill &&
       other.presence == presence;
 
   @override
@@ -657,6 +757,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     frostStart,
     frostFloor,
     taper,
+    fill,
     presence,
   );
 
@@ -665,7 +766,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       'LiquidGlassFrostBand.hard(sigma: $sigma, edge: $edge, '
       'fade: $fade, line: $line, saturation: $saturation, '
       'lighten: $lighten, frostStart: $frostStart, '
-      'frostFloor: $frostFloor, taper: $taper, '
+      'frostFloor: $frostFloor, taper: $taper, fill: $fill, '
       'presence: $presence)';
 }
 
@@ -679,6 +780,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     required this.fadeStart,
     this.fadeEnd = 1,
     super.taper,
+    super.fill,
     super.presence = 1,
   }) : assert(
          fadeStart <= fadeEnd,
@@ -715,6 +817,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
       other.fadeStart == fadeStart &&
       other.fadeEnd == fadeEnd &&
       other.taper == taper &&
+      other.fill == fill &&
       other.presence == presence;
 
   @override
@@ -725,6 +828,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     fadeStart,
     fadeEnd,
     taper,
+    fill,
     presence,
   );
 
@@ -732,7 +836,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
   String toString() =>
       'LiquidGlassFrostBand.soft(sigma: $sigma, edge: $edge, '
       'fade: $fade, fadeStart: $fadeStart, fadeEnd: $fadeEnd, '
-      'taper: $taper, presence: $presence)';
+      'taper: $taper, fill: $fill, presence: $presence)';
 }
 
 /// What the renderer draws of a band.
@@ -753,6 +857,24 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
       frostStart >= 1 ? 1 : frostFloor,
     LiquidGlassSoftFrostBand(:final fadeStart) => fadeStart >= 1 ? 1 : 0,
   };
+
+  /// Whether the band's fill falls with its mask, as a soft band's does; a
+  /// hard band's holds all across.
+  bool get fillFollowsMask => this is LiquidGlassSoftFrostBand;
+
+  /// How much of its fill the band mixes in where its mask is at [mask].
+  double fillAt(double mask) => fillFollowsMask ? clampDouble(mask, 0, 1) : 1;
+
+  /// How far a channel moves toward the fill where its mask is at [mask],
+  /// the fill's cover included: where the fill is lighter, then where it is
+  /// darker. What is shown is the channel plus the fill's difference from
+  /// it times the one the difference's sign picks.
+  (double, double) fillWeightsAt(double mask) {
+    final g = fillAt(mask);
+    final cover = fill.cover * g;
+    double moved(double by) => by * g + cover - by * g * cover;
+    return (moved(fill.lighten), moved(fill.darken));
+  }
 
   /// The saturation of what lies under the band.
   double get drawnSaturation => switch (this) {

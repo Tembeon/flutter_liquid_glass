@@ -5,13 +5,20 @@
 // read_layout.dart, read by copy_levels.glsl): the image filter of a layer
 // that holds the copy and the row of cells under it. A cell of blur level k
 // averages 2^k x 2^k of the copy's pixels by a tent twice that wide, a cell
-// of the fill level a cell of its own stride the same way, on a grid
-// anchored at the screen. The first pass averages the copy into the levels
-// up to kCoarseSourceLevel, the second that level into the coarser levels
-// and the fill level; every other pixel passes through.
+// of a fill level a cell of its own stride by a tent kFillLevelReach times
+// as wide as that, so reads between its cells move smoothly with what it
+// averages; all on a grid anchored at the screen. The first pass averages
+// the copy into the levels up to kCoarseSourceLevel, the second that level
+// into the coarser levels and the fill levels; every other pixel passes
+// through.
 //
 // Each cell is the tent read in bilinear pairs: two neighbours weighed w0
 // and w1 are one read between them, w1 / (w0 + w1) of the way.
+//
+// The levels of a copy that holds a scroll edge's band average nothing past
+// the band, which the copy holds more than where glass over the band shares
+// it (LevelStrip.band): the first pass reads inside the band, the second
+// weighs by it.
 //
 // With LEVEL_COVER (copy_levels_cover.frag: the second pass of a copy that
 // holds less than its blur reaches, LevelStrip.covers) a source pixel
@@ -35,13 +42,16 @@ uniform highp vec2 uSize;
 // The strip's top left in the layer, the columns of the fill level with its
 // ring (0 for none) and its stride.
 uniform highp vec4 uStrip;
+// The columns of a scroll edge's fill level with its ring (0 for none), right
+// after the fill level's, and its stride.
+uniform highp vec2 uBandFill;
 // The copy's width and height rounded up to whole cells of the coarsest
 // level, and the finest and the coarsest level the strip holds.
 uniform highp vec4 uLevels;
 // The copy's top left on the screen's grid of its pixels.
 uniform highp vec2 uGrid;
 // The levels this pass writes, from x to y, and z: 1 where it writes the
-// fill level.
+// fill levels.
 uniform highp vec3 uPass;
 // Where the pixels this pass reads lie: the screen's grid point, in copy
 // pixels, of their pixel zero, and how many copy pixels one of them spans.
@@ -49,8 +59,9 @@ uniform highp vec3 uSource;
 // The rect the pass reads inside, in the layer's pixels.
 uniform highp vec4 uBounds;
 #if LEVEL_COVER
-// The copy's size in its pixels.
-uniform highp vec2 uCopySize;
+// What of the copy the levels average, in its pixels from its top left:
+// left, top, right and bottom.
+uniform highp vec4 uWithin;
 #endif
 
 uniform sampler2D uCopy;
@@ -70,10 +81,16 @@ void main() {
     highp float start = 0.0;
     highp float columns = uStrip.z;
     highp float stride = uStrip.w;
-    bool fill = local.x < uStrip.z;
+    highp float fills = uStrip.z + uBandFill.x;
+    bool fill = local.x < fills;
+    if (fill && local.x >= uStrip.z) {
+        start = uStrip.z;
+        columns = uBandFill.x;
+        stride = uBandFill.y;
+    }
     if (!fill) {
         k = uLevels.z;
-        start = uStrip.z;
+        start = fills;
         for (int i = 0; i < LEVEL_MOST_DEEP; i++) {
             stride = exp2(k);
             columns = uLevels.x / stride + 1.0 + 2.0 * kLevelRing;
@@ -84,7 +101,7 @@ void main() {
     }
     // Cells along each side, their ring aside.
     highp vec2 cells = fill
-        ? vec2(uStrip.z - 2.0 * kLevelRing, ceil(uLevels.y / stride) + 1.0)
+        ? vec2(columns - 2.0 * kLevelRing, ceil(uLevels.y / stride) + 1.0)
         : uLevels.xy / stride + 1.0;
     bool writes = local.y >= 0.0 && local.x >= 0.0 &&
         local.x < start + columns && local.y < cells.y + 2.0 * kLevelRing &&
@@ -107,12 +124,12 @@ void main() {
     highp vec2 middle =
         ((floor(uGrid / stride) + cell + 0.5) * stride - uSource.xy) /
         uSource.z;
-    highp float spread = stride / uSource.z;
+    highp float spread = (fill ? kFillLevelReach : 1.0) * stride / uSource.z;
     highp vec2 first = floor(middle - spread - 0.5) + 1.0;
 #if LEVEL_COVER
-    // The copy among the source's pixels.
-    highp vec2 copyFrom = (uGrid - uSource.xy) / uSource.z;
-    highp vec2 copyTo = copyFrom + uCopySize / uSource.z;
+    // What the levels average among the source's pixels.
+    highp vec2 copyFrom = (uGrid + uWithin.xy - uSource.xy) / uSource.z;
+    highp vec2 copyTo = copyFrom + (uWithin.zw - uWithin.xy) / uSource.z;
 #endif
     highp vec2 pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
     highp vec4 sum = vec4(0.0);
