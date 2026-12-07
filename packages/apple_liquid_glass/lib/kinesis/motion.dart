@@ -1,14 +1,16 @@
-/// The motion kernel: springs, values that move on them, the clock they
+/// The motion kernel: animations, values that move on them, the clock they
 /// move by, and motions written as pure classes.
 ///
 /// For the author of motion: a control's law, a presentation's or any
 /// other is a `Motion` (a tree of parts such as `MotionLoop`, `MotionRect`,
 /// `Presence` and `LayoutMotion`, which laws such as `Ramp`, `RubberBand`
 /// and `Projection` compute with) that replays a recorded gesture exactly,
-/// without a widget tree. `Spring` takes both UIKit forms and knows when it
-/// comes to rest; `MotionValue` moves on springs; `withSpring` and
-/// `withoutAnimation` say how the changes made inside them move, and
-/// `withTransaction` what else they carry to layout;
+/// without a widget tree. A `MotionAnimation` is a `Spring`, which takes
+/// both UIKit forms and knows when it comes to rest, a `TimingCurve` or a
+/// `MotionSimulation` around an app's own `Simulation`; `MotionValue`
+/// moves on any of them. `withAnimation` says how the changes made inside
+/// it move, with `withSpring` and `withoutAnimation` for its two common
+/// cases, and `withTransaction` what else they carry to layout;
 /// `MotionSelection` derives values; the clock says when frames happen.
 ///
 /// It promises that motion is a function of its time-stamped inputs: every

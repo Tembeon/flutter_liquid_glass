@@ -67,7 +67,7 @@ final class const _LayoutTransaction({
 ///
 ///  * [withSpring], which opens one.
 ///  * [withTransaction], which gives it a value.
-///  * `MotionLayout`, which slides on the spring left for layout.
+///  * `MotionLayout`, which slides on the animation left for layout.
 abstract final class MotionTransaction() {
   static final List<OpenTransaction> _stack = [];
 

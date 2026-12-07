@@ -17,6 +17,20 @@
 /// `MotionNamespace` that its geometry keeps across the tree: a new
 /// participant takes it and flies from where the last was presented.
 ///
+/// Beside them: `MotionContentTransition` and its `ContentTransition`
+/// looks, which change one child for another; `MotionText`, which draws
+/// text in a style that moves, `MotionNumericText` with its
+/// `NumericTextTransition`, which rolls a changing number, and
+/// `MotionSymbol`, which plays a symbol's effects; `MotionVisibility`,
+/// which shows and hides; `MotionHitPolicy` and `MotionSemanticsPolicy`,
+/// where a moving box takes touches and how it is read; `MotionHaptic` and
+/// `MotionHapticScope`, a control's haptics; `ControlledValue`, the state
+/// of a control whose parent owns its value; `AdjustRange` and the intents
+/// a control's keys send; `MotionFollow` and `RenderMotionFollowMixin`, how
+/// a render object follows motion, and `MotionResolveHost`, where it places
+/// what was just laid out; and `MotionPlatformTraits`, the motion
+/// preferences of the platform that Flutter does not report.
+///
 /// It promises that `InputRegion` gives an interactive widget touch, mouse,
 /// focus, keyboard activation and the semantics of a press in one place,
 /// and that `InputZones` gives each zone of a control the same, with the
