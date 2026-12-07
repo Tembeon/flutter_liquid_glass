@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/dismiss.dart';
+import 'package:apple_liquid_glass/src/kinesis/presentation/level.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/session.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/shell.dart';
@@ -41,9 +42,9 @@ final class PresentationPortalController() {
   /// Whether the presentation was dismissed and still leaves.
   bool get isDismissing => isPresented && _portal!.isDismissing;
 
-  /// The overlay the presentation shows on, the root overlay above the portal:
-  /// what measures a source and maps a touch for it, as
-  /// `NavigatorState.overlay` does for a route.
+  /// The overlay the presentation shows on, the window's (see
+  /// [PresentationLevel.window]): what measures a source and maps a touch for
+  /// it, as `NavigatorState.overlay` does for a route.
   ///
   /// It answers while the portal is mounted, presented or not, and throws
   /// otherwise.
@@ -56,12 +57,18 @@ final class PresentationPortalController() {
         'first.',
       );
     }
-    return Overlay.of(portal.context, rootOverlay: true);
+    return Overlay.of(
+      portal.context,
+      rootOverlay:
+          presentationOverlayLocationOf(portal.context) ==
+          OverlayChildLocation.rootOverlay,
+    );
   }
 }
 
-/// The overlay shell: the [presentation] shows on the root overlay over
-/// [child], with the dismissal policy, dim, barrier, focus, Escape, Back and
+/// The overlay shell: the [presentation] shows on the window's overlay over
+/// [child] (the root overlay, or inside a [PresentationContext] the context's),
+/// with the dismissal policy, dim, barrier, focus, Escape, Back and
 /// the screen reader's dismiss of a route, but nothing is pushed, so the touch
 /// that presented it is never cancelled: a hold that opens a context menu keeps
 /// its finger on the rows.
@@ -275,7 +282,7 @@ class _PresentationPortalState()
         Positioned.fill(
           child: OverlayPortal(
             controller: _overlay,
-            overlayLocation: OverlayChildLocation.rootOverlay,
+            overlayLocation: presentationOverlayLocationOf(context),
             overlayChildBuilder: _content,
             child: Semantics(sortKey: const OrdinalSortKey(1)),
           ),

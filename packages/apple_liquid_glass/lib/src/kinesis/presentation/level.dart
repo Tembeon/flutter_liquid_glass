@@ -20,6 +20,11 @@ enum PresentationLevel() {
 /// presentation goes to the outermost navigator inside the context, so the
 /// context holds a [Navigator] of its own.
 ///
+/// A `PresentationPortal` inside the context shows on the nearest overlay,
+/// the context's navigator's unless another navigator inside the context
+/// stands between: Flutter's [OverlayPortal] reaches only the nearest and
+/// the root overlay.
+///
 /// UIKit: `definesPresentationContext`.
 ///
 /// See also:
@@ -57,4 +62,20 @@ NavigatorState? presentationNavigatorOf(
     if (bound != null && outerBound != bound) return found;
     found = outer;
   }
+}
+
+/// Where the overlay child of a window presentation from [context] shows:
+/// on the root overlay, or on the nearest one when a [PresentationContext]
+/// bounds [context] below the root overlay.
+@internal
+OverlayChildLocation presentationOverlayLocationOf(BuildContext context) {
+  final bound = context
+      .getElementForInheritedWidgetOfExactType<PresentationContext>();
+  if (bound == null) return OverlayChildLocation.rootOverlay;
+  final root = Overlay.maybeOf(context, rootOverlay: true);
+  final rootBound = root?.context
+      .getElementForInheritedWidgetOfExactType<PresentationContext>();
+  return rootBound == bound
+      ? OverlayChildLocation.rootOverlay
+      : OverlayChildLocation.nearestOverlay;
 }

@@ -1440,6 +1440,63 @@ void main() {
       expect(controller.overlay, isNot(same(nested.currentState)));
     });
 
+    Widget framed(Widget navigator) => Padding(
+      padding: const EdgeInsets.fromLTRB(100, 50, 300, 150),
+      child: navigator,
+    );
+
+    Widget innerNavigator(PresentationPortalController controller) => Navigator(
+      onGenerateInitialRoutes: (navigator, name) => [
+        PageRouteBuilder<void>(
+          pageBuilder: (context, animation, secondary) => Align(
+            alignment: Alignment.topLeft,
+            child: PresentationPortal(
+              controller: controller,
+              presentation: _presentation([]),
+              child: const SizedBox(width: 10, height: 10),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    Future<Offset> presentAndFind(
+      WidgetTester tester,
+      PresentationPortalController controller,
+    ) async {
+      controller.present();
+      await _settle(tester);
+      return tester.getCenter(find.byKey(_contentKey));
+    }
+
+    testWidgets('inside a presentation context, shows on the overlay the '
+        'context holds, as a route from there goes to its navigator', (
+      tester,
+    ) async {
+      final controller = PresentationPortalController();
+      await tester.pumpWidget(
+        _app(framed(PresentationContext(child: innerNavigator(controller)))),
+      );
+      final frame = tester.getRect(find.byType(PresentationContext));
+      expect(await presentAndFind(tester, controller), frame.center);
+      expect(
+        (controller.overlay.context.findRenderObject()! as RenderBox).size,
+        frame.size,
+      );
+    });
+
+    testWidgets('inside a presentation context around the root overlay, '
+        'shows on the root overlay', (tester) async {
+      final controller = PresentationPortalController();
+      await tester.pumpWidget(
+        PresentationContext(child: _app(framed(innerNavigator(controller)))),
+      );
+      expect(
+        await presentAndFind(tester, controller),
+        tester.getCenter(find.byType(WidgetsApp)),
+      );
+    });
+
     testWidgets('a given focusNode holds the focus inside the content: at a '
         'touch open, and once the row the keys focused goes, where Escape '
         'reaches the content first', (tester) async {

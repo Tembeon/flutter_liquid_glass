@@ -531,6 +531,56 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('a menu inside a presentation context stays inside it, and its '
+      'rows take a tap there', (tester) async {
+    _phone(tester);
+    final log = <String>[];
+    const titles = ['Copy', 'Share', 'Rename', 'Move'];
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(40, 100, 40, 474),
+          child: PresentationContext(
+            child: Navigator(
+              onGenerateInitialRoutes: (navigator, name) => [
+                PageRouteBuilder<void>(
+                  pageBuilder: (context, animation, secondary) => Align(
+                    alignment: const Alignment(0, 0.6),
+                    child: GlassMenuAnchor(
+                      controller: controller,
+                      menuChildren: [
+                        for (final title in titles)
+                          GlassMenuItem(
+                            title: title,
+                            onPressed: () => log.add(title),
+                          ),
+                      ],
+                      builder: (context, controller, child) =>
+                          const SizedBox(width: 40, height: 40),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        alignment: Alignment.topLeft,
+      ),
+    );
+    final frame = tester.getRect(find.byType(PresentationContext));
+    controller.open();
+    await _settle(tester);
+    for (final title in titles) {
+      final row = tester.getRect(find.text(title));
+      expect(frame.contains(row.topLeft), isTrue, reason: '$title at $row');
+      expect(frame.contains(row.bottomRight), isTrue, reason: '$title at $row');
+    }
+    await tester.tap(find.text('Share'));
+    await _settle(tester);
+    expect(log, ['Share']);
+  });
+
   testWidgets('a button with an action of its own runs it on a tap, Space '
       'and Enter, and a hold opens the menu', (tester) async {
     _phone(tester);
