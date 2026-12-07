@@ -93,13 +93,13 @@ final class FrameCadence._() {
     }
   }
 
-  /// Tells the cadence that a finger moved at [pixelsPerSecond] device pixels
-  /// a second, or that it came down or lifted with [changed], which the next
+  /// Tells the cadence that a finger moved at [pixelsPerSecond] device
+  /// pixels a second.
+  void moved(double pixelsPerSecond) => _policy.speed(pixelsPerSecond);
+
+  /// Tells the cadence that a finger came down or lifted, which the next
   /// vsync draws.
-  void input({double? pixelsPerSecond, bool changed = false}) {
-    if (pixelsPerSecond != null) _policy.speed(pixelsPerSecond);
-    if (changed) _policy.drawNext();
-  }
+  void touched() => _policy.drawNext();
 
   /// Tells the cadence that a scroll view moved by [delta] logical pixels in
   /// this frame, on a screen with [devicePixelRatio].

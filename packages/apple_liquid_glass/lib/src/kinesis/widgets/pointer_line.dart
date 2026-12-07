@@ -765,11 +765,11 @@ final class _PointerSpeed() {
   /// A pointer touched at [stamp].
   void touched(Duration stamp) {
     _movedAt = stamp;
-    FrameCadence.instance.input(changed: true);
+    FrameCadence.instance.touched();
   }
 
   /// A followed pointer lifted.
-  void lifted() => FrameCadence.instance.input(changed: true);
+  void lifted() => FrameCadence.instance.touched();
 
   /// A followed pointer moved; [devicePixelRatio] turns its travel into
   /// device pixels.
@@ -779,8 +779,8 @@ final class _PointerSpeed() {
     if (last == null) return;
     final seconds = (event.timeStamp - last).inMicroseconds / 1e6;
     if (seconds <= 0) return;
-    FrameCadence.instance.input(
-      pixelsPerSecond: event.delta.distance * devicePixelRatio / seconds,
+    FrameCadence.instance.moved(
+      event.delta.distance * devicePixelRatio / seconds,
     );
   }
 }
