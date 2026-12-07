@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -26,6 +27,33 @@ mixin SubmittedSceneCapture on RendererBinding {
       _CaptureBuilder(super.createSceneBuilder(), this);
 }
 
+/// Returns [image] once two reads of it give the same pixels.
+///
+/// On a Pixel 6a (Impeller on Vulkan) a read right after `Scene.toImage`
+/// sometimes returns what the image's texture held before the scene was
+/// drawn into it, the previous capture; read a moment later, it holds the
+/// scene.
+Future<ui.Image> _drawn(ui.Image image) async {
+  ByteData? last;
+  for (var read = 0; read < 10; read++) {
+    final bytes = (await image.toByteData())!;
+    if (last != null && _samePixels(last, bytes)) break;
+    last = bytes;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  return image;
+}
+
+bool _samePixels(ByteData a, ByteData b) {
+  if (a.lengthInBytes != b.lengthInBytes) return false;
+  final x = a.buffer.asUint8List(a.offsetInBytes, a.lengthInBytes);
+  final y = b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes);
+  for (var i = 0; i < x.length; i++) {
+    if (x[i] != y[i]) return false;
+  }
+  return true;
+}
+
 class _CaptureBuilder extends Fake implements ui.SceneBuilder {
   _CaptureBuilder(this.delegate, this.binding);
   final ui.SceneBuilder delegate;
@@ -37,10 +65,13 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
       final scene = delegate.build();
       if (binding.captureNextScene) {
         binding.captureNextScene = false;
-        binding.captured = scene.toImage(
+        final image = scene.toImage(
           binding.captureWidth,
           binding.captureHeight,
         );
+        binding.captured = binding.isFlutterTester
+            ? image
+            : image.then(_drawn);
       }
       return scene;
     }
