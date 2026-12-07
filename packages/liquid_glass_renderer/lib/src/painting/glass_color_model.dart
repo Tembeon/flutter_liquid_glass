@@ -293,7 +293,7 @@ abstract base class _Ios27Look extends GlassLook {
     );
     return blur.radius *
         blur.stops.first.strength *
-        ios27BlurUnit /
+        blur.unit /
         ImpellerBlur.deliveredFraction;
   }
 

@@ -16,7 +16,6 @@ import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
@@ -111,7 +110,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     if (held != null && held.key == key) return held.blur;
     final (:blur, :fill) = glass.blurRecipes;
     double sigma(double strength) =>
-        blur.radius * strength * ios27BlurUnit * scale;
+        blur.radius * strength * blur.unit * scale;
     final stops = blur.stops;
     final deep = sigma(stops[0].strength);
     final rim = sigma(stops[1].strength);
@@ -121,7 +120,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     final levels = CopyLevels(
       least: min(deep, rim),
       most: max(deep, rim),
-      fill: fills ? fill.radius * ios27BlurUnit * scale : 0,
+      fill: fills ? fill.radius * fill.unit * scale : 0,
       margin: switch (blur.margin) {
         final margin? => margin * scale,
         null => null,

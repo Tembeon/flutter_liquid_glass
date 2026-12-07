@@ -12,7 +12,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
@@ -1134,8 +1133,8 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     final recipes = switch (settings.blur) {
       final sigma? => (
         blur: BlurRecipe(
-          radius:
-              max(sigma, 0) * ImpellerBlur.deliveredFraction / ios27BlurUnit,
+          radius: max(sigma, 0) * ImpellerBlur.deliveredFraction,
+          unit: 1,
           stops: _flatBlur,
         ),
         fill: BlurFillRecipe.none,

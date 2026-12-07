@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/painting/ios27_measures.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -80,7 +79,7 @@ final class ShapeSet {
   /// geometry carries a negative blend marker, which starts a group.
   ///
   /// With [turnsToCenter] the shapes of a group whose largest is more than
-  /// [centerTurnShortSide] across turn their optical normals by
+  /// [GlassShift.leanAbove] across turn their optical normals by
   /// [centerTurn], as iOS 27 regular glass does.
   factory ShapeSet.encode(
     List<FrameShape> drawn, {
@@ -100,7 +99,7 @@ final class ShapeSet {
     var largestArea = 0.0;
     var largestShortSide = 0.0;
     void endGroup() {
-      final turn = turnsToCenter && largestShortSide > centerTurnShortSide
+      final turn = turnsToCenter && largestShortSide > GlassShift.leanAbove
           ? centerTurn
           : 0.0;
       for (var i = groupStart; i < appearances.length; i++) {
@@ -307,10 +306,6 @@ final class ShapeSet {
   /// edge's to the line from its center, the two mixed and made a unit again,
   /// as on iOS 27.
   static const double centerTurn = 0.5;
-
-  /// The short side, in logical pixels, past which iOS 27 regular glass
-  /// turns its normals by [centerTurn]; glass no larger keeps its edge's.
-  static final double centerTurnShortSide = ios27SizeRamp.control;
 
   /// The floats of a shape's row in [shapes].
   static final int rowFloats = ShapeLane.values.length;

@@ -40,11 +40,12 @@ void main() {
     _holdsEveryField(
       (v) => BlurFillRecipe(
         radius: v[0],
+        unit: v[4],
         lighten: v[1],
         darken: v[2],
         cover: v[3],
       ),
-      [4, 0.1, 0.2, 0.3],
+      [4, 0.1, 0.2, 0.3, 1.94],
     );
     _holdsEveryField(
       (v) => FaceRecipe(

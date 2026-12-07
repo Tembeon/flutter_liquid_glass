@@ -245,6 +245,7 @@ final class _Law {
       int? captureShare,
     }) => BlurRecipe(
       radius: radius,
+      unit: ios27BlurUnit,
       stops: [
         for (var i = 0; i < 4; i++) (depth: depths[i], strength: strengths[i]),
       ],
@@ -297,6 +298,7 @@ final class _Law {
     if (clear) {
       return BlurFillRecipe(
         radius: slider > sliderMiddleTick ? 8 : 0,
+        unit: ios27BlurUnit,
         lighten: 0,
         darken: 0,
         cover: 2 * split.past,
@@ -305,6 +307,7 @@ final class _Law {
     final mix = 0.675 + 0.45 * split.upTo;
     return BlurFillRecipe(
       radius: 8,
+      unit: ios27BlurUnit,
       lighten: dark ? 0 : mix,
       darken: dark ? mix : 0,
       cover: slider,

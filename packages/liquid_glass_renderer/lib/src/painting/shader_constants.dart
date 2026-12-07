@@ -217,6 +217,11 @@ abstract final class GlassShift {
 
   /// The fraction of the dispersion the outer colors move apart by.
   static const double dispersionSpread = 0.5;
+
+  /// The shorter side, in logical pixels, past which glass whose shapes
+  /// turn to their center (ShapeSet.centerTurn) leans its optical normals
+  /// toward the center: iOS 27 regular glass past a control's 64 points.
+  static const double leanAbove = 64;
 }
 
 /// The widest frost, in pixels of the copy, eight taps serve
@@ -277,12 +282,12 @@ const double fakeFieldInside = 24;
 @internal
 const double fakeFieldOutside = 8;
 
-/// How strong each light of iOS 27's rim highlight is, its key and fill
+/// How strong each light of a recipe's rim highlight is, its key and fill
 /// amounts, the same on every glass: the line lights in proportion to its
 /// mask (a strength of 1 would light all of it), and the diffuse glow,
 /// `RimHighlightRecipe.diffuseAmount` of this, by the glow's own law.
 @internal
-const double ios27RimLightAmount = 0.5;
+const double rimLightAmount = 0.5;
 
 /// The pairs of pixels along each side of a cell that copy_levels.frag has
 /// room to average: a fill level's tent reaches [fillLevelReach] of its
@@ -1134,7 +1139,7 @@ ${[for (final type in RawShapeType.values) '#define ${type._macro} ${_float(type
 ${_rows('SHAPE', ShapeLane.values, ['PRIMITIVE', 'INVERSE_BASIS', 'PLACEMENT'])}
 ${_rows('SQUIRCLE', SquircleLane.values, ['DEGREES_AND_SPANS', 'CIRCLE_CENTERS', 'AXES_AND_RADII'])}
 const float kOpticalCornerRadiusScale = ${_float(opticalCornerRadiusScale)};
-const float kRimLineBias = ${_float(1 / ios27RimLightAmount - 2)};
+const float kRimLineBias = ${_float(1 / rimLightAmount - 2)};
 const float kSmoothUnionDepth = ${_float(smoothUnionDepth)};
 
 const float kGlintBleed = ${_float(GlassGlint.bleed)};
