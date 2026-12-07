@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/presence.dart';
-import 'package:apple_liquid_glass/src/kinesis/motion/rest.dart';
 import 'package:flutter/foundation.dart';
 
 /// What a presentation shell needs from the motion it presents: where it
@@ -91,8 +90,7 @@ abstract base class PresentedProgress({
   /// Creates a hidden presentation that opens on [openAnimation] and leaves
   /// on [leaveAnimation] ([openAnimation] when null).
   ///
-  /// [restDistance] answers how close to 0 or 1 the progress rests, asked
-  /// each time rest is; [MotionRest.opacity] when it is null.
+  /// [restDistance] is its [Presence]'s.
   this {
     _presence = own(
       Presence(

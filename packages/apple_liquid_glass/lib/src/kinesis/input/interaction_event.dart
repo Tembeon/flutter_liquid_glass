@@ -9,8 +9,7 @@ import 'package:flutter/foundation.dart';
 /// they reach the host's `feedback` as the ones below do. The haptic an
 /// event is answered with plays only for an event a pointer raised
 /// ([source]): a key or an assistive action is answered without one, as
-/// UIKit's controls are. An event says its source, the source of the input
-/// that raised it, so one raised by a key never plays a haptic by default.
+/// UIKit's controls are.
 ///
 /// See also:
 ///
@@ -120,8 +119,7 @@ final class const InteractionUpdate({
   this;
 
   /// The answer to an activation: an [ActivationEvent] at [input]'s time and
-  /// from its source, so its haptic plays for a pointer and not for a key or
-  /// an assistive action, with [verdict].
+  /// from its source, with [verdict].
   InteractionUpdate.activated(
     InteractionInput input, {
     InteractionVerdict verdict = InteractionVerdict.none,

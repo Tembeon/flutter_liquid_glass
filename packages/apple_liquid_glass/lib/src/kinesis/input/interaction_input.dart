@@ -135,9 +135,8 @@ final class const PointerDownInput({
 }
 
 /// How the inputs of one touch are heard where its travel follows the
-/// reading direction: a right-to-left touch mirrored about the middle of
-/// its region's width at the down, so a control laid out left to right
-/// reads its travel the same both ways.
+/// reading direction, so a control laid out left to right reads its travel
+/// the same both ways.
 ///
 /// A touch makes its own at the down ([PointerDownInput.readingMirror]); a
 /// control keeps it for the rest of the touch and maps each input through

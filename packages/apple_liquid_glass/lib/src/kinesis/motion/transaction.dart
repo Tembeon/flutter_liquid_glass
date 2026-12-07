@@ -104,9 +104,8 @@ abstract final class MotionTransaction() {
   /// where nothing starts later or [clock] is not [MotionClock.instance], as
   /// a host on another clock starts its changes at its own time.
   ///
-  /// A `MotionLayout`, a `Matched` flight, a `MotionContentTransition` and
-  /// a `MotionNumericText` wait so, as the values the same delayed
-  /// transaction changes do.
+  /// A layout host waits so, as the values the same delayed transaction
+  /// changes do.
   static double layoutWait(MotionClock clock) {
     final start = _layout?.start;
     if (start == null || !identical(clock, MotionClock.instance)) return 0;

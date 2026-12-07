@@ -116,10 +116,9 @@ final class MotionRect(
 }) extends MotionPart {
   /// Creates a rect resting at [value].
   ///
-  /// [animation] is what a [retarget] that names none moves on; without it,
-  /// every retarget names its own. [restDistance] answers how far its center,
-  /// width and height may still swing before the rect counts as at rest,
-  /// asked each time rest is; [MotionRest.length] when it is null.
+  /// [restDistance] answers how far its center, width and height may still
+  /// swing before the rect counts as at rest, asked each time rest is;
+  /// [MotionRest.length] when it is null.
   this
     : _rest = restDistance,
       _center = MotionValue<Offset>(value.center),

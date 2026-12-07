@@ -45,8 +45,7 @@ enum InteractionRole() {
 /// Every input (`InteractionInput.source`) and every event an interaction
 /// raises (`InteractionEvent.source`) carries one. It is not what the input
 /// is, which [InputKind] names: an activation comes from the keyboard or from
-/// accessibility, a touch from a pointer. A control's haptic plays only for
-/// an event a pointer raised.
+/// accessibility, a touch from a pointer.
 enum InputSource() {
   /// A finger, a pen or the mouse.
   pointer,

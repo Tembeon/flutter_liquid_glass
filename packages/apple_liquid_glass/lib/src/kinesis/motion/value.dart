@@ -903,10 +903,7 @@ final class _Composed(final _Course? course) {
 
   /// Whether anything still moves the value after [t], a curve yet to
   /// start included.
-  bool runsAfter(double t) {
-    if (course case final course? when t < course.until) return true;
-    return curves.any((seg) => seg.end > t);
-  }
+  bool runsAfter(double t) => end > t;
 
   /// When the next curve after [t] starts.
   double? dueAfter(double t) {

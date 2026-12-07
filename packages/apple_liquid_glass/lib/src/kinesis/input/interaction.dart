@@ -95,8 +95,6 @@ abstract class Interaction({
   /// ([PointerDownInput.contested]), so this one can take the touch once the
   /// finger travels, as a sheet's pan does from a button, unless the control
   /// recognizes its gesture first.
-  ///
-  /// A `DragInteraction` that contends does.
   bool get contendsWithControls => false;
 
   /// The axes along which the interaction follows a dragging finger from its

@@ -7,9 +7,9 @@ import 'package:flutter/scheduler.dart';
 /// Which of a fast display's vsyncs the app draws on.
 ///
 /// On a display fast enough that every second vsync still draws about 60
-/// frames a second ([CadencePolicy.fast], above about 96 Hz) the app draws
-/// every second vsync unless something fast moves: a scroll or a finger past
-/// [fullSpeed], or a `Motion` that needs the full rate, such as a sheet.
+/// frames a second ([CadencePolicy.fast]) the app draws every second vsync
+/// unless something fast moves: a scroll or a finger past [fullSpeed], or a
+/// `Motion` that needs the full rate, such as a sheet.
 /// Everything on the screen moves in one frame, so glass never lags what
 /// lies under it. A slower display draws every vsync.
 ///
@@ -173,7 +173,6 @@ final class CadencePolicy() {
   static bool _skips(int since, int period) =>
       since + period ~/ 2 < _targetMicros;
 
-  // The vsyncs a full-rate hold lasts: 64 ms, rounded up to whole vsyncs.
   int get _fullVsyncs => (_fullHold.inMicroseconds / _periodMicros).ceil();
 
   /// A scroll or a finger moved at [pixelsPerSecond].

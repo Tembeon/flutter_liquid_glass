@@ -23,8 +23,7 @@ final class const TravelLimit._({
   /// A finger may travel [distance] logical pixels.
   const TravelLimit.distance(double distance) : this._(distance: distance);
 
-  /// The touch's own slop ([PointerDownInput.tapSlop]): the device's touch
-  /// slop, Flutter's `kTouchSlop` where the platform gives none.
+  /// The touch's own slop ([PointerDownInput.tapSlop]).
   static const TravelLimit touchSlop = TravelLimit._();
 
   /// As far as the region holds a press: the finger strays once it leaves
