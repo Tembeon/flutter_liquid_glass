@@ -128,6 +128,22 @@ GlassFrame? _own(WidgetTester tester, String id) {
 Rect _content(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey('content-$id')));
 
+/// The opacity at which the container paints each content of a union
+/// member that left with no presence owner, read from its paint.
+List<double> _memberContents(WidgetTester tester) {
+  final canvas = TestRecordingCanvas();
+  for (final leaves in tester.allRenderObjects.where(
+    (object) => object.runtimeType.toString() == '_RenderMemberLeaves',
+  )) {
+    leaves.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+  }
+  return [
+    for (final call in canvas.invocations)
+      if (call.invocation.memberName == #saveLayer)
+        (call.invocation.positionalArguments[1] as Paint).color.a,
+  ];
+}
+
 Offset _origin(WidgetTester tester) =>
     tester.getTopLeft(find.byType(GlassContainer));
 
@@ -328,6 +344,51 @@ void main() {
     expect(widest, greaterThan(1.05));
     await tester.pumpAndSettle();
     expect(_unions(tester), hasLength(1));
+  });
+
+  testWidgets("the content of a union's last members leaving with no "
+      "presence owner fades on the container's traits, whatever the "
+      "platform's setting", (tester) async {
+    addTearDown(() => MotionTraits.debugPlatformOverride = null);
+    Future<List<double>> fades({
+      required bool reduceMotion,
+      required bool platformReduces,
+    }) async {
+      MotionTraits.debugPlatformOverride = MotionTraits(
+        reduceMotion: platformReduces,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Bar(
+          capsules: const [
+            ('a', ['x']),
+            ('b', ['y', 'z']),
+          ],
+          reduceMotion: reduceMotion,
+        ),
+      );
+      await tester.pump();
+      _bar(tester).show(const [
+        ('a', ['x']),
+      ]);
+      await tester.pump();
+      final opacities = <double>[];
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(_frame);
+        opacities.addAll(_memberContents(tester));
+      }
+      return opacities;
+    }
+
+    final reduced = await fades(reduceMotion: true, platformReduces: false);
+    expect(reduced, isNotEmpty);
+    expect(
+      await fades(reduceMotion: true, platformReduces: true),
+      reduced,
+    );
+    final full = await fades(reduceMotion: false, platformReduces: false);
+    expect(full, isNot(reduced));
+    expect(await fades(reduceMotion: false, platformReduces: true), full);
   });
 
   testWidgets('the last members of a union in a MotionLayout leave as one '
