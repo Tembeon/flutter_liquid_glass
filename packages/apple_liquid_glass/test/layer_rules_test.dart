@@ -805,6 +805,7 @@ const _kinesisBans = [
       'lib/src/motion/frame_time.dart',
       'lib/src/motion/pointer_clock_io.dart',
       'lib/src/motion/pointer_clock_stub.dart',
+      'lib/src/motion/scroll_physics.dart',
       'lib/src/widgets/haptics.dart',
       'lib/src/widgets/input_target.dart',
       'lib/src/widgets/pointer_line.dart',
