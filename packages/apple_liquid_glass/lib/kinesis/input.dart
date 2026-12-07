@@ -70,3 +70,4 @@ export '../src/kinesis/input/press_reach.dart' show PressReach;
 export '../src/kinesis/input/secondary_click_interaction.dart'
     show SecondaryClickInteraction;
 export '../src/kinesis/input/tap_interaction.dart' show TapInteraction;
+export '../src/kinesis/input/travel_limit.dart' show TravelLimit;

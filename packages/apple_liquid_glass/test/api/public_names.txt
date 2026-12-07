@@ -653,6 +653,7 @@ TimingCurve
 ToastMotion
 TouchGlowMotion
 TouchInput
+TravelLimit
 ValueCommand
 WiggleSymbolEffect
 ZoomPageMotion

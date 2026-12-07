@@ -25,7 +25,7 @@ class SecondaryClickInteraction({
 
   /// Called with the time of the press, or of the key, and where it is, in
   /// the region's coordinates.
-  var void Function(double t, Offset position)? onClick,
+  final void Function(double t, Offset position)? onClick,
 }) extends Interaction {
   /// Creates a secondary click that calls [onClick].
   this;

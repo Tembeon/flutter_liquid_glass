@@ -434,7 +434,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   late final _hold = _SourceHold(
     this,
     duration: MenuMotion.holdDuration,
-    allowableMovement: null,
+    allowableMovement: TravelLimit.reach,
     onStart: (t) {
       if (_held case final held?) _openByHold(held, t);
     },

@@ -23,10 +23,11 @@ class PressInteraction({
   super.role = InteractionRole.control,
 
   /// Called when the highlight turns on or off, with the input's time.
-  var void Function(double t, {required bool highlighted})? onHighlightChanged,
+  final void Function(double t, {required bool highlighted})?
+  onHighlightChanged,
 
   /// Called on a release inside, or an activation input, with its time.
-  var void Function(double t)? onTap,
+  final void Function(double t)? onTap,
 }) extends Interaction {
   /// Creates a press.
   this;

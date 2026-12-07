@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_example/kinesis/kit.dart';
-import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -83,7 +82,7 @@ class _InteractionsDemoState() extends State<InteractionsDemo> {
   late final _stagedHold = LongPressInteraction(
     duration: 0.8,
     armAfter: 0.4,
-    allowableMovement: kTouchSlop,
+    allowableMovement: TravelLimit.touchSlop,
     contendsWithControls: true,
     onArmed: (_) {
       _stage.value = 'Armed: a release now opens it.';

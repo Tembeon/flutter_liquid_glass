@@ -318,7 +318,7 @@ class _PointMenuState() extends State<_PointMenu> {
   late final _button = [
     LongPressInteraction(
       duration: 0.3,
-      allowableMovement: null,
+      allowableMovement: TravelLimit.reach,
       contendsWithControls: true,
       onStart: (_) => _show(),
     ).sequenced(_port.forward),

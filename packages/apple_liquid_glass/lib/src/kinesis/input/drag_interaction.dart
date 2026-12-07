@@ -56,11 +56,11 @@ class DragInteraction({
   super.role,
 
   /// The axis the drag follows, or null for any direction.
-  var Axis? axis,
+  final Axis? axis,
 
   /// How far the finger travels before the drag starts, once the arena
   /// gave the region the touch ([PointerAcceptedInput]).
-  var double slop = InteractionSession.panHysteresis,
+  final double slop = InteractionSession.panHysteresis,
 
   /// Whether the drag takes touches from the controls inside its region
   /// ([Interaction.contendsWithControls]): while another gesture still
@@ -74,7 +74,7 @@ class DragInteraction({
   /// whose scale at the touch would scale the travel.
   ///
   /// Global positions are not mirrored.
-  var bool global = false,
+  final bool global = false,
 
   /// Whether the travel follows the reading direction: a touch whose
   /// [PointerDownInput.textDirection] is right to left is heard mirrored,
@@ -82,16 +82,16 @@ class DragInteraction({
   final bool followsTextDirection = false,
 
   /// Called when the drag starts.
-  var ValueChanged<DragInteractionDetails>? onStart,
+  final ValueChanged<DragInteractionDetails>? onStart,
 
   /// Called on every move of a started drag.
-  var ValueChanged<DragInteractionDetails>? onUpdate,
+  final ValueChanged<DragInteractionDetails>? onUpdate,
 
   /// Called on the release of a started drag.
-  var ValueChanged<DragInteractionDetails>? onEnd,
+  final ValueChanged<DragInteractionDetails>? onEnd,
 
   /// Called when a started drag ends without a release, with the time.
-  var void Function(double t)? onCancel,
+  final void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a drag along [axis], or free when [axis] is null, past
   /// [InteractionSession.panHysteresis].

@@ -17,7 +17,7 @@ class _HeldButtonState() extends State<_HeldButton> {
     LongPressInteraction(
       duration: 0.78,
       armAfter: 0.42,
-      allowableMovement: 18,
+      allowableMovement: const TravelLimit.distance(18),
       contendsWithControls: widget.contends,
       onArmed: (t) => widget.heard.add('armed'),
       onStart: (t) => widget.heard.add('start'),

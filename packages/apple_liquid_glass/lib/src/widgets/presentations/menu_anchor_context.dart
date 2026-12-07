@@ -147,9 +147,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     role: InteractionRole.observer,
   );
 
-  late final _hold = _ContextSourceHold(
+  // The travel that drops the hold is not measured on iOS.
+  late final _hold = _SourceHold(
     this,
     duration: ContextHold.openAfter,
+    allowableMovement: TravelLimit.touchSlop,
     armAfter: ContextHold.commitAfter,
     onStart: (t) => _openUnder(t, _holdGrowth.release(t)),
     onCommit: _lifted,
@@ -588,25 +590,6 @@ class _AnchorStates(
     _states.removeListener(notifyListeners);
     _focus.removeListener(notifyListeners);
     super.dispose();
-  }
-}
-
-/// A context menu's hold, which drops once the finger travels past the
-/// touch's slop. Not measured on iOS.
-final class _ContextSourceHold(
-  super._host, {
-  super.duration,
-  super.armAfter,
-  super.onStart,
-  super.onCommit,
-  super.onFail,
-}) extends _SourceHold {
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput && pointer == null && accepts(input)) {
-      allowableMovement = input.tapSlop;
-    }
-    return super.handle(input);
   }
 }
 

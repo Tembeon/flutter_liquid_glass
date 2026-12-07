@@ -236,14 +236,14 @@ class DragInteraction extends Interaction
     void Function(DragInteractionDetails)? onEnd,
     void Function(double)? onCancel,
   })
-  Axis? axis
+  final Axis? axis
   final bool followsTextDirection
-  bool global
-  void Function(double)? onCancel
-  void Function(DragInteractionDetails)? onEnd
-  void Function(DragInteractionDetails)? onStart
-  void Function(DragInteractionDetails)? onUpdate
-  double slop
+  final bool global
+  final void Function(double)? onCancel
+  final void Function(DragInteractionDetails)? onEnd
+  final void Function(DragInteractionDetails)? onStart
+  final void Function(DragInteractionDetails)? onUpdate
+  final double slop
   overrides: contendsWithControls, dragAxes, dragged, handle
 final class DragInteractionDetails
   const DragInteractionDetails({
@@ -269,9 +269,9 @@ class DwellInteraction extends Interaction
     void Function(double)? onDwell,
     bool hovers = ...,
   })
-  double duration
-  bool hovers
-  void Function(double)? onDwell
+  final double duration
+  final bool hovers
+  final void Function(double)? onDwell
   bool get waiting
   overrides: accepts, advance, handle, nextDue
 final class FakeGlassRenderer extends LiquidGlassRenderer
@@ -5823,7 +5823,7 @@ class LongPressInteraction extends Interaction
   LongPressInteraction({
     InteractionRole role = ...,
     double duration = ...,
-    double? allowableMovement = ...,
+    TravelLimit allowableMovement = ...,
     double? armAfter,
     bool contendsWithControls = ...,
     void Function(double)? onArmed,
@@ -5832,14 +5832,14 @@ class LongPressInteraction extends Interaction
     void Function(double)? onCancel,
     void Function(double)? onFail,
   })
-  double? allowableMovement
-  double? armAfter
-  double duration
-  void Function(double)? onArmed
-  void Function(double)? onCancel
-  void Function(double)? onCommit
-  void Function(double)? onFail
-  void Function(double)? onStart
+  final TravelLimit allowableMovement
+  final double? armAfter
+  final double duration
+  final void Function(double)? onArmed
+  final void Function(double)? onCancel
+  final void Function(double)? onCommit
+  final void Function(double)? onFail
+  final void Function(double)? onStart
   @protected int? get pointer
   overrides: advance, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
@@ -7443,8 +7443,8 @@ class PressInteraction extends Interaction
     void Function(double, {required bool highlighted})? onHighlightChanged,
     void Function(double)? onTap,
   })
-  void Function(double, {required bool highlighted})? onHighlightChanged
-  void Function(double)? onTap
+  final void Function(double, {required bool highlighted})? onHighlightChanged
+  final void Function(double)? onTap
   @protected int? get pointer
   overrides: accepts, handle, pressed, takes
 final class PressReach
@@ -8340,7 +8340,7 @@ class SecondaryClickInteraction extends Interaction
     InteractionRole role = ...,
     void Function(double, Offset)? onClick,
   })
-  void Function(double, Offset)? onClick
+  final void Function(double, Offset)? onClick
   overrides: accepts, handle, takes
 final class SegmentHighlight extends Motion
   SegmentHighlight()
@@ -9017,14 +9017,14 @@ class TapInteraction extends Interaction
   TapInteraction({
     InteractionRole role = ...,
     int count = ...,
-    double? slop,
+    TravelLimit slop = ...,
     double? interval,
     void Function(double)? onTap,
   })
-  int count
-  double interval
-  void Function(double)? onTap
-  double? slop
+  final int count
+  final double interval
+  final void Function(double)? onTap
+  final TravelLimit slop
   overrides: advance, handle, nextDue, takes
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
@@ -9155,6 +9155,17 @@ final class TouchGlowMotion extends Motion
 sealed final class TouchInput extends InteractionInput
   const TouchInput({required double time, required int pointer})
   final int pointer
+final class TravelLimit
+  const TravelLimit.distance(double distance)
+  static const TravelLimit reach
+  bool strays(
+    PointerDownInput down, {
+    required Offset origin,
+    required Offset position,
+    required Rect regionBox,
+  })
+  static const TravelLimit touchSlop
+  overrides: ==, hashCode, toString
 enum ValueCommand
   increase,
   decrease,
@@ -9723,6 +9734,7 @@ class TapInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TextStyleMotionConverter (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TouchInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TravelLimit (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9777,6 +9789,7 @@ class SecondaryClickInteraction (see package:apple_liquid_glass/apple_liquid_gla
 class SessionOutput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TapInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TouchInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TravelLimit (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/kinesis/motion.dart

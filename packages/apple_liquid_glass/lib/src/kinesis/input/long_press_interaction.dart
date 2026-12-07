@@ -3,10 +3,8 @@ import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/press_interaction.dart';
-import 'package:apple_liquid_glass/src/kinesis/input/press_reach.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/travel_limit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/painting.dart';
 
 /// A press held still long enough.
 ///
@@ -38,17 +36,15 @@ class LongPressInteraction({
   super.role,
 
   /// How long the press is held, from contact, in seconds.
-  var double duration = 0.5,
+  final double duration = 0.5,
 
-  /// How far the finger may travel before the press fails, or null for as
-  /// far as its region holds a press: the press then fails when the finger
-  /// leaves the region's [PointerDownInput.reach] around the region's box,
-  /// where a [PressInteraction] would drop its highlight.
-  var double? allowableMovement = 10,
+  /// How far the finger may travel from where it touched down before the
+  /// press fails.
+  final TravelLimit allowableMovement = const TravelLimit.distance(10),
 
   /// When the press arms, in seconds from contact, or null for a press
   /// without that stage.
-  var double? armAfter,
+  final double? armAfter,
 
   /// Whether the press takes touches from the controls inside its region
   /// ([Interaction.contendsWithControls]): their claims do not hold a touch
@@ -57,23 +53,23 @@ class LongPressInteraction({
   @override final bool contendsWithControls = false,
 
   /// Called when the press arms, at its due time: [armAfter] after contact.
-  var void Function(double t)? onArmed,
+  final void Function(double t)? onArmed,
 
   /// Called when the press is recognized: at its due time, [duration]
   /// after contact, or at the release of an armed press.
-  var void Function(double t)? onStart,
+  final void Function(double t)? onStart,
 
   /// Called on the release after the press was recognized, also when the
   /// release recognized it.
-  var void Function(double t)? onCommit,
+  final void Function(double t)? onCommit,
 
   /// Called when a recognized press ends without a release.
-  var void Function(double t)? onCancel,
+  final void Function(double t)? onCancel,
 
   /// Called when a press the finger started fails before it is recognized:
   /// the finger travelled or lifted too early, or the touch was cancelled
   /// or taken.
-  var void Function(double t)? onFail,
+  final void Function(double t)? onFail,
 }) extends Interaction {
   /// Creates a long press of [duration] seconds that fails beyond
   /// [allowableMovement] of travel; the defaults are UIKit's
@@ -86,13 +82,11 @@ class LongPressInteraction({
         'a press arms before it is recognized',
       );
 
-  int? _pointer;
-  Offset _origin = Offset.zero;
+  PointerDownInput? _down;
 
   /// The pointer of the touch the press follows, or null between touches.
   @protected
-  int? get pointer => _pointer;
-  PressReach _reach = PressReach.box;
+  int? get pointer => _down?.pointer;
   double? _armDue;
   double? _due;
   bool _armed = false;
@@ -104,19 +98,13 @@ class LongPressInteraction({
   @override
   double? get nextDue => _armDue ?? _due;
 
-  bool _travelled(PointerMoveInput input) => switch (allowableMovement) {
-    final allowed? => (input.position - _origin).distance > allowed,
-    null => !_reach.contains(input.regionBox, input.position),
-  };
-
   @override
   InteractionUpdate handle(InteractionInput input) {
+    final down = _down;
     switch (input) {
       case PointerDownInput():
-        if (_pointer != null || !accepts(input)) return InteractionUpdate.none;
-        _pointer = input.pointer;
-        _origin = input.position;
-        _reach = input.reach;
+        if (down != null || !accepts(input)) return InteractionUpdate.none;
+        _down = input;
         _armed = false;
         _recognized = false;
         _due = input.contactTime + duration;
@@ -125,10 +113,19 @@ class LongPressInteraction({
           null => null,
         };
         return advance(input.time);
-      case PointerMoveInput() when input.pointer == _pointer:
-        if (_recognized || !_travelled(input)) return InteractionUpdate.none;
+      case PointerMoveInput()
+          when down != null && input.pointer == down.pointer:
+        if (_recognized ||
+            !allowableMovement.strays(
+              down,
+              origin: down.position,
+              position: input.position,
+              regionBox: input.regionBox,
+            )) {
+          return InteractionUpdate.none;
+        }
         return _fail(input.time);
-      case PointerUpInput() when input.pointer == _pointer:
+      case PointerUpInput() when input.pointer == down?.pointer:
         if (_recognized) {
           _reset();
           onCommit?.call(input.time);
@@ -139,12 +136,12 @@ class LongPressInteraction({
         _reset();
         onCommit?.call(input.time);
         return recognized;
-      case PointerCancelInput() when input.pointer == _pointer:
+      case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail(input.time);
         _reset();
         onCancel?.call(input.time);
         return const InteractionUpdate(fails: true);
-      case LongPressInput() when _pointer == null:
+      case LongPressInput() when down == null:
         onStart?.call(input.time);
         onCommit?.call(input.time);
         return InteractionUpdate(
@@ -191,7 +188,7 @@ class LongPressInteraction({
   }
 
   void _reset() {
-    _pointer = null;
+    _down = null;
     _due = null;
     _armDue = null;
     _armed = false;

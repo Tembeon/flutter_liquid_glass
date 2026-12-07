@@ -594,11 +594,11 @@ void main() {
       expect(move.disposition, GestureDisposition.rejected);
     });
 
-    test('without an allowable movement it holds the finger as far as its '
-        "region's reach and fails beyond it, for good", () {
+    test("allowed its region's reach, it holds the finger as far as the "
+        'reach and fails beyond it, for good', () {
       final failed = <double>[];
       final long = LongPressInteraction(
-        allowableMovement: null,
+        allowableMovement: TravelLimit.reach,
         onFail: failed.add,
       );
       final session = InteractionSession([long]);
@@ -625,13 +625,34 @@ void main() {
       expect(session.advance(1).events, isEmpty);
     });
 
+    test("allowed the touch's slop, it fails past the slop of each touch", () {
+      for (final (touchSlop, fails) in [(30.0, false), (18.0, true)]) {
+        final failed = <double>[];
+        final long = LongPressInteraction(
+          allowableMovement: TravelLimit.touchSlop,
+          onFail: failed.add,
+        );
+        long.handle(
+          PointerDownInput(
+            time: 0,
+            pointer: 1,
+            position: const Offset(50, 20),
+            regionSize: _size,
+            gestureSettings: DeviceGestureSettings(touchSlop: touchSlop),
+          ),
+        );
+        long.handle(_move(0.1, const Offset(74, 20)));
+        expect(failed.isNotEmpty, fails, reason: 'touch slop $touchSlop');
+      }
+    });
+
     test('a staged press arms at its time and holds the touch; a release '
         'then recognizes it there', () {
       final heard = <(String, double)>[];
       final long = LongPressInteraction(
         duration: 0.78,
         armAfter: 0.42,
-        allowableMovement: 18,
+        allowableMovement: const TravelLimit.distance(18),
         onArmed: (t) => heard.add(('armed', t)),
         onStart: (t) => heard.add(('start', t)),
         onCommit: (t) => heard.add(('commit', t)),
@@ -655,7 +676,7 @@ void main() {
       LongPressInteraction staged() => LongPressInteraction(
         duration: 0.78,
         armAfter: 0.42,
-        allowableMovement: 18,
+        allowableMovement: const TravelLimit.distance(18),
         onStart: (t) => heard.add(('start', t)),
         onFail: (t) => heard.add(('fail', t)),
       );
@@ -847,6 +868,30 @@ void main() {
         tap.handle(_move(0.02, const Offset(74, 20)));
         tap.handle(_up(0.05, const Offset(74, 20)));
         expect(tapped, taps, reason: 'touch slop $touchSlop');
+      }
+    });
+
+    test('a slop of its own holds past the touch, and the reach holds as '
+        'far as the region holds a press', () {
+      PointerDownInput down() => const PointerDownInput(
+        time: 0,
+        pointer: 1,
+        position: Offset(50, 20),
+        regionSize: _size,
+        reach: PressReach(holdMargin: 30),
+      );
+      for (final (slop, to, taps) in [
+        (const TravelLimit.distance(40), const Offset(85, 20), true),
+        (const TravelLimit.distance(40), const Offset(95, 20), false),
+        (TravelLimit.reach, const Offset(125, 20), true),
+        (TravelLimit.reach, const Offset(135, 20), false),
+      ]) {
+        var tapped = false;
+        final tap = TapInteraction(slop: slop, onTap: (t) => tapped = true);
+        tap.handle(down());
+        tap.handle(_move(0.02, to));
+        tap.handle(_up(0.05, to));
+        expect(tapped, taps, reason: '$slop to $to');
       }
     });
 

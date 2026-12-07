@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/travel_limit.dart';
 import 'package:flutter/gestures.dart';
 
 /// Taps in a row.
@@ -16,16 +17,16 @@ class TapInteraction({
   super.role,
 
   /// How many taps make the gesture.
-  var int count = 1,
+  final int count = 1,
 
-  /// How far a tap may land from the first, or null for the slop of the
-  /// touch ([PointerDownInput.tapSlop]).
-  var double? slop,
+  /// How far a finger may stray from where the first tap landed: while
+  /// it taps, and where a later tap lands.
+  final TravelLimit slop = TravelLimit.touchSlop,
   double? interval,
 
   /// Called when the taps complete, or on an activation input, with the
   /// time.
-  var void Function(double t)? onTap,
+  final void Function(double t)? onTap,
 }) extends Interaction {
   /// Creates a tap of [count] taps, each within [slop] of the first and
   /// [interval] seconds of the last; the interval defaults to Flutter's
@@ -33,10 +34,9 @@ class TapInteraction({
   this : interval = interval ?? kDoubleTapTimeout.inMicroseconds / 1e6;
 
   /// The longest pause between taps, in seconds.
-  double interval;
+  final double interval;
 
-  int? _pointer;
-  double _slop = 0;
+  PointerDownInput? _down;
   Offset _first = Offset.zero;
   int _taps = 0;
   double? _due;
@@ -49,26 +49,38 @@ class TapInteraction({
 
   @override
   InteractionUpdate handle(InteractionInput input) {
+    final down = _down;
     switch (input) {
       case PointerDownInput():
-        if (_pointer != null || !accepts(input)) return InteractionUpdate.none;
-        _slop = slop ?? input.tapSlop;
-        if (_taps > 0 && (input.position - _first).distance > _slop) {
+        if (down != null || !accepts(input)) return InteractionUpdate.none;
+        if (_taps > 0 &&
+            slop.strays(
+              input,
+              origin: _first,
+              position: input.position,
+              regionBox: Offset.zero & input.regionSize,
+            )) {
           _taps = 0;
         }
         if (_taps == 0) _first = input.position;
-        _pointer = input.pointer;
+        _down = input;
         _due = null;
         return InteractionUpdate.none;
-      case PointerMoveInput() when input.pointer == _pointer:
-        if ((input.position - _first).distance <= _slop) {
+      case PointerMoveInput()
+          when down != null && input.pointer == down.pointer:
+        if (!slop.strays(
+          down,
+          origin: _first,
+          position: input.position,
+          regionBox: input.regionBox,
+        )) {
           return InteractionUpdate.none;
         }
-        _pointer = null;
+        _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
-      case PointerUpInput() when input.pointer == _pointer:
-        _pointer = null;
+      case PointerUpInput() when input.pointer == down?.pointer:
+        _down = null;
         if (++_taps < count) {
           _due = input.time + interval;
           return const InteractionUpdate(verdict: .claimed);
@@ -76,8 +88,8 @@ class TapInteraction({
         _taps = 0;
         onTap?.call(input.time);
         return InteractionUpdate.activated(input, verdict: .recognized);
-      case PointerCancelInput() when input.pointer == _pointer:
-        _pointer = null;
+      case PointerCancelInput() when input.pointer == down?.pointer:
+        _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
