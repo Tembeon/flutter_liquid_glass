@@ -141,8 +141,7 @@ final class MotionValue<T>._(
   MotionAnimation? _pendingAnimation;
   bool _pendingTracking = false;
 
-  List<_CurveSegment>? _curves;
-  _Course? _course;
+  _Composed? _composed;
   TransactionCompletion? _completion;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
@@ -212,7 +211,7 @@ final class MotionValue<T>._(
   set velocity(T next) => setVelocity(clock.now, next);
 
   bool get _needsSteps {
-    assert(_curves == null || !_atRest, 'curves rest only once they end');
+    assert(_composed == null || !_atRest, 'curves rest only once they end');
     return !_atRest || _pendingDue != null;
   }
 
@@ -294,13 +293,7 @@ final class MotionValue<T>._(
   @override
   double? restTime([double? tolerance]) {
     if (_pendingDue != null) return null;
-    if (_curves case final curves?) {
-      var end = _course?.until ?? double.negativeInfinity;
-      for (final seg in curves) {
-        end = math.max(end, seg.end);
-      }
-      return end;
-    }
+    if (_composed case final composed?) return composed.end;
     final within = tolerance ?? restDistance;
     if (within == _restMemoTolerance) return _restMemo;
     var after = 0.0;
@@ -317,23 +310,16 @@ final class MotionValue<T>._(
 
   @override
   bool restsAt(double t, [double? tolerance]) {
-    if (_curves case final curves?) {
-      if (_course case final course? when t < course.until) return false;
-      for (final seg in curves) {
-        if (t >= seg.start && t < seg.end) return false;
-      }
-      return true;
-    }
+    if (_composed case final composed?) return !composed.runsAt(t);
     return reach(t) < (tolerance ?? restDistance);
   }
 
   @override
   void restFrom(double t) {
     if (_pendingDue != null) return;
-    if (_curves case final curves?) {
-      if (curves.any((seg) => seg.end > t)) return;
-      if (_course case final course? when course.until > t) return;
-      _clearCurves();
+    if (_composed case final composed?) {
+      if (composed.runsAfter(t)) return;
+      _composed = null;
       _y0.setAll(0, _target);
       _v0.fillRange(0, _n, 0);
       _origin = math.max(t, _origin);
@@ -352,11 +338,7 @@ final class MotionValue<T>._(
   @override
   double? dueAfter(double t) {
     if (_pendingDue != null) return _pendingDue;
-    double? due;
-    for (final seg in _curves ?? const <_CurveSegment>[]) {
-      if (seg.start > t && (due == null || seg.start < due)) due = seg.start;
-    }
-    return due;
+    return _composed?.dueAfter(t);
   }
 
   double _settleAfter(int i, double tolerance) {
@@ -449,7 +431,7 @@ final class MotionValue<T>._(
     required double delay,
   }) {
     _applyPending(t);
-    if (_curves == null && delay > 0 && !_atRest) {
+    if (_composed == null && delay > 0 && !_atRest) {
       _defer(t, target, curve, tracking: false, delay: delay);
       return;
     }
@@ -504,8 +486,8 @@ final class MotionValue<T>._(
     final start = at + delay;
     final step = Float64List(_n);
     final span = Float64List(_n);
-    final curves = _curves;
-    if (curves == null) {
+    final composed = _composed;
+    if (composed == null) {
       _state(at);
       final course = curve.additive && !_atRest ? _springCourseAt(at) : null;
       final from = course == null ? _memoY : _target;
@@ -513,35 +495,23 @@ final class MotionValue<T>._(
         step[i] = target[i] - from[i];
       }
       span.setAll(0, step);
-      _course = course;
-      _curves = [_CurveSegment(start, curve, step, span)];
+      _composed = _Composed(course)
+        ..curves.add(_CurveSegment(start, curve, step, span));
     } else {
-      curves.removeWhere((seg) => seg.end <= at);
+      composed.curves.removeWhere((seg) => seg.end <= at);
       for (var i = 0; i < _n; i++) {
         step[i] = target[i] - _target[i];
       }
       if (curve.additive) {
         span.setAll(0, step);
       } else {
-        _evalCurvesAt(curves, start, span, null);
+        composed.valueAt(start, _target, span, null);
         for (var i = 0; i < _n; i++) {
           span[i] = target[i] - span[i];
         }
-        if (_course case final course?) {
-          course.cutoff = math.min(course.cutoff, start);
-        }
-        for (final seg in curves) {
-          if (seg.start < start) {
-            seg.cutoff = math.min(seg.cutoff, start);
-            continue;
-          }
-          for (var i = 0; i < _n; i++) {
-            step[i] += seg.step[i];
-          }
-        }
-        curves.removeWhere((seg) => seg.start >= start);
+        composed.takeOverAt(start, step);
       }
-      curves.add(_CurveSegment(start, curve, step, span));
+      composed.curves.add(_CurveSegment(start, curve, step, span));
     }
     for (var i = 0; i < _n; i++) {
       _swing = math.max(_swing, math.max(step[i].abs(), span[i].abs()));
@@ -567,7 +537,7 @@ final class MotionValue<T>._(
     final at = _since(t);
     _startSwing(at);
     _state(at);
-    _clearCurves();
+    _composed = null;
     final push = use.stiffness * spring.impulse;
     for (var i = 0; i < _n; i++) {
       _y0[i] = _memoY[i];
@@ -604,14 +574,14 @@ final class MotionValue<T>._(
       ends[i] = at + settlingTimeOf(simulations[i]);
       _swing = math.max(_swing, (_memoY[i] - target[i]).abs());
     }
-    _clearCurves();
-    _curves = [];
-    _course = _Course(
-      at,
-      ends,
-      Float64List.fromList(target),
-      simulations,
-      null,
+    _composed = _Composed(
+      _Course(
+        at,
+        ends,
+        Float64List.fromList(target),
+        simulations,
+        _unbounded,
+      ),
     );
     _target.setAll(0, target);
     _atRest = false;
@@ -621,7 +591,7 @@ final class MotionValue<T>._(
   }
 
   void _snapAt(double t, Float64List value) {
-    _clearCurves();
+    _composed = null;
     _atRest = true;
     _restedAt = null;
     _swing = 0;
@@ -635,7 +605,7 @@ final class MotionValue<T>._(
   }
 
   void _place(double t, Float64List value, Float64List velocity) {
-    _clearCurves();
+    _composed = null;
     _atRest = false;
     _restedAt = null;
     _changed();
@@ -666,20 +636,16 @@ final class MotionValue<T>._(
     by?.join(this, () => settledAt(clock.now));
   }
 
-  void _clearCurves() {
-    _curves = null;
-    _course = null;
-  }
-
   _Course? _springCourseAt(double t) {
     final end = restTime();
     if (end == null || end <= t) return null;
+    final spring = _motion;
     return _Course(
       _origin,
       Float64List(_n)..fillRange(0, _n, end),
       Float64List.fromList(_target),
       [for (var i = 0; i < _n; i++) _simulation(i)],
-      _motion,
+      (offset, velocity) => _springReach(spring, offset, velocity),
     );
   }
 
@@ -726,8 +692,8 @@ final class MotionValue<T>._(
   void _state(double t) {
     _applyPending(t);
     if (t == _memoT) return;
-    if (_curves case final curves?) {
-      _evalCurvesAt(curves, math.max(t, _origin), _memoY, _memoV);
+    if (_composed case final composed?) {
+      composed.valueAt(math.max(t, _origin), _target, _memoY, _memoV);
     } else {
       final dt = t - _origin;
       for (var i = 0; i < _n; i++) {
@@ -747,32 +713,6 @@ final class MotionValue<T>._(
       _memoV.fillRange(0, _n, 0);
     }
     _memoT = t;
-  }
-
-  // The value is the target less what each curve has still to cover: its
-  // step of the target until it starts, then its own course, which for a
-  // plain curve runs from where the value was when it started.
-  void _evalCurvesAt(
-    List<_CurveSegment> curves,
-    double t,
-    Float64List outY,
-    Float64List? outV,
-  ) {
-    outY.setAll(0, _target);
-    outV?.fillRange(0, _n, 0);
-    if (_course case final course? when t < course.until) {
-      course.addAt(t, outY, outV);
-    }
-    for (final seg in curves) {
-      if (t >= seg.cutoff) continue;
-      final course = seg.courseAt(t);
-      final left = 1 - seg.progressAt(t);
-      final dp = outV != null ? seg.velocityAt(t) : 0.0;
-      for (var i = 0; i < _n; i++) {
-        outY[i] -= course[i] * left;
-        if (outV != null) outV[i] += course[i] * dp;
-      }
-    }
   }
 
   SpringSimulation _simulation(int i) => _simulations[i] ??= SpringSimulation(
@@ -910,24 +850,9 @@ final class MotionValue<T>._(
   /// critically damped or overdamped one inside the sum of its modes. A
   /// [MotionSimulation] gives no bound: infinite until it is done.
   double reach(double t) {
-    if (_curves case final curves?) {
-      final course = switch (_course) {
-        final course? when t < course.until => course,
-        _ => null,
-      };
-      if (course == null && !curves.any((seg) => seg.end > t)) return 0;
-      var reach = 0.0;
-      for (var i = 0; i < _n; i++) {
-        var left = course?.reachAt(t, i) ?? 0.0;
-        for (final seg in curves) {
-          if (t >= seg.end) continue;
-          left += t >= seg.start
-              ? seg.span[i].abs() * (1 - seg.progressAt(t))
-              : math.max(seg.step[i].abs(), seg.span[i].abs());
-        }
-        reach = math.max(reach, left);
-      }
-      return math.max(reach, restDistance);
+    if (_composed case final composed?) {
+      if (!composed.runsAfter(t)) return 0;
+      return math.max(composed.reachAt(t, _n), restDistance);
     }
     _state(t);
     var reach = 0.0;
@@ -947,6 +872,113 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
 
   @override
   bool stepTo(double time) => _host._stepTo(time);
+}
+
+/// What a value runs while curves move it: its curves, and beside them the
+/// course a spring had still to move when an additive curve took its value
+/// over, or a [MotionSimulation]'s course, which runs with no curves.
+final class _Composed(final _Course? course) {
+  final List<_CurveSegment> curves = [];
+
+  /// When the last of them ends.
+  double get end {
+    var end = course?.until ?? double.negativeInfinity;
+    for (final seg in curves) {
+      end = math.max(end, seg.end);
+    }
+    return end;
+  }
+
+  /// Whether the course or a curve that has started moves the value at [t].
+  bool runsAt(double t) {
+    if (course case final course? when t < course.until) return true;
+    for (final seg in curves) {
+      if (t >= seg.start && t < seg.end) return true;
+    }
+    return false;
+  }
+
+  /// Whether anything still moves the value after [t], a curve yet to
+  /// start included.
+  bool runsAfter(double t) {
+    if (course case final course? when t < course.until) return true;
+    return curves.any((seg) => seg.end > t);
+  }
+
+  /// When the next curve after [t] starts.
+  double? dueAfter(double t) {
+    double? due;
+    for (final seg in curves) {
+      if (seg.start > t && (due == null || seg.start < due)) due = seg.start;
+    }
+    return due;
+  }
+
+  /// The value at [t]: [target] less what each curve has still to cover,
+  /// its step of the target until it starts, then its own course, which for
+  /// a plain curve runs from where the value was when it started.
+  void valueAt(
+    double t,
+    Float64List target,
+    Float64List outY,
+    Float64List? outV,
+  ) {
+    outY.setAll(0, target);
+    outV?.fillRange(0, target.length, 0);
+    if (course case final course? when t < course.until) {
+      course.addAt(t, outY, outV);
+    }
+    for (final seg in curves) {
+      if (t >= seg.cutoff) continue;
+      final course = seg.courseAt(t);
+      final left = 1 - seg.progressAt(t);
+      final dp = outV != null ? seg.velocityAt(t) : 0.0;
+      for (var i = 0; i < target.length; i++) {
+        outY[i] -= course[i] * left;
+        if (outV != null) outV[i] += course[i] * dp;
+      }
+    }
+  }
+
+  /// A plain curve that starts at [start] takes the value over: what runs
+  /// before it stops there, and a curve that was to start later is dropped,
+  /// its step folded into [step].
+  void takeOverAt(double start, Float64List step) {
+    if (course case final course?) {
+      course.cutoff = math.min(course.cutoff, start);
+    }
+    for (final seg in curves) {
+      if (seg.start < start) {
+        seg.cutoff = math.min(seg.cutoff, start);
+        continue;
+      }
+      for (var i = 0; i < step.length; i++) {
+        step[i] += seg.step[i];
+      }
+    }
+    curves.removeWhere((seg) => seg.start >= start);
+  }
+
+  /// A bound on how far any of the [n] components still swings from its
+  /// target at any time from [t] on.
+  double reachAt(double t, int n) {
+    final course = switch (this.course) {
+      final course? when t < course.until => course,
+      _ => null,
+    };
+    var reach = 0.0;
+    for (var i = 0; i < n; i++) {
+      var left = course?.reachAt(t, i) ?? 0.0;
+      for (final seg in curves) {
+        if (t >= seg.end) continue;
+        left += t >= seg.start
+            ? seg.span[i].abs() * (1 - seg.progressAt(t))
+            : math.max(seg.step[i].abs(), seg.span[i].abs());
+      }
+      reach = math.max(reach, left);
+    }
+    return reach;
+  }
 }
 
 final class _CurveSegment(
@@ -995,10 +1027,9 @@ double _springReach(Spring motion, double a, double v) {
   return (a - c2).abs() + c2.abs();
 }
 
-/// A course the value runs beside its curves, each component's simulation
+/// A course a value runs beside its curves: each component's simulation
 /// toward its target, less that target, until it ends, the course ends or a
-/// plain curve takes the value over: what a spring had still to move when an
-/// additive curve took its value over, or a [MotionSimulation]'s course.
+/// plain curve takes the value over.
 final class _Course(
   final double origin,
 
@@ -1008,9 +1039,10 @@ final class _Course(
   final Float64List target,
   final List<Simulation> simulations,
 
-  /// The spring the simulations run, which bounds their swing; an app's
-  /// simulation gives no bound.
-  final Spring? spring,
+  /// A bound on how far a component with this offset from its target and
+  /// this velocity still swings: its spring's reach, infinite for an app's
+  /// simulation.
+  final double Function(double offset, double velocity) bound,
 ) {
   this : end = ends.reduce(math.max);
 
@@ -1031,13 +1063,9 @@ final class _Course(
   }
 
   double reachAt(double t, int i) {
-    final spring = this.spring;
-    if (spring == null) return double.infinity;
     final dt = t - origin;
-    return _springReach(
-      spring,
-      simulations[i].x(dt) - target[i],
-      simulations[i].dx(dt),
-    );
+    return bound(simulations[i].x(dt) - target[i], simulations[i].dx(dt));
   }
 }
+
+double _unbounded(double offset, double velocity) => double.infinity;
