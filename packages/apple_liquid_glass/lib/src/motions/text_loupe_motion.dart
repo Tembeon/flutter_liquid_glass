@@ -300,8 +300,8 @@ final class TextLoupeMotion({super.clock}) extends Motion {
     final visible = _centerAt(t);
     final previous = _previousVisible ?? visible;
     _previousVisible = visible;
-    _flexX.step(previous.dx, _loop.frame);
-    _flexY.step(previous.dy, _loop.frame);
+    _flexX.step(previous.dx, _loop.framePeriod);
+    _flexY.step(previous.dy, _loop.framePeriod);
     final reduced = traits.reduceMotion;
     _flexX.retarget(t, size: size, reduced: reduced);
     _flexY.retarget(t, size: size.flipped, reduced: reduced);

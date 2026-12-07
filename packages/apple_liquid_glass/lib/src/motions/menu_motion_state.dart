@@ -63,7 +63,7 @@ class _DrivenKick {
 final class _KickLoop(final MenuTuning tuning) extends MotionLoop {
   this
     : super(
-        rate: 1 / MenuTuning.kickIntegrationStep,
+        frameRate: 1 / MenuTuning.kickIntegrationStep,
         maxFrames: (3 / MenuTuning.kickIntegrationStep).round(),
       );
 
@@ -170,9 +170,9 @@ final class _KickLoop(final MenuTuning tuning) extends MotionLoop {
     if (!isMoving) return (menu: menu.value, button: button.value);
     final menuKick = _DrivenKick.of(menu);
     final buttonKick = _DrivenKick.of(button);
-    final end = MotionLoop.wholeFrames(t, rate);
-    for (var k = (lastFrame * rate).round() + 1; k <= end; k++) {
-      if (!_step(k / rate, menuKick, buttonKick)) break;
+    final end = MotionLoop.wholeFrames(t, frameRate);
+    for (var k = (lastFrame * frameRate).round() + 1; k <= end; k++) {
+      if (!_step(k / frameRate, menuKick, buttonKick)) break;
     }
     return (menu: menuKick.value, button: buttonKick.value);
   }

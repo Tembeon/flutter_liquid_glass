@@ -160,7 +160,7 @@ extension RefreshMotionInternal on RefreshMotion {
 }
 
 final class _SpinLoop() extends MotionLoop {
-  this : super(rate: RefreshMotion.steps / RefreshMotion.turn);
+  this : super(frameRate: RefreshMotion.steps / RefreshMotion.turn);
 
   double _start = 0;
   bool _spinning = false;
@@ -178,7 +178,7 @@ final class _SpinLoop() extends MotionLoop {
   @override
   bool step(double t) {
     if (!_spinning) return false;
-    final steps = MotionLoop.wholeFrames(t - _start, rate);
+    final steps = MotionLoop.wholeFrames(t - _start, frameRate);
     turns = steps / RefreshMotion.steps;
     return true;
   }

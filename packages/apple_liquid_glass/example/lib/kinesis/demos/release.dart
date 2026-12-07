@@ -300,7 +300,7 @@ final class _GlideLoop() extends MotionLoop {
     final next = ScrollDeceleration.normal.step(
       offset: offset,
       velocity: velocity,
-      dt: 1 / rate,
+      dt: 1 / frameRate,
       min: 0,
       max: end,
     );

@@ -591,7 +591,7 @@ final class LensMotion._({
     final visible = _visible(t);
     final previous = _previousVisible ?? visible;
     if (_deformation.primed) {
-      _deformation.step(previous, _loop.frame);
+      _deformation.step(previous, _loop.framePeriod);
       _retargetFlex(t);
     }
     _previousVisible = visible;

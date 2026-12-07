@@ -261,11 +261,11 @@ final class _Lamp() extends Motion {
 
 final class _Convection(final _Lamp _lamp) extends MotionLoop {
   // A lamp that was off the screen picks up where it stood.
-  this : super(rate: 60, maxFrames: 4);
+  this : super(frameRate: 60, maxFrames: 4);
 
   @override
   bool step(double t) {
-    _lamp._step(frame);
+    _lamp._step(framePeriod);
     return true;
   }
 }

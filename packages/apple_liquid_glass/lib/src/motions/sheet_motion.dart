@@ -504,7 +504,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   void _flexFrame(double t) {
     final centre = _centreAt(t);
     if (_filter.pf != null) {
-      _filter.step(_previousCentre ?? centre, _flexLoop.frame);
+      _filter.step(_previousCentre ?? centre, _flexLoop.framePeriod);
       _retargetFlex(t);
     }
     _previousCentre = centre;

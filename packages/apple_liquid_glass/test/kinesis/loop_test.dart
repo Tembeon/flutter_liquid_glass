@@ -4,7 +4,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Filter(final MotionValue<double> input, {super.rate = 120})
+final class _Filter(final MotionValue<double> input, {super.frameRate = 120})
     extends MotionLoop {
   double value = 0;
   final List<double> frames = [];
@@ -24,9 +24,9 @@ final class _Filter(final MotionValue<double> input, {super.rate = 120})
   }
 }
 
-final class _Lens({super.clock, final double? rate = 120}) extends Motion {
+final class _Lens({super.clock, final double? frameRate = 120}) extends Motion {
   late final knob = own(MotionValue<double>(0, spring: Spring.snappy));
-  late final filter = own(_Filter(knob, rate: rate));
+  late final filter = own(_Filter(knob, frameRate: frameRate));
   final List<(double, double)> seen = [];
 
   void move(double t, double to) {
@@ -104,13 +104,16 @@ void main() {
     expect(lens.filter.lastFrame, lens.filter.frames.last);
   });
 
-  test('a loop with no rate steps at the rate of the clock that steps its '
-      'motion, read when it wakes', () {
-    final clock = ManualMotionClock(frameRate: 60);
-    final lens = _Lens(clock: clock, rate: null);
-    expect(lens.filter.rate, 60);
-    lens.move(0, 10);
-    lens.advance(0.1);
-    expect(lens.filter.frames.take(3), [1 / 60, 2 / 60, 3 / 60]);
-  });
+  test(
+    'a loop with no frame rate steps at the rate of the clock that steps its '
+    'motion, read when it wakes',
+    () {
+      final clock = ManualMotionClock(frameRate: 60);
+      final lens = _Lens(clock: clock, frameRate: null);
+      expect(lens.filter.frameRate, 60);
+      lens.move(0, 10);
+      lens.advance(0.1);
+      expect(lens.filter.frames.take(3), [1 / 60, 2 / 60, 3 / 60]);
+    },
+  );
 }

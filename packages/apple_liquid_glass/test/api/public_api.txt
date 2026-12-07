@@ -6602,15 +6602,15 @@ class MotionLayout extends StatefulWidget
   overrides: createState, debugFillProperties
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
 abstract base class MotionLoop extends MotionPart
-  MotionLoop({double? rate, int maxFrames = ...})
-  double get frame
+  MotionLoop({double? frameRate, int maxFrames = ...})
+  double get framePeriod
+  double get frameRate
   bool get isMoving
   double get lastFrame
   final int maxFrames
-  double get rate
   @protected abstract bool step(double t)
   void wake(double t)
-  static int wholeFrames(double seconds, double rate)
+  static int wholeFrames(double seconds, double frameRate)
   overrides: dueAfter, restFrom, restTime, restsAt
 class MotionMeasure extends SingleChildRenderObjectWidget
   const MotionMeasure({

@@ -152,7 +152,7 @@ final class SmallLens({
   double _scaleRest() => MotionRest.scale(liftedSize.width);
 
   /// Seconds the size trails the lift progress by: one frame.
-  double get sizeLag => _loop.frame;
+  double get sizeLag => _loop.framePeriod;
 
   /// The rest of the lift's size progress: a swing that grows the lens by
   /// less than [MotionRest.length].
@@ -210,7 +210,7 @@ final class SmallLens({
 
   void _sample(double t, double position) {
     _deformation
-      ..step(_previous ?? position, _loop.frame)
+      ..step(_previous ?? position, _loop.framePeriod)
       ..retarget(t, size: size(t), reduced: traits.reduceMotion);
     _previous = position + shift(t);
   }
@@ -252,5 +252,6 @@ final class SmallLens({
   // visible step from where the next frame samples it.
   bool _still(double t) =>
       _deformation.restsUndeformedAt(t) &&
-      (_position(t + _loop.frame) - _position(t)).abs() < MotionRest.length;
+      (_position(t + _loop.framePeriod) - _position(t)).abs() <
+          MotionRest.length;
 }

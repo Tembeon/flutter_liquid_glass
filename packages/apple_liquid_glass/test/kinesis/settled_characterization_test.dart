@@ -17,7 +17,7 @@ final class _Parts() extends Motion {
 }
 
 final class _Settling(final MotionValue<double> input) extends MotionLoop {
-  this : super(rate: 60);
+  this : super(frameRate: 60);
 
   double value = 0;
 

@@ -74,7 +74,7 @@ final class ActivityMotion({super.clock}) extends Motion {
 }
 
 final class _ActivityLoop() extends MotionLoop {
-  this : super(rate: ActivityMotion.images / ActivityMotion.turn);
+  this : super(frameRate: ActivityMotion.images / ActivityMotion.turn);
 
   double start = 0;
   int from = 0;
@@ -84,7 +84,7 @@ final class _ActivityLoop() extends MotionLoop {
   @override
   bool step(double t) {
     if (!turning) return false;
-    final steps = MotionLoop.wholeFrames(t - start, rate);
+    final steps = MotionLoop.wholeFrames(t - start, frameRate);
     image = (from + steps) % ActivityMotion.images;
     return true;
   }
