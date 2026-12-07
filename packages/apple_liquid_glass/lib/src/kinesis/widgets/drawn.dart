@@ -134,6 +134,19 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   }
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<MotionHitPolicy>('hitPolicy', _hitPolicy))
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          _semanticsPolicy,
+        ),
+      );
+  }
+
+  @override
   OffsetLayer updateCompositedLayer({
     required covariant MotionTransitionLayer? oldLayer,
   }) {

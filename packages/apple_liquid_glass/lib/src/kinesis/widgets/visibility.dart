@@ -65,6 +65,34 @@ class const MotionVisibility({
     visibility.maintainSemantics = maintainSemantics;
     visibility.following = followsMotion(context);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<ValueListenable<bool>>('visible', visible))
+      ..add(
+        FlagProperty(
+          'maintainPaint',
+          value: maintainPaint,
+          ifTrue: 'maintains paint',
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'maintainInteractivity',
+          value: maintainInteractivity,
+          ifTrue: 'maintains interactivity',
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'maintainSemantics',
+          value: maintainSemantics,
+          ifTrue: 'maintains semantics',
+        ),
+      );
+  }
 }
 
 class _RenderVisibility(

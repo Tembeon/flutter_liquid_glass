@@ -1,9 +1,15 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 void main() {
   testWidgets('MotionText animates TextStyle and FontVariation with zero '
@@ -504,6 +510,38 @@ void main() {
         hasLength(2),
       );
     });
+  });
+
+  testWidgets('MotionContentTransition and MotionText describe what they '
+      'are given', (tester) async {
+    expect(
+      _described(
+        const MotionContentTransition(
+          hitPolicy: MotionHitPolicy.none,
+          semanticsPolicy: MotionSemanticsPolicy.everyFrame,
+          child: SizedBox(),
+        ),
+      ),
+      containsAll(['hitPolicy: none', 'semanticsPolicy: everyFrame']),
+    );
+    expect(
+      _described(const MotionContentTransition(child: SizedBox())),
+      isNot(contains(startsWith('hitPolicy'))),
+    );
+    final style = ValueNotifier(const TextStyle());
+    addTearDown(style.dispose);
+    expect(
+      _described(
+        MotionText(
+          'a',
+          style: style,
+          maxLines: 2,
+          locale: const Locale('ja'),
+          semanticsLabel: 'A',
+        ),
+      ),
+      containsAll(['maxLines: 2', 'locale: ja', 'semanticsLabel: "A"']),
+    );
   });
 }
 

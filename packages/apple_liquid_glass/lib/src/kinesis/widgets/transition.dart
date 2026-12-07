@@ -145,6 +145,62 @@ class const MotionTransition({
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    for (final (name, value) in <(String, ValueListenable<Object?>?)>[
+      ('offset', offset),
+      ('translateX', translateX),
+      ('translateY', translateY),
+      ('scale', scale),
+      ('scaleX', scaleX),
+      ('scaleY', scaleY),
+      ('rotation', rotation),
+      ('opacity', opacity),
+      ('blur', blur),
+      ('pose', pose),
+      ('width', width),
+      ('height', height),
+    ]) {
+      properties.add(
+        DiagnosticsProperty<ValueListenable<Object?>>(
+          name,
+          value,
+          defaultValue: null,
+        ),
+      );
+    }
+    properties
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'alignment',
+          alignment,
+          defaultValue: Alignment.center,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionHitPolicy>(
+          'hitPolicy',
+          hitPolicy,
+          defaultValue: MotionHitPolicy.drawn,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.atRest,
+        ),
+      );
+  }
 }
 
 /// The values a [MotionTransition] follows.
@@ -397,5 +453,28 @@ class RenderMotionTransition({
     final radius = _borderRadius;
     if (radius == null && !_inputs.sized) return null;
     return (radius ?? BorderRadius.zero).toRRect(Offset.zero & size);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<AlignmentGeometry>('alignment', _alignment))
+      ..add(
+        EnumProperty<TextDirection>(
+          'textDirection',
+          _textDirection,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'borderRadius',
+          _borderRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('sized', value: _inputs.sized, ifTrue: 'sized'))
+      ..add(FlagProperty('moving', value: moving, ifTrue: 'moving'));
   }
 }

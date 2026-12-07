@@ -36,6 +36,11 @@ List<String> _labels(WidgetTester tester) {
   return labels;
 }
 
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -209,6 +214,20 @@ void main() {
           .path
           .map((entry) => entry.target),
       isNot(contains(box)),
+    );
+  });
+
+  testWidgets('describes its value and what a hidden child keeps', (
+    tester,
+  ) async {
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    expect(
+      _described(MotionVisibility(visible: visible, maintainPaint: true)),
+      [
+        'visible: $visible',
+        'maintains paint',
+      ],
     );
   });
 }

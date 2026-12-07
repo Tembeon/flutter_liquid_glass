@@ -226,6 +226,24 @@ class const MotionNumericText(
       ..add(DiagnosticsProperty<MotionAnimation>('animation', animation))
       ..add(
         DiagnosticsProperty<NumericTextTransition>('transition', transition),
+      )
+      ..add(
+        EnumProperty<TextDirection>(
+          'textDirection',
+          textDirection,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextScaler>(
+          'textScaler',
+          textScaler,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null))
+      ..add(
+        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
       );
   }
 }

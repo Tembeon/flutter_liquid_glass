@@ -241,7 +241,21 @@ class const MotionContentTransition({
       ..add(DiagnosticsProperty<ContentTransition>('transition', transition))
       ..add(DiagnosticsProperty<MotionAnimation>('animation', animation))
       ..add(DiagnosticsProperty<AlignmentGeometry>('alignment', alignment))
-      ..add(EnumProperty<Clip>('clipBehavior', clipBehavior));
+      ..add(EnumProperty<Clip>('clipBehavior', clipBehavior))
+      ..add(
+        EnumProperty<MotionHitPolicy>(
+          'hitPolicy',
+          hitPolicy,
+          defaultValue: MotionHitPolicy.drawn,
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.atRest,
+        ),
+      );
   }
 }
 

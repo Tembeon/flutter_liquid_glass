@@ -33,6 +33,12 @@ class const MotionScope({
 
   @override
   State<MotionScope> createState() => _MotionScopeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Motion>('motion', motion));
+  }
 }
 
 class _MotionScopeState() extends State<MotionScope> {
@@ -122,6 +128,12 @@ class const MotionTraitsOverride({
   @override
   bool updateShouldNotify(MotionTraitsOverride oldWidget) =>
       traits != oldWidget.traits;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<MotionTraits>('traits', traits));
+  }
 }
 
 /// Reports to [MotionTraitsOverride.of] below it a motion preference of the
@@ -160,6 +172,18 @@ class const MotionPlatformTraits({
             ?.prefersCrossFade,
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<bool>(
+        'prefersCrossFade',
+        prefersCrossFade,
+        defaultValue: null,
+      ),
+    );
+  }
 }
 
 class const _PlatformTraitsScope({
@@ -220,6 +244,12 @@ class const MotionClockScope({
 
   @override
   bool updateShouldNotify(MotionClockScope oldWidget) => false;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<MotionClock>('clock', clock));
+  }
 }
 
 /// The clock an input host stamps its touches and keys on: the nearest

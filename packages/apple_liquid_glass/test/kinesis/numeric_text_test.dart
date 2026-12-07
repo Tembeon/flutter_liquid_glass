@@ -1,11 +1,10 @@
-import 'dart:typed_data';
-
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/changes.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/numeric_text.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/motion_numeric_text.dart'
     show RenderMotionNumericText;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +56,11 @@ class const _InPlace() extends NumericTextTransition {
     required NumericRollDirection direction,
   }) => incoming ? MotionPose.identity : const MotionPose(opacity: 0);
 }
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 void main() {
   group('NumericTextMotion', () {
@@ -410,5 +414,25 @@ void main() {
       expect(find.bySemanticsLabel('43'), findsOneWidget);
       semantics.dispose();
     });
+  });
+
+  testWidgets('MotionNumericText describes what it is given', (tester) async {
+    expect(
+      _described(
+        const MotionNumericText(
+          '1',
+          textDirection: TextDirection.rtl,
+          textScaler: TextScaler.noScaling,
+          locale: Locale('ar'),
+          semanticsLabel: 'one',
+        ),
+      ),
+      containsAll([
+        'textDirection: rtl',
+        'textScaler: no scaling',
+        'locale: ar',
+        'semanticsLabel: "one"',
+      ]),
+    );
   });
 }

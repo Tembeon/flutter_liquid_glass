@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -58,6 +59,17 @@ class const MotionDriven({
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (context as _MotionDrivenElement)._apply();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ObjectFlagProperty<SingleChildRenderObjectWidget Function()>.has(
+        'template',
+        template,
+      ),
+    );
+  }
 }
 
 class _MotionDrivenElement(MotionDriven super.widget)

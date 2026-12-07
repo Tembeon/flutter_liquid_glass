@@ -6462,7 +6462,7 @@ class MotionClockScope extends InheritedTheme
   })
   final MotionClock clock
   static MotionClock of(BuildContext context)
-  overrides: updateShouldNotify, wrap
+  overrides: debugFillProperties, updateShouldNotify, wrap
 class MotionContentTransition extends StatefulWidget
   const MotionContentTransition({
     required Widget child,
@@ -6507,7 +6507,7 @@ class MotionDriven extends RenderObjectWidget
   })
   final Widget? child
   final SingleChildRenderObjectWidget Function() template
-  overrides: createElement, createRenderObject, updateRenderObject
+  overrides: createElement, createRenderObject, debugFillProperties, updateRenderObject
 final class MotionFollow
   MotionFollow.render({
     required bool following,
@@ -6677,7 +6677,7 @@ class MotionPlatformTraits extends StatelessWidget
   })
   final Widget child
   final bool? prefersCrossFade
-  overrides: build
+  overrides: build, debugFillProperties
 final class MotionPose
   const MotionPose({
     Offset offset = ...,
@@ -6737,7 +6737,7 @@ class MotionScope extends StatefulWidget
   const MotionScope({required Motion motion, required Widget child, Key? key})
   final Widget child
   final Motion motion
-  overrides: createState
+  overrides: createState, debugFillProperties
 final class MotionScroll extends Motion
   MotionScroll({
     bool Function(ScrollNotification) predicate = ...,
@@ -6848,7 +6848,7 @@ class MotionTraitsOverride extends InheritedTheme
   })
   static MotionTraits of(BuildContext context)
   final MotionTraits traits
-  overrides: updateShouldNotify, wrap
+  overrides: debugFillProperties, updateShouldNotify, wrap
 abstract final class MotionTransaction
   MotionTransaction()
   static MotionAnimation? get layoutAnimation
@@ -6896,7 +6896,7 @@ class MotionTransition extends SingleChildRenderObjectWidget
   final ValueListenable<double>? translateX
   final ValueListenable<double>? translateY
   final ValueListenable<double>? width
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 class MotionTransitionLayer extends OffsetLayer
   MotionTransitionLayer()
   int? get alpha
@@ -6962,7 +6962,7 @@ class MotionVisibility extends SingleChildRenderObjectWidget
   final bool maintainPaint
   final bool maintainSemantics
   final ValueListenable<bool> visible
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 class NavigationPopMotion
   NavigationPopMotion(double width)
   void addPosition(double t, double x)

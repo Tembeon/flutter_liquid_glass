@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,11 @@ List<String> _labels(WidgetTester tester) {
   if (root != null) visit(root);
   return labels;
 }
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -622,5 +628,32 @@ void main() {
     expect(layer.debugSubtreeNeedsAddToScene, isTrue);
     look(-0.2);
     expect(layer.alpha, 0);
+  });
+
+  testWidgets('a MotionTransition and its render object describe what '
+      'they follow and how', (tester) async {
+    final offset = MotionValue(Offset.zero);
+    expect(_described(const MotionTransition()), isEmpty);
+    final widget = MotionTransition(
+      offset: offset,
+      borderRadius: BorderRadius.circular(4),
+      hitPolicy: MotionHitPolicy.model,
+      child: const SizedBox(width: 10, height: 10),
+    );
+    expect(_described(widget), [
+      'offset: $offset',
+      'borderRadius: BorderRadius.circular(4.0)',
+      'hitPolicy: model',
+    ]);
+    await tester.pumpWidget(_app(Center(child: widget)));
+    expect(
+      _described(tester.renderObject(find.byType(MotionTransition))),
+      containsAll([
+        'alignment: Alignment.center',
+        'borderRadius: BorderRadius.circular(4.0)',
+        'hitPolicy: model',
+        'semanticsPolicy: atRest',
+      ]),
+    );
   });
 }

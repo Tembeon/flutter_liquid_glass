@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,11 @@ final class _Card({super.clock}) extends Motion {
     at(t + 0.1, (t) => fade.retarget(t, 1), slot: #fade);
   }
 }
+
+List<String> _described(Diagnosticable object) => [
+  for (final property in object.toDiagnosticsNode().getProperties())
+    if (!property.isFiltered(DiagnosticLevel.info)) property.toString(),
+];
 
 void main() {
   test('Prefer Cross-Fade counts only with Reduce Motion and, unset, follows '
@@ -253,6 +259,35 @@ void main() {
       await tester.pumpWidget(_ClockReader(read.add));
       expect(read, [MotionClock.instance]);
     });
+  });
+
+  testWidgets('the scopes describe what they give', (tester) async {
+    final clock = ManualMotionClock();
+    final card = _Card();
+    const traits = MotionTraits(reduceMotion: true);
+    expect(_described(MotionScope(motion: card, child: const SizedBox())), [
+      'motion: $card',
+    ]);
+    expect(
+      _described(MotionClockScope(clock: clock, child: const SizedBox())),
+      ['clock: $clock'],
+    );
+    expect(
+      _described(
+        const MotionTraitsOverride(traits: traits, child: SizedBox()),
+      ),
+      ['traits: $traits'],
+    );
+    expect(
+      _described(const MotionPlatformTraits(child: SizedBox())),
+      isEmpty,
+    );
+    expect(
+      _described(
+        const MotionPlatformTraits(prefersCrossFade: true, child: SizedBox()),
+      ),
+      ['prefersCrossFade: true'],
+    );
   });
 }
 
