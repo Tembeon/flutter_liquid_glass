@@ -25,7 +25,7 @@ void main() {
     motion.advance(1.5);
     expect(motion.opacity, closeTo(0.0, 0.01));
 
-    motion.setExpanded(2.0, expanded: true);
+    motion.setExpanded(2, expanded: true);
     clock.advanceTo(2.4);
     motion.advance(2.4);
     expect(motion.thickness, closeTo(8.0, 0.1));
@@ -53,11 +53,11 @@ void main() {
       const Color.fromRGBO(255, 255, 255, 0.5),
     );
 
-    final onBlack = ScrollIndicatorMotion.lumaColor(0.0);
+    final onBlack = ScrollIndicatorMotion.lumaColor(0);
     expect(onBlack.r, closeTo(0.8, 1e-4));
     expect(onBlack.a, closeTo(0.4, 1e-4));
 
-    final onWhite = ScrollIndicatorMotion.lumaColor(1.0);
+    final onWhite = ScrollIndicatorMotion.lumaColor(1);
     expect(onWhite.r, closeTo(0.0764, 1e-3));
     expect(onWhite.a, closeTo(0.4, 1e-4));
 

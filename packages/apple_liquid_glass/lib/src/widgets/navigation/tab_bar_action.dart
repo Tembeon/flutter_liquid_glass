@@ -203,7 +203,6 @@ class _CircleSlotLayout({
     final g = tabBarGroupGeometry(
       size: size,
       metrics: metrics,
-      hosted: true,
       hasTrailing: true,
       rtl: rtl,
     );

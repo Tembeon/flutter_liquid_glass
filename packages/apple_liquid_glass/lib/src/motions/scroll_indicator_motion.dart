@@ -57,7 +57,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   static const double fadeDuration = 0.5;
 
   /// Hold delay after [flash] before scheduling fade-out (`1.0 s`).
-  static const double flashHold = 1.0;
+  static const double flashHold = 1;
 
   static const _fadeCurve = TimingCurve(fadeDuration);
   static const _hideSlot = #hide;
@@ -106,7 +106,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// for [flashHold], then fades out over [fadeDuration].
   void flash(double t) {
     show(t);
-    at(t + flashHold, (s) => hide(s), slot: _hideSlot);
+    at(t + flashHold, hide, slot: _hideSlot);
   }
 
   /// Hides the indicator at time [t].

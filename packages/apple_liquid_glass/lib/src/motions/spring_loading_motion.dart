@@ -86,7 +86,7 @@ final class SpringLoadingMotion({
 
   double _blinkAt(double elapsed) {
     if (elapsed <= 0) return blinkOpacity;
-    final total = blinkHalfPeriod * 2 * blinkRepeatCount;
+    const total = blinkHalfPeriod * 2 * blinkRepeatCount;
     if (elapsed >= total) return blinkOpacity;
     final phase = (elapsed % (blinkHalfPeriod * 2)) / blinkHalfPeriod;
     final frac = phase <= 1 ? phase : 2 - phase;
@@ -157,7 +157,7 @@ final class DragLiftMotion({super.clock}) extends Motion {
   /// Creates an unlifted drag-source lift motion.
   this;
 
-  static const _liftSpring = Spring.mass(stiffness: 195.0, damping: 19.75);
+  static const _liftSpring = Spring.mass(stiffness: 195, damping: 19.75);
 
   late final _progress = own(
     MotionValue<double>(

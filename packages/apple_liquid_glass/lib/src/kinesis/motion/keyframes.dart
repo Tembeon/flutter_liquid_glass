@@ -262,7 +262,7 @@ final class const MotionKeyframes<T>({
 ///  * [MotionKeyframes], the timeline it plays.
 ///  * `MotionValue`, a value that moves to a target instead.
 final class KeyframeValue<T>(
-  MotionKeyframes<T> keyframes, {
+  var MotionKeyframes<T> _keyframes, {
   MotionClock? clock,
   var bool _playing = true,
   var double _startTime = 0,
@@ -270,9 +270,8 @@ final class KeyframeValue<T>(
   /// Creates a keyframe player for [keyframes].
   ///
   /// When `playing` is true (default), playback begins at `startTime`.
-  this : _keyframes = keyframes, _givenClock = clock;
+  this : _givenClock = clock;
 
-  MotionKeyframes<T> _keyframes;
   final MotionClock? _givenClock;
   _KeyframePublisher<T>? _publisher;
 

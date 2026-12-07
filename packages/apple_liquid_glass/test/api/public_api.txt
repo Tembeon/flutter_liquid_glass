@@ -5575,7 +5575,7 @@ final class KeyframeStop<T>
   overrides: ==, hashCode, toString
 final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, RenderListenable
   KeyframeValue(
-    MotionKeyframes<T> keyframes, {
+    MotionKeyframes<T> _keyframes, {
     MotionClock? clock,
     bool playing = ...,
     double startTime = ...,
@@ -8014,14 +8014,23 @@ class RenderGlassScrollIndicator extends RenderBox
     required ValueListenable<double>? luma,
     required double margin,
   })
+  Axis get axis
   set axis(Axis value)
+  Brightness get brightness
   set brightness(Brightness value)
+  ValueListenable<double> get fraction
   set fraction(ValueListenable<double> value)
+  ValueListenable<double>? get luma
   set luma(ValueListenable<double>? value)
+  double get margin
   set margin(double value)
+  ScrollIndicatorMotion get motion
   set motion(ScrollIndicatorMotion value)
+  GlassScrollIndicatorStyle get style
   set style(GlassScrollIndicatorStyle value)
+  TextDirection get textDirection
   set textDirection(TextDirection value)
+  ValueListenable<double> get viewportFraction
   set viewportFraction(ValueListenable<double> value)
   overrides: attach, computeDryLayout, detach, hitTestSelf, paint, sizedByParent
 abstract interface class RenderListenable implements Listenable

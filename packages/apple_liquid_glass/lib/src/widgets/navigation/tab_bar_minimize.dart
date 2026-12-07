@@ -364,7 +364,6 @@ _AccessoryPlaces _accessoryPlaces(
   final g = tabBarGroupGeometry(
     size: size,
     metrics: metrics,
-    hosted: true,
     hasTrailing: hasCircle,
     rtl: rtl,
   );

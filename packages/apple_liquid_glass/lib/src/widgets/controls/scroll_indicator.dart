@@ -92,6 +92,8 @@ class RenderGlassScrollIndicator({
   static MotionSelection<(double, double)> _select(ScrollIndicatorMotion m) =>
       m.select((s) => (s.opacity, s.expansion));
 
+  /// The opacity and expansion motion ([GlassScrollIndicator.motion]).
+  ScrollIndicatorMotion get motion => _motion;
   set motion(ScrollIndicatorMotion value) {
     if (identical(_motion, value)) return;
     if (attached) _selection.removeRenderListener(_tick);
@@ -101,6 +103,8 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
+  /// The normalized scroll position ([GlassScrollIndicator.fraction]).
+  ValueListenable<double> get fraction => _fraction;
   set fraction(ValueListenable<double> value) {
     if (identical(_fraction, value)) return;
     if (attached) _fraction.removeListener(markNeedsPaint);
@@ -109,6 +113,8 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
+  /// The visible viewport fraction ([GlassScrollIndicator.viewportFraction]).
+  ValueListenable<double> get viewportFraction => _viewportFraction;
   set viewportFraction(ValueListenable<double> value) {
     if (identical(_viewportFraction, value)) return;
     if (attached) _viewportFraction.removeListener(markNeedsPaint);
@@ -117,30 +123,40 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
+  /// The scroll axis ([GlassScrollIndicator.axis]).
+  Axis get axis => _axis;
   set axis(Axis value) {
     if (_axis == value) return;
     _axis = value;
     markNeedsPaint();
   }
 
+  /// The standard style when [luma] is null ([GlassScrollIndicator.style]).
+  GlassScrollIndicatorStyle get style => _style;
   set style(GlassScrollIndicatorStyle value) {
     if (_style == value) return;
     _style = value;
     markNeedsPaint();
   }
 
+  /// The brightness of the surrounding `GlassTraits`.
+  Brightness get brightness => _brightness;
   set brightness(Brightness value) {
     if (_brightness == value) return;
     _brightness = value;
     markNeedsPaint();
   }
 
+  /// The ambient text direction.
+  TextDirection get textDirection => _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
     _textDirection = value;
     markNeedsPaint();
   }
 
+  /// The backdrop luma, or null ([GlassScrollIndicator.luma]).
+  ValueListenable<double>? get luma => _luma;
   set luma(ValueListenable<double>? value) {
     if (identical(_luma, value)) return;
     if (attached) _luma?.removeListener(markNeedsPaint);
@@ -149,6 +165,8 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
+  /// The edge margin in points ([GlassScrollIndicator.margin]).
+  double get margin => _margin;
   set margin(double value) {
     if (_margin == value) return;
     _margin = value;

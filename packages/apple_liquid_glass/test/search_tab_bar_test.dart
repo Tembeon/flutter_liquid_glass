@@ -439,7 +439,7 @@ void main() {
     await _settle(tester);
     expect(search.isOpen, isTrue);
 
-    final circleCenter = const Offset(28 + 24, 874 - 28 - 24);
+    const circleCenter = Offset(28 + 24, 874 - 28 - 24);
     final restWidth = _body(tester).width;
     expect(restWidth, closeTo(48, 0.5));
 

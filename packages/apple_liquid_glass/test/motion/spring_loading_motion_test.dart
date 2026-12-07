@@ -57,8 +57,8 @@ void main() {
       expect(lift.progress, greaterThan(0.7));
 
       lift.cancel(0.2);
-      clock.advanceTo(1.0);
-      lift.advance(1.0);
+      clock.advanceTo(1);
+      lift.advance(1);
       expect(lift.progress, closeTo(0, 0.01));
     },
   );
