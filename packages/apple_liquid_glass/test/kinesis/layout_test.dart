@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart'
     show LayoutProbeBox, LayoutProbeHost;
 import 'package:flutter/foundation.dart';
@@ -761,6 +762,42 @@ void main() {
       host = host!.parent;
     }
     expect(_described(host), contains("leaving: [<'b'>]"));
+  });
+
+  testWidgets('debugDrawnFrom answers the item a probe draws, and nothing '
+      'for an item a child adopted', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: MotionLayout(
+            layoutBuilder: (context, children) =>
+                Column(mainAxisSize: MainAxisSize.min, children: children),
+            children: [
+              _row('a'),
+              Builder(
+                key: const ValueKey('b'),
+                builder: (context) {
+                  MotionLayout.adoptItemOf(context);
+                  return const SizedBox(width: 100, height: 20);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    LayoutProbeBox probeOf(String id) {
+      RenderObject? probe = tester.renderObject(find.byKey(ValueKey(id)));
+      while (probe is! LayoutProbeBox) {
+        probe = probe!.parent;
+      }
+      return probe;
+    }
+
+    expect(debugDrawnFrom(probeOf('a')), [same(probeOf('a').entry.item)]);
+    expect(debugDrawnFrom(probeOf('b')), isEmpty);
   });
 }
 

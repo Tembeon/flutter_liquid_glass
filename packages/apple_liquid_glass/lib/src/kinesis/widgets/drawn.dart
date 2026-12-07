@@ -99,6 +99,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   @protected
   bool get absent => false;
 
+  /// The listenables that move, clip, fade or blur the child now.
+  @protected
+  Iterable<Listenable> get drawnFrom;
+
   /// Where the child takes touches while it moves.
   MotionHitPolicy get hitPolicy => _hitPolicy;
   MotionHitPolicy _hitPolicy = MotionHitPolicy.drawn;
@@ -217,6 +221,18 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
       hitTest: inside,
     );
   }
+}
+
+/// The listenables [box] draws its child from, when it draws its child
+/// where a motion puts it: a `MotionTransition`, a child of a
+/// `MotionContentTransition` or an item of a `MotionLayout` or a
+/// `SliverMotionList`. A `Matched` moves on its clock and answers none, as
+/// does any other render object, and every one in a release build.
+///
+/// For a test that checks what a tree moves on.
+Iterable<Listenable> debugDrawnFrom(RenderObject box) {
+  if (!kDebugMode || box is! RenderMotionDrawnMixin) return const [];
+  return box.drawnFrom;
 }
 
 /// The transform that wears [pose] on content of [size]: its move plus

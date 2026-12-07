@@ -459,6 +459,9 @@ class RenderMatched({
   @override
   bool get absent => _hidden;
 
+  @override
+  Iterable<Listenable> get drawnFrom => const [];
+
   /// How many times any participant has resolved: a test's check that
   /// participants at rest cost no frame.
   @visibleForTesting

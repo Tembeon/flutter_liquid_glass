@@ -464,6 +464,9 @@ abstract class LayoutProbeBox(
   @override
   Matrix4? get drawnTransform => _itemTransform;
 
+  @override
+  Iterable<Listenable> get drawnFrom => [if (_drawsItem) _entry.item];
+
   // The child is drawn centered on the item's rect: the mask moves by the
   // child's corner into its coordinates.
   @override

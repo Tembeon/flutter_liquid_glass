@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -655,5 +656,30 @@ void main() {
         'semanticsPolicy: atRest',
       ]),
     );
+  });
+
+  testWidgets('debugDrawnFrom answers the values a transition draws from', (
+    tester,
+  ) async {
+    final offset = MotionValue(Offset.zero);
+    final opacity = MotionValue<double>(1);
+    final width = MotionValue<double>(10);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: MotionTransition(
+            offset: offset,
+            opacity: opacity,
+            width: width,
+            child: const SizedBox(height: 10),
+          ),
+        ),
+      ),
+    );
+    expect(
+      debugDrawnFrom(tester.renderObject(find.byType(MotionTransition))),
+      unorderedEquals([offset, opacity, width]),
+    );
+    expect(debugDrawnFrom(tester.renderObject(find.byType(Center))), isEmpty);
   });
 }

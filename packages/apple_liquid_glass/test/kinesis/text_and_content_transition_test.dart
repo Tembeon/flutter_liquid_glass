@@ -543,6 +543,44 @@ void main() {
       containsAll(['maxLines: 2', 'locale: ja', 'semanticsLabel: "A"']),
     );
   });
+
+  testWidgets('debugDrawnFrom answers what moves each child of a content '
+      'transition while it changes, and nothing at rest', (tester) async {
+    final clock = ManualMotionClock();
+    Widget app(int count) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionClockScope(
+        clock: clock,
+        child: Center(
+          child: MotionContentTransition(
+            animation: const TimingCurve.linear(duration: 0.5),
+            child: Text('$count', key: ValueKey<int>(count)),
+          ),
+        ),
+      ),
+    );
+    List<Listenable> drawnFrom(String text) {
+      final host = tester.renderObject(find.byType(MotionContentTransition));
+      RenderObject? box = tester.renderObject(find.text(text));
+      while (box != null && !identical(box, host)) {
+        final heard = debugDrawnFrom(box);
+        if (heard.isNotEmpty) return [...heard];
+        box = box.parent;
+      }
+      return const [];
+    }
+
+    await tester.pumpWidget(app(1));
+    expect(drawnFrom('1'), isEmpty);
+    await tester.pumpWidget(app(2));
+    clock.advanceTo(0.25);
+    await tester.pump();
+    expect(drawnFrom('1'), [isA<ValueListenable<double>>()]);
+    expect(drawnFrom('2'), [isA<ValueListenable<double>>()]);
+    clock.advanceTo(0.6);
+    await tester.pump();
+    expect(drawnFrom('2'), isEmpty);
+  });
 }
 
 class const _Probe(

@@ -9888,6 +9888,7 @@ base class ManualMotionClock extends MotionClock
   ManualMotionClock({double start = ..., double frameRate = ...})
   void advanceTo(double t)
   overrides: framePeriod, frameRate, frameTime, stamp
+Iterable<Listenable> debugDrawnFrom(RenderObject box)
 
 # package:apple_liquid_glass/kinesis/widgets.dart
 class AdjustValueIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)

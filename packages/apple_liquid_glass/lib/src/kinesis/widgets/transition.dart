@@ -359,6 +359,9 @@ class RenderMotionTransition({
   bool get moving => !(_look.every(settledNow) && _size.every(settledNow));
 
   @override
+  Iterable<Listenable> get drawnFrom => [..._look, ..._size];
+
+  @override
   Matrix4? get drawnTransform => _transformAt(_drawn);
 
   @override
