@@ -93,7 +93,7 @@ final class GlassOptics {
   /// The lens of iOS 27 `Glass.clear` at the Liquid Glass slider position
   /// [sliderPosition]: the full 20 pt / 60 pt bevel on glass from 93 points
   /// on its short side, narrowing with smaller glass; see
-  /// [refractionFitsShape]. Pair it with [GlassAppearance.ios27Clear],
+  /// [refractionFitsShape]. Pair it with [Ios27ClearLook],
   /// whose glass the slider alone blurs unless a [blur] is given: at slider
   /// 0 it is completely clear and unblurred.
   const GlassOptics.ios27Clear({
@@ -268,12 +268,14 @@ abstract interface class GlassOpticsLaw {
 double glassBlurSigma({
   required double? blur,
   required GlassSystem system,
-  required GlassLook blursAs,
+  required GlassLook? blursAs,
   required double devicePixelRatio,
   double? shapeShortSide,
 }) => switch (blur) {
   final sigma? => math.max(0, sigma),
-  null => blursAs.blurSigmaAt(shapeShortSide, system, devicePixelRatio),
+  null => blurLookOf(
+    blursAs,
+  ).blurSigmaAt(shapeShortSide, system, devicePixelRatio),
 };
 
 /// Whether glass blurs at all: [glassBlurSigma] is above zero, at every
@@ -282,11 +284,21 @@ double glassBlurSigma({
 bool glassBlurs({
   required double? blur,
   required GlassSystem system,
-  required GlassLook blursAs,
+  required GlassLook? blursAs,
 }) => switch (blur) {
   final sigma? => sigma > 0,
-  null => blursAs.blursUnder(system),
+  null => blurLookOf(blursAs).blursUnder(system),
 };
+
+/// [blursAs], the look glass blurs by where no blur is given; direct glass
+/// that was not given its platform's look has none to blur by.
+@internal
+GlassLook blurLookOf(GlassLook? blursAs) =>
+    blursAs ??
+    (throw StateError(
+      'Direct glass blurs as a look of its platform, which the widget that '
+      'draws it gives it (GlassDirectColorModel.blursAs).',
+    ));
 
 /// What the platform's settings ask of iOS 27 glass, as a [GlassRecipe] reads
 /// them: the Liquid Glass slider on its steps and Reduce Transparency.

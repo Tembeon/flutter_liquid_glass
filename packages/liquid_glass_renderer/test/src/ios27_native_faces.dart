@@ -1,5 +1,6 @@
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -109,18 +110,26 @@ Widget nativeFaceScene(
           sliderPosition: slider,
         ),
   switch ((brightness, tint)) {
-    (null, null) => const GlassAppearance.ios27Clear(
-      brightness: Brightness.light,
+    (null, null) => const GlassAppearance(
+      colorModel: Ios27ClearLook(
+        brightness: Brightness.light,
+      ),
     ),
-    (null, final tint?) => GlassAppearance.ios27Clear(
-      brightness: Brightness.light,
+    (null, final tint?) => GlassAppearance(
+      colorModel: const Ios27ClearLook(
+        brightness: Brightness.light,
+      ),
       tint: tint,
     ),
-    (final brightness?, null) => GlassAppearance.ios27Regular(
-      brightness: brightness,
+    (final brightness?, null) => GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: brightness,
+      ),
     ),
-    (final brightness?, final tint?) => GlassAppearance.ios27Regular(
-      brightness: brightness,
+    (final brightness?, final tint?) => GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: brightness,
+      ),
       tint: tint,
     ),
   },

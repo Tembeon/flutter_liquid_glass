@@ -22,11 +22,11 @@ void main() {
         for (final brightness in Brightness.values) {
           for (final shortSide in [40.0, 120.0, 300.0]) {
             final model = switch (variant) {
-              GlassVariant.regular => GlassIos27RegularColorModel(
+              GlassVariant.regular => Ios27RegularLook(
                 brightness: brightness,
               ),
               GlassVariant.clear =>
-                GlassColorModel.ios27Clear(brightness: brightness) as GlassLook,
+                Ios27ClearLook(brightness: brightness) as GlassLook,
             };
             final recipe = (look: model, side: shortSide, greyTint: false);
             final outward = recipeEdges(
@@ -42,7 +42,7 @@ void main() {
         }
       }
       const direct = WornColorModel.direct(
-        blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+        blursAs: Ios27RegularLook(brightness: Brightness.light),
         rim: DirectRim(
           glintStrength: 1,
           contourStrength: 1,
@@ -58,7 +58,7 @@ void main() {
         fakeGlassSurfaceOutset(
           look,
           const WornColorModel.direct(
-            blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+            blursAs: Ios27RegularLook(brightness: Brightness.light),
           ),
         ),
         1,
@@ -69,8 +69,8 @@ void main() {
   test("the final shader's outside reach is the recipes' outward reach", () {
     for (final dpr in [1.0, 3.0]) {
       for (final model in [
-        const GlassColorModel.ios27Regular(brightness: Brightness.dark),
-        const GlassColorModel.ios27Lens(brightness: Brightness.light),
+        const Ios27RegularLook(brightness: Brightness.dark),
+        const Ios27LensLook(brightness: Brightness.light),
       ]) {
         final worn = model.wornAt(44);
         final look = (worn as WornRecipe).look;

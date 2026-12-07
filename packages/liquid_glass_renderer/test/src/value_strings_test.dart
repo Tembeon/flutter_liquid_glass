@@ -38,16 +38,16 @@ void main() {
       'LiquidGlassSettings.ios27Knob(lift: 0.5)',
     );
     expect(
-      const GlassColorModel.ios27Lens(
+      const Ios27LensLook(
         brightness: Brightness.dark,
       ).toString(),
-      'GlassColorModel.ios27Lens(brightness: Brightness.dark)',
+      'Ios27LensLook(brightness: Brightness.dark)',
     );
     expect(
-      const GlassColorModel.ios27SmallLens(
+      const Ios27LensLook.small(
         brightness: Brightness.light,
       ).toString(),
-      'GlassColorModel.ios27SmallLens(brightness: Brightness.light)',
+      'Ios27LensLook.small(brightness: Brightness.light)',
     );
   });
 }

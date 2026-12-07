@@ -57,13 +57,15 @@ void main() {
         );
         expect(
           glass.appearance,
-          GlassAppearance.ios27Regular(
-            brightness: brightness,
-            highContrast: theme.highContrast!,
+          GlassAppearance(
+            colorModel: Ios27RegularLook(
+              brightness: brightness,
+              highContrast: theme.highContrast!,
+            ),
           ),
         );
         expect(glass.shadows, [
-          ShapeShadow.ios27Regular(brightness: brightness),
+          ShapeShadow.look(Ios27RegularLook(brightness: brightness)),
         ]);
         expect(glass.lens, isNull);
       }
@@ -93,9 +95,11 @@ void main() {
         );
         expect(
           glass.appearance,
-          GlassAppearance.ios27Clear(
-            brightness: theme.brightness!,
-            highContrast: theme.highContrast!,
+          GlassAppearance(
+            colorModel: Ios27ClearLook(
+              brightness: theme.brightness!,
+              highContrast: theme.highContrast!,
+            ),
           ),
         );
         expect(glass.shadows, isEmpty);
@@ -138,6 +142,7 @@ void main() {
       const GlassColorModel.direct(
         brightness: Brightness.dark,
         contourStrength: 0.08,
+        blursAs: Ios27RegularLook(brightness: Brightness.dark),
       ),
     );
     expect(glass.shadows, [shapeShadowOf(shadow)]);
@@ -162,7 +167,7 @@ void main() {
       expect(optics.lens.aberrationDepth, moreOrLessEquals(14));
       expect(
         glass.appearance.colorModel,
-        const GlassColorModel.ios27Lens(brightness: Brightness.light),
+        const Ios27LensLook(brightness: Brightness.light),
       );
       expect(glass.shadows, isEmpty);
     });
@@ -180,7 +185,7 @@ void main() {
       expect(optics.blur, 0);
       expect(
         glass.appearance.colorModel,
-        const GlassColorModel.ios27SmallLens(brightness: Brightness.light),
+        const Ios27LensLook.small(brightness: Brightness.light),
       );
     });
 
@@ -427,14 +432,14 @@ void main() {
       expect(
         regular.shadows,
         castGlassShadows(const [
-          ShapeShadow.ios27Regular(brightness: Brightness.dark),
+          ShapeShadow.look(Ios27RegularLook(brightness: Brightness.dark)),
         ], const Size.square(44)),
       );
       expect(
         regular.appearance,
         const GlassAppearance(
           tint: _tint,
-          colorModel: GlassColorModel.ios27Regular(
+          colorModel: Ios27RegularLook(
             brightness: Brightness.dark,
           ),
         ).wear(const Size.square(44)),
@@ -524,7 +529,7 @@ void main() {
       );
 
       await tester.pumpWidget(scene(const LiquidGlassSettings.ios27Clear()));
-      const clear = GlassColorModel.ios27Clear(brightness: Brightness.dark);
+      const clear = Ios27ClearLook(brightness: Brightness.dark);
       final [tinted, plain] = _drawn(tester);
       expect(
         tinted.appearance,

@@ -192,19 +192,20 @@ GlassColorModel glassColorModelOf(
     contourStrength: model.contourStrength,
     contourDirectionality: model.contourDirectionality,
     bevelShadowStrength: model.bevelShadowStrength,
+    blursAs: Ios27RegularLook(brightness: brightness),
   ),
-  LiquidGlassIos27ColorModel(clear: false) => GlassColorModel.ios27Regular(
+  LiquidGlassIos27ColorModel(clear: false) => Ios27RegularLook(
     brightness: brightness,
     highContrast: highContrast,
   ),
-  LiquidGlassIos27ColorModel(clear: true) => GlassColorModel.ios27Clear(
+  LiquidGlassIos27ColorModel(clear: true) => Ios27ClearLook(
     brightness: brightness,
     highContrast: highContrast,
   ),
-  LiquidGlassIos27LensColorModel(small: false) => GlassColorModel.ios27Lens(
+  LiquidGlassIos27LensColorModel(small: false) => Ios27LensLook(
     brightness: brightness,
   ),
-  LiquidGlassIos27LensColorModel(small: true) => GlassColorModel.ios27SmallLens(
+  LiquidGlassIos27LensColorModel(small: true) => Ios27LensLook.small(
     brightness: brightness,
   ),
 };

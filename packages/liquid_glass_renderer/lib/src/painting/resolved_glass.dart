@@ -40,13 +40,17 @@ ResolvedGlass resolveGlass(
       ),
       lens: null,
       appearance: GlassAppearance(
-        colorModel: GlassColorModel.ios27Regular(
+        colorModel: Ios27RegularLook(
           brightness: brightness,
           highContrast: highContrast,
         ),
       ),
       shadows: castsShadow
-          ? [ShapeShadow.ios27Regular(brightness: brightness)]
+          ? [
+              ShapeShadow.look(
+                Ios27RegularLook(brightness: brightness),
+              ),
+            ]
           : const [],
     ),
     LiquidGlassIos27Settings(clear: true) => (
@@ -56,7 +60,7 @@ ResolvedGlass resolveGlass(
       ),
       lens: null,
       appearance: GlassAppearance(
-        colorModel: GlassColorModel.ios27Clear(
+        colorModel: Ios27ClearLook(
           brightness: brightness,
           highContrast: highContrast,
         ),
@@ -104,8 +108,8 @@ ResolvedGlass _lens(GlassLensLaw law, Brightness brightness) => (
   lens: law,
   appearance: GlassAppearance(
     colorModel: law.small
-        ? GlassColorModel.ios27SmallLens(brightness: brightness)
-        : GlassColorModel.ios27Lens(brightness: brightness),
+        ? Ios27LensLook.small(brightness: brightness)
+        : Ios27LensLook(brightness: brightness),
   ),
   shadows: const [],
 );

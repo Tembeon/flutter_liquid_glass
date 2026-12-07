@@ -774,8 +774,10 @@ class _BenchmarkAppState extends State<_BenchmarkApp>
       BenchmarkScenario.realToolbarMaterial => _realLayer(
         const GlassOptics.ios27Regular(),
         t,
-        appearance: const GlassAppearance.ios27Regular(
-          brightness: Brightness.light,
+        appearance: const GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.light,
+          ),
         ),
       ),
       BenchmarkScenario.realClearMaterial => _realLayer(
@@ -860,8 +862,10 @@ class _BenchmarkAppState extends State<_BenchmarkApp>
       BenchmarkScenario.fakeToolbarMaterial => _fakeLayer(
         const GlassOptics.ios27Regular(),
         t,
-        appearance: const GlassAppearance.ios27Regular(
-          brightness: Brightness.light,
+        appearance: const GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.light,
+          ),
         ),
       ),
       BenchmarkScenario.realToFakeTransition => _RealThenFakeScenario(
@@ -1457,20 +1461,34 @@ class _BenchmarkAppState extends State<_BenchmarkApp>
     const swatches = [
       (
         Offset(-1, -1),
-        GlassAppearance.ios27Regular(brightness: Brightness.light),
+        GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.light,
+          ),
+        ),
       ),
       (
         Offset(1, -1),
-        GlassAppearance.ios27Regular(brightness: Brightness.dark),
+        GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.dark,
+          ),
+        ),
       ),
       (
         Offset(-1, 1),
-        GlassAppearance.ios27Clear(brightness: Brightness.light),
+        GlassAppearance(
+          colorModel: Ios27ClearLook(
+            brightness: Brightness.light,
+          ),
+        ),
       ),
       (
         Offset(1, 1),
-        GlassAppearance.ios27Regular(
-          brightness: Brightness.light,
+        GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.light,
+          ),
           tint: Color(0xFF0A84FF),
         ),
       ),
@@ -1823,8 +1841,10 @@ final ImageFilter _aberrationFilter = ImageFilter.shader(
 const double _aberrationShift = 6;
 
 const _appToolbarSettings = GlassOptics.ios27Regular();
-const _appToolbarAppearance = GlassAppearance.ios27Regular(
-  brightness: Brightness.light,
+const _appToolbarAppearance = GlassAppearance(
+  colorModel: Ios27RegularLook(
+    brightness: Brightness.light,
+  ),
 );
 const _appChromeShadows = [
   ShapeShadow(
@@ -1879,8 +1899,7 @@ class _AppLikeSceneState extends State<_AppLikeScene> {
     // Before its first layout the list has no extent to read. Reading it
     // threw in the first rebuild, which left that build's scene in the
     // render tree with no element, a still second scene drawn over this one.
-    if (!_controller.hasClients ||
-        !_controller.position.hasContentDimensions) {
+    if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
       return;
     }
     final target = (widget.t * 2400).clamp(

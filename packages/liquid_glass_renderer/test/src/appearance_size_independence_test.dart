@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -25,8 +26,10 @@ class _Pills extends StatelessWidget {
 
   final bool fake;
 
-  static const _appearance = GlassAppearance.ios27Regular(
-    brightness: Brightness.dark,
+  static const _appearance = GlassAppearance(
+    colorModel: Ios27RegularLook(
+      brightness: Brightness.dark,
+    ),
   );
 
   Widget _pill(double left, double size, {double visibility = 1}) => Positioned(

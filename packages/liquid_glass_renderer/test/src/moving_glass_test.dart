@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -78,8 +79,10 @@ Widget _scene(int frame, Offset at) => Directionality(
                 height: _lens,
                 child: const RawGlass(
                   shape: LiquidOval(),
-                  appearance: GlassAppearance.ios27Clear(
-                    brightness: Brightness.light,
+                  appearance: GlassAppearance(
+                    colorModel: Ios27ClearLook(
+                      brightness: Brightness.light,
+                    ),
                   ),
                   child: SizedBox.expand(),
                 ),

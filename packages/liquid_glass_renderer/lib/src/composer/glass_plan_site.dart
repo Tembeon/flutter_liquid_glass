@@ -109,8 +109,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     final held = _heldCopyBlur;
     if (held != null && held.key == key) return held.blur;
     final (:blur, :fill) = glass.blurRecipes;
-    double sigma(double strength) =>
-        blur.radius * strength * blur.unit * scale;
+    double sigma(double strength) => blur.radius * strength * blur.unit * scale;
     final stops = blur.stops;
     final deep = sigma(stops[0].strength);
     final rim = sigma(stops[1].strength);

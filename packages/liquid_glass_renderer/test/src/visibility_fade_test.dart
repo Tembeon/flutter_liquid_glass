@@ -52,11 +52,15 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
         saturation: 1.5,
       ),
     ),
-    'ios27 light': GlassAppearance.ios27Regular(
-      brightness: Brightness.light,
+    'ios27 light': GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: Brightness.light,
+      ),
     ),
-    'ios27 dark': GlassAppearance.ios27Regular(
-      brightness: Brightness.dark,
+    'ios27 dark': GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: Brightness.dark,
+      ),
     ),
   };
 

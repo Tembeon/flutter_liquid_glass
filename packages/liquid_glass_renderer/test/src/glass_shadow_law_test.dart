@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
@@ -76,8 +77,10 @@ Future<Uint8List> _layerShadows(
                 rect: rect,
                 child: RawGlass(
                   shape: shape,
-                  appearance: const GlassAppearance.ios27Regular(
-                    brightness: Brightness.light,
+                  appearance: const GlassAppearance(
+                    colorModel: Ios27RegularLook(
+                      brightness: Brightness.light,
+                    ),
                   ).copyWith(visibility: visibility),
                   shadows: [shadow],
                   child: const SizedBox.expand(),

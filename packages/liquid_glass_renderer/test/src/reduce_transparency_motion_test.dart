@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -69,11 +70,15 @@ Widget _scene(_Case c, Offset at) {
                   radius: c.glass.shortestSide / 2,
                 ),
                 appearance: c.clear
-                    ? const GlassAppearance.ios27Clear(
-                        brightness: Brightness.light,
+                    ? const GlassAppearance(
+                        colorModel: Ios27ClearLook(
+                          brightness: Brightness.light,
+                        ),
                       )
-                    : const GlassAppearance.ios27Regular(
-                        brightness: Brightness.light,
+                    : const GlassAppearance(
+                        colorModel: Ios27RegularLook(
+                          brightness: Brightness.light,
+                        ),
                       ),
                 child: const SizedBox.expand(),
               ),

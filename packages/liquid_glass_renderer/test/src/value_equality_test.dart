@@ -177,7 +177,7 @@ void main() {
         ),
         GlassAppearance(
           tint: Color(0x40FF0000 + _n(1).toInt()),
-          colorModel: const GlassColorModel.ios27Clear(
+          colorModel: const Ios27ClearLook(
             brightness: Brightness.light,
           ),
         ),
@@ -247,42 +247,42 @@ void main() {
       ),
     );
     _holdsValue(
-      GlassColorModel.ios27Regular(brightness: _dark()),
-      GlassColorModel.ios27Regular(brightness: _dark()),
+      Ios27RegularLook(brightness: _dark()),
+      Ios27RegularLook(brightness: _dark()),
       [
-        const GlassColorModel.ios27Regular(brightness: Brightness.light),
-        const GlassColorModel.ios27Regular(
+        const Ios27RegularLook(brightness: Brightness.light),
+        const Ios27RegularLook(
           brightness: Brightness.dark,
           highContrast: true,
         ),
-        const GlassColorModel.ios27Clear(brightness: Brightness.light),
+        const Ios27ClearLook(brightness: Brightness.light),
         const GlassColorModel.direct(brightness: Brightness.light),
       ],
     );
     _holdsValue(
-      GlassColorModel.ios27Clear(
+      Ios27ClearLook(
         brightness: Brightness.light,
         highContrast: _b(true),
       ),
-      const GlassColorModel.ios27Clear(
+      const Ios27ClearLook(
         brightness: Brightness.light,
         highContrast: true,
       ),
       [
-        const GlassColorModel.ios27Clear(brightness: Brightness.light),
-        const GlassColorModel.ios27Regular(
+        const Ios27ClearLook(brightness: Brightness.light),
+        const Ios27RegularLook(
           brightness: Brightness.light,
           highContrast: true,
         ),
       ],
     );
     _holdsValue(
-      GlassColorModel.ios27Lens(brightness: _dark()),
-      const GlassColorModel.ios27Lens(brightness: Brightness.dark),
+      Ios27LensLook(brightness: _dark()),
+      const Ios27LensLook(brightness: Brightness.dark),
       [
-        const GlassColorModel.ios27Lens(brightness: Brightness.light),
-        const GlassColorModel.ios27SmallLens(brightness: Brightness.dark),
-        const GlassColorModel.ios27Regular(brightness: Brightness.dark),
+        const Ios27LensLook(brightness: Brightness.light),
+        const Ios27LensLook.small(brightness: Brightness.dark),
+        const Ios27RegularLook(brightness: Brightness.dark),
       ],
     );
   });
@@ -291,10 +291,9 @@ void main() {
       'fields', () {
     String kind(GlassColorModel model) => switch (model) {
       GlassDirectColorModel(:final saturation) => 'direct $saturation',
-      GlassIos27RegularColorModel(:final brightness) =>
-        'regular ${brightness.name}',
-      GlassIos27ClearColorModel() => 'clear',
-      GlassIos27LensColorModel(:final small) => small ? 'small lens' : 'lens',
+      Ios27RegularLook(:final brightness) => 'regular ${brightness.name}',
+      Ios27ClearLook() => 'clear',
+      Ios27LensLook(:final small) => small ? 'small lens' : 'lens',
       GlassLook() => throw StateError('$model is no look of iOS 27'),
     };
     expect(
@@ -308,23 +307,23 @@ void main() {
     );
     expect(
       kind(
-        const GlassColorModel.ios27Regular(brightness: Brightness.dark),
+        const Ios27RegularLook(brightness: Brightness.dark),
       ),
       'regular dark',
     );
     expect(
       kind(
-        const GlassColorModel.ios27Clear(brightness: Brightness.light),
+        const Ios27ClearLook(brightness: Brightness.light),
       ),
       'clear',
     );
     expect(
-      kind(const GlassColorModel.ios27Lens(brightness: Brightness.light)),
+      kind(const Ios27LensLook(brightness: Brightness.light)),
       'lens',
     );
     expect(
       kind(
-        const GlassColorModel.ios27SmallLens(
+        const Ios27LensLook.small(
           brightness: Brightness.light,
         ),
       ),
@@ -341,12 +340,18 @@ void main() {
       none,
     );
     expect(
-      const GlassAppearance.ios27Clear(brightness: Brightness.light).tint,
+      const GlassAppearance(
+        colorModel: Ios27ClearLook(
+          brightness: Brightness.light,
+        ),
+      ).tint,
       none,
     );
     expect(
-      const GlassAppearance.ios27Regular(
-        brightness: Brightness.light,
+      const GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
       ).tint,
       none,
     );
@@ -402,28 +407,28 @@ void main() {
   test('worn models compare by their recipe and numbers', () {
     _holdsValue(
       WornColorModel.recipe((
-        look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+        look: const Ios27RegularLook(brightness: Brightness.light),
         side: _n(100),
         greyTint: false,
       )),
       WornColorModel.recipe((
-        look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+        look: const Ios27RegularLook(brightness: Brightness.light),
         side: _n(100),
         greyTint: false,
       )),
       [
         WornColorModel.recipe((
-          look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+          look: const Ios27RegularLook(brightness: Brightness.light),
           side: _n(101),
           greyTint: false,
         )),
         WornColorModel.recipe((
-          look: const GlassIos27RegularColorModel(brightness: Brightness.light),
+          look: const Ios27RegularLook(brightness: Brightness.light),
           side: _n(100),
           greyTint: true,
         )),
         WornColorModel.recipe((
-          look: const GlassIos27RegularColorModel(
+          look: const Ios27RegularLook(
             brightness: Brightness.light,
             highContrast: true,
           ),
@@ -431,23 +436,23 @@ void main() {
           greyTint: false,
         )),
         WornColorModel.recipe((
-          look: const GlassColorModel.ios27Lens(
+          look: const Ios27LensLook(
             brightness: Brightness.light,
           ) as GlassLook,
           side: _n(100),
           greyTint: false,
         )),
         WornColorModel.direct(
-          blursAs: const GlassIos27RegularColorModel(
+          blursAs: const Ios27RegularLook(
             brightness: Brightness.light,
           ),
           saturation: _n(1),
         ),
         const WornColorModel.direct(
-          blursAs: GlassIos27RegularColorModel(brightness: Brightness.dark),
+          blursAs: Ios27RegularLook(brightness: Brightness.dark),
         ),
         const WornColorModel.direct(
-          blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+          blursAs: Ios27RegularLook(brightness: Brightness.light),
           rim: DirectRim(
             glintStrength: 0.6,
             contourStrength: 0,

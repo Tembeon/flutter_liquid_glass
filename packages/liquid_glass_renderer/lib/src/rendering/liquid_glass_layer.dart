@@ -1125,21 +1125,21 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// settings give blurs all over, as Impeller's blur asked for it does, and
   /// mixes nothing in.
   ({BlurRecipe blur, BlurFillRecipe fill}) get blurRecipes {
-    final look = _blurLook;
+    final look = settings.blur == null ? _blurLook : null;
     final system = settings.drawnSystem;
     final key = (settings, look, system);
     final held = _heldBlurRecipes;
     if (held != null && held.key == key) return held.recipes;
-    final recipes = switch (settings.blur) {
-      final sigma? => (
+    final recipes = switch (look) {
+      null => (
         blur: BlurRecipe(
-          radius: max(sigma, 0) * ImpellerBlur.deliveredFraction,
+          radius: max(settings.blur ?? 0, 0) * ImpellerBlur.deliveredFraction,
           unit: 1,
           stops: _flatBlur,
         ),
         fill: BlurFillRecipe.none,
       ),
-      null => () {
+      final look => () {
         final recipe = recipeOf(look, system);
         return (blur: recipe.blur, fill: recipe.blurFill);
       }(),
@@ -1161,7 +1161,7 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   WornLook get _blurLook {
     final model = _blurModel;
     return (
-      look: model.blursAs,
+      look: blurLookOf(model.blursAs),
       side: shapeShortSide,
       greyTint: switch (model) {
         WornRecipe(:final look) => look.greyTint,

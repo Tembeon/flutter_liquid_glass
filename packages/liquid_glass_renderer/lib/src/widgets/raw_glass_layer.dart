@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/raw_layer_frame.dart';
@@ -17,6 +18,7 @@ import 'package:liquid_glass_renderer/src/widgets/glass_pixel_ratio.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_blend_group.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_precache.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
+import 'package:liquid_glass_renderer/src/widgets/platform_blur.dart';
 
 const LiquidGlassBackdrop _defaultBackdrop = LiquidGlassBackdrop.read();
 
@@ -249,10 +251,11 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
   Brightness? _platformBrightness;
   bool _platformContrast = false;
 
-  GlassAppearance get _defaultAppearance =>
-      widget.frame?.value.defaultAppearance ??
-      widget.defaultAppearance ??
-      _platformAppearance;
+  GlassAppearance get _defaultAppearance => withPlatformBlur(
+    widget.frame?.value.defaultAppearance ??
+        widget.defaultAppearance ??
+        _platformAppearance,
+  );
 
   List<ShapeShadow> get _shadows => switch (widget.frame) {
     final frame? => frame.value.shadows ?? const [],
@@ -317,9 +320,11 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
         highContrast != _platformContrast) {
       _platformBrightness = brightness;
       _platformContrast = highContrast;
-      _platformAppearance = GlassAppearance.ios27Regular(
-        brightness: brightness,
-        highContrast: highContrast,
+      _platformAppearance = GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: brightness,
+          highContrast: highContrast,
+        ),
       );
     }
     final defaultAppearance = _defaultAppearance;

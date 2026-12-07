@@ -41,7 +41,7 @@ void main() {
   test('a look blur and the same blur given look different: only the look '
       'grows with the glass', () {
     const regular = WornColorModel.direct(
-      blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+      blursAs: Ios27RegularLook(brightness: Brightness.light),
     );
     final base = ios27RegularBlur(0);
     final given = FakeGlassLook.of(settings.copyWith(blur: base));

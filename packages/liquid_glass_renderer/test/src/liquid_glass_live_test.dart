@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/raw_layer_frame.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -321,14 +322,20 @@ void main() {
     final kind = fake ? 'fake' : 'real';
     testWidgets('a $kind live layer dresses every shape that sets no '
         "appearance in its frame's default in the same frame", (tester) async {
-      const light = GlassAppearance.ios27Regular(
-        brightness: Brightness.light,
+      const light = GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
       );
-      const dark = GlassAppearance.ios27Regular(
-        brightness: Brightness.dark,
+      const dark = GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.dark,
+        ),
       );
-      const own = GlassAppearance.ios27Regular(
-        brightness: Brightness.light,
+      const own = GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
         tint: Color(0x66FF3B30),
       );
       const settings = GlassOptics.ios27Regular();
@@ -439,15 +446,19 @@ void main() {
 
   testWidgets('a fake live layer shares one backdrop filter from the frame '
       'its default wears the model of its shapes', (tester) async {
-    const dark = GlassAppearance.ios27Regular(
-      brightness: Brightness.dark,
+    const dark = GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: Brightness.dark,
+      ),
     );
     const settings = GlassOptics.ios27Regular();
     final layer = ValueNotifier(
       const RawLayerFrame(
         settings: settings,
-        defaultAppearance: GlassAppearance.ios27Regular(
-          brightness: Brightness.light,
+        defaultAppearance: GlassAppearance(
+          colorModel: Ios27RegularLook(
+            brightness: Brightness.light,
+          ),
         ),
       ),
     );

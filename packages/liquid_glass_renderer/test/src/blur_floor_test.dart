@@ -9,7 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 
 const _direct = WornColorModel.direct(
-  blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+  blursAs: Ios27RegularLook(brightness: Brightness.light),
 );
 
 void main() {
@@ -93,9 +93,9 @@ void main() {
 }
 
 GlassLook _lookOf(GlassVariant variant) => switch (variant) {
-  GlassVariant.regular => const GlassIos27RegularColorModel(
+  GlassVariant.regular => const Ios27RegularLook(
     brightness: Brightness.light,
   ),
   GlassVariant.clear =>
-    const GlassColorModel.ios27Clear(brightness: Brightness.light) as GlassLook,
+    const Ios27ClearLook(brightness: Brightness.light) as GlassLook,
 };

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
@@ -71,8 +72,10 @@ Future<Uint8List> _through(WidgetTester tester, ui.ImageFilter filter) async {
 }
 
 GlassFace _face(Color tint) {
-  const appearance = GlassAppearance.ios27Regular(
-    brightness: Brightness.light,
+  const appearance = GlassAppearance(
+    colorModel: Ios27RegularLook(
+      brightness: Brightness.light,
+    ),
   );
   return GlassFace.of(
     settings: const GlassOptics.ios27Regular(),

@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -21,20 +22,34 @@ class _MergedAppearances extends StatelessWidget {
   static const _swatches = [
     (
       Offset(-50, -50),
-      GlassAppearance.ios27Regular(brightness: Brightness.light),
+      GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
+      ),
     ),
     (
       Offset(50, -50),
-      GlassAppearance.ios27Regular(brightness: Brightness.dark),
+      GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.dark,
+        ),
+      ),
     ),
     (
       Offset(-50, 50),
-      GlassAppearance.ios27Clear(brightness: Brightness.light),
+      GlassAppearance(
+        colorModel: Ios27ClearLook(
+          brightness: Brightness.light,
+        ),
+      ),
     ),
     (
       Offset(50, 50),
-      GlassAppearance.ios27Regular(
-        brightness: Brightness.light,
+      GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
         tint: Color(0xFF0A84FF),
       ),
     ),

@@ -1577,11 +1577,15 @@ Widget _appearanceBlendScene({
 }
 
 Widget _transparentTintBlendScene() {
-  const toolbar = GlassAppearance.ios27Regular(
-    brightness: Brightness.light,
+  const toolbar = GlassAppearance(
+    colorModel: Ios27RegularLook(
+      brightness: Brightness.light,
+    ),
   );
-  const red = GlassAppearance.ios27Regular(
-    brightness: Brightness.light,
+  const red = GlassAppearance(
+    colorModel: Ios27RegularLook(
+      brightness: Brightness.light,
+    ),
     tint: Color(0xA0FF3B30),
   );
   return buildWithGridPaper(

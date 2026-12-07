@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -51,8 +52,10 @@ Widget _scene(
                       shape: const LiquidRoundedSuperellipse(
                         radius: 22,
                       ),
-                      appearance: GlassAppearance.ios27Regular(
-                        brightness: brightness,
+                      appearance: GlassAppearance(
+                        colorModel: Ios27RegularLook(
+                          brightness: brightness,
+                        ),
                       ),
                       child: const SizedBox.expand(),
                     ),

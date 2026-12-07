@@ -5,26 +5,32 @@ import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 
-final _clear = WornAppearance.unlit;
+const _clear = WornAppearance(
+  tint: Color(0x00000000),
+  visibility: 1,
+  colorModel: WornColorModel.direct(
+    blursAs: Ios27RegularLook(brightness: Brightness.light),
+  ),
+);
 const _red = WornAppearance(
   tint: Color(0x40FF0000),
   visibility: 1,
   colorModel: WornColorModel.direct(
-    blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+    blursAs: Ios27RegularLook(brightness: Brightness.light),
   ),
 );
 const _faded = WornAppearance(
   tint: Color(0x00000000),
   visibility: 0.5,
   colorModel: WornColorModel.direct(
-    blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+    blursAs: Ios27RegularLook(brightness: Brightness.light),
   ),
 );
 const _fallback = WornAppearance(
   tint: Color(0x2000FF00),
   visibility: 1,
   colorModel: WornColorModel.direct(
-    blursAs: GlassIos27RegularColorModel(brightness: Brightness.light),
+    blursAs: Ios27RegularLook(brightness: Brightness.light),
     saturation: 1.5,
   ),
 );
@@ -44,13 +50,13 @@ void main() {
       expect(one.face, _red);
       expect(one.shaded, [_red]);
 
-      final tinted = ShapeAppearances.of([_clear, _red], _fallback);
+      final tinted = ShapeAppearances.of(const [_clear, _red], _fallback);
       expect(tinted, isA<TintedAppearances>());
       expect(tinted.face, _clear);
       expect(tinted.shaded, [_clear, _red]);
       expect(tinted.kind, FinalShaderKind.tint);
 
-      final mixed = ShapeAppearances.of([_clear, _faded], _fallback);
+      final mixed = ShapeAppearances.of(const [_clear, _faded], _fallback);
       expect(mixed, isA<MixedAppearances>());
       expect(mixed.face, _fallback);
       expect(mixed.shaded, [_clear, _faded]);
@@ -60,12 +66,12 @@ void main() {
 
   test('appearances are equal while their kind, face and shapes are', () {
     expect(
-      ShapeAppearances.of([_clear, _red], _fallback),
-      ShapeAppearances.of([_clear, _red], _fallback),
+      ShapeAppearances.of(const [_clear, _red], _fallback),
+      ShapeAppearances.of(const [_clear, _red], _fallback),
     );
     expect(
-      ShapeAppearances.of([_clear, _red], _fallback),
-      isNot(ShapeAppearances.of([_red, _clear], _fallback)),
+      ShapeAppearances.of(const [_clear, _red], _fallback),
+      isNot(ShapeAppearances.of(const [_red, _clear], _fallback)),
     );
     expect(
       ShapeAppearances.of(const [_red], _fallback),

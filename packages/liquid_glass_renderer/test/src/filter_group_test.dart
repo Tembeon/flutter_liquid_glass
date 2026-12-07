@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
@@ -208,8 +209,10 @@ void main() {
         settings: const GlassOptics.ios27Regular(),
         child: RawGlass(
           shape: const LiquidRoundedSuperellipse(radius: 20),
-          appearance: GlassAppearance.ios27Regular(
-            brightness: Brightness.light,
+          appearance: GlassAppearance(
+            colorModel: const Ios27RegularLook(
+              brightness: Brightness.light,
+            ),
             tint: tint,
           ),
           child: const SizedBox.expand(),

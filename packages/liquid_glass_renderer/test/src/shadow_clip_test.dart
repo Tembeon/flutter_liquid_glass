@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
@@ -139,8 +140,10 @@ void main() {
                   height: 80,
                   child: RawGlass(
                     shape: const LiquidRoundedSuperellipse(radius: 20),
-                    appearance: const GlassAppearance.ios27Regular(
-                      brightness: Brightness.light,
+                    appearance: const GlassAppearance(
+                      colorModel: Ios27RegularLook(
+                        brightness: Brightness.light,
+                      ),
                     ).copyWith(visibility: visibility),
                     shadows: const [
                       ShapeShadow(blurRadius: 4, offset: Offset(0, 8)),

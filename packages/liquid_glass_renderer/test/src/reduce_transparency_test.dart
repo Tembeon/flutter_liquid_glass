@@ -49,10 +49,10 @@ void main() {
           blur: null,
           system: system,
           blursAs: switch (variant) {
-            GlassVariant.regular => const GlassIos27RegularColorModel(
+            GlassVariant.regular => const Ios27RegularLook(
               brightness: Brightness.light,
             ),
-            GlassVariant.clear => const GlassColorModel.ios27Clear(
+            GlassVariant.clear => const Ios27ClearLook(
               brightness: Brightness.light,
             ) as GlassLook,
           },
@@ -70,7 +70,7 @@ void main() {
       glassBlurSigma(
         blur: 6,
         system: system,
-        blursAs: const GlassIos27RegularColorModel(
+        blursAs: const Ios27RegularLook(
           brightness: Brightness.light,
         ),
         devicePixelRatio: 3,

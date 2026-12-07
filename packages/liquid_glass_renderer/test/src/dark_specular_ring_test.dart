@@ -51,10 +51,10 @@ Future<Uint8List> _drawn(
                   shape: LiquidRoundedSuperellipse(radius: _glass.height / 2),
                   appearance: GlassAppearance(
                     colorModel: resting
-                        ? GlassColorModel.ios27Regular(
+                        ? Ios27RegularLook(
                             brightness: brightness,
                           )
-                        : GlassColorModel.ios27Lens(
+                        : Ios27LensLook(
                             brightness: brightness,
                           ),
                   ),

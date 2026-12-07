@@ -84,8 +84,10 @@ void runOpacityTests(SubmittedSceneCapture binding) {
                             blur: 8,
                           ),
                         ),
-                        const GlassAppearance.ios27Regular(
-                          brightness: Brightness.light,
+                        const GlassAppearance(
+                          colorModel: Ios27RegularLook(
+                            brightness: Brightness.light,
+                          ),
                         ).wornByNone,
                       )!,
                     )!.filter,

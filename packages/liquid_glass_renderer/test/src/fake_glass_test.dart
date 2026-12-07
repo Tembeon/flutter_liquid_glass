@@ -320,8 +320,10 @@ Widget _comparisonSurface({
     child: RawGlassLayer(
       fake: fake,
       settings: const GlassOptics.ios27Regular(),
-      defaultAppearance: GlassAppearance.ios27Regular(
-        brightness: brightness,
+      defaultAppearance: GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: brightness,
+        ),
       ),
       child: const LiquidGlassBlendGroup(
         blend: 10,

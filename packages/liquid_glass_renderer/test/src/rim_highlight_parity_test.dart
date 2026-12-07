@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -33,8 +34,10 @@ Future<List<int>> _topEdge(WidgetTester tester) async {
                 settings: const GlassOptics.ios27Regular(),
                 child: RawGlass(
                   shape: LiquidRoundedSuperellipse(radius: _glass.height / 2),
-                  appearance: const GlassAppearance.ios27Regular(
-                    brightness: Brightness.dark,
+                  appearance: const GlassAppearance(
+                    colorModel: Ios27RegularLook(
+                      brightness: Brightness.dark,
+                    ),
                   ),
                   child: const SizedBox.expand(),
                 ),

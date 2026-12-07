@@ -7,6 +7,7 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
@@ -116,8 +117,10 @@ void main() {
     'glass under Reduce Transparency reads what lies past it only as far as '
     "iOS's capture margin, where its blur would reach ten times as far",
     (tester) async {
-      const appearance = GlassAppearance.ios27Regular(
-        brightness: Brightness.light,
+      const appearance = GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
       );
       final clear = await _askOf(
         tester,

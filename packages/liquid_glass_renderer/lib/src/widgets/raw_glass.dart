@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/src/widgets/liquid_glass_blend_group.dart'
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_visibility.dart';
 import 'package:liquid_glass_renderer/src/widgets/optimized_clip.dart';
+import 'package:liquid_glass_renderer/src/widgets/platform_blur.dart';
 
 /// A liquid glass shape.
 ///
@@ -240,7 +241,11 @@ class _LiquidGlassState extends State<RawGlass> {
     _defaultAppearance = LiquidGlassRenderScope.defaultAppearanceOf(context);
     _visibility = LiquidGlassVisibility.of(context);
     final shape = _shape;
-    final appearance = _visibleAppearance(widget.appearance);
+    final own = switch (widget.appearance) {
+      final appearance? => withPlatformBlur(appearance),
+      null => null,
+    };
+    final appearance = _visibleAppearance(own);
     final place = switch (GlassHost.of(context)?.place) {
       final DrawnPlace place => place,
       _ => throw noLiquidGlassLayerError(context),
@@ -248,7 +253,7 @@ class _LiquidGlassState extends State<RawGlass> {
     return _RawLiquidGlass(
       key: _rawKey,
       place: place,
-      appearance: widget.appearance,
+      appearance: own,
       tint: _tint,
       visibility: _shownVisibility,
       devicePixelRatio: glassDevicePixelRatioOf(context),

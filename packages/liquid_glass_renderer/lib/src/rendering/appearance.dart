@@ -207,9 +207,7 @@ List<WornLook> colorModelSlots(
   WornAppearance fallback,
 ) {
   final recipes = _distinctRecipes(appearances);
-  final slots = recipes.length <= colorModelSlotCount
-      ? recipes
-      : <WornLook>[];
+  final slots = recipes.length <= colorModelSlotCount ? recipes : <WornLook>[];
   if (recipes.length > colorModelSlotCount) {
     for (final look in recipes) {
       if (slots.length < colorModelSlotCount &&
@@ -421,7 +419,7 @@ sealed class WornColorModel {
 
   /// The direct model of these numbers.
   const factory WornColorModel.direct({
-    required GlassLook blursAs,
+    GlassLook? blursAs,
     double saturation,
     double transmissionGamma,
     double vibrancy,
@@ -435,8 +433,9 @@ sealed class WornColorModel {
   DirectTransfer get transfer;
 
   /// The look whose blur and fill the glass takes
-  /// ([GlassColorModel.blursAs]).
-  GlassLook get blursAs;
+  /// ([GlassColorModel.blursAs]), or null for direct glass not given its
+  /// platform's.
+  GlassLook? get blursAs;
 }
 
 /// The direct model as glass wears it.
@@ -444,7 +443,7 @@ sealed class WornColorModel {
 final class WornDirect extends WornColorModel {
   /// The direct model of these numbers.
   const WornDirect({
-    required this.blursAs,
+    this.blursAs,
     this.saturation = 1,
     this.transmissionGamma = 1,
     this.vibrancy = 0,
@@ -461,7 +460,7 @@ final class WornDirect extends WornColorModel {
   final double vibrancy;
 
   @override
-  final GlassLook blursAs;
+  final GlassLook? blursAs;
 
   /// The rim the model lights.
   final DirectRim rim;

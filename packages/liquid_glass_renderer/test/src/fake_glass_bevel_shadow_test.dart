@@ -21,8 +21,10 @@ const _origin = Offset(20, 28);
 Future<({double top, double bottom, double side, double middle})> _innerShadow(
   WidgetTester tester,
   GlassOptics settings, {
-  GlassAppearance appearance = const GlassAppearance.ios27Regular(
-    brightness: Brightness.light,
+  GlassAppearance appearance = const GlassAppearance(
+    colorModel: Ios27RegularLook(
+      brightness: Brightness.light,
+    ),
   ),
   bool fake = true,
   Size size = _size,

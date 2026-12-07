@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -53,14 +54,20 @@ enum _Look {
       : GlassOptics.ios27Regular(sliderPosition: slider);
 
   GlassAppearance get appearance => switch (this) {
-    regularLight => const GlassAppearance.ios27Regular(
-      brightness: Brightness.light,
+    regularLight => const GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: Brightness.light,
+      ),
     ),
-    regularDark => const GlassAppearance.ios27Regular(
-      brightness: Brightness.dark,
+    regularDark => const GlassAppearance(
+      colorModel: Ios27RegularLook(
+        brightness: Brightness.dark,
+      ),
     ),
-    clear => const GlassAppearance.ios27Clear(
-      brightness: Brightness.light,
+    clear => const GlassAppearance(
+      colorModel: Ios27ClearLook(
+        brightness: Brightness.light,
+      ),
     ),
   };
 }

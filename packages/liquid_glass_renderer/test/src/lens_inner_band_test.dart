@@ -19,7 +19,7 @@ const _backdrop = 128;
 Future<int Function(int offset)> _endRow(
   WidgetTester tester, {
   required bool fake,
-  GlassColorModel model = const GlassColorModel.ios27Lens(
+  GlassColorModel model = const Ios27LensLook(
     brightness: Brightness.light,
   ),
 }) async {
@@ -98,7 +98,7 @@ void main() {
       final at = await _endRow(
         tester,
         fake: false,
-        model: const GlassColorModel.ios27Regular(
+        model: const Ios27RegularLook(
           brightness: Brightness.light,
         ),
       );

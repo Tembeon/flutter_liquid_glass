@@ -134,7 +134,11 @@ void main() {
   });
 
   final direct =
-      const GlassAppearance.ios27Regular(brightness: Brightness.light).copyWith(
+      const GlassAppearance(
+        colorModel: Ios27RegularLook(
+          brightness: Brightness.light,
+        ),
+      ).copyWith(
         colorModel: const GlassColorModel.direct(
           brightness: Brightness.light,
         ),

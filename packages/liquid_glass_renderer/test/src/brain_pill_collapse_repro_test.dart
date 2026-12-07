@@ -224,8 +224,10 @@ enum _AConfig {
   final bool fake;
 }
 
-const _toolbarAppearance = GlassAppearance.ios27Regular(
-  brightness: Brightness.light,
+const _toolbarAppearance = GlassAppearance(
+  colorModel: Ios27RegularLook(
+    brightness: Brightness.light,
+  ),
 );
 
 const _pillShadows = [

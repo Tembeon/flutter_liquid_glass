@@ -97,16 +97,20 @@ void main() {
         final (settings, appearance) = variant == GlassVariant.clear
             ? (
                 const GlassOptics.ios27Clear(),
-                GlassAppearance.ios27Clear(
-                  brightness: Brightness.light,
-                  highContrast: highContrast,
+                GlassAppearance(
+                  colorModel: Ios27ClearLook(
+                    brightness: Brightness.light,
+                    highContrast: highContrast,
+                  ),
                 ),
               )
             : (
                 const GlassOptics.ios27Regular(),
-                GlassAppearance.ios27Regular(
-                  brightness: brightness,
-                  highContrast: highContrast,
+                GlassAppearance(
+                  colorModel: Ios27RegularLook(
+                    brightness: brightness,
+                    highContrast: highContrast,
+                  ),
                 ),
               );
         final face = GlassRecipe.of(
@@ -171,7 +175,7 @@ void main() {
 
   test('glass up to 64 points and from 160 points wears one model each', () {
     for (final brightness in Brightness.values) {
-      final model = GlassColorModel.ios27Regular(brightness: brightness);
+      final model = Ios27RegularLook(brightness: brightness);
       expect(identical(model.wornAt(20), model.wornAt(64)), isTrue);
       expect(identical(model.wornAt(160), model.wornAt(900)), isTrue);
       expect(identical(model.wornAt(175), model.wornAt(192)), isTrue);
@@ -187,7 +191,7 @@ void main() {
         0,
       );
     }
-    const clear = GlassColorModel.ios27Clear(
+    const clear = Ios27ClearLook(
       brightness: Brightness.light,
     );
     expect(identical(clear.wornAt(40), clear.wornAt(64)), isTrue);
@@ -200,8 +204,8 @@ void main() {
   test('a lifted lens wears one model at every size it takes', () {
     for (final brightness in Brightness.values) {
       for (final lens in [
-        GlassColorModel.ios27Lens(brightness: brightness),
-        GlassColorModel.ios27SmallLens(brightness: brightness),
+        Ios27LensLook(brightness: brightness),
+        Ios27LensLook.small(brightness: brightness),
       ]) {
         final worn = lens.wornAt(37);
         for (final side in [44.0, 57.0, 70.0, 114.0]) {
@@ -209,20 +213,20 @@ void main() {
         }
         expect(
           worn.blursAs,
-          GlassColorModel.ios27Regular(brightness: brightness),
+          Ios27RegularLook(brightness: brightness),
         );
       }
     }
   });
 
   test('a grey tint takes its own tones, a color the tones of its scheme', () {
-    const light = GlassColorModel.ios27Regular(
+    const light = Ios27RegularLook(
       brightness: Brightness.light,
     );
-    const dark = GlassColorModel.ios27Regular(
+    const dark = Ios27RegularLook(
       brightness: Brightness.dark,
     );
-    const clear = GlassColorModel.ios27Clear(
+    const clear = Ios27ClearLook(
       brightness: Brightness.light,
     );
     const white = Color(0xFFFFFFFF);
@@ -273,7 +277,7 @@ void main() {
   test('glass between a control and a panel wears part of the veil', () {
     final panel = recipeOf(
       (
-        look: const GlassIos27RegularColorModel(brightness: Brightness.dark),
+        look: const Ios27RegularLook(brightness: Brightness.dark),
         side: 120,
         greyTint: false,
       ),

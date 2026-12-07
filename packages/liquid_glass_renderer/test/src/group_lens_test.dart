@@ -35,7 +35,7 @@ ShapeSet _set(List<List<double>> rows, {List<double>? visibilities}) =>
             tint: const Color(0x00000000),
             visibility: visibility,
             colorModel: const WornColorModel.direct(
-              blursAs: GlassIos27RegularColorModel(
+              blursAs: Ios27RegularLook(
                 brightness: Brightness.light,
               ),
             ),

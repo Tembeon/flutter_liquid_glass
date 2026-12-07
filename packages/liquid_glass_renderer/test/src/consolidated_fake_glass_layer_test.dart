@@ -750,7 +750,7 @@ void main() {
   });
 
   test('iOS 27 face matrix reproduces the native light solid palette', () {
-    const model = GlassColorModel.ios27Regular(
+    const model = Ios27RegularLook(
       brightness: Brightness.light,
     );
     final recipe = recipeOf(
