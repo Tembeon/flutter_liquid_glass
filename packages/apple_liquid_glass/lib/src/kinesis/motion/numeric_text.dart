@@ -120,8 +120,8 @@ final class const NumericTextFrame({
 ///
 /// A change never snaps what is on screen: each change has a progress of
 /// its own, a glyph still arriving when the next change replaces it keeps
-/// arriving while it leaves, and slides add up. At most three changes run
-/// at once; a further one finishes the oldest at once.
+/// arriving while it leaves, and slides add up. A few changes run at
+/// once; past that the oldest finishes at once.
 final class NumericTextMotion(
   var String _text, {
   required List<Rect> boxes,
@@ -157,8 +157,12 @@ final class NumericTextMotion(
 
   /// Shows [next], laid out in [boxes] and [width], from time [t].
   ///
-  /// [roll] picks the way the glyphs roll; when null it compares the first
-  /// signed number of the old and new text (`next < old` rolls down).
+  /// [roll] picks the way the glyphs roll. When null, every digit of the
+  /// old and the new text is read in order as one number, with the first
+  /// decimal point after a digit and a minus before the first digit, and a
+  /// smaller new number rolls down: `$1,239 -> $1,240` and
+  /// `09:59 -> 10:00` roll up, `2 of 10 -> 3 of 9` (210 to 39) rolls down.
+  /// A text without digits rolls down when it sorts before the old one.
   /// The change runs on [animation], or on [this.animation] when null; one
   /// that resolves to an immediate change shows [next] at once and ends the
   /// running changes.
@@ -282,13 +286,13 @@ final class NumericTextMotion(
     var prefix = 0;
     while (prefix < shortest &&
         old[prefix] == next[prefix] &&
-        !_isDigit(old[prefix])) {
+        !_isDigit(old[prefix].codeUnitAt(0))) {
       prefix++;
     }
     var suffix = 0;
     while (suffix < shortest - prefix &&
         old[old.length - 1 - suffix] == next[next.length - 1 - suffix] &&
-        !_isDigit(old[old.length - 1 - suffix])) {
+        !_isDigit(old[old.length - 1 - suffix].codeUnitAt(0))) {
       suffix++;
     }
     final matches = List<int?>.filled(next.length, null);
@@ -321,7 +325,7 @@ final class NumericTextMotion(
     var hasDigit = false;
     for (var i = 0; i < text.length; i++) {
       final code = text.codeUnitAt(i);
-      if (code >= 48 && code <= 57) {
+      if (_isDigit(code)) {
         buffer.writeCharCode(code);
         hasDigit = true;
       } else if (code == 46 && hasDigit && !buffer.toString().contains('.')) {
@@ -334,11 +338,7 @@ final class NumericTextMotion(
     return double.tryParse(buffer.toString());
   }
 
-  static bool _isDigit(String character) {
-    if (character.length != 1) return false;
-    final code = character.codeUnitAt(0);
-    return code >= 48 && code <= 57;
-  }
+  static bool _isDigit(int codeUnit) => codeUnit >= 48 && codeUnit <= 57;
 }
 
 double _owed(List<_Move> moves, double t) {

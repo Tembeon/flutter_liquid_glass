@@ -112,6 +112,21 @@ void main() {
       expect(motion.frame.width, 20);
     });
 
+    test('infers the roll from every digit read in order as one number', () {
+      NumericRollDirection? rolls(String from, String to) =>
+          (_motion(from)..show(0, to))
+              .frameAt(0.05)
+              .glyphs
+              .firstWhere((glyph) => glyph.arrival != null)
+              .arrival
+              ?.direction;
+      expect(rolls('09:59', '10:00'), NumericRollDirection.up);
+      expect(rolls(r'$1,239', r'$1,240'), NumericRollDirection.up);
+      expect(rolls('2 of 10', '3 of 9'), NumericRollDirection.down);
+      expect(rolls('-1.5', '-2.5'), NumericRollDirection.down);
+      expect(rolls('b', 'a'), NumericRollDirection.down);
+    });
+
     test('keeps the direction of the count under reduceMotion: its host '
         'wears the look in place', () {
       final motion = _motion('5')
