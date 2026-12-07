@@ -44,13 +44,31 @@ void main() {
     expect(drawn, [true, false, true, false, true, false, true]);
   });
 
-  test('speed from 720 px/s draws every vsync until 64 ms after it stops', () {
+  test('a 96 Hz display draws every second vsync and is fast', () {
+    final policy = CadencePolicy();
+    final drawn = _run(policy, count: 5, period: 10417);
+    expect(drawn, [true, false, true, false, true]);
+    expect(policy.fast, isTrue);
+    final ninety = CadencePolicy();
+    _run(ninety, count: 3, period: 11111);
+    expect(ninety.fast, isFalse);
+  });
+
+  test('speed from 720 px/s draws every vsync until 64 ms after it stops, '
+      'whatever the rate', () {
     final policy = CadencePolicy();
     _run(policy, count: 4);
     policy.speed(1000);
     final drawn = _run(policy, count: 12, start: 4 * _vsync120);
     expect(drawn.take(8), everyElement(isTrue));
     expect(drawn.skip(8), contains(false));
+
+    final fast = CadencePolicy();
+    _run(fast, count: 4, period: 6944);
+    fast.speed(1000);
+    final at144 = _run(fast, count: 14, start: 4 * 6944, period: 6944);
+    expect(at144.take(10), everyElement(isTrue));
+    expect(at144.skip(10), contains(false));
   });
 
   test('five slow updates drop a fast scroll at once; fewer do not', () {
@@ -163,6 +181,28 @@ void main() {
           before: (_) => policy.speed(5000),
         ),
         everyElement(isTrue),
+      );
+    });
+
+    test('a 96 Hz display counts its missed frames', () {
+      final policy = CadencePolicy();
+      _run(policy, count: 4, period: 10417);
+      for (var i = 0; i < 40; i++) {
+        policy.timed(
+          vsync: Duration(microseconds: i * 10417),
+          build: Duration.zero,
+          raster: const Duration(milliseconds: 12),
+        );
+      }
+      expect(
+        _run(
+          policy,
+          count: 4,
+          start: 4 * 10417,
+          period: 10417,
+          before: (_) => policy.speed(5000),
+        ),
+        contains(false),
       );
     });
 

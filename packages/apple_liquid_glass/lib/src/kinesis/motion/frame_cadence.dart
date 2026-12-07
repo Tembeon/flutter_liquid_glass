@@ -6,12 +6,12 @@ import 'package:flutter/scheduler.dart';
 
 /// Which of a fast display's vsyncs the app draws on.
 ///
-/// On a display faster than 90 Hz the app draws every second vsync (about 60
-/// frames a second) unless something fast moves: a scroll or a finger past
+/// On a display fast enough that every second vsync still draws about 60
+/// frames a second ([CadencePolicy.fast], above about 96 Hz) the app draws
+/// every second vsync unless something fast moves: a scroll or a finger past
 /// [fullSpeed], or a `Motion` that needs the full rate, such as a sheet.
 /// Everything on the screen moves in one frame, so glass never lags what
-/// lies under it.
-/// A display at 90 Hz or less draws every vsync.
+/// lies under it. A slower display draws every vsync.
 ///
 /// Nothing runs until [start]. It sees a scroll only when told through
 /// [scrolled], and a scroll nobody reports stays at the lower rate: a
@@ -116,18 +116,14 @@ final class CadencePolicy() {
   /// Creates a policy that has been told nothing.
   this;
 
-  // UIKit's scroll stops asking 64 ms after movement ends: 8 vsyncs at 120 Hz.
-  static const int _fullVsyncs = 8;
+  // UIKit's scroll stops asking 64 ms after movement ends.
+  static const Duration _fullHold = Duration(milliseconds: 64);
 
   // UIKit's scroll changes rate after 5 updates of hysteresis.
   static const int _slowUpdates = 5;
 
-  // A frame every 16.67 ms with room for a vsync's jitter, which 90 Hz
-  // (11.1 ms, half a period short) just misses, so it keeps every vsync.
+  // A frame every 16.67 ms with room for a vsync's jitter.
   static const int _targetMicros = 15667;
-
-  // A display whose vsyncs come at less than this is fast.
-  static const int _fastMicros = 10000;
 
   // A frame that takes longer than its vsync gap misses it. A quarter of 30
   // frames doing so is more than a stray hitch.
@@ -154,8 +150,18 @@ final class CadencePolicy() {
   int _misses = 0;
   bool _next = false;
 
-  /// Whether the last vsync came fast enough for the cadence to matter.
-  bool get fast => _periodMicros < _fastMicros;
+  /// Whether the last vsync came fast enough for the cadence to matter: a
+  /// vsync right after a drawn one is skipped at the lower rate.
+  bool get fast => _skips(_periodMicros, _periodMicros);
+
+  // Whether a vsync [since] after the last drawn one, [period] after the one
+  // before it, falls short of the lower rate's frame by more than half a
+  // period.
+  static bool _skips(int since, int period) =>
+      since + period ~/ 2 < _targetMicros;
+
+  // The vsyncs a full-rate hold lasts: 64 ms, rounded up to whole vsyncs.
+  int get _fullVsyncs => (_fullHold.inMicroseconds / _periodMicros).ceil();
 
   /// A scroll or a finger moved at [pixelsPerSecond].
   void speed(double pixelsPerSecond) {
@@ -192,7 +198,7 @@ final class CadencePolicy() {
     if (period < _longestStepMicros) _periodMicros = period;
     final since = (vsync - drawn).inMicroseconds;
     final capped = _cappedUntil != null && vsync < _cappedUntil!;
-    if ((full && !capped) || _next || since + period ~/ 2 >= _targetMicros) {
+    if ((full && !capped) || _next || !_skips(since, period)) {
       return _draw(vsync, since);
     }
     return false;
@@ -216,7 +222,7 @@ final class CadencePolicy() {
     _timedAt = vsync;
     if (last == null) return;
     final gap = vsync - last;
-    if (gap.inMicroseconds >= _fastMicros) return;
+    if (!_skips(gap.inMicroseconds, gap.inMicroseconds)) return;
     _frames++;
     if (build > gap || raster > gap) _misses++;
     if (_frames < _window) return;
