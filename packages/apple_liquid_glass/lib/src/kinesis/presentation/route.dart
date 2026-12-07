@@ -27,8 +27,6 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   late final PresentationSession _session = PresentationSession(
     presentation: () => presentation,
-    scopeClock: () =>
-        _presenter?.clock ?? MotionClockScope.of(navigator!.context),
     dismiss: dismiss,
   );
   late final _RouteHandle<T> _handle = _RouteHandle(this);
@@ -36,10 +34,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   late final _StatusProjection _projection = _StatusProjection();
   Ticker? _settle;
   DismissTrigger _trigger = DismissTrigger.programmatic;
-  bool _removeAtEnd = false;
-  bool _popped = false;
+  _Exit _exit = _Exit.none;
   CapturedThemes? _themes;
   ({MotionClock clock, MotionTraits traits})? _presenter;
+  MotionClock? _clock;
 
   /// Builds the content, which runs the [presentation]'s motion; a
   /// subclass wraps what this builds.
@@ -81,10 +79,13 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     endInteraction();
   }
 
-  /// The clock of the place the route shows in (`MotionClockScope` at its
-  /// navigator), which a motion the route makes before its commit runs on.
+  /// The clock the route's motion runs on, which a motion the route makes
+  /// before its commit takes: that of the context the route was shown from
+  /// with [showPresentation], else of its navigator (`MotionClockScope`),
+  /// read once.
   @protected
-  MotionClock get clock => _session.clock;
+  MotionClock get clock =>
+      _clock ??= _presenter?.clock ?? MotionClockScope.of(navigator!.context);
 
   bool _allows(DismissTrigger trigger) => presentation.dismiss.allows(trigger);
 
@@ -103,15 +104,15 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     final navigator = this.navigator;
     if (navigator == null || _session.motion != null) return;
     final place = PresentationEnvironment.of(navigator.context);
-    _session.commit(switch (_presenter) {
-      null => place,
-      (:final clock, :final traits) => PresentationEnvironment(
+    final clock = this.clock;
+    _session.commit(
+      PresentationEnvironment(
         clock: clock,
         time: clock.now,
         bounds: place.bounds,
-        traits: traits,
+        traits: _presenter?.traits ?? place.traits,
       ),
-    });
+    );
   }
 
   /// Called once, when the route's close has finished or the route was
@@ -197,13 +198,14 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void _didLeave() {
     if (_session.motion == null) return;
     _completeSettle();
-    if (_removeAtEnd) {
+    switch (_exit) {
       // removeRoute disposes the route itself; a dismissed status would ask
       // the navigator to finalize a route it no longer has.
-      _removeAtEnd = false;
-      if (isActive) _remove();
-    } else if (_popped) {
-      _projection.update(AnimationStatus.dismissed);
+      case _Exit.underCover when isActive:
+        _remove();
+      case _Exit.popped:
+        _projection.update(AnimationStatus.dismissed);
+      case _Exit.none || _Exit.underCover:
     }
     _finish();
   }
@@ -247,7 +249,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _completeSettle();
     _projection.update(AnimationStatus.reverse);
     if (_leave(trigger, resolved)) {
-      _removeAtEnd = true;
+      _exit = _Exit.underCover;
     } else {
       _remove();
       _finish();
@@ -459,11 +461,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _trigger = DismissTrigger.programmatic;
     // A route already closing under its cover keeps its result and its
     // close; the pop only makes it leave as a popped route.
-    final closing = _removeAtEnd;
+    final closing = _exit == _Exit.underCover;
     final resolved = closing ? _session.result as T? : _resultFor(result);
     if (!super.didPop(resolved)) return false;
-    _popped = true;
-    _removeAtEnd = false;
+    _exit = _Exit.popped;
     _completeSettle();
     _projection.update(AnimationStatus.reverse);
     if (!closing && !_leave(trigger, resolved)) _didLeave();
@@ -674,6 +675,14 @@ class _ContentRootState()
       ),
     );
   }
+}
+
+/// How a presented route goes: not yet, closing under the route that
+/// covers it and leaving the navigator at the end of its close, or popped.
+enum _Exit() {
+  none,
+  underCover,
+  popped,
 }
 
 final class _StatusProjection()

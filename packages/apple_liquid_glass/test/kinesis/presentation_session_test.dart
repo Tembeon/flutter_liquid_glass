@@ -41,7 +41,6 @@ PresentationSession _session(_Log log, {MotionSource? source}) {
   );
   return PresentationSession(
     presentation: () => presentation,
-    scopeClock: () => MotionClock.instance,
     dismiss: (_) {},
   );
 }

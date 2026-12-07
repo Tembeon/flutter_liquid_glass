@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/session.dart';
@@ -103,10 +102,8 @@ class _PresentationPortalState()
   @override
   void initState() {
     super.initState();
-    final clock = MotionClockScope.of(context);
     _session = PresentationSession(
       presentation: () => widget.presentation,
-      scopeClock: () => clock,
       dismiss: dismiss,
     );
     widget.controller._portal = this;

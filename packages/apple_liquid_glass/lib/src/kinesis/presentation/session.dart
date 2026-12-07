@@ -15,20 +15,16 @@ import 'package:flutter/widgets.dart';
 @internal
 final class PresentationSession({
   required final Presentation<Object?, Presented> Function() _presentation,
-  required MotionClock Function() scopeClock,
   required final void Function(DismissTrigger trigger) _dismiss,
 }) {
   /// A session for the shell's `presentation`, read at each use, since a
-  /// portal's can change while it shows; the motion runs on `scopeClock` until
-  /// the commit makes one.
+  /// portal's can change while it shows.
   ///
   /// `dismiss` is the shell's gate.
-  this : _scopeClockOf = scopeClock;
+  this;
 
-  final MotionClock Function() _scopeClockOf;
   Presented? _motion;
   VoidCallback? _lease;
-  MotionClock? _scopeClock;
   bool _isDismissing = false;
   bool _disposed = false;
   Object? _result;
@@ -43,10 +39,6 @@ final class PresentationSession({
 
   /// The committed motion; null before the commit and after the end.
   Presented? get motion => _motion;
-
-  /// The motion's clock, or before there is one the clock of the place the
-  /// presentation shows in.
-  MotionClock get clock => _motion?.clock ?? (_scopeClock ??= _scopeClockOf());
 
   /// Whether the presentation was dismissed and its motion leaves; read at
   /// each touch, as a dismissal can start in any phase of a frame.
@@ -121,9 +113,12 @@ final class PresentationSession({
     _result = result;
   }
 
-  /// Starts the motion's leave at the clock's time; false when there is
+  /// Starts the motion's leave at its clock's time; false when there is
   /// nothing to close, which ends the presentation at once.
-  bool startLeave() => _motion?.leave(clock.now) ?? false;
+  bool startLeave() {
+    final motion = _motion;
+    return motion != null && motion.leave(motion.clock.now);
+  }
 
   /// [markDismissing] with [result], then [startLeave].
   bool leave(Object? result) {
@@ -132,13 +127,13 @@ final class PresentationSession({
   }
 
   /// Brings a leaving presentation back: its motion opens again from where
-  /// it is, at the clock's time.
+  /// it is, at its clock's time.
   void reopen() {
     final motion = _motion;
     if (motion == null) return;
     _setDismissing(false);
     _result = null;
-    motion.open(clock.now);
+    motion.open(motion.clock.now);
   }
 
   /// The scrollable around where the presentation was shown from: while
@@ -191,8 +186,10 @@ final class PresentationSession({
   // in the clock's coming publish phase, before the next frame builds.
   void _modalityChanged() {
     final modality = _modality;
-    if (modality == null || modality.value == _modal.value) return;
-    clock.runOutsideBuild(() {
+    final motion = _motion;
+    if (modality == null || motion == null) return;
+    if (modality.value == _modal.value) return;
+    motion.clock.runOutsideBuild(() {
       if (!_disposed && _modality != null) _modal.value = _modality!.value;
     });
   }
@@ -202,8 +199,15 @@ final class PresentationSession({
   void _setDismissing(bool dismissing) {
     _isDismissing = dismissing;
     if (_dismissing.value == dismissing) return;
-    clock.runOutsideBuild(() {
+    void apply() {
       if (!_disposed) _dismissing.value = _isDismissing;
-    });
+    }
+
+    final motion = _motion;
+    if (motion == null) {
+      apply();
+    } else {
+      motion.clock.runOutsideBuild(apply);
+    }
   }
 }
