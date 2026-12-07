@@ -6811,22 +6811,24 @@ class MotionText extends LeafRenderObjectWidget
   const MotionText(
     String data, {
     required ValueListenable<TextStyle> style,
-    TextAlign textAlign = ...,
+    TextAlign? textAlign,
     TextDirection? textDirection,
-    bool softWrap = ...,
-    TextOverflow overflow = ...,
+    bool? softWrap,
+    TextOverflow? overflow,
     int? maxLines,
+    Locale? locale,
     TextScaler? textScaler,
     String? semanticsLabel,
     Key? key,
   })
   final String data
+  final Locale? locale
   final int? maxLines
-  final TextOverflow overflow
+  final TextOverflow? overflow
   final String? semanticsLabel
-  final bool softWrap
+  final bool? softWrap
   final ValueListenable<TextStyle> style
-  final TextAlign textAlign
+  final TextAlign? textAlign
   final TextDirection? textDirection
   final TextScaler? textScaler
   overrides: createRenderObject, debugFillProperties, updateRenderObject

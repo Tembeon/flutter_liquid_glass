@@ -98,6 +98,38 @@ void main() {
     expect(paragraph.text.style!.fontSize, 32);
   });
 
+  testWidgets('MotionText takes what it is not given from the ambient '
+      'DefaultTextStyle, and its locale from Localizations', (tester) async {
+    final style = ValueNotifier(const TextStyle(fontSize: 16));
+    addTearDown(style.dispose);
+    Widget app({int? maxLines}) => Localizations(
+      locale: const Locale('ja'),
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: DefaultTextStyle(
+          style: const TextStyle(),
+          textAlign: TextAlign.center,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          maxLines: 2,
+          child: MotionText('Hello', style: style, maxLines: maxLines),
+        ),
+      ),
+    );
+    RenderParagraph paragraph() =>
+        tester.renderObject<RenderParagraph>(find.byType(MotionText));
+
+    await tester.pumpWidget(app());
+    expect(paragraph().textAlign, TextAlign.center);
+    expect(paragraph().softWrap, isFalse);
+    expect(paragraph().overflow, TextOverflow.ellipsis);
+    expect(paragraph().maxLines, 2);
+    expect(paragraph().locale, const Locale('ja'));
+    await tester.pumpWidget(app(maxLines: 1));
+    expect(paragraph().maxLines, 1);
+  });
+
   testWidgets('MotionContentTransition cross-fades and removes outgoing on '
       'settle without mid-flight rebuilds', (tester) async {
     final clock = ManualMotionClock();

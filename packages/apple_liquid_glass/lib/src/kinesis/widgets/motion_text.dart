@@ -26,20 +26,28 @@ class const MotionText(
   /// [DefaultTextStyle].
   required final ValueListenable<TextStyle> style,
 
-  /// How the text should be aligned horizontally.
-  final TextAlign textAlign = TextAlign.start,
+  /// How the text is aligned horizontally; the ambient [DefaultTextStyle]'s
+  /// when null.
+  final TextAlign? textAlign,
 
   /// The directionality of the text; defaults to [Directionality.of].
   final TextDirection? textDirection,
 
-  /// Whether the text should break at soft line breaks.
-  final bool softWrap = true,
+  /// Whether the text breaks at soft line breaks; the ambient
+  /// [DefaultTextStyle]'s when null.
+  final bool? softWrap,
 
-  /// How visual overflow should be handled.
-  final TextOverflow overflow = TextOverflow.clip,
+  /// How visual overflow is handled; the ambient [DefaultTextStyle]'s when
+  /// null.
+  final TextOverflow? overflow,
 
-  /// Optional maximum number of lines for the text to span.
+  /// The most lines the text spans; the ambient [DefaultTextStyle]'s when
+  /// null.
   final int? maxLines,
+
+  /// The locale for font selection; [Localizations.maybeLocaleOf] when
+  /// null.
+  final Locale? locale,
 
   /// Optional text scaling strategy; defaults to [MediaQuery.textScalerOf].
   final TextScaler? textScaler,
@@ -58,11 +66,12 @@ class const MotionText(
       data: data,
       styleListenable: style,
       defaultStyle: ambient.style,
-      textAlign: textAlign,
+      textAlign: ambient.textAlign,
       textDirection: ambient.direction,
-      softWrap: softWrap,
-      overflow: overflow,
-      maxLines: maxLines,
+      softWrap: ambient.softWrap,
+      overflow: ambient.overflow,
+      maxLines: ambient.maxLines,
+      locale: ambient.locale,
       textScaler: ambient.scaler,
       semanticsLabel: semanticsLabel,
       following: ambient.following,
@@ -73,11 +82,12 @@ class const MotionText(
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     final ambient = _ambient(context);
     (renderObject as _RenderMotionText)
-      ..textAlign = textAlign
+      ..textAlign = ambient.textAlign
       ..textDirection = ambient.direction
-      ..softWrap = softWrap
-      ..overflow = overflow
-      ..maxLines = maxLines
+      ..softWrap = ambient.softWrap
+      ..overflow = ambient.overflow
+      ..maxLines = ambient.maxLines
+      ..locale = ambient.locale
       ..textScaler = ambient.scaler
       ..update(
         data: data,
@@ -88,12 +98,20 @@ class const MotionText(
       );
   }
 
-  _Ambient _ambient(BuildContext context) => (
-    style: DefaultTextStyle.of(context).style,
-    direction: textDirection ?? Directionality.of(context),
-    scaler: textScaler ?? MediaQuery.textScalerOf(context),
-    following: followsMotion(context),
-  );
+  _Ambient _ambient(BuildContext context) {
+    final defaults = DefaultTextStyle.of(context);
+    return (
+      style: defaults.style,
+      textAlign: textAlign ?? defaults.textAlign ?? TextAlign.start,
+      direction: textDirection ?? Directionality.of(context),
+      softWrap: softWrap ?? defaults.softWrap,
+      overflow: overflow ?? defaults.overflow,
+      maxLines: maxLines ?? defaults.maxLines,
+      locale: locale ?? Localizations.maybeLocaleOf(context),
+      scaler: textScaler ?? MediaQuery.textScalerOf(context),
+      following: followsMotion(context),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -101,17 +119,43 @@ class const MotionText(
     properties
       ..add(StringProperty('data', data))
       ..add(DiagnosticsProperty<ValueListenable<TextStyle>>('style', style))
-      ..add(EnumProperty<TextAlign>('textAlign', textAlign))
-      ..add(EnumProperty<TextDirection>('textDirection', textDirection))
-      ..add(FlagProperty('softWrap', value: softWrap, ifFalse: 'no wrapping'))
-      ..add(EnumProperty<TextOverflow>('overflow', overflow))
-      ..add(IntProperty('maxLines', maxLines, defaultValue: null));
+      ..add(EnumProperty<TextAlign>('textAlign', textAlign, defaultValue: null))
+      ..add(
+        EnumProperty<TextDirection>(
+          'textDirection',
+          textDirection,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('softWrap', softWrap, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<TextOverflow>('overflow', overflow, defaultValue: null),
+      )
+      ..add(IntProperty('maxLines', maxLines, defaultValue: null))
+      ..add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<TextScaler>(
+          'textScaler',
+          textScaler,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
+      );
   }
 }
 
 typedef _Ambient = ({
   TextStyle style,
+  TextAlign textAlign,
   TextDirection direction,
+  bool softWrap,
+  TextOverflow overflow,
+  int? maxLines,
+  Locale? locale,
   TextScaler scaler,
   bool following,
 });
@@ -125,6 +169,7 @@ final class _RenderMotionText({
   required super.softWrap,
   required super.overflow,
   required super.maxLines,
+  required super.locale,
   required super.textScaler,
   required var String? _semanticsLabel,
   required bool following,
