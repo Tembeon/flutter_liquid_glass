@@ -56,8 +56,8 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
 
   double _blend;
 
-  /// How far apart, roughly in logical pixels, the group's shapes start to
-  /// blend.
+  /// How far apart, in logical pixels, the group's shapes start to blend
+  /// (`LiquidGlassBlendGroup.blend`).
   double get blend => _blend;
   set blend(double value) {
     if (_blend == value) return;

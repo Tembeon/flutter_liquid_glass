@@ -29,6 +29,11 @@ final class PlanPolicy {
   /// Passes a frame may issue before reads move to images. Counted as
   /// `GlassRead.passes` counts them: a read whose copy passes through
   /// levels or a frost is two to four (`CornerPlace.passes`).
+  ///
+  /// A guard against plans without bound, not a measured price: it was 8
+  /// while a read counted as one pass and became 24 when a read began to
+  /// count each of its passes. No untraced pair on the Pixel 6a has shown a
+  /// pass costing a frame anything beyond its pixels.
   final int maxPasses;
 
   /// Whether shaders draw the blurs of copies: glass blurs a copy it reads
