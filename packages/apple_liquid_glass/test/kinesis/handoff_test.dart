@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/port.dart'
-    show InputPortReceiving;
+    show InputPortReceiving, PortEvent;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +26,21 @@ PointerUpInput _up(double t, Offset p, {Offset velocity = Offset.zero}) =>
       regionBox: Offset.zero & _size,
       velocity: velocity,
     );
+
+TouchInput _received(
+  PortEvent event, [
+  Offset Function(Offset global) toLocal = _same,
+]) => event.handOff
+    ? PointerDownInput(
+        time: event.time,
+        pointer: event.pointer,
+        position: toLocal(event.position),
+        regionSize: Size.zero,
+        globalPosition: event.position,
+      )
+    : event.input(toLocal, regionBox: Rect.zero);
+
+Offset _same(Offset global) => global;
 
 class _Log() extends PointerFollower {
   final List<String> log = [];
@@ -72,7 +87,7 @@ void main() {
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
         (event) => receiver.handle(
-          event.input((p) => p + const Offset(-10, 100), regionBox: Rect.zero),
+          _received(event, (p) => p + const Offset(-10, 100)),
         ),
       );
       final source = InteractionSession([
@@ -97,7 +112,7 @@ void main() {
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
-        (event) => receiver.handle(event.input((p) => p, regionBox: Rect.zero)),
+        (event) => receiver.handle(_received(event)),
       );
       final source = InteractionSession([
         LongPressInteraction(
@@ -122,7 +137,7 @@ void main() {
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
-        (event) => receiver.handle(event.input((p) => p, regionBox: Rect.zero)),
+        (event) => receiver.handle(_received(event)),
       );
       expect(menu.log, isEmpty);
       source.handle(_down(1, const Offset(50, 30)));
@@ -141,7 +156,7 @@ void main() {
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
-        (event) => receiver.handle(event.input((p) => p, regionBox: Rect.zero)),
+        (event) => receiver.handle(_received(event)),
       );
       source.handle(_move(0.6, const Offset(52, 30)));
       expect(menu.log, [

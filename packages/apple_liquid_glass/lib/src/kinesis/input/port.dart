@@ -60,8 +60,9 @@ final class InputPort() {
 extension InputPortReceiving on InputPort {
   /// Makes [receiver] the receiver and delivers what waited.
   ///
-  /// The host maps each event into its own coordinates with
-  /// [PortEvent.input] as it arrives, and hands the result to its session.
+  /// The host builds its own down from a hand-off ([PortEvent.handOff]),
+  /// maps each later event into its coordinates with [PortEvent.input] as
+  /// it arrives, and hands the result to its session.
   void attach(void Function(PortEvent event) receiver) {
     _receiver = receiver;
     final waiting = List<PortEvent>.of(_waiting);
@@ -115,34 +116,25 @@ final class const PortEvent._({
   /// Whether this is the hand-off: the down that starts the touch in the
   /// receiver.
   ///
-  /// A receiver works out what only a down needs, such as the scroll views
-  /// around it, for this one alone.
+  /// The receiver builds that down itself, from [time], [pointer],
+  /// [position] and what only it knows: its reach, the scroll views and a
+  /// host around it, its gesture settings, the text direction.
   bool get handOff => _phase == _PortPhase.down;
 
   bool get _ends => _phase == _PortPhase.up || _phase == _PortPhase.cancel;
 
-  /// The input in a receiver's coordinates: [toLocal] maps global ones,
-  /// and [regionBox] is the receiver's box in them as it is at this input
-  /// (see [PointerMoveInput.regionBox]).
+  /// A later input of the touch in a receiver's coordinates: [toLocal]
+  /// maps global ones, the coordinates of the down the receiver built from
+  /// the hand-off, and [regionBox] is the receiver's box in them as it is
+  /// at this input (see [PointerMoveInput.regionBox]).
   ///
-  /// A hand-off is a down in a region of [regionBox]'s size with
-  /// [PointerDownInput]'s defaults for what only the receiver knows: its
-  /// reach, the scroll views and a host around it, its gesture settings,
-  /// the text direction. An input host builds its own down from the
-  /// hand-off and gives the later inputs in the coordinates of that down,
-  /// as for a touch that landed on it.
-  InteractionInput input(
+  /// A hand-off has no input here ([handOff]).
+  TouchInput input(
     Offset Function(Offset global) toLocal, {
     required Rect regionBox,
   }) => switch (_phase) {
-    _PortPhase.down => PointerDownInput(
-      time: time,
-      pointer: pointer,
-      position: toLocal(position),
-      regionSize: regionBox.size,
-      globalPosition: position,
-      kind: _kind,
-      buttons: _buttons,
+    _PortPhase.down => throw StateError(
+      'a hand-off is a down its receiver builds',
     ),
     _PortPhase.move => PointerMoveInput(
       time: time,
