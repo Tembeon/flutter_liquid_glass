@@ -3,9 +3,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
 import 'package:meta/meta.dart';
 
-/// Something a `Motion` owns and moves on its time cursor: a value on a
-/// spring or a curve, keyframes, a signal, a rect, a loop or a smaller
-/// motion.
+/// Something a `Motion` owns and moves on its time cursor: a value moving to
+/// a target, keyframes, a signal, a rect, a loop or a smaller motion.
 ///
 /// Rest is a property of the part's course, not a change: [restTime] says
 /// from when nothing visible moves, and [restFrom] declares it, so a
@@ -15,7 +14,7 @@ import 'package:meta/meta.dart';
 /// See also:
 ///
 ///  * [Motion], which owns parts.
-///  * `MotionValue`, a value on a spring or a curve.
+///  * `MotionValue`, a value that moves to its target.
 ///  * `MotionLoop`, a part that steps frames.
 abstract base class MotionPart() {
   /// Creates a part no motion owns yet.

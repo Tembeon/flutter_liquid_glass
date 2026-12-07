@@ -48,7 +48,7 @@ enum MotionAnimatorPosition() {
 ///
 /// While paused, [scrubsLinearly] controls whether [fractionComplete] maps
 /// linearly across each property (`true`, UIKit default) or evaluates the
-/// underlying curve or spring (`false`, preserving ease or spring overshoot).
+/// animation (`false`, preserving its easing and overshoot).
 ///
 /// Under Reduce Motion ([MotionTraits.platform]) a run takes the
 /// animation's [MotionAnimation.reduced] alternative, as a value that no
@@ -64,7 +64,7 @@ final class MotionAnimator({
   MotionClock? clock,
 
   /// Whether scrubbing while paused maps [fractionComplete] linearly across
-  /// properties instead of evaluating the animation's curve or spring.
+  /// properties instead of evaluating the animation.
   final bool scrubsLinearly = true,
 
   /// Whether reaching the end leaves the animator [MotionAnimatorState.active]
@@ -262,10 +262,10 @@ final class MotionAnimator({
 
   /// Runs the rest of the animation from where the values are, on
   /// [animation] when given: the remaining portion takes [durationFactor]
-  /// times the animation's duration ([TimingCurve.duration], or
-  /// [Spring.settlingDuration] for a spring), and a spring is scaled in time
-  /// to settle as the portion ends, keeping its damping ratio. A factor of 0
-  /// ends the run at once.
+  /// times the animation's duration, measured as [duration] measures it, and
+  /// a spring or an app's simulation is scaled in time to settle as the
+  /// portion ends, keeping a spring's damping ratio. A factor of 0 ends the
+  /// run at once.
   ///
   /// UIKit: `continueAnimation(withTimingParameters:durationFactor:)`, whose
   /// factor counts in the animator's original duration: a spring UIKit is

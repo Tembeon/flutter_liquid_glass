@@ -19,9 +19,9 @@ import 'package:flutter/foundation.dart';
 ///  * `MotionScope`, which hands them to a motion.
 @immutable
 final class const MotionTraits({
-  /// Whether motion values move on their springs' Reduce Motion
-  /// alternatives (`Spring.reduced`): a change inside `withSpring` and a
-  /// `MotionValue.retarget` alike.
+  /// Whether motion values move on their animations' Reduce Motion
+  /// alternatives ([MotionAnimation.reduced]): a change inside a transaction
+  /// and a `MotionValue.retarget` alike.
   final bool reduceMotion = false,
   final bool? _prefersCrossFade,
 }) {
@@ -136,7 +136,7 @@ final class const _LayoutTransaction({
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
 /// `withTransaction` bodies leave for layout: a layout host reads
 /// [layoutAnimation], the animation of the frame's layout changes, to slide
-/// what it lays out on the app's spring or curve, [layoutWait], how long it
+/// what it lays out on the app's animation, [layoutWait], how long it
 /// waits before they start, and [layoutValue], what else the changes carry.
 ///
 /// SwiftUI: `Transaction`.
@@ -165,10 +165,9 @@ abstract final class MotionTransaction() {
   static _LayoutTransaction? _layout;
   static final List<VoidCallback> _afterward = [];
 
-  /// The animation of the frame's layout changes, a [Spring] or a
-  /// [TimingCurve]: that of the latest outermost `withAnimation`,
-  /// `withSpring` or `withoutAnimation` ([Spring.immediate]) that closed
-  /// after the previous frame drew, or null.
+  /// The animation of the frame's layout changes: that of the latest
+  /// outermost `withAnimation`, `withSpring` or `withoutAnimation`
+  /// ([Spring.immediate]) that closed after the previous frame drew, or null.
   ///
   /// SwiftUI and UIKit both slide layout on a curve as on a spring. A
   /// tracking transaction never sets it, so a finger moving one value does
@@ -177,7 +176,7 @@ abstract final class MotionTransaction() {
   ///
   /// It is kept only while a `MotionResolveHost` is attached, and forgotten
   /// once the frame it belongs to has drawn. A host jumps while it is null
-  /// unless it has a spring of its own.
+  /// unless it has an animation of its own.
   static MotionAnimation? get layoutAnimation => _layout?.animation;
 
   /// How long a layout host on [clock] waits from its time now before it

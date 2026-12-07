@@ -201,7 +201,7 @@ final class LayoutMotion({
   /// Shows the items at [rects], by key, from time [t], and returns the
   /// change it planned, or null when nothing changed.
   ///
-  /// The change moves on [animation], a spring or a curve, unless [planner]
+  /// The change moves on [animation] unless [planner]
   /// has an animation of its own; with neither it jumps, except that an
   /// item in flight keeps its course, moved by its change of layout. An
   /// immediate [animation], such as `withoutAnimation`'s, makes every item
