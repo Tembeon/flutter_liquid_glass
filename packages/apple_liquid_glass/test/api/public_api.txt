@@ -5858,7 +5858,6 @@ abstract class MatchParticipant
   bool get changesWithRoute
   abstract MotionClock get clock
   void departed(SourceGeometry presented, RectAnimation? animation)
-  MotionAnimation? fadeAnimation()
   bool get fades
   RectAnimation? flightAnimation()
   Object? get handOverGroup

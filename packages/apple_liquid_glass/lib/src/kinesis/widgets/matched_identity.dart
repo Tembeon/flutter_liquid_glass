@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/match.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
@@ -193,7 +192,11 @@ abstract class MatchParticipant() {
 
   /// The animation a flight to it takes now, or null for a cut: a change
   /// made inside `withAnimation` or `withSpring` flies on that animation,
-  /// one inside `withoutAnimation` cuts, else the [policy]'s.
+  /// one inside `withoutAnimation` cuts, else the [policy]'s. A flight
+  /// already on its way here follows a change of where it rests on the
+  /// answer, and lands at once on null. Under Prefer Cross-Fade
+  /// Transitions the identity fades into it on the center animation, and
+  /// shows at once on null.
   ///
   /// The animation is given as declared, and the flight resolves it for
   /// Reduce Motion in [traits]; a center animation that resolves to an
@@ -207,20 +210,6 @@ abstract class MatchParticipant() {
         .resolve(reduceMotion: traits.reduceMotion)
         .isImmediate;
     return cuts ? null : animation;
-  }
-
-  /// The animation a cross-fade into it takes under Prefer Cross-Fade
-  /// Transitions, or null for a cut: that of the change, else the
-  /// [policy]'s center, resolved for Reduce Motion.
-  ///
-  /// The timing of iOS's fallback for a refused match was not read; this
-  /// follows the change's animation as SwiftUI's does.
-  MotionAnimation? fadeAnimation() {
-    final animation =
-        (MotionTransaction.layoutAnimation ?? policy.animation.center).resolve(
-          reduceMotion: traits.reduceMotion,
-        );
-    return animation.isImmediate ? null : animation;
   }
 }
 
@@ -580,12 +569,12 @@ final class MatchEntry(
     final t = _timeFor(next);
     final to = _inContent(next.restGeometry());
     if (!_sameRect(flight.target, to.rect)) {
-      flight.fly(
-        t,
-        to,
-        next.flightAnimation() ?? next.policy.animation,
-        delay: _waitFor(flight),
-      );
+      final animation = next.flightAnimation();
+      if (animation == null) {
+        _land();
+        return;
+      }
+      flight.fly(t, to, animation, delay: _waitFor(flight));
     }
     if (flight.settledAt(t)) _land();
   }
@@ -613,7 +602,7 @@ final class MatchEntry(
       _outgoing = stays ? previous : null;
       return;
     }
-    final fade = next.fadeAnimation();
+    final fade = animation?.center;
     if (!next.fades || fade == null) return;
     _outgoing = stays && previous.shows ? previous : null;
     _fade = MatchFade(clock: next.clock)

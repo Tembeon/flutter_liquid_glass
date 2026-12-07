@@ -622,6 +622,90 @@ void main() {
     expect(next.debugOpacity, 1);
   });
 
+  testWidgets('under Prefer Cross-Fade a participant that decides its flight '
+      'animation fades in on its center, and shows at once where it '
+      'decides none', (tester) async {
+    RectAnimation? decided = const RectAnimation.all(
+      TimingCurve.linear(duration: 1),
+    );
+    final decides = _Decides(() => decided);
+    Widget stage(int step) => Stack(
+      children: [
+        if (step.isEven)
+          _at(Offset.zero, Matched(id: #decided, child: _box(_a, 40)))
+        else
+          _at(
+            const Offset(200, 200),
+            Matched(id: #decided, participant: decides, child: _box(_b, 40)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: stage,
+        traits: const MotionTraits(reduceMotion: true),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    swap.go(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      _matched(tester, _b).debugOpacity,
+      moreOrLessEquals(0.5, epsilon: 0.05),
+      reason: 'half way along the linear second it decided',
+    );
+    await tester.pumpAndSettle();
+    swap.go(2);
+    await tester.pumpAndSettle();
+
+    decided = null;
+    swap.go(3);
+    await tester.pump();
+    expect(_matched(tester, _b).debugOpacity, 1);
+    expect(_matched(tester, _b).debugPresented, isNull);
+  });
+
+  testWidgets('under Prefer Cross-Fade the fade takes the reduced form of '
+      'its animation once, as a flight does', (tester) async {
+    const twice = MatchPolicy(
+      animation: .all(
+        Spring.response(
+          0.4,
+          reduced: Spring.response(0.3, reduced: Spring.immediate),
+        ),
+      ),
+    );
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(
+            Offset.zero,
+            Matched(id: #once, policy: twice, child: _box(_a, 40)),
+          )
+        else
+          _at(
+            const Offset(200, 200),
+            Matched(id: #once, policy: twice, child: _box(_b, 40)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: stage,
+        traits: const MotionTraits(reduceMotion: true),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(
+      _matched(tester, _b).debugOpacity,
+      inExclusiveRange(0, 1),
+      reason: "it fades on the spring's reduced form, not that form's own",
+    );
+  });
+
   testWidgets('a follower paints at its owner, flight included', (
     tester,
   ) async {
@@ -868,6 +952,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(_matched(tester, _b).debugPresented, isNull);
     expect(tester.getTopLeft(find.byKey(_b)).dy, 200 + 3 * 40 - 60);
+  });
+
+  testWidgets('an owner moved by a change inside withoutAnimation lands its '
+      'running flight at once; moved by a change with none, the flight '
+      'heads for its new place', (tester) async {
+    Widget stage(int step) => Stack(
+      children: [
+        if (step == 0)
+          _at(Offset.zero, Matched(id: #moved, child: _box(_a, 40)))
+        else
+          Positioned(
+            key: const ValueKey('owner'),
+            left: 200,
+            top: 200.0 + 50 * (step - 1),
+            child: Matched(id: #moved, child: _box(_b, 40)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(_Swap(builder: stage));
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    swap.go(1);
+    await tester.pump();
+    await _frames(tester, 4);
+    final owner = _matched(tester, _b);
+    expect(owner.debugPresented, isNotNull);
+
+    swap.go(2);
+    await tester.pump();
+    await _frames(tester, 2);
+    expect(_matched(tester, _b), same(owner));
+    expect(owner.debugPresented, isNotNull, reason: 'it keeps flying');
+
+    withoutAnimation(() => swap.go(3));
+    await tester.pump();
+    expect(_matched(tester, _b), same(owner));
+    expect(owner.debugPresented, isNull, reason: 'withoutAnimation cuts');
+    expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 300));
   });
 
   testWidgets('participants at rest resolve in no frame, a hundred of them '
