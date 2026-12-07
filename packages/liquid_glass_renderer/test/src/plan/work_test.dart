@@ -481,6 +481,30 @@ void main() {
       await tester.pump();
       expect(find.textContaining('reads '), findsOneWidget);
     }, skip: skipProperGlassTests);
+
+    testWidgets('places itself by the directionality above it', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: LiquidGlassReportOverlay(
+            alignment: AlignmentDirectional.topStart,
+            padding: const EdgeInsetsDirectional.only(start: 20),
+            child: _screen(controller),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final report = tester.getRect(find.textContaining('reads '));
+      expect(report.right, 380);
+    }, skip: skipProperGlassTests);
   });
 }
 

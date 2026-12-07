@@ -41,13 +41,13 @@ enum LiquidGlassReadSource
 class LiquidGlassReportOverlay extends StatefulWidget
   const LiquidGlassReportOverlay({
     required Widget child,
-    Alignment alignment = ...,
-    EdgeInsets padding = ...,
+    AlignmentGeometry alignment = ...,
+    EdgeInsetsGeometry padding = ...,
     Key? key,
   })
-  final Alignment alignment
+  final AlignmentGeometry alignment
   final Widget child
-  final EdgeInsets padding
+  final EdgeInsetsGeometry padding
   overrides: createState, debugFillProperties
 abstract final class LiquidGlassUnderlay
   LiquidGlassUnderlay()

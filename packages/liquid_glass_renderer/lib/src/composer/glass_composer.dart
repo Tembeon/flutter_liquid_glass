@@ -35,7 +35,8 @@ final class GlassComposer implements GlassPlanner {
   GlassPlan? _last;
 
   @override
-  bool get readsCopies => debugLiquidGlassReadsCopies;
+  bool get readsCopies =>
+      kReleaseMode ? FullGlass.shaderFilters : debugLiquidGlassReadsCopies;
 
   @override
   void plan(ContainerLayer root, {required bool Function() painted}) {
@@ -55,7 +56,7 @@ final class GlassComposer implements GlassPlanner {
       screen: form.screen,
       devicePixelRatio: dpr,
       policy: glassPolicy,
-      copies: debugLiquidGlassReadsCopies,
+      copies: readsCopies,
       explain: listening || debugOnPlan != null,
     );
     final last = _last;
@@ -101,9 +102,11 @@ final class GlassComposer implements GlassPlanner {
 /// backdrop, where the frame's composer plans its view's glass: without the
 /// composer, glass always reads its backdrop.
 ///
-/// A switch for tests and measurements, not for apps: unlike most debug
-/// flags it holds in profile and release builds too, so a benchmark can
-/// compare the copies with reading the backdrop.
+/// A switch for tests and measurements, in debug and profile builds as
+/// `debugProfileBuildsEnabled` is, so a profile benchmark can compare the
+/// copies with reading the backdrop. Release builds read copies wherever
+/// Impeller renders; an app that wants no copies does not install the
+/// composer.
 ///
 /// It starts true wherever Impeller renders, and false under `flutter test`,
 /// so a test that checks what an app draws turns it on and puts it back.

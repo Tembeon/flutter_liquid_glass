@@ -13,7 +13,7 @@
 /// image of a copy while what it shows rests, so a frame whose backdrop
 /// effects all draw from copies renders straight to the screen.
 /// `debugLiquidGlassReadsCopies` turns the copies off for tests and
-/// measurements.
+/// measurements, in debug and profile builds.
 ///
 /// `LiquidGlassUnderlay` teaches the composer how layer types of other
 /// packages draw, so it can copy past them: a layer type it does not know

@@ -20,8 +20,8 @@ import 'package:liquid_glass_renderer/src/rendering/render_backdrop_filter.dart'
 /// It filters its own bounds, where a [BackdropFilter] filters everything
 /// inside the clip around it; a clip above it, such as a [ClipRRect], cuts
 /// it further. Filters that read their backdrop share no read the way a
-/// [BackdropGroup] shares one: with the composer they read copies, which
-/// filters that lie together share.
+/// [BackdropGroup] shares one, and with the composer each draws from copies
+/// of its own.
 ///
 /// The effect is a frost ([LiquidGlassFilterEffect.frost]), an image
 /// filter ([LiquidGlassFilterEffect.image]) or a fragment shader of the

@@ -31,6 +31,11 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
 
   /// Any image [filter], which reads at most [reach] logical pixels past
   /// its clip: three sigmas for a blur, none for a color filter.
+  ///
+  /// `dart:ui` shows nothing of what a filter reads, so [reach] is the
+  /// app's word for it: where the frame's composer draws the filter from a
+  /// copy, the copy is made to cover [reach] past the clip, and a filter
+  /// that reads further may find the copy ended there.
   const factory LiquidGlassFilterEffect.image(
     ui.ImageFilter filter, {
     required double reach,
