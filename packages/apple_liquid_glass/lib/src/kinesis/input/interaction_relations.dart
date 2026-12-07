@@ -1,15 +1,5 @@
 part of 'interaction.dart';
 
-InteractionUpdate _then(InteractionUpdate a, InteractionUpdate b) {
-  if (identical(b, InteractionUpdate.none)) return a;
-  if (identical(a, InteractionUpdate.none)) return b;
-  return InteractionUpdate(
-    verdict: a.verdict.index >= b.verdict.index ? a.verdict : b.verdict,
-    fails: a.fails || b.fails,
-    events: [...a.events, ...b.events],
-  );
-}
-
 /// The earlier of two due times, either of which may be none.
 @internal
 double? earliestDue(double? a, double? b) =>
@@ -54,7 +44,7 @@ final class _Exclusive(final Interaction a, final Interaction b)
     _aFailed = true;
     var replayed = InteractionUpdate(verdict: update.verdict);
     for (final input in _waiting) {
-      replayed = _then(replayed, b.handle(input));
+      replayed = replayed.then(b.handle(input));
     }
     _waiting.clear();
     return replayed;
@@ -82,7 +72,7 @@ final class _Exclusive(final Interaction a, final Interaction b)
     if (_aFailed) return b.advance(time);
     final update = _fromA(a.advance(time));
     if (!_aFailed) return update;
-    return _then(update, b.advance(time));
+    return update.then(b.advance(time));
   }
 }
 
@@ -118,8 +108,7 @@ final class _Sequenced(final Interaction a, final Interaction b)
     final down = _down;
     if (!update.recognizes || _handedOn || down == null) return update;
     _handedOn = true;
-    return _then(
-      update,
+    return update.then(
       b.handle(
         down.continued(
           time: time,
@@ -143,19 +132,13 @@ final class _Sequenced(final Interaction a, final Interaction b)
           PointerUpInput(:final position, :final globalPosition):
         _latest = position;
         _latestGlobal = globalPosition;
-      case PointerAcceptedInput() ||
-          PointerCancelInput() ||
-          PointerHoverInput() ||
-          PointerScrollInput() ||
-          ActivateInput() ||
-          AdjustInput() ||
-          ContextMenuInput():
+      default:
     }
     final fromA = _fromA(a.handle(input), input.time);
     if (!_handedOn || input is! TouchInput) {
       return fromA;
     }
-    final handed = _then(fromA, b.handle(input));
+    final handed = fromA.then(b.handle(input));
     if (input is PointerUpInput || input is PointerCancelInput) {
       _down = null;
       _handedOn = false;
@@ -175,7 +158,7 @@ final class _Sequenced(final Interaction a, final Interaction b)
     var fromA = InteractionUpdate.none;
     var due = a.nextDue;
     while (due != null && due <= time) {
-      fromA = _then(fromA, _fromA(a.advance(due), due));
+      fromA = fromA.then(_fromA(a.advance(due), due));
       final next = a.nextDue;
       if (next != null && next <= due) break;
       due = next;
@@ -183,6 +166,6 @@ final class _Sequenced(final Interaction a, final Interaction b)
     if (!_handedOn) return fromA;
     final dueB = b.nextDue;
     if (dueB == null || dueB > time) return fromA;
-    return _then(fromA, b.advance(time));
+    return fromA.then(b.advance(time));
   }
 }

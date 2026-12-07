@@ -172,12 +172,7 @@ class LongPressInteraction({
     }
     final due = _due;
     if (due == null || time < due || _armDue != null) return update;
-    final recognized = _recognize(due);
-    if (identical(update, InteractionUpdate.none)) return recognized;
-    return InteractionUpdate(
-      verdict: .recognized,
-      events: [...update.events, ...recognized.events],
-    );
+    return update.then(_recognize(due));
   }
 
   InteractionUpdate _recognize(double t) {

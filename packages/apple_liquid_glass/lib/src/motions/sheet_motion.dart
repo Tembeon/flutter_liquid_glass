@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/kinesis/input.dart' show DragInteraction;
+import 'package:apple_liquid_glass/kinesis/input.dart' show InteractionSession;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_integrator.dart';
 import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
@@ -888,7 +888,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (_flexDrag != null) {
       // The pan's translation is the finger's travel less the slop.
       final moved = y - from;
-      final travel = moved + moved.sign * DragInteraction.panHysteresis;
+      final travel = moved + moved.sign * InteractionSession.panHysteresis;
       final sheet = _dragTop - (_height.valueAt(t) - _offset.valueAt(t));
       _flexDrag = (travel: travel, trail: travel - sheet);
       _retargetFlex(t);

@@ -227,12 +227,7 @@ final class _PortForward(final InputPort port) extends Interaction {
             reason: input.reason,
           ),
         );
-      case PointerAcceptedInput() ||
-          PointerHoverInput() ||
-          PointerScrollInput() ||
-          ActivateInput() ||
-          AdjustInput() ||
-          ContextMenuInput():
+      default:
     }
     return InteractionUpdate.none;
   }

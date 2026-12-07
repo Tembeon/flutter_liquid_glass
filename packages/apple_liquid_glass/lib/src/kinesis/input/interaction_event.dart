@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
 import 'package:flutter/foundation.dart';
 
@@ -115,6 +116,17 @@ final class const InteractionUpdate({
   /// Describes an update.
   this;
 
+  /// The answer to an activation: an [ActivationEvent] at [input]'s time and
+  /// from its source, so its haptic plays for a pointer and not for a key or
+  /// an assistive action, with [verdict].
+  InteractionUpdate.activated(
+    InteractionInput input, {
+    InteractionVerdict verdict = InteractionVerdict.none,
+  }) : this(
+         verdict: verdict,
+         events: [ActivationEvent(time: input.time, source: input.source)],
+       );
+
   /// Nothing happened.
   static const InteractionUpdate none = InteractionUpdate();
 
@@ -123,4 +135,19 @@ final class const InteractionUpdate({
 
   /// Whether the interaction recognized its gesture.
   bool get recognizes => verdict == InteractionVerdict.recognized;
+
+  /// This update and then [other], as one answer: the further of the two
+  /// verdicts, a failure when either fails, and the events of both in order.
+  ///
+  /// An interaction with stages, or one made of others, answers an input
+  /// with the updates of its stages this way.
+  InteractionUpdate then(InteractionUpdate other) {
+    if (identical(other, none)) return this;
+    if (identical(this, none)) return other;
+    return InteractionUpdate(
+      verdict: verdict.index >= other.verdict.index ? verdict : other.verdict,
+      fails: fails || other.fails,
+      events: [...events, ...other.events],
+    );
+  }
 }

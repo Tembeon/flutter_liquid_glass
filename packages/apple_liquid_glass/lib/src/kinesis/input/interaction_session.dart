@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/src/kinesis/input/drag_interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
@@ -90,6 +89,17 @@ class InteractionSession(List<Interaction> interactions) {
   /// timing").
   static const double scrollDelay = 0.15;
 
+  /// UIKit's pan hysteresis, in points: how far a pan's finger travels
+  /// before it begins, which the pan then takes out of its translation (a
+  /// pan that begins at 15 points of travel reads 5).
+  ///
+  /// A drag starts past it by default (`DragInteraction.slop`), and a
+  /// control held back for a scroll view hears a touch that drags this far
+  /// along one of its [Interaction.dragAxes].
+  ///
+  /// From UIKit's code (sheets passport, "Spec - release").
+  static const double panHysteresis = 10;
+
   /// The interactions; when two recognize on one input, the first wins.
   final List<Interaction> interactions;
 
@@ -142,8 +152,8 @@ class InteractionSession(List<Interaction> interactions) {
   /// Answers a stamped pointer, keyboard, hover or accessibility input:
   /// [observe] and then [track] it.
   ///
-  /// Hover, scrolls, activations, value commands and context menu requests
-  /// reach every interaction.
+  /// Every input that is not of a touch ([TouchInput]) reaches every
+  /// interaction.
   SessionOutput handle(InteractionInput input) {
     final observed = observe(input);
     final output = track(input);
@@ -321,7 +331,7 @@ class InteractionSession(List<Interaction> interactions) {
         Axis.horizontal => (travel.dx.abs(), travel.dy.abs()),
         Axis.vertical => (travel.dy.abs(), travel.dx.abs()),
       };
-      return along >= DragInteraction.panHysteresis && along > across;
+      return along >= panHysteresis && along > across;
     }
 
     var output = before;

@@ -517,14 +517,7 @@ abstract class PointerLine<P extends InputTarget>() {
           _touches.remove(touch.pointer);
         }
         _leave(touch);
-      case PointerDownInput() ||
-          PointerAcceptedInput() ||
-          PointerHoverInput() ||
-          PointerScrollInput() ||
-          ActivateInput() ||
-          AdjustInput() ||
-          ContextMenuInput():
-        break;
+      default:
     }
   }
 

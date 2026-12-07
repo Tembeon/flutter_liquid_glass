@@ -79,20 +79,13 @@ class PressInteraction({
         _end(input.time);
         if (!inside) return const InteractionUpdate(fails: true);
         onTap?.call(input.time);
-        return InteractionUpdate(
-          verdict: .recognized,
-          events: [
-            ActivationEvent(time: input.time, source: input.source),
-          ],
-        );
+        return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == _pointer:
         _end(input.time);
         return const InteractionUpdate(fails: true);
       case ActivateInput():
         onTap?.call(input.time);
-        return InteractionUpdate(
-          events: [ActivationEvent(time: input.time, source: input.source)],
-        );
+        return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }

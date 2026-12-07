@@ -57,9 +57,7 @@ final class CommandInteraction({
     switch (input) {
       case ActivateInput() when onActivate != null:
         onActivate!(input);
-        return InteractionUpdate(
-          events: [ActivationEvent(time: input.time, source: input.source)],
-        );
+        return InteractionUpdate.activated(input);
       case AdjustInput() when onAdjust != null:
         onAdjust!(input);
       case DismissInput() when onDismiss != null:

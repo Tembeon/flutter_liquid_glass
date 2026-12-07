@@ -75,21 +75,14 @@ class TapInteraction({
         }
         _taps = 0;
         onTap?.call(input.time);
-        return InteractionUpdate(
-          verdict: .recognized,
-          events: [
-            ActivationEvent(time: input.time, source: input.source),
-          ],
-        );
+        return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == _pointer:
         _pointer = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
         onTap?.call(input.time);
-        return InteractionUpdate(
-          events: [ActivationEvent(time: input.time, source: input.source)],
-        );
+        return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }

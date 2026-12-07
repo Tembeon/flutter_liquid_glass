@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/kinesis/input/drag_interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_values.dart';
@@ -97,7 +96,7 @@ abstract class Interaction({
   /// finger travels, as a sheet's pan does from a button, unless the control
   /// recognizes its gesture first.
   ///
-  /// A [DragInteraction] that [DragInteraction.contends] does.
+  /// A `DragInteraction` that contends does.
   bool get contendsWithControls => false;
 
   /// The axes along which the interaction follows a dragging finger from its
@@ -106,7 +105,7 @@ abstract class Interaction({
   ///
   /// A control or content held back for a scroll view
   /// (`InteractionSession.scrollDelay`) hears the touch as soon as the finger
-  /// has travelled [DragInteraction.panHysteresis] along one of them that no
+  /// has travelled `InteractionSession.panHysteresis` along one of them that no
   /// scroll view around scrolls, and farther along it than across: no scroll
   /// view can take that drag, so nothing waits on one. A gesture around the
   /// scroll view that takes a longer drag, such as the content swipe back of
@@ -122,8 +121,7 @@ abstract class Interaction({
   /// slop (segmented control passport, "morph"). That the drag must go
   /// farther along than across is not measured.
   ///
-  /// A [DragInteraction] follows its [DragInteraction.axis], or both axes
-  /// when it is free.
+  /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};
 
   /// Answers [input].

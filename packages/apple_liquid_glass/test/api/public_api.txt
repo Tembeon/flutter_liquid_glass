@@ -251,7 +251,6 @@ class DragInteraction extends Interaction
   void Function(DragInteractionDetails)? onEnd
   void Function(DragInteractionDetails)? onStart
   void Function(DragInteractionDetails)? onUpdate
-  static const double panHysteresis
   double slop
   overrides: contendsWithControls, dragAxes, dragged, handle
 final class DragInteractionDetails
@@ -5575,9 +5574,14 @@ class InteractionSession
   double? get nextDue
   SessionOutput observe(InteractionInput input)
   bool observes(int pointer)
+  static const double panHysteresis
   static const double scrollDelay
   SessionOutput track(InteractionInput input)
 final class InteractionUpdate
+  InteractionUpdate.activated(
+    InteractionInput input, {
+    InteractionVerdict verdict = ...,
+  })
   const InteractionUpdate({
     InteractionVerdict verdict = ...,
     bool fails = ...,
@@ -5588,6 +5592,7 @@ final class InteractionUpdate
   final bool fails
   static const InteractionUpdate none
   bool get recognizes
+  InteractionUpdate then(InteractionUpdate other)
   final InteractionVerdict verdict
 enum InteractionVerdict
   none,

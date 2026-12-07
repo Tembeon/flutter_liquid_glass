@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/kinesis/input/interaction.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/kinesis/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/kinesis/input/interaction_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -59,7 +60,7 @@ class DragInteraction({
 
   /// How far the finger travels before the drag starts, once the arena
   /// gave the region the touch ([PointerAcceptedInput]).
-  var double slop = panHysteresis,
+  var double slop = InteractionSession.panHysteresis,
 
   /// Whether the drag takes touches from the controls inside its region
   /// ([contendsWithControls]): while another gesture still competes for the
@@ -92,15 +93,8 @@ class DragInteraction({
   var void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a drag along [axis], or free when [axis] is null, past
-  /// [panHysteresis].
+  /// [InteractionSession.panHysteresis].
   this;
-
-  /// UIKit's pan hysteresis, in points: how far a pan's finger travels
-  /// before it begins, which the pan then takes out of its translation (a
-  /// pan that begins at 15 points of travel reads 5).
-  ///
-  /// From UIKit's code (sheets passport, "Spec - release").
-  static const double panHysteresis = 10;
 
   int? _pointer;
   Offset _origin = Offset.zero;

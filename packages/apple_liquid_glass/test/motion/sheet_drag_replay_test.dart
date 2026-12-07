@@ -21,7 +21,7 @@ const double _maximum = _h - 62 - 34;
 
 /// The distance UIKit's sheet pan waits for before the sheet moves, and
 /// how far behind the finger the sheet then follows.
-const double _slop = DragInteraction.panHysteresis;
+const double _slop = InteractionSession.panHysteresis;
 
 /// The shift of the 60 Hz simulator recordings: presentation layers are
 /// sampled for the frame being prepared, one frame ahead of their stamp,
