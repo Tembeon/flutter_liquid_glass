@@ -202,7 +202,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (id == null || _dropDistance <= 0) return 0;
     final laid = _motion.laidOut(id);
     if (laid == null) return 0;
-    final drawn = _motion.itemAt(id).rect;
+    final drawn = _motion.item(id).rect;
     return ((drawn.top - laid.top).abs() / _dropDistance).clamp(0.0, 1.0);
   }
 
@@ -261,7 +261,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (id == null) return;
     final from = widget.ids.indexOf(id);
     final to = _shown.indexOf(id);
-    final drawn = _motion.itemAt(id).rect.top;
+    final drawn = _motion.item(id).rect.top;
     final distance = (drawn - _slotTop).abs();
     ListReorder.land(_motion, t, id, distance: distance);
     _change(() {

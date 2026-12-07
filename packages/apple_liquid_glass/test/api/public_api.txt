@@ -5648,7 +5648,7 @@ final class LayoutMotion extends Motion
   Iterable<Object> get ids
   bool isHeld(Object id)
   bool isLeaving(Object id)
-  LayoutItem itemAt(Object id)
+  LayoutItem item(Object id)
   bool itemRests(Object id)
   Rect? laidOut(Object id)
   LayoutChange? layout(
@@ -5660,7 +5660,7 @@ final class LayoutMotion extends Motion
   })
   void placeItem(double t, Object id, Rect rect, {bool snap = ...})
   LayoutPlanner planner
-  double presenceAt(Object id)
+  double presence(Object id)
   bool presenceRests(Object id)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
   overrides: didAdvance, toString

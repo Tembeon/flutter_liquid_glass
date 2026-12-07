@@ -109,14 +109,14 @@ final class LayoutMotion({
   /// gives it; a rect of zero before its first layout.
   ///
   /// An unknown [id] is reported as for [laidOut].
-  LayoutItem itemAt(Object id) {
+  LayoutItem item(Object id) {
     if (kDebugMode) _debugAsk(id);
-    return hostItemAt(id);
+    return hostItem(id);
   }
 
   /// How present [id] is as its animation has it, overshoot included: 0 for
   /// an item that enters or has gone, 1 for one that is there.
-  double presenceAt(Object id) => _slots[id]?.presence.valueAt(now) ?? 0;
+  double presence(Object id) => _slots[id]?.presence.valueAt(now) ?? 0;
 
   /// Whether [id]'s presence rests where it heads, within
   /// [MotionRest.opacity].
@@ -435,7 +435,7 @@ final class _Slot(Rect rect) {
 
 /// What a layout host asks its motion: whether an item that left stays
 /// drawn while it leaves, and [LayoutMotion.laidOut] and
-/// [LayoutMotion.itemAt] without the debug check.
+/// [LayoutMotion.item] without the debug check.
 @internal
 extension LayoutMotionHosting on LayoutMotion {
   /// Whether a layout given [animation] that leaves [id] out keeps it
@@ -462,8 +462,8 @@ extension LayoutMotionHosting on LayoutMotion {
     }
   }
 
-  /// [itemAt] without the check, as [hostLaidOut].
-  LayoutItem hostItemAt(Object id) {
+  /// [item] without the check, as [hostLaidOut].
+  LayoutItem hostItem(Object id) {
     final slot = _slots[id];
     if (slot == null) return const LayoutItem(rect: Rect.zero);
     final rect = slot.frame.valueAt(now);
@@ -685,7 +685,7 @@ final class const LayoutPlan({
 ///
 /// See also:
 ///
-///  * [LayoutMotion.itemAt], which answers one.
+///  * [LayoutMotion.item], which answers one.
 ///  * [MotionPose], the look it carries.
 @immutable
 final class const LayoutItem({

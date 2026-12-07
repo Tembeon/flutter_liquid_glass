@@ -156,7 +156,7 @@ void main() {
       if (box == null) return const GlassFrame(shape: shape);
       return GlassFrame(
         shape: shape,
-        rect: motion.itemAt(id).rect.shift(-box.topLeft),
+        rect: motion.item(id).rect.shift(-box.topLeft),
       );
     });
     Widget page({required bool far}) => _scene(

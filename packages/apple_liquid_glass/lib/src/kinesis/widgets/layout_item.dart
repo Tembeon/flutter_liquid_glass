@@ -20,7 +20,7 @@ final class LayoutItemEntry(
   final Object id,
 ) {
   /// Follows [id] of the motion.
-  this : item = _motion.select((m) => m.hostItemAt(id));
+  this : item = _motion.select((m) => m.hostItem(id));
 
   /// Where the item is drawn.
   final MotionSelection<LayoutItem> item;

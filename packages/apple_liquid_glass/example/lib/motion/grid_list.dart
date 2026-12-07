@@ -38,7 +38,7 @@ class _GridListSectionState() extends State<GridListSection> {
       _frames[(id, shape)] ??= _layout.select((layout) {
         final box = layout.laidOut(id);
         if (box == null) return GlassFrame(shape: shape);
-        final item = layout.itemAt(id);
+        final item = layout.item(id);
         return GlassFrame(
           shape: shape,
           rect: item.rect.shift(-box.topLeft),

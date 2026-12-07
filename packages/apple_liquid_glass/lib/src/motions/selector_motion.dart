@@ -453,14 +453,14 @@ final class SelectorMotion._({
   /// once it is gone.
   (Rect, double)? drawn(Object key) {
     if (!items.contains(key)) return null;
-    final item = items.itemAt(key);
+    final item = items.item(key);
     return (item.rect.shift(-_anchor), item.pose.opacity);
   }
 
   /// Where the bounds are drawn while they move to a new size, or null at
   /// rest.
   Rect? get movingBounds => items.contains(_bounds) && !items.itemRests(_bounds)
-      ? items.itemAt(_bounds).rect.shift(-_anchor)
+      ? items.item(_bounds).rect.shift(-_anchor)
       : null;
 
   void _release(double t) {

@@ -309,7 +309,7 @@ final class GlassBarMotion({
     if (toward == null || _capsules.isLeaving(c) || _drift == 0) {
       return Offset.zero;
     }
-    return (toward.center - _capsules.itemAt(c).rect.center) * _drift;
+    return (toward.center - _capsules.item(c).rect.center) * _drift;
   }
 
   /// Leans every capsule that [toward] also has (paired as [setLayout]
@@ -365,14 +365,14 @@ final class GlassBarMotion({
           if (!_items.isLeaving(id))
             if (_capsuleOf[id] case final c?)
               if (_driftOf(c) case final d when d != Offset.zero)
-                id: _items.itemAt(id).rect.shift(d),
+                id: _items.item(id).rect.shift(d),
       };
       for (final MapEntry(key: id, value: rect) in riding.entries) {
         _items.placeItem(t, id, rect, snap: commit);
       }
       for (final MapEntry(key: c, value: to) in _driftTo.entries) {
         if (!_capsules.contains(c) || _capsules.isLeaving(c)) continue;
-        final drawn = Rect.lerp(_capsules.itemAt(c).rect, to, _drift)!;
+        final drawn = Rect.lerp(_capsules.item(c).rect, to, _drift)!;
         _capsules.placeItem(t, c, drawn, snap: commit);
       }
     }
@@ -417,7 +417,7 @@ final class GlassBarMotion({
         _pair(
           layout,
           leaving,
-          (c) => _capsules.itemAt(c).rect,
+          (c) => _capsules.item(c).rect,
           skip: paired.keys.toSet(),
         ),
       );
@@ -731,14 +731,14 @@ final class GlassBarMotion({
     _drawn(c),
     leaving: _capsules.isLeaving(c),
     segment: c.segment,
-    opacity: c.apart ? _capsules.presenceAt(c).clamp(0.0, 1.0) : 1,
+    opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
     apart: c.apart,
   );
 
   /// The swell of a capsule that appears or leaves in place, per axis.
   Offset _apartScale(_Capsule c) {
     if (!c.apart) return const Offset(1, 1);
-    final rest = 1 - _capsules.presenceAt(c);
+    final rest = 1 - _capsules.presence(c);
     final target = _capsules.laidOut(c)!;
     return Offset(
       1 + (_spec.pulseScaleFor(target.width) - 1) * rest,
@@ -747,7 +747,7 @@ final class GlassBarMotion({
   }
 
   Rect _drawn(_Capsule c) {
-    var rect = _capsules.itemAt(c).rect;
+    var rect = _capsules.item(c).rect;
     final model = _capsules.laidOut(c);
     final pulse = _pulses[c];
     if (pulse != null && model != null) {
@@ -782,9 +782,9 @@ final class GlassBarMotion({
     if (capsule.apart && !present) return null;
     final leaving = _items.isLeaving(id);
     final riding = present && !_capsules.isLeaving(capsule);
-    final p = _items.presenceAt(id);
+    final p = _items.presence(id);
     var center =
-        _items.itemAt(id).rect.center +
+        _items.item(id).rect.center +
         (riding && !leaving ? _driftOf(capsule) : Offset.zero);
     var scale =
         lerpDouble(_spec.appearScale, 1, p)! *
@@ -792,9 +792,9 @@ final class GlassBarMotion({
     var presence = p.clamp(0.0, 1.0);
     var blur = math.max<double>(0, _spec.appearBlur * (1 - p));
     if (capsule.apart) {
-      final q = _capsules.presenceAt(capsule);
+      final q = _capsules.presence(capsule);
       final f = _apartScale(capsule);
-      final origin = _capsules.itemAt(capsule).rect.center;
+      final origin = _capsules.item(capsule).rect.center;
       center =
           origin +
           Offset(

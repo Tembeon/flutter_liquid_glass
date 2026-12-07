@@ -29,7 +29,7 @@ LayoutMotion _laidOut(Map<Object, Rect> rects, {LayoutPlanner? planner}) {
 
 Rect _at(LayoutMotion motion, double t, Object id) {
   motion.advance(t);
-  return motion.itemAt(id).rect;
+  return motion.item(id).rect;
 }
 
 const _a = Rect.fromLTWH(0, 0, 10, 10);
@@ -40,8 +40,8 @@ const _farther = Rect.fromLTWH(200, 0, 10, 10);
 void main() {
   test('the first layout puts every item in place', () {
     final motion = _laidOut({'a': _a, 'b': _b});
-    expect(motion.itemAt('a').rect, _a);
-    expect(motion.itemAt('b').pose.opacity, 1);
+    expect(motion.item('a').rect, _a);
+    expect(motion.item('b').pose.opacity, 1);
     expect(motion.isSettled, isTrue);
   });
 
@@ -67,7 +67,7 @@ void main() {
 
     test('is not reported when the next layout brings it', () {
       final motion = _laidOut({'a': _a});
-      expect(motion.itemAt('b').rect, Rect.zero);
+      expect(motion.item('b').rect, Rect.zero);
       motion.layout(0.1, {'a': _a, 'b': _b});
       expect(reported, isEmpty);
     });
@@ -103,7 +103,7 @@ void main() {
       ),
     );
     motion.layout(0, {'a': _a, 'b': _b});
-    expect(motion.itemAt('b').rect, origin);
+    expect(motion.item('b').rect, origin);
     expect(_at(motion, 0.05, 'b'), isNot(origin));
     expect(_at(motion, 5, 'b'), _b);
   });
@@ -146,14 +146,14 @@ void main() {
       ),
     );
     motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
-    expect(motion.itemAt('b').mask, mask);
-    expect(motion.itemAt('a').mask, isNull);
+    expect(motion.item('b').mask, mask);
+    expect(motion.item('a').mask, isNull);
     motion.advance(5);
-    expect(motion.itemAt('b').mask, isNull);
+    expect(motion.item('b').mask, isNull);
     motion.layout(5, {'a': _a}, animation: _spring);
-    expect(motion.itemAt('b').mask, mask);
+    expect(motion.item('b').mask, mask);
     motion.layout(5.01, {'a': _a, 'b': _b}, animation: Spring.immediate);
-    expect(motion.itemAt('b').mask, isNull);
+    expect(motion.item('b').mask, isNull);
   });
 
   test('a leaving item without a spring goes at once', () {
@@ -166,12 +166,12 @@ void main() {
     final motion = _laidOut({'a': _a, 'b': _b});
     motion.layout(0, {'a': _a}, animation: _spring);
     motion.advance(0.1);
-    final fading = motion.itemAt('b').pose.opacity;
+    final fading = motion.item('b').pose.opacity;
     motion.layout(0.1, {'a': _a, 'b': _b}, animation: _spring);
     expect(motion.isLeaving('b'), isFalse);
-    expect(motion.itemAt('b').pose.opacity, closeTo(fading, 1e-9));
+    expect(motion.item('b').pose.opacity, closeTo(fading, 1e-9));
     motion.advance(5);
-    expect(motion.itemAt('b').pose.opacity, 1);
+    expect(motion.item('b').pose.opacity, 1);
   });
 
   test('each axis moves on its own spring', () {
@@ -225,8 +225,8 @@ void main() {
     );
     motion.layout(0, {'a': _far, 'c': _farther}, animation: _spring);
     expect(_at(motion, 0.125, 'a').left, closeTo(50, 0.5));
-    expect(motion.itemAt('c').pose.opacity, closeTo(0.5, 0.01));
-    expect(motion.itemAt('b').pose.opacity, closeTo(0.5, 0.01));
+    expect(motion.item('c').pose.opacity, closeTo(0.5, 0.01));
+    expect(motion.item('b').pose.opacity, closeTo(0.5, 0.01));
     expect(_at(motion, 0.25, 'a'), _far);
     motion.advance(0.26);
     expect(motion.contains('b'), isFalse);
@@ -248,7 +248,7 @@ void main() {
     final motion = _laidOut({'a': _a});
     final drawn = Rect.lerp(_a, _far, 0.5)!;
     motion.placeItem(0, 'a', drawn);
-    expect(motion.itemAt('a').rect, drawn);
+    expect(motion.item('a').rect, drawn);
     expect(_at(motion, 0.1, 'a').left, inExclusiveRange(0, drawn.left));
     expect(_at(motion, 5, 'a'), _a);
   });
@@ -257,7 +257,7 @@ void main() {
     final motion = _laidOut({'a': _a});
     final drawn = Rect.lerp(_a, _far, 0.5)!;
     motion.placeItem(0, 'a', drawn, snap: true);
-    expect(motion.itemAt('a').rect, drawn);
+    expect(motion.item('a').rect, drawn);
     expect(motion.isSettled, isTrue);
     motion.layout(0, {'a': _far}, animation: _spring);
     expect(_at(motion, 0.05, 'a').left, inExclusiveRange(drawn.left, 100));
@@ -269,12 +269,12 @@ void main() {
     final held = Rect.lerp(_a, _far, 0.5)!;
     motion.holdItem(0, 'a', held);
     expect(motion.isHeld('a'), isTrue);
-    expect(motion.itemAt('a').rect, held);
+    expect(motion.item('a').rect, held);
     motion.layout(0.1, {'a': _b, 'b': _a}, animation: _spring);
     expect(_at(motion, 0.2, 'a'), held);
     expect(_at(motion, 0.2, 'b').top, inExclusiveRange(0, 20));
     motion.holdItem(0.3, 'a', _farther);
-    expect(motion.itemAt('a').rect, _farther);
+    expect(motion.item('a').rect, _farther);
     motion.releaseItem(0.3, 'a', animation: _spring);
     expect(motion.isHeld('a'), isFalse);
     expect(_at(motion, 0.35, 'a').left, inExclusiveRange(0, 200));
@@ -286,14 +286,14 @@ void main() {
     motion.holdItem(0, 'a', _far);
     motion.layout(0, {'a': _b}, animation: _spring);
     motion.releaseItem(0, 'a');
-    expect(motion.itemAt('a').rect, _b);
+    expect(motion.item('a').rect, _b);
     expect(motion.isSettled, isTrue);
   });
 
   test('without a spring an item at rest jumps', () {
     final motion = _laidOut({'a': _a});
     motion.layout(0, {'a': _far});
-    expect(motion.itemAt('a').rect, _far);
+    expect(motion.item('a').rect, _far);
   });
 
   test('without a spring an item in flight is carried along', () {
@@ -302,7 +302,7 @@ void main() {
     final drawn = _at(motion, 0.1, 'a');
     const shifted = Rect.fromLTWH(100, 30, 10, 10);
     motion.layout(0.1, {'a': shifted});
-    expect(motion.itemAt('a').rect, drawn.shift(const Offset(0, 30)));
+    expect(motion.item('a').rect, drawn.shift(const Offset(0, 30)));
     expect(_at(motion, 5, 'a'), shifted);
   });
 
@@ -326,8 +326,8 @@ void main() {
     const shifted = Rect.fromLTWH(100, 30, 10, 10);
     planned = null;
     motion.layout(t, {'a': shifted});
-    expect(motion.itemAt('a').rect, drawn.shift(const Offset(0, 30)));
-    expect(motion.itemAt('a').rect, isNot(shifted));
+    expect(motion.item('a').rect, drawn.shift(const Offset(0, 30)));
+    expect(motion.item('a').rect, isNot(shifted));
   });
 
   test('with arrived, an entering item not in it is put in place at once '
@@ -339,8 +339,8 @@ void main() {
       animation: _spring,
       arrived: {'c'},
     );
-    expect(motion.itemAt('b').pose.opacity, 1);
-    expect(motion.itemAt('c').pose.opacity, 0);
+    expect(motion.item('b').pose.opacity, 1);
+    expect(motion.item('c').pose.opacity, 0);
   });
 
   test('a jump puts every item in place whatever the springs', () {
@@ -349,7 +349,7 @@ void main() {
       planner: const LayoutPlanner.flip(animation: _spring),
     );
     motion.layout(0, {'a': _far}, animation: Spring.immediate);
-    expect(motion.itemAt('a').rect, _far);
+    expect(motion.item('a').rect, _far);
     expect(motion.contains('b'), isFalse);
     expect(motion.isSettled, isTrue);
   });
@@ -360,9 +360,9 @@ void main() {
       planner: const LayoutPlanner.flip(insert: MotionPose(scale: 0.5)),
     );
     motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
-    expect(motion.itemAt('b').pose.scale, 0.5);
+    expect(motion.item('b').pose.scale, 0.5);
     motion.advance(5);
-    expect(motion.itemAt('b').pose.scale, 1);
+    expect(motion.item('b').pose.scale, 1);
   });
 
   test('a change lists every item, an unchanged one keeping its course', () {
@@ -394,7 +394,7 @@ void main() {
     );
     motion.layout(0, {'a': _a}, animation: _spring);
     motion.advance(0.5);
-    expect(motion.itemAt('b').pose.opacity, closeTo(0, 1e-9));
+    expect(motion.item('b').pose.opacity, closeTo(0, 1e-9));
     expect(motion.contains('b'), isTrue);
     motion.advance(5);
     expect(motion.contains('b'), isFalse);
@@ -416,7 +416,7 @@ void main() {
     )..traits = const MotionTraits(reduceMotion: true);
     motion.layout(0, {'a': _a});
     motion.layout(0, {'a': _a, 'b': _b}, animation: _spring);
-    final entering = motion.itemAt('b').pose;
+    final entering = motion.item('b').pose;
     expect(entering.scale, 1);
     expect(entering.opacity, 0);
   });
@@ -437,17 +437,17 @@ void main() {
     var overshot = false;
     for (var t = 0.01; t < 1; t += 0.01) {
       motion.advance(t);
-      overshot = overshot || motion.presenceAt('b') > 1;
-      final pose = motion.itemAt('b').pose;
+      overshot = overshot || motion.presence('b') > 1;
+      final pose = motion.item('b').pose;
       expect(pose.scale, lessThanOrEqualTo(1));
       expect(pose.offset.dy, greaterThanOrEqualTo(0));
-      expect(identical(motion.itemAt('a').pose, MotionPose.identity), isTrue);
+      expect(identical(motion.item('a').pose, MotionPose.identity), isTrue);
     }
     expect(overshot, isTrue);
     motion.advance(5);
     expect(motion.isSettled, isTrue);
     motion.settle();
-    expect(identical(motion.itemAt('b').pose, MotionPose.identity), isTrue);
+    expect(identical(motion.item('b').pose, MotionPose.identity), isTrue);
   });
 
   test('resolves layout springs against its own reduceMotion trait', () {
