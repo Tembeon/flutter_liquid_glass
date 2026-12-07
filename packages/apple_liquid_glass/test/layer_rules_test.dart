@@ -602,7 +602,8 @@ const _kinesisBans = [
         'LayoutMotionOwner, and hands it to LayoutMotion.layout, which '
         'decides from it whether the layout jumps, moves or carries; a '
         'matched identity reads it where its flight starts, in '
-        'MatchParticipant.flightAnimation.',
+        'MatchParticipant.flightAnimation; a content transition and a '
+        'numeric text read it where a change starts.',
     allowedIn: {
       'lib/src/widgets/content_transition.dart',
       'lib/src/widgets/layout_item.dart',
@@ -625,9 +626,9 @@ const _kinesisBans = [
     'a capped list of running changes',
     r'\bmaxChanges\b|List<MotionValue<double>>',
     reason:
-        'Changes that run at once, each a progress of its own, at most '
-        'three, are MotionChanges: a text or a content that changes owns '
-        'one, never a list of its own.',
+        'Changes that run at once, each a progress of its own, up to '
+        'MotionChanges.maxChanges, are MotionChanges: a text or a content '
+        'that changes owns one, never a list of its own.',
     allowedIn: {'lib/src/motion/changes.dart'},
   ),
   Ban(
