@@ -64,7 +64,7 @@ Rect? islandBody(WidgetTester tester, String id) =>
 /// islands, which show now: union bodies and islands leaving. Their rects
 /// are in the container's coordinates.
 List<GlassFrame> containerBodies(WidgetTester tester) => [
-  for (final body in tester.probeGlassContainer().shown) body.frame,
+  for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
 
 /// The rect of a container-drawn [frame], globally.

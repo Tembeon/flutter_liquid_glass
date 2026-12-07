@@ -17,14 +17,21 @@ class const GlassTestScope({
   /// The subtree under test.
   required final Widget child,
 
-  /// The theme.
+  /// The theme, as [GlassScope.data].
   final GlassThemeData data = const GlassThemeData(),
+
+  /// The spring a change of [data] mixes on, as [GlassScope.themeSpring].
+  final Spring themeSpring = Spring.smooth,
   super.key,
 }) extends StatelessWidget {
   /// Puts [child] under a scope of [data].
   this;
 
   @override
-  Widget build(BuildContext context) =>
-      GlassScope(renderer: const FlatGlassRenderer(), data: data, child: child);
+  Widget build(BuildContext context) => GlassScope(
+    renderer: const FlatGlassRenderer(),
+    data: data,
+    themeSpring: themeSpring,
+    child: child,
+  );
 }

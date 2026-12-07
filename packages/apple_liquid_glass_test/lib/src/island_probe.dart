@@ -2,8 +2,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// What drew a [GlassBody].
-enum GlassBodyKind() {
+/// What drew a [GlassContainerBody].
+enum GlassContainerBodyKind() {
   /// A [GlassIsland] that draws a glass body of its own.
   island,
 
@@ -23,9 +23,9 @@ enum GlassBodyKind() {
 ///
 ///  * [GlassContainerProbe], which lists them.
 @immutable
-final class const GlassBody({
+final class const GlassContainerBody({
   /// What drew the body.
-  required final GlassBodyKind kind,
+  required final GlassContainerBodyKind kind,
 
   /// The frame the body draws, as the surface under it follows it.
   required final GlassFrame frame,
@@ -36,8 +36,8 @@ final class const GlassBody({
   /// The box of the island where its frame has no rect of its own.
   required final Rect rect,
 
-  /// The [GlassIsland.id] of an [GlassBodyKind.island], or null for a body
-  /// that has none or of another kind.
+  /// The [GlassIsland.id] of an [GlassContainerBodyKind.island], or null
+  /// for a body that has none or of another kind.
   final Object? id,
 }) {
   /// Creates a body of [kind] drawn in [frame], globally at [rect].
@@ -56,9 +56,20 @@ final class const GlassBody({
   double get swell => scaleX > scaleY ? scaleX : scaleY;
 
   @override
+  bool operator ==(Object other) =>
+      other is GlassContainerBody &&
+      other.kind == kind &&
+      other.frame == frame &&
+      other.rect == rect &&
+      other.id == id;
+
+  @override
+  int get hashCode => Object.hash(kind, frame, rect, id);
+
+  @override
   String toString() =>
-      'GlassBody($kind${id == null ? '' : ' $id'}, $rect, opacity $opacity, '
-      'scale $scaleX x $scaleY)';
+      'GlassContainerBody($kind${id == null ? '' : ' $id'}, $rect, '
+      'opacity $opacity, scale $scaleX x $scaleY)';
 }
 
 /// What one [GlassContainer] draws now, as a test reads it.
@@ -84,30 +95,32 @@ final class const GlassBody({
 final class const GlassContainerProbe._(
   /// Every body the container draws now: islands that draw their own glass,
   /// then unions, then islands leaving, whatever their opacity.
-  final List<GlassBody> bodies,
-  final Map<Element, GlassBody> _ofIsland,
+  final List<GlassContainerBody> bodies,
+  final Map<Element, GlassContainerBody> _ofIsland,
 ) {
   /// The bodies of the islands that draw glass of their own.
-  List<GlassBody> get islands => _of(GlassBodyKind.island);
+  List<GlassContainerBody> get islands => _of(GlassContainerBodyKind.island);
 
   /// The bodies of the unions.
-  List<GlassBody> get unions => _of(GlassBodyKind.union);
+  List<GlassContainerBody> get unions => _of(GlassContainerBodyKind.union);
 
   /// The bodies of the islands that are leaving.
-  List<GlassBody> get leaving => _of(GlassBodyKind.leaving);
+  List<GlassContainerBody> get leaving => _of(GlassContainerBodyKind.leaving);
 
   /// The bodies the container draws itself, the unions and the islands
-  /// leaving, that show now: [GlassBody.opacity] above 0.
-  List<GlassBody> get shown => [
+  /// leaving, that show now: [GlassContainerBody.opacity] above 0. The
+  /// islands' own bodies are in [islands].
+  List<GlassContainerBody> get shownByContainer => [
     for (final body in bodies)
-      if (body.kind != GlassBodyKind.island && body.opacity > 0) body,
+      if (body.kind != GlassContainerBodyKind.island && body.opacity > 0) body,
   ];
 
   /// The body of the island [finder] finds, or null while it draws none: it
   /// belongs to a union, or has not drawn yet.
-  GlassBody? island(Finder finder) => _ofIsland[finder.evaluate().single];
+  GlassContainerBody? island(Finder finder) =>
+      _ofIsland[_single(finder, 'GlassContainerProbe.island')];
 
-  List<GlassBody> _of(GlassBodyKind kind) => [
+  List<GlassContainerBody> _of(GlassContainerBodyKind kind) => [
     for (final body in bodies)
       if (body.kind == kind) body,
   ];
@@ -122,14 +135,15 @@ extension GlassContainerProbing on WidgetTester {
   /// [GlassContainerProbe.islands]: the union's is in
   /// [GlassContainerProbe.unions]. Bodies are in global coordinates.
   GlassContainerProbe probeGlassContainer([Finder? container]) {
-    final element = (container ?? find.byType(GlassContainer))
-        .evaluate()
-        .single;
+    final element = _single(
+      container ?? find.byType(GlassContainer),
+      'probeGlassContainer',
+    );
     Finder at(Element e) => find.byElementPredicate((it) => it == e);
     final box = getRect(at(element));
     final drawn = GlassContainer.debugDrawn(element);
-    final islands = <GlassBody>[];
-    final ofIsland = <Element, GlassBody>{};
+    final islands = <GlassContainerBody>[];
+    final ofIsland = <Element, GlassContainerBody>{};
     final islandElements = find
         .descendant(
           of: at(element),
@@ -140,8 +154,8 @@ extension GlassContainerProbing on WidgetTester {
       final frame = drawn.islands[island];
       if (frame == null) continue;
       final own = getRect(at(island));
-      final body = GlassBody(
-        kind: GlassBodyKind.island,
+      final body = GlassContainerBody(
+        kind: GlassContainerBodyKind.island,
         id: (island.widget as GlassIsland).id,
         frame: frame,
         rect: frame.rect?.shift(own.topLeft) ?? own,
@@ -149,15 +163,29 @@ extension GlassContainerProbing on WidgetTester {
       islands.add(body);
       ofIsland[island] = body;
     }
-    GlassBody drawnBy(GlassBodyKind kind, GlassFrame frame) => GlassBody(
-      kind: kind,
-      frame: frame,
-      rect: frame.rect?.shift(box.topLeft) ?? box,
-    );
+    GlassContainerBody drawnBy(GlassContainerBodyKind kind, GlassFrame frame) =>
+        GlassContainerBody(
+          kind: kind,
+          frame: frame,
+          rect: frame.rect?.shift(box.topLeft) ?? box,
+        );
     return GlassContainerProbe._([
       ...islands,
-      for (final frame in drawn.unions) drawnBy(GlassBodyKind.union, frame),
-      for (final frame in drawn.leaving) drawnBy(GlassBodyKind.leaving, frame),
+      for (final frame in drawn.unions)
+        drawnBy(GlassContainerBodyKind.union, frame),
+      for (final frame in drawn.leaving)
+        drawnBy(GlassContainerBodyKind.leaving, frame),
     ], ofIsland);
   }
+}
+
+Element _single(Finder finder, String call) {
+  final found = finder.evaluate();
+  if (found.length != 1) {
+    throw FlutterError(
+      '$call needs one widget, but ${finder.describeMatch(Plurality.many)} '
+      'found ${found.length}: ${finder.toString(describeSelf: true)}.',
+    );
+  }
+  return found.single;
 }

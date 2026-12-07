@@ -24,7 +24,7 @@ they draw, and a wait for their motion:
   `expectOnMotionClock(clock, moment)` fails when the tree asks the binding for frames or draws
   from a motion on another clock, and `drawnFromMotion` lists what it draws from.
 - Controls: `toggleGlassSwitch`, `stepGlassStepper`, `setGlassSlider`, `selectGlassSegment`,
-  `pickGlassPage` (page control), `pickGlassWheelRow`, `pickGlassDate`, `typeIntoGlassField`,
+  `selectGlassPage` (page control), `selectGlassWheelRow`, `selectGlassDate`, `enterGlassText`,
   `clearGlassField`, `swipeGlassRow` and `pickGlassSwipeAction`.
 - Bars and pages: `tapGlassBarItem`, `selectGlassTab` (a tab bar, a tab sidebar, or a sidebar
   hidden behind its button), `toggleGlassSidebar` (a tab scaffold's, a tab sidebar's or a
@@ -32,7 +32,7 @@ they draw, and a wait for their motion:
 - Presentations: `pickGlassMenuItem` and `pickGlassContextMenuItem` (both through submenus),
   `openGlassContextMenu` (press and hold), `pickGlassAlertAction` (alerts and action sheets),
   `dismissGlassPresentation` (what a tap outside dismisses: a popover, an action sheet, a menu,
-  a compact date picker, a sheet over dimming), `dismissGlassToast` and `stepGlassSheetTo`.
+  a compact date picker, a sheet over dimming), `dismissGlassToast` and `selectGlassSheetDetent`.
 - Each acts as a finger and the keyboard do, then waits for the motion; only
   `dismissGlassPresentation` acts as a screen reader does, through the dismissal the dimming
   offers, which a tap outside makes too.

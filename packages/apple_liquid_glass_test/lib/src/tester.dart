@@ -322,13 +322,14 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Swipes the row [row] finds open on its trailing actions, or its
-  /// leading ones, and waits for it to rest open: a quick swipe, which
-  /// opens a row however wide its actions, 20 points short of the 0.525 of
-  /// the row where a full swipe performs the first action.
+  /// Swipes the row [row] finds, inside a `GlassSwipeActions` or a raw one,
+  /// open on its trailing actions, or its leading ones, and waits for it to
+  /// rest open: a quick swipe, which opens a row however wide its actions,
+  /// 20 points short of where a full swipe performs the first action
+  /// (`SwipeActionsMotion.commitShare` of the row).
   Future<void> swipeGlassRow(Finder row, {bool leading = false}) async {
     final actions = find
-        .ancestor(of: row, matching: find.byType(GlassSwipeActions))
+        .ancestor(of: row, matching: find.byType(RawGlassSwipeActions))
         .first;
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
     final gesture = await startGesture(getCenter(row));
@@ -368,7 +369,7 @@ extension GlassTester on WidgetTester {
   /// A tap steps toward the side of the current dot it lands on, so it taps
   /// by the end of the control the pages run to: its reading direction's,
   /// or its `direction`'s. The control's page must follow its `onChanged`.
-  Future<void> pickGlassPage(Finder pageControl, int page) async {
+  Future<void> selectGlassPage(Finder pageControl, int page) async {
     final raw = _inside<RawGlassPageControl>(pageControl);
     final count = widget<RawGlassPageControl>(raw).count;
     if (page < 0 || page >= count) {
@@ -392,7 +393,7 @@ extension GlassTester on WidgetTester {
       await settleMotion();
     }
     throw FlutterError(
-      'pickGlassPage could not bring the page control to page $page: does '
+      'selectGlassPage could not bring the page control to page $page: does '
       'its page follow its onChanged?',
     );
   }
@@ -433,7 +434,7 @@ extension GlassTester on WidgetTester {
   /// The finger drags slowly and holds still before it lifts, so the wheel
   /// snaps to the row under it without a glide. The wheel's value must
   /// follow its `onChanged`.
-  Future<void> pickGlassWheelRow(Finder wheel, int row) async {
+  Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
     for (var attempt = 0; attempt < 4; attempt++) {
       final widget = this.widget<RawGlassWheel>(raw);
@@ -451,23 +452,31 @@ extension GlassTester on WidgetTester {
       await settleMotion();
     }
     throw FlutterError(
-      'pickGlassWheelRow could not bring the wheel to row $row: does its '
+      'selectGlassWheelRow could not bring the wheel to row $row: does its '
       'value follow its onChanged?',
     );
   }
 
-  /// Picks [day] on the calendar date picker on screen as a finger does:
-  /// taps its month arrows until the month shows, then the day, and waits.
+  /// Picks [day] on the calendar date picker [calendar] finds as a finger
+  /// does: taps its month arrows until the month shows, then the day, and
+  /// waits.
   ///
   /// The arrows and the days are found by what a screen reader reads for
-  /// them in the picker's `GlassLocalizations`, so one calendar should be on
-  /// screen.
-  Future<void> pickGlassDate(Finder calendar, DateTime day) async {
+  /// them in the picker's `GlassLocalizations`, where [calendar]'s picker
+  /// shows, so another calendar on screen is left alone.
+  Future<void> selectGlassDate(Finder calendar, DateTime day) async {
     final semantics = ensureSemantics();
     try {
       final raw = _inside<RawGlassDatePicker>(calendar);
       final words = GlassLocalizations.of(element(raw));
-      FinderBase<SemanticsNode> cell(DateTime date) => find.semantics.byLabel(
+      final area = getRect(raw);
+      FinderBase<SemanticsNode> inCalendar(RegExp label) =>
+          find.semantics.byPredicate(
+            (node) =>
+                label.hasMatch(node.label) &&
+                area.contains(_onScreen(node).center),
+          );
+      FinderBase<SemanticsNode> cell(DateTime date) => inCalendar(
         RegExp('^${RegExp.escape(words.dayLabel(date, today: false))}'),
       );
       DateTime? shown() {
@@ -493,13 +502,14 @@ extension GlassTester on WidgetTester {
         final later = DateTime(day.year, day.month).isAfter(
           DateTime(month.year, month.month),
         );
-        final arrow = find.semantics.byLabel(
-          later ? words.nextMonthLabel : words.previousMonthLabel,
-        );
+        final label = later ? words.nextMonthLabel : words.previousMonthLabel;
+        final arrow = inCalendar(RegExp('^${RegExp.escape(label)}\$'));
         await tapAt(_onScreen(arrow.evaluate().first).center);
         await settleMotion();
       }
-      throw FlutterError('pickGlassDate found no way to $day on the calendar.');
+      throw FlutterError(
+        'selectGlassDate found no way to $day on the calendar.',
+      );
     } finally {
       semantics.dispose();
     }
@@ -508,7 +518,13 @@ extension GlassTester on WidgetTester {
   /// Taps the grabber band at the top of the sheet [inSheet] lies in until
   /// the sheet rests at [detent], as a finger cycles a sheet's detents, and
   /// waits after each tap.
-  Future<void> stepGlassSheetTo(Finder inSheet, GlassSheetDetent detent) async {
+  ///
+  /// The grabber is found as a screen reader finds it, which reaches only
+  /// the topmost sheet: a sheet under another is not stepped.
+  Future<void> selectGlassSheetDetent(
+    Finder inSheet,
+    GlassSheetDetent detent,
+  ) async {
     final semantics = ensureSemantics();
     try {
       final sheet = GlassSheet.of(element(inSheet));
@@ -540,7 +556,7 @@ extension GlassTester on WidgetTester {
 
   /// Focuses the field [field] finds, a text or search field, puts [text]
   /// in it as the keyboard would and waits.
-  Future<void> typeIntoGlassField(Finder field, String text) async {
+  Future<void> enterGlassText(Finder field, String text) async {
     final editable = find.descendant(
       of: field,
       matching: find.byType(EditableText),

@@ -57,12 +57,29 @@ void main() {
     expect(rest.leaving, isEmpty);
     expect(rest.island(find.byKey(const ValueKey('b'))), isNull);
     final alone = rest.island(find.byKey(const ValueKey('alone')))!;
-    expect(alone.kind, GlassBodyKind.island);
+    expect(alone.kind, GlassContainerBodyKind.island);
     expect(alone.rect, tester.getRect(find.byKey(const ValueKey('alone'))));
     expect(alone.opacity, 1);
     expect(alone.swell, 1);
+    expect(
+      alone,
+      GlassContainerBody(
+        kind: GlassContainerBodyKind.island,
+        frame: alone.frame,
+        rect: alone.rect,
+        id: 'alone',
+      ),
+    );
+    expect(
+      () => rest.island(find.byKey(const ValueKey('nowhere'))),
+      throwsFlutterError,
+    );
+    expect(
+      () => tester.probeGlassContainer(find.byKey(const ValueKey('nowhere'))),
+      throwsFlutterError,
+    );
     final union = rest.unions.single;
-    expect(union.kind, GlassBodyKind.union);
+    expect(union.kind, GlassContainerBodyKind.union);
     expect(
       union.rect,
       tester
@@ -70,20 +87,20 @@ void main() {
           .expandToInclude(tester.getRect(find.byKey(const ValueKey('c')))),
     );
     expect(union.opacity, 1);
-    expect(rest.shown, [union]);
+    expect(rest.shownByContainer, [union]);
 
     set(() => shown = {'b', 'c'});
     await tester.pump();
     await tester.pump(glassPumpStep);
     final leaving = tester.probeGlassContainer().leaving;
     expect(leaving, hasLength(1));
-    expect(leaving.single.kind, GlassBodyKind.leaving);
+    expect(leaving.single.kind, GlassContainerBodyKind.leaving);
     expect(leaving.single.opacity, greaterThan(0));
-    expect(tester.probeGlassContainer().shown, hasLength(2));
+    expect(tester.probeGlassContainer().shownByContainer, hasLength(2));
 
     await tester.settleMotion();
     expect(tester.probeGlassContainer().leaving, isEmpty);
-    expect(tester.probeGlassContainer().shown, hasLength(1));
+    expect(tester.probeGlassContainer().shownByContainer, hasLength(1));
   });
 
   testWidgets("a container's probe lists its own islands, not those of a "

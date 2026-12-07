@@ -184,7 +184,7 @@ void main() {
     expect(find.text('Filters'), findsNothing);
   });
 
-  testWidgets('a compact date picker opens its calendar, pickGlassDate picks '
+  testWidgets('a compact date picker opens its calendar, selectGlassDate picks '
       'a day there and dismissGlassPresentation closes it', (tester) async {
     _window(tester, _phone);
     var day = DateTime(2026, 10, 14);
@@ -204,7 +204,7 @@ void main() {
     await tester.tap(find.byType(GlassCompactDatePicker));
     await tester.settleMotion();
     expect(find.byType(RawGlassDatePicker), findsOneWidget);
-    await tester.pickGlassDate(
+    await tester.selectGlassDate(
       find.byType(RawGlassDatePicker),
       DateTime(2026, 11, 3),
     );

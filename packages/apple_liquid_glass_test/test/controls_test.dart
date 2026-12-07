@@ -64,7 +64,7 @@ void main() {
     ('right to left', TextDirection.rtl, null),
     ('on end', TextDirection.ltr, AxisDirection.down),
   ]) {
-    testWidgets('pickGlassPage steps a page control there and back, $name', (
+    testWidgets('selectGlassPage steps a page control there and back, $name', (
       tester,
     ) async {
       var page = 0;
@@ -83,9 +83,9 @@ void main() {
           ),
         ),
       );
-      await tester.pickGlassPage(find.byType(GlassPageControl), 4);
+      await tester.selectGlassPage(find.byType(GlassPageControl), 4);
       expect(page, 4);
-      await tester.pickGlassPage(find.byType(GlassPageControl), 1);
+      await tester.selectGlassPage(find.byType(GlassPageControl), 1);
       expect(page, 1);
     });
   }
@@ -166,11 +166,11 @@ void main() {
         ),
       ),
     );
-    await tester.typeIntoGlassField(find.byType(GlassSearchField), 'fern');
+    await tester.enterGlassText(find.byType(GlassSearchField), 'fern');
     expect(search.text, 'fern');
     await tester.clearGlassField(find.byType(GlassSearchField));
     expect(search.text, isEmpty);
-    await tester.typeIntoGlassField(find.byType(GlassTextField), 'Moss');
+    await tester.enterGlassText(find.byType(GlassTextField), 'Moss');
     await tester.clearGlassField(find.byType(GlassTextField));
     expect(name.text, isEmpty);
   });

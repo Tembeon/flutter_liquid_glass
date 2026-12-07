@@ -251,6 +251,78 @@ void main() {
     expect(actions, ['flag']);
   });
 
+  testWidgets('pickGlassSwipeAction opens a row of a raw core and taps its '
+      'action', (tester) async {
+    final actions = <int>[];
+    await tester.pumpWidget(
+      _app(
+        RawGlassSwipeActions(
+          actionLabels: const ['Pin'],
+          onAction: actions.add,
+          actionBuilder: (context, details) =>
+              const SizedBox(width: 80, child: Text('Pin')),
+          child: const SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: Text('Fern'),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassSwipeAction(find.text('Fern'), 'Pin');
+    expect(actions, [0]);
+  });
+
+  testWidgets('selectGlassDate picks on the calendar it is given, not on '
+      'another on screen', (tester) async {
+    tester.view.physicalSize = const Size(1024 * 3, 1366 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    var first = DateTime(2026, 10, 14);
+    var second = DateTime(2026, 10, 14);
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassDatePicker(
+                value: first,
+                today: DateTime(2026, 10, 14),
+                onChanged: (value) => set(() => first = value),
+              ),
+              GlassDatePicker(
+                key: const Key('second'),
+                value: second,
+                today: DateTime(2026, 10, 14),
+                onChanged: (value) => set(() => second = value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.selectGlassDate(
+      find.byKey(const Key('second')),
+      DateTime(2026, 11, 3),
+    );
+    expect(second, DateTime(2026, 11, 3));
+    expect(first, DateTime(2026, 10, 14));
+  });
+
+  testWidgets("GlassTestScope gives GlassScope its theme's spring", (
+    tester,
+  ) async {
+    const spring = Spring.snappy;
+    await tester.pumpWidget(
+      const GlassTestScope(themeSpring: spring, child: SizedBox()),
+    );
+    expect(
+      tester.widget<GlassScope>(find.byType(GlassScope)).themeSpring,
+      spring,
+    );
+  });
+
   testWidgets('pickGlassSwipeAction opens a row whose actions take most of '
       'it, as a quick finger does', (tester) async {
     final actions = <String>[];
@@ -276,13 +348,13 @@ void main() {
     expect(actions, ['Charl3']);
   });
 
-  testWidgets('typeIntoGlassField types into a text field', (tester) async {
+  testWidgets('enterGlassText types into a text field', (tester) async {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       _app(GlassTextField(controller: controller, placeholder: 'Name')),
     );
-    await tester.typeIntoGlassField(find.byType(GlassTextField), 'Moss');
+    await tester.enterGlassText(find.byType(GlassTextField), 'Moss');
     expect(controller.text, 'Moss');
   });
 
@@ -343,7 +415,7 @@ void main() {
     expect(stops, 0.75);
   });
 
-  testWidgets('pickGlassWheelRow turns a wheel to a row', (tester) async {
+  testWidgets('selectGlassWheelRow turns a wheel to a row', (tester) async {
     var row = 3;
     await tester.pumpWidget(
       _app(
@@ -361,13 +433,13 @@ void main() {
         ),
       ),
     );
-    await tester.pickGlassWheelRow(find.byType(RawGlassWheel), 9);
+    await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 9);
     expect(row, 9);
-    await tester.pickGlassWheelRow(find.byType(RawGlassWheel), 1);
+    await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 1);
     expect(row, 1);
   });
 
-  testWidgets('pickGlassDate turns the calendar to a month and picks a day', (
+  testWidgets('selectGlassDate turns the calendar to a month and picks a day', (
     tester,
   ) async {
     var day = DateTime(2026, 10, 14);
@@ -382,19 +454,20 @@ void main() {
         ),
       ),
     );
-    await tester.pickGlassDate(
+    await tester.selectGlassDate(
       find.byType(GlassDatePicker),
       DateTime(2027, 1, 9),
     );
     expect(day, DateTime(2027, 1, 9));
-    await tester.pickGlassDate(
+    await tester.selectGlassDate(
       find.byType(GlassDatePicker),
       DateTime(2026, 11, 30),
     );
     expect(day, DateTime(2026, 11, 30));
   });
 
-  testWidgets('stepGlassSheetTo cycles a sheet to a detent with its grabber', (
+  testWidgets('selectGlassSheetDetent cycles a sheet to a detent with its '
+      'grabber', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
@@ -418,9 +491,12 @@ void main() {
     await tester.settleMotion();
     final sheet = GlassSheet.of(tester.element(find.text('Filters')));
     expect(sheet.detent, GlassSheetDetent.medium);
-    await tester.stepGlassSheetTo(find.text('Filters'), GlassSheetDetent.large);
+    await tester.selectGlassSheetDetent(
+      find.text('Filters'),
+      GlassSheetDetent.large,
+    );
     expect(sheet.detent, GlassSheetDetent.large);
-    await tester.stepGlassSheetTo(
+    await tester.selectGlassSheetDetent(
       find.text('Filters'),
       GlassSheetDetent.medium,
     );

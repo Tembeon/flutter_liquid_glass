@@ -1,5 +1,5 @@
-GlassBody
-GlassBodyKind
+GlassContainerBody
+GlassContainerBodyKind
 GlassContainerProbe
 GlassContainerProbing
 GlassFinders

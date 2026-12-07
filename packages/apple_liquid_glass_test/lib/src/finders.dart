@@ -56,7 +56,8 @@ extension GlassFinders on CommonFinders {
   /// reads: its `semanticLabel`, or the text of its label. Unlike
   /// `find.text`, it does not find the same title elsewhere, such as the
   /// navigation bar of the tab's page. A sidebar's rows of an app's own
-  /// `rowBuilder` are not found.
+  /// `rowBuilder` are not found. An id equal to another tab's reading finds
+  /// both tabs.
   Finder glassTab(Object tab, {bool skipOffstage = true}) => byElementPredicate(
     (element) => _isTab(element, tab),
     description: 'the tab $tab',
@@ -64,7 +65,8 @@ extension GlassFinders on CommonFinders {
   );
 
   /// Finds the list row of [row]: its `GlassListRow.value`, or the text of
-  /// its title (of its child for a row without one).
+  /// its title (of its child for a row without one). A value equal to
+  /// another row's title finds both rows.
   Finder glassListRow(Object row, {bool skipOffstage = true}) =>
       byWidgetPredicate(
         (widget) =>

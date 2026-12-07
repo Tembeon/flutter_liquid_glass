@@ -1,12 +1,12 @@
 ## 1.0.0-dev.1
 
 - `GlassTester` on `WidgetTester`: `settleMotion`, `toggleGlassSwitch`, `stepGlassStepper`,
-  `setGlassSlider`, `selectGlassSegment`, `pickGlassPage`, `pickGlassWheelRow`,
-  `pickGlassDate`, `typeIntoGlassField`, `clearGlassField`, `swipeGlassRow`,
+  `setGlassSlider`, `selectGlassSegment`, `selectGlassPage`, `selectGlassWheelRow`,
+  `selectGlassDate`, `enterGlassText`, `clearGlassField`, `swipeGlassRow`,
   `pickGlassSwipeAction`, `tapGlassBarItem`, `selectGlassTab`, `toggleGlassSidebar`,
   `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`, `openGlassContextMenu`,
   `pickGlassContextMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`,
-  `dismissGlassToast`, `stepGlassSheetTo`.
+  `dismissGlassToast`, `selectGlassSheetDetent`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
