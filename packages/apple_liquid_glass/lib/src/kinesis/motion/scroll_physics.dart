@@ -96,13 +96,6 @@ final class const ScrollDeceleration(
   /// `rate / (1000 * (1 - rate))`.
   double get projectionTime => rate / (1000 * (1 - rate));
 
-  /// The velocity after [elapsedSeconds] of free deceleration from
-  /// [initialVelocity] (logical pixels per second).
-  double velocityAt(double initialVelocity, double elapsedSeconds) {
-    if (elapsedSeconds <= 0) return initialVelocity;
-    return initialVelocity * math.pow(rate, 1000 * elapsedSeconds);
-  }
-
   /// The projected landing offset (UIKit `targetContentOffset`) for a release
   /// at [offset] moving at [velocity] logical pixels per second.
   double landingOffset(double offset, double velocity) {
@@ -332,14 +325,9 @@ final class const ScrollToTopCurve() extends Curve {
   /// Creates the scroll-to-top curve.
   this;
 
-  /// Total duration of a UIKit scroll-to-top animation, in seconds.
-  static const double duration = 1.6;
-
-  /// Ready-to-use [TimingCurve] for scroll-to-top animations.
-  static const TimingCurve timing = TimingCurve(
-    duration,
-    curve: ScrollToTopCurve(),
-  );
+  /// How long a UIKit scroll-to-top animation runs; the curve's shape
+  /// holds only over this duration.
+  static const Duration duration = Duration(milliseconds: 1600);
 
   static const Cubic _timeCurve = Cubic(0, 0.2, 1, 1);
   static const double _omega = 2 * math.pi / 0.6;
@@ -347,7 +335,8 @@ final class const ScrollToTopCurve() extends Curve {
   @override
   double transformInternal(double t) {
     final u = _timeCurve.transform(t);
-    final s = _omega * duration * u;
+    final s =
+        _omega * duration.inMicroseconds / Duration.microsecondsPerSecond * u;
     return 1 - math.exp(-s) * (1 + s);
   }
 

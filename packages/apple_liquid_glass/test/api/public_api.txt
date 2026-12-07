@@ -8187,7 +8187,6 @@ final class ScrollDeceleration
     bool bounces = ...,
   })
   static const double stopSpeed
-  double velocityAt(double initialVelocity, double elapsedSeconds)
   static double zoomDuration(double fromScale, double toScale)
   overrides: ==, hashCode, toString
 class ScrollEdgeBand extends StatelessWidget
@@ -8245,8 +8244,7 @@ final class ScrollStep
   overrides: ==, hashCode, toString
 final class ScrollToTopCurve extends Curve
   const ScrollToTopCurve()
-  static const double duration
-  static const TimingCurve timing
+  static const Duration duration
   overrides: toString, transformInternal
 final class ScrubChangeEvent extends InteractionEvent
   const ScrubChangeEvent({required double time})

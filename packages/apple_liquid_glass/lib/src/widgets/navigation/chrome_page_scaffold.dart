@@ -84,7 +84,7 @@ class const GlassPageBackground({
 /// bar and can scroll clear of the toolbar (a `CustomScrollView` takes the
 /// padding through a `SliverSafeArea`, as under `CupertinoPageScaffold`).
 /// A tap on the status bar scrolls the content the bars follow to its top
-/// on iOS's measured curve ([ScrollToTopCurve], 1.6 s) and expands a
+/// on iOS's measured curve ([ScrollToTopCurve]) and expands a
 /// minimized tab bar at once. While the on-screen keyboard shows, the
 /// content ends at its top ([resizeToAvoidBottomInset]).
 ///
@@ -224,11 +224,7 @@ class _GlassPageScaffoldState()
           position.axisDirection == AxisDirection.up
               ? position.maxScrollExtent
               : position.minScrollExtent,
-          duration: Duration(
-            microseconds:
-                (ScrollToTopCurve.duration * Duration.microsecondsPerSecond)
-                    .round(),
-          ),
+          duration: ScrollToTopCurve.duration,
           curve: const ScrollToTopCurve(),
         )
         .ignore();

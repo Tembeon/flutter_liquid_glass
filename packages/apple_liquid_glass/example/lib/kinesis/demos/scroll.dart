@@ -26,9 +26,7 @@ class _ScrollDemoState() extends State<ScrollDemo> {
 
   void _scrollToTop() => _scroll.position?.animateTo(
     0,
-    duration: Duration(
-      milliseconds: (ScrollToTopCurve.duration * 1000).round(),
-    ),
+    duration: ScrollToTopCurve.duration,
     curve: const ScrollToTopCurve(),
   );
 

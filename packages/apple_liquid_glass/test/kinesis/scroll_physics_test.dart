@@ -184,16 +184,11 @@ void main() {
   group('ScrollToTopCurve', () {
     test('reaches ~50% at 0.07 s and ~90% at 0.24 s over 1.6 s', () {
       const curve = ScrollToTopCurve();
+      expect(ScrollToTopCurve.duration, const Duration(milliseconds: 1600));
       expect(curve.transform(0), 0);
       expect(curve.transform(1), 1);
-      expect(
-        curve.transform(0.07 / ScrollToTopCurve.duration),
-        closeTo(0.5, 0.06),
-      );
-      expect(
-        curve.transform(0.24 / ScrollToTopCurve.duration),
-        closeTo(0.9, 0.04),
-      );
+      expect(curve.transform(0.07 / 1.6), closeTo(0.5, 0.06));
+      expect(curve.transform(0.24 / 1.6), closeTo(0.9, 0.04));
     });
   });
 }
