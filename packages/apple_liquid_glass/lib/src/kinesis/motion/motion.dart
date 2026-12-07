@@ -20,7 +20,7 @@ import 'package:flutter/foundation.dart';
 /// class CardMotion extends Motion {
 ///   late final offset = own(MotionValue(Offset.zero));
 ///   late final opacity = own(
-///     MotionValue(0.0, restDistance: () => MotionRest.opacity),
+///     MotionValue(0.0, converter: MotionConverter.opacity),
 ///   );
 ///
 ///   void show(double t) {

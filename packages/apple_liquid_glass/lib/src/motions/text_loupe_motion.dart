@@ -131,14 +131,14 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   // by _flexX, what moves up and down by _flexY, whose track runs along y
   // (its scaleX is the body's height, its scaleY the body's width).
   late final _flexX = LoupeDeformation(
-    scaleX: own(_flexChannel(1, MotionRest.scale(size.width))),
-    scaleY: own(_flexChannel(1, MotionRest.scale(size.height))),
-    drift: own(_flexChannel(0, MotionRest.length)),
+    scaleX: own(_flexChannel(1, rest: MotionRest.scale(size.width))),
+    scaleY: own(_flexChannel(1, rest: MotionRest.scale(size.height))),
+    drift: own(_flexChannel(0, converter: MotionConverter.length)),
   );
   late final _flexY = LoupeDeformation(
-    scaleX: own(_flexChannel(1, MotionRest.scale(size.height))),
-    scaleY: own(_flexChannel(1, MotionRest.scale(size.width))),
-    drift: own(_flexChannel(0, MotionRest.length)),
+    scaleX: own(_flexChannel(1, rest: MotionRest.scale(size.height))),
+    scaleY: own(_flexChannel(1, rest: MotionRest.scale(size.width))),
+    drift: own(_flexChannel(0, converter: MotionConverter.length)),
   );
   late final _TrackLoop _loop;
 
@@ -150,8 +150,16 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   double _openY = 0;
   bool _open = false;
 
-  static MotionValue<double> _flexChannel(double value, double rest) =>
-      MotionValue<double>(value, spring: _flexSpring, restDistance: () => rest);
+  static MotionValue<double> _flexChannel(
+    double value, {
+    MotionConverter<double> converter = MotionConverter.single,
+    double? rest,
+  }) => MotionValue<double>(
+    value,
+    spring: _flexSpring,
+    converter: converter,
+    restDistance: rest == null ? null : () => rest,
+  );
 
   /// Whether the gesture that raised the loupe still holds it.
   bool get isOpen => _open;
