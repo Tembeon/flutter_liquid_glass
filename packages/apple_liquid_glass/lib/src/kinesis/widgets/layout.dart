@@ -22,18 +22,14 @@ typedef MotionLayoutBuilder = Widget Function(
 ///
 /// [layoutBuilder] lays [children] out as any layout does, for example
 /// `(context, children) => Column(children: children)`. Each frame, after
-/// layout, the layout's [LayoutMotion] hears where layout put the children:
-/// the children that moved slide from where they were drawn to where layout
-/// put them, children that arrived enter from the planner's insert pose
-/// and children that left stay drawn, leaving into its remove pose. The
-/// frame's transaction decides: after a `withSpring` that closed before
-/// this frame's layout, the motion follows that spring (a tracking one does
-/// not count); after a `withoutAnimation`, and under a muted `TickerMode`,
-/// it jumps; with neither, a child at rest jumps and a child in flight is
-/// carried along. A [LayoutPlanner.flip] with a spring of its own always
-/// moves on it; a `withoutAnimation` still makes it jump. The first layout
-/// puts every child in place. Under Reduce Motion a child enters and
-/// leaves with its pose's opacity alone.
+/// layout, the layout's [LayoutMotion] hears where layout put the children
+/// and moves them as [LayoutMotion.layout] says, on the animation of the
+/// frame's transaction (`MotionTransaction.layoutAnimation`): the children
+/// that moved slide from where they were drawn to where layout put them,
+/// children that arrived enter from the planner's insert pose and children
+/// that left stay drawn, leaving into its remove pose. Under a muted
+/// `TickerMode` the layout jumps, and its first layout puts every child in
+/// place.
 ///
 /// A child is known by its key, or by its type and its place among the
 /// unkeyed children of that type. Flex (`Expanded`, `Flexible`, `Spacer`),
@@ -44,9 +40,11 @@ typedef MotionLayoutBuilder = Widget Function(
 /// default where layout put them) and read as [semanticsPolicy] says (by
 /// default where they are drawn once they rest); a child that left is
 /// neither hit nor read. Nothing builds or lays out while children
-/// slide. A descendant may draw its child's item itself ([adoptItemOf]),
-/// its leave included while [leavingOf] says the child left, and hold that
-/// leave until its own ends ([holdLeaveOf]).
+/// slide. No scroll view may sit between the layout and a child, as a
+/// `ListView` inside [layoutBuilder] would: a list that scrolls is a
+/// `SliverMotionList`. A descendant may draw its child's item itself
+/// ([adoptItemOf]), its leave included while [leavingOf] says the child
+/// left, and hold that leave until its own ends ([holdLeaveOf]).
 ///
 /// See also:
 ///

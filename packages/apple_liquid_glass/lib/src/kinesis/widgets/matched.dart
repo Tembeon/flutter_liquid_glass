@@ -56,13 +56,11 @@ import 'package:meta/meta.dart' show nonVirtual;
 /// as one that hands the identity to nobody, and the new one appears as a
 /// new identity ([MatchParticipant.appearFrom]), its child fading in at its
 /// own place while an old owner that still shows fades out. The fade runs
-/// on the change's animation, else the [policy]'s; iOS's timing was not
-/// read.
+/// on the center of the animation a flight would take
+/// ([MatchParticipant.flightAnimation]); iOS's timing was not read.
 /// Where a route comes or goes with the change, its own transition carries
 /// both views instead, each drawn whole on its page. Under Reduce Motion
-/// with the setting off, the identity flies on the change's animation in
-/// its reduced form, else on the [policy]'s reduced animations, or jumps
-/// without them.
+/// with the setting off, the identity flies as [MatchPolicy] says.
 ///
 /// See also:
 ///
@@ -159,9 +157,7 @@ class RenderMatched({
   required var MatchPolicy policy,
   required var BorderRadius _borderRadius,
 
-  /// The motion preferences flights to this participant honor: Reduce
-  /// Motion cuts them, and Prefer Cross-Fade Transitions cross-fades
-  /// instead.
+  /// The motion preferences flights to this participant honor.
   required var MotionTraits traits,
 
   /// The clock the flights that start here step on: the scope's at the

@@ -599,7 +599,7 @@ const _kinesisBans = [
         'LayoutMotionOwner, and hands it to LayoutMotion.layout, which '
         'decides from it whether the layout jumps, moves or carries; a '
         'matched identity reads it where its flight starts, in '
-        'RenderMatched.',
+        'MatchParticipant.flightAnimation.',
     allowedIn: {
       'lib/src/widgets/layout_item.dart',
       'lib/src/widgets/matched_identity.dart',

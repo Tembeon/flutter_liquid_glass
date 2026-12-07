@@ -127,8 +127,8 @@ abstract class MatchParticipant() {
   MotionClock get clock;
 
   /// The motion preferences flights to it honor, the platform's by default:
-  /// under Reduce Motion they fly on the reduced form of their animations, and
-  /// Prefer Cross-Fade Transitions refuses the match.
+  /// [MatchPolicy] says how a flight honors Reduce Motion, and `Matched`
+  /// how a match honors Prefer Cross-Fade Transitions.
   MotionTraits get traits => MotionTraits.platform();
 
   /// Whether it draws [MatchMembership.opacity], so the identity can

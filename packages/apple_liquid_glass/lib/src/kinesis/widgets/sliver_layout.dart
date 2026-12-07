@@ -21,10 +21,7 @@ import 'package:flutter/widgets.dart';
 /// drawn where it was, taking no room, while it leaves into the remove
 /// pose; its element and state live until it has gone. Rows that scroll
 /// into view are placed without motion, and changes out of view move
-/// nothing. The frame's transaction decides as in `MotionLayout`: after a
-/// `withSpring` the change follows its spring, after a `withoutAnimation`
-/// and under a muted `TickerMode` it jumps, with neither a row at rest jumps
-/// and a row in flight is carried along.
+/// nothing. The frame's transaction decides as in `MotionLayout`.
 ///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
 /// the rows together and neither starts nor bends a motion. Rows are drawn

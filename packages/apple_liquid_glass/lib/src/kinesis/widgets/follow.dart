@@ -132,9 +132,10 @@ final class MotionFollow {
 /// object and detaches before it.
 ///
 /// ```dart
-/// class RenderFade({required var double _opacity, required bool following})
-///     extends RenderProxyBox
-///     with RenderMotionFollowMixin {
+/// class RenderFade({
+///   required final ValueListenable<double> _opacity,
+///   required bool following,
+/// }) extends RenderProxyBox with RenderMotionFollowMixin {
 ///   this {
 ///     this.following = following;
 ///     motionFollow.hear([(_opacity, markNeedsPaint)]);

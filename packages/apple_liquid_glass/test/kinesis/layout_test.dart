@@ -190,7 +190,7 @@ void main() {
     expect(item.value.pose.opacity, 1);
   });
 
-  testWidgets('a builder on itemOf rebuilds in the frame after a change', (
+  testWidgets('a builder on maybeItemOf rebuilds in the frame after a change', (
     tester,
   ) async {
     final heard = <double>[];
@@ -420,7 +420,7 @@ void main() {
     );
   });
 
-  testWidgets('itemOf follows where the child is drawn', (tester) async {
+  testWidgets('maybeItemOf follows where the child is drawn', (tester) async {
     final items = <String, ValueListenable<LayoutItem>?>{};
     await tester.pumpWidget(
       Directionality(
@@ -684,7 +684,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('flip plans the transaction spring and the absent poses per phase', () {
+  test("flip plans the change's animation and the absent poses per phase", () {
     const planner = LayoutPlanner.flip(remove: MotionPose(scale: 0.5));
     final plans = planner.plan(
       const LayoutChange(

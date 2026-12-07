@@ -230,9 +230,9 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     _follow.following = !_muted;
   }
 
-  /// Lays the items out at [rects] on the frame's spring and, when that
-  /// changed them, tells [onLayout] and the probes of [host]; [arrived] as
-  /// `LayoutMotion.layout` takes it.
+  /// Hands [rects] to `LayoutMotion.layout` with the frame's layout
+  /// animation and, when that changed the items, tells [onLayout] and the
+  /// probes of [host]; [arrived] as `LayoutMotion.layout` takes it.
   void place(
     LayoutProbeHost host,
     Map<Object, Rect> rects, {
