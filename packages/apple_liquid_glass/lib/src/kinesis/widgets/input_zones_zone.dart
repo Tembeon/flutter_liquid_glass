@@ -5,26 +5,6 @@ part of 'input_zones.dart';
 // for as long as they hear it.
 const _whileHeard = PressReach(holdMargin: double.infinity);
 
-/// Tab order of the zones: every target in the order of the zones, or,
-/// for a host of one stop, the entry alone besides the focused node.
-class _ZonesTraversal<T extends Object>(final _InputZonesState<T> host)
-    extends OrderedTraversalPolicy {
-  @override
-  Iterable<FocusNode> sortDescendants(
-    Iterable<FocusNode> descendants,
-    FocusNode currentNode,
-  ) {
-    final sorted = super.sortDescendants(descendants, currentNode);
-    if (host.widget.stops == InputZoneStops.each) return sorted;
-    final zones = {for (final zone in host._zones.values) zone.node};
-    final entry = host._entry();
-    return [
-      for (final node in sorted)
-        if (!zones.contains(node) || node == entry || node == currentNode) node,
-    ];
-  }
-}
-
 class const _Zone<T extends Object>({
   required final _InputZonesState<T> host,
   required final InputZone<T> zone,
@@ -55,44 +35,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   T get id => zone.id;
 
   _InputZonesState<T> get host => widget.host;
-
-  KeyEventResult _typed(FocusNode node, KeyEvent event) {
-    final onType = host.widget.onType;
-    if (onType == null ||
-        (event is! KeyDownEvent && event is! KeyRepeatEvent)) {
-      return KeyEventResult.ignored;
-    }
-    final character = event.character;
-    final keyboard = HardwareKeyboard.instance;
-    if (character == null ||
-        character.trim().isEmpty ||
-        KeyboardUse.isShortcut(keyboard) ||
-        _bound(event, keyboard)) {
-      return KeyEventResult.ignored;
-    }
-    final clock = target.clock;
-    final time = clock.stamp(event.timeStamp);
-    var handled = false;
-    clock.input(time, () => handled = onType(id, character, time));
-    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
-  }
-
-  // Whether a Shortcuts above the zone binds the key: the app's intent, or
-  // the zone's own, goes first.
-  bool _bound(KeyEvent event, HardwareKeyboard keyboard) {
-    var bound = false;
-    context.visitAncestorElements((element) {
-      final widget = element.widget;
-      if (widget is Shortcuts &&
-          widget.shortcuts.keys.any(
-            (activator) => activator.accepts(event, keyboard),
-          )) {
-        bound = true;
-      }
-      return !bound;
-    });
-    return bound;
-  }
 
   InputZonesController<T> get _controller => host.controller;
 
@@ -190,23 +132,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     return zone.reach.hitRect(frame.rect);
   }
 
-  static const Map<ShortcutActivator, Intent> _moves = {
-    SingleActivator(LogicalKeyboardKey.arrowLeft): DirectionalFocusIntent(
-      TraversalDirection.left,
-    ),
-    SingleActivator(LogicalKeyboardKey.arrowRight): DirectionalFocusIntent(
-      TraversalDirection.right,
-    ),
-    SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
-      TraversalDirection.up,
-    ),
-    SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(
-      TraversalDirection.down,
-    ),
-    SingleActivator(LogicalKeyboardKey.home): _ZoneEndIntent(last: false),
-    SingleActivator(LogicalKeyboardKey.end): _ZoneEndIntent(last: true),
-  };
-
   @override
   Widget build(BuildContext context) {
     if (!zone.focusable) return _ZoneAnchor<T>(state: this);
@@ -218,7 +143,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       child: Shortcuts(
         includeSemantics: false,
         // The zone's own keys win over the arrows that move between zones.
-        shortcuts: own.isEmpty ? _moves : {..._moves, ...own},
+        shortcuts: own.isEmpty ? _zoneMoves : {..._zoneMoves, ...own},
         child: FocusTraversalOrder(
           order: NumericFocusOrder(widget.order.toDouble()),
           child: Focus(
@@ -232,26 +157,5 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
         ),
       ),
     );
-  }
-}
-
-/// Moves focus to the first or the last zone: Home and End.
-class const _ZoneEndIntent({required final bool last}) extends Intent {}
-
-class _ZoneMove<T extends Object>(final _ZoneState<T> zone)
-    extends Action<DirectionalFocusIntent> {
-  @override
-  Object? invoke(DirectionalFocusIntent intent) {
-    zone.host._moveFocus(zone, intent.direction);
-    return null;
-  }
-}
-
-class _ZoneEnd<T extends Object>(final _ZoneState<T> zone)
-    extends Action<_ZoneEndIntent> {
-  @override
-  Object? invoke(_ZoneEndIntent intent) {
-    zone.host._toEnd(zone, last: intent.last);
-    return null;
   }
 }

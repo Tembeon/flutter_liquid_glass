@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/kinesis/input.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/control_states.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_intents.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/input_shared.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/mouse_target.dart';
