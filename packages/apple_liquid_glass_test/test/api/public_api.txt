@@ -1,0 +1,93 @@
+# package:apple_liquid_glass_test/apple_liquid_glass_test.dart
+final class GlassBody
+  const GlassBody({
+    required GlassBodyKind kind,
+    required GlassFrame frame,
+    required Rect rect,
+    Object? id,
+  })
+  final GlassFrame frame
+  final Object? id
+  final GlassBodyKind kind
+  double get opacity
+  final Rect rect
+  double get scaleX
+  double get scaleY
+  double get swell
+  overrides: toString
+enum GlassBodyKind
+  island,
+  union,
+  leaving,
+final class GlassContainerProbe
+  final List<GlassBody> bodies
+  GlassBody? island(Finder finder)
+  List<GlassBody> get islands
+  List<GlassBody> get leaving
+  List<GlassBody> get shown
+  List<GlassBody> get unions
+extension GlassContainerProbing on WidgetTester
+  GlassContainerProbe probeGlassContainer([Finder? container])
+extension GlassFinders on CommonFinders
+  Finder glassBarItem(LocalKey key, {bool skipOffstage = ...})
+  Finder glassListRow(Object row, {bool skipOffstage = ...})
+  Finder glassTab(Object tab, {bool skipOffstage = ...})
+extension GlassSemanticsFinders on CommonSemanticsFinders
+  FinderBase<SemanticsNode> glassMenuItem(String title, {FlutterView? view})
+class GlassTestScope extends StatelessWidget
+  const GlassTestScope({
+    required Widget child,
+    GlassThemeData data = ...,
+    Key? key,
+  })
+  final Widget child
+  final GlassThemeData data
+  overrides: build
+extension GlassTester on WidgetTester
+  Future<void> clearGlassField(Finder field)
+  Future<void> dismissGlassPresentation()
+  Future<void> dismissGlassToast(Finder toast)
+  Future<void> openGlassContextMenu(Finder target)
+  Future<void> pickGlassAlertAction(String title)
+  Future<void> pickGlassContextMenuItem(
+    Finder target,
+    String title, {
+    List<String> submenus = ...,
+  })
+  Future<void> pickGlassDate(Finder calendar, DateTime day)
+  Future<void> pickGlassMenuItem(
+    Finder anchor,
+    String title, {
+    List<String> submenus = ...,
+  })
+  Future<void> pickGlassPage(Finder pageControl, int page)
+  Future<void> pickGlassSwipeAction(
+    Finder row,
+    String title, {
+    bool leading = ...,
+  })
+  Future<void> pickGlassWheelRow(Finder wheel, int row)
+  Future<void> pullGlassRefresh(Finder scrollView)
+  Future<void> scrollGlassContent(Finder scrollView, double by)
+  Future<void> selectGlassSegment(Finder control, Object? value)
+  Future<void> selectGlassTab(Object tab)
+  Future<void> setGlassSlider(Finder slider, double value)
+  Future<int> settleMotion({
+    Duration step = ...,
+    Duration quiet = ...,
+    Duration timeout = ...,
+  })
+  Future<void> stepGlassSheetTo(Finder inSheet, GlassSheetDetent detent)
+  Future<void> stepGlassStepper(Finder stepper, {bool up = ...})
+  Future<void> swipeGlassRow(Finder row, {bool leading = ...})
+  Future<void> tapGlassBarItem(LocalKey key)
+  Future<void> toggleGlassSidebar([Finder? shell])
+  Future<void> toggleGlassSwitch(Finder glassSwitch)
+  Future<void> typeIntoGlassField(Finder field, String text)
+extension MotionClockTester on WidgetTester
+  List<Listenable> get drawnFromMotion
+  Future<void> expectOnMotionClock(ManualMotionClock clock, String moment)
+  Future<void> runMotionClock(ManualMotionClock clock, double seconds)
+const Duration glassFrame
+re-exported from package:apple_liquid_glass:
+  ManualMotionClock

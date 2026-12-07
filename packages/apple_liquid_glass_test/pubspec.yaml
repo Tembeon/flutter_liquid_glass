@@ -22,4 +22,6 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  api_listing:
+    path: ../../tool/api_listing
   lintervention: ^0.3.1
