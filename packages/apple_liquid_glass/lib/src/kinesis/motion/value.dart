@@ -500,6 +500,7 @@ final class MotionValue<T>._(
       return;
     }
     final at = _since(t);
+    _startSwing(at);
     final start = at + delay;
     final step = Float64List(_n);
     final span = Float64List(_n);
@@ -564,6 +565,7 @@ final class MotionValue<T>._(
       return;
     }
     final at = _since(t);
+    _startSwing(at);
     _state(at);
     _clearCurves();
     final push = use.stiffness * spring.impulse;
@@ -591,13 +593,13 @@ final class MotionValue<T>._(
       return;
     }
     final at = _since(t);
+    _startSwing(at);
     _state(at);
     final simulations = [
       for (var i = 0; i < _n; i++)
         simulation.simulate(_memoY[i], target[i], _memoV[i]),
     ];
     final ends = Float64List(_n);
-    _swing = 0;
     for (var i = 0; i < _n; i++) {
       ends[i] = at + settlingTimeOf(simulations[i]);
       _swing = math.max(_swing, (_memoY[i] - target[i]).abs());
@@ -641,6 +643,12 @@ final class MotionValue<T>._(
     _y0.setAll(0, value);
     _v0.setAll(0, velocity);
     _measureSwing();
+  }
+
+  // A start measures its swing afresh from a value that rests where it
+  // starts, and widens the swing of the move it takes over otherwise.
+  void _startSwing(double at) {
+    if (restsAt(at)) _swing = 0;
   }
 
   void _measureSwing() {

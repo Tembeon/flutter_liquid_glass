@@ -104,6 +104,22 @@ void main() {
     expect(short.value.restDistance, curved.value.restDistance);
   });
 
+  test('a start keeps the swing of a value in flight and measures afresh '
+      'from one at rest, whatever its kind', () {
+    final m = _Fade();
+    m.value.animate(0, 10, animation: const Spring.response(0.5));
+    final moving = m.value.restDistance;
+    m.value.animate(0.2, m.value.valueAt(0.2) + 1, animation: const _Glide());
+    expect(m.value.restDistance, moving);
+
+    final rested = _Fade();
+    rested.value.animate(0, 1000, animation: const TimingCurve(0.1));
+    rested.value.animate(2, 1001, animation: const Spring.response(0.5));
+    final one = _Fade();
+    one.value.animate(0, 1, animation: const Spring.response(0.5));
+    expect(rested.value.restDistance, one.value.restDistance);
+  });
+
   test('a simulation takes over a spring at its place and velocity, and a '
       'spring takes it over the same way', () {
     final m = _Fade();
