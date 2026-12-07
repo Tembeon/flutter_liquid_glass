@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/frame_report.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/composer/read.dart';
@@ -36,7 +37,8 @@ final class GlassComposer implements GlassPlanner {
 
   @override
   bool get readsCopies =>
-      kReleaseMode ? FullGlass.shaderFilters : debugLiquidGlassReadsCopies;
+      composerReadsCopies &&
+      (kReleaseMode ? FullGlass.shaderFilters : debugLiquidGlassReadsCopies);
 
   @override
   void plan(ContainerLayer root, {required bool Function() painted}) {
@@ -105,8 +107,8 @@ final class GlassComposer implements GlassPlanner {
 /// A switch for tests and measurements, in debug and profile builds as
 /// `debugProfileBuildsEnabled` is, so a profile benchmark can compare the
 /// copies with reading the backdrop. Release builds read copies wherever
-/// Impeller renders; an app that wants no copies does not install the
-/// composer.
+/// Impeller renders; an app that wants none in every build says so when it
+/// installs the composer (`installLiquidGlassComposer`).
 ///
 /// It starts true wherever Impeller renders, and false under `flutter test`,
 /// so a test that checks what an app draws turns it on and puts it back.

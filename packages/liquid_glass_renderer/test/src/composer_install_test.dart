@@ -122,6 +122,25 @@ void main() {
   );
 
   testWidgets(
+    'the first install decides whether glass reads copies, and a later one '
+    'keeps it',
+    (tester) async {
+      debugUninstallGlassComposer();
+      addTearDown(() => composerReadsCopies = true);
+      addTearDown(installLiquidGlassComposer);
+      debugLiquidGlassReadsCopies = true;
+      installLiquidGlassComposer(readsCopies: false);
+      installLiquidGlassComposer();
+      await tester.pumpWidget(
+        Directionality(textDirection: TextDirection.ltr, child: _glass()),
+      );
+      expect(_frames().single.debugPlanner, isA<GlassComposer>());
+      expect(_glassLayer(tester).debugDrewOverCopy, isFalse);
+    },
+    skip: skipProperGlassTests,
+  );
+
+  testWidgets(
     'idle glass under a fractional opacity leaves the pass unseeded',
     (tester) async {
       debugLiquidGlassReadsCopies = true;

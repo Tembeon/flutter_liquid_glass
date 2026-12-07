@@ -69,7 +69,7 @@ final class LiquidGlassUnderlayEffects
   overrides: ==, hashCode, toString
 bool debugLiquidGlassReadsCopies
 bool debugPrintLiquidGlassFrameReports
-void installLiquidGlassComposer()
+void installLiquidGlassComposer({bool readsCopies = ...})
 
 # package:liquid_glass_renderer/liquid_glass_renderer.dart
 class LiquidGlass extends StatefulWidget
