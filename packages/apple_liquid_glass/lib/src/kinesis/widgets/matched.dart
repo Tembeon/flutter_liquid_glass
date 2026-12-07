@@ -459,7 +459,7 @@ class RenderMatched({
   bool get absent => _membership?.hidden ?? false;
 
   @override
-  Iterable<Listenable> get drawnFrom => const [];
+  Iterable<MotionClock> get drawnClocks => _membership?.drawnClocks ?? const [];
 
   /// How many times any participant has resolved: a test's check that
   /// participants at rest cost no frame.

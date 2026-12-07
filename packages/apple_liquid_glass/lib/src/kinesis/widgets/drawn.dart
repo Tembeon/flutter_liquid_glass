@@ -98,9 +98,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   @protected
   bool get absent => false;
 
-  /// The listenables that move, clip, fade or blur the child now.
+  /// The clocks of the motions that move, clip, fade or blur the child
+  /// now.
   @protected
-  Iterable<Listenable> get drawnFrom;
+  Iterable<MotionClock> get drawnClocks;
 
   /// Where the child takes touches while it moves.
   MotionHitPolicy get hitPolicy => _hitPolicy;
@@ -222,17 +223,25 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   }
 }
 
-/// The listenables [box] draws its child from, when it draws its child
-/// where a motion puts it: a `MotionTransition`, a child of a
-/// `MotionContentTransition` or an item of a `MotionLayout` or a
-/// `SliverMotionList`. A `Matched` moves on its clock and answers none, as
-/// does any other render object, and every one in a release build.
+/// The clocks of the motions [box] draws its child from now, when it draws
+/// its child where a motion puts it: a `MotionTransition`, a child of a
+/// `MotionContentTransition`, an item of a `MotionLayout` or a
+/// `SliverMotionList`, or a `Matched` while the identity flies or
+/// cross-fades into it. Any other render object answers none, as does
+/// every one in a release build.
 ///
 /// For a test that checks what a tree moves on.
-Iterable<Listenable> debugDrawnFrom(RenderObject box) {
+Iterable<MotionClock> debugDrawnClocks(RenderObject box) {
   if (!kDebugMode || box is! RenderMotionDrawnMixin) return const [];
-  return box.drawnFrom;
+  return box.drawnClocks;
 }
+
+/// The clocks that publish [inputs], one per input a clock publishes.
+@internal
+Iterable<MotionClock> clocksOf(Iterable<Listenable> inputs) => [
+  for (final input in inputs)
+    if (input case RenderListenable(:final clock)) clock,
+];
 
 /// The transform that wears [pose] on content of [size]: its move plus
 /// [shift], its scale times [scale] and then [scaleX] and [scaleY], and its

@@ -764,26 +764,30 @@ void main() {
     expect(_described(host), contains("leaving: [<'b'>]"));
   });
 
-  testWidgets('debugDrawnFrom answers the item a probe draws, and nothing '
-      'for an item a child adopted', (tester) async {
+  testWidgets("debugDrawnClocks answers the clock of the item a probe "
+      'draws, and nothing for an item a child adopted', (tester) async {
+    final clock = ManualMotionClock();
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: MotionLayout(
-            layoutBuilder: (context, children) =>
-                Column(mainAxisSize: MainAxisSize.min, children: children),
-            children: [
-              _row('a'),
-              Builder(
-                key: const ValueKey('b'),
-                builder: (context) {
-                  MotionLayout.adoptItemOf(context);
-                  return const SizedBox(width: 100, height: 20);
-                },
-              ),
-            ],
+      MotionClockScope(
+        clock: clock,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: MotionLayout(
+              layoutBuilder: (context, children) =>
+                  Column(mainAxisSize: MainAxisSize.min, children: children),
+              children: [
+                _row('a'),
+                Builder(
+                  key: const ValueKey('b'),
+                  builder: (context) {
+                    MotionLayout.adoptItemOf(context);
+                    return const SizedBox(width: 100, height: 20);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -796,8 +800,8 @@ void main() {
       return probe;
     }
 
-    expect(debugDrawnFrom(probeOf('a')), [same(probeOf('a').entry.item)]);
-    expect(debugDrawnFrom(probeOf('b')), isEmpty);
+    expect(debugDrawnClocks(probeOf('a')), [same(clock)]);
+    expect(debugDrawnClocks(probeOf('b')), isEmpty);
   });
 }
 

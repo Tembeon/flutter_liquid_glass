@@ -658,12 +658,13 @@ void main() {
     );
   });
 
-  testWidgets('debugDrawnFrom answers the values a transition draws from', (
-    tester,
-  ) async {
-    final offset = MotionValue(Offset.zero);
-    final opacity = MotionValue<double>(1);
-    final width = MotionValue<double>(10);
+  testWidgets('debugDrawnClocks answers the clock of each value a '
+      'transition draws from', (tester) async {
+    final first = ManualMotionClock();
+    final second = ManualMotionClock();
+    final offset = MotionValue(Offset.zero, clock: first);
+    final opacity = MotionValue<double>(1, clock: second);
+    final width = MotionValue<double>(10, clock: first);
     await tester.pumpWidget(
       _app(
         Center(
@@ -677,9 +678,12 @@ void main() {
       ),
     );
     expect(
-      debugDrawnFrom(tester.renderObject(find.byType(MotionTransition))),
-      unorderedEquals([offset, opacity, width]),
+      debugDrawnClocks(tester.renderObject(find.byType(MotionTransition))),
+      unorderedEquals([same(first), same(second), same(first)]),
     );
-    expect(debugDrawnFrom(tester.renderObject(find.byType(Center))), isEmpty);
+    expect(
+      debugDrawnClocks(tester.renderObject(find.byType(Center))),
+      isEmpty,
+    );
   });
 }

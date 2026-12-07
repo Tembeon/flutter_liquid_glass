@@ -289,6 +289,13 @@ final class MatchMembership._(
   /// Whether the identity cross-fades into or out of this participant now.
   bool get crossFades => _entry.crossFades(_participant);
 
+  /// The clocks of the flight and the cross-fade this participant draws
+  /// now.
+  Iterable<MotionClock> get drawnClocks => [
+    if (flies) _entry._flight!.clock,
+    if (crossFades) _entry._fade!.clock,
+  ];
+
   /// How much of the identity this participant draws, 0 to 1: 1 for its
   /// owner and a follower, 0 for one displaced, and in between while a
   /// cross-fade runs into the owner or out of the participant it left.

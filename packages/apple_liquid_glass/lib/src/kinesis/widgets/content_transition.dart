@@ -747,7 +747,7 @@ class _RenderContentSlot({
   bool get isRepaintBoundary => child != null && moving;
 
   @override
-  Iterable<Listenable> get drawnFrom => [?_arrival, ?_departure];
+  Iterable<MotionClock> get drawnClocks => clocksOf([?_arrival, ?_departure]);
 
   // The look worn now, kept until a value or setting changes it.
   MotionPose? _worn;

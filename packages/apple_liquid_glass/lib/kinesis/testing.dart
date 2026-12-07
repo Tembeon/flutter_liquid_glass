@@ -7,4 +7,4 @@
 library;
 
 export '../src/kinesis/motion/clock.dart' show ManualMotionClock;
-export '../src/kinesis/widgets/drawn.dart' show debugDrawnFrom;
+export '../src/kinesis/widgets/drawn.dart' show debugDrawnClocks;

@@ -595,8 +595,10 @@ void main() {
     await _frames(tester, 6);
     expect(fading.opacity, inExclusiveRange(0, 1));
     expect(fading.debugPresented, isNull);
+    expect(debugDrawnClocks(fading), [same(MotionClock.instance)]);
     await tester.pumpAndSettle();
     expect(fading.opacity, 1);
+    expect(debugDrawnClocks(fading), isEmpty);
     expect(tester.binding.hasScheduledFrame, isFalse);
 
     withoutAnimation(() => tester.state<_SwapState>(find.byType(_Swap)).go(0));
@@ -899,7 +901,9 @@ void main() {
   });
 
   testWidgets('a flight on a driven clock moves as that clock is advanced, '
-      'and lands when it rests', (tester) async {
+      'lands when it rests, and is drawn on that clock meanwhile', (
+    tester,
+  ) async {
     final driven = ManualMotionClock();
     Widget stage(int step) => MotionClockScope(
       clock: driven,
@@ -921,6 +925,7 @@ void main() {
     await tester.pump();
     final flying = _matched(tester, _b);
     expect(flying.debugPresented!.rect.left, moreOrLessEquals(0, epsilon: 0.5));
+    expect(debugDrawnClocks(flying), [same(driven)]);
     driven.advanceTo(0.1);
     await tester.pump();
     final mid = flying.debugPresented!.rect.left;
@@ -930,6 +935,7 @@ void main() {
     await tester.pump();
     expect(flying.debugPresented, isNull);
     expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 0));
+    expect(debugDrawnClocks(flying), isEmpty);
   });
 
   testWidgets('an owner that moves during the flight is flown to where it '

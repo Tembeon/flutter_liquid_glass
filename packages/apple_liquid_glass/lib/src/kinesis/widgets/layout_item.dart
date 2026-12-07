@@ -463,7 +463,9 @@ abstract class LayoutProbeBox(
   }
 
   @override
-  Iterable<Listenable> get drawnFrom => [if (_drawsItem) _entry.item];
+  Iterable<MotionClock> get drawnClocks => [
+    if (_drawsItem) _entry.item.clock,
+  ];
 
   // The child is drawn centered on the item's rect: the mask moves by the
   // child's corner into its coordinates.

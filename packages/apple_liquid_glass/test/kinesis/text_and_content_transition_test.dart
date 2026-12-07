@@ -544,8 +544,10 @@ void main() {
     );
   });
 
-  testWidgets('debugDrawnFrom answers what moves each child of a content '
-      'transition while it changes, and nothing at rest', (tester) async {
+  testWidgets('debugDrawnClocks answers the clock that moves each child of '
+      'a content transition while it changes, and nothing at rest', (
+    tester,
+  ) async {
     final clock = ManualMotionClock();
     Widget app(int count) => Directionality(
       textDirection: TextDirection.ltr,
@@ -559,11 +561,11 @@ void main() {
         ),
       ),
     );
-    List<Listenable> drawnFrom(String text) {
+    List<MotionClock> drawnClocks(String text) {
       final host = tester.renderObject(find.byType(MotionContentTransition));
       RenderObject? box = tester.renderObject(find.text(text));
       while (box != null && !identical(box, host)) {
-        final heard = debugDrawnFrom(box);
+        final heard = debugDrawnClocks(box);
         if (heard.isNotEmpty) return [...heard];
         box = box.parent;
       }
@@ -571,15 +573,15 @@ void main() {
     }
 
     await tester.pumpWidget(app(1));
-    expect(drawnFrom('1'), isEmpty);
+    expect(drawnClocks('1'), isEmpty);
     await tester.pumpWidget(app(2));
     clock.advanceTo(0.25);
     await tester.pump();
-    expect(drawnFrom('1'), [isA<ValueListenable<double>>()]);
-    expect(drawnFrom('2'), [isA<ValueListenable<double>>()]);
+    expect(drawnClocks('1'), [same(clock)]);
+    expect(drawnClocks('2'), [same(clock)]);
     clock.advanceTo(0.6);
     await tester.pump();
-    expect(drawnFrom('2'), isEmpty);
+    expect(drawnClocks('2'), isEmpty);
   });
 }
 

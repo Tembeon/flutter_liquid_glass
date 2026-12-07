@@ -658,7 +658,7 @@ TravelLimit
 ValueCommand
 WiggleSymbolEffect
 ZoomPageMotion
-debugDrawnFrom
+debugDrawnClocks
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports
 followsMotion

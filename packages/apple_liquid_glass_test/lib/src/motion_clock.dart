@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What a test of a tree that moves on a [ManualMotionClock] takes from it:
@@ -63,36 +62,21 @@ extension MotionClockTester on WidgetTester {
     if (!MotionClock.instance.isIdle) {
       throw TestFailure("$moment it moves on the binding's clock");
     }
-    for (final listenable in drawnFromMotion) {
-      if (listenable case final RenderListenable value
-          when !identical(value.clock, clock)) {
-        throw TestFailure('$moment what it draws moves on another clock');
-      }
+    if (drawnClocks.any((drawn) => !identical(drawn, clock))) {
+      throw TestFailure('$moment what it draws moves on another clock');
     }
   }
 
-  /// What the tree draws from motion: the frames of its glass and what its
-  /// motion transitions follow.
-  List<Listenable> get drawnFromMotion => [
+  /// The clocks of what the tree draws from motion now: the frames of its
+  /// glass, and every box that draws its child where a motion puts it
+  /// ([debugDrawnClocks]).
+  List<MotionClock> get drawnClocks => [
     for (final element in find.byWidgetPredicate((_) => true).evaluate())
-      ...switch (element.widget) {
-        GlassSurface(:final frame) => [?frame],
-        final MotionTransition widget => [
-          ?widget.offset,
-          ?widget.translateX,
-          ?widget.translateY,
-          ?widget.scale,
-          ?widget.scaleX,
-          ?widget.scaleY,
-          ?widget.rotation,
-          ?widget.opacity,
-          ?widget.blur,
-          ?widget.pose,
-          ?widget.width,
-          ?widget.height,
-        ],
-        _ => const <Listenable>[],
-      },
+      if (element.widget case GlassSurface(
+        frame: RenderListenable(:final clock),
+      ))
+        clock,
+    for (final box in allRenderObjects) ...debugDrawnClocks(box),
   ];
 }
 

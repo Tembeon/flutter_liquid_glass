@@ -5843,6 +5843,7 @@ final class MatchMembership
   )
   bool get crossFades
   void decide()
+  Iterable<MotionClock> get drawnClocks
   bool get flies
   bool get hidden
   void leave()
@@ -9889,7 +9890,7 @@ base class ManualMotionClock extends MotionClock
   ManualMotionClock({double start = ..., double frameRate = ...})
   void advanceTo(double t)
   overrides: framePeriod, frameRate, frameTime, stamp
-Iterable<Listenable> debugDrawnFrom(RenderObject box)
+Iterable<MotionClock> debugDrawnClocks(RenderObject box)
 
 # package:apple_liquid_glass/kinesis/widgets.dart
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)

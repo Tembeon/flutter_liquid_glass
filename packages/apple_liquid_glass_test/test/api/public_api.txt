@@ -87,7 +87,7 @@ extension GlassTester on WidgetTester
   Future<void> toggleGlassSidebar([Finder? shell])
   Future<void> toggleGlassSwitch(Finder glassSwitch)
 extension MotionClockTester on WidgetTester
-  List<Listenable> get drawnFromMotion
+  List<MotionClock> get drawnClocks
   Future<void> expectOnMotionClock(ManualMotionClock clock, String moment)
   Future<void> runMotionClock(ManualMotionClock clock, Duration duration)
 const Duration glassPumpStep

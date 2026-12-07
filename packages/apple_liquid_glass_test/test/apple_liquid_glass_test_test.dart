@@ -83,7 +83,7 @@ void main() {
     );
     await tester.runMotionClock(clock, const Duration(milliseconds: 500));
     expect(offset.value.dx, closeTo(50, 2));
-    expect(tester.drawnFromMotion, contains(offset));
+    expect(tester.drawnClocks, contains(same(clock)));
     await tester.runMotionClock(clock, const Duration(milliseconds: 600));
     await tester.expectOnMotionClock(clock, 'at rest');
 
