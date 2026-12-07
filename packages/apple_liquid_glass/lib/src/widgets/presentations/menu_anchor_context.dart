@@ -508,7 +508,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         enabled: enabled,
         focusNode: _claimFocus,
         semantics: SemanticsProperties(
-          onLongPress: enabled ? _openFromCode : null,
           customSemanticsActions: enabled ? _actions : null,
         ),
         child: MotionSourceBox(

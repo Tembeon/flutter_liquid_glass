@@ -113,9 +113,11 @@ final class CommandInteraction extends Interaction
     InteractionRole role = ...,
     void Function(ActivateInput)? onActivate,
     void Function(AdjustInput)? onAdjust,
+    void Function(DismissInput)? onDismiss,
   })
   final void Function(ActivateInput)? onActivate
   final void Function(AdjustInput)? onAdjust
+  final void Function(DismissInput)? onDismiss
   overrides: handle, takes
 abstract class ContentTransition
   const factory ContentTransition.blurReplace({double maxBlur, double minScale})
@@ -210,6 +212,9 @@ class DefaultGlassLocalizations extends GlassLocalizations
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
+final class DismissInput extends InteractionInput
+  const DismissInput({required double time, ActivationSource source = ...})
+  overrides: source
 final class DismissPolicy
   const DismissPolicy(Set<DismissTrigger> triggers)
   static const DismissPolicy all
@@ -5372,6 +5377,8 @@ enum InputKind
   activation,
   adjustment,
   contextMenu,
+  longPress,
+  dismiss,
 final class InputPort
   InputPort()
   late final Interaction forward
@@ -5792,6 +5799,9 @@ final class ListRowPlanner extends LayoutPlanner
   overrides: ==, hashCode, plan
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
+final class LongPressInput extends InteractionInput
+  const LongPressInput({required double time, ActivationSource source = ...})
+  overrides: source
 class LongPressInteraction extends Interaction
   LongPressInteraction({
     InteractionRole role = ...,
@@ -5815,9 +5825,12 @@ class LongPressInteraction extends Interaction
   void Function(double)? onFail
   void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsWithControls, handle, nextDue
+  overrides: advance, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
-  const LongPressStartEvent({required double time})
+  const LongPressStartEvent({
+    required double time,
+    ActivationSource source = ...,
+  })
 typedef MatchAppear = SourceGeometry? Function(SourceGeometry, RectSprings?)
 typedef MatchDeparted = void Function(SourceGeometry, RectSprings?)
 final class MatchMembership
@@ -9487,6 +9500,7 @@ class ContextMenuIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin ControlStates (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin ControlledValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class DismissInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DismissPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum DismissTrigger (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DragInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9526,6 +9540,7 @@ class LayoutPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutStaying (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressArmEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class LongPressInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressStartEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MatchAppear (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9665,6 +9680,7 @@ class AdjustInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class CommandInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ContextMenuInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class DismissInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DragInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DragInteractionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DwellInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9679,6 +9695,7 @@ class InteractionSession (see package:apple_liquid_glass/apple_liquid_glass.dart
 class InteractionUpdate (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InteractionVerdict (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressArmEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class LongPressInput (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LongPressStartEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)

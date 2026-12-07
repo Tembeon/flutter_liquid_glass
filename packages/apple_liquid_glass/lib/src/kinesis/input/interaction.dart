@@ -29,6 +29,13 @@ enum InputKind() {
   /// A request for the context menu that comes without a pointer (the keys
   /// of `ContextMenuIntent.defaultShortcuts`), as a [ContextMenuInput].
   contextMenu,
+
+  /// The accessibility long press, as a [LongPressInput].
+  longPress,
+
+  /// The accessibility dismiss (`SemanticsAction.dismiss`, the escape
+  /// gesture of VoiceOver), as a [DismissInput].
+  dismiss,
 }
 
 /// One way a region answers input, such as a press, a long press, a drag,

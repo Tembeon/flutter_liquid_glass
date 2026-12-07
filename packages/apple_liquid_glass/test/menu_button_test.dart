@@ -249,6 +249,23 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("a screen reader's long press on the button opens its menu", (
+    tester,
+  ) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_button(<String>[])));
+    final button = tester.getSemantics(find.bySemanticsLabel('More'));
+    expect(
+      button.getSemanticsData().hasAction(SemanticsAction.longPress),
+      isTrue,
+    );
+    button.owner!.performAction(button.id, SemanticsAction.longPress);
+    await _settle(tester);
+    expect(find.bySemanticsLabel('Copy'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('on the liquid renderer the menu and the button are one glass '
       'body while they part', (tester) async {
     _phone(tester);

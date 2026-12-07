@@ -259,8 +259,8 @@ class _RawGlassListRowState()
               semantics: SemanticsProperties(
                 button: widget.onPressed != null,
                 selected: selected,
-                onLongPress: enabled
-                    ? widget.onLongPress ?? menu?.onLongPress
+                onLongPress: enabled && widget.onLongPress == null
+                    ? menu?.onLongPress
                     : null,
                 customSemanticsActions: enabled ? menu?.actions : null,
               ),

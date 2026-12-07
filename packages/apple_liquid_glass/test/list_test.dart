@@ -823,6 +823,12 @@ void main() {
         isEnabled: true,
       ),
     );
+    for (final label in ['Both', 'Version']) {
+      final node = tester.getSemantics(find.text(label));
+      node.owner!.performAction(node.id, SemanticsAction.longPress);
+    }
+    expect(held, 4);
+    expect(pressed, 1);
     semantics.dispose();
   });
 

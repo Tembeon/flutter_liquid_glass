@@ -296,6 +296,7 @@ class _ToastViewState() extends State<_ToastView> {
       onEnd: _released,
       onCancel: (_) => _settle(),
     ),
+    CommandInteraction(onDismiss: (_) => widget.entry.dismiss()),
   ];
   VoidCallback? _cancelTimer;
   bool _hovered = false;
@@ -364,7 +365,6 @@ class _ToastViewState() extends State<_ToastView> {
     return Semantics(
       container: true,
       liveRegion: true,
-      onDismiss: entry.dismiss,
       child: Padding(
         padding: const EdgeInsets.only(bottom: GlassToaster.gap),
         child: MotionTransition(

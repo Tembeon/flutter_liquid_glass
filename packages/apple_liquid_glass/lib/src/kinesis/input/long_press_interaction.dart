@@ -24,6 +24,10 @@ import 'package:flutter/painting.dart';
 /// region once it arms or is recognized, as a context menu takes it from a
 /// button under the finger.
 ///
+/// The accessibility long press reaches it too ([LongPressInput]): between
+/// touches it is a press recognized and released at once, [onStart] then
+/// [onCommit], so a region needs no `Semantics` of its own for it.
+///
 /// See also:
 ///
 ///  * [PressInteraction], a press that activates on the release.
@@ -97,6 +101,9 @@ class LongPressInteraction({
   bool get contendsWithControls => contends;
 
   @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.longPress};
+
+  @override
   double? get nextDue => _armDue ?? _due;
 
   bool _travelled(PointerMoveInput input) => switch (allowableMovement) {
@@ -139,6 +146,12 @@ class LongPressInteraction({
         _reset();
         onCancel?.call(input.time);
         return const InteractionUpdate(fails: true);
+      case LongPressInput() when _pointer == null:
+        onStart?.call(input.time);
+        onCommit?.call(input.time);
+        return InteractionUpdate(
+          events: [LongPressStartEvent(time: input.time, source: input.source)],
+        );
       default:
         return InteractionUpdate.none;
     }

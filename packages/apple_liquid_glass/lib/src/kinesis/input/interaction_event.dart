@@ -60,7 +60,7 @@ final class const LongPressArmEvent({required super.time})
 ///
 ///  * `LongPressInteraction`, which raises it.
 ///  * [LongPressArmEvent], the arming before it.
-final class const LongPressStartEvent({required super.time})
+final class const LongPressStartEvent({required super.time, super.source})
     extends InteractionEvent {
   /// Creates a long press event.
   this;

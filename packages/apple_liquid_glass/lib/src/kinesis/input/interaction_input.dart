@@ -387,6 +387,52 @@ final class const AdjustInput({
   InteractionInput _shifted(Offset offset) => this;
 }
 
+/// The region was long pressed without a touch: by an assistive action.
+///
+/// UIKit: none, VoiceOver's double tap and hold passes a touch through,
+/// which the region hears as one. Flutter: `SemanticsAction.longPress`,
+/// TalkBack's long press.
+///
+/// See also:
+///
+///  * `LongPressInteraction`, which answers it as a recognized press and
+///    its release.
+///  * [ActivateInput], an activation without a touch.
+final class const LongPressInput({
+  required super.time,
+
+  /// Where it came from.
+  @override final ActivationSource source = ActivationSource.accessibility,
+}) extends InteractionInput {
+  /// Creates a long press without a touch.
+  this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
+}
+
+/// The region was asked to dismiss what it shows without a touch: by an
+/// assistive action.
+///
+/// UIKit: `accessibilityPerformEscape`, VoiceOver's two-finger scrub.
+/// Flutter: `SemanticsAction.dismiss`.
+///
+/// See also:
+///
+///  * `CommandInteraction.onDismiss`, which answers it.
+final class const DismissInput({
+  required super.time,
+
+  /// Where it came from.
+  @override final ActivationSource source = ActivationSource.accessibility,
+}) extends InteractionInput {
+  /// Creates a dismissal without a touch.
+  this;
+
+  @override
+  InteractionInput _shifted(Offset offset) => this;
+}
+
 /// The region was asked for its context menu without a pointer: a key of
 /// `ContextMenuIntent.defaultShortcuts` or an app's own key for it.
 ///

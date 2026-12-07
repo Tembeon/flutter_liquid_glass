@@ -368,7 +368,13 @@ abstract class InputTarget(
   /// Writes what the target can do into its semantics node: enabled,
   /// focus, the tap of one that takes [InputKind.activation], increase and
   /// decrease of one that takes [InputKind.adjustment], as far as its
-  /// [range] allows.
+  /// [range] allows, the long press of one that takes
+  /// [InputKind.longPress] and the dismiss of one that takes
+  /// [InputKind.dismiss].
+  ///
+  /// A target that takes no activation or adjustment owns no node of its
+  /// own: its long press and dismiss land on the node around it, the row
+  /// or the toast they belong to.
   void describe(SemanticsConfiguration config) {
     config.isEnabled = enabled;
     final node = focusNode;
@@ -397,6 +403,12 @@ abstract class InputTarget(
         config.onDecrease = () =>
             adjust(ValueCommand.decrease, ActivationSource.accessibility);
       }
+    }
+    if (_takes.contains(InputKind.longPress)) {
+      config.onLongPress = () => input(LongPressInput(time: clock.now));
+    }
+    if (_takes.contains(InputKind.dismiss)) {
+      config.onDismiss = () => input(DismissInput(time: clock.now));
     }
   }
 

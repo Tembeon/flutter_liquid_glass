@@ -161,7 +161,8 @@ final class _OffRows(final _MenuHost<StatefulWidget> _host)
 /// host holds, the one the menu may open under, and takes it from the
 /// controls in the source once it arms or is recognized. A touch that ends
 /// without a release, such as one a scroll view takes, ends the menu's
-/// touch too, unless the press has given it up first.
+/// touch too, unless the press has given it up first. The accessibility
+/// long press opens the menu with no finger to follow.
 final class _SourceHold(
   final _MenuHost<StatefulWidget> _host, {
   super.duration,
@@ -179,6 +180,10 @@ final class _SourceHold(
 
   @override
   InteractionUpdate handle(InteractionInput input) {
+    if (input is LongPressInput) {
+      _host._openFromCode();
+      return InteractionUpdate.none;
+    }
     if (input is PointerCancelInput && input.pointer == pointer) {
       _host._sourceCancel(input.pointer, input.time);
     }

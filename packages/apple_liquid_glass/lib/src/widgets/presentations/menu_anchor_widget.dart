@@ -475,13 +475,12 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
         widget.builder?.call(context, _controller, widget.child) ??
         widget.child!;
     return _host(
-      InputRegion(
-        interactions: [_watch, _hold],
-        enabled: enabled,
-        reach: glassButtonReach,
-        child: MenuControlSemantics(
-          expanded: _showing,
-          onLongPress: enabled ? _openFromCode : null,
+      MenuControlSemantics(
+        expanded: _showing,
+        child: InputRegion(
+          interactions: [_watch, _hold],
+          enabled: enabled,
+          reach: glassButtonReach,
           child: MotionDriven(
             template: () => Transform(
               transform: _pressTransform(),

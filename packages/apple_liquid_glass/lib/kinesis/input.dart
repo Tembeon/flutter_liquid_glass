@@ -11,8 +11,9 @@
 /// It promises one way to stamp an event with its time, and that keyboard
 /// and accessibility commands (`ActivateInput`, the value commands of
 /// `AdjustInput`, the keyboard's request for a context menu,
-/// `ContextMenuInput`), the secondary button and the scroll wheel
-/// (`PointerScrollInput`) arrive on the same path as touches.
+/// `ContextMenuInput`, the accessibility long press and dismiss,
+/// `LongPressInput` and `DismissInput`), the secondary button and the
+/// scroll wheel (`PointerScrollInput`) arrive on the same path as touches.
 ///
 /// It never knows about widgets, focus or semantics, and imports neither
 /// widgets nor rendering.
@@ -39,7 +40,9 @@ export '../src/kinesis/input/interaction_input.dart'
         ActivateInput,
         AdjustInput,
         ContextMenuInput,
+        DismissInput,
         InteractionInput,
+        LongPressInput,
         PointerAcceptedInput,
         PointerCancelInput,
         PointerDownInput,

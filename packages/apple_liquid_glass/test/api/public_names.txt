@@ -26,6 +26,7 @@ DatePickerMotion
 DatePickerPlacement
 DefaultGlassLocalizations
 DisappearSymbolEffect
+DismissInput
 DismissPolicy
 DismissTrigger
 DragInteraction
@@ -423,6 +424,7 @@ ListReorder
 ListRowHighlight
 ListRowPlanner
 LongPressArmEvent
+LongPressInput
 LongPressInteraction
 LongPressStartEvent
 ManualMotionClock

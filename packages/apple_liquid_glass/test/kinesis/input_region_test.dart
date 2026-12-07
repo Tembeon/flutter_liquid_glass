@@ -1139,6 +1139,78 @@ void main() {
     expect(haptics, hasLength(1));
   });
 
+  testWidgets('a long press answers the accessibility long press on the '
+      'node around its region, a press recognized and released at once, '
+      'with no Semantics of its own and no haptic', (tester) async {
+    final handle = tester.ensureSemantics();
+    final heard = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: Semantics(
+            container: true,
+            label: 'card',
+            child: InputRegion(
+              interactions: [
+                LongPressInteraction(
+                  onStart: (t) => heard.add('start'),
+                  onCommit: (t) => heard.add('commit'),
+                ),
+              ],
+              feedback: (event) => MotionHaptic.heavyImpact,
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    final card = tester.getSemantics(find.byType(InputRegion));
+    expect(card.label, 'card');
+    expect(
+      card.getSemanticsData().hasAction(SemanticsAction.longPress),
+      isTrue,
+    );
+    tester.semantics.longPress(find.semantics.byLabel('card'));
+    await tester.pump();
+    expect(heard, ['start', 'commit']);
+    expect(haptics, isEmpty);
+    handle.dispose();
+  });
+
+  testWidgets("a command's dismiss answers the accessibility dismiss on the "
+      'node around its region', (tester) async {
+    final handle = tester.ensureSemantics();
+    final heard = <ActivationSource>[];
+    Widget region({required bool enabled}) => _app(
+      Center(
+        child: Semantics(
+          container: true,
+          label: 'toast',
+          child: InputRegion(
+            interactions: [
+              CommandInteraction(onDismiss: (input) => heard.add(input.source)),
+            ],
+            enabled: enabled,
+            child: const SizedBox(width: 80, height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(region(enabled: true));
+    final toast = find.semantics.byLabel('toast');
+    tester.semantics.performAction(toast, SemanticsAction.dismiss);
+    expect(heard, [ActivationSource.accessibility]);
+    await tester.pumpWidget(region(enabled: false));
+    expect(
+      tester
+          .getSemantics(find.byType(InputRegion))
+          .getSemanticsData()
+          .hasAction(SemanticsAction.dismiss),
+      isFalse,
+    );
+    handle.dispose();
+  });
+
   group('a build', () {
     Widget region(List<Interaction> interactions, {required bool enabled}) =>
         _app(

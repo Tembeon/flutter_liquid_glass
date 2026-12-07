@@ -323,6 +323,7 @@ class _InputRegionState() extends State<InputRegion> {
         reach: widget.reach,
         hit: target.takes.contains(InputKind.pointer),
         acts: target.acts,
+        takes: target.takes,
         enabled: widget.enabled,
       ),
       child: Actions(
@@ -411,6 +412,8 @@ typedef _Described = ({
   // A region that acts is one node of its own, as a button is, disabled
   // too: otherwise its label and actions merge into what is around it.
   bool acts,
+  // What the node offers follows what the interactions take.
+  Set<InputKind> takes,
   bool enabled,
 });
 
