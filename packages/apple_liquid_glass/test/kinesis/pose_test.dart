@@ -9,7 +9,7 @@ void main() {
     const offset = Offset(0.1, 3.3);
     const a = MotionPose(offset: offset, offsetFraction: offset, opacity: 0);
     const b = MotionPose(offset: offset, offsetFraction: offset);
-    final between = MotionPose.lerp(a, b, 0.3);
+    final between = MotionPose.lerp(a, b, 0.3)!;
     expect(between.offset, offset);
     expect(between.offsetFraction, offset);
     expect(between.opacity, moreOrLessEquals(0.3));
@@ -51,10 +51,23 @@ void main() {
 
   test('lerp runs from one pose to the other', () {
     const to = MotionPose(scale: 0, opacity: 0, blur: 8, rotation: math.pi);
-    final half = MotionPose.lerp(MotionPose.identity, to, 0.5);
+    final half = MotionPose.lerp(MotionPose.identity, to, 0.5)!;
     expect(half.scale, 0.5);
     expect(half.opacity, 0.5);
     expect(half.blur, 4);
     expect(half.rotation, math.pi / 2);
+  });
+
+  test('a null end of a lerp stands for the identity', () {
+    const to = MotionPose(scale: 0, opacity: 0);
+    expect(
+      MotionPose.lerp(null, to, 0.5),
+      MotionPose.lerp(MotionPose.identity, to, 0.5),
+    );
+    expect(
+      MotionPose.lerp(to, null, 0.25),
+      MotionPose.lerp(to, MotionPose.identity, 0.25),
+    );
+    expect(MotionPose.lerp(null, null, 0.5), isNull);
   });
 }

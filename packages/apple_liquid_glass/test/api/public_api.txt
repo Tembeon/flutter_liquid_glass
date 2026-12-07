@@ -6682,7 +6682,6 @@ class MotionPlatformTraits extends StatelessWidget
   final bool? prefersCrossFade
   overrides: build
 final class MotionPose
-  factory MotionPose.lerp(MotionPose a, MotionPose b, double t)
   const MotionPose({
     Offset offset = ...,
     Offset offsetFraction = ...,
@@ -6695,6 +6694,7 @@ final class MotionPose
   MotionPose compose(MotionPose other)
   static const MotionPose identity
   bool get isIdentity
+  static MotionPose? lerp(MotionPose? a, MotionPose? b, double t)
   final Offset offset
   Offset offsetFor(Size size)
   final Offset offsetFraction
@@ -8704,7 +8704,6 @@ abstract final class SplitViewMotion
   static void resize(MotionValue<double> share)
   static void reveal(MotionValue<double> reveal, {required bool shown})
 final class Spring extends MotionAnimation
-  factory Spring.lerp(Spring a, Spring b, double t)
   const Spring.mass({
     required double stiffness,
     required double damping,
@@ -8745,6 +8744,7 @@ final class Spring extends MotionAnimation
   final double impulse
   static const Spring interactive
   static const Spring keyboard
+  static Spring? lerp(Spring? a, Spring? b, double t)
   double get mass
   double get omega
   double get response

@@ -45,16 +45,21 @@ final class const MotionPose({
   /// Creates a pose; every field defaults to identity.
   this : assert(blur >= 0, 'blur is a sigma and cannot be negative');
 
-  /// The pose [t] of the way from [a] to [b]; a field equal at both ends
-  /// keeps its value.
-  factory MotionPose.lerp(MotionPose a, MotionPose b, double t) => MotionPose(
-    offset: _lerpOffset(a.offset, b.offset, t),
-    offsetFraction: _lerpOffset(a.offsetFraction, b.offsetFraction, t),
-    scale: lerpDouble(a.scale, b.scale, t)!,
-    rotation: lerpDouble(a.rotation, b.rotation, t)!,
-    opacity: lerpDouble(a.opacity, b.opacity, t)!,
-    blur: math.max(0, lerpDouble(a.blur, b.blur, t)!),
-  );
+  /// The pose [t] of the way from [a] to [b], a null end standing for
+  /// [identity]; a field equal at both ends keeps its value.
+  static MotionPose? lerp(MotionPose? a, MotionPose? b, double t) {
+    if (identical(a, b)) return a;
+    final from = a ?? identity;
+    final to = b ?? identity;
+    return MotionPose(
+      offset: _lerpOffset(from.offset, to.offset, t),
+      offsetFraction: _lerpOffset(from.offsetFraction, to.offsetFraction, t),
+      scale: lerpDouble(from.scale, to.scale, t)!,
+      rotation: lerpDouble(from.rotation, to.rotation, t)!,
+      opacity: lerpDouble(from.opacity, to.opacity, t)!,
+      blur: math.max(0, lerpDouble(from.blur, to.blur, t)!),
+    );
+  }
 
   /// The pose that changes nothing.
   static const MotionPose identity = MotionPose();

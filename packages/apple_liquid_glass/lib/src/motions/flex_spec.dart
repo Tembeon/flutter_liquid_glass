@@ -100,12 +100,12 @@ class const FlexSpec({
       movementScalePoints: small.movementScalePoints,
       movementMinScale: small.movementMinScale,
       movementMaxScale: small.movementMaxScale,
-      scaleSpring: Spring.lerp(small.scaleSpring, large.scaleSpring, tl),
+      scaleSpring: Spring.lerp(small.scaleSpring, large.scaleSpring, tl)!,
       trackingSpring: Spring.lerp(
         small.trackingSpring,
         large.trackingSpring,
         tl,
-      ),
+      )!,
       littleGlowOpacity: _lerp(
         small.littleGlowOpacity,
         large.littleGlowOpacity,
@@ -143,8 +143,8 @@ class const FlexSpec({
       ),
       movementMinScale: _lerp(a.movementMinScale, b.movementMinScale, t),
       movementMaxScale: _lerp(a.movementMaxScale, b.movementMaxScale, t),
-      scaleSpring: Spring.lerp(a.scaleSpring, b.scaleSpring, t),
-      trackingSpring: Spring.lerp(a.trackingSpring, b.trackingSpring, t),
+      scaleSpring: Spring.lerp(a.scaleSpring, b.scaleSpring, t)!,
+      trackingSpring: Spring.lerp(a.trackingSpring, b.trackingSpring, t)!,
     );
   }
 

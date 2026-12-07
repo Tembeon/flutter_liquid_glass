@@ -471,7 +471,7 @@ extension LayoutMotionHosting on LayoutMotion {
     if (p == 1) return LayoutItem(rect: rect, mask: mask);
     return LayoutItem(
       rect: rect,
-      pose: MotionPose.lerp(absent, MotionPose.identity, p),
+      pose: MotionPose.lerp(absent, MotionPose.identity, p)!,
       mask: mask,
     );
   }

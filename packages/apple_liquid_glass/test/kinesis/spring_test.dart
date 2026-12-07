@@ -80,14 +80,45 @@ void main() {
       expect(Spring.smooth.resolve(reduceMotion: true), Spring.smooth);
     });
 
-    test('lerp interpolates response and damping ratio', () {
+    test('lerp interpolates response, damping ratio and impulse', () {
       final mid = Spring.lerp(
-        const Spring.response(0.2, dampingRatio: 0.6),
+        const Spring.response(0.2, dampingRatio: 0.6, impulse: 0.02),
         const Spring.response(0.4),
         0.5,
-      );
+      )!;
       expect(mid.response, moreOrLessEquals(0.3));
       expect(mid.dampingRatio, moreOrLessEquals(0.8));
+      expect(mid.impulse, moreOrLessEquals(0.01));
+    });
+
+    test('lerp gives back equal ends and the ends at 0 and 1, and jumps at '
+        'the middle from a null end', () {
+      final keyboard = Spring.keyboard.copyWith(impulse: 0);
+      expect(keyboard, isNot(same(Spring.keyboard)));
+      expect(
+        Spring.lerp(Spring.keyboard, keyboard, 0.3),
+        same(Spring.keyboard),
+      );
+      expect(Spring.lerp(Spring.keyboard, Spring.smooth, 0), Spring.keyboard);
+      expect(Spring.lerp(Spring.keyboard, Spring.smooth, 1), Spring.smooth);
+      expect(Spring.lerp(null, Spring.smooth, 0.49), isNull);
+      expect(Spring.lerp(null, Spring.smooth, 0.5), Spring.smooth);
+      expect(Spring.lerp(null, null, 0.5), isNull);
+    });
+
+    test('lerp carries the tracking springs, a missing one standing for its '
+        'spring, and the Reduce Motion alternatives', () {
+      const tracking = Spring.response(0.1);
+      const reduced = Spring.response(0.6);
+      const a = Spring.response(0.2, tracking: tracking, reduced: reduced);
+      const b = Spring.response(0.4);
+      final early = Spring.lerp(a, b, 0.25)!;
+      expect(early.tracking!.response, moreOrLessEquals(0.175));
+      expect(early.reduced!.response, moreOrLessEquals(0.6));
+      final late = Spring.lerp(a, b, 0.75)!;
+      expect(late.tracking!.response, moreOrLessEquals(0.325));
+      expect(late.reduced, isNull);
+      expect(Spring.lerp(b, const Spring.response(0.6), 0.5)!.tracking, isNull);
     });
 
     test('copyWith keeps the physics', () {

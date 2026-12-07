@@ -156,14 +156,32 @@ final class Spring extends MotionAnimation {
       isImmediate = true,
       super._();
 
-  /// Linearly interpolates response and damping ratio between [a] and [b].
+  /// The spring [t] of the way from [a] to [b], in the [Spring.response]
+  /// form: its [response], [dampingRatio] and [impulse] move with [t], and
+  /// its [mass] is 1, which moves a value as the ends' masses do.
   ///
-  /// The result carries the physics only: no tracking spring, impulse or
-  /// Reduce Motion alternative.
-  factory Spring.lerp(Spring a, Spring b, double t) => Spring.response(
-    a.response + (b.response - a.response) * t,
-    dampingRatio: a.dampingRatio + (b.dampingRatio - a.dampingRatio) * t,
-  );
+  /// The [tracking] springs lerp the same way, a missing one standing for
+  /// its spring; the [reduced] alternatives lerp as nullable springs, a
+  /// missing one jumping at the middle. Equal ends, and the ends themselves
+  /// at 0 and 1, come back unchanged; with a null end the result jumps at
+  /// the middle.
+  static Spring? lerp(Spring? a, Spring? b, double t) {
+    if (identical(a, b) || a == b) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    final aTracking = a.tracking;
+    final bTracking = b.tracking;
+    return Spring.response(
+      lerpDouble(a.response, b.response, t)!,
+      dampingRatio: lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
+      tracking: aTracking == null && bTracking == null
+          ? null
+          : lerp(aTracking ?? a, bTracking ?? b, t),
+      impulse: lerpDouble(a.impulse, b.impulse, t)!,
+      reduced: lerp(a.reduced, b.reduced, t),
+    );
+  }
 
   /// A change that takes no time: the value jumps to its target.
   static const Spring immediate = Spring._immediate();
