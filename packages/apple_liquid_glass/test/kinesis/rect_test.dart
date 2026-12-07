@@ -107,12 +107,19 @@ void main() {
     expect(m.rect.restTime(), height.restTime(MotionRest.length));
   });
 
+  test('a rect without an animation of its own moves on the one each '
+      'retarget names and asserts on a retarget that names none', () {
+    const to = Rect.fromLTWH(20, 40, 100, 60);
+    final rect = MotionRect(Rect.zero);
+    expect(() => rect.retarget(0, to), throwsAssertionError);
+    rect.retarget(0, to, animation: const RectAnimation.all(_spring));
+    final twin = MotionValue<Rect>(Rect.zero, spring: _spring)..retarget(0, to);
+    expect(rect.valueAt(0.2).left, moreOrLessEquals(twin.valueAt(0.2).left));
+  });
+
   test('a shift moves the whole course at once, a running curve included, '
       'keeping its timing and its speed', () {
-    final rect = MotionRect(
-      const Rect.fromLTWH(0, 0, 10, 10),
-      animation: const RectAnimation.all(Spring.smooth),
-    );
+    final rect = MotionRect(const Rect.fromLTWH(0, 0, 10, 10));
     rect.retarget(
       0,
       const Rect.fromLTWH(100, 0, 10, 10),

@@ -420,7 +420,6 @@ final class _Slot(Rect rect) {
   this {
     frame = MotionRect(
       rect,
-      animation: const RectAnimation.all(Spring.smooth),
       restDistance: () => restDistance?.call() ?? MotionRest.length,
     );
   }

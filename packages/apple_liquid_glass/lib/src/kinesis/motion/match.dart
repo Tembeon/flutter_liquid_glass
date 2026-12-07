@@ -63,10 +63,7 @@ final class MatchFlight(final SourceGeometry _from, {super.clock})
   late final MotionRect _rect = own(_launched());
 
   MotionRect _launched() {
-    final rect = MotionRect(
-      _from.rect,
-      animation: const RectAnimation.all(Spring.smooth),
-    );
+    final rect = MotionRect(_from.rect);
     if (_from.velocity != RectVelocity.zero) {
       rect.setVelocity(clock.now, _from.velocity);
     }

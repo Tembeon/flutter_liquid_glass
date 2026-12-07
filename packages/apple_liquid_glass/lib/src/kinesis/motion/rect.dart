@@ -109,15 +109,17 @@ final class const RectVelocity({
 final class MotionRect(
   Rect value, {
 
-  /// The animation a retarget without its own moves on.
-  required final RectAnimation animation,
+  /// The animation a retarget without its own moves on, or null when every
+  /// retarget names its own.
+  final RectAnimation? animation,
   ValueGetter<double>? restDistance,
 }) extends MotionPart {
-  /// Creates a rect resting at [value] on [animation].
+  /// Creates a rect resting at [value].
   ///
-  /// [restDistance] answers how far its center, width and height may still
-  /// swing before the rect counts as at rest, asked each time rest is;
-  /// [MotionRest.length] when it is null.
+  /// [animation] is what a [retarget] that names none moves on; without it,
+  /// every retarget names its own. [restDistance] answers how far its center,
+  /// width and height may still swing before the rect counts as at rest,
+  /// asked each time rest is; [MotionRest.length] when it is null.
   this
     : _rest = restDistance,
       _center = MotionValue<Offset>(value.center),
@@ -147,7 +149,8 @@ final class MotionRect(
   );
 
   /// Sends the rect toward [to] from its state at [t], on [animation] when
-  /// given and otherwise on the rect's own, at `t + delay`.
+  /// given and otherwise on the rect's own, at `t + delay`; a rect without an
+  /// animation of its own asserts that [animation] is given.
   ///
   /// A [TimingCurve] moves it as a UIView animation of a duration moves a
   /// layer's frame, stacking on the curves it already runs.
@@ -157,7 +160,12 @@ final class MotionRect(
     RectAnimation? animation,
     double delay = 0,
   }) {
-    final a = animation ?? this.animation;
+    assert(
+      animation != null || this.animation != null,
+      'MotionRect.retarget names no animation and the rect has none of its '
+      'own: pass one, or give the rect one when it is made.',
+    );
+    final a = (animation ?? this.animation)!;
     _center.animate(
       t,
       to.center,

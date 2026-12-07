@@ -126,9 +126,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   // The caret's rect the loupe opens out of and closes into: it moves on the
   // open or the close spring when the caret changes mid-morph, so the body
   // never jumps.
-  late final _origin = own(
-    MotionRect(Rect.zero, animation: const RectAnimation.all(_openSpring)),
-  );
+  late final _origin = own(MotionRect(Rect.zero));
   // The flex along each axis: what moves across the screen deforms the body
   // by _flexX, what moves up and down by _flexY, whose track runs along y
   // (its scaleX is the body's height, its scaleY the body's width).

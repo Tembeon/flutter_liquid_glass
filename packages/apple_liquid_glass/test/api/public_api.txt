@@ -6705,10 +6705,10 @@ final class MotionPose
 final class MotionRect extends MotionPart
   MotionRect(
     Rect value, {
-    required RectAnimation animation,
+    RectAnimation? animation,
     double Function()? restDistance,
   })
-  final RectAnimation animation
+  final RectAnimation? animation
   double reach(double t)
   void retarget(
     double t,

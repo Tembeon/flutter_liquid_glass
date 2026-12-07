@@ -658,9 +658,7 @@ final class GlassIslandMotion({
 
   // Where the body grows from as it splits off a union, or slides from as
   // layout moves its box.
-  late final MotionRect _grown = own(
-    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
-  );
+  late final MotionRect _grown = own(MotionRect(Rect.zero));
   bool _growing = false;
 
   // The body it draws once it turned to leave, in place of its own.
@@ -1111,9 +1109,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Creates the motion, unseen.
   this;
 
-  late final MotionRect _rect = own(
-    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
-  );
+  late final MotionRect _rect = own(MotionRect(Rect.zero));
 
   late final MotionValue<double> _presence = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
@@ -1764,9 +1760,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Creates the motion, its bounds not placed yet.
   this;
 
-  late final MotionRect _bounds = own(
-    MotionRect(Rect.zero, animation: const RectAnimation.all(Spring.smooth)),
-  );
+  late final MotionRect _bounds = own(MotionRect(Rect.zero));
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
   late final MotionValue<double> _presence = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
