@@ -529,8 +529,9 @@ class RenderMotionNumericText({
     canvas.restore();
   }
 
-  // The drawn glyphs' boxes, grown by what a glyph's ink may overhang its
-  // box and by the reach of the blur, so the layer cuts neither.
+  static const double _inkOverhangPerLine = 0.25;
+  static const double _blurReachInSigmas = 3;
+
   Rect _boundsOf(
     List<(NumericGlyph, MotionPose)> members,
     Offset offset,
@@ -542,10 +543,10 @@ class RenderMotionNumericText({
       final grown = (pose.scale - 1).abs() * box.longestSide;
       final drawn = box
           .shift(offset + pose.offsetFor(box.size))
-          .inflate(grown + box.height * 0.25);
+          .inflate(grown + box.height * _inkOverhangPerLine);
       bounds = bounds?.expandToInclude(drawn) ?? drawn;
     }
-    return bounds!.inflate(blur * 3);
+    return bounds!.inflate(blur * _blurReachInSigmas);
   }
 
   @override

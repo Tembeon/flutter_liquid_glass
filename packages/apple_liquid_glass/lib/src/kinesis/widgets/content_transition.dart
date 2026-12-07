@@ -699,14 +699,10 @@ class _RenderContentSlot({
     markNeedsCompositedLayerUpdate();
   }
 
-  bool get _moving => _arrival != null || _departure != null;
-
-  bool get _leaving => _departure != null;
-
   void _change(VoidCallback update) {
-    final wasMoving = _moving;
+    final wasMoving = moving;
     update();
-    if (child != null && wasMoving != _moving) {
+    if (child != null && wasMoving != moving) {
       markNeedsCompositingBitsUpdate();
     }
     _worn = null;
@@ -719,7 +715,7 @@ class _RenderContentSlot({
   }
 
   @override
-  bool get isRepaintBoundary => child != null && _moving;
+  bool get isRepaintBoundary => child != null && moving;
 
   // The look worn now, kept until a value or setting changes it.
   MotionPose? _worn;
@@ -737,13 +733,13 @@ class _RenderContentSlot({
   );
 
   @override
-  bool get moving => _moving;
+  bool get moving => _arrival != null || _departure != null;
 
   @override
-  bool get absent => _leaving;
+  bool get absent => _departure != null;
 
   @override
-  Matrix4? get drawnTransform => _moving
+  Matrix4? get drawnTransform => moving
       ? poseTransform(
           _pose,
           size,
@@ -753,8 +749,8 @@ class _RenderContentSlot({
       : null;
 
   @override
-  double get drawnOpacity => _moving ? _pose.opacity : 1;
+  double get drawnOpacity => moving ? _pose.opacity : 1;
 
   @override
-  double get drawnBlur => _moving ? _pose.blur : 0;
+  double get drawnBlur => moving ? _pose.blur : 0;
 }

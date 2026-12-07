@@ -325,20 +325,7 @@ class RenderMotionTransition({
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
     if (!_inputs.sized) return super.computeDryLayout(constraints);
-    final laidOut =
-        child?.getDryLayout(
-          constraints.tighten(
-            width: _model(_inputs.width),
-            height: _model(_inputs.height),
-          ),
-        ) ??
-        Size.zero;
-    return constraints.constrain(
-      Size(
-        _inputs.width?.value ?? laidOut.width,
-        _inputs.height?.value ?? laidOut.height,
-      ),
-    );
+    return _sizeFor(constraints, ChildLayoutHelper.dryLayoutChild);
   }
 
   @override
@@ -363,25 +350,27 @@ class RenderMotionTransition({
       super.performLayout();
       return;
     }
+    size = _sizeFor(constraints, ChildLayoutHelper.layoutChild);
+    markNeedsCompositedLayerUpdate();
+  }
+
+  Size _sizeFor(BoxConstraints constraints, ChildLayouter layoutChild) {
     final child = this.child;
-    var laidOut = Size.zero;
-    if (child != null) {
-      child.layout(
-        constraints.tighten(
-          width: _model(_inputs.width),
-          height: _model(_inputs.height),
-        ),
-        parentUsesSize: true,
-      );
-      laidOut = child.size;
-    }
-    size = constraints.constrain(
+    final laidOut = child == null
+        ? Size.zero
+        : layoutChild(
+            child,
+            constraints.tighten(
+              width: _model(_inputs.width),
+              height: _model(_inputs.height),
+            ),
+          );
+    return constraints.constrain(
       Size(
         _inputs.width?.value ?? laidOut.width,
         _inputs.height?.value ?? laidOut.height,
       ),
     );
-    markNeedsCompositedLayerUpdate();
   }
 
   // The move, scale and rotation of the child the values read by [read]
