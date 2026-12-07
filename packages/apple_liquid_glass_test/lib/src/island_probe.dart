@@ -33,7 +33,9 @@ final class const GlassContainerBody({
   /// Where the body is drawn, in global coordinates, before [scaleX] and
   /// [scaleY].
   ///
-  /// The box of the island where its frame has no rect of its own.
+  /// Where the frame has no rect of its own, the box of what drew it: the
+  /// island's for an island, the container's for a union or a leaving
+  /// body.
   required final Rect rect,
 
   /// The [GlassIsland.id] of an [GlassContainerBodyKind.island], or null

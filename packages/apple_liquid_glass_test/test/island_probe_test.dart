@@ -10,25 +10,26 @@ Widget _island(String id, {Object? union}) => GlassIsland(
   child: const SizedBox(width: 44, height: 44),
 );
 
-Widget _app(Set<String> shown) => Directionality(
+Widget _scoped(Widget container) => Directionality(
   textDirection: TextDirection.ltr,
   child: GlassTestScope(
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: GlassContainer(
-        spacing: 12,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _island('alone'),
-            const SizedBox(width: 40),
-            if (shown.contains('b')) _island('b', union: #pair),
-            if (shown.contains('c')) _island('c', union: #pair),
-            const SizedBox(width: 40),
-            if (shown.contains('gone')) _island('gone'),
-          ],
-        ),
-      ),
+    child: Align(alignment: Alignment.topLeft, child: container),
+  ),
+);
+
+Widget _app(Set<String> shown) => _scoped(
+  GlassContainer(
+    spacing: 12,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _island('alone'),
+        const SizedBox(width: 40),
+        if (shown.contains('b')) _island('b', union: #pair),
+        if (shown.contains('c')) _island('c', union: #pair),
+        const SizedBox(width: 40),
+        if (shown.contains('gone')) _island('gone'),
+      ],
     ),
   ),
 );
@@ -106,22 +107,16 @@ void main() {
   testWidgets("a container's probe lists its own islands, not those of a "
       'container inside it', (tester) async {
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: GlassTestScope(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: GlassContainer(
-              key: const ValueKey('outer'),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _island('own'),
-                  const SizedBox(width: 40),
-                  GlassContainer(child: _island('inner')),
-                ],
-              ),
-            ),
+      _scoped(
+        GlassContainer(
+          key: const ValueKey('outer'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _island('own'),
+              const SizedBox(width: 40),
+              GlassContainer(child: _island('inner')),
+            ],
           ),
         ),
       ),

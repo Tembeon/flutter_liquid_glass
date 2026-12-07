@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What a test of a tree that moves on a [ManualMotionClock] takes from it:
@@ -71,12 +72,14 @@ extension MotionClockTester on WidgetTester {
   /// glass, and every box that draws its child where a motion puts it
   /// ([debugDrawnClocks]).
   List<MotionClock> get drawnClocks => [
-    for (final element in find.byWidgetPredicate((_) => true).evaluate())
+    for (final element in find.byWidgetPredicate((_) => true).evaluate()) ...[
       if (element.widget case GlassSurface(
         frame: RenderListenable(:final clock),
       ))
         clock,
-    for (final box in allRenderObjects) ...debugDrawnClocks(box),
+      if (element case RenderObjectElement(:final renderObject))
+        ...debugDrawnClocks(renderObject),
+    ],
   ];
 }
 

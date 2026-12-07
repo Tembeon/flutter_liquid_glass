@@ -11,7 +11,7 @@
   `find.glassListRow(row)`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `MotionClockTester` on `WidgetTester`: `runMotionClock`, `expectOnMotionClock` and
-  `drawnFromMotion`, for a tree on a `ManualMotionClock` (re-exported).
+  `drawnClocks`, for a tree on a `ManualMotionClock` (re-exported).
 - `GlassContainerProbing` on `WidgetTester`: `probeGlassContainer`, a `GlassContainerProbe` of
   `GlassContainerBody` values of each `GlassContainerBodyKind`.
 - `GlassTestScope`: a `GlassScope` on the flat renderer for goldens.

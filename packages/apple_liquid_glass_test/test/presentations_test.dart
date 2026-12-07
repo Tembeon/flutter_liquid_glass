@@ -26,15 +26,11 @@ void _window(WidgetTester tester, Size size) {
 
 const _phone = Size(402, 874);
 
-final class _Fade({super.clock}) extends PresentedProgress {
-  this
-    : super(
-        openAnimation: const Spring(duration: 0.3),
-        restDistance: () => 1e-3,
-      );
-}
-
 const _iPad = Size(1024, 1366);
+
+final class _Fade({super.clock}) extends PresentedProgress {
+  this : super(openAnimation: const Spring(duration: 0.3));
+}
 
 void main() {
   setUp(MotionClock.debugReset);

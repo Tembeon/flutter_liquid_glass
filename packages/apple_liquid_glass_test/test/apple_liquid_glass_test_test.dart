@@ -11,6 +11,15 @@ Widget _app(Widget child) => WidgetsApp(
   home: Center(child: SizedBox(width: 360, child: child)),
 );
 
+Future<String?> _failureOf(Future<void> wait) async {
+  try {
+    await wait;
+  } on TestFailure catch (failure) {
+    return failure.message;
+  }
+  return null;
+}
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -88,29 +97,16 @@ void main() {
     await tester.expectOnMotionClock(clock, 'at rest');
 
     await tester.pumpWidget(tree(strays: true));
-    TestFailure? failure;
-    try {
-      await tester.expectOnMotionClock(clock, 'straying');
-    } on TestFailure catch (error) {
-      failure = error;
-    }
-    expect(failure?.message, contains('another clock'));
+    expect(
+      await _failureOf(tester.expectOnMotionClock(clock, 'straying')),
+      contains('another clock'),
+    );
   });
-
-  Future<String?> failureOf(Future<void> wait) async {
-    try {
-      await wait;
-    } on TestFailure catch (failure) {
-      return failure.message;
-    }
-    return null;
-  }
 
   testWidgets('settleMotion fails at once, naming runMotionClock, when the '
       "binding's clock is a manual one with motion on its way", (
     tester,
   ) async {
-    addTearDown(MotionClock.debugReset);
     final clock = MotionClock.instance = ManualMotionClock();
     final opacity = MotionValue<double>(0);
     await tester.pumpWidget(
@@ -123,7 +119,7 @@ void main() {
     );
     opacity.animate(clock.now, 1, animation: const Spring.response(0.3));
     expect(
-      await failureOf(tester.settleMotion(timeout: glassPumpStep * 4)),
+      await _failureOf(tester.settleMotion(timeout: glassPumpStep * 4)),
       contains('runMotionClock'),
     );
   });
@@ -148,7 +144,7 @@ void main() {
       () => offset.target = const Offset(100, 0),
     );
     expect(
-      await failureOf(tester.settleMotion()),
+      await _failureOf(tester.settleMotion()),
       contains('runMotionClock'),
     );
   });

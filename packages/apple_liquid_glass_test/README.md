@@ -13,7 +13,7 @@ dev_dependencies:
 
 What it gives a test, by group (the API docs list every member):
 
-- `GlassTester`, actions on the package's widgets as a finger and the keyboard take them:
+- `GlassTester`, actions on the package's widgets as a user takes them:
   controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
   bars and pages (`tapGlassBarItem`, `selectGlassTab`, `scrollGlassContent`, ...) and
   presentations (`pickGlassMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`, ...).

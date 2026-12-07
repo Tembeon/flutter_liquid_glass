@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The step of every pump the kit makes, [GlassTester.settleMotion]'s
-/// included: 16 ms of the binding's test time, about a frame of a 60 Hz
+/// The step of every pump [GlassTester] makes, [GlassTester.settleMotion]'s
+/// by default: 16 ms of the binding's test time, about a frame of a 60 Hz
 /// display.
 const Duration glassPumpStep = Duration(milliseconds: 16);
 
@@ -33,10 +33,12 @@ extension GlassTester on WidgetTester {
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
-  /// It fails past [timeout], as a motion that never rests is a bug, and at
-  /// once when the motion it waits for runs on a `ManualMotionClock`, which
-  /// its pumps never move. Unlike `pumpAndSettle`, whose 100 ms steps a
-  /// spring crosses in large jumps, it steps by real frames.
+  /// It fails past [timeout], as a motion that never rests is a bug, and
+  /// when motion that has not rested runs on a `ManualMotionClock`, which
+  /// its pumps never move: after the first frame for [MotionClock.instance],
+  /// after the quiet stretch for the clock of a `MotionClockScope`. Unlike
+  /// `pumpAndSettle`, whose 100 ms steps a spring crosses in large jumps, it
+  /// steps by real frames.
   Future<int> settleMotion({
     Duration step = glassPumpStep,
     Duration quiet = const Duration(milliseconds: 400),
@@ -63,13 +65,13 @@ extension GlassTester on WidgetTester {
       final busy = binding.hasScheduledFrame || !MotionClock.instance.isSettled;
       still = busy ? Duration.zero : still + step;
     }
-    for (final scope in find.byType(MotionClockScope).evaluate()) {
-      if ((scope.widget as MotionClockScope).clock
-          case final ManualMotionClock clock when !clock.isSettled) {
-        throw _onManualClock(
-          'the tree moves on the ManualMotionClock of a MotionClockScope',
-        );
-      }
+    final scopes = widgetList<MotionClockScope>(find.byType(MotionClockScope));
+    if (scopes.any(
+      (scope) => scope.clock is ManualMotionClock && !scope.clock.isSettled,
+    )) {
+      throw _onManualClock(
+        'the tree moves on the ManualMotionClock of a MotionClockScope',
+      );
     }
     return frames;
   }
@@ -438,7 +440,7 @@ extension GlassTester on WidgetTester {
   /// to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
-    for (var attempt = 0; attempt < 4; attempt++) {
+    for (var drags = 0; ; drags++) {
       final widget = this.widget<RawGlassWheel>(raw);
       var rows = row - widget.value;
       if (widget.looping) {
@@ -447,6 +449,7 @@ extension GlassTester on WidgetTester {
         if (rows > count / 2) rows -= count;
       }
       if (rows == 0) return;
+      if (drags == 4) break;
       final from = getCenter(raw);
       final gesture = await startGesture(from);
       await _slide(gesture, from, Offset(0, -rows * widget.cylinder.row));
@@ -494,13 +497,14 @@ extension GlassTester on WidgetTester {
         return null;
       }
 
-      for (var turns = 0; turns < 240; turns++) {
+      for (var turns = 0; ; turns++) {
         final target = cell(day);
         if (target.evaluate().isNotEmpty) {
           await tapAt(_onScreen(target.evaluate().first).center);
           await settleMotion();
           return;
         }
+        if (turns == 240) break;
         final month = shown();
         if (month == null) break;
         final later = DateTime(day.year, day.month).isAfter(
