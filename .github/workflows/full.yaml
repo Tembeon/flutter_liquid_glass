@@ -195,7 +195,7 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1280x900x24" \
             flutter test integration_test/gallery_device_test.dart -d linux \
-            --enable-impeller --enable-flutter-gpu
+            --enable-impeller --enable-flutter-gpu -r expanded
 
   windows_device:
     name: Windows Device Tour
@@ -223,7 +223,7 @@ jobs:
         working-directory: packages/apple_liquid_glass/example
         run: >-
           flutter test integration_test/gallery_device_test.dart -d windows
-          --enable-impeller --enable-flutter-gpu
+          --enable-impeller --enable-flutter-gpu -r expanded
 
   macos_device:
     name: Renderer device tests, macOS
