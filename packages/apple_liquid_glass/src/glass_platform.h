@@ -11,7 +11,9 @@ GLASS_EXPORT void glass_install_hinge(void *view, void *interaction);
 GLASS_EXPORT int glass_set_vertical_bar_behavior(void *controller, int64_t behavior);
 
 // The settings Flutter does not report: 1 on, 0 off, -1 where the platform
-// says nothing.
+// says nothing or Flutter reports it.
+GLASS_EXPORT int glass_reduce_motion(void);
+GLASS_EXPORT int glass_increase_contrast(void);
 GLASS_EXPORT int glass_reduce_transparency(void);
 GLASS_EXPORT int glass_show_borders(void);
 GLASS_EXPORT int glass_prefers_cross_fade(void);

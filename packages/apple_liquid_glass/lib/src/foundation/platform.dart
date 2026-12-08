@@ -42,11 +42,20 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 ///
 /// On iOS and macOS it reads the settings when it is first built and again
 /// whenever the system posts a change: Reduce Transparency, Show Borders
-/// (Button Shapes on iOS before 26.1), and on iOS Prefer Cross-Fade
+/// (Button Shapes on iOS before 26.1), on macOS Reduce Motion and Increase
+/// Contrast, which its embedder does not send, and on iOS Prefer Cross-Fade
 /// Transitions, the Liquid Glass slider of iOS 27 and the system's
-/// preference for reduced resource usage. A `GlassTraitsOverride` overrides
-/// them. In `flutter test` it reads nothing, so a test does not depend on
-/// the settings of the machine it runs on.
+/// preference for reduced resource usage. It reads them again when Flutter
+/// reports a change of the accessibility features or of the brightness,
+/// and when the app resumes. A `GlassTraitsOverride` overrides them. In
+/// `flutter test` it reads nothing, so a test does not depend on the
+/// settings of the machine it runs on.
+///
+/// On every platform the outermost scope reports the motion preferences
+/// through a [MotionPlatformTraits], so motions follow Reduce Motion while
+/// they run. A reported Reduce Motion or Increase Contrast adds to what
+/// Flutter reports and never turns it off: the contrast goes into
+/// [MediaQueryData.highContrast] below the scope.
 ///
 /// On iOS the outermost scope also reads UIKit's keyboard notifications for
 /// [GlassKeyboard.of], and puts a keyboard that a finger drags down
@@ -60,9 +69,9 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// intensity; the Force Touch trackpad on macOS, under a finger on it.
 ///
 /// `GlassScope` puts one at the root. The outermost one reads the platform;
-/// any below it hand it their [barColumnBehavior] and lay its fold into the
-/// [MediaQuery] they find, so an app can put one above its `WidgetsApp` or
-/// below `GlassScope` alike.
+/// any below it hand it their [barColumnBehavior] and lay its fold and
+/// contrast into the [MediaQuery] they find, so an app can put one above its
+/// `WidgetsApp` or below `GlassScope` alike.
 ///
 /// See also:
 ///
@@ -123,24 +132,26 @@ class _GlassPlatformScopeState()
       return;
     }
     final reader = (debugGlassPlatformReader ?? createGlassPlatformReader)();
-    if (reader is GlassSilentPlatformReader) return;
     _reader = reader;
-    _report = reader.read();
-    _settings = reader.readSettings();
-    _keyboard = reader.readKeyboard();
-    reader.addListener(_read);
+    _report = reader.window?.read() ?? GlassPlatformReport.none;
+    _settings = reader.settings?.read() ?? GlassPlatformSettings.none;
+    _keyboard = reader.keyboard?.read();
+    for (final part in reader._parts) {
+      part.addListener(_read);
+    }
     WidgetsBinding.instance.addObserver(this);
     _applyBarColumnBehavior();
+    final keyboard = reader.keyboard;
     final view = View.maybeOf(context);
-    if (view == null) return;
+    if (keyboard == null || view == null) return;
     final tracking = GlassKeyboardTracking(
       clock: MotionClockScope.of(context),
-      read: reader.readKeyboardFrame,
+      read: keyboard.readFrame,
       rest: () => _keyboard,
       inset: () => view.viewInsets.bottom / view.devicePixelRatio,
-      arm: reader.setKeyboardDismissPoints,
+      arm: keyboard.setDismissPoints,
     );
-    if (reader.trackKeyboard(_keyboardMoved)) {
+    if (keyboard.track(_keyboardMoved)) {
       _keyboardTracking = tracking..height.addListener(_keyboardDragged);
     }
   }
@@ -169,15 +180,15 @@ class _GlassPlatformScopeState()
   }
 
   void _applyBarColumnBehavior() {
-    final reader = _reader;
-    if (reader == null || _applying) return;
+    final window = _reader?.window;
+    if (window == null || _applying) return;
     _applying = true;
     // After the frame: UIKit changes the safe area inside the call and
     // Flutter reports it before the call returns, which no build can take.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _applying = false;
       if (!mounted) return;
-      reader.setBarColumnBehavior(_barColumnBehavior);
+      window.setBarColumnBehavior(_barColumnBehavior);
     });
   }
 
@@ -187,11 +198,22 @@ class _GlassPlatformScopeState()
     _keyboardTracking?.moved();
   }
 
+  @override
+  void didChangeAccessibilityFeatures() => _read();
+
+  @override
+  void didChangePlatformBrightness() => _read();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _read();
+  }
+
   void _read() {
     final reader = _reader!;
-    final report = reader.read();
-    final settings = reader.readSettings();
-    final keyboard = reader.readKeyboard();
+    final report = reader.window?.read() ?? GlassPlatformReport.none;
+    final settings = reader.settings?.read() ?? GlassPlatformSettings.none;
+    final keyboard = reader.keyboard?.read();
     if (report == _report && settings == _settings && keyboard == _keyboard) {
       return;
     }
@@ -211,7 +233,9 @@ class _GlassPlatformScopeState()
     }
     final reader = _reader;
     if (reader != null) {
-      reader.removeListener(_read);
+      for (final part in reader._parts) {
+        part.removeListener(_read);
+      }
       WidgetsBinding.instance.removeObserver(this);
     }
     _keyboardTracking
@@ -244,8 +268,10 @@ class _GlassPlatformScopeState()
   Widget build(BuildContext context) {
     final Widget child;
     final GlassPlatformReport report;
+    final GlassPlatformSettings settings;
     if (_reader != null) {
       report = _report;
+      settings = _settings;
       child = MotionHapticScope(
         enabled: true,
         player: _haptics,
@@ -253,9 +279,10 @@ class _GlassPlatformScopeState()
           scope: this,
           report: report,
           child: _GlassPlatformSettingsInherited(
-            settings: _settings,
+            settings: settings,
             child: MotionPlatformTraits(
-              prefersCrossFade: _settings.prefersCrossFade,
+              reduceMotion: settings.reduceMotion,
+              prefersCrossFade: settings.prefersCrossFade,
               child: GlassKeyboardScope(
                 keyboard: _keyboard,
                 tracking: _keyboardTracking,
@@ -266,11 +293,10 @@ class _GlassPlatformScopeState()
           ),
         ),
       );
-    } else if (_reading != null) {
-      report = GlassPlatformReport.maybeOf(context)!;
-      child = widget.child;
     } else {
-      return widget.child;
+      report = GlassPlatformReport.maybeOf(context)!;
+      settings = GlassPlatformSettings.maybeOf(context)!;
+      child = widget.child;
     }
     final media = MediaQuery.maybeOf(context);
     if (media == null) return child;
@@ -285,18 +311,21 @@ class _GlassPlatformScopeState()
             )
         ? media
         : media.copyWith(displayFeatures: _featuresWith(ambient, fold));
+    final contrasted = (settings.highContrast ?? false) && !folded.highContrast
+        ? folded.copyWith(highContrast: true)
+        : folded;
     // Flutter's padding is the view padding less the insets, so it follows
     // the dragged keyboard too.
     final dragged = _keyboardTracking?.height.value;
     return MediaQuery(
       data: dragged == null
-          ? folded
-          : folded.copyWith(
-              viewInsets: folded.viewInsets.copyWith(bottom: dragged),
-              padding: folded.padding.copyWith(
+          ? contrasted
+          : contrasted.copyWith(
+              viewInsets: contrasted.viewInsets.copyWith(bottom: dragged),
+              padding: contrasted.padding.copyWith(
                 bottom: math.max(
-                  folded.padding.bottom,
-                  folded.viewPadding.bottom - dragged,
+                  contrasted.padding.bottom,
+                  contrasted.viewPadding.bottom - dragged,
                 ),
               ),
             ),
@@ -474,6 +503,12 @@ class const _GlassPlatformSettingsInherited({
 /// does not; null where it said nothing.
 @immutable
 final class const GlassPlatformSettings({
+  /// See [GlassTraits.reduceMotion].
+  final bool? reduceMotion,
+
+  /// See [GlassTraits.highContrast].
+  final bool? highContrast,
+
   /// See [GlassTraits.reduceTransparency].
   final bool? reduceTransparency,
 
@@ -502,6 +537,8 @@ final class const GlassPlatformSettings({
   GlassPlatformSettings merge(GlassPlatformSettings? other) {
     if (other == null) return this;
     return GlassPlatformSettings(
+      reduceMotion: other.reduceMotion ?? reduceMotion,
+      highContrast: other.highContrast ?? highContrast,
       reduceTransparency: other.reduceTransparency ?? reduceTransparency,
       showBorders: other.showBorders ?? showBorders,
       prefersCrossFade: other.prefersCrossFade ?? prefersCrossFade,
@@ -520,6 +557,8 @@ final class const GlassPlatformSettings({
   @override
   bool operator ==(Object other) =>
       other is GlassPlatformSettings &&
+      other.reduceMotion == reduceMotion &&
+      other.highContrast == highContrast &&
       other.reduceTransparency == reduceTransparency &&
       other.showBorders == showBorders &&
       other.prefersCrossFade == prefersCrossFade &&
@@ -529,6 +568,8 @@ final class const GlassPlatformSettings({
 
   @override
   int get hashCode => Object.hash(
+    reduceMotion,
+    highContrast,
     reduceTransparency,
     showBorders,
     prefersCrossFade,
@@ -539,82 +580,74 @@ final class const GlassPlatformSettings({
 
   @override
   String toString() =>
-      'GlassPlatformSettings(reduceTransparency: $reduceTransparency, '
+      'GlassPlatformSettings(reduceMotion: $reduceMotion, '
+      'highContrast: $highContrast, reduceTransparency: $reduceTransparency, '
       'showBorders: $showBorders, prefersCrossFade: $prefersCrossFade, '
       'reduceHighlighting: $reduceHighlighting, '
       'glassSliderPosition: $glassSliderPosition, '
       'prefersReducedResourceUsage: $prefersReducedResourceUsage)';
 }
 
-/// Reads the platform for a [GlassPlatformScope].
+/// Reads the platform for a [GlassPlatformScope]: each part where the
+/// platform has it, null where it has nothing to read.
+@immutable
+final class const GlassPlatformReader({
+  /// The accessibility settings Flutter does not report.
+  final GlassSettingsReader? settings,
+
+  /// What the operating system decides about the window.
+  final GlassWindowReader? window,
+
+  /// The software keyboard.
+  final GlassKeyboardReader? keyboard,
+}) {
+  /// A reader of the given parts.
+  this;
+
+  /// Reads nothing, for platforms that have nothing to read.
+  static const none = GlassPlatformReader();
+
+  List<Listenable> get _parts => [?settings, ?window, ?keyboard];
+}
+
+/// Reads the accessibility settings a platform reports that Flutter does
+/// not, and notifies when one may have changed.
+abstract interface class GlassSettingsReader() implements Listenable {
+  /// The settings now.
+  GlassPlatformSettings read();
+}
+
+/// Reads what the operating system decides about the window.
 ///
 /// It notifies when something changed that no change of the window's metrics
-/// reports: the hinge, a setting.
-abstract interface class GlassPlatformReader() implements Listenable {
+/// reports: the hinge.
+abstract interface class GlassWindowReader() implements Listenable {
   /// What the platform reports about the window now.
   GlassPlatformReport read();
 
-  /// The settings now.
-  GlassPlatformSettings readSettings();
-
   /// Asks the platform to show or hide the iPhone Duo's side column.
   void setBarColumnBehavior(GlassBarColumnBehavior behavior);
+}
 
-  /// The software keyboard as the platform last reported it, or null where
-  /// it reports nothing of it.
-  GlassKeyboard? readKeyboard();
+/// Reads the software keyboard, and notifies on each of the platform's
+/// keyboard notifications.
+abstract interface class GlassKeyboardReader() implements Listenable {
+  /// The keyboard as the platform last reported it, or null before it
+  /// reported any.
+  GlassKeyboard? read();
 
   /// Starts reading the keyboard's frame in each display frame, calling
   /// [moved] whenever it starts to move or a finger starts or stops dragging
   /// it; false where the platform cannot, and the view insets tell the
   /// keyboard's height.
-  bool trackKeyboard(VoidCallback moved);
+  bool track(VoidCallback moved);
 
-  /// The keyboard's latest frame, once [trackKeyboard] answered true.
-  GlassKeyboardReading readKeyboardFrame();
+  /// The keyboard's latest frame, once [track] answered true.
+  GlassKeyboardReading readFrame();
 
   /// Tells the platform where the touches now down landed that may drag the
   /// keyboard down, in the view's logical pixels.
-  void setKeyboardDismissPoints(List<Offset> points);
-}
-
-/// A reader that reports nothing, for platforms that have nothing to read.
-final class const GlassSilentPlatformReader() implements GlassPlatformReader {
-  /// The reader.
-  this;
-
-  @override
-  GlassPlatformReport read() => GlassPlatformReport.none;
-
-  @override
-  GlassPlatformSettings readSettings() => GlassPlatformSettings.none;
-
-  @override
-  void setBarColumnBehavior(GlassBarColumnBehavior behavior) {}
-
-  @override
-  GlassKeyboard? readKeyboard() => null;
-
-  @override
-  bool trackKeyboard(VoidCallback moved) => false;
-
-  @override
-  GlassKeyboardReading readKeyboardFrame() => (
-    height: 0,
-    velocity: 0,
-    period: 0,
-    moving: false,
-    interactive: false,
-  );
-
-  @override
-  void setKeyboardDismissPoints(List<Offset> points) {}
-
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
+  void setDismissPoints(List<Offset> points);
 }
 
 /// Replaces the platform's reader in tests.

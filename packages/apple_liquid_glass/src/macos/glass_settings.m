@@ -3,6 +3,14 @@
 
 #import "glass_platform.h"
 
+int glass_reduce_motion(void) {
+  return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 1 : 0;
+}
+
+int glass_increase_contrast(void) {
+  return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast ? 1 : 0;
+}
+
 int glass_reduce_transparency(void) {
   return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency ? 1 : 0;
 }

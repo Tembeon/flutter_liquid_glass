@@ -36,13 +36,13 @@ GlassPlatformReport _innerReport({
   hingeFlat: hingeFlat,
 );
 
-final class _FakeReader(var GlassPlatformReport report)
+final class _FakeWindow(var GlassPlatformReport report)
     extends ChangeNotifier
-    implements GlassPlatformReader {
-  GlassPlatformSettings settings = GlassPlatformSettings.none;
-  GlassKeyboard? keyboard;
+    implements GlassWindowReader {
   int reads = 0;
   final behaviors = <GlassBarColumnBehavior>[];
+
+  bool get listened => hasListeners;
 
   @override
   GlassPlatformReport read() {
@@ -51,41 +51,65 @@ final class _FakeReader(var GlassPlatformReport report)
   }
 
   @override
-  GlassPlatformSettings readSettings() => settings;
-
-  @override
-  GlassKeyboard? readKeyboard() => keyboard;
-
-  @override
-  bool trackKeyboard(VoidCallback moved) => false;
-
-  @override
-  GlassKeyboardReading readKeyboardFrame() =>
-      const GlassSilentPlatformReader().readKeyboardFrame();
-
-  @override
-  void setKeyboardDismissPoints(List<Offset> points) {}
-
-  void keyboardMoved(GlassKeyboard next) {
-    keyboard = next;
-    notifyListeners();
-  }
-
-  @override
   void setBarColumnBehavior(GlassBarColumnBehavior behavior) =>
       behaviors.add(behavior);
-
-  bool get listened => hasListeners;
 
   void change(GlassPlatformReport next) {
     report = next;
     notifyListeners();
   }
+}
 
-  void changeSettings(GlassPlatformSettings next) {
-    settings = next;
+final class _FakeSettings()
+    extends ChangeNotifier
+    implements GlassSettingsReader {
+  GlassPlatformSettings value = GlassPlatformSettings.none;
+
+  bool get listened => hasListeners;
+
+  @override
+  GlassPlatformSettings read() => value;
+
+  void change(GlassPlatformSettings next) {
+    value = next;
     notifyListeners();
   }
+}
+
+final class _FakeKeyboard()
+    extends ChangeNotifier
+    implements GlassKeyboardReader {
+  GlassKeyboard? value;
+
+  bool get listened => hasListeners;
+
+  @override
+  GlassKeyboard? read() => value;
+
+  @override
+  bool track(VoidCallback moved) => false;
+
+  @override
+  GlassKeyboardReading readFrame() => throw StateError('never tracked');
+
+  @override
+  void setDismissPoints(List<Offset> points) {}
+
+  void move(GlassKeyboard next) {
+    value = next;
+    notifyListeners();
+  }
+}
+
+final class _FakeReader(GlassPlatformReport report) {
+  this : window = _FakeWindow(report);
+
+  final _FakeWindow window;
+  final settings = _FakeSettings();
+  final keyboard = _FakeKeyboard();
+
+  bool get listened =>
+      window.listened || settings.listened || keyboard.listened;
 }
 
 _FakeReader _install(GlassPlatformReport report) {
@@ -94,7 +118,11 @@ _FakeReader _install(GlassPlatformReport report) {
   debugGlassPlatformReader = () {
     made++;
     expect(made, 1, reason: 'one reader for the outermost scope');
-    return reader;
+    return GlassPlatformReader(
+      settings: reader.settings,
+      window: reader.window,
+      keyboard: reader.keyboard,
+    );
   };
   addTearDown(() => debugGlassPlatformReader = null);
   return reader;
@@ -289,15 +317,17 @@ void main() {
       final reader = _install(_innerReport());
       final probe = _Probe();
       await _pump(tester, probe.widget());
-      final reads = reader.reads;
+      final reads = reader.window.reads;
       final builds = probe.builds;
 
       tester.platformDispatcher.onMetricsChanged!();
       await tester.pump();
-      expect(reader.reads, reads + 1);
+      expect(reader.window.reads, reads + 1);
       expect(probe.builds, builds, reason: 'the report is the same');
 
-      reader.report = _innerReport(barColumnSide: GlassBarColumnSide.left);
+      reader.window.report = _innerReport(
+        barColumnSide: GlassBarColumnSide.left,
+      );
       tester.platformDispatcher.onMetricsChanged!();
       await tester.pump();
       expect(probe.builds, builds + 1);
@@ -312,7 +342,9 @@ void main() {
       await _pump(tester, features.widget());
       expect(features.seen, hasLength(1));
 
-      reader.change(_innerReport(activeDivisions: [_band], hingeFlat: true));
+      reader.window.change(
+        _innerReport(activeDivisions: [_band], hingeFlat: true),
+      );
       await tester.pump();
       expect(features.seen, isEmpty);
     });
@@ -338,7 +370,7 @@ void main() {
       await tester.pump();
       expect(identical(features.seen, folded), isTrue);
 
-      reader.change(_innerReport());
+      reader.window.change(_innerReport());
       await tester.pump();
       expect(features.seen, isEmpty);
     });
@@ -392,27 +424,27 @@ void main() {
       );
 
       expect(probe.environment!.horizontalSizeClass, GlassSizeClass.regular);
-      expect(reader.behaviors, [GlassBarColumnBehavior.automatic]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
     });
 
     testWidgets('with no scope asking, the column is off', (tester) async {
       final reader = _install(_innerReport());
       await _pump(tester, const GlassPlatformScope(child: SizedBox()));
-      expect(reader.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
     testWidgets('asks for the column after the frame, and again when it '
         'changes', (tester) async {
       final reader = _install(_innerReport());
       await _pump(tester, const SizedBox());
-      expect(reader.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
 
       await _pump(
         tester,
         const SizedBox(),
         behavior: GlassBarColumnBehavior.automatic,
       );
-      expect(reader.behaviors, [
+      expect(reader.window.behaviors, [
         GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
       ]);
@@ -421,10 +453,10 @@ void main() {
     testWidgets('asks again when a column shows', (tester) async {
       final reader = _install(_innerReport(barColumnSide: null));
       await _pump(tester, const SizedBox());
-      reader.change(_innerReport());
+      reader.window.change(_innerReport());
       await tester.pump();
 
-      expect(reader.behaviors, [
+      expect(reader.window.behaviors, [
         GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.disabled,
       ]);
@@ -443,7 +475,7 @@ void main() {
       await _pump(tester, below(GlassBarColumnBehavior.automatic));
       await _pump(tester, const SizedBox());
 
-      expect(reader.behaviors, [
+      expect(reader.window.behaviors, [
         GlassBarColumnBehavior.automatic,
         GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
@@ -460,20 +492,43 @@ void main() {
       expect(reader.listened, isFalse);
     });
 
-    testWidgets('on a host with nothing to read it passes its child through', (
+    testWidgets('on a host with nothing to read it reports no window, and '
+        "the motions below still follow Flutter's Reduce Motion live", (
       tester,
     ) async {
       final probe = _Probe();
-      await _pump(tester, probe.widget());
-
-      expect(probe.report, isNull);
+      bool? reduceMotion;
+      await _pump(
+        tester,
+        Column(
+          children: [
+            probe.widget(),
+            Builder(
+              builder: (context) {
+                reduceMotion = MotionTraitsOverride.of(context).reduceMotion;
+                return const SizedBox();
+              },
+            ),
+          ],
+        ),
+      );
+      expect(probe.report, GlassPlatformReport.none);
       expect(probe.environment!.occlusions, isEmpty);
+      expect(reduceMotion, isFalse);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(reduceMotion, isTrue);
     });
   });
 
   group('the settings', () {
     testWidgets('reach GlassTraits', (tester) async {
-      _install(_innerReport()).settings = _allOn;
+      _install(_innerReport()).settings.value = _allOn;
       final traits = _Traits();
       await _pump(
         tester,
@@ -492,7 +547,7 @@ void main() {
     });
 
     testWidgets('give way to a GlassTraitsOverride', (tester) async {
-      _install(_innerReport()).settings = _allOn;
+      _install(_innerReport()).settings.value = _allOn;
       final traits = _Traits();
       await _pump(
         tester,
@@ -524,11 +579,111 @@ void main() {
       );
       expect(traits.seen!.prefersCrossFade, isTrue);
 
-      reader.changeSettings(
+      reader.settings.change(
         const GlassPlatformSettings(prefersCrossFade: false),
       );
       await tester.pump();
       expect(traits.seen!.prefersCrossFade, isFalse);
+    });
+
+    testWidgets('are read again when the accessibility features or the '
+        'brightness change, and when the app resumes', (tester) async {
+      final reader = _install(_innerReport());
+      final traits = _Traits();
+      await _pump(tester, traits.widget());
+      expect(traits.seen!.reduceTransparency, isFalse);
+
+      reader.settings.value = const GlassPlatformSettings(
+        reduceTransparency: true,
+      );
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(traits.seen!.reduceTransparency, isTrue);
+
+      reader.settings.value = const GlassPlatformSettings(showBorders: true);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pump();
+      expect(traits.seen!.showBorders, isTrue);
+      expect(traits.seen!.reduceTransparency, isFalse);
+
+      reader.settings.value = const GlassPlatformSettings(
+        reduceHighlighting: true,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(traits.seen!.reduceHighlighting, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(traits.seen!.reduceHighlighting, isTrue);
+    });
+
+    testWidgets("a reported Increase Contrast turns on the MediaQuery's, "
+        'through a scope below an app MediaQuery too, and never turns '
+        "Flutter's off", (tester) async {
+      final reader = _install(_innerReport());
+      reader.settings.value = const GlassPlatformSettings(highContrast: true);
+      bool? contrast;
+      final probe = Builder(
+        builder: (context) {
+          contrast = MediaQuery.highContrastOf(context);
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(
+        GlassPlatformScope(
+          child: MediaQuery.fromView(
+            view: tester.view,
+            child: GlassPlatformScope(child: probe),
+          ),
+        ),
+      );
+      expect(contrast, isTrue);
+
+      reader.settings.change(const GlassPlatformSettings(highContrast: false));
+      await tester.pump();
+      expect(contrast, isFalse);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(contrast, isTrue);
+    });
+
+    testWidgets('a reported Reduce Motion reaches the motions and adds to '
+        "Flutter's", (tester) async {
+      final reader = _install(_innerReport());
+      bool? reduceMotion;
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) {
+            reduceMotion = MotionTraitsOverride.of(context).reduceMotion;
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(reduceMotion, isFalse);
+
+      reader.settings.change(const GlassPlatformSettings(reduceMotion: true));
+      await tester.pump();
+      expect(reduceMotion, isTrue);
+
+      reader.settings.change(const GlassPlatformSettings(reduceMotion: false));
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(reduceMotion, isTrue);
     });
 
     testWidgets('a change rebuilds the traits, a read of the same does not', (
@@ -539,12 +694,12 @@ void main() {
       await _pump(tester, traits.widget());
       expect(traits.seen!.reduceTransparency, isFalse);
 
-      reader.changeSettings(_allOn);
+      reader.settings.change(_allOn);
       await tester.pump();
       expect(traits.seen!.reduceTransparency, isTrue);
       final builds = traits.builds;
 
-      reader.changeSettings(_allOn);
+      reader.settings.change(_allOn);
       await tester.pump();
       expect(traits.builds, builds);
     });
@@ -553,7 +708,7 @@ void main() {
   testWidgets("the keyboard is what the platform's notifications say, the "
       'rest height known as it starts to move', (tester) async {
     final reader = _install(GlassPlatformReport.none)
-      ..keyboard = GlassKeyboard.hidden;
+      ..keyboard.value = GlassKeyboard.hidden;
     final seen = <GlassKeyboard>[];
     await _pump(
       tester,
@@ -570,17 +725,17 @@ void main() {
       restHeight: 336,
       duration: Duration(milliseconds: 250),
     );
-    reader.keyboardMoved(showing);
+    reader.keyboard.move(showing);
     await tester.pump();
     expect(seen.last, showing);
     expect(seen.last.isVisible, isTrue);
-    reader.keyboardMoved(
+    reader.keyboard.move(
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
     );
     await tester.pump();
     expect(seen.last.phase, GlassKeyboardPhase.shown);
     final builds = seen.length;
-    reader.keyboardMoved(
+    reader.keyboard.move(
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
     );
     await tester.pump();

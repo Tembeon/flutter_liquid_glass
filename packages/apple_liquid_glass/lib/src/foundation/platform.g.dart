@@ -94,6 +94,9 @@ external void glass_haptic_prepare(
 @ffi.Native<ffi.Void Function()>()
 external void glass_haptic_touch_began();
 
+@ffi.Native<ffi.Int Function()>()
+external int glass_increase_contrast();
+
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>()
 external void glass_install_hinge(
   ffi.Pointer<ffi.Void> view,
@@ -171,6 +174,9 @@ external int glass_prefers_reduced_resource_usage();
 
 @ffi.Native<ffi.Int Function()>()
 external int glass_reduce_highlighting();
+
+@ffi.Native<ffi.Int Function()>()
+external int glass_reduce_motion();
 
 @ffi.Native<ffi.Int Function()>()
 external int glass_reduce_transparency();

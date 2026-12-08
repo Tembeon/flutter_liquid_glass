@@ -38,29 +38,42 @@ final class const _NativeHapticPlayer() implements MotionHapticPlayer {
       glass_haptic_play(haptic.index, intensity);
 }
 
-/// The reader of the platform the app runs on: UIKit on iOS, AppKit's
-/// settings on macOS.
+/// The reader of the platform the app runs on: UIKit and its settings on
+/// iOS, AppKit's settings on macOS.
 GlassPlatformReader createGlassPlatformReader() {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
-    return const GlassSilentPlatformReader();
+    return GlassPlatformReader.none;
   }
-  if (Platform.isIOS) return _UIKitReader.instance;
-  if (Platform.isMacOS) return _AppKitReader.instance;
-  return const GlassSilentPlatformReader();
+  if (Platform.isIOS) {
+    return GlassPlatformReader(
+      settings: _NativeSettingsReader.instance,
+      window: _UIKitWindowReader.instance,
+      keyboard: _UIKitKeyboardReader.instance,
+    );
+  }
+  if (Platform.isMacOS) {
+    return GlassPlatformReader(settings: _NativeSettingsReader.instance);
+  }
+  return GlassPlatformReader.none;
 }
 
-/// Reads the settings, and observes them from the first read on.
-abstract base class _NativeReader()
+// Flutter runs Dart on the main thread, which UIKit and AppKit require; an
+// app that turns that off gets the derived values.
+bool get _onMainThread => glass_is_main_thread() != 0;
+
+bool? _flag(int value) => value < 0 ? null : value != 0;
+
+/// Reads the settings through src/ios/glass_settings.m or
+/// src/macos/glass_settings.m, and observes them from the first read on.
+final class _NativeSettingsReader._()
     extends ChangeNotifier
-    implements GlassPlatformReader {
+    implements GlassSettingsReader {
+  static final instance = _NativeSettingsReader._();
+
   bool _observing = false;
 
-  // Flutter runs Dart on the main thread, which UIKit and AppKit require; an
-  // app that turns that off gets the derived values.
-  static bool get _onMainThread => glass_is_main_thread() != 0;
-
   @override
-  GlassPlatformSettings readSettings() {
+  GlassPlatformSettings read() {
     if (!_onMainThread) return GlassPlatformSettings.none;
     if (!_observing) {
       _observing = true;
@@ -68,6 +81,8 @@ abstract base class _NativeReader()
     }
     final tint = glass_tint_amount();
     return GlassPlatformSettings(
+      reduceMotion: _flag(glass_reduce_motion()),
+      highContrast: _flag(glass_increase_contrast()),
       reduceTransparency: _flag(glass_reduce_transparency()),
       showBorders: _flag(glass_show_borders()),
       prefersCrossFade: _flag(glass_prefers_cross_fade()),
@@ -78,63 +93,55 @@ abstract base class _NativeReader()
       ),
     );
   }
-
-  static bool? _flag(int value) => value < 0 ? null : value != 0;
 }
 
-final class _AppKitReader._() extends _NativeReader {
-  static final instance = _AppKitReader._();
+UIViewController? _controller;
 
-  @override
-  GlassPlatformReport read() => GlassPlatformReport.none;
-
-  @override
-  GlassKeyboard? readKeyboard() => null;
-
-  @override
-  bool trackKeyboard(VoidCallback moved) => false;
-
-  @override
-  GlassKeyboardReading readKeyboardFrame() =>
-      const GlassSilentPlatformReader().readKeyboardFrame();
-
-  @override
-  void setKeyboardDismissPoints(List<Offset> points) {}
-
-  @override
-  void setBarColumnBehavior(GlassBarColumnBehavior behavior) {}
+UIViewController? _controllerOnMainThread() {
+  if (!_onMainThread) return null;
+  return _controller ??= _findController();
 }
 
-/// One per isolate: UIKit keeps one hinge interaction on the Flutter view,
-/// and one answer to the side column, for the whole app.
-final class _UIKitReader._() extends _NativeReader {
-  static final instance = _UIKitReader._();
+UIViewController? _findController() {
+  final engine = PlatformDispatcher.instance.engineId;
+  var pointer = engine == null ? nullptr : glass_controller_of_engine(engine);
+  if (pointer == nullptr) pointer = glass_controller_of_scenes();
+  if (pointer == nullptr) return null;
+  return UIViewController.fromPointer(
+    pointer.cast(),
+    retain: true,
+    release: true,
+  );
+}
 
-  static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
+/// Reads UIKit's keyboard notifications, and the keyboard's frame through
+/// src/ios/glass_keyboard_live.m.
+final class _UIKitKeyboardReader._()
+    extends ChangeNotifier
+    implements GlassKeyboardReader {
+  static final instance = _UIKitKeyboardReader._();
 
-  UIViewController? _controller;
-  bool _hingeWatched = false;
   GlassKeyboard? _keyboard;
-  bool _keyboardObserved = false;
-  Pointer<GlassKeyboardFrame> _keyboardFrame = nullptr;
+  bool _observed = false;
+  Pointer<GlassKeyboardFrame> _frame = nullptr;
 
   // From the first read on, each keyboard notification UIKit posts; before
   // the first one nothing, so a keyboard already up at the first read is
   // told by the view insets. A finger dragging the keyboard posts nothing:
   // the probe tells it.
   @override
-  GlassKeyboard? readKeyboard() {
-    final keyboard = _readKeyboardNotified();
-    if (keyboard == null || _keyboardFrame == nullptr) return keyboard;
-    return _keyboardFrame.ref.interactive != 0
+  GlassKeyboard? read() {
+    final keyboard = _readNotified();
+    if (keyboard == null || _frame == nullptr) return keyboard;
+    return _frame.ref.interactive != 0
         ? keyboard.inPhase(GlassKeyboardPhase.interactive)
         : keyboard;
   }
 
-  GlassKeyboard? _readKeyboardNotified() {
-    if (!_NativeReader._onMainThread) return null;
-    if (!_keyboardObserved) {
-      _keyboardObserved = true;
+  GlassKeyboard? _readNotified() {
+    if (!_onMainThread) return null;
+    if (!_observed) {
+      _observed = true;
       glass_observe_keyboard(
         ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64.listener((
           rest,
@@ -154,7 +161,7 @@ final class _UIKitReader._() extends _NativeReader {
   }
 
   @override
-  bool trackKeyboard(VoidCallback moved) {
+  bool track(VoidCallback moved) {
     final controller = _controllerOnMainThread();
     if (controller == null) return false;
     final tracked = objc.autoReleasePool(
@@ -164,13 +171,13 @@ final class _UIKitReader._() extends _NativeReader {
       ),
     );
     if (tracked == 0) return false;
-    _keyboardFrame = glass_keyboard_frame();
+    _frame = glass_keyboard_frame();
     return true;
   }
 
   @override
-  GlassKeyboardReading readKeyboardFrame() {
-    final frame = _keyboardFrame.ref;
+  GlassKeyboardReading readFrame() {
+    final frame = _frame.ref;
     return (
       height: frame.height,
       velocity: frame.velocity,
@@ -181,7 +188,7 @@ final class _UIKitReader._() extends _NativeReader {
   }
 
   @override
-  void setKeyboardDismissPoints(List<Offset> points) {
+  void setDismissPoints(List<Offset> points) {
     final coordinates = calloc<Double>(points.length * 2);
     try {
       for (final (i, point) in points.indexed) {
@@ -193,25 +200,19 @@ final class _UIKitReader._() extends _NativeReader {
       calloc.free(coordinates);
     }
   }
+}
 
+/// One per isolate: UIKit keeps one hinge interaction on the Flutter view,
+/// and one answer to the side column, for the whole app.
+final class _UIKitWindowReader._()
+    extends ChangeNotifier
+    implements GlassWindowReader {
+  static final instance = _UIKitWindowReader._();
+
+  static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
+
+  bool _hingeWatched = false;
   int _hingeStatus = UIHingeStatus.UIHingeStatusUnknown;
-
-  UIViewController? _controllerOnMainThread() {
-    if (!_NativeReader._onMainThread) return null;
-    return _controller ??= _find();
-  }
-
-  static UIViewController? _find() {
-    final engine = PlatformDispatcher.instance.engineId;
-    var pointer = engine == null ? nullptr : glass_controller_of_engine(engine);
-    if (pointer == nullptr) pointer = glass_controller_of_scenes();
-    if (pointer == nullptr) return null;
-    return UIViewController.fromPointer(
-      pointer.cast(),
-      retain: true,
-      release: true,
-    );
-  }
 
   @override
   GlassPlatformReport read() => objc.autoReleasePool(() {

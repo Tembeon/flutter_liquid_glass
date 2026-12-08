@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:flutter/widgets.dart';
@@ -23,7 +22,7 @@ GlassKeyboardReading keyboardReading(
 final class TrackingKeyboardReader({
   /// Whether the platform tracks the keyboard.
   final bool tracks = true,
-}) extends ChangeNotifier implements GlassPlatformReader {
+}) extends ChangeNotifier implements GlassKeyboardReader {
   /// A reader that tracks the keyboard where [tracks].
   this;
 
@@ -57,16 +56,7 @@ final class TrackingKeyboardReader({
   }
 
   @override
-  GlassPlatformReport read() => GlassPlatformReport.none;
-
-  @override
-  GlassPlatformSettings readSettings() => GlassPlatformSettings.none;
-
-  @override
-  void setBarColumnBehavior(GlassBarColumnBehavior behavior) {}
-
-  @override
-  GlassKeyboard? readKeyboard() {
+  GlassKeyboard? read() {
     final keyboard = this.keyboard;
     if (keyboard == null) return null;
     return frames.first.interactive
@@ -75,27 +65,27 @@ final class TrackingKeyboardReader({
   }
 
   @override
-  bool trackKeyboard(VoidCallback moved) {
+  bool track(VoidCallback moved) {
     _moved = moved;
     return tracks;
   }
 
   @override
-  GlassKeyboardReading readKeyboardFrame() {
+  GlassKeyboardReading readFrame() {
     final frame = frames.length > 1 ? frames.removeAt(0) : frames.first;
     reads.add(frame);
     return frame;
   }
 
   @override
-  void setKeyboardDismissPoints(List<Offset> points) => armed.add(points);
+  void setDismissPoints(List<Offset> points) => armed.add(points);
 }
 
 /// Makes the outermost `GlassPlatformScope` read a [TrackingKeyboardReader]
 /// for the rest of the test.
 TrackingKeyboardReader installTrackingReader({bool tracks = true}) {
   final reader = TrackingKeyboardReader(tracks: tracks);
-  debugGlassPlatformReader = () => reader;
+  debugGlassPlatformReader = () => GlassPlatformReader(keyboard: reader);
   addTearDown(() => debugGlassPlatformReader = null);
   return reader;
 }

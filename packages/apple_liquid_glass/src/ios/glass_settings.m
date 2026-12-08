@@ -24,6 +24,14 @@ static NSNotificationName glass_tint_amount_did_change(void) {
   return symbol == NULL ? nil : *(NSNotificationName __unsafe_unretained const *)symbol;
 }
 
+int glass_reduce_motion(void) {
+  return -1;
+}
+
+int glass_increase_contrast(void) {
+  return -1;
+}
+
 int glass_reduce_transparency(void) {
   return UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0;
 }
