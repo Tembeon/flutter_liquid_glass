@@ -50,7 +50,7 @@ abstract class const GlassLocalizations() {
   static void _debugNoteFallback(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
     if (locale != null &&
-        locale.languageCode != 'en' &&
+        !DefaultGlassLocalizations.delegate.isSupported(locale) &&
         _debugNoted.add(locale)) {
       debugPrint(
         'GlassLocalizations: no delegate loads strings for $locale, so the '

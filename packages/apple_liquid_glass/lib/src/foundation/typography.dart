@@ -197,8 +197,14 @@ enum GlassTextRole(
     [13.33, 13.33, 13.33, 13.33, 15.67, 18, 20.33, 24, 28.67, 34.67, 40.67, 48],
   );
 
+  // The settings of UIKit's text size, in the order the curves list them:
+  // large is the default, extra extra extra large the last before the
+  // accessibility sizes.
+  static const int _large = 3;
+  static const int _largestStandard = 6;
+
   /// The size at the default setting, large.
-  double get size => sizes[3];
+  double get size => sizes[_large];
 
   /// The style at the default setting.
   ///
@@ -214,19 +220,17 @@ enum GlassTextRole(
   /// a caption does not grow as fast as body text. Between settings the
   /// sizes interpolate linearly, and beyond the ends they continue the
   /// last step.
-  double sizeFor(TextScaler scaler) {
-    final base = scaler is _RoleTextScaler ? scaler.base : scaler;
-    final setting = _position(body.sizes, base.scale(body.size));
-    return _at(sizes, setting);
-  }
+  double sizeFor(TextScaler scaler) => _at(sizes, _settingOf(scaler));
 
   /// The height of one line of this role where text is scaled by [scaler],
   /// read off the setting as [sizeFor] does.
-  double lineHeightFor(TextScaler scaler) {
-    final base = scaler is _RoleTextScaler ? scaler.base : scaler;
-    final setting = _position(body.sizes, base.scale(body.size));
-    return _at(lineHeights, setting);
-  }
+  double lineHeightFor(TextScaler scaler) =>
+      _at(lineHeights, _settingOf(scaler));
+
+  // Where [scaler] puts body text on its curve: the setting, fractional
+  // between two.
+  static double _settingOf(TextScaler scaler) =>
+      _position(body.sizes, _baseOf(scaler).scale(body.size));
 
   static double _position(List<double> curve, double value) {
     var i = 0;
@@ -285,6 +289,10 @@ class const GlassDefaultTextStyle({
     );
   }
 }
+
+// The scaler of the text size setting under a role's curve.
+TextScaler _baseOf(TextScaler scaler) =>
+    scaler is _RoleTextScaler ? scaler.base : scaler;
 
 @immutable
 final class _RoleTextScaler(final TextScaler base, final GlassTextRole role)
@@ -369,8 +377,7 @@ final class const GlassTextScale._(
             maxScaleFactor: max ?? double.infinity,
           );
     if (role == null) return GlassTextScale._at(context, capped);
-    final base = capped is _RoleTextScaler ? capped.base : capped;
-    return GlassTextScale._at(context, _RoleTextScaler(base, role));
+    return GlassTextScale._at(context, _RoleTextScaler(_baseOf(capped), role));
   }
 
   /// Text at its own size whatever the text size setting, as a calendar's
@@ -406,12 +413,9 @@ final class const GlassTextScale._(
   ///
   /// UIKit: `UIContentSizeCategory.isAccessibilityCategory`.
   bool get isAccessibilitySize {
-    final base = switch (scaler) {
-      final _RoleTextScaler role => role.base,
-      final other => other,
-    };
     const body = GlassTextRole.body;
-    return base.scale(body.size) > body.sizes[6] + _sizeTolerance;
+    return _baseOf(scaler).scale(body.size) >
+        body.sizes[GlassTextRole._largestStandard] + _sizeTolerance;
   }
 
   // What floating point leaves of a scale that draws body text at exactly

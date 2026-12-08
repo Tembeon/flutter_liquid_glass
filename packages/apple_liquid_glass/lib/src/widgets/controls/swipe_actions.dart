@@ -339,19 +339,19 @@ class const _ActionButton({
     );
     final icon = action.icon;
     final kind = _kindOf(action);
-    final fixed = GlassTextScale.fixed(context);
-    final titleSize = GlassTextRole.footnote.sizeFor(
-      GlassTextScale.of(
-        context,
-        max: GlassSwipeActions._maxTitleScale,
-      ).scaler,
+    const role = GlassTextRole.footnote;
+    final scale = GlassTextScale.of(
+      context,
+      max: GlassSwipeActions._maxTitleScale,
+      role: role,
     );
-    Widget text(Color color) => fixed.apply(
+    final title = GlassTheme.textStyleOf(context, role);
+    Widget text(Color color) => scale.apply(
       Text(
         action.title,
         maxLines: 1,
         softWrap: false,
-        style: fixed.resolve(TextStyle(color: color, fontSize: titleSize)),
+        style: scale.resolve(title.copyWith(color: color)),
       ),
     );
     Widget glyph(double width, double size) => SizedBox(

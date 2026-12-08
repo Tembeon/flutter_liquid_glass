@@ -493,9 +493,12 @@ void main() {
         await tester.pumpWidget(app(text));
         final strip = tester.getSize(find.byType(GlassSwipeActions)).height - 1;
         final delete = await open(const Offset(-200, 0), find.text('Delete'));
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text('Delete'),
+        );
         expect(
-          tester.widget<Text>(find.text('Delete')).style!.fontSize,
-          title,
+          paragraph.textScaler.scale(paragraph.text.style!.fontSize!),
+          closeTo(title, 1e-9),
           reason: 'at $text',
         );
         expect(delete.height, math.min(strip - 8, 80), reason: 'at $text');
