@@ -283,6 +283,36 @@ class const GlassNavigationBar({
         'in the row.',
       );
 
+  /// A style from plain values. [foregroundColor] colors the titles and the
+  /// items with an action, as an app bar's does; the other item values go
+  /// to [GlassBarItem.styleFrom].
+  static GlassNavigationBarStyle styleFrom({
+    Color? backgroundColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? titleTextStyle,
+    TextStyle? largeTitleTextStyle,
+    TextStyle? itemTextStyle,
+    Glass? glass,
+    GlassBarMetrics? metrics,
+  }) => GlassNavigationBarStyle(
+    backgroundColor: backgroundColor,
+    foregroundColor: foregroundColor,
+    titleTextStyle: titleTextStyle,
+    largeTitleTextStyle: largeTitleTextStyle,
+    itemStyle: GlassBarItem.styleFrom(
+      foregroundColor: foregroundColor,
+      disabledForegroundColor: disabledForegroundColor,
+      prominentColor: prominentColor,
+      prominentForegroundColor: prominentForegroundColor,
+      textStyle: itemTextStyle,
+    ),
+    glass: glass,
+    metrics: metrics,
+  );
+
   /// The height of an iPhone's and an iPad's row under the status bar;
   /// [heightOf] gives a window's.
   ///
@@ -781,7 +811,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           regularWidth:
               GlassEnvironment.of(context).horizontalSizeClass ==
               GlassSizeClass.regular,
-          look: glassBarLookAt(context, look.itemStyle, metrics),
+          look: glassBarLookAt(
+            context,
+            look.itemStyle,
+            metrics,
+            glass: look.glass,
+          ),
         ),
         by: this,
       );

@@ -20,6 +20,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
           self.largeTitleTextStyle,
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
+      glass: self.glass ?? other.glass,
     );
   }
 
@@ -31,6 +32,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   }) {
     final self = _self;
     return GlassNavigationBarStyle(
@@ -40,6 +42,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       largeTitleTextStyle: largeTitleTextStyle ?? self.largeTitleTextStyle,
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
+      glass: glass ?? self.glass,
     );
   }
 
@@ -74,6 +77,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.metrics,
         t,
       ),
+      glass: GlassStyle.lerpNullable(Glass.lerp)(self.glass, other.glass, t),
     );
   }
 
@@ -87,7 +91,8 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.titleTextStyle == self.titleTextStyle &&
         other.largeTitleTextStyle == self.largeTitleTextStyle &&
         other.itemStyle == self.itemStyle &&
-        other.metrics == self.metrics;
+        other.metrics == self.metrics &&
+        other.glass == self.glass;
   }
 
   @override
@@ -100,6 +105,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       self.largeTitleTextStyle,
       self.itemStyle,
       self.metrics,
+      self.glass,
     );
   }
 
@@ -148,6 +154,9 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         self.metrics,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      DiagnosticsProperty<Glass>('glass', self.glass, defaultValue: null),
     );
   }
 }

@@ -51,6 +51,11 @@ class const GlassNavigationBarStyle({
   ///
   /// Fidelity. Only the window's metrics are measured.
   final GlassBarMetrics? metrics,
+
+  /// The glass of the bar's capsules; regular by default. Its tint fills
+  /// every capsule; a prominent item's capsule keeps its own tint on the same
+  /// glass.
+  final Glass? glass,
 }) extends GlassStyle<GlassNavigationBarStyle> with _$GlassNavigationBarStyle {
   /// Creates a style.
   this;

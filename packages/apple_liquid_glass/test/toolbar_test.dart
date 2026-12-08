@@ -493,6 +493,127 @@ void main() {
     expect(box.top, 874 - 34 - 60);
   });
 
+  testWidgets("a toolbar style's glass tints every capsule, a prominent "
+      'capsule keeps its own tint on it, and a new glass restyles them', (
+    tester,
+  ) async {
+    await _phone(tester);
+    Widget page(Color tint) => _app(
+      GlassPageScaffold(
+        toolbar: GlassToolbar(
+          style: GlassToolbar.styleFrom(glass: Glass.regular(tint: tint)),
+          items: [
+            GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+            const GlassBarSpacer.flexible(),
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'Share',
+              onPressed: () {},
+            ),
+            GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    List<int?> tints() => [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        surface.frame?.value.tint?.toARGB32(),
+    ];
+    await tester.pumpWidget(page(const Color(0x3300FF00)));
+    await tester.pump();
+    expect(tints(), hasLength(3));
+    expect(tints().where((tint) => tint == 0x3300FF00), hasLength(2));
+    expect(tints().where((tint) => tint == 0xFF0088FF), hasLength(1));
+    await tester.pumpWidget(page(const Color(0x33FF0000)));
+    await tester.pump();
+    expect(tints().where((tint) => tint == 0x33FF0000), hasLength(2));
+  });
+
+  testWidgets("a selected item's indicator and a badge stand where the "
+      "toolbar's metrics put them", (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            style: GlassToolbarStyle(
+              metrics: GlassBarMetrics.toolbar.copyWith(
+                selectedIndicatorOutset: 4,
+                selectedIndicatorHeight: 30,
+                badgeOffset: const Offset(5, 4),
+              ),
+            ),
+            items: [
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'Filter',
+                selected: true,
+                badge: const GlassBadge.count(3),
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    final indicator = find.byWidgetPredicate(
+      (widget) => switch (widget) {
+        DecoratedBox(
+          decoration: ShapeDecoration(shape: StadiumBorder()),
+        ) =>
+          true,
+        _ => false,
+      },
+    ).first;
+    final glyph = tester.getRect(
+      find.ancestor(of: indicator, matching: find.byType(Stack)).first,
+    );
+    final drawn = tester.getRect(indicator);
+    expect(drawn.height, 30);
+    expect(drawn.left, glyph.left - 4);
+    expect(drawn.right, glyph.right + 4);
+    final badge = tester.getCenter(find.byType(GlassBadge));
+    expect(badge.dx, moreOrLessEquals(glyph.right + 5));
+    expect(badge.dy, moreOrLessEquals(glyph.top - 4));
+  });
+
+  test("a bar style from plain values gives the items' disabled color "
+      'to the disabled state, and a navigation bar its titles the '
+      "items' color", () {
+    const enabled = Color(0xFF112233);
+    const disabled = Color(0xFF445566);
+    final toolbar = GlassToolbar.styleFrom(
+      foregroundColor: enabled,
+      disabledForegroundColor: disabled,
+    );
+    final items = toolbar.itemStyle!.foregroundColor!;
+    expect(items.resolve({}), enabled);
+    expect(items.resolve({WidgetState.disabled}), disabled);
+    final navigation = GlassNavigationBar.styleFrom(
+      foregroundColor: enabled,
+      disabledForegroundColor: disabled,
+    );
+    expect(navigation.foregroundColor, enabled);
+    expect(navigation.itemStyle!.foregroundColor!.resolve({}), enabled);
+    expect(
+      navigation.itemStyle!.foregroundColor!.resolve({WidgetState.disabled}),
+      disabled,
+    );
+  });
+
+  test("a bar style's glass lerps its tint", () {
+    const a = GlassToolbarStyle(glass: Glass.regular(tint: Color(0xFF000000)));
+    const b = GlassToolbarStyle(glass: Glass.regular(tint: Color(0xFFFFFFFF)));
+    final tint = a.lerp(b, 0.5).glass!.tint!;
+    expect(tint.r, moreOrLessEquals(0.5, epsilon: 0.01));
+    expect(a.lerp(b, 0.5).glass!.isClear, isFalse);
+  });
+
   group('a search field in the toolbar', () {
     Widget search(
       GlassSearchController controller, {

@@ -91,20 +91,28 @@ typedef GlassBarLook = ({
   Color tint,
   Color disabledTint,
   GlassBarMetrics metrics,
+  Glass glass,
 });
 
-/// The look at [context] of a bar whose items wear [itemStyle] and whose
-/// capsules stand at [metrics].
+/// The look at [context] of a bar whose items wear [itemStyle], whose
+/// capsules stand at [metrics] and are made of [glass] (regular by default).
 @internal
 GlassBarLook glassBarLookAt(
   BuildContext context,
   GlassBarItemStyle? itemStyle,
-  GlassBarMetrics metrics,
-) => (
+  GlassBarMetrics metrics, {
+  Glass? glass,
+}) => (
   itemStyle: itemStyle,
   tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
   disabledTint: GlassDynamicColor.resolve(GlassColors.systemGray4, context),
   metrics: metrics,
+  glass: switch (glass) {
+    Glass(:final tint?) => glass.withTint(
+      GlassDynamicColor.resolve(tint, context),
+    ),
+    _ => glass ?? const Glass.regular(),
+  },
 );
 
 /// What a page declares to its navigator's bar.
@@ -894,7 +902,8 @@ final class GlassBarHost {
   static bool _movesGlass(GlassBarLook before, GlassBarLook after) =>
       before.metrics != after.metrics ||
       before.tint != after.tint ||
-      before.disabledTint != after.disabledTint;
+      before.disabledTint != after.disabledTint ||
+      before.glass != after.glass;
 
   static bool _identicalEntries(
     List<GlassBarEntry> x,

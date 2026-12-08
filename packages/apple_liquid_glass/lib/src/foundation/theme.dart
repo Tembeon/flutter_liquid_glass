@@ -190,6 +190,21 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   static WidgetStateProperty<T?>? allOrNull<T>(T? value) =>
       value == null ? null : WidgetStatePropertyAll<T?>(value);
 
+  /// [disabled] under [WidgetState.disabled] and [enabled] in every other
+  /// state, or null when both are null.
+  ///
+  /// Flutter: `ButtonStyleButton.defaultColor`. A style author's
+  /// `styleFrom` uses it for a value with a disabled form.
+  static WidgetStateProperty<T?>? enabledOrDisabled<T>(
+    T? enabled,
+    T? disabled,
+  ) => enabled == null && disabled == null
+      ? null
+      : WidgetStateMapper<T?>({
+          WidgetState.disabled: disabled,
+          WidgetState.any: enabled,
+        });
+
   /// [first] over [second], state by state: a state [first] resolves to
   /// null takes [second]'s value, and a state both resolve takes [merge] of
   /// the two where it is given, else [first]'s.

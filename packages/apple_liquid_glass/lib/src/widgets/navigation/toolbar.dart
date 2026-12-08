@@ -40,6 +40,11 @@ class const GlassToolbarStyle({
   ///
   /// Fidelity. Only iOS's metrics are measured.
   final GlassBarMetrics? metrics,
+
+  /// The glass of the toolbar's capsules; regular by default. Its tint fills
+  /// every capsule, as SwiftUI's `toolbarBackground` does; a prominent
+  /// item's capsule keeps its own tint on the same glass.
+  final Glass? glass,
 }) extends GlassStyle<GlassToolbarStyle> with _$GlassToolbarStyle {
   /// Creates a style.
   this;
@@ -112,6 +117,29 @@ class const GlassToolbar({
 }) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a toolbar of [items].
   this;
+
+  /// A style from plain values: the items' colors and text as
+  /// [GlassBarItem.styleFrom] takes them, the capsules'
+  /// [GlassToolbarStyle.glass] and the [GlassToolbarStyle.metrics].
+  static GlassToolbarStyle styleFrom({
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? textStyle,
+    Glass? glass,
+    GlassBarMetrics? metrics,
+  }) => GlassToolbarStyle(
+    itemStyle: GlassBarItem.styleFrom(
+      foregroundColor: foregroundColor,
+      disabledForegroundColor: disabledForegroundColor,
+      prominentColor: prominentColor,
+      prominentForegroundColor: prominentForegroundColor,
+      textStyle: textStyle,
+    ),
+    glass: glass,
+    metrics: metrics,
+  );
 
   /// The height of the toolbar's items in a window regular in height
   /// ([heightOf]).
@@ -263,7 +291,12 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     final link = _bar.target;
     final style = widget._lookAt(context);
     final metrics = style.metrics!;
-    final look = glassBarLookAt(context, style.itemStyle, metrics);
+    final look = glassBarLookAt(
+      context,
+      style.itemStyle,
+      metrics,
+      glass: style.glass,
+    );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
       'A toolbar holds one search item.',
@@ -496,9 +529,7 @@ class _SearchLayout({
       constraints.maxWidth,
       math.max(
         RawGlassSearchField.height + SearchTuning.restInset,
-        keyboard.value +
-            SearchTuning.keyboardGap +
-            RawGlassSearchField.height,
+        keyboard.value + SearchTuning.keyboardGap + RawGlassSearchField.height,
       ),
     ),
   );

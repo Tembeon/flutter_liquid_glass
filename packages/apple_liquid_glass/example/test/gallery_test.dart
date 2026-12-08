@@ -578,7 +578,10 @@ void galleryTests({bool onDevice = false}) {
       ('Popover', ['Page stays live, 24 in from the sides']),
       (
         'Navigation bar and toolbar',
-        ['A capsule in place of the title, with the same menu'],
+        [
+          'A capsule in place of the title, with the same menu',
+          'A tinted toolbar',
+        ],
       ),
     ]) {
       await _open(tester, component);

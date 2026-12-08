@@ -313,7 +313,9 @@ final class Glass
   const Glass.clear({Color? tint})
   const Glass.regular({Color? tint})
   final bool isClear
+  static Glass? lerp(Glass? a, Glass? b, double t)
   final Color? tint
+  Glass withTint(Color? tint)
   overrides: ==, hashCode
 class GlassActivityIndicator extends StatefulWidget
   const GlassActivityIndicator({
@@ -716,6 +718,13 @@ sealed class GlassBarItem extends GlassBarEntry
   final LocalKey? key
   final GlassMenuEntry? menuRepresentation
   final bool sharesBackground
+  static GlassBarItemStyle styleFrom({
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? textStyle,
+  })
   final GlassBarItemPriority visibilityPriority
 class GlassBarItemId
   const GlassBarItemId(Object id, int index)
@@ -2795,6 +2804,18 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   static const double searchFieldHeight
   static double sideInsetOf(BuildContext context)
   final GlassNavigationBarStyle? style
+  static GlassNavigationBarStyle styleFrom({
+    Color? backgroundColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? titleTextStyle,
+    TextStyle? largeTitleTextStyle,
+    TextStyle? itemTextStyle,
+    Glass? glass,
+    GlassBarMetrics? metrics,
+  })
   final Widget? subtitle
   final Widget? title
   final GlassBarItem? titleItem
@@ -2809,6 +2830,7 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   })
   final Color? backgroundColor
   GlassNavigationBarStyle copyWith({
@@ -2818,8 +2840,10 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   })
   final Color? foregroundColor
+  final Glass? glass
   final GlassBarItemStyle? itemStyle
   final TextStyle? largeTitleTextStyle
   final GlassBarMetrics? metrics
@@ -4522,6 +4546,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
 abstract class GlassStyle<T extends Object> with Diagnosticable
   const GlassStyle()
   static WidgetStateProperty<T?>? allOrNull<T>(T? value)
+  static WidgetStateProperty<T?>? enabledOrDisabled<T>(T? enabled, T? disabled)
   abstract T lerp(T? other, double t)
   static T? Function(T?, T?, double) lerpNullable<T>(
     T? Function(T?, T?, double) lerp,
@@ -5998,16 +6023,28 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
   final GlassToolbarStyle? style
+  static GlassToolbarStyle styleFrom({
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? textStyle,
+    Glass? glass,
+    GlassBarMetrics? metrics,
+  })
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   })
   GlassToolbarStyle copyWith({
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   })
+  final Glass? glass
   final GlassBarItemStyle? itemStyle
   final GlassBarMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge

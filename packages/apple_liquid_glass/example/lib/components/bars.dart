@@ -31,6 +31,7 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
   var _subtitle = false;
   var _search = false;
   var _toolbar = true;
+  var _tinted = false;
   var _items = _Items.icons;
   var _back = GlassBackButtonDisplayMode.title;
   var _beside = false;
@@ -59,6 +60,7 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
           subtitle: _subtitle,
           search: _search,
           toolbar: _toolbar,
+          tinted: _tinted,
           items: _items,
           back: _back,
           beside: _beside,
@@ -123,6 +125,11 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
         'Toolbar at the bottom',
         value: _toolbar,
         onChanged: (on) => setState(() => _toolbar = on),
+      ),
+      ToggleKnob(
+        'A tinted toolbar',
+        value: _tinted,
+        onChanged: (on) => setState(() => _tinted = on),
       ),
       ChoiceKnob<_Items>(
         'Items',
@@ -192,6 +199,7 @@ class const _Journal({
   required final bool subtitle,
   required final bool search,
   required final bool toolbar,
+  required final bool tinted,
   required final _Items items,
   required final GlassBackButtonDisplayMode back,
   required final bool beside,
@@ -309,6 +317,11 @@ class _JournalState() extends State<_Journal> {
   );
 
   GlassToolbar _toolbar() => GlassToolbar(
+    style: widget.tinted
+        ? GlassToolbar.styleFrom(
+            glass: const Glass.regular(tint: Color(0x3334C759)),
+          )
+        : null,
     items: _selecting
         ? [
             GlassBarItem(

@@ -436,15 +436,15 @@ class GlassButton extends StatelessWidget {
     Color? focusColor,
     Color? hoverColor,
   }) => GlassButtonStyle(
-    backgroundColor: _enabledOrDisabled(
+    backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
       disabledBackgroundColor,
     ),
-    foregroundColor: _enabledOrDisabled(
+    foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
       disabledForegroundColor,
     ),
-    iconColor: _enabledOrDisabled(iconColor, disabledIconColor),
+    iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
     textStyle: GlassStyle.allOrNull(textStyle),
     controlSize: controlSize,
     padding: GlassStyle.allOrNull(padding),
@@ -454,16 +454,6 @@ class GlassButton extends StatelessWidget {
     focusColor: focusColor,
     hoverColor: hoverColor,
   );
-
-  static WidgetStateProperty<Color?>? _enabledOrDisabled(
-    Color? enabled,
-    Color? disabled,
-  ) => enabled == null && disabled == null
-      ? null
-      : WidgetStateMapper<Color?>({
-          WidgetState.disabled: disabled,
-          WidgetState.any: enabled,
-        });
 
   // A subtitle's distance under the title (button passport).
   static const double _titlePadding = 1;

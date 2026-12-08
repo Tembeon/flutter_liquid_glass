@@ -209,6 +209,24 @@ sealed class const GlassBarItem._({
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   }) = GlassBarCustomItem;
+
+  /// An item style from plain values: [foregroundColor] for items with an
+  /// action and [disabledForegroundColor] for items without one.
+  static GlassBarItemStyle styleFrom({
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? prominentColor,
+    Color? prominentForegroundColor,
+    TextStyle? textStyle,
+  }) => GlassBarItemStyle(
+    foregroundColor: GlassStyle.enabledOrDisabled(
+      foregroundColor,
+      disabledForegroundColor,
+    ),
+    prominentColor: prominentColor,
+    prominentForegroundColor: prominentForegroundColor,
+    textStyle: textStyle,
+  );
 }
 
 /// A button of a bar: an icon or a label, an action and maybe a menu. It

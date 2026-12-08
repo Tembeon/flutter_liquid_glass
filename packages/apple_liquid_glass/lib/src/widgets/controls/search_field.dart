@@ -320,31 +320,21 @@ class const GlassSearchField({
     Color? focusColor,
     Color? hoverColor,
   }) => GlassSearchFieldStyle(
-    backgroundColor: _enabledOrDisabled(
+    backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
       disabledBackgroundColor,
     ),
-    foregroundColor: _enabledOrDisabled(
+    foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
       disabledForegroundColor,
     ),
     placeholderColor: GlassStyle.allOrNull(placeholderColor),
-    iconColor: _enabledOrDisabled(iconColor, disabledIconColor),
+    iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
     cursorColor: GlassStyle.allOrNull(cursorColor),
     textStyle: GlassStyle.allOrNull(textStyle),
     focusColor: focusColor,
     hoverColor: hoverColor,
   );
-
-  static WidgetStateProperty<Color?>? _enabledOrDisabled(
-    Color? enabled,
-    Color? disabled,
-  ) => enabled == null && disabled == null
-      ? null
-      : WidgetStateMapper<Color?>({
-          WidgetState.disabled: disabled,
-          WidgetState.any: enabled,
-        });
 
   @override
   Widget build(BuildContext context) {

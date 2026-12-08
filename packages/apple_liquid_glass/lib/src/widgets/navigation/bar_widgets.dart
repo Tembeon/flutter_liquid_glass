@@ -600,6 +600,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = bar.look;
+    final glass = look?.glass ?? const Glass.regular();
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
@@ -641,17 +642,15 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.islandsEpoch,
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                     ),
-                    glass: Glass.regular(
-                      tint: switch (bar.prominent[capsule.id]) {
-                        true => switch (bar.buttons[item]?.item) {
-                          GlassBarButton(:final tint?) =>
-                            GlassDynamicColor.resolve(tint, context),
-                          _ => look?.tint,
-                        },
-                        false => look?.disabledTint,
-                        null => null,
-                      },
-                    ),
+                    glass: switch (bar.prominent[capsule.id]) {
+                      true => glass.withTint(switch (bar.buttons[item]?.item) {
+                        GlassBarButton(:final tint?) =>
+                          GlassDynamicColor.resolve(tint, context),
+                        _ => look?.tint,
+                      }),
+                      false => glass.withTint(look?.disabledTint),
+                      null => glass,
+                    },
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -949,13 +948,13 @@ class const _BarItem({
       children: [
         if (selected)
           Positioned(
-            left: -_selectedOutset,
-            right: -_selectedOutset,
+            left: -bar.metrics.selectedIndicatorOutset,
+            right: -bar.metrics.selectedIndicatorOutset,
             top: 0,
             bottom: 0,
             child: OverflowBox(
-              minHeight: _selectedHeight,
-              maxHeight: _selectedHeight,
+              minHeight: bar.metrics.selectedIndicatorHeight,
+              maxHeight: bar.metrics.selectedIndicatorHeight,
               child: SizedBox.expand(
                 child: DecoratedBox(
                   decoration: ShapeDecoration(
@@ -974,8 +973,8 @@ class const _BarItem({
         glyph,
         if (badge != null)
           PositionedDirectional(
-            end: -_badgeOutset.dx,
-            top: -_badgeOutset.dy,
+            end: -bar.metrics.badgeOffset.dx,
+            top: -bar.metrics.badgeOffset.dy,
             child: FractionalTranslation(
               translation: Offset(context.isRightToLeft ? -0.5 : 0.5, -0.5),
               child: badge,
@@ -984,15 +983,6 @@ class const _BarItem({
       ],
     );
   }
-
-  // A selected item's capsule: 7 points past its glyph at each side and
-  // 35.33 tall (iOS 27.2 simulator).
-  static const double _selectedOutset = 7;
-  static const double _selectedHeight = 35.33;
-
-  // Where a badge's center stands from the glyph's trailing top corner
-  // (iOS 27.2 simulator).
-  static const _badgeOutset = Offset(2.83, 2.5);
 
   static const double _chevronHeight = 23;
 

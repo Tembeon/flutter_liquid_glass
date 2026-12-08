@@ -493,7 +493,7 @@ class const GlassTextField({
     Color? focusColor,
     Color? hoverColor,
   }) => GlassTextFieldStyle(
-    backgroundColor: _enabledOrDisabled(
+    backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
       disabledBackgroundColor,
     ),
@@ -504,7 +504,7 @@ class const GlassTextField({
             WidgetState.disabled: disabledBorderColor,
             WidgetState.any: borderColor,
           }),
-    foregroundColor: _enabledOrDisabled(
+    foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
       disabledForegroundColor,
     ),
@@ -516,16 +516,6 @@ class const GlassTextField({
     focusColor: focusColor,
     hoverColor: hoverColor,
   );
-
-  static WidgetStateProperty<Color?>? _enabledOrDisabled(
-    Color? enabled,
-    Color? disabled,
-  ) => enabled == null && disabled == null
-      ? null
-      : WidgetStateMapper<Color?>({
-          WidgetState.disabled: disabled,
-          WidgetState.any: enabled,
-        });
 
   @override
   Widget build(BuildContext context) {

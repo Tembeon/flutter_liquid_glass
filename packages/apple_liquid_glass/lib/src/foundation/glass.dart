@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/frame.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -29,6 +30,20 @@ final class Glass {
 
   /// Whether this is the clear glass.
   final bool isClear;
+
+  /// This glass filled with [tint] instead.
+  Glass withTint(Color? tint) =>
+      isClear ? Glass.clear(tint: tint) : Glass.regular(tint: tint);
+
+  /// The glass between [a] and [b] at [t]: the tint lerps as a dynamic
+  /// color, and regular and clear jump at the middle.
+  static Glass? lerp(Glass? a, Glass? b, double t) {
+    if (identical(a, b)) return a;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return (t < 0.5 ? a : b).withTint(
+      GlassDynamicColor.lerp(a.tint, b.tint, t),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

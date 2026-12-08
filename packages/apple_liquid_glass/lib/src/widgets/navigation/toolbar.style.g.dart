@@ -12,6 +12,7 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     return GlassToolbarStyle(
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
+      glass: self.glass ?? other.glass,
     );
   }
 
@@ -19,11 +20,13 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
   GlassToolbarStyle copyWith({
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
+    Glass? glass,
   }) {
     final self = _self;
     return GlassToolbarStyle(
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
+      glass: glass ?? self.glass,
     );
   }
 
@@ -38,6 +41,7 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
         other.metrics,
         t,
       ),
+      glass: GlassStyle.lerpNullable(Glass.lerp)(self.glass, other.glass, t),
     );
   }
 
@@ -47,13 +51,14 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     return other is GlassToolbarStyle &&
         other.itemStyle == self.itemStyle &&
-        other.metrics == self.metrics;
+        other.metrics == self.metrics &&
+        other.glass == self.glass;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.itemStyle, self.metrics);
+    return Object.hash(self.itemStyle, self.metrics, self.glass);
   }
 
   @override
@@ -73,6 +78,9 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
         self.metrics,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      DiagnosticsProperty<Glass>('glass', self.glass, defaultValue: null),
     );
   }
 }
