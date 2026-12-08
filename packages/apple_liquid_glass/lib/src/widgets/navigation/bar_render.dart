@@ -189,8 +189,10 @@ class _RenderBarItems(
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    final frame = bar.itemFrames[_idOf(child)];
+    final id = _idOf(child);
+    final frame = bar.itemFrames[id];
     if (frame == null) return;
+    if (bar.liftOf(id) case final lift?) transform.multiply(lift);
     final c = frame.center;
     transform.translateByDouble(c.dx, c.dy, 0, 1);
     transform.scaleByDouble(frame.scale, frame.scale, 1, 1);

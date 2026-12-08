@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 GlassBarCapsuleLayout _capsule(List<String> items) {
   const rect = Rect.fromLTWH(300, 62, 88, 44);
   final step = rect.width / items.length;
-  return GlassBarCapsuleLayoutInternal.withItems(
+  return GlassBarCapsuleLayout(
     'trailing',
     rect,
-    [
+    items: [
       for (var k = 0; k < items.length; k++)
         GlassBarItemLayout(
           items[k],
@@ -24,7 +24,7 @@ GlassBarCapsuleLayout _capsule(List<String> items) {
 void main() {
   test('an item that takes the place of another beside one that stays '
       'changes with it in place', () {
-    final motion = GlassBarMotion()
+    final motion = BarItemMotion()
       ..setLayout(0, [
         _capsule(['drop', 'gear']),
       ])
@@ -43,7 +43,7 @@ void main() {
   });
 
   test('the old and the new item blur and fade through each other', () {
-    final motion = GlassBarMotion()
+    final motion = BarItemMotion()
       ..setLayout(0, [
         _capsule(['drop', 'gear']),
       ])
@@ -63,7 +63,7 @@ void main() {
 
   test('when every item of a capsule changes, the ones that leave still '
       'meet at its center', () {
-    final motion = GlassBarMotion()
+    final motion = BarItemMotion()
       ..setLayout(0, [
         _capsule(['drop', 'gear']),
       ])

@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:meta/meta.dart';
 
-/// The tuning iOS 27 runs glass bar items that change on, when a toolbar's
-/// items are replaced and when a navigation bar's buttons change on a push or a
-/// pop.
+/// The tuning iOS 27 runs a glass bar's items on as they change, when a
+/// toolbar's items are replaced and when a navigation bar's buttons change on
+/// a push or a pop, and the delays the bar's glass islands change after.
 ///
 /// Springs are given in SwiftUI's duration and bounce terms, here as
 /// response and damping ratio = 1 - bounce.
@@ -22,11 +23,11 @@ import 'package:meta/meta.dart';
 ///
 /// See also:
 ///
-///  * `GlassBarMotion`, the motion that runs it.
-///  * `GlassNavigationBar` and `GlassToolbar`, the bars that change.
+///  * [BarItemMotion], the motion that runs it.
+@internal
 @immutable
-class const GlassBarTransitionSpec._({
-  final MotionAnimation _frameAnimation = GlassContainerTuning.toolbar,
+class const BarTransition._({
+  final MotionAnimation frameAnimation = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the frame motion, in seconds,
   /// from the call.
@@ -38,7 +39,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
   final double birthStaggerDelay = 0.1,
-  final MotionAnimation _contentAnimation = GlassContainerTuning.toolbar,
+  final MotionAnimation contentAnimation = GlassContainerTuning.toolbar,
 
   /// The time from the change to the start of the item motion, in
   /// seconds.
@@ -56,7 +57,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// Fitted to recordings (bars passport, "Spec - item transitions").
   final double pulseDelay = 0.065,
-  final Spring _pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
+  final Spring pulseUpSpring = const Spring.response(0.292, dampingRatio: 0.5),
 
   /// The largest relative swell.
   final double pulseMaxScale = 1.2,
@@ -67,7 +68,7 @@ class const GlassBarTransitionSpec._({
   /// The time from the start of the swell to the return of the height, in
   /// seconds.
   final double pulseHeightDownDelay = 0.113,
-  final Spring _pulseHeightDownSpring = const Spring.response(
+  final Spring pulseHeightDownSpring = const Spring.response(
     0.416,
     dampingRatio: 0.584,
   ),
@@ -75,7 +76,7 @@ class const GlassBarTransitionSpec._({
   /// The time from the start of the swell to the return of the width, in
   /// seconds.
   final double pulseWidthDownDelay = 0.142,
-  final Spring _pulseWidthDownSpring = const Spring.response(
+  final Spring pulseWidthDownSpring = const Spring.response(
     0.416,
     dampingRatio: 0.5,
   ),
@@ -120,7 +121,7 @@ class const GlassBarTransitionSpec._({
   final bool appearsAtOnce = false,
 }) {
   /// iOS 27's values for a toolbar whose items are replaced.
-  static const standard = GlassBarTransitionSpec._();
+  static const standard = BarTransition._();
 
   /// iOS 27's values for a toolbar as a pop brings its page back: a group
   /// that comes back where none stood shows at once at its full size, and
@@ -128,7 +129,7 @@ class const GlassBarTransitionSpec._({
   /// included.
   ///
   /// Measured on the iOS 27.2 simulator (islands passport, "Spec").
-  static const toolbarPop = GlassBarTransitionSpec._(appearsAtOnce: true);
+  static const toolbarPop = BarTransition._(appearsAtOnce: true);
 
   /// iOS 27's values for a navigation bar on a push or a pop, which starts
   /// later than a toolbar's item replacement: from the call to
@@ -136,7 +137,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// Fitted to recordings of pushes and pops (bars passport, "Spec -
   /// per-segment transitions").
-  static const navigation = GlassBarTransitionSpec._(
+  static const navigation = BarTransition._(
     frameDelay: 0.062,
     segmentDelay: 0.058,
     oversizedInPlace: false,
@@ -150,7 +151,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// Fitted to the iOS 27.2 simulator (runtime-gaps-27.2 passport, "Bars
   /// during a zoom push / pop").
-  static const zoom = GlassBarTransitionSpec._(
+  static const zoom = BarTransition._(
     frameDelay: 0,
     segmentDelay: 0,
     contentDelay: 0,
@@ -166,7 +167,7 @@ class const GlassBarTransitionSpec._({
   ///
   /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions:
   /// what replaces glass matching": the bar cross-fades with the pages).
-  static const crossFade = GlassBarTransitionSpec._(
+  static const crossFade = BarTransition._(
     frameAnimation: NavigationTuning.crossFade,
     frameDelay: 0,
     contentAnimation: NavigationTuning.crossFade,
@@ -181,22 +182,22 @@ class const GlassBarTransitionSpec._({
 
   /// This spec under Reduce Motion: items appear at full size, unblurred,
   /// with no swell; its animations move on their own reduced forms.
-  GlassBarTransitionSpec get reduced => GlassBarTransitionSpec._(
-    frameAnimation: _frameAnimation,
+  BarTransition get reduced => BarTransition._(
+    frameAnimation: frameAnimation,
     frameDelay: frameDelay,
     birthStaggerDelay: birthStaggerDelay,
-    contentAnimation: _contentAnimation,
+    contentAnimation: contentAnimation,
     contentDelay: contentDelay,
     appearScale: 1,
     appearBlur: 0,
     pulseDelay: pulseDelay,
-    pulseUpSpring: _pulseUpSpring,
+    pulseUpSpring: pulseUpSpring,
     pulseMaxScale: 1,
     pulseMaxPoints: 0,
     pulseHeightDownDelay: pulseHeightDownDelay,
-    pulseHeightDownSpring: _pulseHeightDownSpring,
+    pulseHeightDownSpring: pulseHeightDownSpring,
     pulseWidthDownDelay: pulseWidthDownDelay,
-    pulseWidthDownSpring: _pulseWidthDownSpring,
+    pulseWidthDownSpring: pulseWidthDownSpring,
     segmentDelay: segmentDelay,
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
@@ -208,27 +209,4 @@ class const GlassBarTransitionSpec._({
       length <= 0 ? 1 : math.min(pulseMaxScale, 1 + pulseMaxPoints / length);
 }
 
-/// Package-internal members of [GlassBarTransitionSpec].
-@internal
-extension GlassBarTransitionSpecInternal on GlassBarTransitionSpec {
-  /// The animation a capsule's frame moves on: the toolbar container's
-  /// spring, 0.416 s with bounce 0.25 ([GlassContainerTuning.toolbar]);
-  /// under Reduce Motion its [Spring.reduced] form, critically damped at
-  /// the same response.
-  MotionAnimation get frameAnimation => _frameAnimation;
-
-  /// The animation items appear, leave and travel on; under Reduce Motion
-  /// its reduced form, as [frameAnimation]'s.
-  ///
-  /// Fitted to recordings (bars passport, "Spec - item transitions").
-  MotionAnimation get contentAnimation => _contentAnimation;
-
-  /// The spring a changed capsule swells on: 0.292 s, bounce 0.5.
-  Spring get pulseUpSpring => _pulseUpSpring;
-
-  /// The spring the height returns on: 0.416 s, bounce 0.416.
-  Spring get pulseHeightDownSpring => _pulseHeightDownSpring;
-
-  /// The spring the width returns on: 0.416 s, bounce 0.5.
-  Spring get pulseWidthDownSpring => _pulseWidthDownSpring;
-}
+/// Package-internal members of [BarTransition].

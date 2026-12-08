@@ -66,7 +66,6 @@ GlassBadgeStyle
 GlassBarButton
 GlassBarButtonKind
 GlassBarButtonSpec
-GlassBarCapsuleFrame
 GlassBarCapsuleLayout
 GlassBarCapsuleSpec
 GlassBarColumn
@@ -76,17 +75,15 @@ GlassBarCustomItem
 GlassBarEdge
 GlassBarEntry
 GlassBarItem
-GlassBarItemFrame
 GlassBarItemId
+GlassBarItemLayout
 GlassBarItemPriority
 GlassBarItemStyle
 GlassBarMetrics
-GlassBarMotion
 GlassBarProminentButton
 GlassBarSegment
 GlassBarSpacer
 GlassBarTitleKind
-GlassBarTransitionSpec
 GlassBody
 GlassButton
 GlassButtonBuilder

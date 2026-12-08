@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -7,8 +7,8 @@ void main() {
       "spring's response, 0.416 s, critically damped, its items appearing "
       'at full size, unblurred and unswollen', () {
     for (final spec in [
-      GlassBarTransitionSpec.standard,
-      GlassBarTransitionSpec.navigation,
+      BarTransition.standard,
+      BarTransition.navigation,
     ]) {
       expect(
         spec.frameAnimation.resolve(reduceMotion: true),

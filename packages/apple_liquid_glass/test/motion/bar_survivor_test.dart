@@ -1,9 +1,12 @@
+// The capsules of BarItemMotion replayed against the device: the frame the
+// bar's items appear in, travel through and leave into. The glass the bar
+// draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:convert';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,10 +35,10 @@ GlassBarCapsuleLayout _capsule(
 }) {
   final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
   final step = w / items.length;
-  return GlassBarCapsuleLayoutInternal.withItems(
+  return GlassBarCapsuleLayout(
     id,
     rect,
-    [
+    items: [
       for (var k = 0; k < items.length; k++)
         GlassBarItemLayout(
           items[k],
@@ -166,7 +169,7 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
   List<Map<String, Object?>> rows,
   List<_Change> changes,
   List<GlassBarCapsuleLayout> initial, {
-  required GlassBarTransitionSpec spec,
+  required BarTransition spec,
   String? bar,
   Set<int> skip = const {},
 }) {
@@ -177,7 +180,7 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
   var births = 0;
   var deaths = 0;
   var inPlace = 0;
-  final motion = GlassBarMotion(spec: spec);
+  final motion = BarItemMotion(spec: spec);
   motion.setLayout(changes.first.$1 - 1, initial);
   for (var k = 0; k < changes.length; k++) {
     final (t0, layout) = changes[k];
@@ -259,7 +262,7 @@ void main() {
         rows,
         changes,
         _navB(0),
-        spec: GlassBarTransitionSpec.navigation,
+        spec: BarTransition.navigation,
         bar: 'nav',
         skip: {
           for (var k = 0; k < events.length; k++)
@@ -285,7 +288,7 @@ void main() {
           rows,
           changes,
           _toolbarB('D'),
-          spec: GlassBarTransitionSpec.standard,
+          spec: BarTransition.standard,
           bar: 'tool',
         );
         births += result.births;
@@ -308,7 +311,7 @@ void main() {
         rows,
         changes,
         _listDetail('list'),
-        spec: GlassBarTransitionSpec.navigation,
+        spec: BarTransition.navigation,
       );
       expect(result.births, 1);
       expect(result.deaths, 1);
@@ -325,7 +328,7 @@ void main() {
         rows,
         changes,
         _toolbarSwap('A'),
-        spec: GlassBarTransitionSpec.standard,
+        spec: BarTransition.standard,
       );
       expect(result.births, 1);
       expect(result.deaths, 1);
@@ -334,7 +337,7 @@ void main() {
 
   group('which capsule survives', () {
     test('an anonymous group continues the nearest one of its side', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navB(1));
       motion.setLayout(1, _navB(2));
       motion.advance(1.001);
@@ -356,8 +359,8 @@ void main() {
 
     test('a cross-fade changes every group in place, none from a survivor; '
         'a zoom morphs them as a push does', () {
-      List<bool> apartWith(GlassBarTransitionSpec spec) {
-        final motion = GlassBarMotion(spec: spec);
+      List<bool> apartWith(BarTransition spec) {
+        final motion = BarItemMotion(spec: spec);
         motion.setLayout(0, _navB(0));
         motion.setLayout(1, _navB(1));
         motion.advance(1.001);
@@ -367,17 +370,17 @@ void main() {
         ];
       }
 
-      expect(apartWith(GlassBarTransitionSpec.navigation), contains(false));
-      expect(apartWith(GlassBarTransitionSpec.zoom), contains(false));
+      expect(apartWith(BarTransition.navigation), contains(false));
+      expect(apartWith(BarTransition.zoom), contains(false));
       expect(
-        apartWith(GlassBarTransitionSpec.crossFade),
+        apartWith(BarTransition.crossFade),
         everyElement(isTrue),
       );
     });
 
     test('a cross-fade shows every group and its items at the opacity of '
         'the page they belong to, frame by frame', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.crossFade);
+      final motion = BarItemMotion(spec: BarTransition.crossFade);
       motion.setLayout(0, _navB(0));
       motion.setLayout(1, _navB(1));
       const crossFade = NavigationTuning.crossFade;
@@ -408,7 +411,7 @@ void main() {
     });
 
     test('a group with an id keeps it, the others pair by place', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       final x = _capsule('x', _trailing, 355, 62, 84, ['x'], anonymous: false);
       motion.setLayout(0, [
         _capsule(('trailing', 1), _trailing, 262.33, 99.33, 84, ['p', 'm']),
@@ -424,7 +427,7 @@ void main() {
     });
 
     test('a leaving group that loses its id to a survivor is told apart', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, [
         _capsule(('trailing', 1), _trailing, 230, 44, 84, ['a']),
         _capsule(('trailing', 0), _trailing, 300, 80, 84, ['b']),
@@ -444,7 +447,7 @@ void main() {
 
   group('the birth and death law', () {
     test('a group grows out of the survivor it fits in, flush to its side', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navB(2));
       motion.setLayout(1, _navB(3));
       motion.advance(1.0001);
@@ -461,7 +464,7 @@ void main() {
     });
 
     test('a navigation bar grows a larger group out of the survivor', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navB(0));
       motion.setLayout(1, _navB(1));
       motion.advance(1.0001);
@@ -473,7 +476,7 @@ void main() {
     });
 
     test('a toolbar shows a group too large for its survivor in place', () {
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, _toolbarB('D'));
       motion.setLayout(1, _toolbarB('E'));
       motion.advance(1.0001);
@@ -494,12 +497,12 @@ void main() {
     test('a group as large as its survivor fits it at any place', () {
       for (var k = 0; k < 40; k++) {
         final left = 16 + k / 3;
-        final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+        final motion = BarItemMotion(spec: BarTransition.navigation);
         GlassBarCapsuleLayout at(Object id, double x, double w) =>
-            GlassBarCapsuleLayoutInternal.withItems(
+            GlassBarCapsuleLayout(
               id,
               Rect.fromLTWH(x, 62, w, 44),
-              [GlassBarItemLayout('$id', Rect.fromLTWH(x, 62, w, 44))],
+              items: [GlassBarItemLayout('$id', Rect.fromLTWH(x, 62, w, 44))],
               segment: _leading,
               anonymous: true,
             );
@@ -514,7 +517,7 @@ void main() {
     });
 
     test('a group that goes shrinks into its survivor and vanishes', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navB(1));
       motion.setLayout(1, _navB(0));
       final dying = motion.capsules.firstWhere(
@@ -536,7 +539,7 @@ void main() {
     });
 
     test('items of a group that goes leave into its death point', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navB(3));
       motion.setLayout(1, _navB(2));
       motion.advance(1.3);

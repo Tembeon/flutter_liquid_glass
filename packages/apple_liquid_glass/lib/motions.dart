@@ -32,7 +32,7 @@ export 'src/motions/arrangement_layout.dart'
         GlassSplitProperties,
         resolveGlassArrangement;
 export 'src/motions/bar_frames.dart'
-    show GlassBarCapsuleFrame, GlassBarCapsuleLayout, GlassBarItemFrame;
+    show GlassBarCapsuleLayout, GlassBarItemLayout;
 export 'src/motions/bar_layout.dart'
     show
         GlassBarButtonKind,
@@ -47,8 +47,6 @@ export 'src/motions/bar_layout.dart'
         layoutGlassBar,
         overflowGlassNavigationBar,
         overflowGlassToolbar;
-export 'src/motions/bar_motion.dart' show GlassBarMotion;
-export 'src/motions/bar_transition_spec.dart' show GlassBarTransitionSpec;
 export 'src/motions/column_fold.dart' show ColumnFold, ColumnForm;
 export 'src/motions/date_picker_motion.dart'
     show

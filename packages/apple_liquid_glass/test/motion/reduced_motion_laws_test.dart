@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
 
@@ -144,7 +145,7 @@ final Map<String, List<List<double>> Function(MotionTraits traits)> _laws = {
     final third = nav([], [
       icons(['plus']),
     ]);
-    final m = GlassBarMotion(clock: ManualMotionClock())..traits = traits;
+    final m = BarItemMotion(clock: ManualMotionClock())..traits = traits;
     m.setLayout(0, first);
     return sampleMotion(
       m,

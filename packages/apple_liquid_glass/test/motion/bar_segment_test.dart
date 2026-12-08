@@ -1,10 +1,13 @@
+// The capsules of BarItemMotion replayed against the device: the frame the
+// bar's items appear in, travel through and leave into. The glass the bar
+// draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
@@ -34,13 +37,18 @@ GlassBarCapsuleLayout _capsule(
 }) {
   final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
   final step = w / items.length;
-  return GlassBarCapsuleLayoutInternal.withItems(id, rect, [
-    for (var k = 0; k < items.length; k++)
-      GlassBarItemLayout(
-        items[k],
-        Rect.fromLTWH(rect.left + k * step, rect.top, step, rect.height),
-      ),
-  ], segment: segment);
+  return GlassBarCapsuleLayout(
+    id,
+    rect,
+    items: [
+      for (var k = 0; k < items.length; k++)
+        GlassBarItemLayout(
+          items[k],
+          Rect.fromLTWH(rect.left + k * step, rect.top, step, rect.height),
+        ),
+    ],
+    segment: segment,
+  );
 }
 
 /// The navigation bar of each page of the probe's navseg scene at rest,
@@ -122,13 +130,13 @@ class _Replay() {
     List<(double, List<GlassBarCapsuleLayout>)> changes,
     List<GlassBarCapsuleLayout> initial,
     String bar, {
-    GlassBarTransitionSpec spec = GlassBarTransitionSpec.standard,
+    BarTransition spec = BarTransition.standard,
   }) {
     final samples = [
       for (final r in rows)
         if ((r['cls'] == 'shape' || r['cls'] == 'group') && r['bar'] == bar) r,
     ];
-    final motion = GlassBarMotion(spec: spec);
+    final motion = BarItemMotion(spec: spec);
     motion.setLayout(changes.first.$1 - 1, initial);
     for (var k = 0; k < changes.length; k++) {
       final (t0, layout) = changes[k];
@@ -163,7 +171,7 @@ class _Replay() {
   /// may stay in the first). Once such a group has faded out its element
   /// stays behind invisible; rows where only such a faded group stands
   /// are skipped.
-  void _element(GlassBarMotion motion, Map<String, Object?> r) {
+  void _element(BarItemMotion motion, Map<String, Object?> r) {
     final apart = r['host'] == 1;
     final frames = motion.capsules;
     final same = [
@@ -178,7 +186,7 @@ class _Replay() {
         _apartCenters.any((c) => (c - x).abs() < 1) &&
         !frames.any((f) => (f.rect.center.dx - x).abs() < 20);
     if (faded) return;
-    GlassBarCapsuleFrame? best;
+    BarCapsuleFrame? best;
     var bestD = double.infinity;
     for (final f in same.isEmpty && !apart ? frames : same) {
       final d =
@@ -199,14 +207,14 @@ class _Replay() {
   }
 
   void _group(
-    GlassBarMotion motion,
+    BarItemMotion motion,
     Map<String, Object?> r,
     List<GlassBarCapsuleLayout> homes,
     double since,
   ) {
     final still = (_d(r, 'sx') - 1).abs() < 0.001 && _d(r, 'a') > 0.999;
     if (still) return;
-    GlassBarCapsuleFrame? best;
+    BarCapsuleFrame? best;
     var bestD = double.infinity;
     for (final f in motion.capsules) {
       if (!f.apart) continue;
@@ -239,7 +247,7 @@ class _Replay() {
 
 /// The smallest gap between a capsule of one segment and a capsule of the
 /// other that the glass container would fuse (neither drawn apart).
-double _crossGap(List<GlassBarCapsuleFrame> capsules) {
+double _crossGap(List<BarCapsuleFrame> capsules) {
   var gap = double.infinity;
   for (final a in capsules) {
     for (final b in capsules) {
@@ -271,7 +279,7 @@ void main() {
         changes,
         _navPage(0),
         'nav',
-        spec: GlassBarTransitionSpec.navigation,
+        spec: BarTransition.navigation,
       );
       expect(replay.dx.length, greaterThan(1000));
       expect(replay.scale.length, greaterThan(300));
@@ -283,7 +291,7 @@ void main() {
     });
 
     test('the leading group never fuses with the trailing one', () {
-      final motion = GlassBarMotion(spec: GlassBarTransitionSpec.navigation);
+      final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, _navPage(0));
       var t = 1.0;
       for (final page in [1, 2, 3, 4, 3, 2, 1, 0, 1, 0, 4, 0]) {
@@ -334,7 +342,7 @@ void main() {
 
   group('segments', () {
     test('a group on an empty side appears in place, swollen and clear', () {
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, _navPage(0));
       motion.setLayout(1, _navPage(1));
       motion.advance(1.001);
@@ -354,7 +362,7 @@ void main() {
     });
 
     test('a group whose side empties swells and fades where it stands', () {
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, _navPage(2));
       motion.setLayout(1, _navPage(3));
       motion.advance(1.4);
@@ -370,7 +378,7 @@ void main() {
     });
 
     test('an id met on the other side is a new capsule', () {
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, [
         _capsule('g', _trailing, 364, 44, 84, ['a']),
       ]);
@@ -387,7 +395,7 @@ void main() {
     });
 
     test('a group that comes back while it leaves turns around', () {
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, _navPage(1));
       motion.setLayout(1, _navPage(0));
       motion.advance(1.15);

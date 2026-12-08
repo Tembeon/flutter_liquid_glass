@@ -82,8 +82,8 @@ List<double> _barBodies(WidgetTester tester) => [
       if (frame.rect != Rect.zero) frame.opacity * _fadeAbove(element),
 ];
 
-// Where each union body of the navigation bar's islands stands now, in
-// global coordinates.
+// Where each union body of the navigation bar's islands draws now, its
+// lift's scale included, in global coordinates.
 List<Rect> _barUnions(WidgetTester tester) => [
   for (final element
       in find
@@ -91,8 +91,12 @@ List<Rect> _barUnions(WidgetTester tester) => [
           .evaluate())
     for (final frame in GlassContainer.debugDrawn(element).unions)
       if (frame.rect case final rect? when frame.opacity > 0)
-        rect.shift(
-          (element.renderObject! as RenderBox).localToGlobal(Offset.zero),
+        Rect.fromCenter(
+          center: (element.renderObject! as RenderBox).localToGlobal(
+            rect.center,
+          ),
+          width: rect.width * frame.scaleX,
+          height: rect.height * frame.scaleY,
         ),
 ];
 
@@ -943,7 +947,8 @@ void main() {
   });
 
   testWidgets("a swipe leans the glass of a capsule with its items, in the "
-      'frame the finger moves, and builds and lays out none of it', (
+      'frame the finger moves, builds and lays out none of it, and the glass '
+      'goes on from the lean as the finger lifts', (
     tester,
   ) async {
     await _phone(tester);
@@ -1006,9 +1011,182 @@ void main() {
         reason: 'frame $i: the glass leans with its items',
       );
     }
-    expect(capsule().center.dx, isNot(moreOrLessEquals(rest.center.dx)));
+    debugOnRebuildDirtyWidget = null;
+    double fromLean(Rect leaned) => _barUnions(
+      tester,
+    ).map((rect) => (rect.center - leaned.center).distance).reduce(math.min);
+    // A finger that turns back short of half the way across and lifts:
+    // the page stays, and the glass slides home from where it leaned.
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(const Offset(-2, 0));
+      await tester.pump(_frame);
+    }
+    final leaned = capsule();
+    expect(leaned.center.dx, isNot(moreOrLessEquals(rest.center.dx)));
+    await gesture.up();
+    await tester.pump(_frame);
+    expect(fromLean(leaned), lessThan(2), reason: 'the glass slides home');
+    await _settle(tester);
+    expect(find.text('Next'), findsOneWidget);
+    expect(capsule().center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.5));
+    // A fling pops: the change the lift commits starts from the lean.
+    final fling = await tester.createGesture();
+    await fling.down(const Offset(10, 400));
+    for (var i = 0; i < 12; i++) {
+      await fling.moveBy(const Offset(15, 0));
+      await tester.pump(_frame);
+    }
+    final flung = capsule();
+    await fling.up();
+    await tester.pump(_frame);
+    expect(fromLean(flung), lessThan(2), reason: 'the pop starts at the lean');
+    await _settle(tester);
+    expect(find.text('Next'), findsNothing);
+  });
+
+  testWidgets('a zoomed page dragged short of dismissing returns, and the '
+      "bar's glass slides home from where it leaned", (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Home'),
+            trailing: [
+              GlassBarItem(
+                icon: const SizedBox.square(key: Key('plus'), dimension: 22),
+                semanticLabel: 'plus',
+                zoomSource: link,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (_) => _page('Next', trailing: [_icon('a'), _icon('b')]),
+        ),
+      ),
+    );
+    await _settle(tester);
+    Rect capsule() => _barUnions(tester).singleWhere(
+      (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
+    );
+    final rest = capsule();
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, 8));
+      await tester.pump(_frame);
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    final leaned = capsule();
+    expect((leaned.center - rest.center).distance, greaterThan(0.5));
+    await gesture.up();
+    await tester.pump(_frame);
+    expect(
+      (capsule().center - leaned.center).distance,
+      lessThan(0.2),
+      reason: 'the glass slides home rather than jumping there',
+    );
+    await _settle(tester);
+    expect(find.text('Next'), findsOneWidget);
+    expect(capsule().center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.1));
+  });
+
+  testWidgets("a press on one item lifts its capsule's glass and carries "
+      'every item of the capsule with the glass', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(navigator, _page('Home', trailing: [_icon('a'), _icon('b')])),
+    );
+    await _settle(tester);
+    Rect union() => _barUnions(tester).singleWhere(
+      (rect) => rect.contains(tester.getCenter(find.byKey(const Key('b')))),
+    );
+    Offset placeOf(String item, Rect body) {
+      final center = tester.getCenter(find.byKey(Key(item)));
+      return Offset(
+        (center.dx - body.left) / body.width,
+        (center.dy - body.top) / body.height,
+      );
+    }
+
+    final rest = union();
+    final places = {
+      for (final item in ['a', 'b']) item: placeOf(item, rest),
+    };
+    final restB = tester.getCenter(find.byKey(const Key('b')));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('a'))),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(_frame);
+    }
+    final lifted = union();
+    expect(lifted.width, greaterThan(rest.width + 1));
+    for (final MapEntry(key: item, value: place) in places.entries) {
+      final now = placeOf(item, lifted);
+      expect(now.dx, moreOrLessEquals(place.dx, epsilon: 0.01), reason: item);
+      expect(now.dy, moreOrLessEquals(place.dy, epsilon: 0.01), reason: item);
+    }
+    expect(
+      tester.getCenter(find.byKey(const Key('b'))),
+      isNot(restB),
+      reason: 'the item not pressed rides the lift too',
+    );
     await gesture.up();
     await _settle(tester);
+  });
+
+  testWidgets("an open menu hides its capsule's glass in the frame the menu "
+      'first shows', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        _page(
+          'Home',
+          trailing: [
+            _icon('plus'),
+            const GlassBarItem(
+              icon: SizedBox.square(key: Key('more'), dimension: 22),
+              semanticLabel: 'More',
+              menuChildren: [GlassMenuItem(title: 'First')],
+            ),
+          ],
+        ),
+      ),
+    );
+    await _settle(tester);
+    final more = tester.getCenter(find.byKey(const Key('more')));
+    bool drawn() => _barUnions(tester).any((rect) => rect.contains(more));
+    expect(drawn(), isTrue);
+    await tester.tap(find.byKey(const Key('more')));
+    var frames = 0;
+    while (true) {
+      await tester.pump(_frame);
+      final shows = find.text('First').evaluate().isNotEmpty;
+      expect(
+        drawn(),
+        !shows,
+        reason:
+            'frame $frames: the glass shows exactly while the menu does not',
+      );
+      if (shows) break;
+      expect(++frames, lessThan(20), reason: 'the menu never showed');
+    }
+    await _settle(tester);
+    expect(drawn(), isFalse);
   });
 
   testWidgets('a page put in place of the top one morphs the bar from it, '

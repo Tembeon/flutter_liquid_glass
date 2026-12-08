@@ -6,7 +6,7 @@ final class _Change(
   final GlassPageBarLink? page,
   final double time,
   // Null snaps.
-  final GlassBarTransitionSpec? spec, {
+  final BarTransition? spec, {
   // The bar starts empty: the page's groups appear in place.
   final bool fromEmpty = false,
 }) {}
@@ -69,7 +69,7 @@ Object _moreIdOf(GlassPageBarLink page) => (_moreId, page);
 // One bar of a host: its motion, the changes waiting for their layouts,
 // its glass and the buttons its view builds.
 final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
-  late final GlassBarMotion motion = GlassBarMotion(
+  late final BarItemMotion motion = BarItemMotion(
     spec: pushSpec,
     clock: host._clock,
   );
@@ -83,7 +83,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     equals: (_, _) => false,
   );
   final List<_Change> changes = [];
-  final Map<Object, GlassBarItemFrame> itemFrames = {};
+  final Map<Object, BarItemFrame> itemFrames = {};
   final Map<Object, double> widths = {};
   final Map<String, double> _backTitleWidths = {};
   // The buttons the bar knows, by identity; a leaving one keeps its last.
@@ -136,7 +136,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // title with a menu truncates to.
   final Map<GlassPageBarLink, _Overflow> _overflows = {};
 
-  GlassBarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
+  BarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
 
   // The capsules a menu has taken over: those of the items whose zone's
   // source the open menu holds.
@@ -345,26 +345,25 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The tuning of a change on a push or a pop: a navigation bar's own
   /// timing; for a toolbar, the standard timing of an item replacement (an
   /// approximation: a toolbar's push is filmed on the simulator only).
-  GlassBarTransitionSpec get pushSpec => _navigation
-      ? GlassBarTransitionSpec.navigation
-      : GlassBarTransitionSpec.standard;
+  BarTransition get pushSpec =>
+      _navigation ? BarTransition.navigation : BarTransition.standard;
 
   /// The tuning of a change as [page] comes or goes: every bar of a page
-  /// that [crossFades] changes in place ([GlassBarTransitionSpec.crossFade]),
+  /// that [crossFades] changes in place ([BarTransition.crossFade]),
   /// a zooming page's navigation bar morphs with the card
-  /// ([GlassBarTransitionSpec.zoom]), and a toolbar that a pop ([popping])
+  /// ([BarTransition.zoom]), and a toolbar that a pop ([popping])
   /// brings back shows its items at once
-  /// ([GlassBarTransitionSpec.toolbarPop]).
-  GlassBarTransitionSpec specAs(
+  /// ([BarTransition.toolbarPop]).
+  BarTransition specAs(
     GlassPageBarLink page, {
     required bool crossFades,
     bool popping = false,
   }) => crossFades
-      ? GlassBarTransitionSpec.crossFade
+      ? BarTransition.crossFade
       : _navigation && !page._slides
-      ? GlassBarTransitionSpec.zoom
+      ? BarTransition.zoom
       : !_navigation && popping
-      ? GlassBarTransitionSpec.toolbarPop
+      ? BarTransition.toolbarPop
       : pushSpec;
 
   void enqueue(_Change change) {
@@ -655,7 +654,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // passport, "Spec - per-segment transitions").
   void _islandsHeadTo(
     List<GlassBarCapsuleLayout> layout,
-    GlassBarTransitionSpec? spec,
+    BarTransition? spec,
     double time,
   ) {
     final slices = {

@@ -1,10 +1,8 @@
-import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
+import 'package:apple_liquid_glass/src/motions/bar_layout.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
-/// Where one item of a bar sits in a layout handed to [GlassBarMotion].
-@internal
+/// Where one item of a bar sits in a [GlassBarCapsuleLayout].
 @immutable
 class const GlassBarItemLayout(
   /// The identity of the item across layouts.
@@ -17,33 +15,30 @@ class const GlassBarItemLayout(
   this;
 }
 
-/// One glass capsule of a bar layout handed to [GlassBarMotion]: a group
-/// of items that share one piece of glass.
+/// One glass capsule of a bar layout: a group of items that share one piece
+/// of glass, as [layoutGlassBar] lays them out.
 ///
-/// See also:
-///
-///  * [GlassBarCapsuleFrame], the capsule as one frame of the motion shows
-///    it.
+/// An app that draws its own bar can stand a `GlassIsland` per item at its
+/// slice of the capsule, with the capsule's [id] as the islands' `union`.
 @immutable
-class GlassBarCapsuleLayout {
-  /// Creates a capsule layout.
-  const GlassBarCapsuleLayout(
-    this.id,
-    this.rect, {
-    this.segment,
-    this.anonymous = false,
-  }) : _items = const [];
-
-  const GlassBarCapsuleLayout._withItems(
-    this.id,
-    this.rect,
-    this._items, {
-    this.segment,
-    this.anonymous = false,
-  });
-
+class const GlassBarCapsuleLayout(
   /// The identity of the capsule across layouts.
-  final Object id;
+  final Object id,
+
+  /// The capsule's box in the bar's coordinates.
+  final Rect rect, {
+
+  /// The items in the capsule, in the bar's coordinates.
+  final List<GlassBarItemLayout> items = const [],
+
+  /// The side of the bar the capsule belongs to, such as its leading or
+  /// trailing groups; null puts every such capsule on one side.
+  ///
+  /// A capsule changes only into a capsule of its own segment: an [id]
+  /// found in another segment is a new capsule, and a newborn grows out of
+  /// a capsule of its segment that stays only. When a segment keeps no
+  /// capsule through the change, its capsules appear and leave in place.
+  final Object? segment,
 
   /// Whether the capsule has no identity of its own, as a group without an
   /// id: it then continues the capsule without one of its segment whose
@@ -52,54 +47,17 @@ class GlassBarCapsuleLayout {
   ///
   /// Measured on an iPhone 16 Pro (bars passport, "Spec - the birth and
   /// death law").
-  final bool anonymous;
-
-  /// The side of the bar the capsule belongs to, such as its leading or
-  /// trailing groups; null puts every such capsule on one side.
-  ///
-  /// A capsule changes only into a capsule of its own segment: an [id]
-  /// found in another segment is a new capsule, and a newborn grows out of
-  /// a capsule of its segment that stays only. When a segment keeps no
-  /// capsule through the change, its capsules appear and leave in place
-  /// (see [GlassBarTransitionSpec.segmentDelay]).
-  final Object? segment;
-
-  /// The capsule's box in the bar's coordinates.
-  final Rect rect;
-
-  final List<GlassBarItemLayout> _items;
+  final bool anonymous = false,
+}) {
+  /// Creates a capsule layout.
+  this;
 }
 
-/// Package-internal members of [GlassBarCapsuleLayout].
+/// A capsule of a bar's items' motion in one frame: where its items stand
+/// and swell, not the glass the bar draws.
 @internal
-extension GlassBarCapsuleLayoutInternal on GlassBarCapsuleLayout {
-  /// Creates a capsule layout of [items].
-  static GlassBarCapsuleLayout withItems(
-    Object id,
-    Rect rect,
-    List<GlassBarItemLayout> items, {
-    Object? segment,
-    bool anonymous = false,
-  }) => GlassBarCapsuleLayout._withItems(
-    id,
-    rect,
-    items,
-    segment: segment,
-    anonymous: anonymous,
-  );
-
-  /// The items in the capsule.
-  List<GlassBarItemLayout> get items => _items;
-}
-
-/// A capsule of a bar in one frame.
-///
-/// See also:
-///
-///  * [GlassBarCapsuleLayout], the layout it comes from.
-///  * [GlassBarItemFrame], an item in the same frame.
 @immutable
-class const GlassBarCapsuleFrame(
+class const BarCapsuleFrame(
   /// The identity of the capsule.
   final Object id,
 
@@ -125,13 +83,9 @@ class const GlassBarCapsuleFrame(
 }
 
 /// An item of a bar in one frame.
-///
-/// See also:
-///
-///  * [GlassBarCapsuleFrame], the capsule it stands in.
-///  * `GlassBarMotion`, which reads both out.
+@internal
 @immutable
-class const GlassBarItemFrame(
+class const BarItemFrame(
   /// The identity of the item.
   final Object id, {
 

@@ -591,30 +591,17 @@ class GlassBarButtonSpec
   final double contentWidth
   final Object id
   final GlassBarButtonKind kind
-class GlassBarCapsuleFrame
-  const GlassBarCapsuleFrame(
-    Object id,
-    Rect rect, {
-    required bool leaving,
-    Object? segment,
-    double opacity = ...,
-    bool apart = ...,
-  })
-  final bool apart
-  final Object id
-  final bool leaving
-  final double opacity
-  final Rect rect
-  final Object? segment
 class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(
     Object id,
     Rect rect, {
+    List<GlassBarItemLayout> items = ...,
     Object? segment,
     bool anonymous = ...,
   })
   final bool anonymous
   final Object id
+  final List<GlassBarItemLayout> items
   final Rect rect
   final Object? segment
 class GlassBarCapsuleSpec
@@ -693,28 +680,15 @@ sealed class GlassBarItem extends GlassBarEntry
   final GlassMenuEntry? menuRepresentation
   final bool sharesBackground
   final GlassBarItemPriority visibilityPriority
-class GlassBarItemFrame
-  const GlassBarItemFrame(
-    Object id, {
-    required Offset center,
-    required Size size,
-    required double scale,
-    required double presence,
-    required double blur,
-    required bool leaving,
-  })
-  final double blur
-  final Offset center
-  final Object id
-  final bool leaving
-  final double presence
-  final double scale
-  final Size size
 class GlassBarItemId
   const GlassBarItemId(Object id, int index)
   final Object id
   final int index
   overrides: ==, hashCode, toString
+class GlassBarItemLayout
+  const GlassBarItemLayout(Object id, Rect rect)
+  final Object id
+  final Rect rect
 enum GlassBarItemPriority
   low,
   normal,
@@ -807,27 +781,6 @@ class GlassBarMetrics
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, hashCode
-final class GlassBarMotion extends Motion
-  GlassBarMotion({GlassBarTransitionSpec spec = ..., MotionClock? clock})
-  GlassBarCapsuleFrame? capsuleFrame(Object id)
-  GlassBarCapsuleFrame? capsuleOf(Object item)
-  List<GlassBarCapsuleFrame> get capsules
-  void endDrift(double t)
-  bool get isDrifting
-  GlassBarItemFrame? itemFrame(Object id)
-  List<GlassBarItemFrame> get items
-  @internal Rect leaning(Object item, Rect rest)
-  GlassPress? get press
-  void pressDown(GlassPress press, double t, Offset position)
-  void setDrift(List<GlassBarCapsuleLayout>? toward, double amount)
-  void setLayout(
-    double t,
-    List<GlassBarCapsuleLayout> layout, {
-    bool animated = ...,
-    GlassBarTransitionSpec? transition,
-  })
-  GlassBarTransitionSpec spec
-  overrides: didAdvance
 final class GlassBarProminentButton extends GlassBarItem
   const GlassBarProminentButton({
     LocalKey? key,
@@ -856,28 +809,6 @@ enum GlassBarTitleKind
   text,
   menu,
   item,
-class GlassBarTransitionSpec
-  final double appearBlur
-  final double appearScale
-  final bool appearsAtOnce
-  final double birthStaggerDelay
-  final double contentDelay
-  static const GlassBarTransitionSpec crossFade
-  final double frameDelay
-  final bool inPlace
-  static const GlassBarTransitionSpec navigation
-  final bool oversizedInPlace
-  final double pulseDelay
-  final double pulseHeightDownDelay
-  final double pulseMaxPoints
-  final double pulseMaxScale
-  double pulseScaleFor(double length)
-  final double pulseWidthDownDelay
-  GlassBarTransitionSpec get reduced
-  final double segmentDelay
-  static const GlassBarTransitionSpec standard
-  static const GlassBarTransitionSpec toolbarPop
-  static const GlassBarTransitionSpec zoom
 final class GlassBody extends LiquidGlassBody
   factory GlassBody.of(GlassFrame frame, Size box)
   double get drawnRadius
@@ -11112,16 +11043,13 @@ class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.
 enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarButtonKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButtonSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarCapsuleFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCapsuleLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCapsuleSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarItemFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemId (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarItemLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarTitleKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDimensionRange (see package:apple_liquid_glass/apple_liquid_glass.dart)

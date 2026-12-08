@@ -42,10 +42,10 @@ bool _popped(List<Map<String, Object?>> rows) {
 void main() {
   test('the bar capsules lean toward the page below during a swipe', () {
     GlassBarCapsuleLayout capsule(Object id, double left, double width) =>
-        GlassBarCapsuleLayoutInternal.withItems(
+        GlassBarCapsuleLayout(
           id,
           Rect.fromLTWH(left, 62, width, 44),
-          [
+          items: [
             GlassBarItemLayout((
               id,
               'item',
@@ -77,7 +77,7 @@ void main() {
       final down = _d(touches.first, 't');
       final lift = _d(touches.last, 't');
       final popped = _popped(rows);
-      final motion = GlassBarMotion();
+      final motion = BarItemMotion();
       motion.setLayout(0, detail, animated: false);
       double? progress;
       final own = <double>[];

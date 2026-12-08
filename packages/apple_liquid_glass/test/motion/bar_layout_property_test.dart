@@ -4,8 +4,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motions.dart';
-import 'package:apple_liquid_glass/src/motions/bar_frames.dart'
-    show GlassBarCapsuleLayoutInternal;
 import 'package:flutter_test/flutter_test.dart';
 
 const _cases = 400;

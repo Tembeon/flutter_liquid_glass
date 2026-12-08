@@ -509,10 +509,10 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   if (!rtl) return out;
   return [
     for (final c in out)
-      GlassBarCapsuleLayoutInternal.withItems(
+      GlassBarCapsuleLayout(
         c.id,
         _mirror(c.rect, width),
-        [
+        items: [
           for (final i in c.items)
             GlassBarItemLayout(i.id, _mirror(i.rect, width)),
         ],
@@ -1093,10 +1093,10 @@ GlassBarCapsuleLayout _capsule(
     );
     x += widths[i] + metrics.buttonGap;
   }
-  return GlassBarCapsuleLayoutInternal.withItems(
+  return GlassBarCapsuleLayout(
     (segment, index),
     rect,
-    items,
+    items: items,
     segment: segment,
     anonymous: true,
   );
@@ -1104,10 +1104,10 @@ GlassBarCapsuleLayout _capsule(
 
 GlassBarCapsuleLayout _shift(GlassBarCapsuleLayout c, double left) {
   final d = Offset(left - c.rect.left, 0);
-  return GlassBarCapsuleLayoutInternal.withItems(
+  return GlassBarCapsuleLayout(
     c.id,
     c.rect.shift(d),
-    [for (final i in c.items) GlassBarItemLayout(i.id, i.rect.shift(d))],
+    items: [for (final i in c.items) GlassBarItemLayout(i.id, i.rect.shift(d))],
     segment: c.segment,
     anonymous: c.anonymous,
   );

@@ -3,8 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -29,72 +28,41 @@ final class _Planner(
   Map<Object, LayoutPlan> plan(LayoutChange change) => _plan(change);
 }
 
-/// How an identity flies between a page's glass and a bar's capsule: on
-/// [Spring.smooth], and at once under Reduce Motion, where iOS's toolbars were
-/// not measured.
-@internal
-const MatchPolicy glassBarMatchPolicy = MatchPolicy(
-  animation: .all(Spring(reduced: Spring.immediate)),
-);
-
-/// The motion of a glass bar whose items change: iOS 27's toolbar and
-/// navigation bar item transition.
+/// The motion of a glass bar's items as they change: iOS 27's toolbar and
+/// navigation bar item transition. The bar's glass is drawn by its
+/// `GlassContainer`; this law moves what stands on it.
 ///
-/// Feed it layouts with [setLayout]. A capsule that keeps its identity
-/// moves and resizes to its new box on the spec's frame animation and, when
-/// its items changed, swells by up to 16 points (20 percent at
-/// most) and settles back - the height first, then the width. Items that
-/// stay travel to their new place; new items appear at the old center of
-/// their capsule, at a fifth of their size, blurred and transparent, and
-/// grow into place; leaving items shrink, blur and fade into the new
-/// center of their capsule. An item that takes the place of another, in a
-/// capsule whose other items stay where they stand, changes with it in
-/// place instead: each blurs, shrinks and fades where the other stands.
-/// Every value retargets from its current state,
-/// so a change in the middle of another change is continuous.
+/// Feed it layouts with [setLayout]. Items that stay travel to their new
+/// place; new items appear at the old center of their capsule, at a fifth of
+/// their size, blurred and transparent, and grow into place; leaving items
+/// shrink, blur and fade into the new center of their capsule. An item that
+/// takes the place of another, in a capsule whose other items stay where
+/// they stand, changes with it in place instead: each blurs, shrinks and
+/// fades where the other stands. Every value retargets from its current
+/// state, so a change in the middle of another change is continuous.
 ///
-/// Capsules change only within their [GlassBarCapsuleLayout.segment]: the
-/// leading groups of a bar into leading groups, the trailing ones into
-/// trailing ones. A capsule with an id continues the capsule of its
-/// segment with that id; an [GlassBarCapsuleLayout.anonymous] one the
-/// nearest anonymous capsule of its segment.
+/// Those centers come from the capsules the items stand in, paired across a
+/// change within their [GlassBarCapsuleLayout.segment] by id, or the
+/// nearest anonymous one: a new capsule grows out of the nearest capsule of
+/// its segment that stays, its items appearing at the fitted box's center,
+/// and a capsule that goes shrinks into it, its items with it. A capsule
+/// with no survivor on its side appears or leaves in place
+/// ([BarCapsuleFrame.apart]), carrying its items' presence and swell. The
+/// items swell with their capsule as its items change.
 ///
-/// One law places every capsule that comes or goes. A new capsule grows
-/// out of the nearest capsule of its segment that stays: its own box
-/// fitted inside that survivor's box before the change, at a fifth of the
-/// fitted size; a capsule that goes shrinks into the survivor's box after
-/// the change the same way, so it vanishes inside it. The survivor swells
-/// as if its items changed. A capsule with no survivor on its side - and,
-/// with [GlassBarTransitionSpec.oversizedInPlace], one too large for its
-/// survivor - appears in place, swollen, blurred and transparent, settling
-/// in, or swells and fades where it stands (see
-/// [GlassBarTransitionSpec.segmentDelay]). Such capsules are
-/// [GlassBarCapsuleFrame.apart]: they never fuse with the others.
-///
-/// The capsules and the items are two [LayoutMotion]s: the capsules' plan
-/// is the law above, the items' follows it, and a frame composes an item
-/// with its capsule's swell, lean and presence.
-///
-/// [setDrift] leans the capsules part of the way toward another layout
-/// without changing the layout itself, as a navigation bar does during an
+/// [setDrift] leans the items part of the way toward another layout without
+/// changing the layout itself, as a navigation bar does during an
 /// interactive pop; the next [setLayout] starts from where the drift put
 /// them.
 ///
 /// Times are seconds, positions logical pixels in the bar's own space.
 ///
-/// Fidelity: the springs and the swell are [GlassBarTransitionSpec]'s.
-///
 /// Measured on an iPhone 16 Pro: the birth and death law (bars passport,
-/// "Spec - the birth and death law").
-///
-/// See also:
-///
-///  * [GlassBarTransitionSpec], the values it runs on.
-///  * [GlassBarCapsuleLayout], the layout it is fed.
-///  * [GlassBarCapsuleFrame] and [GlassBarItemFrame], what it reads out.
-final class GlassBarMotion({
+/// "Spec - the birth and death law"); the values are [BarTransition]'s.
+@internal
+final class BarItemMotion({
   /// The tuning of the latest change.
-  var GlassBarTransitionSpec spec = GlassBarTransitionSpec.standard,
+  var BarTransition spec = BarTransition.standard,
   super.clock,
 }) extends Motion {
   /// Creates the motion with [spec].
@@ -102,7 +70,7 @@ final class GlassBarMotion({
 
   // The spec a change runs on: [spec], or its reduced form under Reduce
   // Motion.
-  GlassBarTransitionSpec get _spec => traits.reduceMotion ? spec.reduced : spec;
+  BarTransition get _spec => traits.reduceMotion ? spec.reduced : spec;
 
   late final LayoutMotion _capsules = own(
     LayoutMotion(planner: _Planner(_planCapsules)),
@@ -130,34 +98,8 @@ final class GlassBarMotion({
 
   Iterable<_Capsule> get _all => _capsules.ids.cast<_Capsule>();
 
-  GlassPress? _press;
-
-  /// The press lifting a capsule, owned from the finger's touch until it
-  /// settles; null while no capsule is lifted.
-  GlassPress? get press => _press;
-
-  bool _touching = false;
-
-  /// Lifts a capsule on [press], in place of the press before, as a finger
-  /// touches it at [position] at time [t].
-  void pressDown(GlassPress press, double t, Offset position) {
-    if (!identical(press, _press)) {
-      if (_press case final before?) disown(before);
-      _press = own(press);
-    }
-    // The touch advances the press before it holds; a press at rest then
-    // is not let go.
-    _touching = true;
-    press.pointerDown(t, position);
-    _touching = false;
-  }
-
   @override
   void didAdvance(double t) {
-    if (_press case final press? when !_touching && press.isAtRest) {
-      disown(press);
-      _press = null;
-    }
     for (final c in _all) {
       if (c.apart && !_capsules.isLeaving(c) && _capsules.presenceRests(c)) {
         c.apart = false;
@@ -352,7 +294,6 @@ final class GlassBarMotion({
 
   /// The box [rest] of the capsule [item] stands in leans to under
   /// [setDrift]: [rest] itself while that capsule does not lean.
-  @internal
   Rect leaning(Object item, Rect rest) {
     final c = _capsuleOf[item];
     final toward = _driftTo[c];
@@ -395,12 +336,12 @@ final class GlassBarMotion({
 
   /// Shows [layout] from time [t], under [transition] when given; with
   /// [animated] false (and on the first layout) everything snaps; under
-  /// Reduce Motion the change runs on [GlassBarTransitionSpec.reduced].
+  /// Reduce Motion the change runs on [BarTransition.reduced].
   void setLayout(
     double t,
     List<GlassBarCapsuleLayout> layout, {
     bool animated = true,
-    GlassBarTransitionSpec? transition,
+    BarTransition? transition,
   }) {
     if (transition != null) spec = transition;
     advance(t);
@@ -725,20 +666,20 @@ final class GlassBarMotion({
   }
 
   /// The capsules at the current time, leaving ones included.
-  List<GlassBarCapsuleFrame> get capsules => [
+  List<BarCapsuleFrame> get capsules => [
     for (final c in _all) _capsuleFrame(c),
   ];
 
   /// The capsule [item] stands in at the current time, or null when it stands
   /// in none.
-  GlassBarCapsuleFrame? capsuleOf(Object item) {
+  BarCapsuleFrame? capsuleOf(Object item) {
     final capsule = _capsuleOf[item];
     return capsule != null && _capsules.contains(capsule)
         ? _capsuleFrame(capsule)
         : null;
   }
 
-  GlassBarCapsuleFrame _capsuleFrame(_Capsule c) => GlassBarCapsuleFrame(
+  BarCapsuleFrame _capsuleFrame(_Capsule c) => BarCapsuleFrame(
     c.id,
     _drawn(c),
     leaving: _capsules.isLeaving(c),
@@ -782,12 +723,12 @@ final class GlassBarMotion({
   }
 
   /// The items at the current time, leaving ones included.
-  List<GlassBarItemFrame> get items => [
+  List<BarItemFrame> get items => [
     for (final id in _items.ids)
       if (_frameOf(id) case final frame?) frame,
   ];
 
-  GlassBarItemFrame? _frameOf(Object id) {
+  BarItemFrame? _frameOf(Object id) {
     final capsule = _capsuleOf[id];
     if (capsule == null) return null;
     final present = _capsules.contains(capsule);
@@ -819,7 +760,7 @@ final class GlassBarMotion({
           : presence * q.clamp(0.0, 1.0);
       blur = math.max(blur, _spec.appearBlur * (1 - q));
     }
-    return GlassBarItemFrame(
+    return BarItemFrame(
       id,
       center: center,
       size: _items.laidOut(id)!.size,
@@ -831,11 +772,11 @@ final class GlassBarMotion({
   }
 
   /// The frame of the item [id], or null when it is not in the bar.
-  GlassBarItemFrame? itemFrame(Object id) =>
+  BarItemFrame? itemFrame(Object id) =>
       _items.contains(id) ? _frameOf(id) : null;
 
   /// The frame of the capsule [id], or null when it is not in the bar.
-  GlassBarCapsuleFrame? capsuleFrame(Object id) {
+  BarCapsuleFrame? capsuleFrame(Object id) {
     for (final c in _all) {
       if (c.id == id) return _capsuleFrame(c);
     }

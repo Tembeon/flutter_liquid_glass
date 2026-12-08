@@ -6,8 +6,8 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
-import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart'
-    show GlassBarTransitionSpecInternal;
+import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
+import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
@@ -713,7 +713,7 @@ final class GlassBarHost {
     // A title the page above names its back button after.
     for (final page in _pages) {
       if (identical(page._below, link) && identical(page, _shown)) {
-        bar.enqueue(_Change(page, _now, GlassBarTransitionSpec.standard));
+        bar.enqueue(_Change(page, _now, BarTransition.standard));
       }
     }
   }
@@ -813,7 +813,7 @@ final class GlassBarHost {
     }
     final shown = identical(link, _shown);
     if (shown && !first) {
-      bar.enqueue(_Change(link, _now, GlassBarTransitionSpec.standard));
+      bar.enqueue(_Change(link, _now, BarTransition.standard));
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {
       // The page's first declaration with no change waiting for it (a
       // standalone page, or a bar added after its push was applied): it
@@ -831,14 +831,14 @@ final class GlassBarHost {
     if (!identical(link, _shown)) return;
     final bar = _bars[GlassBarKind.navigation]!;
     if (bar.changes.any((c) => identical(c.page, link))) return;
-    bar.enqueue(_Change(link, _now, GlassBarTransitionSpec.standard));
+    bar.enqueue(_Change(link, _now, BarTransition.standard));
   }
 
   void _refreshShown(double time) {
     final shown = _shown;
     if (shown == null) return;
     _bars[GlassBarKind.navigation]!.enqueue(
-      _Change(shown, time, GlassBarTransitionSpec.standard),
+      _Change(shown, time, BarTransition.standard),
     );
   }
 
