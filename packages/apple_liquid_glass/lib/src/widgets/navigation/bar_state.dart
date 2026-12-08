@@ -99,19 +99,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   double width = 0;
   bool rtl = false;
   Element? view;
-  // The capsule of a prominent item, from the theme, and of one without an
-  // action.
-  Color? tint;
-  Color? disabledTint;
 
-  GlassBarItemStyle? itemStyleOf(BuildContext context) => switch (kind) {
-    GlassBarKind.navigation => GlassTheme.styleOf<GlassNavigationBarStyle>(
-      context,
-    )?.itemStyle,
-    GlassBarKind.toolbar => GlassTheme.styleOf<GlassToolbarStyle>(
-      context,
-    )?.itemStyle,
+  GlassBarLook? _lookOf(GlassPageBarLink? page) => switch (kind) {
+    GlassBarKind.navigation => page?._declaration?.look,
+    GlassBarKind.toolbar => page?._toolbarLook,
   };
+
+  // The look the bar wore at its last layout.
+  GlassBarLook? _worn;
+
+  /// What the bar draws its items with: the look of the page its last
+  /// change heads to, else of the page it shows, else the one it wore last.
+  /// The items take a page's look as its change starts; the glass of their
+  /// capsules changes on the change's spring.
+  GlassBarLook? get look {
+    for (final change in changes.reversed) {
+      if (_lookOf(change.page) case final look?) return look;
+    }
+    final slide = _navigation ? host._slideRule : null;
+    return _lookOf(slide?.shows ?? host._shown) ?? _worn;
+  }
 
   // The frames follow the motion while the bar's items are on screen.
   _RenderBarItems? get items => _items;
@@ -322,17 +329,21 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       ..translateByDouble(-slice.left, -slice.top, 0, 1);
   }
 
-  /// The bar's capsules and buttons, as the bar's view last measured them
-  /// ([metricsAt]).
-  late GlassBarMetrics metrics = _navigation
-      ? GlassBarMetrics.navigation
-      : GlassBarMetrics.toolbar;
+  /// The bar's capsules and buttons: those of its [look], or iOS's before
+  /// a page declared one.
+  GlassBarMetrics get metrics =>
+      look?.metrics ??
+      (_navigation ? GlassBarMetrics.navigation : GlassBarMetrics.toolbar);
 
-  /// The bar's capsules and buttons in the window of [context]: the theme's
-  /// ([GlassNavigationBar.metricsOf], [GlassToolbar.metricsOf]).
-  GlassBarMetrics metricsAt(BuildContext context) => _navigation
-      ? GlassNavigationBar.metricsOf(context)
-      : GlassToolbar.metricsOf(context);
+  // Whether the shown page's look changed what its capsules are.
+  bool _restyled = false;
+
+  /// Lays the shown page's capsules out again at once, at the metrics and
+  /// in the glass of its new look, as the bar does for a new width.
+  void restyle() {
+    _restyled = true;
+    rebuild();
+  }
 
   /// The space between a navigation bar's box and its outer capsules, as
   /// the bar's view last measured it ([BarRoom.navigationInsetOf]).
@@ -436,17 +447,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     double width, {
     required bool rtl,
     required double navigationInset,
-    required GlassBarMetrics metrics,
   }) {
     final resized =
         width != this.width ||
         rtl != this.rtl ||
         navigationInset != this.navigationInset ||
-        metrics != this.metrics;
+        _restyled;
     this.width = width;
     this.rtl = rtl;
     this.navigationInset = navigationInset;
-    this.metrics = metrics;
+    _restyled = false;
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
       if (buttons[_backId]?.back?.shown case final shown?) {
@@ -508,6 +518,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // touch: they take their room in the frame's resolve phase, and lay
     // out again in this frame.
     pendingRooms = rooms;
+    _worn = look;
     final pending = List.of(changes);
     changes.clear();
     final slide = _navigation ? host._slideRule : null;
@@ -558,26 +569,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // Whether the islands build again in the items' resolve phase.
   bool _islandsDirty = false;
-
-  // The tints the islands last took: a change of the theme's colors cuts
-  // them, as it did the bar's capsules.
-  (Color, Color)? _islandTints;
-
-  /// The prominent and disabled tints of the islands at [context].
-  (Color, Color) islandTintsAt(BuildContext context) {
-    final tints = (tintAt(context), disabledTintAt(context));
-    if (_islandTints != null && _islandTints != tints) islands.cut();
-    _islandTints = tints;
-    return tints;
-  }
-
-  /// The tint of a prominent item at [context].
-  Color tintAt(BuildContext context) =>
-      GlassTheme.tintOf(context, color: itemStyleOf(context)?.prominentColor);
-
-  /// The tint of a disabled prominent item at [context].
-  static Color disabledTintAt(BuildContext context) =>
-      GlassDynamicColor.resolve(GlassColors.systemGray4, context);
 
   // Builds the islands again in this frame, as [rebuild] builds the view:
   // in the items' resolve phase while the framework builds or lays out.
@@ -700,6 +691,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     GlassPageBarLink page,
     List<List<List<(Object, _Button)>>> runs,
   ) {
+    final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)

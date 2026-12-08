@@ -35,16 +35,16 @@ class const GlassNavigationBarStyle({
   /// Measured (bars passport, "Metrics").
   final TextStyle? largeTitleTextStyle,
 
-  /// The look of the bar's items; read from the theme's style only (see
-  /// [GlassBarItemStyle]).
+  /// The look of the bar's items.
   final GlassBarItemStyle? itemStyle,
 
   /// The geometry of the bar's capsules and buttons; null for the window's,
   /// [GlassBarMetrics.navigation] or iPhone Duo's
   /// [GlassBarMetrics.tallNavigation] ([GlassNavigationBar.metricsOf]).
   ///
-  /// Read from the theme's style only, as the pages of a navigator share one
-  /// bar.
+  /// The pages of a navigator share one bar, and each page's capsules stand
+  /// at its own bar's metrics: a push to a page with other metrics changes
+  /// the capsules into its own.
   ///
   /// The row keeps the window's height ([GlassNavigationBar.heightOf]) and
   /// its sides: capsules stand at its top and the title centers on them.

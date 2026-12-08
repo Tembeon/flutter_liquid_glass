@@ -1189,6 +1189,147 @@ void main() {
     expect(drawn(), isFalse);
   });
 
+  testWidgets('a navigation bar on a glass page route draws its capsules at '
+      "its own style's metrics, and its title centres on them", (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator, _page('Home')));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Next'),
+              trailing: [_icon('a'), _icon('b')],
+              style: const GlassNavigationBarStyle(
+                metrics: GlassBarMetrics.tallNavigation,
+              ),
+            ),
+            child: const ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final capsule = _barUnions(tester).singleWhere(
+      (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
+    );
+    expect(
+      capsule.height,
+      moreOrLessEquals(
+        GlassBarMetrics.tallNavigation.capsuleHeight,
+        epsilon: 0.01,
+      ),
+    );
+    expect(
+      tester.getCenter(find.text('Next')).dy,
+      moreOrLessEquals(capsule.center.dy, epsilon: 0.5),
+    );
+  });
+
+  testWidgets("a push shows the items in the look of the page's bar it "
+      'leaves until it starts, and in the look of the next one after', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    const red = Color(0xFFFF0000);
+    const blue = Color(0xFF0000FF);
+    Widget page(String title, String item, Color color) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(title),
+        trailing: [_icon(item)],
+        style: GlassNavigationBarStyle(
+          itemStyle: GlassBarItemStyle(
+            foregroundColor: WidgetStatePropertyAll(color),
+          ),
+        ),
+      ),
+      child: const ColoredBox(color: Color(0xFFFFFFFF)),
+    );
+    Color? glyph(String item) =>
+        IconTheme.of(tester.element(find.byKey(Key(item)))).color;
+    await tester.pumpWidget(_app(navigator, page('Home', 'a', red)));
+    await _settle(tester);
+    expect(glyph('a'), red);
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Next', 'b', blue)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(glyph('b'), blue);
+    await _settle(tester);
+    expect(glyph('b'), blue);
+    navigator.currentState!.pop();
+    await _settle(tester);
+    expect(glyph('a'), red);
+  });
+
+  testWidgets("a toolbar pads its page by its own style's metrics, and its "
+      "capsules and their band stand at them, as at the window's", (
+    tester,
+  ) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    double? padding;
+    Widget page(GlassToolbarStyle? style) => GlassPageScaffold(
+      navigationBar: const GlassNavigationBar(title: Text('Home')),
+      toolbar: GlassToolbar(items: [_icon('edit')], style: style),
+      child: Builder(
+        builder: (context) {
+          padding = MediaQuery.paddingOf(context).bottom;
+          return const ColoredBox(color: Color(0xFFFFFFFF));
+        },
+      ),
+    );
+    // The height of each capsule the toolbar draws, and of its band.
+    void expectCapsules(double height, String reason) {
+      final drawn = [
+        for (final element in find.byType(GlassContainer).evaluate())
+          for (final frame in GlassContainer.debugDrawn(element).unions)
+            if (frame.rect case final rect? when frame.opacity > 0)
+              (rect.height, (element.renderObject! as RenderBox).size.height),
+      ];
+      expect(drawn, isNotEmpty, reason: reason);
+      for (final (capsule, band) in drawn) {
+        expect(
+          capsule,
+          moreOrLessEquals(height, epsilon: 0.01),
+          reason: reason,
+        );
+        expect(band, moreOrLessEquals(height, epsilon: 0.01), reason: reason);
+      }
+    }
+
+    await tester.pumpWidget(_app(navigator, page(null)));
+    await _settle(tester);
+    final plain = padding!;
+    expectCapsules(GlassBarMetrics.toolbar.capsuleHeight, 'portrait');
+    tester.view.physicalSize = const Size(874 * 3, 402 * 3);
+    await _settle(tester);
+    expectCapsules(GlassBarMetrics.compactToolbar.capsuleHeight, 'landscape');
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    await _settle(tester);
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        page(const GlassToolbarStyle(metrics: GlassBarMetrics.compactToolbar)),
+      ),
+    );
+    await _settle(tester);
+    expect(
+      plain - padding!,
+      moreOrLessEquals(
+        GlassBarMetrics.toolbar.capsuleHeight -
+            GlassBarMetrics.compactToolbar.capsuleHeight,
+        epsilon: 0.01,
+      ),
+    );
+    expectCapsules(GlassBarMetrics.compactToolbar.capsuleHeight, 'own style');
+  });
+
   testWidgets('a page put in place of the top one morphs the bar from it, '
       'without an empty frame', (tester) async {
     await _phone(tester);

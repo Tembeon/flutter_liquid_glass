@@ -229,10 +229,6 @@ class const GlassBarView({
 
   @override
   Widget build(BuildContext context) {
-    for (final bar in host._bars.values) {
-      bar.tint = bar.tintAt(context);
-      bar.disabledTint = _Bar.disabledTintAt(context);
-    }
     final only = this.only;
     if (only != null) {
       final bar = host._bars[only]!;
@@ -280,10 +276,7 @@ class const GlassBarView({
                   inset: GlassToolbar.bottomInsetOf(context),
                 ),
               ),
-              child: SizedBox(
-                height: GlassToolbar.heightOf(context),
-                child: _Band(bar: toolbar),
-              ),
+              child: _Band(bar: toolbar),
             ),
           ),
       ],
@@ -428,13 +421,20 @@ class _BandState() extends State<_Band> {
         fit: StackFit.expand,
         children: [_islands, items],
       );
-      return MotionScope(
-        motion: bar.motion,
-        child: RepaintBoundary(
-          child: switch (bar.fade) {
-            final fade? => MotionTransition(opacity: fade, child: band),
-            null => band,
-          },
+      return SizedBox(
+        // A toolbar's band is as tall as the capsules of the look it wears,
+        // which a page's new look changes with no build of the view.
+        height: bar.kind == GlassBarKind.toolbar
+            ? bar.metrics.capsuleHeight
+            : null,
+        child: MotionScope(
+          motion: bar.motion,
+          child: RepaintBoundary(
+            child: switch (bar.fade) {
+              final fade? => MotionTransition(opacity: fade, child: band),
+              null => band,
+            },
+          ),
         ),
       );
     },
@@ -584,7 +584,7 @@ class _RenderAside(
 class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final (tint, disabledTint) = bar.islandTintsAt(context);
+    final look = bar.look;
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
@@ -628,8 +628,8 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                     ),
                     glass: Glass.regular(
                       tint: switch (bar.prominent[capsule.id]) {
-                        true => tint,
-                        false => disabledTint,
+                        true => look?.tint,
+                        false => look?.disabledTint,
                         null => null,
                       },
                     ),
@@ -779,7 +779,7 @@ class const _BarItem({
         ? glyph
         : GlassZoomSource(
             source: zoom,
-            borderRadius: _metricsOf(context).buttonHeight / 2,
+            borderRadius: bar.metrics.buttonHeight / 2,
             child: glyph,
           );
     final action = _actionOf(button);
@@ -823,19 +823,17 @@ class const _BarItem({
     );
   }
 
-  // The bar's buttons in the window of [context]: the bar learns them at
-  // its first layout, after its items first build.
-  GlassBarMetrics _metricsOf(BuildContext context) => bar.metricsAt(context);
-
   Widget _glyphOf(BuildContext context, _Button button) {
-    final look = bar.itemStyleOf(context);
+    final look = bar.look?.itemStyle;
     final item = button.item;
     final enabled = _actionOf(button).enabled;
     final prominent = item is GlassBarProminentButton;
     final styled = prominent
         ? look?.prominentForegroundColor ??
               (enabled
-                  ? GlassTheme.contentColorOf(context)(bar.tint!)
+                  ? GlassTheme.contentColorOf(context)(
+                      bar.look?.tint ?? GlassTheme.tintOf(context),
+                    )
                   : _disabledIconColor)
         : look?.foregroundColor?.resolve({
             if (!enabled) WidgetState.disabled,
@@ -865,7 +863,7 @@ class const _BarItem({
           ),
     );
     if (button.back case final back?) {
-      final metrics = _metricsOf(context);
+      final metrics = bar.metrics;
       final rtl = context.isRightToLeft;
       // A title too long for the bar leaves the chevron alone.
       final shown = switch (back.shown) {
@@ -914,12 +912,15 @@ class const _BarItem({
         ],
       );
     }
-    final glyph = IconTheme.merge(
-      data: IconThemeData(size: _metricsOf(context).iconSize, color: color),
-      child: DefaultTextStyle(
-        style: text,
-        maxLines: 1,
-        child: scale.apply(_glyphOfItem(item)!),
+    final glyph = _GlyphMetrics(
+      metrics: bar.metrics,
+      child: IconTheme.merge(
+        data: IconThemeData(size: bar.metrics.iconSize, color: color),
+        child: DefaultTextStyle(
+          style: text,
+          maxLines: 1,
+          child: scale.apply(_glyphOfItem(item)!),
+        ),
       ),
     );
     final badge = item is GlassBarButton ? item.badge : null;
@@ -1052,10 +1053,10 @@ class const GlassBackChevron({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width:
-        GlassTheme.styleOf<GlassNavigationBarStyle>(context)
-            ?.metrics
-            ?.backChevronWidth ??
-        GlassBarMetrics.navigation.backChevronWidth,
+        (context.dependOnInheritedWidgetOfExactType<_GlyphMetrics>()?.metrics ??
+                GlassTheme.styleOf<GlassNavigationBarStyle>(context)?.metrics ??
+                GlassBarMetrics.navigation)
+            .backChevronWidth,
     height: _BarItem._chevronHeight,
     child: CustomPaint(
       painter: GlassChevronPainter(
@@ -1064,6 +1065,17 @@ class const GlassBackChevron({super.key}) extends StatelessWidget {
       ),
     ),
   );
+}
+
+// The metrics of the bar a glyph stands in, which a [GlassBackChevron] in
+// the glyph takes before the theme's.
+class const _GlyphMetrics({
+  required final GlassBarMetrics metrics,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_GlyphMetrics oldWidget) =>
+      metrics != oldWidget.metrics;
 }
 
 /// The overflow button's glyph: three dots, as iOS draws SF Symbols'

@@ -17,16 +17,15 @@ const _barLabel = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 
 /// The look of a bar's items; a null field leaves it to the default.
 ///
-/// The bars of a navigator are shared by its pages and their capsules
-/// change from one page's into the next's, so items take their look from
-/// the theme: `GlassNavigationBarStyle.itemStyle` and
-/// `GlassToolbarStyle.itemStyle` in `GlassThemeData.styles`.
+/// A bar's style holds it (`GlassNavigationBarStyle.itemStyle`,
+/// `GlassToolbarStyle.itemStyle`), on the bar or in the theme. The pages of
+/// a navigator share its bars: the items take the look of the page the bar
+/// changes to as the change starts.
 ///
 /// See also:
 ///
 ///  * [GlassBarItem], whose look it sets.
-///  * `GlassNavigationBarStyle` and `GlassToolbarStyle`, which hold it in the
-///    theme.
+///  * `GlassNavigationBarStyle` and `GlassToolbarStyle`, which hold it.
 @immutable
 class const GlassBarItemStyle({
   /// The glyphs and labels of items, resolved against [WidgetState.disabled]

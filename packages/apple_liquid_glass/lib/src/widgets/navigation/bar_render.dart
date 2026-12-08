@@ -10,7 +10,6 @@ class const _BarItems({
     bar,
     rtl: context.isRightToLeft,
     navigationInset: BarRoom.navigationInsetOf(context),
-    metrics: bar.metricsAt(context),
     zones: zones,
     look: GlassHighlightLook.of(context),
     following: followsMotion(context),
@@ -21,7 +20,6 @@ class const _BarItems({
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
     renderObject.navigationInset = BarRoom.navigationInsetOf(context);
-    renderObject.metrics = bar.metricsAt(context);
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
     renderObject.following = followsMotion(context);
@@ -43,7 +41,6 @@ class _RenderBarItems(
   final _Bar bar, {
   required var bool _rtl,
   required var double _navigationInset,
-  required var GlassBarMetrics _metrics,
   required var InputZonesController<Object> _zones,
   required var GlassHighlightLook _look,
   required bool following,
@@ -68,13 +65,6 @@ class _RenderBarItems(
   set navigationInset(double value) {
     if (value == _navigationInset) return;
     _navigationInset = value;
-    markNeedsLayout();
-  }
-
-  GlassBarMetrics get metrics => _metrics;
-  set metrics(GlassBarMetrics value) {
-    if (value == _metrics) return;
-    _metrics = value;
     markNeedsLayout();
   }
 
@@ -177,7 +167,6 @@ class _RenderBarItems(
       size.width,
       rtl: _rtl,
       navigationInset: _navigationInset,
-      metrics: _metrics,
     );
     // The resolve phase gives the pages their title rooms and lets the keyed
     // capsules take part in their identities in the frame they are laid out.

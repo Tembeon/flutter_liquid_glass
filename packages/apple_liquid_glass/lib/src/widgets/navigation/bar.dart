@@ -83,10 +83,38 @@ Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
   GlassBarCustomItem() || null => null,
 };
 
+/// What a page's bar wears: the bar widget's style over the theme's,
+/// resolved at the page. The bar its pages share draws each page's items
+/// with the page's own.
+@internal
+typedef GlassBarLook = ({
+  GlassBarItemStyle? itemStyle,
+  Color tint,
+  Color disabledTint,
+  GlassBarMetrics metrics,
+});
+
+/// The look at [context] of a bar whose items wear [itemStyle] and whose
+/// capsules stand at [metrics].
+@internal
+GlassBarLook glassBarLookAt(
+  BuildContext context,
+  GlassBarItemStyle? itemStyle,
+  GlassBarMetrics metrics,
+) => (
+  itemStyle: itemStyle,
+  tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
+  disabledTint: GlassDynamicColor.resolve(GlassColors.systemGray4, context),
+  metrics: metrics,
+);
+
 /// What a page declares to its navigator's bar.
 @internal
 @immutable
 final class const GlassBarDeclaration({
+  /// What the bar draws the page's items with.
+  required final GlassBarLook look,
+
   /// The page's entries at the leading edge; they replace the back button
   /// unless [leadingSupplementsBack], and go into the overflow menu
   /// together where the bar has no room for them.
@@ -172,6 +200,7 @@ final class GlassPageBarLink._(
   List<GlassBarEntry>? _toolbar;
   Object? _toolbarDeclarer;
   bool _declaredToolbar = false;
+  GlassBarLook? _toolbarLook;
   final Map<GlassBarKind, List<GlassBarCapsuleLayout>> _layouts = {};
   bool _coveredByForeign = false;
   ValueListenable<double>? _fade;
@@ -700,13 +729,15 @@ final class GlassBarHost {
               declaration.leadingSupplement,
             ) &&
             _identicalEntries(previous.leading, declaration.leading) &&
-            _identicalEntries(previous.trailing, declaration.trailing));
+            _identicalEntries(previous.trailing, declaration.trailing) &&
+            previous.look.itemStyle == declaration.look.itemStyle);
     _declared(
       bar,
       link,
       first: previous == null,
       same: same,
       edited: edited,
+      restyled: same && _movesGlass(previous.look, declaration.look),
     );
     if (previous == null) _slid();
     if (same) return;
@@ -723,11 +754,14 @@ final class GlassBarHost {
   void declareToolbar(
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
+    required GlassBarLook look,
     Object? by,
   }) {
     _keep(link, by);
     final previous = link._toolbar;
+    final before = link._toolbarLook;
     link._toolbar = items;
+    link._toolbarLook = look;
     link._toolbarDeclarer = by;
     final same =
         previous != null && items != null && _sameEntries(previous, items);
@@ -736,7 +770,10 @@ final class GlassBarHost {
       link,
       first: previous == null && !link._declaredToolbar,
       same: same || (previous == null && items == null),
-      edited: same && !_identicalEntries(previous, items),
+      edited:
+          same && !_identicalEntries(previous, items) ||
+          before != null && before.itemStyle != look.itemStyle,
+      restyled: before != null && _movesGlass(before, look),
     );
     link._declaredToolbar = true;
   }
@@ -795,6 +832,7 @@ final class GlassBarHost {
     if (identical(link._toolbarDeclarer, declarer)) {
       link._toolbarDeclarer = null;
       link._toolbar = null;
+      link._toolbarLook = null;
       _declared(_bars[GlassBarKind.toolbar]!, link, first: false, same: false);
     }
   }
@@ -805,10 +843,15 @@ final class GlassBarHost {
     required bool first,
     required bool same,
     bool edited = false,
+    bool restyled = false,
   }) {
     if (same) {
       bar.rememberButtons(link);
-      if (edited) bar.rebuild();
+      if (restyled && identical(link, _shown)) {
+        bar.restyle();
+      } else if (edited || restyled) {
+        bar.rebuild();
+      }
       return;
     }
     final shown = identical(link, _shown);
@@ -841,6 +884,13 @@ final class GlassBarHost {
       _Change(shown, time, BarTransition.standard),
     );
   }
+
+  // Whether a page's new look moves its capsules or changes their glass,
+  // which the bar shows at once, as it does a new width.
+  static bool _movesGlass(GlassBarLook before, GlassBarLook after) =>
+      before.metrics != after.metrics ||
+      before.tint != after.tint ||
+      before.disabledTint != after.disabledTint;
 
   static bool _identicalEntries(
     List<GlassBarEntry> x,

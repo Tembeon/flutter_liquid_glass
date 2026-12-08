@@ -19,7 +19,7 @@ import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 
-/// The look of toolbars, set on the theme.
+/// The look of a [GlassToolbar].
 ///
 /// See also:
 ///
@@ -35,10 +35,8 @@ class const GlassToolbarStyle({
   /// [GlassBarMetrics.toolbar], or [GlassBarMetrics.compactToolbar] in a window
   /// compact in height ([GlassToolbar.metricsOf]).
   ///
-  /// A toolbar shared by a navigator's pages reads it from the theme.
-  ///
-  /// The toolbar is as tall as their [GlassBarMetrics.capsuleHeight]
-  /// ([GlassToolbar.heightOf]), which the page lays its content out by.
+  /// The toolbar is as tall as their [GlassBarMetrics.capsuleHeight], which
+  /// the page lays its content out by.
   ///
   /// Fidelity. Only iOS's metrics are measured.
   final GlassBarMetrics? metrics,
@@ -164,22 +162,34 @@ class const GlassToolbar({
   /// [GlassBarMetrics.compactToolbar] in one compact in height.
   static GlassBarMetrics metricsOf(BuildContext context) =>
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
-      (GlassEnvironment.of(context).isRegularHeight
-          ? GlassBarMetrics.toolbar
-          : GlassBarMetrics.compactToolbar);
+      _windowMetricsOf(context);
+
+  static GlassBarMetrics _windowMetricsOf(BuildContext context) =>
+      GlassEnvironment.of(context).isRegularHeight
+      ? GlassBarMetrics.toolbar
+      : GlassBarMetrics.compactToolbar;
+
+  // This toolbar's style over the theme's, at iOS's metrics for the window.
+  GlassToolbarStyle _lookAt(BuildContext context) => GlassTheme.resolveStyle(
+    context,
+    style,
+    GlassToolbarStyle(metrics: _windowMetricsOf(context)),
+  );
 
   /// The items' height and inset in a window regular in height; a
-  /// [GlassPageScaffold] asks [extentOf], which reads the window's.
+  /// [GlassPageScaffold] asks [extentOf], which reads the toolbar's style and
+  /// the window's.
   @override
   Size get preferredSize => const Size.fromHeight(height + bottomInset);
 
-  /// The items' height at [context] ([heightOf]) above their inset from the
+  /// The height of the items at [context], their [style]'s metrics over the
+  /// theme's ([heightOf] without a style), above their inset from the
   /// screen's bottom ([bottomInsetOf]), or above what the system takes there
   /// where that is more.
   @override
   double extentOf(BuildContext context) =>
       BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
-      heightOf(context);
+      _lookAt(context).metrics!.capsuleHeight;
 
   @override
   GlassBarEdge get edge => GlassBarEdge.floating;
@@ -237,14 +247,18 @@ class _GlassToolbarState() extends State<GlassToolbar> {
   Widget build(BuildContext context) {
     final items = widget.items;
     final link = _bar.target;
+    final style = widget._lookAt(context);
+    final metrics = style.metrics!;
+    final look = glassBarLookAt(context, style.itemStyle, metrics);
     final search = items.indexWhere(
       (entry) => entry is GlassBarCustomItem && entry.child is GlassSearchField,
     );
     final shown = GlassTabShown.of(context);
     if (!shown) _bar.withdraw();
     if (search >= 0) {
-      if (shown) link.host.declareToolbar(link, null, by: this);
+      if (shown) link.host.declareToolbar(link, null, look: look, by: this);
       return _SearchBar(
+        itemStyle: style.itemStyle,
         leading: [
           for (final entry in items.take(search))
             if (entry is GlassBarItem) _button(entry),
@@ -259,15 +273,15 @@ class _GlassToolbarState() extends State<GlassToolbar> {
             GlassLocalizations.of(context).closeButtonLabel,
       );
     }
-    if (shown) link.host.declareToolbar(link, items, by: this);
+    if (shown) link.host.declareToolbar(link, items, look: look, by: this);
     final standalone = _bar.standalone;
     final rest = BarRoom.bottomOf(
       context,
       inset: GlassToolbar.bottomInsetOf(context),
     );
-    final height = GlassToolbar.heightOf(context);
+    final height = metrics.capsuleHeight;
     if (standalone == null) return SizedBox(height: height + rest);
-    final bar = Padding(
+    return Padding(
       padding: EdgeInsets.only(bottom: rest),
       child: SizedBox(
         height: height,
@@ -278,16 +292,11 @@ class _GlassToolbarState() extends State<GlassToolbar> {
         ),
       ),
     );
-    final style = widget.style;
-    if (style == null) return bar;
-    return GlassTheme(
-      data: GlassThemeData(styles: [style]),
-      child: bar,
-    );
   }
 }
 
 class const _SearchBar({
+  required final GlassBarItemStyle? itemStyle,
   required final List<Widget> leading,
   required final Widget field,
   required final List<Widget> trailing,
@@ -378,7 +387,7 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
   @override
   Widget build(BuildContext context) {
     final rtl = context.isRightToLeft;
-    final itemStyle = GlassTheme.styleOf<GlassToolbarStyle>(context)?.itemStyle;
+    final itemStyle = widget.itemStyle;
     final sides = BarRoom.sidesOf(context, inset: GlassToolbar.sideInset);
     Widget item(_Slot slot, Widget child) => LayoutId(
       id: slot,

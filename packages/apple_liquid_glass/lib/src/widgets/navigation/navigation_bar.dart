@@ -701,15 +701,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   Widget build(BuildContext context) {
     final field = _field = widget._fieldOf(context);
+    final size = BarRoom.navigationSizeOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
-      const GlassNavigationBarStyle(),
+      GlassNavigationBarStyle(
+        foregroundColor: GlassTheme.colorsOf(context).label,
+        metrics: size.metrics,
+      ),
     );
-    final color = GlassDynamicColor.resolve(
-      look.foregroundColor ?? GlassTheme.colorsOf(context).label,
-      context,
-    );
+    final metrics = look.metrics!;
+    final color = GlassDynamicColor.resolve(look.foregroundColor!, context);
     final inBar = widget.largeTitleInBar ? widget.largeTitle : null;
     final title = widget.title ?? widget.largeTitle;
     final largeTitle = inBar == null ? widget.largeTitle : null;
@@ -746,6 +748,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           regularWidth:
               GlassEnvironment.of(context).horizontalSizeClass ==
               GlassSizeClass.regular,
+          look: glassBarLookAt(context, look.itemStyle, metrics),
         ),
         by: this,
       );
@@ -759,19 +762,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final inset = BarRoom.navigationInsetOf(context);
     final margin = BarRoom.navigationMarginOf(context);
     final below = BarRoom.sidesOf(context, inset: margin);
-    final size = BarRoom.navigationSizeOf(context);
-    final capsuleCenter =
-        GlassNavigationBar.metricsOf(
-          context,
-          style: widget.style,
-        ).capsuleHeight /
-        2;
-    Widget wrapStyle(Widget child) => widget.style == null
-        ? child
-        : GlassTheme(
-            data: GlassThemeData(styles: [widget.style!]),
-            child: child,
-          );
+    final capsuleCenter = metrics.capsuleHeight / 2;
     final row = SizedBox(
       height: _rowHeight,
       child: Stack(
@@ -786,12 +777,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
               removeTop: true,
               child: NavigationBarWindow(
                 size: size,
-                child: wrapStyle(
-                  GlassBarView(
-                    host: standalone,
-                    only: GlassBarKind.navigation,
-                    sides: sides,
-                  ),
+                child: GlassBarView(
+                  host: standalone,
+                  only: GlassBarKind.navigation,
+                  sides: sides,
                 ),
               ),
             ),
