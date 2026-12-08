@@ -1289,6 +1289,32 @@ void main() {
     expect(builds, [0]);
   });
 
+  testWidgets('a clip follows frames its owner writes, clipping again '
+      'on each', (tester) async {
+    final frame = ValueNotifier(
+      const GlassFrame(rect: Rect.fromLTWH(10, 0, 40, 20)),
+    );
+    addTearDown(frame.dispose);
+    final builds = <int>[];
+    await tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        GlassClip.live(frame: frame, child: _Counted(builds)),
+      ),
+    );
+    final box = tester.renderObject<RenderClipPath>(find.byType(ClipPath));
+    PaintPattern clipsTo(Rect bounds) => paints
+      ..clipPath(
+        pathMatcher: predicate<Path>((path) => path.getBounds() == bounds),
+      );
+    expect(box, clipsTo(const Rect.fromLTWH(10, 0, 40, 20)));
+    frame.value = const GlassFrame(rect: Rect.fromLTWH(30, 4, 50, 12));
+    expect(box.debugNeedsPaint, isTrue);
+    await tester.pump();
+    expect(box, clipsTo(const Rect.fromLTWH(30, 4, 50, 12)));
+    expect(builds, [0]);
+  });
+
   testWidgets("a renderer's frame listener paints a frame published in "
       "a frame's resolve phase in that frame", (tester) async {
     final frames = _Frames(const GlassFrame(rect: Rect.fromLTWH(0, 0, 10, 10)));

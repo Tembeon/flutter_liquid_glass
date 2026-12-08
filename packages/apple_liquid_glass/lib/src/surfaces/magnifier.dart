@@ -3,8 +3,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/surfaces/clip.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// What a renderer needs to draw a magnifier: what lies under the body of
@@ -65,7 +65,7 @@ final class const GlassMagnifierDetails({
   }
 
   /// Clips to the body of [frame], following it.
-  CustomClipper<Path> get clipper => _MagnifierClip(frame);
+  CustomClipper<Path> get clipper => GlassFrameClipper(frame);
 }
 
 /// What lies under [frame]'s body magnified as [lens] maps it, drawn by the
@@ -117,15 +117,4 @@ class const FlatMagnifier({
       child: const SizedBox.expand(),
     ),
   );
-}
-
-class _MagnifierClip(final ValueListenable<GlassFrame> frame)
-    extends CustomClipper<Path> {
-  this : super(reclip: frame);
-
-  @override
-  Path getClip(Size size) => frame.value.bodyIn(size).edgeInBox;
-
-  @override
-  bool shouldReclip(_MagnifierClip oldClipper) => oldClipper.frame != frame;
 }

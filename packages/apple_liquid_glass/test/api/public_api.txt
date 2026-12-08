@@ -1066,13 +1066,13 @@ enum GlassClearButtonMode
   always,
 class GlassClip extends StatelessWidget
   const GlassClip.live({
-    required MotionSelection<GlassFrame> frame,
+    required ValueListenable<GlassFrame> frame,
     Key? key,
     Widget? child,
   })
   const GlassClip({required LiquidShape shape, Key? key, Widget? child})
   final Widget? child
-  final MotionSelection<GlassFrame>? frame
+  final ValueListenable<GlassFrame>? frame
   final LiquidShape? shape
   overrides: build
 class GlassCloseIcon extends StatelessWidget
