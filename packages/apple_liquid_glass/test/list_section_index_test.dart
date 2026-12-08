@@ -1,6 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/raw/section_index.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -160,7 +158,8 @@ void main() {
     },
   );
 
-  testWidgets('a screen reader adjusts the strip title by title, and hears '
+  testWidgets('a screen reader hears the index by its name, adjusts it title '
+      'by title, from the first or the last while none is picked, and hears '
       'the title it stands on', (tester) async {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
@@ -171,12 +170,21 @@ void main() {
     final strip = find.byType(InputRegion).last;
     SemanticsNode node() => tester.getSemantics(strip);
 
+    expect(node().label, 'Section index');
     expect(node().value, isEmpty);
     expect(node().getSemanticsData().hasAction(SemanticsAction.increase), true);
-    expect(
-      node().getSemanticsData().hasAction(SemanticsAction.decrease),
-      false,
+    expect(node().getSemanticsData().hasAction(SemanticsAction.decrease), true);
+    tester.semantics.decrease(
+      find.semantics.byAction(SemanticsAction.decrease),
     );
+    await tester.pump();
+    expect(picked, [25]);
+    expect(node().value, 'Z');
+    expect(node().increasedValue, isEmpty);
+    expect(node().decreasedValue, 'Y');
+    picked.clear();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(picked));
     tester.semantics.increase(
       find.semantics.byAction(SemanticsAction.increase),
     );
@@ -196,6 +204,47 @@ void main() {
     expect(picked, [0, 1, 0]);
     expect(node().value, 'A');
     semantics.dispose();
+  });
+
+  testWidgets('the down arrow picks the next title and the up arrow the one '
+      'before, as the titles run down the strip', (tester) async {
+    _phone(tester);
+    final picked = <int>[];
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(402, 874),
+          padding: EdgeInsets.only(top: 62, bottom: 34),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassSectionIndex(
+              titles: _letters,
+              onSelected: picked.add,
+              focusNode: focus,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    focus.requestFocus();
+    await tester.pump();
+    for (final key in [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.pageDown,
+      LogicalKeyboardKey.end,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+    expect(picked, [0, 1, 0, 6, 25]);
   });
 
   group('layout', () {

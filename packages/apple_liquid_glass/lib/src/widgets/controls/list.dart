@@ -685,7 +685,12 @@ Widget _section(
       color: layout == GlassListLayout.plain
           ? GlassColors.systemBackground
           : GlassColors.systemGroupedBackground,
-      child: section,
+      child: box
+          ? section
+          : GlassSectionIndexTarget(
+              offset: header != null ? layout.headerGap : 0,
+              sliver: section,
+            ),
     ),
   );
 }

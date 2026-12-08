@@ -715,6 +715,7 @@ void main() {
       bool enabled = true,
       MotionHaptic? haptic,
       ValueListenable<AdjustRange>? range,
+      VerticalDirection grows = VerticalDirection.up,
     }) => WidgetsApp(
       color: const Color(0xFF000000),
       builder: (context, _) => Directionality(
@@ -727,6 +728,7 @@ void main() {
             autofocus: true,
             feedback: (_) => haptic,
             adjustRange: range,
+            adjustGrows: grows,
             child: const SizedBox(width: 120, height: 30),
           ),
         ),
@@ -770,6 +772,31 @@ void main() {
         (ValueCommand.increase, InputSource.keyboard),
       ]);
       expect(haptics, isEmpty);
+    });
+
+    testWidgets('a value that grows down, as a list does, steps forward on '
+        'the down arrow and Page Down', (tester) async {
+      final down = _Value();
+      await tester.pumpWidget(value(down, grows: VerticalDirection.down));
+      await tester.pump();
+      for (final key in [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.pageDown,
+        LogicalKeyboardKey.pageUp,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.home,
+      ]) {
+        await tester.sendKeyEvent(key);
+      }
+      expect(down.heard, [
+        (ValueCommand.increase, InputSource.keyboard),
+        (ValueCommand.decrease, InputSource.keyboard),
+        (ValueCommand.increaseLarge, InputSource.keyboard),
+        (ValueCommand.decreaseLarge, InputSource.keyboard),
+        (ValueCommand.increase, InputSource.keyboard),
+        (ValueCommand.toMinimum, InputSource.keyboard),
+      ]);
     });
 
     testWidgets('an app overrides a command with Actions', (tester) async {

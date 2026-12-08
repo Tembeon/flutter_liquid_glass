@@ -255,6 +255,13 @@ GlassSearchFieldStyle
 GlassSearchIcon
 GlassSearchScope
 GlassSectionIndex
+GlassSectionIndexBuilder
+GlassSectionIndexDetails
+GlassSectionIndexMetrics
+GlassSectionIndexStyle
+GlassSectionIndexTarget
+GlassSectionIndexTitleBuilder
+GlassSectionIndexTitleDetails
 GlassSegment
 GlassSegmentedControl
 GlassSegmentedMetrics
@@ -587,6 +594,7 @@ RawGlassListRow
 RawGlassPageControl
 RawGlassReorderHandle
 RawGlassSearchField
+RawGlassSectionIndex
 RawGlassSelector
 RawGlassSlider
 RawGlassSliverRefreshControl

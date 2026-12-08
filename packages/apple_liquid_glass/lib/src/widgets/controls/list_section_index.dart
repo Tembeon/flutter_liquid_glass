@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/raw/section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -35,6 +36,14 @@ class const GlassSectionIndexStyle({
 
   /// The titles' text: 11 points, semibold, by default, at every text size.
   final TextStyle? textStyle,
+
+  /// The ring inside the strip focused from the keyboard; null derives it
+  /// from [foregroundColor], and a transparent color draws none.
+  final Color? focusColor,
+
+  /// What a mouse over the strip fills it with; null for the default hover
+  /// fill, and a transparent color shows none.
+  final Color? hoverColor,
 }) extends GlassStyle<GlassSectionIndexStyle> with _$GlassSectionIndexStyle {
   /// Creates a style.
   this;
@@ -131,6 +140,10 @@ class const GlassSectionIndex({
 
   /// The index's focus node, or null for its own.
   final FocusNode? focusNode,
+
+  /// What a screen reader calls the index, or null for
+  /// [GlassLocalizations.sectionIndexLabel].
+  final String? semanticLabel,
   super.key,
 }) extends StatefulWidget {
   /// Shows [titles] beside [child].
@@ -190,7 +203,8 @@ class const GlassSectionIndex({
           style,
           defaultValue: null,
         ),
-      );
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
   }
 }
 
@@ -199,7 +213,7 @@ class const GlassSectionIndex({
 class _GlassSectionIndexState() extends State<GlassSectionIndex> {
   (TextStyle, GlassTextScale)? _titleLook;
   GlassSectionIndexTitleBuilder? _title;
-  WidgetStateProperty<Color?>? _backgroundLook;
+  (WidgetStateProperty<Color?>?, Color?, Color?, Color)? _backgroundLook;
   GlassSectionIndexBuilder? _background;
 
   @override
@@ -227,16 +241,28 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       );
     }
     final fill = look.backgroundColor;
-    if (fill != _backgroundLook) {
-      _backgroundLook = fill;
-      _background = fill == null
-          ? null
-          : (context, details) => switch (fill.resolve(details.states)) {
-              final color? => ColoredBox(
-                color: GlassDynamicColor.resolve(color, context),
-              ),
-              null => const SizedBox.expand(),
-            };
+    final background = (
+      fill,
+      look.focusColor,
+      look.hoverColor,
+      look.foregroundColor!,
+    );
+    if (background != _backgroundLook) {
+      _backgroundLook = background;
+      final (_, focusColor, hoverColor, tint) = background;
+      _background = (context, details) => GlassHighlightPaint.held(
+        heldStates: details.states,
+        focusColor: focusColor,
+        hoverColor: hoverColor,
+        tint: tint,
+        inside: true,
+        child: switch (fill?.resolve(details.states)) {
+          final color? => ColoredBox(
+            color: GlassDynamicColor.resolve(color, context),
+          ),
+          null => const SizedBox.expand(),
+        },
+      );
     }
     final layout = widget.layout;
     return RawGlassSectionIndex(
@@ -247,6 +273,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       inset: GlassSectionIndex._inset(context, layout),
       statesController: widget.statesController,
       focusNode: widget.focusNode,
+      semanticLabel: widget.semanticLabel,
       titleBuilder: _title,
       backgroundBuilder: _background,
       child: widget.child,

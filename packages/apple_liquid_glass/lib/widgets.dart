@@ -71,7 +71,8 @@ export 'src/widgets/controls/list.dart'
         GlassSliverListSection,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_accessory.dart' show GlassListAccessory;
-export 'src/widgets/controls/list_section_index.dart' show GlassSectionIndex;
+export 'src/widgets/controls/list_section_index.dart'
+    show GlassSectionIndex, GlassSectionIndexStyle;
 export 'src/widgets/controls/list_style.dart' show GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
     show GlassPageControl, GlassPageControlIndicators, GlassPageControlStyle;

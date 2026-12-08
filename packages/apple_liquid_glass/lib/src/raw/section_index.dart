@@ -191,6 +191,10 @@ class const RawGlassSectionIndex({
 
   /// The index's focus node, or null for its own.
   final FocusNode? focusNode,
+
+  /// What a screen reader calls the index, or null for
+  /// [GlassLocalizations.sectionIndexLabel].
+  final String? semanticLabel,
   super.key,
 }) extends StatefulWidget {
   /// Shows [titles] beside [child].
@@ -218,10 +222,14 @@ class _RawGlassSectionIndexState()
   @override
   WidgetStatesController? get statesController => widget.statesController;
 
-  AdjustRange _rangeOf(int? current) => AdjustRange(
-    canIncrease: (current ?? -1) + 1 < widget.titles.length,
-    canDecrease: current != null && current > 0,
-  );
+  // With no title picked, a step picks the first title or the last.
+  AdjustRange _rangeOf(int? current) {
+    final count = widget.titles.length;
+    return AdjustRange(
+      canIncrease: (current ?? -1) + 1 < count,
+      canDecrease: (current ?? count) > 0,
+    );
+  }
 
   @override
   void didUpdateWidget(RawGlassSectionIndex oldWidget) {
@@ -279,19 +287,23 @@ class _RawGlassSectionIndexState()
     return index.clamp(0, count - 1);
   }
 
-  SemanticsProperties get _semantics {
+  SemanticsProperties _semanticsOf(BuildContext context) {
     final titles = widget.titles;
     final current = _current;
+    // Flutter reads a step's value only beside a value of the node's own.
+    String? at(int step) => switch (current) {
+      final current?
+          when current + step >= 0 && current + step < titles.length =>
+        titles[current + step],
+      _ => null,
+    };
     return SemanticsProperties(
+      label:
+          widget.semanticLabel ??
+          GlassLocalizations.of(context).sectionIndexLabel,
       value: current == null ? '' : titles[current],
-      increasedValue: switch (current) {
-        final current? when current + 1 < titles.length => titles[current + 1],
-        _ => null,
-      },
-      decreasedValue: switch (current) {
-        final current? when current > 0 => titles[current - 1],
-        _ => null,
-      },
+      increasedValue: at(1),
+      decreasedValue: at(-1),
     );
   }
 
@@ -379,8 +391,9 @@ class _RawGlassSectionIndexState()
             child: InputRegion(
               interactions: _interactions,
               adjustRange: _range,
+              adjustGrows: VerticalDirection.down,
               feedback: _feedback,
-              semantics: _semantics,
+              semantics: _semanticsOf(context),
               statesController: widgetStates,
               focusNode: widget.focusNode,
               child: ExcludeSemantics(
@@ -715,9 +728,8 @@ class const _SectionsScope({
   required final _Sections sections,
   required super.child,
 }) extends InheritedWidget {
-  static _Sections? maybeOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<_SectionsScope>()
-      ?.sections;
+  static _Sections? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SectionsScope>()?.sections;
 
   @override
   bool updateShouldNotify(_SectionsScope oldWidget) =>

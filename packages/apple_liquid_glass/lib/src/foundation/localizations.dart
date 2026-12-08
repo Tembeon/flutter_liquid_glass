@@ -108,6 +108,9 @@ abstract class const GlassLocalizations() {
   /// The label of a search field and of the button that opens one.
   String get searchLabel;
 
+  /// The label of a list's section index, the strip of its section titles.
+  String get sectionIndexLabel;
+
   /// The title of the row a menu shows while a deferred group loads.
   String get loadingLabel;
 
@@ -313,6 +316,9 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String get searchLabel => 'Search';
+
+  @override
+  String get sectionIndexLabel => 'Section index';
 
   @override
   String get loadingLabel => 'Loading...';

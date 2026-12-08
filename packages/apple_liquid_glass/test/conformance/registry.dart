@@ -5,6 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'harness.dart';
 import 'reference.dart';
 
+// Why a section index fails the checks of a value it would step back to.
+const _indexHoldsNoValue =
+    "an index holds no value of its own, as UIKit's: it has none until a "
+    'title is picked, and a step from none picks the first title or the '
+    'last, so no step leads back to none';
+
 /// Every public interactive widget of the package, and the reference
 /// controls that calibrate the checks.
 final List<Entry> registry = [
@@ -300,6 +306,118 @@ final List<Entry> registry = [
           probe.states = details.states;
           return const ColoredBox(color: Color(0xFF8E8E93));
         },
+      ),
+    ),
+  ),
+  Entry(
+    'GlassSectionIndex',
+    covers: const ['GlassSectionIndex'],
+    kind: Kind.value,
+    canDisable: false,
+    arrowAxis: Axis.vertical,
+    part: find.byType(InputRegion).last,
+    exempt: const {
+      'semantics-role': Exemption(
+        'no node has a value with increase and decrease',
+        because: _indexHoldsNoValue,
+      ),
+      'semantics-actions': Exemption(
+        'decrease did not lower the value',
+        because: _indexHoldsNoValue,
+      ),
+      'tap-target': Exemption(
+        '"Section index": expected an adjustable target of at least '
+        'Size(44.0, 44.0), but found Size(15.0, 160.0)',
+        because:
+            "UIKit's index is 15 points wide beside a plain list, measured "
+            'on the iOS 27.2 simulator (list API passport, "Section index"), '
+            'and as tall as the list',
+      ),
+      'key-arrows': Exemption(
+        'Arrow Up does not step it back',
+        because: _indexHoldsNoValue,
+      ),
+      'key-arrows-rtl': Exemption(
+        'Arrow Up does not step it back',
+        because: _indexHoldsNoValue,
+      ),
+      'key-home-end': Exemption(
+        'Home does not reach the start',
+        because: _indexHoldsNoValue,
+      ),
+      'mouse-hover': Exemption(
+        'hover draws nothing',
+        because:
+            "UIKit's index draws nothing behind its titles, at rest or "
+            'tracked, by default (list API passport, "Index glyphs and '
+            "scrubbing\"); an app's hoverColor draws one",
+      ),
+    },
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: -1,
+      builder: (context, value, set) => GlassSectionIndex(
+        titles: const ['A', 'B', 'C', 'D', 'E'],
+        onSelected: set,
+        child: const SizedBox(width: 200, height: 160),
+      ),
+    ),
+  ),
+  Entry(
+    'RawGlassSectionIndex',
+    covers: const [
+      'RawGlassSectionIndex',
+      'GlassSectionIndexTarget',
+      'GlassSectionIndexDetails',
+      'GlassSectionIndexTitleDetails',
+    ],
+    look: Look.builder,
+    kind: Kind.value,
+    canDisable: false,
+    arrowAxis: Axis.vertical,
+    part: find.byType(InputRegion).last,
+    exempt: const {
+      'semantics-role': Exemption(
+        'no node has a value with increase and decrease',
+        because: _indexHoldsNoValue,
+      ),
+      'semantics-actions': Exemption(
+        'decrease did not lower the value',
+        because: _indexHoldsNoValue,
+      ),
+      'tap-target': Exemption(
+        '"Section index": expected an adjustable target of at least '
+        'Size(44.0, 44.0), but found Size(15.0, 160.0)',
+        because:
+            "UIKit's index is 15 points wide beside a plain list, measured "
+            'on the iOS 27.2 simulator (list API passport, "Section index"), '
+            'and as tall as the list',
+      ),
+      'key-arrows': Exemption(
+        'Arrow Up does not step it back',
+        because: _indexHoldsNoValue,
+      ),
+      'key-arrows-rtl': Exemption(
+        'Arrow Up does not step it back',
+        because: _indexHoldsNoValue,
+      ),
+      'key-home-end': Exemption(
+        'Home does not reach the start',
+        because: _indexHoldsNoValue,
+      ),
+    },
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: -1,
+      builder: (context, value, set) => RawGlassSectionIndex(
+        titles: const ['A', 'B', 'C', 'D', 'E'],
+        onSelected: set,
+        titleBuilder: (context, details) => Text(details.title),
+        backgroundBuilder: (context, details) {
+          probe.states = details.states;
+          return const SizedBox.expand();
+        },
+        child: const SizedBox(width: 200, height: 160),
       ),
     ),
   ),
@@ -1315,10 +1433,6 @@ const Map<String, String> nonInteractive = {
   'GlassEnvironmentOverride':
       'gives its subtree what the app knows about the window',
   'GlassGroup': 'merges the glass of its children',
-  'GlassSectionIndex':
-      "a touch strip beside a list, as UIKit's index: no keyboard focus or "
-      "screen reader stop of its own (the list's headers are); "
-      'list_section_index_test holds its touches',
   'GlassSelectorLens':
       "a part of a selector's look, drawn from the raw selector's details; "
       'the selector takes the input',

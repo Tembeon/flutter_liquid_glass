@@ -45,8 +45,9 @@ class AdjustValueIntent extends Intent
   final ValueCommand command
   static Map<ShortcutActivator, Intent> defaultShortcuts(
     TextDirection direction,
-    NavigationMode navigation,
-  )
+    NavigationMode navigation, {
+    VerticalDirection grows = ...,
+  })
 final class AlertMotion extends PresentedProgress
   AlertMotion({MotionClock? clock})
   double get dimming
@@ -201,7 +202,7 @@ class DatePickerPlacement
 class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sheetDetentValue, sheetDismissLabel, sheetGrabberLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetGrabberLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, yearLabel
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
@@ -2393,6 +2394,7 @@ abstract class GlassLocalizations
   abstract String get previousMonthLabel
   abstract String get reorderLabel
   abstract String get searchLabel
+  abstract String get sectionIndexLabel
   abstract String sheetDetentValue(int position, int count)
   abstract String get sheetDismissLabel
   abstract String get sheetGrabberLabel
@@ -3420,19 +3422,81 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
 class GlassSectionIndex extends StatefulWidget
   const GlassSectionIndex({
     required List<String> titles,
-    required void Function(int) onSelected,
     required Widget child,
-    Color? color,
+    void Function(int)? onSelected,
+    int Function(int)? sectionForTitle,
+    GlassListLayout layout = ...,
+    GlassSectionIndexStyle? style,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    String? semanticLabel,
     Key? key,
   })
   final Widget child
-  final Color? color
-  final void Function(int) onSelected
-  static const double titlePitch
+  final FocusNode? focusNode
+  final GlassListLayout layout
+  final void Function(int)? onSelected
+  final int Function(int)? sectionForTitle
+  final String? semanticLabel
+  final WidgetStatesController? statesController
+  final GlassSectionIndexStyle? style
   final List<String> titles
-  static const double touchPitch
-  static const double width
-  overrides: createState
+  overrides: createState, debugFillProperties
+typedef GlassSectionIndexBuilder = Widget Function(BuildContext, GlassSectionIndexDetails)
+final class GlassSectionIndexDetails
+  const GlassSectionIndexDetails({required Set<WidgetState> states})
+  final Set<WidgetState> states
+final class GlassSectionIndexMetrics
+  const GlassSectionIndexMetrics({
+    required double width,
+    required double titlePitch,
+    required double touchPitch,
+  })
+  static const GlassSectionIndexMetrics insetGrouped
+  static const GlassSectionIndexMetrics plain
+  final double titlePitch
+  final double touchPitch
+  final double width
+  overrides: ==, hashCode
+class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
+  const GlassSectionIndexStyle({
+    Color? foregroundColor,
+    WidgetStateProperty<Color?>? backgroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
+  final WidgetStateProperty<Color?>? backgroundColor
+  GlassSectionIndexStyle copyWith({
+    Color? foregroundColor,
+    WidgetStateProperty<Color?>? backgroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
+  final Color? focusColor
+  final Color? foregroundColor
+  final Color? hoverColor
+  final TextStyle? textStyle
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassSectionIndexTarget extends SingleChildRenderObjectWidget
+  const GlassSectionIndexTarget({
+    required Widget sliver,
+    double offset = ...,
+    Key? key,
+  })
+  final double offset
+  final Widget sliver
+  overrides: createRenderObject, updateRenderObject
+typedef GlassSectionIndexTitleBuilder = Widget Function(BuildContext, GlassSectionIndexTitleDetails)
+final class GlassSectionIndexTitleDetails
+  const GlassSectionIndexTitleDetails({
+    required String title,
+    required int index,
+  })
+  final int index
+  final String title
+  overrides: ==, hashCode
 final class GlassSegment<T>
   const GlassSegment({
     required T value,
@@ -5728,9 +5792,11 @@ class InputRegion extends StatefulWidget
     InputPort? port,
     PressReach reach = ...,
     ValueListenable<AdjustRange>? adjustRange,
+    VerticalDirection adjustGrows = ...,
     Key? key,
   })
   static bool actsAt(HitTestTarget target)
+  final VerticalDirection adjustGrows
   final ValueListenable<AdjustRange>? adjustRange
   final bool autofocus
   final Widget child
@@ -8046,6 +8112,33 @@ class RawGlassSearchField extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final TextInputAction textInputAction
+  overrides: createState
+class RawGlassSectionIndex extends StatefulWidget
+  const RawGlassSectionIndex({
+    required List<String> titles,
+    required Widget child,
+    void Function(int)? onSelected,
+    int Function(int)? sectionForTitle,
+    Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder,
+    GlassSectionIndexMetrics metrics = ...,
+    double? inset,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    String? semanticLabel,
+    Key? key,
+  })
+  final Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder
+  final Widget child
+  final FocusNode? focusNode
+  final double? inset
+  final GlassSectionIndexMetrics metrics
+  final void Function(int)? onSelected
+  final int Function(int)? sectionForTitle
+  final String? semanticLabel
+  final WidgetStatesController? statesController
+  final Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder
+  final List<String> titles
   overrides: createState
 class RawGlassSelector extends StatefulWidget
   const RawGlassSelector({
@@ -10520,6 +10613,12 @@ typedef GlassSearchFieldBuilder (see package:apple_liquid_glass/apple_liquid_gla
 class GlassSearchFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchFieldHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSelectorBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorCollapse (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10553,6 +10652,7 @@ class RawGlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassReorderHandle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSelector (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10694,6 +10794,7 @@ class GlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

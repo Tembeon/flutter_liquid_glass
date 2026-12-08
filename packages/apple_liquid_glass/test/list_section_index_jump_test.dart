@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/raw/section_index.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,8 +77,8 @@ Widget _app({
   ),
 );
 
-// The list's own plain sections, each wrapped as list.dart wraps its
-// section, its header 22 points below the rows above it.
+// The list's own plain sections, which register with the index, each
+// header 22 points below the rows above it.
 Widget _listApp({
   required _RowHeight rowHeight,
   required ScrollController controller,
@@ -98,16 +97,13 @@ Widget _listApp({
           controller: controller,
           slivers: [
             for (var section = 0; section < 26; section++)
-              GlassSectionIndexTarget(
-                offset: 22,
-                sliver: GlassSliverListSection(
-                  layout: GlassListLayout.plain,
-                  header: Text('Section $section'),
-                  itemCount: _rows,
-                  itemBuilder: (context, row) => SizedBox(
-                    height: 44 + rowHeight(section, row),
-                    child: Text('Row $section.$row'),
-                  ),
+              GlassSliverListSection(
+                layout: GlassListLayout.plain,
+                header: Text('Section $section'),
+                itemCount: _rows,
+                itemBuilder: (context, row) => SizedBox(
+                  height: 44 + rowHeight(section, row),
+                  child: Text('Row $section.$row'),
                 ),
               ),
           ],

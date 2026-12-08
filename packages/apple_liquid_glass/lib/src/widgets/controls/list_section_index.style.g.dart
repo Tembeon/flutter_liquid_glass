@@ -16,6 +16,8 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
         other.backgroundColor,
       ),
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
+      focusColor: self.focusColor ?? other.focusColor,
+      hoverColor: self.hoverColor ?? other.hoverColor,
     );
   }
 
@@ -24,12 +26,16 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
     Color? foregroundColor,
     WidgetStateProperty<Color?>? backgroundColor,
     TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
   }) {
     final self = _self;
     return GlassSectionIndexStyle(
       foregroundColor: foregroundColor ?? self.foregroundColor,
       backgroundColor: backgroundColor ?? self.backgroundColor,
       textStyle: textStyle ?? self.textStyle,
+      focusColor: focusColor ?? self.focusColor,
+      hoverColor: hoverColor ?? self.hoverColor,
     );
   }
 
@@ -54,6 +60,8 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
         other.textStyle,
         t,
       ),
+      focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
+      hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
     );
   }
 
@@ -64,7 +72,9 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
     return other is GlassSectionIndexStyle &&
         other.foregroundColor == self.foregroundColor &&
         other.backgroundColor == self.backgroundColor &&
-        other.textStyle == self.textStyle;
+        other.textStyle == self.textStyle &&
+        other.focusColor == self.focusColor &&
+        other.hoverColor == self.hoverColor;
   }
 
   @override
@@ -74,6 +84,8 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       self.foregroundColor,
       self.backgroundColor,
       self.textStyle,
+      self.focusColor,
+      self.hoverColor,
     );
   }
 
@@ -99,6 +111,20 @@ mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       DiagnosticsProperty<TextStyle>(
         'textStyle',
         self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'focusColor',
+        self.focusColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'hoverColor',
+        self.hoverColor,
         defaultValue: null,
       ),
     );

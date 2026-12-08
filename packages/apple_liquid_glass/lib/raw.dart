@@ -2,8 +2,9 @@
 /// `RawGlassSwitch`, `RawGlassSlider`, `RawGlassStepper`,
 /// `RawGlassSelector`, `RawGlassPageControl`, `RawGlassSearchField`,
 /// `RawGlassTextField`, `RawGlassList`, `RawGlassListRow`,
-/// `RawGlassSwipeActions`, `RawGlassWheel`, `RawGlassDatePicker` and
-/// `RawGlassSliverRefreshControl` with its `GlassRefreshController`, with
+/// `RawGlassSwipeActions`, `RawGlassWheel`, `RawGlassDatePicker`,
+/// `RawGlassSliverRefreshControl` with its `GlassRefreshController` and
+/// `RawGlassSectionIndex` with the `GlassSectionIndexTarget`s it jumps to, with
 /// the details each gives its builder, and those of the loupe a text field
 /// raises (`GlassTextLoupeDetails`); and `GlassSource`, through which a
 /// control describes its body to a presentation that grows out of it.
@@ -63,6 +64,15 @@ export 'src/raw/search_field.dart'
         GlassSearchFieldDetails,
         GlassSearchFieldHost,
         RawGlassSearchField;
+export 'src/raw/section_index.dart'
+    show
+        GlassSectionIndexBuilder,
+        GlassSectionIndexDetails,
+        GlassSectionIndexMetrics,
+        GlassSectionIndexTarget,
+        GlassSectionIndexTitleBuilder,
+        GlassSectionIndexTitleDetails,
+        RawGlassSectionIndex;
 export 'src/raw/selector.dart' show RawGlassSelector;
 export 'src/raw/selector_values.dart'
     show

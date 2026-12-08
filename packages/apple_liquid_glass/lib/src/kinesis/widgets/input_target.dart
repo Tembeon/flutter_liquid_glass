@@ -368,13 +368,18 @@ abstract class InputTarget(
   }
 
   /// The keys the target binds around its focus: the value keys when it
-  /// takes [InputKind.adjustment], the context menu keys when it takes
+  /// takes [InputKind.adjustment], for a value that [grows] that way along
+  /// the vertical, the context menu keys when it takes
   /// [InputKind.contextMenu].
-  Map<ShortcutActivator, Intent> shortcuts(TextDirection direction) {
+  Map<ShortcutActivator, Intent> shortcuts(
+    TextDirection direction, {
+    VerticalDirection grows = VerticalDirection.up,
+  }) {
     final adjust = _takes.contains(InputKind.adjustment)
         ? AdjustValueIntent.defaultShortcuts(
             direction,
             navigation ?? NavigationMode.traditional,
+            grows: grows,
           )
         : const <ShortcutActivator, Intent>{};
     if (!_takes.contains(InputKind.contextMenu)) return adjust;

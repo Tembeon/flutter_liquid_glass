@@ -81,6 +81,27 @@ class const AdjustValueIntent(
     ),
   };
 
+  static const Map<ShortcutActivator, Intent> _downward = {
+    SingleActivator(LogicalKeyboardKey.arrowDown): AdjustValueIntent(
+      ValueCommand.increase,
+    ),
+    SingleActivator(LogicalKeyboardKey.arrowUp): AdjustValueIntent(
+      ValueCommand.decrease,
+    ),
+    SingleActivator(LogicalKeyboardKey.home): AdjustValueIntent(
+      ValueCommand.toMinimum,
+    ),
+    SingleActivator(LogicalKeyboardKey.end): AdjustValueIntent(
+      ValueCommand.toMaximum,
+    ),
+    SingleActivator(LogicalKeyboardKey.pageDown): AdjustValueIntent(
+      ValueCommand.increaseLarge,
+    ),
+    SingleActivator(LogicalKeyboardKey.pageUp): AdjustValueIntent(
+      ValueCommand.decreaseLarge,
+    ),
+  };
+
   static const Map<ShortcutActivator, Intent> _leftToRight = {
     SingleActivator(LogicalKeyboardKey.arrowRight): AdjustValueIntent(
       ValueCommand.increase,
@@ -109,22 +130,41 @@ class const AdjustValueIntent(
     ..._vertical,
   };
 
+  static const Map<ShortcutActivator, Intent> _downwardLeftToRight = {
+    ..._leftToRight,
+    ..._downward,
+  };
+
+  static const Map<ShortcutActivator, Intent> _downwardRightToLeft = {
+    ..._rightToLeft,
+    ..._downward,
+  };
+
   /// The keys a value region binds in [direction] under [navigation]: the arrow
   /// toward the end of the line increases (right in left-to-right, left in
-  /// right-to-left), the other decreases, and in traditional navigation up
-  /// increases, down decreases, Home and End go to the minimum and maximum,
-  /// Page Up and Page Down take a larger step.
+  /// right-to-left), the other decreases, and in traditional navigation the
+  /// arrow toward where the value [grows] increases (up by default, as a
+  /// slider's; down for a list, whose next row lies below), the other
+  /// decreases, Home and End go to the minimum and maximum, and Page Up and
+  /// Page Down take a larger step the same ways.
   ///
   /// In directional navigation (a TV remote) only the horizontal arrows are
   /// bound, so up and down still move focus.
   static Map<ShortcutActivator, Intent> defaultShortcuts(
     TextDirection direction,
-    NavigationMode navigation,
-  ) => switch ((navigation, direction)) {
-    (NavigationMode.directional, TextDirection.ltr) => _leftToRight,
-    (NavigationMode.directional, TextDirection.rtl) => _rightToLeft,
-    (NavigationMode.traditional, TextDirection.ltr) => _traditionalLeftToRight,
-    (NavigationMode.traditional, TextDirection.rtl) => _traditionalRightToLeft,
+    NavigationMode navigation, {
+    VerticalDirection grows = VerticalDirection.up,
+  }) => switch ((navigation, direction, grows)) {
+    (NavigationMode.directional, TextDirection.ltr, _) => _leftToRight,
+    (NavigationMode.directional, TextDirection.rtl, _) => _rightToLeft,
+    (NavigationMode.traditional, TextDirection.ltr, VerticalDirection.up) =>
+      _traditionalLeftToRight,
+    (NavigationMode.traditional, TextDirection.rtl, VerticalDirection.up) =>
+      _traditionalRightToLeft,
+    (NavigationMode.traditional, TextDirection.ltr, VerticalDirection.down) =>
+      _downwardLeftToRight,
+    (NavigationMode.traditional, TextDirection.rtl, VerticalDirection.down) =>
+      _downwardRightToLeft,
   };
 }
 

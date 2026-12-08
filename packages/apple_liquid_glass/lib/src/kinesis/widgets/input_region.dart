@@ -208,6 +208,13 @@ class const InputRegion({
   /// follows the listenable without a rebuild, so a value that reaches its
   /// end by a drag or a glide updates its semantics in the same frame.
   final ValueListenable<AdjustRange>? adjustRange,
+
+  /// Which way along the vertical the region's value grows, for its arrow
+  /// keys: up, as a slider's, so the up arrow raises it; down, as a list's
+  /// next row lies below, so the down arrow does.
+  ///
+  /// See [AdjustValueIntent.defaultShortcuts].
+  final VerticalDirection adjustGrows = VerticalDirection.up,
   super.key,
 }) extends StatefulWidget {
   /// Creates a region whose [interactions] answer input on [child].
@@ -289,6 +296,13 @@ class const InputRegion({
           'adjustRange',
           adjustRange,
           defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<VerticalDirection>(
+          'adjustGrows',
+          adjustGrows,
+          defaultValue: VerticalDirection.up,
         ),
       );
   }
@@ -397,6 +411,7 @@ class _InputRegionState() extends State<InputRegion> {
         child: Shortcuts(
           shortcuts: target.shortcuts(
             Directionality.maybeOf(context) ?? TextDirection.ltr,
+            grows: widget.adjustGrows,
           ),
           child: Focus(
             focusNode: _focus,
