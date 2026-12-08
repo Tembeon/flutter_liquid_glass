@@ -1228,8 +1228,7 @@ final class MenuMotion._({
             _kicks.isAtRest &&
             _fusionAtRest(t))) {
       _phase = _Phase.idle;
-      _highlighted = null;
-      _highlightCard = 0;
+      _setHighlight(null, 0);
       _stack.drop(0);
       _cardContainerActive = false;
       scrollOffset = 0;

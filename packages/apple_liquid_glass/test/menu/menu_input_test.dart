@@ -525,4 +525,54 @@ void main() {
     expect(motion.isSettled, isTrue);
     expect(find.text('Copy'), findsOneWidget);
   });
+
+  testWidgets('a row hears the highlight leave once the menu closes under '
+      'it, after a release that chooses it or a key that closes the menu', (
+    tester,
+  ) async {
+    _phone(tester);
+    final heard = <bool>[];
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: [
+            GlassMenuItem(
+              title: 'Copy',
+              onPressed: () {},
+              onHighlightChanged: heard.add,
+            ),
+          ],
+          builder: (context, controller, child) => RawGlassButton(
+            onPressed: controller.open,
+            semanticLabel: 'More',
+            builder: (context, details) => details.label,
+            child: child!,
+          ),
+          child: const SizedBox(width: 120, height: 44, child: Text('More')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('More'));
+    await _settle(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Copy')),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(heard, [true]);
+    await gesture.up();
+    await _settle(tester);
+    expect(find.text('Copy'), findsNothing);
+    // The chosen row flashes highlighted again as the menu closes.
+    expect(heard.last, isFalse, reason: '$heard');
+
+    heard.clear();
+    await _openByKeys(tester);
+    expect(heard, [true]);
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Copy'), findsNothing);
+    expect(heard.last, isFalse, reason: '$heard');
+  });
 }
