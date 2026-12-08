@@ -247,11 +247,23 @@ final class const GlassTraitsOverrideData({
     );
   }
 
-  bool get _setsMediaQuery =>
-      brightness != null ||
-      highContrast != null ||
-      boldText != null ||
-      onOffSwitchLabels != null;
+  MediaQueryData? _mediaAt(BuildContext context) {
+    if (brightness == null &&
+        highContrast == null &&
+        boldText == null &&
+        onOffSwitchLabels == null) {
+      return null;
+    }
+    final media =
+        MediaQuery.maybeOf(context) ??
+        MediaQueryData.fromView(View.of(context));
+    return media.copyWith(
+      platformBrightness: brightness,
+      highContrast: highContrast,
+      boldText: boldText,
+      onOffSwitchLabels: onOffSwitchLabels,
+    );
+  }
 
   bool get _setsColors =>
       brightness != null || highContrast != null || interfaceLevel != null;
@@ -265,24 +277,6 @@ final class const GlassTraitsOverrideData({
     glassSliderPosition: glassSliderPosition,
     prefersReducedResourceUsage: prefersReducedResourceUsage,
   );
-
-  // What a presentation shown from under the override carries: all but the
-  // interface level, which the presentation's place decides.
-  GlassTraitsOverrideData get _carried => interfaceLevel == null
-      ? this
-      : GlassTraitsOverrideData(
-          brightness: brightness,
-          highContrast: highContrast,
-          boldText: boldText,
-          onOffSwitchLabels: onOffSwitchLabels,
-          reduceMotion: reduceMotion,
-          prefersCrossFade: prefersCrossFade,
-          reduceTransparency: reduceTransparency,
-          showBorders: showBorders,
-          reduceHighlighting: reduceHighlighting,
-          glassSliderPosition: glassSliderPosition,
-          prefersReducedResourceUsage: prefersReducedResourceUsage,
-        );
 
   @override
   bool operator ==(Object other) =>
@@ -472,27 +466,14 @@ Widget _traitsAt(
 ) {
   final outer = context.dependOnInheritedWidgetOfExactType<_GlassTraitsScope>();
   final scoped = _GlassTraitsScope(
-    chain: InheritedThemeChain(
-      owner: owner,
-      value: data._carried,
-      outer: outer?.chain,
-    ),
+    chain: InheritedThemeChain(owner: owner, value: data, outer: outer?.chain),
     interfaceLevel: data.interfaceLevel ?? outer?.interfaceLevel,
     settings: data._settings.merge(outer?.settings),
     child: child,
   );
-  if (!data._setsMediaQuery) return scoped;
-  final media =
-      MediaQuery.maybeOf(context) ?? MediaQueryData.fromView(View.of(context));
-  return MediaQuery(
-    data: media.copyWith(
-      platformBrightness: data.brightness,
-      highContrast: data.highContrast,
-      boldText: data.boldText,
-      onOffSwitchLabels: data.onOffSwitchLabels,
-    ),
-    child: scoped,
-  );
+  final media = data._mediaAt(context);
+  if (media == null) return scoped;
+  return MediaQuery(data: media, child: scoped);
 }
 
 class const _GlassTraitsScope({

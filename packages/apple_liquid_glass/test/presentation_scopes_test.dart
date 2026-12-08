@@ -299,6 +299,27 @@ void main() {
     expect(levelOf(tester, find.text('Copy')), GlassInterfaceLevel.base);
   });
 
+  testWidgets("a menu opened from a sheet keeps the sheet's raised level", (
+    tester,
+  ) async {
+    final source = await plain(tester);
+    final controller = GlassMenuController();
+    unawaited(
+      showGlassSheet<void>(
+        source,
+        builder: (context) => GlassMenuAnchor(
+          controller: controller,
+          menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+          builder: (context, controller, child) => const Text('More'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    controller.open();
+    await tester.pumpAndSettle();
+    expect(levelOf(tester, find.text('Copy')), GlassInterfaceLevel.elevated);
+  });
+
   testWidgets("a tooltip's text does not take the style around the control "
       'it names', (tester) async {
     tester.view.physicalSize = const Size(800, 600) * 2;
