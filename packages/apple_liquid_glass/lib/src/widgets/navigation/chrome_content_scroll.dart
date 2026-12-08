@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Marks the scroll view the bars of its page follow, and draws its edge
@@ -27,6 +30,15 @@ import 'package:flutter/widgets.dart';
 /// while the content moves on its own or under a finger, and a jump of the
 /// content shows or hides it at once, as UIKit does.
 ///
+/// Over each vertical scroll view inside it, it shows iOS 27's scroll
+/// indicator ([GlassScrollIndicator]) through the scroll views' own
+/// `ScrollBehavior.buildScrollbar`, in place of the platform's scrollbar:
+/// it shows while the content scrolls and hides after it, and a finger held
+/// on it scrubs the content. The first scroll view keeps its track clear of
+/// the bars, the home indicator and the display's corners; a scroll view
+/// inside another keeps it within its own box, since the insets it reads
+/// are its page's, or none where a list around it took them.
+///
 /// Fitted to iPhone 16 Pro frames: the edge effect's spring (bars passport,
 /// "Inline title, large title, edge effect").
 ///
@@ -35,6 +47,7 @@ import 'package:flutter/widgets.dart';
 ///  * `GlassPageScaffold`, the page whose bars follow it.
 ///  * [GlassScrollEdgeEffects], the effects it draws.
 ///  * `GlassSafeAreaBar`, a bar of an app that it draws an edge effect under.
+///  * [GlassScrollIndicator], the indicator it shows.
 class const GlassContentScroll({
   /// The scroll view.
   required final Widget child,
@@ -61,6 +74,17 @@ class const GlassContentScroll({
   /// down into it, and [GlassKeyboard.heightOf] with it.
   final GlassKeyboardDismissBehavior keyboardDismissBehavior =
       GlassKeyboardDismissBehavior.manual,
+
+  /// Whether the vertical scroll views inside show their scroll indicator, as
+  /// UIKit's `showsVerticalScrollIndicator` and SwiftUI's
+  /// `scrollIndicators(_:)` say; true by default.
+  final bool showsIndicators = true,
+
+  /// A value that flashes the scroll indicators each time it changes, as
+  /// SwiftUI's `scrollIndicatorsFlash(trigger:)` does: each indicator whose
+  /// content does not fit fades in, shows for a moment and fades out, as
+  /// UIKit's `flashScrollIndicators()` does.
+  final Object? indicatorsFlashTrigger,
   super.key,
 }) extends StatefulWidget {
   /// Marks [child] as the page's scroll view.
@@ -86,6 +110,10 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   GlassChrome? _chrome;
   bool _laidOut = false;
   final _pinned = PinnedHeaders();
+  late final _flashes = MotionSignal<Object?>(
+    widget.indicatorsFlashTrigger,
+    clock: _clock,
+  );
 
   MotionSelection<ScrollMetrics?> _follow(MotionScroll scroll) {
     final metrics = scroll.select((s) => s.metrics);
@@ -113,6 +141,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   @override
   void didUpdateWidget(GlassContentScroll oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.indicatorsFlashTrigger != widget.indicatorsFlashTrigger) {
+      _flashes.write(_clock.now, widget.indicatorsFlashTrigger);
+    }
     if (oldWidget.notificationPredicate != widget.notificationPredicate) {
       _release();
       _metrics.removeRenderListener(_scrolled);
@@ -187,11 +218,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     );
   }
 
-  /// How far a hard band reaches past a floating bar at the bottom: 86
-  /// points over a 76 point toolbar, 93 over an 83 point tab bar, where a
-  /// custom bar's band is as tall as the bar (bars passport, iOS 27.2
-  /// simulator).
-  static const double _hardFloatingReach = 10;
+  /// How far a band reaches past a floating bar at the bottom, soft or
+  /// hard alike: the bar's length in UIKit's layout, 86 points over a 76
+  /// point toolbar and 93 over an 83 point tab bar, where a custom bar's
+  /// band is as tall as the bar (bars passport, "Hard band (thin film):
+  /// fully explained", iOS 27.2 simulator).
+  static const double _floatingReach = 10;
 
   /// The band [style] draws over [bar]: none, or whether it is hard and
   /// how far it reaches past the bar's extent.
@@ -200,10 +232,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     ChromeBar bar,
   ) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
+    (GlassScrollEdgeEffect.soft, ChromeBar.floating) => (
+      hard: false,
+      past: _floatingReach,
+    ),
     (GlassScrollEdgeEffect.soft, _) => (hard: false, past: 0),
     (GlassScrollEdgeEffect.hard, ChromeBar.floating) => (
       hard: true,
-      past: _hardFloatingReach,
+      past: _floatingReach,
     ),
     (GlassScrollEdgeEffect.hard, _) => (hard: true, past: 0),
     (_, ChromeBar.navigation) => (hard: true, past: 0),
@@ -246,18 +282,23 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final bottomExtent = edges?.bottomExtent ?? padding.bottom;
     final after = edges?.scrolledUnderAfter ?? 0;
     final configuration = ScrollConfiguration.of(context);
-    final scrollView = after <= 0
-        ? widget.child
-        : ScrollConfiguration(
-            behavior: configuration.copyWith(
-              physics: LargeTitleScrollPhysics(
-                collapseExtent: after,
-                released: _released,
-                parent: configuration.getScrollPhysics(context),
+    final scrollView = ScrollConfiguration(
+      behavior: _IndicatorBehavior(
+        after <= 0
+            ? configuration
+            : configuration.copyWith(
+                physics: LargeTitleScrollPhysics(
+                  collapseExtent: after,
+                  released: _released,
+                  parent: configuration.getScrollPhysics(context),
+                ),
               ),
-            ),
-            child: widget.child,
-          );
+        shows: widget.showsIndicators,
+        collapse: after,
+        flashTrigger: _flashes,
+      ),
+      child: widget.child,
+    );
     final content = switch (widget.keyboardDismissBehavior) {
       GlassKeyboardDismissBehavior.manual => scrollView,
       GlassKeyboardDismissBehavior.onDrag =>
@@ -321,6 +362,109 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       ),
     );
   }
+}
+
+/// The scroll behavior of the scroll views a [GlassContentScroll] holds: its
+/// [parent]'s, with iOS 27's indicator over each vertical one in place of the
+/// platform's scrollbar, unless it [shows] none.
+///
+/// The first vertical scroll view takes the page's insets at its place, less
+/// the large title's [collapse], since UIKit lays the track out under the
+/// collapsed bar, and the display's corners; one inside it takes neither
+/// (`GlassContentScroll`).
+final class const _IndicatorBehavior(
+  final ScrollBehavior parent, {
+  required final bool shows,
+  required final double collapse,
+  required final ValueListenable<Object?> flashTrigger,
+}) extends ScrollBehavior {
+  this;
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    final controller = details.controller;
+    if (!shows ||
+        controller == null ||
+        axisDirectionToAxis(details.direction) != Axis.vertical) {
+      return child;
+    }
+    if (context.getInheritedWidgetOfExactType<_IndicatorShown>() != null) {
+      return GlassScrollIndicator(
+        controller: controller,
+        flashTrigger: flashTrigger,
+        child: child,
+      );
+    }
+    final padding = MediaQuery.paddingOf(context);
+    return GlassScrollIndicator(
+      controller: controller,
+      insets: EdgeInsets.only(
+        top: math.max(0, padding.top - collapse),
+        bottom: padding.bottom,
+      ),
+      displayCorners:
+          MediaQuery.maybeDisplayCornerRadiiOf(context) ??
+          const BorderRadius.all(
+            Radius.circular(SheetMotion.fallbackDisplayRadius),
+          ),
+      flashTrigger: flashTrigger,
+      child: _IndicatorShown(child: child),
+    );
+  }
+
+  @override
+  bool shouldNotify(_IndicatorBehavior oldDelegate) =>
+      shows != oldDelegate.shows ||
+      collapse != oldDelegate.collapse ||
+      !identical(flashTrigger, oldDelegate.flashTrigger) ||
+      parent.runtimeType != oldDelegate.parent.runtimeType ||
+      parent.shouldNotify(oldDelegate.parent);
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) =>
+      parent.getPlatform(context);
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => parent.dragDevices;
+
+  @override
+  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) =>
+      parent.getMultitouchDragStrategy(context);
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers =>
+      parent.pointerAxisModifiers;
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => parent.buildOverscrollIndicator(context, child, details);
+
+  @override
+  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) =>
+      parent.velocityTrackerBuilder(context);
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      parent.getScrollPhysics(context);
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
+    BuildContext context,
+  ) => parent.getKeyboardDismissBehavior(context);
+}
+
+/// Marks the scroll views inside one that shows an indicator over the page.
+final class const _IndicatorShown({required super.child})
+    extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_IndicatorShown oldWidget) => false;
 }
 
 /// Scroll physics that settle a large title out of or fully under the

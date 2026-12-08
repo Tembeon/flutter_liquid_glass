@@ -142,7 +142,8 @@ abstract final class ScrollEdgeTuning() {
 
 /// The band of a scroll edge effect as [details] describe it, laid out at its
 /// edge of the scroll view: the bar's extent, and for the soft effect
-/// [softReach] past it but under Reduce Transparency, where both effects cover
+/// [softReach] past it, no farther than [ScrollEdgeTuning.softPocket] past the
+/// system's own inset, but under Reduce Transparency, where both effects cover
 /// the bar alone.
 ///
 /// [paint] draws the band.
@@ -166,6 +167,11 @@ class const ScrollEdgeBand({
   /// that must stand clear of it, such as a banner scrolled into view below
   /// the status bar.
   ///
+  /// The band ends there or [ScrollEdgeTuning.softPocket] past the system's
+  /// own inset, whichever comes first: 156 points inline and 182 under a bar
+  /// with a prompt at the top of a full-screen scroll view, 120 over a
+  /// floating toolbar or tab bar at the bottom.
+  ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Scroll edge pocket,
   /// measured layer by layer").
   static const double softReach = 40;
@@ -179,7 +185,12 @@ class const ScrollEdgeBand({
       child: Align(
         alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
         child: SizedBox(
-          height: overhangs ? details.extent + softReach : details.extent,
+          height: overhangs
+              ? math.min(
+                  details.extent + softReach,
+                  details.systemExtent + ScrollEdgeTuning.softPocket,
+                )
+              : details.extent,
           width: double.infinity,
           child: paint,
         ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/painting.dart';
 
 /// The visual style of a scroll indicator (`UIScrollView.IndicatorStyle`).
 enum GlassScrollIndicatorStyle() {
@@ -18,12 +19,13 @@ enum GlassScrollIndicatorStyle() {
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
 /// indicator.
 ///
-/// From UIKit's code (`scroll-indicator` passport): resting thickness `3` pt,
-/// expanded `8` pt during direct manipulation (growing `5` pt inward from the
-/// edge), continuous capsule corner radius `size * 0.5`, minimum resting
-/// length `36` pt, minimum overscroll compressed length `7` pt, expand spring
-/// `0.2 s` / damping `1.0`, collapse spring `0.3 s` / damping `1.0`, flash
-/// fade-in `0.5 s` -> hold `1.0 s` -> fade-out `0.5 s`.
+/// From UIKit's code (scroll indicator passport, "Geometry" and "States and
+/// Motion"): resting thickness `3` pt, expanded `8` pt while a finger holds it
+/// (growing `5` pt inward from the edge), capsule corner radius `size * 0.5`,
+/// minimum resting length `36` pt, flash fade-in `0.5 s`, hide `1.0 s` after
+/// the flash starts, fade-out `0.5 s`. Measured on the iOS 27.2 simulator
+/// (scroll API passport, "Scroll indicators"): the track, the `7` pt
+/// overscroll minimum, the grab and its springs.
 ///
 /// Times are seconds on the motion's timeline.
 final class ScrollIndicatorMotion({super.clock}) extends Motion {
@@ -33,7 +35,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// Resting thickness of the indicator bar, in points.
   static const double restingThickness = 3;
 
-  /// Expanded thickness during direct thumb manipulation, in points.
+  /// Expanded thickness while a finger holds the indicator, in points.
   static const double expandedThickness = 8;
 
   /// Minimum resting thumb length along the scroll axis, in points.
@@ -42,6 +44,16 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// Minimum compressed thumb length during overscroll rubber-banding.
   static const double minOverscrollLength = 7;
 
+  /// How far the indicator runs from its edge of the scroll view, and how far
+  /// its track starts past the larger of the adjusted inset and the display's
+  /// corner radius at each end, in points.
+  static const double margin = 3;
+
+  /// How far before the far end of its track each indicator stops while both
+  /// show, so the two never meet in the corner: 3.67 points (scroll API
+  /// passport, "Horizontal indicator").
+  static const double crossStop = 3.67;
+
   /// Hit-testing expansion around the indicator rect (`top/bottom: 5`,
   /// `left/right: 10`).
   static const double hitHorizontalOutset = 10;
@@ -49,8 +61,20 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// See [hitHorizontalOutset].
   static const double hitVerticalOutset = 5;
 
-  static const _expandSpring = Spring.response(0.2);
-  static const _collapseSpring = Spring.response(0.3);
+  /// How long a press rests on a showing indicator before it grabs it, in
+  /// seconds: UIKit's 0.1 s minimum press and one frame; a press that travels
+  /// 10 points before it, UIKit's allowable movement, is an ordinary pan
+  /// (scroll API passport, "Dragging the indicator (scrubbing)").
+  static const double grabDelay = 0.115;
+
+  // The grab widens the indicator on a critical spring of omega 46.5 and
+  // narrows it, once the finger moves, on omega 31.75 at damping 1.02
+  // (scroll API passport, "Dragging the indicator (scrubbing)").
+  static const _expandSpring = Spring.response(0.135);
+  static const _collapseSpring = Spring.response(
+    2 * math.pi / 31.75,
+    dampingRatio: 1.02,
+  );
 
   /// Duration of fade-in and fade-out animations (`0.5 s`).
   static const double fadeDuration = 0.5;
@@ -90,7 +114,14 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// Whether direct thumb manipulation is currently expanded.
   bool get isExpanded => _expanded;
 
-  /// Shows the indicator at time [t], cancelling any pending hide.
+  /// Whether a press at time [t] can grab the indicator: it shows whole and
+  /// no fade runs. A press on an indicator that is hidden or fading is an
+  /// ordinary pan (scroll API passport, "Dragging the indicator
+  /// (scrubbing)").
+  bool grabbableAt(double t) => _opacity.valueAt(t) >= 1 && _opacity.restsAt(t);
+
+  /// Shows the indicator at time [t], cancelling any pending hide; one that
+  /// shows or fades in already goes on as it was.
   void show(double t, {bool animated = true}) {
     advance(t);
     unschedule(_hideSlot);
@@ -98,6 +129,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
       _opacity.snap(t, 1);
       return;
     }
+    if (_opacity.target >= 1) return;
     _opacity.animate(t, 1, animation: _fadeCurve);
   }
 
@@ -136,37 +168,126 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Computes the scrollbar thumb rect inside [box] for [vertical],
-  /// [fraction] (`< 0` or `> 1` rubber-bands), [viewportFraction],
-  /// [thickness], [margin], and [rtl]; null when the content fits the viewport.
+  /// The thumb inside [box] along [axis], or null when the content fits or
+  /// the track has no room.
+  ///
+  /// [offset] is the scroll offset past the start of the scroll range and
+  /// [range] the range's length, so the content with its insets is [range]
+  /// plus the box's extent long (UIKit's `offset + a` and `C + a + b - H`).
+  /// The track runs from the larger of the adjusted inset and the display's
+  /// corner radius at each end, [margin] in from it: the scroll view's
+  /// [insets] and the [corners] at the indicator's edge, the trailing one for
+  /// a vertical indicator ([rtl] picks it) and the bottom for a horizontal
+  /// one. On it the thumb is `L = T * H / (C + a + b)` long, no shorter than
+  /// [minLength], and lies `(T - L) * offset / range` along it, from its far
+  /// end when [reversed]; past either end it shrinks by the overscroll,
+  /// pinned to that end, down to [minOverscrollLength]. With [crossShown], the
+  /// other indicator showing too, it stops [crossStop] before the corner they
+  /// share.
+  ///
+  /// The vertical indicator lies [margin] from its edge and widens inward;
+  /// the horizontal one [margin] above the bottom, which no inset lifts.
+  ///
+  /// Measured on the iOS 27.2 simulator to 0.01 points (scroll API passport,
+  /// "Vertical track" and "Horizontal indicator").
   static Rect? thumbRect({
     required Size box,
-    required bool vertical,
-    required double fraction,
-    required double viewportFraction,
+    required Axis axis,
+    required double offset,
+    required double range,
     required double thickness,
-    required double margin,
+    EdgeInsets insets = EdgeInsets.zero,
+    BorderRadius corners = BorderRadius.zero,
+    bool reversed = false,
+    bool rtl = false,
+    bool crossShown = false,
+  }) {
+    final track = _trackOf(box, axis, insets, corners, rtl: rtl);
+    if (track == null || range <= 0) return null;
+    final (start, end) = track;
+    final room = end - start;
+    final resting = _lengthOf(room, box, axis, range);
+    final over = offset < 0 ? -offset : math.max<double>(0, offset - range);
+    final length = over > 0
+        ? math.max(minOverscrollLength, resting - over)
+        : resting;
+    final lead = (room - length) * (offset / range).clamp(0.0, 1.0);
+    var from = reversed ? end - lead - length : start + lead;
+    if (crossShown) {
+      from = axis == Axis.horizontal && rtl
+          ? math.max(from, start + crossStop)
+          : math.min(from, end - crossStop - length);
+    }
+    return switch (axis) {
+      Axis.vertical => Rect.fromLTWH(
+        rtl ? margin : box.width - margin - thickness,
+        from,
+        thickness,
+        length,
+      ),
+      Axis.horizontal => Rect.fromLTWH(
+        from,
+        box.height - margin - thickness,
+        length,
+        thickness,
+      ),
+    };
+  }
+
+  /// How far the content moves for each point a grabbed indicator moves
+  /// along its track, as [thumbRect] lays it out: `(C + a + b - H) / (T - L)`,
+  /// so the indicator follows the finger 1:1; 0 where the thumb has no room
+  /// to travel.
+  ///
+  /// Measured on the iOS 27.2 simulator: 8.1937 points against 8.1935 from
+  /// the track (scroll API passport, "Dragging the indicator (scrubbing)").
+  static double scrubRatio({
+    required Size box,
+    required Axis axis,
+    required double range,
+    EdgeInsets insets = EdgeInsets.zero,
+    BorderRadius corners = BorderRadius.zero,
     bool rtl = false,
   }) {
-    final track = (vertical ? box.height : box.width) - margin * 2;
-    if (track <= 0) return null;
-    final vp = viewportFraction.clamp(0.0, 1.0);
-    if (vp >= 1.0) return null;
-    var length = math.max(minLength, track * vp);
-    if (fraction < 0) {
-      length = math.max(minOverscrollLength, length + fraction * track);
-    } else if (fraction > 1) {
-      length = math.max(minOverscrollLength, length - (fraction - 1) * track);
-    }
-    length = math.min(length, track);
-    final travel = track - length;
-    final pos = margin + travel * fraction.clamp(0.0, 1.0);
-    if (vertical) {
-      final left = rtl ? margin : box.width - margin - thickness;
-      return Rect.fromLTWH(left, pos, thickness, length);
-    }
-    final top = box.height - margin - thickness;
-    return Rect.fromLTWH(pos, top, length, thickness);
+    final track = _trackOf(box, axis, insets, corners, rtl: rtl);
+    if (track == null || range <= 0) return 0;
+    final room = track.$2 - track.$1;
+    final travel = room - _lengthOf(room, box, axis, range);
+    return travel <= 0 ? 0 : range / travel;
+  }
+
+  static (double, double)? _trackOf(
+    Size box,
+    Axis axis,
+    EdgeInsets insets,
+    BorderRadius corners, {
+    required bool rtl,
+  }) {
+    final (start, end) = switch (axis) {
+      Axis.vertical => (
+        math.max(insets.top, (rtl ? corners.topLeft : corners.topRight).y) +
+            margin,
+        box.height -
+            math.max(
+              insets.bottom,
+              (rtl ? corners.bottomLeft : corners.bottomRight).y,
+            ) -
+            margin,
+      ),
+      Axis.horizontal => (
+        math.max(insets.left, corners.bottomLeft.x) + margin,
+        box.width - math.max(insets.right, corners.bottomRight.x) - margin,
+      ),
+    };
+    return end > start ? (start, end) : null;
+  }
+
+  static double _lengthOf(double room, Size box, Axis axis, double range) {
+    final extent = axis == Axis.vertical ? box.height : box.width;
+    return (room * extent / (range + extent)).clamp(
+      math.min(minLength, room),
+      room,
+    );
   }
 
   /// Resolves UIKit's standard indicator color for [style] and [brightness].
