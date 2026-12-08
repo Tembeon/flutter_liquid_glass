@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/liquid/adaptive.dart';
 import 'package:apple_liquid_glass/src/liquid/liquid.dart';
+import 'package:apple_liquid_glass/src/surfaces/theme_spring.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
 
@@ -107,7 +108,7 @@ class const GlassScope({
       barColumnBehavior: barColumnBehavior,
       child: GlassTraitsOverride(
         data: traits,
-        child: _ThemeSpring(
+        child: GlassThemeSpring(
           data: data,
           spring: themeSpring,
           child: GlassRendererScope(
@@ -127,51 +128,5 @@ class const GlassScope({
         ),
       ),
     ),
-  );
-}
-
-class const _ThemeSpring({
-  required final GlassThemeData data,
-  required final Spring spring,
-  required final Widget child,
-}) extends StatefulWidget {
-  @override
-  State<_ThemeSpring> createState() => _ThemeSpringState();
-}
-
-class _ThemeSpringState() extends State<_ThemeSpring> {
-  late final _progress = MotionValue<double>(
-    1,
-    converter: MotionConverter.opacity,
-    clock: MotionClockScope.of(context),
-  );
-  late GlassThemeData _from = widget.data;
-
-  GlassThemeData get _shown =>
-      GlassThemeData.lerp(_from, widget.data, _progress.value.clamp(0, 1));
-
-  @override
-  void didUpdateWidget(_ThemeSpring oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.data == widget.data) return;
-    _from = GlassThemeData.lerp(
-      _from,
-      oldWidget.data,
-      _progress.value.clamp(0, 1),
-    );
-    final now = _progress.clock.now;
-    if (GlassTraits.of(context).reduceMotion) {
-      _progress.snap(now, 1);
-      return;
-    }
-    _progress.snap(now, 0);
-    withSpring(widget.spring, () => _progress.target = 1);
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _progress,
-    builder: (context, child) => GlassTheme(data: _shown, child: child!),
-    child: widget.child,
   );
 }

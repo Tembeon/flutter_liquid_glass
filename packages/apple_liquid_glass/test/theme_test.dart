@@ -772,6 +772,32 @@ void main() {
         expect(seen.last, const Color(0xFFFFFFFF));
       },
     );
+
+    testWidgets("an app that turns Reduce Motion off at its root sees its "
+        "theme spring run whole while the platform's is on", (tester) async {
+      addTearDown(() => MotionTraits.debugPlatformOverride = null);
+      MotionTraits.debugPlatformOverride = MotionTraits(reduceMotion: true);
+      final seen = <Color?>[];
+      Widget themed(Color color) => _app(
+        GlassScope(
+          traits: const GlassTraitsOverrideData(reduceMotion: false),
+          themeSpring: const Spring(reduced: Spring.immediate),
+          data: GlassThemeData(primaryColor: color),
+          child: Builder(
+            builder: (context) {
+              seen.add(GlassTheme.of(context).primaryColor);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(themed(const Color(0xFF000000)));
+      await tester.pumpWidget(themed(const Color(0xFFFFFFFF)));
+      await tester.pump(const Duration(milliseconds: 48));
+      expect(seen.last!.r, inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(seen.last, const Color(0xFFFFFFFF));
+    });
   });
 
   group('styles', () {
