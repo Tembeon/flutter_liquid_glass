@@ -388,11 +388,10 @@ void main() {
           ),
         ),
       );
-      double alpha() =>
-          (_paragraphOf(tester, 'Oct 3, 2026').text as TextSpan)
-              .style!
-              .color!
-              .a;
+      double alpha() => (_paragraphOf(tester, 'Oct 3, 2026').text as TextSpan)
+          .style!
+          .color!
+          .a;
       final press = await tester.startGesture(
         tester.getCenter(find.text('Oct 3, 2026')),
       );
