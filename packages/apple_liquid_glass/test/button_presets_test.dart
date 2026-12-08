@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -322,5 +323,103 @@ void main() {
     );
     expect(find.byType(GlassActivityIndicator), findsOneWidget);
     expect(find.byType(Icon), findsNothing);
+  });
+
+  testWidgets("a primary button draws its title semibold in its control "
+      "size's text, under a style's text unless it sets a weight; its "
+      "subtitle and a normal button's title stay regular", (
+    tester,
+  ) async {
+    TextStyle drawn(String text) =>
+        tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
+    for (final (name, button) in [
+      (
+        'glass',
+        (GlassButtonRole role, Widget? subtitle) => GlassButton(
+          onPressed: () {},
+          role: role,
+          subtitle: subtitle,
+          child: const Text('Go'),
+        ),
+      ),
+      (
+        'plain',
+        (GlassButtonRole role, Widget? subtitle) => GlassButton.plain(
+          onPressed: () {},
+          role: role,
+          subtitle: subtitle,
+          child: const Text('Go'),
+        ),
+      ),
+      (
+        'filled',
+        (GlassButtonRole role, Widget? subtitle) => GlassButton.filled(
+          onPressed: () {},
+          role: role,
+          subtitle: subtitle,
+          child: const Text('Go'),
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(_app(button(GlassButtonRole.normal, null)));
+      final regular = drawn('Go');
+      expect(regular.fontWeight, isNot(FontWeight.w600), reason: name);
+      await tester.pumpWidget(_app(button(GlassButtonRole.primary, null)));
+      expect(drawn('Go').fontWeight, FontWeight.w600, reason: name);
+      expect(drawn('Go').fontSize, regular.fontSize, reason: name);
+      await tester.pumpWidget(
+        _app(button(GlassButtonRole.primary, const Text('More'))),
+      );
+      expect(drawn('More').fontWeight, isNot(FontWeight.w600), reason: name);
+    }
+    for (final (style, weight) in [
+      (const TextStyle(letterSpacing: 1), FontWeight.w600),
+      (const TextStyle(fontWeight: FontWeight.w300), FontWeight.w300),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          GlassButton(
+            onPressed: () {},
+            role: GlassButtonRole.primary,
+            style: GlassButton.styleFrom(textStyle: style),
+            child: const Text('Go'),
+          ),
+        ),
+      );
+      expect(drawn('Go').fontWeight, weight);
+    }
+  });
+
+  testWidgets("a nested theme's control size reaches the buttons under it, "
+      'glass and flat alike', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassTheme(
+          data: GlassThemeData(
+            styles: [
+              GlassButton.styleFrom(controlSize: GlassControlSize.small),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassButton(onPressed: () {}, child: const Text('Glass')),
+              GlassButton.gray(onPressed: () {}, child: const Text('Gray')),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final text in ['Glass', 'Gray']) {
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(text))
+            .text
+            .style!
+            .fontSize,
+        15,
+        reason: text,
+      );
+    }
   });
 }

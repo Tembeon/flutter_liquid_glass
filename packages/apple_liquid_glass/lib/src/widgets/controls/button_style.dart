@@ -57,6 +57,10 @@ class const GlassButtonStyle({
   final WidgetStateProperty<Size?>? minimumSize,
 
   /// The size of the label's icons.
+  ///
+  /// It wins over an ambient `IconTheme`'s size, and so does the button's
+  /// default where no style sets it, as with Flutter's `ButtonStyle.iconSize`;
+  /// an [Icon] that sets its own size keeps it.
   final WidgetStateProperty<double?>? iconSize,
 
   /// The outline of the button's glass, or of its fill, as UIKit's

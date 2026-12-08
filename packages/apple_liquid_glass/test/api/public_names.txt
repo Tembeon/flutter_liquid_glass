@@ -93,6 +93,7 @@ GlassButtonBuilder
 GlassButtonDetails
 GlassButtonFill
 GlassButtonLabel
+GlassButtonRole
 GlassButtonStyle
 GlassClearButton
 GlassClearButtonMode

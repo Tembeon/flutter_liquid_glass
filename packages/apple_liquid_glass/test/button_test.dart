@@ -251,6 +251,79 @@ void main() {
     expect(pressed.last, isFalse);
   });
 
+  testWidgets("an app's selected state on the button's states controller "
+      'survives a press, and the button keeps writing its own', (
+    tester,
+  ) async {
+    final states = WidgetStatesController({WidgetState.selected});
+    addTearDown(states.dispose);
+    final seen = <Set<WidgetState>>[];
+    states.addListener(() => seen.add({...states.value}));
+    await tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        GlassButton(
+          onPressed: () {},
+          statesController: states,
+          child: const SizedBox(width: 100, height: 44),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassButton)),
+    );
+    await tester.pump(_frame);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(
+      seen,
+      contains(containsAll({WidgetState.selected, WidgetState.pressed})),
+    );
+    expect(states.value, {WidgetState.selected});
+  });
+
+  testWidgets("the button's role reaches its builder, from a raw button and "
+      "from a glass button's style", (tester) async {
+    final roles = <GlassButtonRole>[];
+    Widget record(BuildContext context, GlassButtonDetails details) {
+      roles.add(details.role);
+      return details.label;
+    }
+
+    await tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RawGlassButton(
+              onPressed: () {},
+              builder: record,
+              child: const Text('Normal'),
+            ),
+            RawGlassButton(
+              onPressed: () {},
+              role: GlassButtonRole.primary,
+              builder: record,
+              child: const Text('Raw'),
+            ),
+            GlassButton.gray(
+              onPressed: () {},
+              role: GlassButtonRole.primary,
+              style: GlassButtonStyle(builder: record),
+              child: const Text('Styled'),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(roles, [
+      GlassButtonRole.normal,
+      GlassButtonRole.primary,
+      GlassButtonRole.primary,
+    ]);
+  });
+
   testWidgets('a release beyond the slop does not press', (tester) async {
     var presses = 0;
     await tester.pumpWidget(

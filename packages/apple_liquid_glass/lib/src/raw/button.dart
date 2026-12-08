@@ -17,6 +17,27 @@ typedef GlassButtonBuilder = Widget Function(
   GlassButtonDetails details,
 );
 
+/// What a glass button does in its group, as UIKit's `UIButton.Role`.
+///
+/// UIKit draws only [primary] differently on a configured button; its cancel
+/// and destructive roles change nothing there, and a destructive action
+/// lives in menus and alerts.
+///
+/// Measured on the iOS 27.2 simulator (button passport, "Roles").
+///
+/// See also:
+///
+///  * [RawGlassButton.role], which hands it to a builder.
+///  * `GlassButton.role`, which draws it.
+enum GlassButtonRole() {
+  /// A button with no special role.
+  normal,
+
+  /// The button of the main action, such as Done: `GlassButton` draws its
+  /// title semibold.
+  primary,
+}
+
 /// What a [GlassButtonBuilder] builds a button from.
 ///
 /// See also:
@@ -28,7 +49,9 @@ final class const GlassButtonDetails({
   /// The frames of the button's body: the measured lift, lean and touch glow,
   /// in the button's own box.
   ///
-  /// A builder hands it to a `GlassSurface.live` that fills the button.
+  /// A builder hands it to a `GlassSurface.live` that fills the button. The
+  /// press moves on the clock only while something listens to it, so a body
+  /// that never reads it costs no frame after a touch.
   required final MotionSelection<GlassFrame> body,
 
   /// The states the button is in.
@@ -42,6 +65,9 @@ final class const GlassButtonDetails({
   /// of its body, whose renderer then draws the focus ring and the hover
   /// response.
   final ValueListenable<Set<WidgetState>>? statesListenable,
+
+  /// The button's role ([RawGlassButton.role]).
+  final GlassButtonRole role = GlassButtonRole.normal,
 }) {
   /// Describes a button.
   this;
@@ -57,11 +83,13 @@ final class const GlassButtonDetails({
 /// toward itself, and a glow follows the finger; a release within 70
 /// points of the button presses it. All of that reaches the look through
 /// [GlassButtonDetails.body], so the builder never runs while the button
-/// moves. The app's `ActivateIntent` (Space and Enter under a `WidgetsApp`)
-/// and the accessibility tap press it too. A finger takes it within a 44
-/// by 44 point area around a smaller body, where the button's parent
-/// leaves that room; the body does not grow. Under Reduce Motion (kinesis's
-/// motion traits) the body glows but never lifts or leans (an
+/// moves, and the press moves on the clock only while the look listens to
+/// that body: a look that never reads it, such as a label alone, costs no
+/// frame after a touch. The app's `ActivateIntent` (Space and Enter under a
+/// `WidgetsApp`) and the accessibility tap press it too. A finger takes it
+/// within a 44 by 44 point area around a smaller body, where the button's
+/// parent leaves that room; the body does not grow. Under Reduce Motion
+/// (kinesis's motion traits) the body glows but never lifts or leans (an
 /// approximation, not measured).
 ///
 /// Inside a `GlassMenuAnchor` (under a [GlassSourceScope]) the button keeps
@@ -121,8 +149,16 @@ class const RawGlassButton({
 
   /// Where the button publishes its states, or null for its own.
   ///
-  /// The button is its only writer: what else writes to it is written over.
+  /// The button writes the states it keeps: disabled, pressed, hovered,
+  /// focused and dragged. A state another writer puts there, such as an
+  /// app's selected or error, stays, as on Flutter's buttons; one of the
+  /// button's own that another writer sets is written over at the next
+  /// change.
   final WidgetStatesController? statesController,
+
+  /// What the button does in its group, handed to [builder] as
+  /// [GlassButtonDetails.role].
+  final GlassButtonRole role = GlassButtonRole.normal,
 
   /// The button's focus node, or null for its own.
   final FocusNode? focusNode,
@@ -177,6 +213,14 @@ class _RawGlassButtonState()
   @override
   WidgetStatesController? get statesController => widget.statesController;
 
+  // The press is held only by a body that listens to it, so the button gives
+  // it the preferences of its place, as a host without a MotionScope does.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _press.traits = MotionTraitsOverride.of(context);
+  }
+
   @override
   void didUpdateWidget(RawGlassButton oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -189,35 +233,33 @@ class _RawGlassButtonState()
   @override
   Widget build(BuildContext context) {
     final source = GlassSource.isSourceAt(context);
-    return MotionScope(
-      motion: _press,
-      child: InputRegion(
-        interactions: source ? _sourceInteractions : _interactions,
-        enabled: widget.onPressed != null,
-        statesController: widgetStates,
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        semantics: SemanticsProperties(
-          label: widget.semanticLabel,
-          tooltip: tooltip,
-          button: true,
-        ),
-        reach: glassButtonReach,
-        child: ExcludeSemantics(
-          excluding: widget.semanticLabel != null,
-          child: _described(
-            source,
-            withStates(
-              (context, states) => widget.builder(
-                context,
-                GlassButtonDetails(
-                  body: source ? _resting : _body,
-                  states: states,
-                  statesListenable: widgetStates,
-                  label: source
-                      ? GlassSourceContent(child: widget.child)
-                      : widget.child,
-                ),
+    return InputRegion(
+      interactions: source ? _sourceInteractions : _interactions,
+      enabled: widget.onPressed != null,
+      statesController: widgetStates,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      semantics: SemanticsProperties(
+        label: widget.semanticLabel,
+        tooltip: tooltip,
+        button: true,
+      ),
+      reach: glassButtonReach,
+      child: ExcludeSemantics(
+        excluding: widget.semanticLabel != null,
+        child: _described(
+          source,
+          withStates(
+            (context, states) => widget.builder(
+              context,
+              GlassButtonDetails(
+                body: source ? _resting : _body,
+                states: states,
+                statesListenable: widgetStates,
+                role: widget.role,
+                label: source
+                    ? GlassSourceContent(child: widget.child)
+                    : widget.child,
               ),
             ),
           ),

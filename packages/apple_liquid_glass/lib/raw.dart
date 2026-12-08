@@ -25,7 +25,11 @@ library;
 
 export 'src/raw/anchor.dart' show GlassAnchor;
 export 'src/raw/button.dart'
-    show GlassButtonBuilder, GlassButtonDetails, RawGlassButton;
+    show
+        GlassButtonBuilder,
+        GlassButtonDetails,
+        GlassButtonRole,
+        RawGlassButton;
 export 'src/raw/date_picker.dart' show RawGlassDatePicker;
 export 'src/raw/date_picker_values.dart'
     show

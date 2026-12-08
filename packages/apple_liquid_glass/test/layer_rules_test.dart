@@ -301,10 +301,12 @@ const _glassBans = [
         'that holds it, which also holds it while it follows; a render '
         'object fed by its look sets them from the look, a menu anchor, '
         'whose motion opens under a press before its presentation holds '
-        'it, from its own place, and a glass container from its own for '
-        'the leaving bodies its render host draws with no widget of their '
-        'own.',
+        'it, from its own place, a glass container from its own for the '
+        'leaving bodies its render host draws with no widget of their own, '
+        'and a raw glass button from its own for the press only a body that '
+        'listens holds, so a body that never reads it costs no frame.',
     allowedIn: {
+      'lib/src/raw/button.dart',
       'lib/src/surfaces/highlight.dart',
       'lib/src/surfaces/island.dart',
       'lib/src/widgets/presentations/menu_anchor.dart',

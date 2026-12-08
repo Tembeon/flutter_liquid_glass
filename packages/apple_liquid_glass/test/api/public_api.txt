@@ -900,6 +900,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.filled({
@@ -913,6 +914,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.gray({
@@ -926,6 +928,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton({
@@ -939,6 +942,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.plain({
@@ -952,6 +956,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.prominent({
@@ -965,6 +970,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.prominentClear({
@@ -978,6 +984,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   const GlassButton.tinted({
@@ -991,6 +998,7 @@ class GlassButton extends StatelessWidget
     bool loading = ...,
     bool repeats = ...,
     Widget? subtitle,
+    GlassButtonRole role = ...,
     Key? key,
   })
   final bool autofocus
@@ -1000,6 +1008,7 @@ class GlassButton extends StatelessWidget
   final bool loading
   final void Function()? onPressed
   final bool repeats
+  final GlassButtonRole role
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassButtonStyle? style
@@ -1028,9 +1037,11 @@ final class GlassButtonDetails
     required Set<WidgetState> states,
     required Widget label,
     ValueListenable<Set<WidgetState>>? statesListenable,
+    GlassButtonRole role = ...,
   })
   final MotionSelection<GlassFrame> body
   final Widget label
+  final GlassButtonRole role
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>>? statesListenable
 class GlassButtonFill extends StatelessWidget
@@ -1071,6 +1082,9 @@ class GlassButtonLabel extends StatelessWidget
   final EdgeInsetsGeometry? padding
   final TextStyle? textStyle
   overrides: build, debugFillProperties
+enum GlassButtonRole
+  normal,
+  primary,
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   const GlassButtonStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -8317,6 +8331,7 @@ class RawGlassButton extends StatefulWidget
     bool repeats = ...,
     LiquidShape shape = ...,
     WidgetStatesController? statesController,
+    GlassButtonRole role = ...,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -8328,6 +8343,7 @@ class RawGlassButton extends StatefulWidget
   final FocusNode? focusNode
   final void Function()? onPressed
   final bool repeats
+  final GlassButtonRole role
   final String? semanticLabel
   final LiquidShape shape
   final WidgetStatesController? statesController
@@ -11089,6 +11105,7 @@ function tabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassButtonRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDateBounds (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerArrow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassDatePickerArrowBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -43,6 +43,12 @@ enum _Drawn() {
 /// The text grows on its role's curve: 36 and 40 points at the third
 /// accessibility size. UIKit's mini is small on an iPhone.
 ///
+/// A button takes its size from its style
+/// ([GlassButtonStyle.controlSize]), so a nested [GlassTheme] whose button
+/// style sets one sizes every button under it, as UIKit sizes each button
+/// alone: on iOS only buttons take a size preset, so no other control reads
+/// it.
+///
 /// Measured on the iOS 27.2 simulator for every preset, glass ones
 /// included (button passport, "Sizes" and "Corner radius").
 enum GlassControlSize(
@@ -144,6 +150,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.regular;
 
@@ -163,6 +170,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.prominent;
 
@@ -181,6 +189,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.clear;
 
@@ -204,6 +213,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.prominentClear;
 
@@ -239,6 +249,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.plain;
 
@@ -270,6 +281,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.gray;
 
@@ -294,6 +306,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.tinted;
 
@@ -314,6 +327,7 @@ class GlassButton extends StatelessWidget {
     this.loading = false,
     this.repeats = false,
     this.subtitle,
+    this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.filled;
 
@@ -370,6 +384,16 @@ class GlassButton extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Sizes").
   final Widget? subtitle;
+
+  /// What the button does in its group, as UIKit's `UIButton.role`: a
+  /// [GlassButtonRole.primary] button draws its title semibold in its control
+  /// size's text role, so it grows by the wider text, and nothing else
+  /// changes; a [GlassButtonStyle.textStyle] merges over that text, so only
+  /// a weight of its own replaces the semibold. A style's builder reads the
+  /// role as [GlassButtonDetails.role].
+  ///
+  /// Measured on the iOS 27.2 simulator (button passport, "Roles").
+  final GlassButtonRole role;
 
   final _Variant _variant;
 
@@ -484,16 +508,20 @@ class GlassButton extends StatelessWidget {
   /// unset too, so the ring and the hover wash derive from the fill. The text
   /// and the padding follow the control size the button's style or the
   /// theme's sets; the text is its role's style from the theme
-  /// ([GlassTheme.textStyleOf]).
+  /// ([GlassTheme.textStyleOf]), semibold on a [GlassButtonRole.primary]
+  /// button.
   GlassButtonStyle defaultStyleOf(BuildContext context) =>
       _defaultsOf(context, GlassTheme.givenStyle(context, style));
 
   GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
     final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
     final size = given?.controlSize ?? GlassControlSize.medium;
+    final text = GlassTheme.textStyleOf(context, size.textRole);
     final sized = GlassButtonStyle(
       textStyle: WidgetStatePropertyAll(
-        GlassTheme.textStyleOf(context, size.textRole),
+        role == GlassButtonRole.primary
+            ? text.copyWith(fontWeight: FontWeight.w600)
+            : text,
       ),
       padding: WidgetStatePropertyAll(size.padding),
       minimumSize: const WidgetStatePropertyAll(Size.zero),
@@ -577,6 +605,7 @@ class GlassButton extends StatelessWidget {
       autofocus: autofocus,
       semanticLabel: semanticLabel,
       repeats: repeats,
+      role: role,
       builder:
           look.builder ??
           (context, details) => _plain || _flat
