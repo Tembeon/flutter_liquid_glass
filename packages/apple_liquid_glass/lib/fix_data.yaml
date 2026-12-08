@@ -7,6 +7,19 @@
 # expression, so a const that used the old constant drops its const by hand.
 version: 1
 transforms:
+  - title: 'Use GlassBarButton.prominent'
+    date: 2026-12-08
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassBarProminentButton'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: 'prominent'
+          inClass: 'GlassBarButton'
+
   - title: "Rename to 'leaves'"
     date: 2026-12-08
     element:

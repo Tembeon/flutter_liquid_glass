@@ -67,3 +67,6 @@ double tabBarHeight({required bool wide}) =>
 
 Widget themedApp(Widget app) =>
     GlassScope(data: const GlassThemeData(fontFamily: 'Inter'), child: app);
+
+GlassBarItem done(VoidCallback onDone) =>
+    GlassBarProminentButton(label: const Text('Done'), onPressed: onDone);

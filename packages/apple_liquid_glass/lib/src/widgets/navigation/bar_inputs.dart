@@ -66,6 +66,7 @@ final class _ItemInput(final _Bar bar, final Object id) {
     _zone = null;
     _zones = null;
     _states = null;
+    _highlighted = false;
   }
 
   void _write() {
