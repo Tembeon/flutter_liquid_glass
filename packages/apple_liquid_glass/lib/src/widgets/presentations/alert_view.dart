@@ -364,24 +364,12 @@ class _AlertViewState() extends State<_AlertView> {
       TextStyle own,
       TextStyle? look,
       Widget child,
-    ) {
-      final scale = GlassTextScale.of(
-        context,
-        max: _AlertLook.maxTextScale,
-        role: role,
-      );
-      return scale.apply(
-        DefaultTextStyle(
-          style: scale.resolve(
-            GlassTheme.textStyleOf(
-              context,
-              role,
-            ).merge(own).merge(look).resolvedColor(context),
-          ),
-          child: child,
-        ),
-      );
-    }
+    ) => GlassDefaultTextStyle(
+      role: role,
+      style: own.merge(look),
+      maxTextScale: _AlertLook.maxTextScale,
+      child: child,
+    );
 
     final header = <Widget>[
       if (title != null)

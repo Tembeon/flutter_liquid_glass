@@ -420,4 +420,47 @@ void main() {
       above = text;
     }
   }, variant: _ios);
+
+  group('weights set below a default style', () {
+    TextStyle drawn(WidgetTester tester, String text) =>
+        tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
+    double? axis(TextStyle style, String name) => style.fontVariations
+        ?.where((variation) => variation.axis == name)
+        .firstOrNull
+        ?.value;
+
+    testWidgets('app text that sets its own weight under the scope draws it: '
+        'the place lays the body size and no weight axis', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const Center(
+            child: Text('Bold', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
+      );
+      final style = drawn(tester, 'Bold');
+      expect(style.fontSize, 17);
+      expect(style.fontWeight, FontWeight.w700);
+      expect(axis(style, 'wght'), isNull);
+    }, variant: _ios);
+
+    testWidgets('a default text style draws the weight given as its style, '
+        'on its weight axis', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const Center(
+            child: GlassDefaultTextStyle(
+              role: GlassTextRole.title2,
+              style: TextStyle(fontWeight: FontWeight.w700),
+              child: Text('Title'),
+            ),
+          ),
+        ),
+      );
+      final style = drawn(tester, 'Title');
+      expect(style.fontSize, 22);
+      expect(axis(style, 'wght'), 700);
+      expect(axis(style, 'opsz'), 22);
+    }, variant: _ios);
+  });
 }

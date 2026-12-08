@@ -586,7 +586,10 @@ class GlassButton extends StatelessWidget {
           children: [
             child,
             const SizedBox(height: _titlePadding),
-            _subtitle(context, subtitle),
+            GlassDefaultTextStyle(
+              role: GlassTextRole.footnote,
+              child: subtitle,
+            ),
           ],
         ),
       },
@@ -602,17 +605,6 @@ class GlassButton extends StatelessWidget {
         semanticLabel: semanticLabel,
       ),
       child: button,
-    );
-  }
-
-  static Widget _subtitle(BuildContext context, Widget subtitle) {
-    const role = GlassTextRole.footnote;
-    final scale = GlassTextScale.of(context, role: role);
-    return scale.apply(
-      DefaultTextStyle.merge(
-        style: scale.resolve(GlassTheme.textStyleOf(context, role)),
-        child: subtitle,
-      ),
     );
   }
 

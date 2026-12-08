@@ -35,7 +35,12 @@ Color glyphColorOf(BuildContext context, [Color? color]) {
 }
 
 /// [child] with the default text and icons of a place: the body role in the
-/// label color of its traits, merged over the text style around it.
+/// label color of its traits, merged over the text style around it, at the
+/// body's text size.
+///
+/// It lays the role's size and font, not the axes [GlassTextScale.resolve]
+/// draws for one weight and size, so a `Text` the app draws below in its
+/// own weight or size draws in it.
 ///
 /// Laid wherever an input of it changes: the root, a nested `GlassTheme`
 /// that sets the label, the body role or the font, and a presentation's
@@ -45,15 +50,23 @@ Color glyphColorOf(BuildContext context, [Color? color]) {
 class const GlassPlaceStyle({required final Widget child, super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassDefaultTextStyle(
-    role: GlassTextRole.body,
-    child: GlassAmbientStyle(child: child),
-  );
+  Widget build(BuildContext context) {
+    const role = GlassTextRole.body;
+    return GlassTextScale.of(context, role: role).apply(
+      DefaultTextStyle.merge(
+        style: GlassTheme.textStyleOf(context, role),
+        child: GlassAmbientStyle(child: child),
+      ),
+    );
+  }
 }
 
 /// [child] with a component's own text [style] over the default text of its
-/// place, its dynamic color resolved and its size on the text scale; [child]
-/// as it is where [style] is null.
+/// place, its dynamic color resolved; [child] as it is where [style] is
+/// null.
+///
+/// Like the place's, the style carries no axes drawn for one weight and
+/// size, since the text below is the app's.
 @internal
 class const GlassLookText({
   required final TextStyle? style,
@@ -66,11 +79,9 @@ class const GlassLookText({
     if (style == null) return child;
     final color = style.color;
     return DefaultTextStyle.merge(
-      style: GlassTextScale.of(context).resolve(
-        color == null
-            ? style
-            : style.copyWith(color: GlassDynamicColor.resolve(color, context)),
-      ),
+      style: color == null
+          ? style
+          : style.copyWith(color: GlassDynamicColor.resolve(color, context)),
       child: child,
     );
   }

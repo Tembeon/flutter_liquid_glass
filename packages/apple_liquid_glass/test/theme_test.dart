@@ -1396,7 +1396,9 @@ void main() {
   });
 
   testWidgets('a reader of one theme field rebuilds when that field changes '
-      'and not when another does', (tester) async {
+      'and not when another does; a role style carries the font', (
+    tester,
+  ) async {
     var fonts = 0;
     var schemes = 0;
     var texts = 0;
@@ -1428,7 +1430,7 @@ void main() {
     Widget app(GlassThemeData data) => GlassTheme(data: data, child: readers);
     await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'A')));
     await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'B')));
-    expect((fonts, schemes, texts), (2, 1, 1));
+    expect((fonts, schemes, texts), (2, 1, 2));
     await tester.pumpWidget(
       app(
         const GlassThemeData(
@@ -1437,7 +1439,7 @@ void main() {
         ),
       ),
     );
-    expect((fonts, schemes, texts), (2, 2, 1));
+    expect((fonts, schemes, texts), (2, 2, 2));
     await tester.pumpWidget(
       app(
         const GlassThemeData(
@@ -1447,7 +1449,7 @@ void main() {
         ),
       ),
     );
-    expect((fonts, schemes, texts), (2, 2, 2));
+    expect((fonts, schemes, texts), (2, 2, 3));
   });
 }
 

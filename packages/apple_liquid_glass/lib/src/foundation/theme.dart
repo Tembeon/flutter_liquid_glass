@@ -547,15 +547,20 @@ class const GlassTheme({
 
   /// The style of [role]'s text at [context], at the default text size:
   /// the role's own, with the app's override of it
-  /// ([GlassThemeData.textTheme]) merged over it.
+  /// ([GlassThemeData.textTheme]) merged over it, in the theme's font
+  /// ([fontFamilyOf]) where the override names none.
   ///
   /// Resolve and draw it at the role's scale (`GlassTextScale.of` with the
   /// role) so it grows on the role's own curve; a [GlassDefaultTextStyle]
   /// of the role does both.
-  static TextStyle textStyleOf(BuildContext context, GlassTextRole role) =>
-      role.style.merge(
-        _of(context, _GlassThemeAspect.textTheme)?.textTheme?[role],
-      );
+  static TextStyle textStyleOf(BuildContext context, GlassTextRole role) {
+    final style = role.style.merge(
+      _of(context, _GlassThemeAspect.textTheme)?.textTheme?[role],
+    );
+    if (style.fontFamily != null) return style;
+    final family = fontFamilyOf(context);
+    return family == null ? style : style.copyWith(fontFamily: family);
+  }
 
   /// The color scheme the app set at [context], or null where it set none.
   ///

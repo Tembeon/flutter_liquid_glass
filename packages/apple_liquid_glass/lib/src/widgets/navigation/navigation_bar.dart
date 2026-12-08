@@ -615,23 +615,15 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     BuildContext context,
   ) {
     final subtitle = widget.subtitle;
-    Widget line(Widget child, GlassTextRole role, TextStyle style) {
-      final scale = GlassTextScale.of(
-        context,
-        max: _Metrics.maxTextScale,
-        role: role,
-      );
-      return scale.apply(
-        DefaultTextStyle(
-          style: scale.resolve(
-            GlassTheme.textStyleOf(context, role).merge(style),
-          ),
+    Widget line(Widget child, GlassTextRole role, TextStyle style) =>
+        GlassDefaultTextStyle(
+          role: role,
+          style: style,
+          maxTextScale: _Metrics.maxTextScale,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           child: child,
-        ),
-      );
-    }
+        );
 
     final menu = widget.titleMenu;
     if (menu != null) {

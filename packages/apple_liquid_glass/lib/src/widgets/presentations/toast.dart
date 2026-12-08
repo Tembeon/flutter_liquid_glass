@@ -483,21 +483,17 @@ class const GlassToast({
                       children: [
                         GlassDefaultTextStyle(
                           role: GlassTextRole.subheadline,
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(
-                              color: label,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            child: title,
+                          style: TextStyle(
+                            color: label,
+                            fontWeight: FontWeight.w600,
                           ),
+                          child: title,
                         ),
                         if (subtitle != null)
                           GlassDefaultTextStyle(
                             role: GlassTextRole.footnote,
-                            child: DefaultTextStyle.merge(
-                              style: TextStyle(color: secondary),
-                              child: subtitle,
-                            ),
+                            style: TextStyle(color: secondary),
+                            child: subtitle,
                           ),
                       ],
                     ),

@@ -1473,10 +1473,20 @@ class GlassDefaultTextStyle extends StatelessWidget
   const GlassDefaultTextStyle({
     required GlassTextRole role,
     required Widget child,
+    TextStyle? style,
+    double? maxTextScale,
+    TextAlign? textAlign,
+    int? maxLines,
+    TextOverflow? overflow,
     Key? key,
   })
   final Widget child
+  final int? maxLines
+  final double? maxTextScale
+  final TextOverflow? overflow
   final GlassTextRole role
+  final TextStyle? style
+  final TextAlign? textAlign
   overrides: build
 sealed class GlassDimension
   const factory GlassDimension.absolute(double points)

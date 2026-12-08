@@ -34,10 +34,8 @@ class const _SettingsSheet() extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 20),
           child: GlassDefaultTextStyle(
             role: GlassTextRole.title2,
-            child: Text(
-              'Settings',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700),
+            child: Text('Settings'),
           ),
         ),
         GlassListSection(

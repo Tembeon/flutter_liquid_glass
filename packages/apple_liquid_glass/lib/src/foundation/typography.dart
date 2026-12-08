@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:flutter/foundation.dart';
@@ -262,6 +263,11 @@ enum GlassTextRole(
 /// `MediaQuery.withClampedTextScaling`) caps the setting the role is read
 /// at.
 ///
+/// The role's style is resolved for the weight and size it ends with
+/// ([GlassTextScale.resolve]), so a weight a `Text` below sets of its own
+/// does not draw: give it as [style], with any size or color the text
+/// takes.
+///
 /// See also:
 ///
 ///  * [GlassTextRole], the styles it applies.
@@ -273,6 +279,23 @@ class const GlassDefaultTextStyle({
 
   /// The subtree the style applies to.
   required final Widget child,
+
+  /// The site's own style, merged over the role's before it is resolved:
+  /// the weight, size and color the text below takes.
+  final TextStyle? style,
+
+  /// The largest factor the text size setting scales the role by, or null
+  /// for none.
+  final double? maxTextScale,
+
+  /// How the text below aligns.
+  final TextAlign? textAlign,
+
+  /// The most lines the text below takes.
+  final int? maxLines,
+
+  /// How the text below ends where it overflows.
+  final TextOverflow? overflow,
   super.key,
 }) extends StatelessWidget {
   /// Applies [role] to the text in [child].
@@ -280,10 +303,21 @@ class const GlassDefaultTextStyle({
 
   @override
   Widget build(BuildContext context) {
-    final scale = GlassTextScale.of(context, role: role);
+    final scale = GlassTextScale.of(context, max: maxTextScale, role: role);
+    final merged = GlassTheme.textStyleOf(context, role).merge(style);
+    final color = merged.color;
     return scale.apply(
       DefaultTextStyle.merge(
-        style: scale.resolve(GlassTheme.textStyleOf(context, role)),
+        style: scale.resolve(
+          color == null
+              ? merged
+              : merged.copyWith(
+                  color: GlassDynamicColor.resolve(color, context),
+                ),
+        ),
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
         child: child,
       ),
     );

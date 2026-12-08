@@ -227,10 +227,8 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
     Widget text(GlassTextRole role, Color color, Widget child) =>
         GlassDefaultTextStyle(
           role: role,
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: color),
-            child: child,
-          ),
+          style: TextStyle(color: color),
+          child: child,
         );
     return Column(
       mainAxisSize: MainAxisSize.min,

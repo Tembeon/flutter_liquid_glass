@@ -152,11 +152,9 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
     final secondary = GlassTheme.colorsOf(context).secondaryLabel;
     Widget text(GlassTextRole role, Widget child) => GlassDefaultTextStyle(
       role: role,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: secondary),
-        textAlign: TextAlign.center,
-        child: child,
-      ),
+      style: TextStyle(color: secondary),
+      textAlign: TextAlign.center,
+      child: child,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,

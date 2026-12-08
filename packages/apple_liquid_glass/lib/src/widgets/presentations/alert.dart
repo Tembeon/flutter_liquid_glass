@@ -582,13 +582,6 @@ List<GlassAlertAction> _ordered(
   return row ? [...cancel, ...rest] : [...rest, ...cancel];
 }
 
-extension on TextStyle {
-  TextStyle resolvedColor(BuildContext context) => switch (color) {
-    final color? => copyWith(color: GlassDynamicColor.resolve(color, context)),
-    null => this,
-  };
-}
-
 class const _AlertView({
   // An AlertMotion, or a PopoverMotion for an action sheet with a source.
   required final PresentedProgress motion,
