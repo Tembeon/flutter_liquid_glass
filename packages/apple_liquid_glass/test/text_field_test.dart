@@ -2,11 +2,15 @@ import 'dart:ui' show ColorSpace;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'presentations/support.dart' show focusedLabel;
 
 const _field = Key('field');
 
@@ -790,5 +794,260 @@ void main() {
       ),
     );
     expect(GlassTextFieldBorderStyle.filled.cornerRadius, 24);
+  });
+
+  testWidgets('onTap hears the first tap of a series on the text and on its '
+      'inset, focused or not, and no long press', (tester) async {
+    var taps = 0;
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final controller = TextEditingController(text: 'Ann');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextField(
+          controller: controller,
+          focusNode: focus,
+          onTap: () => taps++,
+        ),
+      ),
+    );
+    final text = _text(tester).center;
+    final inset = _box(tester).centerLeft + const Offset(2, 0);
+    Future<void> rest() => tester.pump(const Duration(milliseconds: 500));
+    await tester.tapAt(inset);
+    await rest();
+    expect((taps, focus.hasFocus), (1, true));
+    await tester.tapAt(text);
+    await rest();
+    expect(taps, 2);
+    await tester.tapAt(inset);
+    await rest();
+    expect(taps, 3);
+    await tester.tapAt(text);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(text);
+    await rest();
+    expect(taps, 4);
+    focus.unfocus();
+    await tester.pump();
+    await tester.tapAt(text);
+    await rest();
+    expect((taps, focus.hasFocus), (5, true));
+    await tester.longPressAt(text);
+    await rest();
+    expect(taps, 5);
+  });
+
+  testWidgets('onTap does not hear a press its clear button or a side '
+      'button takes', (tester) async {
+    var taps = 0;
+    var shown = 0;
+    final controller = TextEditingController(text: 'Ann');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextField(
+          controller: controller,
+          clearButtonMode: GlassClearButtonMode.always,
+          suffix: GlassButton.plain(
+            onPressed: () => shown++,
+            child: const Text('Show'),
+          ),
+          onTap: () => taps++,
+        ),
+      ),
+    );
+    Future<void> rest() => tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Show'));
+    await rest();
+    expect((shown, taps), (1, 0));
+    await tester.tap(find.byType(GlassClearButton));
+    await rest();
+    expect((controller.text, taps), ('', 0));
+  });
+
+  testWidgets('a passed scroll controller scrolls a field of three lines and '
+      'outlives it', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final controller = TextEditingController(
+      text: [for (var i = 0; i < 12; i++) 'line $i'].join('\n'),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextField(
+          controller: controller,
+          maxLines: 3,
+          scrollController: scroll,
+        ),
+      ),
+    );
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    expect(find.text('line 0', findRichText: true), findsNothing);
+    await tester.pumpWidget(_app(const SizedBox()));
+    expect(scroll.hasClients, isFalse);
+    expect(() => scroll.addListener(() {}), returnsNormally);
+  });
+
+  testWidgets('a field that expands fills the height its parent gives, with '
+      'or without a label', (tester) async {
+    for (final label in [null, 'Notes']) {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            key: ValueKey(label),
+            height: 200,
+            child: GlassTextField(
+              labelText: label,
+              maxLines: null,
+              expands: true,
+            ),
+          ),
+        ),
+      );
+      final box = _box(tester);
+      final inset = GlassTextFieldBorderStyle.roundedRect.lineInset;
+      expect(
+        box.bottom,
+        tester.getRect(find.byType(GlassTextField)).bottom,
+        reason: label,
+      );
+      expect(_text(tester).bottom, moreOrLessEquals(box.bottom - inset));
+      expect(_text(tester).top, moreOrLessEquals(box.top + inset));
+    }
+  });
+
+  testWidgets(
+    'passed selection controls replace the handles on a touch screen and '
+    'bring them to a pointer',
+    (tester) async {
+      final handles = LollipopControls(const Color(0xFFFF0000));
+      await tester.pumpWidget(
+        _app(GlassTextField(selectionControls: handles)),
+      );
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .selectionControls,
+        same(handles),
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('a dark keyboard over light traits leaves the field light', (
+    tester,
+  ) async {
+    Future<(Brightness?, Color?)> pump(Brightness? keyboard) async {
+      await tester.pumpWidget(
+        _app(
+          GlassScope(
+            renderer: const FlatGlassRenderer(),
+            traits: const GlassTraitsOverrideData(
+              brightness: Brightness.light,
+            ),
+            child: GlassTextField(
+              key: ValueKey(keyboard),
+              keyboardAppearance: keyboard,
+            ),
+          ),
+        ),
+      );
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(find.byType(DecoratedBox).first)
+                  .decoration
+              as ShapeDecoration;
+      return (
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .keyboardAppearance,
+        decoration.color,
+      );
+    }
+
+    final (_, light) = await pump(null);
+    expect(await pump(null), (Brightness.light, light));
+    expect(await pump(Brightness.dark), (Brightness.dark, light));
+  });
+
+  testWidgets("the clear button takes the style's focus color in a ring from "
+      'the keyboard, and its hover color washes it', (tester) async {
+    const ring = Color(0xFFFF0000);
+    const hover = Color(0x8000FF00);
+    final controller = TextEditingController(text: 'Ann');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextField(
+          controller: controller,
+          clearButtonMode: GlassClearButtonMode.always,
+          style: GlassTextField.styleFrom(focusColor: ring, hoverColor: hover),
+        ),
+      ),
+    );
+    final paint = find.descendant(
+      of: find.byType(GlassClearButton),
+      matching: find.byType(GlassHighlightPaint),
+    );
+    RenderGlassHighlightPaint highlight() =>
+        tester.renderObject<RenderGlassHighlightPaint>(paint);
+    String? reached;
+    for (var i = 0; i < 4 && reached != 'Clear text'; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      reached = focusedLabel(tester);
+    }
+    expect(reached, 'Clear text');
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(highlight().highlight.focused, isTrue);
+    expect(highlight().highlight.look.focusColor, isSameColorAs(ring));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(paint));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(highlight().highlight.hovered, closeTo(1, 1e-3));
+    expect(highlight().highlight.look.hoverColor, isSameColorAs(hover));
+  });
+
+  testWidgets("styleFrom's disabled fill takes a disabled field, and its line "
+      'color leaves an error red', (tester) async {
+    const fill = Color(0xFF0000FF);
+    const disabled = Color(0xFF00FF00);
+    final style = GlassTextField.styleFrom(
+      backgroundColor: fill,
+      disabledBackgroundColor: disabled,
+      borderColor: const Color(0xFF888888),
+    );
+    Future<ShapeDecoration> pump({bool enabled = true, String? error}) async {
+      await tester.pumpWidget(
+        _app(GlassTextField(enabled: enabled, errorText: error, style: style)),
+      );
+      return tester
+              .widget<DecoratedBox>(find.byType(DecoratedBox).first)
+              .decoration
+          as ShapeDecoration;
+    }
+
+    expect((await pump()).color, fill);
+    expect((await pump(enabled: false)).color, disabled);
+    final line = (await pump()).shape as RoundedRectangleBorder;
+    expect(line.side.color, const Color(0xFF888888));
+    final red = (await pump(error: 'Wrong')).shape as RoundedRectangleBorder;
+    expect(
+      red.side.color,
+      isSameColorAs(GlassColors.systemRed.color),
+    );
   });
 }

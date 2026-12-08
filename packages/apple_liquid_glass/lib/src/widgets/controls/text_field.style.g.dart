@@ -31,6 +31,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       ),
       errorColor: self.errorColor ?? other.errorColor,
       borderStyle: self.borderStyle ?? other.borderStyle,
+      focusColor: self.focusColor ?? other.focusColor,
+      hoverColor: self.hoverColor ?? other.hoverColor,
       builder: self.builder ?? other.builder,
     );
   }
@@ -45,6 +47,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    Color? focusColor,
+    Color? hoverColor,
     GlassTextFieldBuilder? builder,
   }) {
     final self = _self;
@@ -57,6 +61,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       textStyle: textStyle ?? self.textStyle,
       errorColor: errorColor ?? self.errorColor,
       borderStyle: borderStyle ?? self.borderStyle,
+      focusColor: focusColor ?? self.focusColor,
+      hoverColor: hoverColor ?? self.hoverColor,
       builder: builder ?? self.builder,
     );
   }
@@ -104,6 +110,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       ),
       errorColor: GlassDynamicColor.lerp(self.errorColor, other.errorColor, t),
       borderStyle: t < 0.5 ? self.borderStyle : other.borderStyle,
+      focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
+      hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -121,6 +129,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         other.textStyle == self.textStyle &&
         other.errorColor == self.errorColor &&
         other.borderStyle == self.borderStyle &&
+        other.focusColor == self.focusColor &&
+        other.hoverColor == self.hoverColor &&
         other.builder == self.builder;
   }
 
@@ -136,6 +146,8 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       self.textStyle,
       self.errorColor,
       self.borderStyle,
+      self.focusColor,
+      self.hoverColor,
       self.builder,
     );
   }
@@ -197,6 +209,20 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       DiagnosticsProperty<GlassTextFieldBorderStyle>(
         'borderStyle',
         self.borderStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'focusColor',
+        self.focusColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'hoverColor',
+        self.hoverColor,
         defaultValue: null,
       ),
     );

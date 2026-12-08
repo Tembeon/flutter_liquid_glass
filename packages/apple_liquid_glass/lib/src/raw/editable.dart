@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
@@ -8,6 +9,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+
+/// The editable text a field's details give its builder, in the look the
+/// builder hands it: one shape for every field's `text()`.
+typedef GlassEditableTextOf = Widget Function({
+  required TextStyle style,
+  required Color cursorColor,
+  required GlassTextScale scale,
+  Color? selectionColor,
+  Color? handleColor,
+  Color? backgroundCursorColor,
+  GlassTextLoupeBuilder? loupeBuilder,
+});
 
 /// The editable text of a field, shared by its states: the controller and
 /// focus node the widget gives or the state's own, the text's selection
@@ -27,9 +40,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// Called when the field gains or loses the focus.
   void focusChanged();
 
+  /// Called for a tap on the field: the first of a series on the text, and
+  /// each tap around it that no button in the field takes; or null.
+  VoidCallback? get onTap;
+
   final _editableKey = GlobalKey<EditableTextState>();
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
+  late final TextSelectionGestureDetectorBuilder _gestures = _EditableGestures(
+    this,
+  );
   RestorableTextEditingController? _ownController;
   FocusNode? _ownFocus;
   FocusNode? _listened;
@@ -70,6 +88,18 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   Offset _loupeOrigin = Offset.zero;
   int _loupeSession = 0;
   bool _hearsLoupe = false;
+
+  /// Hears the taps on the field around its text for [onTap], which the
+  /// text's own gestures report on the text: an interaction of the field's
+  /// input region that never holds a touch and joins none on the text.
+  @protected
+  late final Interaction tapReport = _TapReport(this);
+
+  bool _onText(Offset global) {
+    final box = _editableKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    return (Offset.zero & box.size).contains(box.globalToLocal(global));
+  }
 
   /// The field's text: the widget's controller, or the state's own, which
   /// restores its text and selection under a `restorationId`, as a
@@ -242,9 +272,17 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// its edit menu is [contextMenuBuilder]'s, or the system's on iOS and none
   /// elsewhere when that is null.
   ///
-  /// The selection is drawn in [selectionColor] and a touch's handles in
+  /// The cursor is [cursorColor], and its resting ghost while a force press
+  /// moves it [backgroundCursorColor], or else the cursor's color. The
+  /// selection is drawn in [selectionColor] and a touch's handles in
   /// [handleColor], each by default as UIKit draws them for [cursorColor]
-  /// ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]).
+  /// ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]);
+  /// [selectionControls] replaces the handles, which by default a touch
+  /// platform shows and others do not.
+  ///
+  /// The keyboard takes [keyboardAppearance], or else the traits'
+  /// brightness; [maxLength] adds a formatter that keeps that many
+  /// characters.
   ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds, or
   /// none when it is null.
@@ -252,8 +290,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     required TextStyle style,
     required GlassTextScale textScale,
     required Color cursorColor,
-    required Color backgroundCursorColor,
     required String? semanticLabel,
+    Color? backgroundCursorColor,
     String? semanticHint,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
@@ -263,6 +301,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     bool obscureText = false,
     int? maxLines = 1,
     int? minLines,
+    int? maxLength,
     bool autofocus = false,
     Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
@@ -275,6 +314,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     ScrollPhysics? scrollPhysics,
     ScrollController? scrollController,
     bool expands = false,
+    Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = 2,
+    Radius? cursorRadius,
     Color? selectionColor,
     Color? handleColor,
     EditableTextContextMenuBuilder? contextMenuBuilder,
@@ -305,20 +352,30 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       style: style,
       textScaler: textScale.scaler,
       cursorColor: cursorColor,
-      backgroundCursorColor: backgroundCursorColor,
+      backgroundCursorColor: backgroundCursorColor ?? cursorColor,
+      cursorWidth: cursorWidth,
+      cursorRadius: cursorRadius,
       selectionColor:
           selectionColor ?? GlassColors.selectionFor(cursorColor, context),
       keyboardType: keyboardType,
       textInputAction: textInputAction,
-      keyboardAppearance: GlassTraits.of(context).brightness,
+      keyboardAppearance:
+          keyboardAppearance ?? GlassTraits.of(context).brightness,
       textCapitalization: textCapitalization,
       autocorrect: autocorrect,
       enableSuggestions: enableSuggestions,
+      smartDashesType: smartDashesType,
+      smartQuotesType: smartQuotesType,
+      spellCheckConfiguration: spellCheckConfiguration,
+      undoController: undoController,
       obscureText: obscureText,
       maxLines: maxLines,
       minLines: minLines,
       autofillHints: autofillHints,
-      inputFormatters: inputFormatters,
+      inputFormatters: [
+        ...?inputFormatters,
+        if (maxLength case final most?) LengthLimitingTextInputFormatter(most),
+      ],
       rendererIgnoresPointer: true,
       contextMenuBuilder: !overlay
           ? null
@@ -332,11 +389,15 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       onEditingComplete: onEditingComplete,
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
-      selectionControls: touch && editable && overlay
-          ? LollipopControls(
-              handleColor ?? GlassColors.selectionHandleFor(cursorColor),
-            )
-          : null,
+      selectionControls: !editable || !overlay
+          ? null
+          : selectionControls ??
+                (touch
+                    ? LollipopControls(
+                        handleColor ??
+                            GlassColors.selectionHandleFor(cursorColor),
+                      )
+                    : null),
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {
         final shows = _showsHandles(cause, readOnly: readOnly);
@@ -369,5 +430,42 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         ),
       ),
     );
+  }
+}
+
+/// The text's selection gestures, which tell the field's `onTap` of the
+/// first tap of a series on the text, as a `TextField`'s do.
+final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
+    extends TextSelectionGestureDetectorBuilder {
+  this : super(delegate: _owner);
+
+  @override
+  void onUserTap() => _owner.onTap?.call();
+}
+
+/// A tap on the field around its text, which the text's gestures do not
+/// see, for the field's `onTap`: it never holds the touch, so a button in
+/// the field, such as its clear button, takes the press instead.
+final class _TapReport(final GlassEditable<StatefulWidget> _owner)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
+
+  late final _tap = TapInteraction(onTap: (t) => _owner.onTap?.call());
+
+  @override
+  bool accepts(PointerDownInput down) =>
+      super.accepts(down) &&
+      _owner.onTap != null &&
+      !_owner._onText(down.globalPosition);
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput() when !accepts(input):
+        break;
+      default:
+        _tap.handle(input);
+    }
+    return InteractionUpdate.none;
   }
 }

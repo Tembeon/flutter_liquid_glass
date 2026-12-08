@@ -185,7 +185,7 @@ class _SearchFieldPageState() extends State<SearchFieldPage> {
     stageHeight: 120,
     stage: GlassSearchField(
       controller: _stage,
-      placeholder: const Text('Search plants'),
+      placeholder: 'Search plants',
       enabled: _enabled,
     ),
     knobs: [
@@ -206,7 +206,7 @@ class _SearchFieldPageState() extends State<SearchFieldPage> {
             children: [
               GlassSearchField(
                 controller: _filter,
-                placeholder: const Text('Filter'),
+                placeholder: 'Filter',
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),

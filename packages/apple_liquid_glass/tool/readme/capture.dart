@@ -357,7 +357,7 @@ GlassSegmentedControl<Light>(
     code: '''
 GlassSearchField(
   controller: query,
-  placeholder: Text('Search plants'),
+  placeholder: 'Search plants',
 )''',
     cell: const Size(300, 150),
     seconds: 3.2,
@@ -857,7 +857,7 @@ class _SearchState() extends State<_Search> {
   @override
   Widget build(BuildContext context) => GlassSearchField(
     controller: query,
-    placeholder: const Text('Search plants'),
+    placeholder: 'Search plants',
   );
 }
 

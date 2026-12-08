@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
@@ -99,15 +98,16 @@ enum GlassTextFieldBorderStyle({
 
 /// The look of a [GlassTextField], like Flutter's `ButtonStyle`.
 ///
-/// Every property but [errorColor], [borderStyle] and [builder] resolves
-/// against the
-/// field's states (focused, hovered, disabled, error) and falls through,
-/// state by state, from this style to the theme's to the field's defaults:
-/// a null for a state leaves that state to the next one.
+/// Every property but [errorColor], [borderStyle], [focusColor], [hoverColor]
+/// and [builder] resolves against the field's states (focused, hovered,
+/// disabled, error) and falls through, state by state, from this style to the
+/// theme's to the field's defaults: a null for a state leaves that state to
+/// the next one.
 ///
 /// See also:
 ///
-///  * [GlassTextField], the field it styles.
+///  * [GlassTextField], the field it styles, and [GlassTextField.styleFrom],
+///    which builds one from plain values.
 ///  * [RawGlassTextField], its core.
 @immutable
 class const GlassTextFieldStyle({
@@ -150,6 +150,17 @@ class const GlassTextFieldStyle({
   /// A theme's sets the border of every field below it, as SwiftUI's
   /// `textFieldStyle` does.
   final GlassTextFieldBorderStyle? borderStyle,
+
+  /// The ring around the field and its clear button focused from the
+  /// keyboard; null derives it from systemBlue as every control's, and a
+  /// transparent color draws none.
+  final Color? focusColor,
+
+  /// What a mouse over the field adds to it, and over the clear button to its
+  /// disc; null adds nothing over the field, as over a `UITextField`, and a
+  /// pressed glass's wash at half strength over the clear button, and a
+  /// transparent color shows none over either.
+  final Color? hoverColor,
 
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
@@ -200,8 +211,9 @@ class const GlassTextFieldStyle({
 /// [prefix] and [suffix] stand flush on the field's edges, centered, and
 /// the text runs up to [suffix]: a glyph button there, such as one that
 /// shows a password or pastes, brings its own padding. [clearButtonMode]
-/// shows UIKit's clear button over text, before [suffix], 5.33 points from
-/// the edge with the text ending 9.67 before it. [obscureText] shows
+/// shows UIKit's clear button ([GlassClearButton.textField]) over text,
+/// before [suffix], [clearButtonInset] from the edge with the text ending
+/// [clearButtonGap] before it. [obscureText] shows
 /// the text as dots, as a password field does. With [errorText] the rim
 /// turns red and the error stands under the field in red footnote text,
 /// where screen readers read it after the field. [labelText] stands above
@@ -210,7 +222,9 @@ class const GlassTextFieldStyle({
 /// secondary footnote text, the error in its place while there is one
 /// (both this package's own, as the error is). Focus from a hardware
 /// keyboard rings the field as it rings every control; a mouse over it
-/// draws nothing, as over a `UITextField`, and turns to the text cursor.
+/// draws nothing, as over a `UITextField`, unless the style's
+/// [GlassTextFieldStyle.hoverColor] says otherwise, and turns to the text
+/// cursor.
 /// Input, focus and the keyboard are [RawGlassTextField]'s. A long press or
 /// a handle drag raises iOS 27's loupe over the caret, the line magnified
 /// under a lens of clear glass (`TextLoupeMotion`).
@@ -287,6 +301,15 @@ class const GlassTextField({
   /// How the text scrolls past [maxLines], or null for the platform's.
   final ScrollPhysics? scrollPhysics,
 
+  /// The controller of the text's own scroll past [maxLines], or null for
+  /// the text's own; the field never disposes a given one.
+  final ScrollController? scrollController,
+
+  /// Whether the text fills the field's height, scrolling within it, as a
+  /// text view's does; it needs [maxLines] and [minLines] null, and a field
+  /// whose height its parent bounds.
+  final bool expands = false,
+
   /// Builds the edit menu of the field's selection: by default
   /// [GlassEditMenu.editableText], UIKit's own menu where Flutter can show
   /// it, on iOS, and none elsewhere.
@@ -314,6 +337,38 @@ class const GlassTextField({
   /// What the field passes its text through as the user edits it.
   final List<TextInputFormatter>? inputFormatters,
 
+  /// The keyboard's brightness, or null for the traits'; the field keeps its
+  /// own look.
+  final Brightness? keyboardAppearance,
+
+  /// Whether the keyboard turns two hyphens into a dash, or null for yes
+  /// unless the text is obscured.
+  final SmartDashesType? smartDashesType,
+
+  /// Whether the keyboard turns straight quotes into curly ones, or null for
+  /// yes unless the text is obscured.
+  final SmartQuotesType? smartQuotesType,
+
+  /// How the field checks its spelling, or null for none.
+  final SpellCheckConfiguration? spellCheckConfiguration,
+
+  /// The undo and redo history of the text, or null for the field's own.
+  final UndoHistoryController? undoController,
+
+  /// The handles of a selection, or null for UIKit's on a touch platform
+  /// and none elsewhere.
+  final TextSelectionControls? selectionControls,
+
+  /// The width of the cursor.
+  final double cursorWidth = 2,
+
+  /// The radius of the cursor's corners, or null for square ones.
+  final Radius? cursorRadius,
+
+  /// The cursor over the field, or null for the text cursor, and the arrow
+  /// while it is disabled.
+  final MouseCursor? mouseCursor,
+
   /// Called with the text as the user edits it.
   final ValueChanged<String>? onChanged,
 
@@ -328,6 +383,12 @@ class const GlassTextField({
   /// Called for a pointer down outside the field while it has the focus;
   /// null gives up the focus where the platform does.
   final TapRegionCallback? onTapOutside,
+
+  /// Called for a tap on the field while it takes input, focused or not: on
+  /// the text the first tap of a series, as `TextField.onTap` hears it, and
+  /// around the text each tap that no button in the field takes; null for
+  /// nothing.
+  final VoidCallback? onTap,
 
   /// Whether the field takes input.
   final bool enabled = true,
@@ -367,6 +428,18 @@ class const GlassTextField({
   /// The space between the field and its label, its helper or its error.
   static const double errorGap = 6;
 
+  /// The space between the text and the clear button.
+  ///
+  /// Measured on the iOS 27.2 simulator (text field passport, "leftView /
+  /// rightView, clear button").
+  static const double clearButtonGap = 9.67;
+
+  /// The space between the clear button and the field's trailing edge.
+  ///
+  /// Measured on the iOS 27.2 simulator (text field passport, "leftView /
+  /// rightView, clear button").
+  static const double clearButtonInset = 5.33;
+
   /// The rim of a rounded rect field, one pixel wide: black at a fifth in
   /// light and white at a fifth in dark.
   static const hairline = GlassDynamicColor.withBrightness(
@@ -402,13 +475,61 @@ class const GlassTextField({
     darkColor: Color(0x4CEBEBF5),
   );
 
+  /// A style from plain values: each `disabled` value applies to a disabled
+  /// field, the other to every other state, and a null value keeps the
+  /// default. [borderColor] leaves a field with an error to [errorColor].
+  static GlassTextFieldStyle styleFrom({
+    Color? backgroundColor,
+    Color? disabledBackgroundColor,
+    Color? borderColor,
+    Color? disabledBorderColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? placeholderColor,
+    Color? cursorColor,
+    TextStyle? textStyle,
+    Color? errorColor,
+    GlassTextFieldBorderStyle? borderStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  }) => GlassTextFieldStyle(
+    backgroundColor: _enabledOrDisabled(
+      backgroundColor,
+      disabledBackgroundColor,
+    ),
+    borderColor: borderColor == null && disabledBorderColor == null
+        ? null
+        : WidgetStateMapper<Color?>({
+            WidgetState.error: null,
+            WidgetState.disabled: disabledBorderColor,
+            WidgetState.any: borderColor,
+          }),
+    foregroundColor: _enabledOrDisabled(
+      foregroundColor,
+      disabledForegroundColor,
+    ),
+    placeholderColor: GlassStyle.allOrNull(placeholderColor),
+    cursorColor: GlassStyle.allOrNull(cursorColor),
+    textStyle: GlassStyle.allOrNull(textStyle),
+    errorColor: errorColor,
+    borderStyle: borderStyle,
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+  );
+
+  static WidgetStateProperty<Color?>? _enabledOrDisabled(
+    Color? enabled,
+    Color? disabled,
+  ) => enabled == null && disabled == null
+      ? null
+      : WidgetStateMapper<Color?>({
+          WidgetState.disabled: disabled,
+          WidgetState.any: enabled,
+        });
+
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassTextFieldStyle(),
-    );
+    final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     return RawGlassTextField(
       controller: controller,
       focusNode: focusNode,
@@ -416,6 +537,7 @@ class const GlassTextField({
       onEditingComplete: onEditingComplete,
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
+      onTap: onTap,
       enabled: enabled,
       readOnly: readOnly,
       autofocus: autofocus,
@@ -425,6 +547,8 @@ class const GlassTextField({
       maxLength: maxLength,
       textAlign: textAlign,
       scrollPhysics: scrollPhysics,
+      scrollController: scrollController,
+      expands: expands,
       contextMenuBuilder: contextMenuBuilder,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
@@ -433,6 +557,15 @@ class const GlassTextField({
       enableSuggestions: enableSuggestions,
       autofillHints: autofillHints,
       inputFormatters: inputFormatters,
+      keyboardAppearance: keyboardAppearance,
+      smartDashesType: smartDashesType,
+      smartQuotesType: smartQuotesType,
+      spellCheckConfiguration: spellCheckConfiguration,
+      undoController: undoController,
+      selectionControls: selectionControls,
+      cursorWidth: cursorWidth,
+      cursorRadius: cursorRadius,
+      mouseCursor: mouseCursor,
       semanticLabel: semanticLabel ?? labelText,
       semanticHint: placeholder,
       restorationId: restorationId,
@@ -442,13 +575,7 @@ class const GlassTextField({
           look.builder ??
           (context, details) => _TextFieldLook(
             details: details,
-            style: look.merge(
-              _defaults(
-                context,
-                look.errorColor,
-                look.borderStyle ?? GlassTextFieldBorderStyle.none,
-              ),
-            ),
+            style: look,
             labelText: labelText,
             placeholder: placeholder,
             helperText: helperText,
@@ -456,16 +583,15 @@ class const GlassTextField({
             prefix: prefix,
             suffix: suffix,
             clearButtonMode: clearButtonMode,
+            expands: expands,
           ),
     );
   }
 
-  static GlassTextFieldStyle _defaults(
-    BuildContext context,
-    Color? error,
-    GlassTextFieldBorderStyle border,
-  ) {
-    final red = error ?? GlassColors.systemRed;
+  GlassTextFieldStyle _defaults(BuildContext context) {
+    final given = GlassTheme.givenStyle(context, style);
+    final border = given?.borderStyle ?? GlassTextFieldBorderStyle.none;
+    final red = given?.errorColor ?? GlassColors.systemRed;
     const clear = Color(0x00000000);
     return GlassTextFieldStyle(
       backgroundColor: switch (border) {
@@ -515,6 +641,7 @@ class const _TextFieldLook({
   required final Widget? prefix,
   required final Widget? suffix,
   required final GlassClearButtonMode clearButtonMode,
+  required final bool expands,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -532,6 +659,7 @@ class const _TextFieldLook({
     final one = details.maxLines == 1;
     final placeholder = this.placeholder;
     final shown = Stack(
+      fit: expands ? StackFit.expand : StackFit.loose,
       children: [
         if (placeholder != null)
           Positioned.fill(
@@ -577,7 +705,7 @@ class const _TextFieldLook({
       child: _withClearButton(text, scale, (clear) {
         final end = clear == null
             ? (suffix == null ? border.textInset : 0.0)
-            : GlassTextFieldClearButton.gap;
+            : GlassTextField.clearButtonGap;
         return Row(
           children: [
             ?prefix,
@@ -589,7 +717,9 @@ class const _TextFieldLook({
                   top: one ? 0 : border.lineInset,
                   bottom: one ? 0 : border.lineInset,
                 ),
-                child: shown,
+                child: expands
+                    ? SizedBox(height: double.infinity, child: shown)
+                    : shown,
               ),
             ),
             ?clear,
@@ -646,7 +776,8 @@ class const _TextFieldLook({
     };
     final ringed = GlassHighlightPaint(
       states: details.statesListenable,
-      hoverColor: const Color(0x00000000),
+      focusColor: style.focusColor,
+      hoverColor: style.hoverColor ?? const Color(0x00000000),
       shape: LiquidRoundedRectangle(radius: border.cornerRadius),
       child: field,
     );
@@ -656,7 +787,7 @@ class const _TextFieldLook({
     if (label == null && note == null) return ringed;
     final secondary = GlassTheme.colorsOf(context).secondaryLabel;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: expands ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (label != null)
@@ -673,7 +804,7 @@ class const _TextFieldLook({
               ),
             ),
           ),
-        ringed,
+        if (expands) Expanded(child: ringed) else ringed,
         if (note != null)
           Padding(
             padding: EdgeInsetsDirectional.only(
@@ -715,9 +846,16 @@ class const _TextFieldLook({
     };
     if (!shows || clear == null) return row(null);
     final controller = details.controller;
-    final button = GlassTextFieldClearButton(
-      onPressed: clear,
-      fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
+    final button = Padding(
+      padding: const EdgeInsetsDirectional.only(
+        end: GlassTextField.clearButtonInset,
+      ),
+      child: GlassClearButton.textField(
+        onPressed: clear,
+        focusColor: style.focusColor,
+        hoverColor: style.hoverColor,
+        fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
+      ),
     );
     return ListenableBuilder(
       listenable: controller,
@@ -743,154 +881,6 @@ class _Bezel({required final Color outer, required final Color inner})
   @override
   bool shouldRepaint(_Bezel oldDelegate) =>
       oldDelegate.outer != outer || oldDelegate.inner != inner;
-}
-
-/// The clear button of a glass text field, a part of its look a raw text
-/// field's builder may keep: the `xmark.circle.fill` glyph at the field's
-/// [fontSize], a disc with a cross cut out, which calls [onPressed] (usually
-/// [GlassTextFieldDetails.clear]) and reads as a button labeled
-/// [GlassLocalizations.clearTextLabel].
-///
-/// It stands [inset] from the trailing edge it is put against; put it
-/// [gap] after the text. It takes a finger in at least 44 by 44 points, and
-/// the pointer over it washes it as a glass body's hover does.
-///
-/// Fidelity. Measured on the iOS 27.2 simulator: a 19.67 point image at the 17
-/// point font, the disc 17 across inside it and the cross 7, 5.33 from the
-/// field's trailing edge and 9.67 after the text (text field passport,
-/// "leftView / rightView, clear button"). From AX3 iOS draws the glyph at the
-/// small symbol scale, where this one keeps growing with the font; the cross's
-/// stroke is the search field's clear glyph's, not measured.
-///
-/// See also:
-///
-///  * [GlassTextField], which draws it.
-///  * [GlassTextFieldDetails.clear], which it usually calls.
-class const GlassTextFieldClearButton({
-  /// Called when the button is tapped.
-  required final VoidCallback onPressed,
-
-  /// The field's font size, drawn: the glyph follows it.
-  final double fontSize = 17,
-  super.key,
-}) extends StatefulWidget {
-  /// Creates a clear button for text of [fontSize] points.
-  this;
-
-  /// The space between the text and the button.
-  static const double gap = 9.67;
-
-  /// The space between the button and the field's trailing edge.
-  static const double inset = 5.33;
-
-  /// The image, the disc and the cross across, at a 17 point font.
-  static const double _image = 19.67;
-  static const double _disc = 17;
-  static const double _cross = 7;
-  static const double _font = 17;
-
-  @override
-  State<GlassTextFieldClearButton> createState() =>
-      _GlassTextFieldClearButtonState();
-}
-
-class _GlassTextFieldClearButtonState()
-    extends State<GlassTextFieldClearButton> {
-  late final List<Interaction> _interactions = [
-    PressInteraction(onTap: (t) => widget.onPressed()),
-  ];
-  final _states = WidgetStatesController();
-
-  @override
-  void dispose() {
-    _states.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final k = widget.fontSize / GlassTextFieldClearButton._font;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        end: GlassTextFieldClearButton.inset,
-      ),
-      child: InputRegion(
-        interactions: _interactions,
-        statesController: _states,
-        reach: glassTargetReach,
-        semantics: SemanticsProperties(
-          label: GlassLocalizations.of(context).clearTextLabel,
-          button: true,
-        ),
-        child: ExcludeSemantics(
-          child: SizedBox.square(
-            dimension: GlassTextFieldClearButton._image * k,
-            child: GlassHighlightPaint(
-              states: _states,
-              shape: const LiquidOval(),
-              wash: true,
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: _ClearGlyph(
-                  color: _colorOf(context),
-                  disc: GlassTextFieldClearButton._disc * k,
-                  cross: GlassTextFieldClearButton._cross * k,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Black or white at a fifth; under Increase Contrast or Reduce
-  // Transparency a gray: the darker one in light with Increase Contrast,
-  // else systemGray (text field passport, iOS 27.2 simulator).
-  static Color _colorOf(BuildContext context) {
-    final traits = GlassTraits.of(context);
-    final dark = traits.brightness == Brightness.dark;
-    if (traits.highContrast || traits.reduceTransparency) {
-      if (!dark && traits.highContrast) return const Color(0xFF636366);
-      return GlassDynamicColor.resolve(GlassColors.systemGray, context);
-    }
-    return dark ? const Color(0x33FFFFFF) : const Color(0x33000000);
-  }
-}
-
-/// A disc [disc] across with a cross [cross] across cut out of it, so what
-/// lies under the button shows through the cross.
-class const _ClearGlyph({
-  required final Color color,
-  required final double disc,
-  required final double cross,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = disc / 2;
-    final stroke = r * 0.2;
-    final half = (cross - stroke) / 2;
-    final bounds = Rect.fromCircle(center: c, radius: r + 1);
-    canvas
-      ..saveLayer(bounds, Paint())
-      ..drawCircle(c, r, Paint()..color = color);
-    final cut = Paint()
-      ..blendMode = BlendMode.clear
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawLine(c + Offset(-half, -half), c + Offset(half, half), cut)
-      ..drawLine(c + Offset(-half, half), c + Offset(half, -half), cut)
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_ClearGlyph oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.disc != disc ||
-      oldDelegate.cross != cross;
 }
 
 const _textRole = GlassTextRole.body;

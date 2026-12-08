@@ -161,4 +161,48 @@ void main() {
       isNot(SystemMouseCursors.text),
     );
   });
+
+  testWidgets('the keyboard, read only and the taps reach the editable text '
+      'as a text field passes them', (tester) async {
+    final controller = TextEditingController(text: 'glass');
+    addTearDown(controller.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    var taps = 0;
+    var cleared = 0;
+    await tester.pumpWidget(
+      _app(
+        GlassSearchField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          readOnly: true,
+          maxLength: 8,
+          textCapitalization: TextCapitalization.none,
+          keyboardAppearance: Brightness.dark,
+          scrollController: scroll,
+          onTap: () => taps++,
+          onChanged: (_) => cleared++,
+        ),
+      ),
+    );
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.keyboardType, TextInputType.url);
+    expect(editable.readOnly, isTrue);
+    expect(editable.textCapitalization, TextCapitalization.none);
+    expect(editable.keyboardAppearance, Brightness.dark);
+    expect(editable.scrollController, same(scroll));
+    expect(
+      editable.inputFormatters!.whereType<LengthLimitingTextInputFormatter>(),
+      [isA<LengthLimitingTextInputFormatter>()],
+    );
+    expect(editable.autocorrect, isFalse);
+    await tester.tapAt(tester.getCenter(find.byType(EditableText)));
+    await _settle(tester);
+    await tester.tapAt(tester.getCenter(find.byType(GlassSearchIcon)));
+    await _settle(tester);
+    expect(taps, 2);
+    await tester.tap(find.bySemanticsLabel('Clear text'), warnIfMissed: false);
+    await _settle(tester);
+    expect((controller.text, cleared), ('glass', 0));
+  });
 }

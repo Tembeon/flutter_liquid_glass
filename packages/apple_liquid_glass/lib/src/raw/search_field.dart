@@ -24,14 +24,7 @@ typedef GlassSearchFieldBuilder = Widget Function(
 ///  * `GlassSearchIcon` and `GlassCloseIcon`, the iOS glyphs a builder may
 ///    keep.
 final class const GlassSearchFieldDetails._(
-  final Widget Function(
-    TextStyle style,
-    Color cursor,
-    Color backgroundCursor,
-    GlassTextScale scale,
-    GlassTextLoupeBuilder? loupe,
-  )
-  _text, {
+  final GlassEditableTextOf _text, {
 
   /// The frame of the field's glass as a touch lifts it; under a
   /// navigation bar's large title its opacity follows the glass's presence,
@@ -45,7 +38,8 @@ final class const GlassSearchFieldDetails._(
   /// clear button.
   required final TextEditingController controller,
 
-  /// Clears the text and reports it, or null while the field is disabled.
+  /// Clears the text and reports it, or null while the field is disabled or
+  /// read only.
   required final VoidCallback? clear,
 
   /// The field's states as they change: a look hands it to the
@@ -54,19 +48,35 @@ final class const GlassSearchFieldDetails._(
   final ValueListenable<Set<WidgetState>>? statesListenable,
 }) {
   /// The editable text with its gestures and semantics, drawn in [style] at
-  /// [scale] with a [cursorColor] cursor; [backgroundCursorColor] colors the
-  /// cursor's resting ghost while a force press moves it
-  /// (`EditableText.backgroundCursorColor`).
+  /// [scale] with a [cursorColor] cursor, [selectionColor] behind the selected
+  /// text and UIKit's handles in [handleColor] on a touch's selection; the
+  /// selection and the handles are by default as UIKit draws them for the
+  /// cursor ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]).
+  /// [backgroundCursorColor] colors the cursor's resting ghost while a force
+  /// press moves it (`EditableText.backgroundCursorColor`), the cursor's color
+  /// when null.
   ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
   /// the caret, or none when it is null.
+  ///
+  /// `GlassTextFieldDetails.text` takes the same values.
   Widget text({
     required TextStyle style,
     required Color cursorColor,
-    required Color backgroundCursorColor,
     required GlassTextScale scale,
+    Color? selectionColor,
+    Color? handleColor,
+    Color? backgroundCursorColor,
     GlassTextLoupeBuilder? loupeBuilder,
-  }) => _text(style, cursorColor, backgroundCursorColor, scale, loupeBuilder);
+  }) => _text(
+    style: style,
+    cursorColor: cursorColor,
+    scale: scale,
+    selectionColor: selectionColor,
+    handleColor: handleColor,
+    backgroundCursorColor: backgroundCursorColor,
+    loupeBuilder: loupeBuilder,
+  );
 }
 
 /// A search field with the measured lift of iOS 27's `UISearchTextField`
@@ -104,22 +114,91 @@ class const RawGlassSearchField({
   /// Called with the text as the user edits it or clears it.
   final ValueChanged<String>? onChanged,
 
+  /// Called when the user finishes editing with the keyboard's action
+  /// key, before [onSubmitted]; null lets the field submit and give up
+  /// the focus.
+  final VoidCallback? onEditingComplete,
+
   /// Called with the text when the user submits it from the keyboard.
   final ValueChanged<String>? onSubmitted,
+
+  /// Called for a pointer down outside the field while it has the focus;
+  /// null gives up the focus where the platform does (`EditableText`'s
+  /// own).
+  final TapRegionCallback? onTapOutside,
+
+  /// Called for a tap on the field while it takes input, focused or not: on
+  /// the text the first tap of a series, as `TextField.onTap` hears it, and
+  /// around the text each tap that no button in the field takes; null for
+  /// nothing.
+  final VoidCallback? onTap,
+
+  /// The keyboard, or null for text.
+  final TextInputType? keyboardType,
 
   /// The keyboard's action key: Search by default, as UIKit's search
   /// field's return key reads.
   final TextInputAction textInputAction = TextInputAction.search,
 
+  /// How the keyboard capitalizes what the user types: sentences by
+  /// default, as UIKit's search field does.
+  final TextCapitalization textCapitalization = TextCapitalization.sentences,
+
+  /// What the platform's autofill may fill the field with, or null for
+  /// nothing.
+  final Iterable<String>? autofillHints,
+
   /// What the field passes its text through as the user edits it
   /// (UIKit `shouldChangeTextInRanges`).
   final List<TextInputFormatter>? inputFormatters,
 
+  /// The most characters the user can type, or null for any number.
+  final int? maxLength,
+
   /// Whether the field takes input.
   final bool enabled = true,
 
+  /// Whether the query shows unchanged by the user: it still takes the
+  /// focus and a selection to copy, the keyboard does not show, and the
+  /// look gets no clear.
+  final bool readOnly = false,
+
   /// Whether the field takes focus when it first appears.
   final bool autofocus = false,
+
+  /// The keyboard's brightness, or null for the traits' (`GlassTraits`); the
+  /// field's own look does not follow it.
+  final Brightness? keyboardAppearance,
+
+  /// Whether the keyboard turns two hyphens into a dash, or null for yes.
+  final SmartDashesType? smartDashesType,
+
+  /// Whether the keyboard turns straight quotes into curly ones, or null
+  /// for yes.
+  final SmartQuotesType? smartQuotesType,
+
+  /// How the field checks its spelling, or null for none.
+  final SpellCheckConfiguration? spellCheckConfiguration,
+
+  /// The undo and redo history of the query, or null for the field's own.
+  final UndoHistoryController? undoController,
+
+  /// The controller of the query's own scroll, or null for its own.
+  final ScrollController? scrollController,
+
+  /// The handles of a selection, or null for UIKit's on a touch platform
+  /// and none elsewhere.
+  final TextSelectionControls? selectionControls,
+
+  /// The width of the cursor.
+  final double cursorWidth = 2,
+
+  /// The radius of the cursor's corners, or null for square ones.
+  final Radius? cursorRadius,
+
+  /// The cursor over the field, or null for the text cursor, and the arrow
+  /// while it is disabled.
+  final MouseCursor? mouseCursor,
 
   /// What accessibility reads for the field; the localized "Search" when
   /// null.
@@ -134,7 +213,8 @@ class const RawGlassSearchField({
   /// Where the field publishes its states, or null for its own: focused while
   /// its text has the focus, pressed, hovered and disabled.
   ///
-  /// The field is its only writer: what else writes to it is written over.
+  /// The field writes disabled and the states its input keeps; a state an
+  /// app puts there, such as selected or error, stays.
   final WidgetStatesController? statesController,
 
   /// Builds the edit menu of the field's selection, or null for UIKit's
@@ -214,8 +294,11 @@ class _RawGlassSearchFieldState()
   );
   late final _lift = _press.select((p) => p.pressing(const GlassFrame()));
   late final _LiftInput _input = _LiftInput(this);
-  late final List<Interaction> _interactions = [_input];
+  late final List<Interaction> _interactions = [_input, tapReport];
   final _regionFocus = FocusNode(skipTraversal: true);
+
+  @override
+  VoidCallback? get onTap => widget.onTap;
 
   @override
   TextEditingController? get givenController => widget.controller;
@@ -277,31 +360,50 @@ class _RawGlassSearchFieldState()
     widget.onChanged?.call('');
   }
 
-  Widget _text(
-    TextStyle style,
-    Color cursor,
-    Color backgroundCursor,
-    GlassTextScale scale,
-    GlassTextLoupeBuilder? loupe,
-  ) => editableText(
+  Widget _text({
+    required TextStyle style,
+    required Color cursorColor,
+    required GlassTextScale scale,
+    Color? selectionColor,
+    Color? handleColor,
+    Color? backgroundCursorColor,
+    GlassTextLoupeBuilder? loupeBuilder,
+  }) => editableText(
     style: style,
     textScale: scale,
-    cursorColor: cursor,
-    backgroundCursorColor: backgroundCursor,
+    cursorColor: cursorColor,
+    backgroundCursorColor: backgroundCursorColor,
+    selectionColor: selectionColor,
+    handleColor: handleColor,
     semanticLabel:
         widget.semanticLabel ?? GlassLocalizations.of(context).searchLabel,
+    keyboardType: widget.keyboardType,
     textInputAction: widget.textInputAction,
+    textCapitalization: widget.textCapitalization,
+    autofillHints: widget.autofillHints,
     inputFormatters: widget.inputFormatters,
-    textCapitalization: TextCapitalization.sentences,
+    maxLength: widget.maxLength,
     // UIKit's search field offers no suggestions. iOS's engine ties
     // spell checking, and with it the prediction bar, to this flag.
     autocorrect: false,
     enableSuggestions: false,
+    readOnly: widget.readOnly,
     autofocus: widget.autofocus,
     onChanged: widget.onChanged,
+    onEditingComplete: widget.onEditingComplete,
     onSubmitted: widget.onSubmitted,
+    onTapOutside: widget.onTapOutside,
+    scrollController: widget.scrollController,
+    keyboardAppearance: widget.keyboardAppearance,
+    smartDashesType: widget.smartDashesType,
+    smartQuotesType: widget.smartQuotesType,
+    spellCheckConfiguration: widget.spellCheckConfiguration,
+    undoController: widget.undoController,
+    selectionControls: widget.selectionControls,
+    cursorWidth: widget.cursorWidth,
+    cursorRadius: widget.cursorRadius,
     contextMenuBuilder: widget.contextMenuBuilder,
-    loupeBuilder: loupe,
+    loupeBuilder: loupeBuilder,
   );
 
   @override
@@ -314,9 +416,9 @@ class _RawGlassSearchFieldState()
       isFocused: focusNode.hasFocus,
       statesController: widgetStates,
       focusNode: _regionFocus,
-      mouseCursor: widget.enabled
-          ? SystemMouseCursors.text
-          : SystemMouseCursors.basic,
+      mouseCursor:
+          widget.mouseCursor ??
+          (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
       child: SizedBox(
         height: host?.height ?? RawGlassSearchField.height,
         child: withStates(
@@ -328,7 +430,7 @@ class _RawGlassSearchFieldState()
               states: states,
               statesListenable: widgetStates,
               controller: controller,
-              clear: widget.enabled ? _clear : null,
+              clear: widget.enabled && !widget.readOnly ? _clear : null,
             ),
           ),
         ),

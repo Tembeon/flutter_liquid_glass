@@ -55,6 +55,7 @@ export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
     show GlassButton, GlassButtonFill, GlassButtonLabel, GlassControlSize;
 export 'src/widgets/controls/button_style.dart' show GlassButtonStyle;
+export 'src/widgets/controls/clear_button.dart' show GlassClearButton;
 export 'src/widgets/controls/date_picker.dart'
     show
         GlassCountDownPicker,
@@ -116,7 +117,6 @@ export 'src/widgets/controls/text_field.dart'
         GlassClearButtonMode,
         GlassTextField,
         GlassTextFieldBorderStyle,
-        GlassTextFieldClearButton,
         GlassTextFieldStyle;
 export 'src/widgets/controls/text_loupe.dart' show GlassTextLoupe;
 export 'src/widgets/controls/text_view.dart'

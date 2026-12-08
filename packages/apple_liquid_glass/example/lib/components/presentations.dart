@@ -238,7 +238,7 @@ class _SheetPageState() extends State<SheetPage> {
         toolbar: GlassToolbar(
           items: [
             GlassBarItem.custom(
-              child: GlassSearchField(placeholder: Text('Search plants')),
+              child: GlassSearchField(placeholder: 'Search plants'),
             ),
           ],
         ),

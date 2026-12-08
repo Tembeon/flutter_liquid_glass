@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,29 +65,49 @@ void main() {
     expect(find.text('Gray'), findsOneWidget);
   });
 
-  testWidgets('the clear button part clears on a tap and reads as a button', (
-    tester,
-  ) async {
+  testWidgets("each clear button part clears on a tap, reads as a button "
+      "and stands as its field's glyph", (tester) async {
     final semantics = tester.ensureSemantics();
     var cleared = 0;
+    for (final (button, size) in [
+      (GlassClearButton.textField(onPressed: () => cleared++), 19.67),
+      (
+        GlassClearButton.searchField(
+          onPressed: () => cleared++,
+          fill: const Color(0xFF000000),
+          cross: const Color(0xFFFFFFFF),
+        ),
+        20.0,
+      ),
+    ]) {
+      cleared = 0;
+      await tester.pumpWidget(_app(button));
+      expect(tester.getSize(find.byType(GlassClearButton)), Size.square(size));
+      await tester.tap(find.byType(GlassClearButton));
+      expect(cleared, 1);
+      tester.semantics.tap(find.semantics.byLabel('Clear text'));
+      expect(cleared, 2);
+    }
     await tester.pumpWidget(
-      _app(GlassTextFieldClearButton(onPressed: () => cleared++)),
+      _app(GlassClearButton.textField(onPressed: () {}, fontSize: 34)),
     );
     expect(
-      tester.getSize(find.byType(GlassTextFieldClearButton)),
-      const Size(19.67 + GlassTextFieldClearButton.inset, 19.67),
-    );
-    await tester.tap(find.byType(GlassTextFieldClearButton));
-    expect(cleared, 1);
-    tester.semantics.tap(find.semantics.byLabel('Clear text'));
-    expect(cleared, 2);
-    await tester.pumpWidget(
-      _app(GlassTextFieldClearButton(onPressed: () {}, fontSize: 34)),
-    );
-    expect(
-      tester.getSize(find.byType(GlassTextFieldClearButton)).height,
+      tester.getSize(find.byType(GlassClearButton)).height,
       moreOrLessEquals(2 * 19.67),
     );
+    await tester.pumpWidget(
+      _app(
+        const GlassClearButton.textField(
+          onPressed: null,
+          semanticLabel: 'Clear name',
+        ),
+      ),
+    );
+    final data = tester
+        .getSemantics(find.bySemanticsLabel('Clear name'))
+        .getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isFalse);
     semantics.dispose();
   });
 

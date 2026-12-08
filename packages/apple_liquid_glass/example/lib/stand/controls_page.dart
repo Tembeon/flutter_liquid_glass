@@ -92,7 +92,7 @@ class _ControlsPageState() extends State<ControlsPage> {
         trailing: [settingsItem(context)],
         searchField: GlassSearchField(
           controller: _query,
-          placeholder: const Text('Search controls'),
+          placeholder: 'Search controls',
         ),
       ),
       child: GlassContentScroll(

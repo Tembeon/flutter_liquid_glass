@@ -654,7 +654,7 @@ final List<Entry> registry = [
   ),
   Entry(
     'GlassSearchField.clear',
-    covers: const [],
+    covers: const ['GlassClearButton'],
     kind: Kind.pressable,
     canDisable: false,
     focusStops: 2,
@@ -1485,10 +1485,6 @@ const Map<String, String> nonInteractive = {
   'GlassSliderTrack':
       "a part of a slider's look, drawn from the raw slider's details; the "
       'slider takes the input',
-  'GlassTextFieldClearButton':
-      "a text field's clear button: a tap clears, and like iOS's it is no "
-      'focus stop and has no keys; the GlassTextField entry checks the field '
-      'around it and default_look_parts_test its tap and label',
   'GlassTextFieldRow':
       'a list row holding a text field; the field takes the input',
   'GlassTextLoupe':

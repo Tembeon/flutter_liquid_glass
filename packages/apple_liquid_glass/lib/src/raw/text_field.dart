@@ -19,17 +19,9 @@ typedef GlassTextFieldBuilder = Widget Function(
 /// See also:
 ///
 ///  * [RawGlassTextField], which describes its look with these.
-///  * `GlassTextFieldClearButton`, the iOS clear button a builder may keep.
+///  * `GlassClearButton.textField`, the iOS clear button a builder may keep.
 final class const GlassTextFieldDetails._(
-  final Widget Function(
-    TextStyle style,
-    Color cursor,
-    Color? selection,
-    GlassTextScale scale,
-    Color? handle,
-    GlassTextLoupeBuilder? loupe,
-  )
-  _text, {
+  final GlassEditableTextOf _text, {
 
   /// The states the field is in: focused, hovered, disabled, and those the
   /// field says of itself, such as error.
@@ -56,23 +48,30 @@ final class const GlassTextFieldDetails._(
   /// text and UIKit's handles in [handleColor] on a touch's selection; the
   /// selection and the handles are by default as UIKit draws them for the
   /// cursor ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]).
+  /// [backgroundCursorColor] colors the cursor's resting ghost while a force
+  /// press moves it (`EditableText.backgroundCursorColor`), the cursor's color
+  /// when null.
   ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
   /// the caret, or none when it is null.
+  ///
+  /// `GlassSearchFieldDetails.text` takes the same values.
   Widget text({
     required TextStyle style,
     required Color cursorColor,
     required GlassTextScale scale,
     Color? selectionColor,
     Color? handleColor,
+    Color? backgroundCursorColor,
     GlassTextLoupeBuilder? loupeBuilder,
   }) => _text(
-    style,
-    cursorColor,
-    selectionColor,
-    scale,
-    handleColor,
-    loupeBuilder,
+    style: style,
+    cursorColor: cursorColor,
+    scale: scale,
+    selectionColor: selectionColor,
+    handleColor: handleColor,
+    backgroundCursorColor: backgroundCursorColor,
+    loupeBuilder: loupeBuilder,
   );
 }
 
@@ -143,6 +142,12 @@ class const RawGlassTextField({
   /// own).
   final TapRegionCallback? onTapOutside,
 
+  /// Called for a tap on the field while it takes input, focused or not: on
+  /// the text the first tap of a series, as `TextField.onTap` hears it, and
+  /// around the text each tap that no button in the field takes; null for
+  /// nothing.
+  final VoidCallback? onTap,
+
   /// Whether the field takes input.
   final bool enabled = true,
 
@@ -206,6 +211,38 @@ class const RawGlassTextField({
   /// What the field passes its text through as the user edits it.
   final List<TextInputFormatter>? inputFormatters,
 
+  /// The keyboard's brightness, or null for the traits' (`GlassTraits`); the
+  /// field's own look does not follow it.
+  final Brightness? keyboardAppearance,
+
+  /// Whether the keyboard turns two hyphens into a dash, or null for yes
+  /// unless the text is obscured.
+  final SmartDashesType? smartDashesType,
+
+  /// Whether the keyboard turns straight quotes into curly ones, or null for
+  /// yes unless the text is obscured.
+  final SmartQuotesType? smartQuotesType,
+
+  /// How the field checks its spelling, or null for none.
+  final SpellCheckConfiguration? spellCheckConfiguration,
+
+  /// The undo and redo history of the text, or null for the field's own.
+  final UndoHistoryController? undoController,
+
+  /// The handles of a selection, or null for UIKit's on a touch platform
+  /// and none elsewhere.
+  final TextSelectionControls? selectionControls,
+
+  /// The width of the cursor.
+  final double cursorWidth = 2,
+
+  /// The radius of the cursor's corners, or null for square ones.
+  final Radius? cursorRadius,
+
+  /// The cursor over the field, or null for the text cursor, and the arrow
+  /// while it is disabled.
+  final MouseCursor? mouseCursor,
+
   /// What accessibility reads for the field, or null for nothing.
   final String? semanticLabel,
 
@@ -225,7 +262,9 @@ class const RawGlassTextField({
 
   /// Where the field publishes its states, or null for its own.
   ///
-  /// The field is its only writer: what else writes to it is written over.
+  /// The field writes disabled, focused, the states its input keeps and
+  /// [states]; a state an app puts there that the field does not write,
+  /// such as selected, stays.
   final WidgetStatesController? statesController,
   super.key,
 }) extends StatefulWidget {
@@ -261,7 +300,10 @@ class _RawGlassTextFieldState()
 
   final _regionFocus = FocusNode(skipTraversal: true);
   late final _tap = _FocusOnTap(this);
-  late final List<Interaction> _interactions = [_tap];
+  late final List<Interaction> _interactions = [_tap, tapReport];
+
+  @override
+  VoidCallback? get onTap => widget.onTap;
 
   @override
   TextEditingController? get givenController => widget.controller;
@@ -289,21 +331,23 @@ class _RawGlassTextFieldState()
     super.dispose();
   }
 
-  Widget _text(
-    TextStyle style,
-    Color cursor,
-    Color? selection,
-    GlassTextScale scale,
-    Color? handle,
-    GlassTextLoupeBuilder? loupe,
-  ) {
+  Widget _text({
+    required TextStyle style,
+    required Color cursorColor,
+    required GlassTextScale scale,
+    Color? selectionColor,
+    Color? handleColor,
+    Color? backgroundCursorColor,
+    GlassTextLoupeBuilder? loupeBuilder,
+  }) {
     final multiline = widget.maxLines != 1;
     return editableText(
       style: style,
       textScale: scale,
-      cursorColor: cursor,
-      backgroundCursorColor: cursor,
-      selectionColor: selection,
+      cursorColor: cursorColor,
+      backgroundCursorColor: backgroundCursorColor,
+      selectionColor: selectionColor,
+      handleColor: handleColor,
       semanticLabel: widget.semanticLabel,
       semanticHint: widget.semanticHint,
       keyboardType:
@@ -316,13 +360,10 @@ class _RawGlassTextFieldState()
       obscureText: widget.obscureText,
       maxLines: widget.maxLines,
       minLines: widget.minLines,
+      maxLength: widget.maxLength,
       autofocus: widget.autofocus,
       autofillHints: widget.autofillHints,
-      inputFormatters: [
-        ...?widget.inputFormatters,
-        if (widget.maxLength case final most?)
-          LengthLimitingTextInputFormatter(most),
-      ],
+      inputFormatters: widget.inputFormatters,
       onChanged: widget.onChanged,
       onEditingComplete: widget.onEditingComplete,
       onSubmitted: widget.onSubmitted,
@@ -332,9 +373,16 @@ class _RawGlassTextFieldState()
       scrollPhysics: widget.scrollPhysics,
       scrollController: widget.scrollController,
       expands: widget.expands,
-      handleColor: handle,
+      keyboardAppearance: widget.keyboardAppearance,
+      smartDashesType: widget.smartDashesType,
+      smartQuotesType: widget.smartQuotesType,
+      spellCheckConfiguration: widget.spellCheckConfiguration,
+      undoController: widget.undoController,
+      selectionControls: widget.selectionControls,
+      cursorWidth: widget.cursorWidth,
+      cursorRadius: widget.cursorRadius,
       contextMenuBuilder: widget.contextMenuBuilder,
-      loupeBuilder: loupe,
+      loupeBuilder: loupeBuilder,
     );
   }
 
@@ -346,9 +394,9 @@ class _RawGlassTextFieldState()
     isFocused: focusNode.hasFocus,
     statesController: widgetStates,
     focusNode: _regionFocus,
-    mouseCursor: widget.enabled
-        ? SystemMouseCursors.text
-        : SystemMouseCursors.basic,
+    mouseCursor:
+        widget.mouseCursor ??
+        (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
     child: withStates(
       (context, states) => widget.builder(
         context,

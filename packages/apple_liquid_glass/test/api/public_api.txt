@@ -1113,6 +1113,32 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   final LiquidShape? shape
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassClearButton extends StatefulWidget
+  const GlassClearButton.searchField({
+    required void Function()? onPressed,
+    required Color fill,
+    required Color cross,
+    WidgetStatesController? statesController,
+    Color? focusColor,
+    Color? hoverColor,
+    String? semanticLabel,
+    Key? key,
+  })
+  const GlassClearButton.textField({
+    required void Function()? onPressed,
+    WidgetStatesController? statesController,
+    Color? focusColor,
+    Color? hoverColor,
+    String? semanticLabel,
+    double fontSize = ...,
+    Key? key,
+  })
+  final Color? focusColor
+  final Color? hoverColor
+  final void Function()? onPressed
+  final String? semanticLabel
+  final WidgetStatesController? statesController
+  overrides: createState
 enum GlassClearButtonMode
   never,
   whileEditing,
@@ -3502,13 +3528,31 @@ class GlassSearchField extends StatelessWidget
   const GlassSearchField({
     TextEditingController? controller,
     FocusNode? focusNode,
-    Widget? placeholder,
+    String? placeholder,
     void Function(String)? onChanged,
+    void Function()? onEditingComplete,
     void Function(String)? onSubmitted,
+    void Function(PointerDownEvent)? onTapOutside,
+    void Function()? onTap,
+    TextInputType? keyboardType,
     TextInputAction textInputAction = ...,
+    TextCapitalization textCapitalization = ...,
+    Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
+    int? maxLength,
     bool enabled = ...,
+    bool readOnly = ...,
     bool autofocus = ...,
+    Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    ScrollController? scrollController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = ...,
+    Radius? cursorRadius,
+    MouseCursor? mouseCursor,
     GlassSearchFieldStyle? style,
     String? semanticLabel,
     String? restorationId,
@@ -3517,26 +3561,57 @@ class GlassSearchField extends StatelessWidget
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder = ...,
     Key? key,
   })
+  final Iterable<String>? autofillHints
   final bool autofocus
   final String? clearSemanticLabel
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
+  final Radius? cursorRadius
+  final double cursorWidth
   static const GlassDynamicColor disabledFill
   final bool enabled
   final FocusNode? focusNode
   static const double glyphInset
   final List<TextInputFormatter>? inputFormatters
+  final Brightness? keyboardAppearance
+  final TextInputType? keyboardType
+  final int? maxLength
   static const double maxTextScale
+  final MouseCursor? mouseCursor
   final void Function(String)? onChanged
+  final void Function()? onEditingComplete
   final void Function(String)? onSubmitted
-  final Widget? placeholder
+  final void Function()? onTap
+  final void Function(PointerDownEvent)? onTapOutside
+  final String? placeholder
   static final WidgetStateProperty<Color?> placeholderColors
+  final bool readOnly
   final String? restorationId
+  final ScrollController? scrollController
+  final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final SmartDashesType? smartDashesType
+  final SmartQuotesType? smartQuotesType
+  final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
   final GlassSearchFieldStyle? style
+  static GlassSearchFieldStyle styleFrom({
+    Color? backgroundColor,
+    Color? disabledBackgroundColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? placeholderColor,
+    Color? iconColor,
+    Color? disabledIconColor,
+    Color? cursorColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
+  final TextCapitalization textCapitalization
   final TextInputAction textInputAction
   static const double textInset
+  final UndoHistoryController? undoController
   overrides: build
 typedef GlassSearchFieldBuilder = Widget Function(BuildContext, GlassSearchFieldDetails)
 final class GlassSearchFieldDetails
@@ -3548,8 +3623,10 @@ final class GlassSearchFieldDetails
   Widget text({
     required TextStyle style,
     required Color cursorColor,
-    required Color backgroundCursorColor,
     required GlassTextScale scale,
+    Color? selectionColor,
+    Color? handleColor,
+    Color? backgroundCursorColor,
     Widget Function(BuildContext, GlassTextLoupeDetails)? loupeBuilder,
   })
 class GlassSearchFieldHost extends InheritedWidget
@@ -5263,6 +5340,8 @@ class GlassTextField extends StatelessWidget
     int? maxLength,
     TextAlign textAlign = ...,
     ScrollPhysics? scrollPhysics,
+    ScrollController? scrollController,
+    bool expands = ...,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder = ...,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
@@ -5271,10 +5350,20 @@ class GlassTextField extends StatelessWidget
     bool enableSuggestions = ...,
     Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
+    Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = ...,
+    Radius? cursorRadius,
+    MouseCursor? mouseCursor,
     void Function(String)? onChanged,
     void Function()? onEditingComplete,
     void Function(String)? onSubmitted,
     void Function(PointerDownEvent)? onTapOutside,
+    void Function()? onTap,
     bool enabled = ...,
     bool readOnly = ...,
     bool autofocus = ...,
@@ -5289,42 +5378,71 @@ class GlassTextField extends StatelessWidget
   final bool autofocus
   static const Color bezelColor
   static const GlassDynamicColor bezelInnerColor
+  static const double clearButtonGap
+  static const double clearButtonInset
   final GlassClearButtonMode clearButtonMode
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
+  final Radius? cursorRadius
+  final double cursorWidth
   static const GlassDynamicColor disabledFill
   final bool enableSuggestions
   final bool enabled
   static const double errorGap
   final String? errorText
+  final bool expands
   final FocusNode? focusNode
   static const GlassDynamicColor hairline
   final String? helperText
   final List<TextInputFormatter>? inputFormatters
+  final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final String? labelText
   static const GlassDynamicColor lineColor
   final int? maxLength
   final int? maxLines
   final int? minLines
+  final MouseCursor? mouseCursor
   final bool obscureText
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
   final void Function(String)? onSubmitted
+  final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
   final String? placeholder
   static const GlassDynamicColor placeholderColor
   final Widget? prefix
   final bool readOnly
   final String? restorationId
+  final ScrollController? scrollController
   final ScrollPhysics? scrollPhysics
+  final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final SmartDashesType? smartDashesType
+  final SmartQuotesType? smartQuotesType
+  final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
   final GlassTextFieldStyle? style
+  static GlassTextFieldStyle styleFrom({
+    Color? backgroundColor,
+    Color? disabledBackgroundColor,
+    Color? borderColor,
+    Color? disabledBorderColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? placeholderColor,
+    Color? cursorColor,
+    TextStyle? textStyle,
+    Color? errorColor,
+    GlassTextFieldBorderStyle? borderStyle,
+    Color? focusColor,
+    Color? hoverColor,
+  })
   final Widget? suffix
   final TextAlign textAlign
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
+  final UndoHistoryController? undoController
   overrides: build
 enum GlassTextFieldBorderStyle
   none,
@@ -5340,17 +5458,6 @@ enum GlassTextFieldBorderStyle
   static const double radius
   final double textInset
 typedef GlassTextFieldBuilder = Widget Function(BuildContext, GlassTextFieldDetails)
-class GlassTextFieldClearButton extends StatefulWidget
-  const GlassTextFieldClearButton({
-    required void Function() onPressed,
-    double fontSize = ...,
-    Key? key,
-  })
-  final double fontSize
-  static const double gap
-  static const double inset
-  final void Function() onPressed
-  overrides: createState
 final class GlassTextFieldDetails
   final void Function()? clear
   final TextEditingController controller
@@ -5363,6 +5470,7 @@ final class GlassTextFieldDetails
     required GlassTextScale scale,
     Color? selectionColor,
     Color? handleColor,
+    Color? backgroundCursorColor,
     Widget Function(BuildContext, GlassTextLoupeDetails)? loupeBuilder,
   })
   final TextAlign textAlign
@@ -5391,6 +5499,8 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    Color? focusColor,
+    Color? hoverColor,
     Widget Function(BuildContext, GlassTextFieldDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
@@ -5406,11 +5516,15 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    Color? focusColor,
+    Color? hoverColor,
     Widget Function(BuildContext, GlassTextFieldDetails)? builder,
   })
   final WidgetStateProperty<Color?>? cursorColor
   final Color? errorColor
+  final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
+  final Color? hoverColor
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -8307,31 +8421,67 @@ class RawGlassSearchField extends StatefulWidget
     TextEditingController? controller,
     FocusNode? focusNode,
     void Function(String)? onChanged,
+    void Function()? onEditingComplete,
     void Function(String)? onSubmitted,
+    void Function(PointerDownEvent)? onTapOutside,
+    void Function()? onTap,
+    TextInputType? keyboardType,
     TextInputAction textInputAction = ...,
+    TextCapitalization textCapitalization = ...,
+    Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
+    int? maxLength,
     bool enabled = ...,
+    bool readOnly = ...,
     bool autofocus = ...,
+    Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    ScrollController? scrollController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = ...,
+    Radius? cursorRadius,
+    MouseCursor? mouseCursor,
     String? semanticLabel,
     String? restorationId,
     WidgetStatesController? statesController,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder,
     Key? key,
   })
+  final Iterable<String>? autofillHints
   final bool autofocus
   final Widget Function(BuildContext, GlassSearchFieldDetails) builder
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
+  final Radius? cursorRadius
+  final double cursorWidth
   final bool enabled
   final FocusNode? focusNode
   static const double height
   final List<TextInputFormatter>? inputFormatters
+  final Brightness? keyboardAppearance
+  final TextInputType? keyboardType
+  final int? maxLength
+  final MouseCursor? mouseCursor
   final void Function(String)? onChanged
+  final void Function()? onEditingComplete
   final void Function(String)? onSubmitted
+  final void Function()? onTap
+  final void Function(PointerDownEvent)? onTapOutside
+  final bool readOnly
   final String? restorationId
+  final ScrollController? scrollController
+  final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final SmartDashesType? smartDashesType
+  final SmartQuotesType? smartQuotesType
+  final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
+  final TextCapitalization textCapitalization
   final TextInputAction textInputAction
+  final UndoHistoryController? undoController
   overrides: createState
 class RawGlassSectionIndex extends StatefulWidget
   const RawGlassSectionIndex({
@@ -8579,6 +8729,7 @@ class RawGlassTextField extends StatefulWidget
     void Function()? onEditingComplete,
     void Function(String)? onSubmitted,
     void Function(PointerDownEvent)? onTapOutside,
+    void Function()? onTap,
     bool enabled = ...,
     bool readOnly = ...,
     bool autofocus = ...,
@@ -8598,6 +8749,15 @@ class RawGlassTextField extends StatefulWidget
     bool enableSuggestions = ...,
     Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
+    Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = ...,
+    Radius? cursorRadius,
+    MouseCursor? mouseCursor,
     String? semanticLabel,
     String? restorationId,
     String? semanticHint,
@@ -8611,31 +8771,41 @@ class RawGlassTextField extends StatefulWidget
   final Widget Function(BuildContext, GlassTextFieldDetails) builder
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
+  final Radius? cursorRadius
+  final double cursorWidth
   final bool enableSuggestions
   final bool enabled
   final bool expands
   final FocusNode? focusNode
   final List<TextInputFormatter>? inputFormatters
+  final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final int? maxLength
   final int? maxLines
   final int? minLines
+  final MouseCursor? mouseCursor
   final bool obscureText
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
   final void Function(String)? onSubmitted
+  final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
   final ScrollPhysics? scrollPhysics
+  final TextSelectionControls? selectionControls
   final String? semanticHint
   final String? semanticLabel
+  final SmartDashesType? smartDashesType
+  final SmartQuotesType? smartQuotesType
+  final SpellCheckConfiguration? spellCheckConfiguration
   final Set<WidgetState> states
   final WidgetStatesController? statesController
   final TextAlign textAlign
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
+  final UndoHistoryController? undoController
   overrides: createState
 class RawGlassWheel extends StatefulWidget
   const RawGlassWheel({
@@ -11000,6 +11170,7 @@ class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassClearButtonMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCloseIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColumnDivider (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11139,7 +11310,6 @@ class GlassTabSidebarStyle (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassTabStack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextFieldBorderStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassTextFieldClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)

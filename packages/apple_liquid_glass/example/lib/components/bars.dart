@@ -367,7 +367,7 @@ class _JournalState() extends State<_Journal> {
       searchField: widget.search
           ? GlassSearchField(
               controller: _query,
-              placeholder: const Text('Search the journal'),
+              placeholder: 'Search the journal',
             )
           : null,
     ),

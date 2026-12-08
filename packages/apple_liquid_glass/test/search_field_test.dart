@@ -125,7 +125,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const GlassSearchField(
-          placeholder: Text('Find a song'),
+          placeholder: 'Find a song',
           semanticLabel: 'Songs',
         ),
       ),
@@ -244,5 +244,66 @@ void main() {
     await tester.pump();
     expect(changes, ['glass', '']);
     expect(seen.controller.text, isEmpty);
+  });
+
+  testWidgets("styleFrom's disabled fill replaces a disabled field's glass "
+      'and its tint tints the enabled one', (tester) async {
+    const tint = Color(0x330000FF);
+    const plain = Color(0xFF00FF00);
+    final style = GlassSearchField.styleFrom(
+      backgroundColor: tint,
+      disabledBackgroundColor: plain,
+    );
+    for (final (enabled, role, fill) in [
+      (true, null, tint),
+      (false, GlassRole.track, plain),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          GlassSearchField(
+            key: ValueKey(enabled),
+            enabled: enabled,
+            style: style,
+          ),
+        ),
+      );
+      final surface = tester.widget<GlassSurface>(find.byType(GlassSurface));
+      expect(surface.glass.tint, fill, reason: '$enabled');
+      if (role != null) expect(surface.role, role);
+    }
+  });
+
+  testWidgets('a string placeholder draws in the style placeholder color and '
+      'text style, and leaves with the first character', (tester) async {
+    const ink = Color(0xFF123456);
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassSearchField(
+          controller: controller,
+          placeholder: 'Find a song',
+          style: GlassSearchField.styleFrom(
+            placeholderColor: ink,
+            textStyle: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+        ),
+      ),
+    );
+    final style = tester
+        .widget<DefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.text('Find a song'),
+                matching: find.byType(DefaultTextStyle),
+              )
+              .first,
+        )
+        .style;
+    expect(style.color, isSameColorAs(ink));
+    expect(style.fontStyle, FontStyle.italic);
+    controller.text = 'a';
+    await tester.pump();
+    expect(find.text('Find a song'), findsNothing);
   });
 }

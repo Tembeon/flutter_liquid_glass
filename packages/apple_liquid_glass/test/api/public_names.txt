@@ -94,6 +94,7 @@ GlassButtonDetails
 GlassButtonFill
 GlassButtonLabel
 GlassButtonStyle
+GlassClearButton
 GlassClearButtonMode
 GlassClip
 GlassCloseIcon
@@ -375,7 +376,6 @@ GlassTabStack
 GlassTextField
 GlassTextFieldBorderStyle
 GlassTextFieldBuilder
-GlassTextFieldClearButton
 GlassTextFieldDetails
 GlassTextFieldRow
 GlassTextFieldStyle
