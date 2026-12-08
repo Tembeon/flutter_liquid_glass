@@ -133,6 +133,89 @@ void main() {
     );
   });
 
+  testWidgets('a captured override carries every nested override and follows '
+      'the ones its destination sees as they change', (tester) async {
+    late BuildContext destination;
+    late BuildContext presenter;
+    CapturedThemes? captured;
+    late MotionTraits seen;
+    final probe = Builder(
+      builder: (context) {
+        seen = MotionTraitsOverride.of(context);
+        return const SizedBox();
+      },
+    );
+    Widget app({required bool crossFade}) => MotionTraitsOverride(
+      prefersCrossFade: crossFade,
+      child: Builder(
+        builder: (context) {
+          destination = context;
+          return Column(
+            children: [
+              MotionTraitsOverride(
+                reduceMotion: true,
+                child: MotionTraitsOverride(
+                  child: Builder(
+                    builder: (context) {
+                      presenter = context;
+                      return const SizedBox();
+                    },
+                  ),
+                ),
+              ),
+              ?captured?.wrap(probe),
+            ],
+          );
+        },
+      ),
+    );
+    await tester.pumpWidget(app(crossFade: false));
+    captured = InheritedTheme.capture(from: presenter, to: destination);
+    await tester.pumpWidget(app(crossFade: false));
+    expect(
+      seen,
+      const MotionTraits(reduceMotion: true, prefersCrossFade: false),
+    );
+    await tester.pumpWidget(app(crossFade: true));
+    expect(seen, const MotionTraits(reduceMotion: true));
+  });
+
+  testWidgets('a platform report never takes back MediaQuery '
+      'disableAnimations', (tester) async {
+    late MotionTraits seen;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MotionPlatformTraits(
+          reduceMotion: false,
+          child: Builder(
+            builder: (context) {
+              seen = MotionTraitsOverride.of(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(seen.reduceMotion, isTrue);
+  });
+
+  testWidgets('a motion under a platform report follows a change of the '
+      "person's Reduce Motion while it is shown", (tester) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final card = _Card();
+    await tester.pumpWidget(
+      MotionPlatformTraits(
+        child: MotionScope(motion: card, child: const SizedBox()),
+      ),
+    );
+    expect(card.traits.reduceMotion, isFalse);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    await tester.pump();
+    expect(card.traits, const MotionTraits(reduceMotion: true));
+  });
+
   testWidgets('disabled animations count as Reduce Motion', (tester) async {
     addTearDown(() => MotionTraits.debugPlatformOverride = null);
     MotionTraits.debugPlatformOverride = const MotionTraits();

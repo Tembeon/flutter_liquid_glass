@@ -5357,6 +5357,21 @@ final class HoldRepeat
   bool get repeated
   void reset()
   void start(double t)
+final class InheritedThemeChain<T>
+  const InheritedThemeChain({
+    required Object owner,
+    required T value,
+    InheritedThemeChain<T>? outer,
+  })
+  final InheritedThemeChain<T>? outer
+  final Object owner
+  final T value
+  Widget wrap(
+    InheritedThemeChain<T>? seen,
+    Widget Function(T, Widget) scope,
+    Widget child,
+  )
+  overrides: ==, hashCode
 final class InputCapture
   InputCapture({
     required BuildContext context,
@@ -6427,6 +6442,7 @@ final class MotionAnimator
   void start({double? at, double delay = ...})
   MotionAnimatorState get state
   void stop({required bool withoutFinishing, double? at})
+  MotionTraits? traits
 enum MotionAnimatorPosition
   start,
   current,
@@ -6670,15 +6686,17 @@ abstract base class MotionPart
   abstract bool restsAt(double t, [double? tolerance])
   bool settledAt(double t)
   @protected Iterable<MotionPart> get subparts
-class MotionPlatformTraits extends StatelessWidget
+class MotionPlatformTraits extends StatefulWidget
   const MotionPlatformTraits({
     required Widget child,
+    bool? reduceMotion,
     bool? prefersCrossFade,
     Key? key,
   })
   final Widget child
   final bool? prefersCrossFade
-  overrides: build, debugFillProperties
+  final bool? reduceMotion
+  overrides: createState, debugFillProperties
 final class MotionPose
   const MotionPose({
     Offset offset = ...,
@@ -6835,13 +6853,16 @@ class MotionText extends LeafRenderObjectWidget
   overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionTraits
   const MotionTraits({bool reduceMotion = ..., bool? prefersCrossFade})
-  factory MotionTraits.platform({bool disableAnimations = ...})
+  factory MotionTraits.platform({
+    bool disableAnimations = ...,
+    AccessibilityFeatures? features,
+  })
   MotionTraits copyWith({bool? reduceMotion, bool? prefersCrossFade})
   static MotionTraits? debugPlatformOverride
   final bool prefersCrossFade
   final bool reduceMotion
   overrides: ==, hashCode, toString
-class MotionTraitsOverride extends StatelessWidget
+class MotionTraitsOverride extends StatefulWidget
   const MotionTraitsOverride({
     required Widget child,
     bool? reduceMotion,
@@ -6852,7 +6873,7 @@ class MotionTraitsOverride extends StatelessWidget
   static MotionTraits of(BuildContext context)
   final bool? prefersCrossFade
   final bool? reduceMotion
-  overrides: build, debugFillProperties
+  overrides: createState, debugFillProperties
 abstract final class MotionTransaction
   MotionTransaction()
   static MotionAnimation? get layoutAnimation
@@ -9577,6 +9598,7 @@ class DwellInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlutterHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FollowInteraction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FrameCadenceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class InheritedThemeChain (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputCapture (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputCommands (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9901,6 +9923,7 @@ mixin ControlStates (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin ControlledValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlutterHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FrameCadenceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class InheritedThemeChain (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputCapture (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputCommands (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputRegion (see package:apple_liquid_glass/apple_liquid_glass.dart)

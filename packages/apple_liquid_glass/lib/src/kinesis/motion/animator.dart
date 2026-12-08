@@ -51,8 +51,8 @@ enum MotionAnimatorPosition() {
 /// linearly across each property (`true`, UIKit default) or evaluates the
 /// animation (`false`, preserving its easing and overshoot).
 ///
-/// Under Reduce Motion ([MotionTraits.platform]) a run takes the
-/// animation's [MotionAnimation.reduced] alternative, as a value that no
+/// Under Reduce Motion ([traits], else [MotionTraits.platform]) a run takes
+/// the animation's [MotionAnimation.reduced] alternative, as a value that no
 /// motion owns does.
 ///
 /// See also:
@@ -108,6 +108,14 @@ final class MotionAnimator({
     clock: _clock,
   );
   late final _AnimatorStepper _stepper = _AnimatorStepper(this);
+
+  /// The motion preferences a run starts under, or null for the platform's
+  /// ([MotionTraits.platform]).
+  ///
+  /// The widget that holds the animator sets it from
+  /// `MotionTraitsOverride.of` and again when they change; a run already
+  /// going keeps the preferences it started under.
+  MotionTraits? traits;
 
   /// The active timing animation.
   MotionAnimation get animation => _animation;
@@ -286,7 +294,7 @@ final class MotionAnimator({
       _applyAt(_fraction, now);
     }
     if (animation != null) _animation = animation;
-    _running = _resolved(_animation);
+    _running = _resolved(_animation, traits);
     _anchorTracks(now);
     final remaining = (_endFraction - _fraction).abs();
     final duration = _durationOf(_running) * math.max(durationFactor, 0);
@@ -419,12 +427,16 @@ final class MotionAnimator({
       track.begin(now, reversed: _isReversed);
     }
     _state = MotionAnimatorState.active;
-    _running = _resolved(_animation);
+    _running = _resolved(_animation, traits);
     _segmentDuration = _durationOf(_running);
   }
 
-  static MotionAnimation _resolved(MotionAnimation animation) =>
-      animation.resolve(reduceMotion: MotionTraits.platform().reduceMotion);
+  static MotionAnimation _resolved(
+    MotionAnimation animation,
+    MotionTraits? traits,
+  ) => animation.resolve(
+    reduceMotion: (traits ?? MotionTraits.platform()).reduceMotion,
+  );
 
   void _reset(double t) {
     _state = MotionAnimatorState.inactive;

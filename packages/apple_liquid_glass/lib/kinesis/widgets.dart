@@ -58,6 +58,8 @@ export '../src/kinesis/widgets/haptics.dart'
         MotionHapticPlay,
         MotionHapticPlayer,
         MotionHapticScope;
+export '../src/kinesis/widgets/inherited_theme_chain.dart'
+    show InheritedThemeChain;
 export '../src/kinesis/widgets/input_capture.dart' show InputCapture;
 export '../src/kinesis/widgets/input_commands.dart' show InputCommands;
 export '../src/kinesis/widgets/input_intents.dart'

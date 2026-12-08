@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/inherited_theme_chain.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -81,7 +82,9 @@ class _MotionScopeState() extends State<MotionScope> {
 /// A preference left null is the enclosing override's, else the platform's,
 /// so an override can force Reduce Motion and keep the person's Prefer
 /// Cross-Fade Transitions setting. A presentation shown from under it
-/// (`showPresentation`) keeps them, in its motion and its content.
+/// (`showPresentation`) keeps every override between it and its navigator,
+/// in its motion and its content, and follows the ones above the navigator
+/// as they change.
 ///
 /// SwiftUI: `.environment(\.accessibilityReduceMotion, ...)`. Flutter: a
 /// `MediaQuery` that sets `disableAnimations`, which only adds to the
@@ -105,39 +108,37 @@ class const MotionTraitsOverride({
   /// [MotionPlatformTraits] reports.
   final bool? prefersCrossFade,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Gives the preferences it sets to the motions in [child].
   this;
 
   /// The preferences at [context]: each the nearest override's that sets it,
-  /// else the platform's with `MediaQuery.disableAnimations`, and Prefer
-  /// Cross-Fade the nearest [MotionPlatformTraits] report before the
-  /// platform's.
+  /// else what the nearest [MotionPlatformTraits] reports, with
+  /// `MediaQuery.disableAnimations` counted as Reduce Motion.
+  ///
+  /// Without a report it reads the platform once, so a change of the
+  /// person's setting reaches it only when something else rebuilds it.
   static MotionTraits of(BuildContext context) {
     final override = context
         .dependOnInheritedWidgetOfExactType<_TraitsOverrideScope>();
-    return MotionTraits.platform(
-      disableAnimations: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
-    ).copyWith(
+    final report = context
+        .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>();
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reported = report == null
+        ? MotionTraits.platform(disableAnimations: disableAnimations)
+        : MotionTraits(
+            reduceMotion: report.reduceMotion || disableAnimations,
+            prefersCrossFade: report.prefersCrossFade,
+          );
+    return reported.copyWith(
       reduceMotion: override?.reduceMotion,
-      prefersCrossFade:
-          override?.prefersCrossFade ??
-          context
-              .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>()
-              ?.prefersCrossFade,
+      prefersCrossFade: override?.prefersCrossFade ?? report?.prefersCrossFade,
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final outer = context
-        .dependOnInheritedWidgetOfExactType<_TraitsOverrideScope>();
-    return _TraitsOverrideScope(
-      reduceMotion: reduceMotion ?? outer?.reduceMotion,
-      prefersCrossFade: prefersCrossFade ?? outer?.prefersCrossFade,
-      child: child,
-    );
-  }
+  State<MotionTraitsOverride> createState() => _MotionTraitsOverrideState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -160,84 +161,168 @@ class const MotionTraitsOverride({
   }
 }
 
+typedef _TraitsOverride = ({bool? reduceMotion, bool? prefersCrossFade});
+
+class _MotionTraitsOverrideState() extends State<MotionTraitsOverride> {
+  @override
+  Widget build(BuildContext context) {
+    final outer = context
+        .dependOnInheritedWidgetOfExactType<_TraitsOverrideScope>();
+    return _TraitsOverrideScope(
+      chain: InheritedThemeChain(
+        owner: this,
+        value: (
+          reduceMotion: widget.reduceMotion,
+          prefersCrossFade: widget.prefersCrossFade,
+        ),
+        outer: outer?.chain,
+      ),
+      reduceMotion: widget.reduceMotion ?? outer?.reduceMotion,
+      prefersCrossFade: widget.prefersCrossFade ?? outer?.prefersCrossFade,
+      child: widget.child,
+    );
+  }
+}
+
 class const _TraitsOverrideScope({
+  required final InheritedThemeChain<_TraitsOverride> chain,
   required final bool? reduceMotion,
   required final bool? prefersCrossFade,
   required super.child,
 }) extends InheritedTheme {
   @override
-  Widget wrap(BuildContext context, Widget child) => _TraitsOverrideScope(
-    reduceMotion: reduceMotion,
-    prefersCrossFade: prefersCrossFade,
-    child: child,
+  Widget wrap(BuildContext context, Widget child) => chain.wrap(
+    context.getInheritedWidgetOfExactType<_TraitsOverrideScope>()?.chain,
+    (set, child) => MotionTraitsOverride(
+      reduceMotion: set.reduceMotion,
+      prefersCrossFade: set.prefersCrossFade,
+      child: child,
+    ),
+    child,
   );
 
   @override
   bool updateShouldNotify(_TraitsOverrideScope oldWidget) =>
       reduceMotion != oldWidget.reduceMotion ||
-      prefersCrossFade != oldWidget.prefersCrossFade;
+      prefersCrossFade != oldWidget.prefersCrossFade ||
+      chain != oldWidget.chain;
 }
 
-/// Reports to [MotionTraitsOverride.of] below it a motion preference of the
-/// platform that Flutter does not report: Prefer Cross-Fade Transitions
+/// Reports to [MotionTraitsOverride.of] below it the motion preferences of
+/// the platform, with what Flutter does not report: Reduce Motion where the
+/// embedder does not send it, and Prefer Cross-Fade Transitions
 /// ([MotionTraits.prefersCrossFade]).
 ///
-/// A null field keeps the enclosing report.
+/// It reads Flutter's own report and reads it again when the person changes
+/// an accessibility setting, so the motions below follow a change while they
+/// run. A report only adds to what Flutter reports: [reduceMotion] false
+/// keeps Flutter's Reduce Motion, and `MediaQuery.disableAnimations` still
+/// counts. A null field keeps the enclosing report.
 ///
 /// A host that reads the platform puts one around its app, as
-/// `GlassPlatformScope` does; one deeper sets the preference for its
-/// subtree, as `GlassTraitsOverride` does. A [MotionTraitsOverride] that
-/// sets it keeps its own.
+/// `GlassPlatformScope` does; an app on kinesis alone puts one with no
+/// fields around its app, so its motions follow the setting live. A
+/// [MotionTraitsOverride] sets preferences for a subtree.
 ///
 /// See also:
 ///
 ///  * [MotionTraitsOverride], which reads the report.
-///  * `MotionTraits.prefersCrossFade`, the preference reported.
+///  * `MotionTraits.platform`, Flutter's report.
 class const MotionPlatformTraits({
   /// The subtree the report applies to.
   required final Widget child,
+
+  /// Whether the platform has Reduce Motion on where Flutter does not report
+  /// it, or null where the host read nothing.
+  final bool? reduceMotion,
 
   /// Prefer Cross-Fade Transitions as the platform reports it, or null where
   /// it reported nothing.
   final bool? prefersCrossFade,
   super.key,
-}) extends StatelessWidget {
-  /// Reports [prefersCrossFade] to [child].
+}) extends StatefulWidget {
+  /// Reports [reduceMotion] and [prefersCrossFade] with Flutter's report to
+  /// [child].
   this;
 
   @override
-  Widget build(BuildContext context) => _PlatformTraitsScope(
-    prefersCrossFade:
-        prefersCrossFade ??
-        context
-            .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>()
-            ?.prefersCrossFade,
-    child: child,
-  );
+  State<MotionPlatformTraits> createState() => _MotionPlatformTraitsState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(
-      DiagnosticsProperty<bool>(
-        'prefersCrossFade',
-        prefersCrossFade,
-        defaultValue: null,
-      ),
+    properties
+      ..add(
+        DiagnosticsProperty<bool>(
+          'reduceMotion',
+          reduceMotion,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'prefersCrossFade',
+          prefersCrossFade,
+          defaultValue: null,
+        ),
+      );
+  }
+}
+
+class _MotionPlatformTraitsState() extends State<MotionPlatformTraits>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() => setState(() {});
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final outer = context
+        .dependOnInheritedWidgetOfExactType<_PlatformTraitsScope>();
+    final flutter = outer == null
+        ? MotionTraits.platform(
+            features: WidgetsBinding
+                .instance
+                .platformDispatcher
+                .accessibilityFeatures,
+          )
+        : null;
+    return _PlatformTraitsScope(
+      reduceMotion:
+          (outer?.reduceMotion ?? flutter!.reduceMotion) ||
+          (widget.reduceMotion ?? false),
+      prefersCrossFade:
+          widget.prefersCrossFade ??
+          outer?.prefersCrossFade ??
+          switch (flutter) {
+            MotionTraits(reduceMotion: true, :final prefersCrossFade) =>
+              prefersCrossFade,
+            _ => null,
+          },
+      child: widget.child,
     );
   }
 }
 
 class const _PlatformTraitsScope({
+  required final bool reduceMotion,
   required final bool? prefersCrossFade,
   required super.child,
-}) extends InheritedTheme {
-  @override
-  Widget wrap(BuildContext context, Widget child) =>
-      _PlatformTraitsScope(prefersCrossFade: prefersCrossFade, child: child);
-
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_PlatformTraitsScope oldWidget) =>
+      reduceMotion != oldWidget.reduceMotion ||
       prefersCrossFade != oldWidget.prefersCrossFade;
 }
 

@@ -367,6 +367,7 @@ GlassWidthRange
 GlassWindowControls
 GlassZoomSource
 HoldRepeat
+InheritedThemeChain
 InputCapture
 InputCommands
 InputKind

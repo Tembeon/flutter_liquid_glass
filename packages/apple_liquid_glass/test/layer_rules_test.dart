@@ -668,7 +668,7 @@ const _kinesisBans = [
   ),
   Ban(
     'a look decided under Reduce Motion',
-    r'\.reduceMotion\s*\?',
+    r'\.reduceMotion\s*\?(?!\?)',
     reason:
         'What content wears of a look under Reduce Motion is decided once, '
         'MotionPose.wornUnder (and wornDuringChange for a change); a '

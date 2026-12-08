@@ -1,3 +1,5 @@
+import 'dart:ui' show AccessibilityFeatures;
+
 import 'package:apple_liquid_glass/src/kinesis/motion/animation.dart';
 import 'package:flutter/foundation.dart';
 
@@ -5,9 +7,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// UIKit: `UIAccessibility.isReduceMotionEnabled` and
 /// `prefersCrossFadeTransitions`. A motion reads the traits of the
-/// `MotionScope` that holds it, which reads `MotionTraitsOverride` or the
-/// platform, with what a `MotionPlatformTraits` reports; a value outside a
-/// scope reads [MotionTraits.platform].
+/// `MotionScope` that holds it, which reads `MotionTraitsOverride` over what
+/// the nearest `MotionPlatformTraits` reports; a value outside a scope reads
+/// [MotionTraits.platform].
 ///
 /// See also:
 ///
@@ -29,14 +31,19 @@ final class const MotionTraits({
   /// The platform's preferences: Reduce Motion, which animations the platform
   /// disables count as, and so do [disableAnimations] (a `MediaQuery`'s).
   ///
-  /// Flutter does not report Prefer Cross-Fade Transitions, so it is on
-  /// under Reduce Motion.
-  factory MotionTraits.platform({bool disableAnimations = false}) {
-    final features = PlatformDispatcher.instance.accessibilityFeatures;
+  /// They are read from [features], else from
+  /// `PlatformDispatcher.instance`. Flutter does not report Prefer Cross-Fade
+  /// Transitions, so it is on under Reduce Motion.
+  factory MotionTraits.platform({
+    bool disableAnimations = false,
+    AccessibilityFeatures? features,
+  }) {
+    final read =
+        features ?? PlatformDispatcher.instance.accessibilityFeatures;
     final platform =
         (kDebugMode ? debugPlatformOverride : null) ??
         MotionTraits(
-          reduceMotion: features.reduceMotion || features.disableAnimations,
+          reduceMotion: read.reduceMotion || read.disableAnimations,
         );
     if (!disableAnimations || platform.reduceMotion) return platform;
     return platform.copyWith(reduceMotion: true);
