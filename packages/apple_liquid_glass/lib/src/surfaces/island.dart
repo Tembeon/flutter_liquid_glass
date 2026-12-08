@@ -283,6 +283,13 @@ int debugIslandRecords = 0;
 @visibleForTesting
 int debugIslandPlaceReads = 0;
 
+/// Whether containers record where their islands stood after every frame,
+/// not only after a frame that may have moved one, and assert that a frame
+/// that marked no change would leave the record as it was: a test's check
+/// that every change marks its frame.
+@visibleForTesting
+bool debugCheckIslandRecords = false;
+
 final _changeKey = MotionTransactionKey<GlassContainerChange?>(
   null,
   debugLabel: 'GlassContainerChange',
@@ -561,6 +568,13 @@ class _GlassContainerState() extends State<GlassContainer> {
   final _movedNow = <_GlassIslandState>{};
   // The islands that slid in this frame, which a union of theirs follows.
   final _slid = <_GlassIslandState>{};
+  // Whether this frame may have changed what the records above hold, and
+  // whether the record after it is asked for. A frame marks itself where
+  // their inputs change: which islands there are, where one is as the
+  // resolve phase finds it or as it paints again after a later round, where
+  // the container stands, and each write to them.
+  bool _recordWanted = false;
+  bool _recordArmed = false;
   // Islands whose presence owner keeps them built as they leave, which draw
   // their own leave; those that turned to leave in this frame, and those
   // that came back while they left.
@@ -592,39 +606,106 @@ class _GlassContainerState() extends State<GlassContainer> {
     _recordAfterFrame();
   }
 
+  // This frame may move what the records hold: they are taken after it.
   void _recordAfterFrame() {
+    _recordWanted = true;
+    _armRecord();
+  }
+
+  void _armRecord() {
+    if (_recordArmed) return;
+    _recordArmed = true;
     // After the frame: once nothing lays out, where the islands stand, for
     // the next frame's change to find them; nothing draws from it.
     SchedulerBinding.instance.addPostFrameCallback((_) {
+      _recordArmed = false;
       if (!mounted) return;
-      if (kDebugMode) debugIslandRecords++;
-      _anchor();
-      _anchored = false;
-      _gone.clear();
-      _slid.clear();
-      final moving = {..._movedNow};
-      _movedNow.clear();
-      final host = _host;
-      if (host == null || !host.attached || !host.hasSize) {
-        _before = const {};
-        _stood = null;
-      } else {
-        _before = {
-          for (final island in _islands)
-            if (island._rectIn(host) case final rect?) island: rect,
-        };
-        for (final island in _islands) {
-          final laidOut = island._laidOutIn(host);
-          if (laidOut == null) continue;
-          final was = _laidOut[island];
-          if (was != null && !_sameRect(was, laidOut)) moving.add(island);
-          _laidOut[island] = laidOut;
-        }
-        _stood = (rect: _standing(host), size: host.size);
+      final wanted = _recordWanted;
+      _recordWanted = false;
+      _record(wanted: wanted);
+      if (_moving.isNotEmpty) {
+        _recordAfterFrame();
+      } else if (debugCheckIslandRecords) {
+        _armRecord();
       }
-      _moving = moving;
-      _recordAfterFrame();
     }, debugLabel: 'GlassContainer.before');
+  }
+
+  // After a frame that marked no change, which only
+  // [debugCheckIslandRecords] records, it asserts the record stays.
+  void _record({required bool wanted}) {
+    if (kDebugMode) debugIslandRecords++;
+    _anchor();
+    _anchored = false;
+    assert(
+      wanted ||
+          (_gone.isEmpty &&
+              _slid.isEmpty &&
+              _movedNow.isEmpty &&
+              _moving.isEmpty),
+      'A GlassContainer wrote a record in a frame that marked no change.',
+    );
+    _gone.clear();
+    _slid.clear();
+    final moving = {..._movedNow};
+    _movedNow.clear();
+    final host = _host;
+    var before = const <_GlassIslandState, Rect>{};
+    final laidOut = <_GlassIslandState, Rect>{};
+    ({Rect rect, Size size})? stood;
+    if (host != null && host.attached && host.hasSize) {
+      before = {};
+      for (final island in _islands) {
+        final rect = island._rectIn(host);
+        if (rect == null) continue;
+        before[island] = rect;
+        laidOut[island] = island._laidOutFrom(rect, host);
+      }
+      stood = (rect: _standing(host), size: host.size);
+    }
+    for (final MapEntry(key: island, value: rect) in laidOut.entries) {
+      final was = _laidOut[island];
+      if (was != null && !_sameRect(was, rect)) moving.add(island);
+    }
+    assert(
+      wanted || _keeps(before, laidOut, stood),
+      'A GlassContainer recorded islands that moved in a frame that marked '
+      'no change.',
+    );
+    _before = before;
+    _laidOut.addAll(laidOut);
+    _stood = stood;
+    _moving = moving;
+  }
+
+  // Whether a record holds what this one does.
+  bool _keeps(
+    Map<_GlassIslandState, Rect> before,
+    Map<_GlassIslandState, Rect> laidOut,
+    ({Rect rect, Size size})? stood,
+  ) {
+    bool same(Rect? a, Rect? b) =>
+        a == null ? b == null : b != null && _sameRect(a, b);
+    return before.length == _before.length &&
+        before.entries.every(
+          (entry) => same(_before[entry.key], entry.value),
+        ) &&
+        laidOut.entries.every(
+          (entry) => same(_laidOut[entry.key], entry.value),
+        ) &&
+        same(stood?.rect, _stood?.rect) &&
+        stood?.size == _stood?.size;
+  }
+
+  // In the frame's resolve phase: a container that stands elsewhere, or at
+  // another size, than it did as the last record was taken marks the frame.
+  void _resolveStanding(_RenderIslandHost host) {
+    final stood = _stood;
+    if (stood == null ||
+        stood.size != host.size ||
+        !_sameRect(stood.rect, _standing(host))) {
+      _recordAfterFrame();
+    }
   }
 
   // Where [host] stands in the content of the scroll views above it, the
@@ -1404,7 +1485,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   // once, and in the frame's resolve phase it leaves by the law on its own
   // body, its content live.
   void _leaveLive(_GlassIslandState island) {
-    _islands.remove(island);
+    _dismiss(island);
     // The owner moved the island to keep it, which its identity heard as a
     // departure.
     _departures.removeWhere(
@@ -1416,6 +1497,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     final before = _before[island];
     if (before != null) {
       _gone[island._identity] = (rect: before, inContainer: true);
+      _recordAfterFrame();
     }
     _host?.scheduleResolve();
   }
@@ -1424,7 +1506,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   // from where its leave has it in the frame's resolve phase.
   void _comeBack(_GlassIslandState island) {
     if (!_liveLeaving.remove(island)) return;
-    _islands.add(island);
+    _admit(island);
     _gone.remove(island._identity);
     final union = island._union;
     if (union != null && !identical(_unions[union], island._unionSlot)) {
@@ -1434,6 +1516,14 @@ class _GlassContainerState() extends State<GlassContainer> {
     if (_toLeave.remove(island)) return;
     _toReturn.add(island);
     _host?.scheduleResolve();
+  }
+
+  void _admit(_GlassIslandState island) {
+    if (_islands.add(island)) _recordAfterFrame();
+  }
+
+  void _dismiss(_GlassIslandState island) {
+    if (_islands.remove(island)) _recordAfterFrame();
   }
 
   void _forget(_GlassIslandState island) {
@@ -1509,12 +1599,16 @@ class _GlassContainerState() extends State<GlassContainer> {
     final now = _clock.now;
     final transaction = MotionTransaction.layoutAnimation != null;
     for (final island in _islands) {
-      final laidOut = island._laidOutIn(host);
-      if (laidOut == null) continue;
+      final rect = island._rectIn(host);
+      if (rect == null) continue;
+      final before = _before[island];
+      if (before == null || !_sameRect(before, rect)) _recordAfterFrame();
+      final laidOut = island._laidOutFrom(rect, host);
       final was = _laidOut[island];
       _laidOut[island] = laidOut;
       if (was == null || _sameRect(was, laidOut)) continue;
       _movedNow.add(island);
+      _recordAfterFrame();
       if (island._motion.flies) continue;
       if (!transaction && _moving.contains(island)) continue;
       change ??= _change();
@@ -1669,6 +1763,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         final drawn? => (rect: drawn, inContainer: true),
         null => (rect: departure.presented.rect, inContainer: false),
       };
+      _recordAfterFrame();
     }
     _host?.scheduleResolve();
   }
@@ -1755,6 +1850,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     }
     for (final MapEntry(key: union, value: body) in bodies.entries) {
       _gone[(_namespace, union)] = (rect: body, inContainer: false);
+      _recordAfterFrame();
     }
     final leaving = <(Object, Rect)>[
       for (final departure in islands)
@@ -2111,6 +2207,7 @@ class _RenderIslandHost(final _GlassContainerState _state)
       .._resolveReturns(this)
       .._resolve(this)
       .._resolveMoves(this)
+      .._resolveStanding(this)
       .._resolveTints()
       .._resolveUnions(this)
       .._react(matches)
@@ -2558,7 +2655,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (!identical(container, _container)) {
       _leaveContainer();
       _container = container;
-      container?._islands.add(this);
+      container?._admit(this);
       _union = null;
     }
     _identity = _identityNow();
@@ -2631,14 +2728,14 @@ class _GlassIslandState() extends State<GlassIsland> {
   // key comes back in the same build.
   @override
   void deactivate() {
-    _container?._islands.remove(this);
+    _container?._dismiss(this);
     super.deactivate();
   }
 
   @override
   void activate() {
     super.activate();
-    if (!_leaving) _container?._islands.add(this);
+    if (!_leaving) _container?._admit(this);
   }
 
   @override
@@ -2652,8 +2749,9 @@ class _GlassIslandState() extends State<GlassIsland> {
     final container = _container;
     if (container == null) return;
     _leaving = false;
-    container._islands.remove(this);
-    container._forget(this);
+    container
+      .._dismiss(this)
+      .._forget(this);
     container._unite(this, null, from: _union);
     _union = null;
     _unionSlot = null;
@@ -2672,13 +2770,16 @@ class _GlassIslandState() extends State<GlassIsland> {
   // Where the island's box is laid out in [host]'s coordinates as the scroll
   // views between them have it at their start: a scroll inside the
   // container moves no island.
-  Rect? _laidOutIn(RenderObject host) {
-    final rect = _rectIn(host);
-    if (rect == null) return null;
-    return rect.shift(
-      scrollOffsetOf(context.findRenderObject()!, ancestor: host),
-    );
-  }
+  Rect? _laidOutIn(RenderObject host) => switch (_rectIn(host)) {
+    final rect? => _laidOutFrom(rect, host),
+    null => null,
+  };
+
+  // [rect], where the island's box is in [host]'s coordinates now, as the
+  // scroll views between them have it at their start.
+  Rect _laidOutFrom(Rect rect, RenderObject host) => rect.shift(
+    scrollOffsetOf(context.findRenderObject()!, ancestor: host),
+  );
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the
   // screen's when null.
@@ -2850,19 +2951,48 @@ class _GlassIslandState() extends State<GlassIsland> {
     final surface = _unionSlot != null
         ? _MemberContent(frame: _memberFrame, child: content)
         : GlassSurface.live(frame: _drawn, glass: widget.glass, child: content);
-    return Matched(
-      id: _identity.$2,
-      namespace: _identity.$1,
-      policy: (container?.widget.variant ?? GlassContainerVariant.standard)
-          .matchPolicy,
-      participant: _participant,
-      child: MotionScope(
-        motion: _motion,
-        child: widget.interactive
-            ? InputRegion(interactions: _follow, child: surface)
-            : surface,
+    return _PaintMark(
+      container: container,
+      child: Matched(
+        id: _identity.$2,
+        namespace: _identity.$1,
+        policy: (container?.widget.variant ?? GlassContainerVariant.standard)
+            .matchPolicy,
+        participant: _participant,
+        child: MotionScope(
+          motion: _motion,
+          child: widget.interactive
+              ? InputRegion(interactions: _follow, child: surface)
+              : surface,
+        ),
       ),
     );
+  }
+}
+
+/// Marks its container's frame on each paint: an island painted again may
+/// have moved after its container resolved, in a later round of the frame.
+class const _PaintMark({
+  required final _GlassContainerState? container,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderPaintMark createRenderObject(BuildContext context) =>
+      _RenderPaintMark(container);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPaintMark renderObject,
+  ) => renderObject.container = container;
+}
+
+class _RenderPaintMark(var _GlassContainerState? container)
+    extends RenderProxyBox {
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    container?._recordAfterFrame();
+    super.paint(context, offset);
   }
 }
 
