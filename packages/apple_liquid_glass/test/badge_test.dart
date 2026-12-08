@@ -121,6 +121,148 @@ void main() {
     expect(tester.getSize(find.byType(GlassBadge)).height, greaterThan(small));
   });
 
+  testWidgets("a theme's indicatorOnly draws a count or a text as the dot of "
+      'its indicatorSize, which screen readers still read as the count or '
+      'the text; a bare dot reads nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Widget themed(GlassBadgeStyle style, Widget badge) => _app(
+      GlassTheme(
+        data: GlassThemeData(styles: [style]),
+        child: badge,
+      ),
+    );
+    const dots = GlassBadgeStyle(indicatorSize: 10, indicatorOnly: true);
+    final badge = find.byType(GlassBadge);
+    final read = find.semantics.byPredicate((node) => node.label.isNotEmpty);
+
+    await tester.pumpWidget(themed(dots, const GlassBadge.count(12)));
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(find.text('12'), findsNothing);
+    expect(badge, paints..rrect(color: const Color(0xFFFF383C)));
+    expect(find.bySemanticsLabel('12'), findsOneWidget);
+
+    await tester.pumpWidget(themed(dots, const GlassBadge.text('New')));
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(find.bySemanticsLabel('New'), findsOneWidget);
+
+    await tester.pumpWidget(themed(dots, const GlassBadge.indicator()));
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(read, findsNothing);
+
+    await tester.pumpWidget(
+      themed(
+        const GlassBadgeStyle(indicatorSize: 12),
+        const GlassBadge.count(12),
+      ),
+    );
+    expect(find.text('12'), findsOneWidget, reason: 'a count stays a count');
+    semantics.dispose();
+  });
+
+  testWidgets("a count on a tab sidebar's rail is the 10 point dot an app's "
+      'theme with the same style draws', (tester) async {
+    Future<void> pump(Widget child) => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(alignment: Alignment.topLeft, child: child),
+          ),
+        ),
+      ),
+    );
+    final badge = find.byType(GlassBadge);
+    Color fill() =>
+        (tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: badge,
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as ShapeDecoration)
+            .color!;
+
+    await pump(
+      SizedBox(
+        width: GlassTabLayout.defaultRailWidth,
+        height: 400,
+        child: GlassTabSidebar(
+          destinations: const [
+            GlassTabDestination(
+              icon: SizedBox.square(dimension: 24),
+              label: Text('Inbox'),
+              badge: GlassBadge.count(12),
+            ),
+          ],
+          selectedIndex: 0,
+          onDestinationSelected: (index) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(find.text('12'), findsNothing);
+    final rail = fill();
+
+    await pump(
+      const GlassTheme(
+        data: GlassThemeData(
+          styles: [GlassBadgeStyle(indicatorSize: 10, indicatorOnly: true)],
+        ),
+        child: GlassBadge.count(12),
+      ),
+    );
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(find.text('12'), findsNothing);
+    expect(fill(), rail);
+  });
+
+  testWidgets("an app theme's badge style still colors the rail's dot", (
+    tester,
+  ) async {
+    const green = Color(0xFF00AA00);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          theme: const GlassThemeData(
+            styles: [GlassBadgeStyle(backgroundColor: green)],
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: GlassTabLayout.defaultRailWidth,
+                height: 400,
+                child: GlassTabSidebar(
+                  destinations: const [
+                    GlassTabDestination(
+                      icon: SizedBox.square(dimension: 24),
+                      label: Text('Inbox'),
+                      badge: GlassBadge.count(12),
+                    ),
+                  ],
+                  selectedIndex: 0,
+                  onDestinationSelected: (index) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final badge = find.byType(GlassBadge);
+    expect(tester.getSize(badge), const Size.square(10));
+    expect(badge, paints..rrect(color: green));
+  });
+
   testWidgets('right to left, a text badge runs in that direction and fits '
       'its text', (tester) async {
     await tester.pumpWidget(

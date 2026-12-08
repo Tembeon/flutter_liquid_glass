@@ -314,7 +314,10 @@ class const GlassTabSidebarRow({
                             ),
                             child: Opacity(
                               opacity: 1 - open,
-                              child: GlassCompactBadges(child: badge),
+                              child: GlassTheme(
+                                data: _railBadges,
+                                child: badge,
+                              ),
                             ),
                           ),
                       ],
@@ -359,6 +362,12 @@ enum _RowPart() {
   glyph,
   title,
 }
+
+// A constant: the rows rebuild on each frame the sidebar opens or closes,
+// and each badged one merges this theme then.
+const _railBadges = GlassThemeData(
+  styles: [GlassBadgeStyle(indicatorSize: 10, indicatorOnly: true)],
+);
 
 // A badge on the rail: a dot centered on the row circle's rim, up and
 // toward the end at 45 degrees from the glyph's center, clear of the glyph.

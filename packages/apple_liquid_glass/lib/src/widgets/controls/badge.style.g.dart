@@ -13,6 +13,8 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
       foregroundColor: self.foregroundColor ?? other.foregroundColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
+      indicatorSize: self.indicatorSize ?? other.indicatorSize,
+      indicatorOnly: self.indicatorOnly ?? other.indicatorOnly,
     );
   }
 
@@ -21,12 +23,16 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? textStyle,
+    double? indicatorSize,
+    bool? indicatorOnly,
   }) {
     final self = _self;
     return GlassBadgeStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
       foregroundColor: foregroundColor ?? self.foregroundColor,
       textStyle: textStyle ?? self.textStyle,
+      indicatorSize: indicatorSize ?? self.indicatorSize,
+      indicatorOnly: indicatorOnly ?? self.indicatorOnly,
     );
   }
 
@@ -50,6 +56,12 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
         other.textStyle,
         t,
       ),
+      indicatorSize: GlassStyle.lerpNullable(lerpDouble)(
+        self.indicatorSize,
+        other.indicatorSize,
+        t,
+      ),
+      indicatorOnly: t < 0.5 ? self.indicatorOnly : other.indicatorOnly,
     );
   }
 
@@ -60,7 +72,9 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
     return other is GlassBadgeStyle &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
-        other.textStyle == self.textStyle;
+        other.textStyle == self.textStyle &&
+        other.indicatorSize == self.indicatorSize &&
+        other.indicatorOnly == self.indicatorOnly;
   }
 
   @override
@@ -70,6 +84,8 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
       self.backgroundColor,
       self.foregroundColor,
       self.textStyle,
+      self.indicatorSize,
+      self.indicatorOnly,
     );
   }
 
@@ -95,6 +111,16 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
       DiagnosticsProperty<TextStyle>(
         'textStyle',
         self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DoubleProperty('indicatorSize', self.indicatorSize, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<bool>(
+        'indicatorOnly',
+        self.indicatorOnly,
         defaultValue: null,
       ),
     );

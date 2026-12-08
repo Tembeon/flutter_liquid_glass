@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:flutter/foundation.dart';
@@ -29,6 +30,15 @@ class const GlassBadgeStyle({
   ///
   /// From UIKit's code (bars passport, "API gaps").
   final TextStyle? textStyle,
+
+  /// The dot's diameter: 18 points by default, as UIKit's
+  /// `Badge.indicator()`.
+  final double? indicatorSize,
+
+  /// Whether a count or a text badge draws as the dot, as a tab sidebar's
+  /// rail draws its badges; false by default. Screen readers still read
+  /// the count or the text.
+  final bool? indicatorOnly,
 }) extends GlassStyle<GlassBadgeStyle> with _$GlassBadgeStyle {
   /// Creates a style.
   this;
@@ -48,8 +58,11 @@ class const GlassBadgeStyle({
 /// sits on do not: UIKit shows them through the large content viewer instead
 /// (`UILargeContentViewerInteraction`). Its text runs in the ambient direction.
 /// How a badge appears, changes and leaves (UIKit fades it with the bar's
-/// update animation) is not reproduced. On a tab sidebar's rail it is a dot 10
-/// points across, so it does not cover the glyph (this package's own).
+/// update animation) is not reproduced. A style's
+/// [GlassBadgeStyle.indicatorOnly] draws a count or a text as the dot, which
+/// screen readers still read as the count or the text. On a tab sidebar's
+/// rail it is a dot 10 points across, so it does not cover the glyph (this
+/// package's own): the rail sets both through a nested [GlassTheme].
 ///
 /// Fidelity. From UIKit's code: the fill, the text and the metrics (bars
 /// passport, "API gaps").
@@ -83,18 +96,17 @@ class GlassBadge extends StatelessWidget {
   /// The look, over the theme's and the badge's defaults.
   final GlassBadgeStyle? style;
 
-  /// UIKit's badge font, SF medium 12, its own at every text size, not a
-  /// text style (tab bar passport, "Badge view").
-  static const double _fontSize = 12;
   static const double _verticalPadding = 2;
   static const double _horizontalPadding = 4;
   static const double _maxWidth = 64;
-  static const double _dotSize = 18;
-  static const double _compactSize = 10;
 
-  static const _text = TextStyle(
-    fontSize: _fontSize,
-    fontWeight: FontWeight.w500,
+  static const _defaults = GlassBadgeStyle(
+    backgroundColor: GlassColors.systemRed,
+    // UIKit's badge font, SF medium 12, its own at every text size, not a
+    // text style (tab bar passport, "Badge view").
+    textStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+    indicatorSize: 18,
+    indicatorOnly: false,
   );
 
   bool get _visible => switch ((count, text)) {
@@ -110,34 +122,25 @@ class GlassBadge extends StatelessWidget {
       final count? => GlassLocalizations.of(context).formatDecimal(count),
       null => text,
     };
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassBadgeStyle(),
-    );
-    final fill = GlassDynamicColor.resolve(
-      look.backgroundColor ?? GlassColors.systemRed,
-      context,
-    );
-    final compact = GlassCompactBadges.of(context);
-    if (label == null || compact) {
-      final size = compact ? _compactSize : _dotSize;
-      return Container(
+    final look = GlassTheme.resolveStyle(context, style, _defaults);
+    final fill = GlassDynamicColor.resolve(look.backgroundColor!, context);
+    if (label == null || look.indicatorOnly!) {
+      final size = look.indicatorSize!;
+      final dot = Container(
         width: size,
         height: size,
         decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
       );
+      return label == null ? dot : Semantics(label: label, child: dot);
     }
     final scale = GlassTextScale.fixed(context);
     final drawn = scale.resolve(
-      _text
-          .merge(look.textStyle)
-          .copyWith(
-            color: GlassDynamicColor.resolve(
-              look.foregroundColor ?? GlassTheme.contentColorOf(context)(fill),
-              context,
-            ),
-          ),
+      look.textStyle!.copyWith(
+        color: GlassDynamicColor.resolve(
+          look.foregroundColor ?? GlassTheme.contentColorOf(context)(fill),
+          context,
+        ),
+      ),
     );
     final line = scale
         .measure(
@@ -174,20 +177,4 @@ class GlassBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Draws every [GlassBadge] under it as a dot, as a tab sidebar's rail
-/// does, where a count would cover the glyph.
-@internal
-class const GlassCompactBadges({required super.child, super.key})
-    extends InheritedWidget {
-  /// Makes the badges of [child] dots.
-  this;
-
-  /// Whether the badges around [context] are dots.
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassCompactBadges>() != null;
-
-  @override
-  bool updateShouldNotify(GlassCompactBadges oldWidget) => false;
 }
