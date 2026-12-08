@@ -210,12 +210,12 @@ void main() {
     expect(find.byKey(const ValueKey('field')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Row 0')).dy,
-      62 + GlassNavigationBar.height + GlassNavigationBar.searchFieldHeight,
+      62 + 54 + GlassNavigationBar.searchFieldHeight,
     );
     final bar = tester.widget<GlassNavigationBar>(
       find.byType(GlassNavigationBar),
     );
-    expect(bar.preferredSize.height, GlassNavigationBar.height);
+    expect(bar.preferredSize.height, 54);
     expect(
       bar.scrolledUnderAfterOf(tester.element(find.byType(GlassNavigationBar))),
       GlassNavigationBar.searchFieldHeight,

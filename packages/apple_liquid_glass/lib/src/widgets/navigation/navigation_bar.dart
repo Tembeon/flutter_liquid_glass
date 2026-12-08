@@ -320,12 +320,6 @@ class const GlassNavigationBar({
     metrics: metrics,
   );
 
-  /// The height of an iPhone's and an iPad's row under the status bar;
-  /// [heightOf] gives a window's.
-  ///
-  /// Measured (bars passport, "Metrics").
-  static const double height = navigationRowHeight;
-
   /// The namespace in which the bars of the page [context] lies in give
   /// each item that stands alone in its capsule the identity of its key (a
   /// `ValueKey`'s value), or null outside a glass page route: a
@@ -350,7 +344,8 @@ class const GlassNavigationBar({
       GlassPageBarLink.maybeOf(context)?.host.namespace;
 
   /// The height of the row under the status bar in the window of [context]:
-  /// [height], and 58 on iPhone Duo, whose bar has 48 point capsules.
+  /// 54 on an iPhone and an iPad, and 58 on iPhone Duo, whose bar has 48
+  /// point capsules.
   ///
   /// Measured (bars passport, "Metrics"; fold passport, "Tabs of navigation
   /// controllers").
@@ -421,12 +416,12 @@ class const GlassNavigationBar({
   double _scrolledUnderAfter(Widget? field) =>
       _large + (field == null ? 0 : searchFieldHeight);
 
-  /// The bar's height with an iPhone's or an iPad's row, [height], and its
+  /// The bar's height with an iPhone's or an iPad's row, 54, and its
   /// own [searchField]; a [GlassPageScaffold] asks [extentOf], which reads
   /// the window's row and a field the page's container gives.
   @override
   Size get preferredSize =>
-      Size.fromHeight(height + _scrolledUnderAfter(searchField));
+      Size.fromHeight(navigationRowHeight + _scrolledUnderAfter(searchField));
 
   /// The window's row ([heightOf]) and what the content scrolls under first
   /// ([scrolledUnderAfterOf]).

@@ -57,11 +57,11 @@ Future<_Room> _roomOf(
                     context,
                     inset: BarRoom.navigationInsetOf(context),
                     top: top,
-                    height: GlassNavigationBar.height,
+                    height: GlassNavigationBar.heightOf(context),
                   ),
                   toolbar: BarRoom.sidesOf(
                     context,
-                    inset: GlassToolbar.sideInset,
+                    inset: GlassToolbar.sideInsetOf(context),
                   ),
                 );
                 return const SizedBox();

@@ -148,43 +148,35 @@ class const GlassToolbar({
     metrics: metrics,
   );
 
-  /// The height of the toolbar's items in a window regular in height
-  /// ([heightOf]).
-  ///
-  /// Measured (bars passport, "Metrics").
-  static const double height = SearchTuning.fieldHeight;
+  // Measured (bars passport, "Metrics").
+  static const double _sideInset = SearchTuning.restInset;
+  static const double _bottomInset = SearchTuning.restInset;
 
-  /// The space between the screen's sides and the outer items.
-  ///
-  /// Measured (bars passport, "Metrics").
-  static const double sideInset = SearchTuning.restInset;
-
-  /// The space between the screen's bottom and the items, past what the
-  /// system takes ([BarRoom.bottomOf]), in a window regular in height
-  /// ([bottomInsetOf]).
-  ///
-  /// Measured (bars passport, "Metrics").
-  static const double bottomInset = SearchTuning.restInset;
-
-  /// The space between the screen's bottom and the items in a window
-  /// compact in height ([bottomInsetOf]).
-  ///
-  /// Measured (toolbar passport, "Which height when").
-  static const double compactBottomInset = 24;
+  // Measured (toolbar passport, "Which height when").
+  static const double _compactBottomInset = 24;
 
   /// The height of the items of a toolbar at [context]: its capsules'
-  /// ([metricsOf]), [height] in a window regular in height and 44 in one
-  /// compact in height.
+  /// ([metricsOf]), 48 in a window regular in height and 44 in one compact
+  /// in height.
   static double heightOf(BuildContext context) =>
       metricsOf(context).capsuleHeight;
 
   /// The space between the screen's bottom and the items of a toolbar at
-  /// [context]: [bottomInset], or [compactBottomInset] in a window compact
-  /// in height ([GlassEnvironment.verticalSizeClass]).
+  /// [context], past what the system takes ([BarRoom.bottomOf]): 28, or 24
+  /// in a window compact in height ([GlassEnvironment.verticalSizeClass]).
+  ///
+  /// Measured (bars passport, "Metrics"; toolbar passport, "Which height
+  /// when").
   static double bottomInsetOf(BuildContext context) =>
       GlassEnvironment.of(context).isRegularHeight
-      ? bottomInset
-      : compactBottomInset;
+      ? _bottomInset
+      : _compactBottomInset;
+
+  /// The space between the screen's sides and the outer items of a toolbar
+  /// at [context]: 28 in every window.
+  ///
+  /// Measured (bars passport, "Metrics").
+  static double sideInsetOf(BuildContext context) => _sideInset;
 
   /// How close glass items come before they fuse: the spacing of the glass
   /// container a bar's capsules share, constant through item changes.
@@ -217,7 +209,8 @@ class const GlassToolbar({
   /// [GlassPageScaffold] asks [extentOf], which reads the toolbar's style and
   /// the window's.
   @override
-  Size get preferredSize => const Size.fromHeight(height + bottomInset);
+  Size get preferredSize =>
+      Size.fromHeight(GlassBarMetrics.toolbar.capsuleHeight + _bottomInset);
 
   /// The height of the items at [context], their [style]'s metrics over the
   /// theme's ([heightOf] without a style), above their inset from the
@@ -354,7 +347,10 @@ class _GlassToolbarState() extends State<GlassToolbar> {
         child: GlassBarView(
           host: standalone,
           only: GlassBarKind.toolbar,
-          sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInset),
+          sides: BarRoom.sidesOf(
+            context,
+            inset: GlassToolbar.sideInsetOf(context),
+          ),
         ),
       ),
     );
@@ -455,7 +451,10 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
   Widget build(BuildContext context) {
     final rtl = context.isRightToLeft;
     final itemStyle = widget.itemStyle;
-    final sides = BarRoom.sidesOf(context, inset: GlassToolbar.sideInset);
+    final sides = BarRoom.sidesOf(
+      context,
+      inset: GlassToolbar.sideInsetOf(context),
+    );
     Widget item(_Slot slot, Widget child) => LayoutId(
       id: slot,
       child: MotionTransition(scale: _swell, opacity: _fade, child: child),
@@ -470,8 +469,8 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
         closeColor: itemStyle?.foregroundColor?.resolve(const {}),
         builder: (context, parts) => Padding(
           padding: EdgeInsets.only(
-            left: sides.left - GlassToolbar.sideInset,
-            right: sides.right - GlassToolbar.sideInset,
+            left: sides.left - GlassToolbar.sideInsetOf(context),
+            right: sides.right - GlassToolbar.sideInsetOf(context),
           ),
           child: CustomMultiChildLayout(
             delegate: _SearchLayout(

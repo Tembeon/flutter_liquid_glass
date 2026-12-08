@@ -202,7 +202,7 @@ void main() {
         GlassEnvironmentOverride(
           windowControls: const GlassWindowControls(
             left: 80,
-            lineCenter: 62 + GlassNavigationBar.height / 2,
+            lineCenter: 62 + 54 / 2,
           ),
           child: Builder(
             builder: (context) {
@@ -438,7 +438,7 @@ void main() {
     final bar = tester.widget<GlassNavigationBar>(
       find.byType(GlassNavigationBar),
     );
-    expect(bar.preferredSize.height, GlassNavigationBar.height);
+    expect(bar.preferredSize.height, 54);
     expect(find.text('Library'), findsOneWidget);
     final title = tester.getRect(find.text('Library'));
     expect(title.left, moreOrLessEquals(16, epsilon: 0.01));

@@ -372,13 +372,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     rebuild();
   }
 
-  /// The space between a navigation bar's box and its outer capsules, as
-  /// the bar's view last measured it ([BarRoom.navigationInsetOf]).
-  double navigationInset = 16;
-
-  /// The space between the screen's sides and the outer capsules.
-  double get sideInset =>
-      _navigation ? navigationInset : GlassToolbar.sideInset;
+  /// The space between the bar's box and its outer capsules, as the bar's
+  /// view last measured it ([glassBarSideInsetOf]).
+  double sideInset = 0;
 
   /// The tuning of a change on a push or a pop: a navigation bar's own
   /// timing; for a toolbar, the standard timing of an item replacement (an
@@ -473,16 +469,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     Map<Object, double> widths,
     double width, {
     required bool rtl,
-    required double navigationInset,
+    required double sideInset,
   }) {
     final resized =
         width != this.width ||
         rtl != this.rtl ||
-        navigationInset != this.navigationInset ||
+        sideInset != this.sideInset ||
         _restyled;
     this.width = width;
     this.rtl = rtl;
-    this.navigationInset = navigationInset;
+    this.sideInset = sideInset;
     _restyled = false;
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {

@@ -2797,7 +2797,6 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
-  static const double height
   static double heightOf(BuildContext context)
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
@@ -6027,17 +6026,14 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     String? closeSemanticLabel,
     Key? key,
   })
-  static const double bottomInset
   static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
-  static const double compactBottomInset
   static const double fusion
-  static const double height
   static double heightOf(BuildContext context)
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
   static GlassBarMetrics metricsOf(BuildContext context)
-  static const double sideInset
+  static double sideInsetOf(BuildContext context)
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
     Color? foregroundColor,

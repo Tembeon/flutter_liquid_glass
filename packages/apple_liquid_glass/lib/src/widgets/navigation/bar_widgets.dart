@@ -233,9 +233,7 @@ class const GlassBarView({
     if (only != null) {
       final bar = host._bars[only]!;
       final sides = this.sides!;
-      final inset = bar.kind == GlassBarKind.navigation
-          ? BarRoom.navigationInsetOf(context)
-          : GlassToolbar.sideInset;
+      final inset = glassBarSideInsetOf(context, bar.kind);
       return Padding(
         padding: EdgeInsets.only(
           left: sides.left - inset,

@@ -9,7 +9,7 @@ class const _BarItems({
   _RenderBarItems createRenderObject(BuildContext context) => _RenderBarItems(
     bar,
     rtl: context.isRightToLeft,
-    navigationInset: BarRoom.navigationInsetOf(context),
+    sideInset: glassBarSideInsetOf(context, bar.kind),
     zones: zones,
     look: GlassHighlightLook.of(context),
     following: followsMotion(context),
@@ -19,7 +19,7 @@ class const _BarItems({
   @override
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
-    renderObject.navigationInset = BarRoom.navigationInsetOf(context);
+    renderObject.sideInset = glassBarSideInsetOf(context, bar.kind);
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
     renderObject.following = followsMotion(context);
@@ -40,7 +40,7 @@ class _ItemData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderBarItems(
   final _Bar bar, {
   required var bool _rtl,
-  required var double _navigationInset,
+  required var double _sideInset,
   required var InputZonesController<Object> _zones,
   required var GlassHighlightLook _look,
   required bool following,
@@ -61,10 +61,10 @@ class _RenderBarItems(
     markNeedsLayout();
   }
 
-  double get navigationInset => _navigationInset;
-  set navigationInset(double value) {
-    if (value == _navigationInset) return;
-    _navigationInset = value;
+  double get sideInset => _sideInset;
+  set sideInset(double value) {
+    if (value == _sideInset) return;
+    _sideInset = value;
     markNeedsLayout();
   }
 
@@ -171,7 +171,7 @@ class _RenderBarItems(
       widths,
       size.width,
       rtl: _rtl,
-      navigationInset: _navigationInset,
+      sideInset: _sideInset,
     );
     child = firstChild;
     while (child != null) {

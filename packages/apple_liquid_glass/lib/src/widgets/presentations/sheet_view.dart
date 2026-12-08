@@ -83,8 +83,8 @@ class _SheetViewState()
   final ValueNotifier<double> _barShift = ValueNotifier<double>(0);
   final ValueNotifier<double> _contentShift = ValueNotifier<double>(0);
   final ValueNotifier<double> _toolbarDrop = ValueNotifier<double>(0);
-  double _toolbarHeight = GlassToolbar.height;
-  double _toolbarInset = GlassToolbar.bottomInset;
+  late double _toolbarHeight;
+  late double _toolbarInset;
   // The glass's outline: the top corners' radius and the bottom corners'
   // of the moment, one shape, so its rim runs round the bottom corners.
   late final MotionSelection<GlassFrame> _glassFrame = widget.motion.select(

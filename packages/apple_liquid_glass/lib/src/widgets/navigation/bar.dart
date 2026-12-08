@@ -119,6 +119,15 @@ GlassBarLook glassBarLookAt(
   itemBuilder: itemBuilder,
 );
 
+/// The space between the box of a bar of [kind] at [context] and its outer
+/// capsules.
+@internal
+double glassBarSideInsetOf(BuildContext context, GlassBarKind kind) =>
+    switch (kind) {
+      GlassBarKind.navigation => BarRoom.navigationInsetOf(context),
+      GlassBarKind.toolbar => GlassToolbar.sideInsetOf(context),
+    };
+
 /// What a page declares to its navigator's bar.
 @internal
 @immutable

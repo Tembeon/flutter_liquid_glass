@@ -267,6 +267,37 @@ void main() {
     expect((await lastRow(resize: false)).bottom, 336);
   });
 
+  testWidgets('a toolbar reads its sizes at its window: in one compact in '
+      'height its items are 44 tall, 24 above the bottom and 28 from the '
+      'sides', (tester) async {
+    late BuildContext at;
+    Future<void> window(Size size) => tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(size: size, devicePixelRatio: 3),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: Builder(
+              builder: (context) {
+                at = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await window(const Size(874, 402));
+    expect(GlassToolbar.heightOf(at), 44);
+    expect(GlassToolbar.bottomInsetOf(at), 24);
+    expect(GlassToolbar.sideInsetOf(at), 28);
+    await window(const Size(402, 874));
+    expect(GlassToolbar.heightOf(at), 48);
+    expect(GlassToolbar.bottomInsetOf(at), 28);
+    expect(GlassToolbar.sideInsetOf(at), 28);
+  });
+
   testWidgets('a window compact in height, a phone in landscape, has 44 '
       'point capsules 24 points above the bottom; the largest text changes '
       'neither height (toolbar passport, which height when)', (tester) async {
@@ -561,15 +592,17 @@ void main() {
       ),
     );
     await tester.pump();
-    final indicator = find.byWidgetPredicate(
-      (widget) => switch (widget) {
-        DecoratedBox(
-          decoration: ShapeDecoration(shape: StadiumBorder()),
-        ) =>
-          true,
-        _ => false,
-      },
-    ).first;
+    final indicator = find
+        .byWidgetPredicate(
+          (widget) => switch (widget) {
+            DecoratedBox(
+              decoration: ShapeDecoration(shape: StadiumBorder()),
+            ) =>
+              true,
+            _ => false,
+          },
+        )
+        .first;
     final glyph = tester.getRect(
       find.ancestor(of: indicator, matching: find.byType(Stack)).first,
     );
