@@ -57,6 +57,10 @@ sealed class ValueRule {
   /// [a], this style's value, over [b], the other's: [a] unless it is null.
   String merge(String a, String b) => '$a ?? $b';
 
+  /// A `(T over, T under) => T` merging two values a state resolves on
+  /// both sides, or null where the first one set wins.
+  String? get stateMerge => null;
+
   /// The value between [a] and [b] at `t`.
   String lerp(String a, String b) => '$lerpFunction($a, $b, t)';
 
@@ -87,6 +91,9 @@ final class TextStyleRule extends ValueRule {
 
   @override
   String merge(String a, String b) => '$b?.merge($a) ?? $a';
+
+  @override
+  String get stateMerge => 'GlassStyle.mergeTextStyles';
 
   @override
   String get lerpFunction => 'GlassStyle.lerpNullable(TextStyle.lerp)';
@@ -146,7 +153,8 @@ final class NestedStyleRule extends ValueRule {
 }
 
 /// A `WidgetStateProperty`: the other's property fills the states this one
-/// leaves null, and each state lerps by the rule of the values.
+/// leaves null, a state both resolve merges by the rule of the values, and
+/// each state lerps by it.
 final class StatesRule extends ValueRule {
   /// The rule of a property resolving to [valueType] by [values].
   const StatesRule(this.values, this.valueType);
@@ -158,7 +166,10 @@ final class StatesRule extends ValueRule {
   final String valueType;
 
   @override
-  String merge(String a, String b) => 'GlassStyle.mergeStates($a, $b)';
+  String merge(String a, String b) => switch (values.stateMerge) {
+    final merge? => 'GlassStyle.mergeStates($a, $b, merge: $merge)',
+    null => 'GlassStyle.mergeStates($a, $b)',
+  };
 
   @override
   String lerp(String a, String b) =>

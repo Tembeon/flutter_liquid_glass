@@ -4052,8 +4052,10 @@ abstract class GlassStyle<T extends Object> with Diagnosticable
   abstract T merge(T? other)
   static WidgetStateProperty<T?>? mergeStates<T>(
     WidgetStateProperty<T?>? first,
-    WidgetStateProperty<T?>? second,
-  )
+    WidgetStateProperty<T?>? second, {
+    T Function(T, T)? merge,
+  })
+  static TextStyle mergeTextStyles(TextStyle over, TextStyle under)
 class GlassSubmenu extends GlassMenuEntry
   const GlassSubmenu({
     required String title,

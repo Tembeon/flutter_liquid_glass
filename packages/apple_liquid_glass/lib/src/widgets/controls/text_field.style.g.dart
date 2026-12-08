@@ -24,7 +24,11 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         other.placeholderColor,
       ),
       cursorColor: GlassStyle.mergeStates(self.cursorColor, other.cursorColor),
-      textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       errorColor: self.errorColor ?? other.errorColor,
       borderStyle: self.borderStyle ?? other.borderStyle,
       builder: self.builder ?? other.builder,

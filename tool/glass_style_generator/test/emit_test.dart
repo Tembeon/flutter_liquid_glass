@@ -45,9 +45,15 @@ void main() {
         'GlassBarItemStyle.lerp(a, b, t)',
       ),
       (
-        'a state property',
-        const StatesRule(TextStyleRule(), 'TextStyle?'),
+        'a state property of colors',
+        const StatesRule(ColorRule(), 'Color?'),
         'GlassStyle.mergeStates(a, b)',
+        'WidgetStateProperty.lerp<Color?>(a, b, t, GlassDynamicColor.lerp)',
+      ),
+      (
+        'a state property of text styles, merged in a state both set',
+        const StatesRule(TextStyleRule(), 'TextStyle?'),
+        'GlassStyle.mergeStates(a, b, merge: GlassStyle.mergeTextStyles)',
         'WidgetStateProperty.lerp<TextStyle?>(a, b, t, '
             'GlassStyle.lerpNullable(TextStyle.lerp))',
       ),

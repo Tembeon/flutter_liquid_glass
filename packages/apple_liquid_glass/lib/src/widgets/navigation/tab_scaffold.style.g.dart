@@ -24,7 +24,11 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         self.overlayColor,
         other.overlayColor,
       ),
-      textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       iconSize: self.iconSize ?? other.iconSize,
       rowHeight: self.rowHeight ?? other.rowHeight,
       padding: self.padding ?? other.padding,

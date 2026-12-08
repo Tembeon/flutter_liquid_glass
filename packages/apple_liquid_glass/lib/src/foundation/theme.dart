@@ -191,19 +191,28 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
       value == null ? null : WidgetStatePropertyAll<T?>(value);
 
   /// [first] over [second], state by state: a state [first] resolves to
-  /// null takes [second]'s value.
+  /// null takes [second]'s value, and a state both resolve takes [merge] of
+  /// the two where it is given, else [first]'s.
   ///
   /// A style's `merge` uses it for every state property field, so that a
   /// nested theme layers over the enclosing one the way the package's own
-  /// styles do. A null side yields the other.
+  /// styles do; a text style merges attribute by attribute
+  /// ([mergeTextStyles]), as a text style field outside states does. A null
+  /// side yields the other.
   static WidgetStateProperty<T?>? mergeStates<T>(
     WidgetStateProperty<T?>? first,
-    WidgetStateProperty<T?>? second,
-  ) {
+    WidgetStateProperty<T?>? second, {
+    T Function(T over, T under)? merge,
+  }) {
     if (first == null) return second;
     if (second == null) return first;
-    return _MergedStates<T>(first, second);
+    return _MergedStates<T>(first, second, merge);
   }
+
+  /// [over]'s attributes over [under]'s: how [mergeStates] merges text
+  /// styles.
+  static TextStyle mergeTextStyles(TextStyle over, TextStyle under) =>
+      under.merge(over);
 
   /// The lerp of a shape field at [t]: [a] and [b] lerp when they lerp
   /// into a shape of their type, and jump at the middle otherwise or when
@@ -228,19 +237,27 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
 final class const _MergedStates<T>(
   final WidgetStateProperty<T?> first,
   final WidgetStateProperty<T?> second,
+  final T Function(T over, T under)? merge,
 ) implements WidgetStateProperty<T?> {
   @override
-  T? resolve(Set<WidgetState> states) =>
-      first.resolve(states) ?? second.resolve(states);
+  T? resolve(Set<WidgetState> states) {
+    final over = first.resolve(states);
+    if (over == null) return second.resolve(states);
+    final merge = this.merge;
+    if (merge == null) return over;
+    final under = second.resolve(states);
+    return under == null ? over : merge(over, under);
+  }
 
   @override
   bool operator ==(Object other) =>
       other is _MergedStates<T> &&
       other.first == first &&
-      other.second == second;
+      other.second == second &&
+      other.merge == merge;
 
   @override
-  int get hashCode => Object.hash(first, second);
+  int get hashCode => Object.hash(first, second, merge);
 }
 
 /// The look of the glass widgets below a [GlassTheme].

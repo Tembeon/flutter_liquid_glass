@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -133,6 +134,62 @@ void main() {
       );
       expect(merged.foregroundColor!.resolve({}), const Color(0xFF00FF00));
     });
+
+    test('a text style set on both sides of a merge merges attribute by '
+        'attribute in a state both set', () {
+      const bold = GlassButtonStyle(
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w600),
+        ),
+      );
+      const pressed = GlassButtonStyle(
+        textStyle: WidgetStateProperty.fromMap({
+          WidgetState.pressed: TextStyle(fontSize: 15, letterSpacing: 1),
+        }),
+      );
+      final merged = bold.merge(pressed);
+      expect(
+        merged.textStyle!.resolve({WidgetState.pressed}),
+        const TextStyle(
+          fontSize: 15,
+          letterSpacing: 1,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+      expect(
+        merged.textStyle!.resolve({}),
+        const TextStyle(fontWeight: FontWeight.w600),
+      );
+      expect(bold.merge(pressed), merged);
+    });
+  });
+
+  testWidgets("a small button given only a weight keeps its role's size and "
+      "the theme's role style under it", (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassButton(
+          onPressed: () {},
+          style: GlassButton.styleFrom(
+            controlSize: GlassControlSize.small,
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          child: const Text('Go'),
+        ),
+        theme: const GlassThemeData(
+          textTheme: GlassTextTheme(
+            subheadline: TextStyle(letterSpacing: 2),
+          ),
+        ),
+      ),
+    );
+    final drawn = tester
+        .renderObject<RenderParagraph>(find.text('Go'))
+        .text
+        .style!;
+    expect(drawn.fontSize, 15);
+    expect(drawn.fontWeight, FontWeight.w600);
+    expect(drawn.letterSpacing, 2);
   });
 
   group('looks', () {

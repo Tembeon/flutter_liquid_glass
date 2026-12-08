@@ -527,9 +527,7 @@ class const _TextFieldLook({
       const Color(0xFF000000),
     );
     final text = scale.resolve(
-      (style.textStyle?.resolve(states) ??
-              GlassTheme.textStyleOf(context, role))
-          .copyWith(color: foreground),
+      style.textStyle!.resolve(states)!.copyWith(color: foreground),
     );
     final cursor = resolve(style.cursorColor, GlassColors.caret);
     final one = details.maxLines == 1;

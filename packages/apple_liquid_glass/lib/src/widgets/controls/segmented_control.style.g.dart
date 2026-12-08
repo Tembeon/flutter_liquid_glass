@@ -19,7 +19,11 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
         self.foregroundColor,
         other.foregroundColor,
       ),
-      textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
       metrics: self.metrics ?? other.metrics,

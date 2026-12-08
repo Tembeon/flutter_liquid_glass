@@ -233,12 +233,9 @@ class const GlassTabSidebarRow({
       max: _Regular.maxTextScale,
       role: role,
     );
-    final text =
-        look.textStyle?.resolve(states) ??
-        GlassTheme.textStyleOf(
-          context,
-          role,
-        ).merge(selected ? _Regular.selectedRow : null);
+    final text = GlassTheme.textStyleOf(context, role)
+        .merge(selected ? _Regular.selectedRow : null)
+        .merge(look.textStyle?.resolve(states));
     final titleStyle = scale
         .resolve(text)
         .copyWith(

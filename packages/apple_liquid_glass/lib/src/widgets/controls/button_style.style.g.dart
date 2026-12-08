@@ -19,7 +19,11 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
         other.foregroundColor,
       ),
       iconColor: GlassStyle.mergeStates(self.iconColor, other.iconColor),
-      textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       controlSize: self.controlSize ?? other.controlSize,
       padding: GlassStyle.mergeStates(self.padding, other.padding),
       minimumSize: GlassStyle.mergeStates(self.minimumSize, other.minimumSize),

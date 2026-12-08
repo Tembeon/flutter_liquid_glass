@@ -24,7 +24,11 @@ mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
       ),
       iconColor: GlassStyle.mergeStates(self.iconColor, other.iconColor),
       cursorColor: GlassStyle.mergeStates(self.cursorColor, other.cursorColor),
-      textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
       builder: self.builder ?? other.builder,
