@@ -145,6 +145,26 @@ List<GlassFrame> _ghosts(WidgetTester tester) => [
 
 GlassFrame _ghost(WidgetTester tester) => _ghosts(tester).single;
 
+// The liquid glass shape drawn first under [finder].
+RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
+  RenderLiquidGlass? found;
+  void visit(RenderObject node) {
+    if (found != null) return;
+    if (node is RenderLiquidGlass) {
+      found = node;
+      return;
+    }
+    node.visitChildren(visit);
+  }
+
+  visit(
+    tester.renderObject(
+      find.descendant(of: finder, matching: find.byType(LiquidGlass)).first,
+    ),
+  );
+  return found!;
+}
+
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
     await tester.pump(_frame);
@@ -493,6 +513,78 @@ void main() {
     expect(taps, 1);
     expect(find.bySemanticsLabel('cd'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('an island materializing out draws apart from its first '
+      "frame: a blend group of its own gathers its body on the group's layer, "
+      'and the next frame lifts it onto a layer of its own', (tester) async {
+    int layers() => find.byType(LiquidGlassLayer).evaluate().length;
+    await tester.pumpWidget(
+      const _Bar(
+        ids: ['ab', 'cdef'],
+        transition: GlassIslandTransition.materialize,
+        renderer: LiquidGlassRenderer(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final kept = _shapeIn(tester, find.byKey(const ValueKey('ab')));
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
+    await tester.pump();
+    expect(_ghost(tester).apart, isTrue);
+    expect(layers(), 1);
+    final ghost = _shapeIn(
+      tester,
+      find.byWidget(
+        _slots(tester).firstWhere((slot) => slot.frame!.value.opacity > 0),
+      ),
+    );
+    final gathering = {
+      for (final blend
+          in tester.allRenderObjects.whereType<RenderLiquidGlassBlendGroup>())
+        if (blend.gatheredShapes.contains(ghost)) blend,
+    };
+    expect(gathering, hasLength(1));
+    expect(gathering.single.gatheredShapes, isNot(contains(kept)));
+    await tester.pump(_frame);
+    expect(layers(), 2);
+  });
+
+  testWidgets('a container lays out in a baseline row under an intrinsic '
+      'height, with a union and while an island leaves', (tester) async {
+    Widget row(List<String> ids) => _app(
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            GlassContainer(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final id in ids)
+                    GlassIsland(
+                      key: ValueKey(id),
+                      id: id,
+                      union: id == 'cd' ? null : 'u',
+                      child: const SizedBox(width: 40, height: 44),
+                    ),
+                ],
+              ),
+            ),
+            const Text('label'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(row(['ab', 'b', 'cd']));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(row(['ab', 'b']));
+    await tester.pump();
+    expect(_ghosts(tester), isNotEmpty);
+    await tester.pump(_frame);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a materializing island draws as a group of its own until it '

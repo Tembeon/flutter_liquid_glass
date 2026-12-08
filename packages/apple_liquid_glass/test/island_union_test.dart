@@ -9,6 +9,12 @@ import 'package:apple_liquid_glass/src/motions/island_motion.dart'
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
+    show LiquidGlassLayer;
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
+    show RenderLiquidGlass;
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
+    show RenderLiquidGlassBlendGroup;
 
 const _frame = Duration(milliseconds: 16);
 const double _item = 44;
@@ -22,6 +28,8 @@ class const _Bar({
   final bool slides = false,
   final double gap = 12,
   final bool reduceMotion = false,
+  final GlassRenderer renderer = const FlatGlassRenderer(),
+  final GlassIslandTransition transition = GlassIslandTransition.matched,
 }) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -43,6 +51,7 @@ class _BarState() extends State<_Bar> {
             key: ValueKey(id),
             id: id,
             union: name,
+            transition: widget.transition,
             child: SizedBox(
               key: ValueKey('content-$id'),
               width: _item,
@@ -57,7 +66,7 @@ class _BarState() extends State<_Bar> {
         reduceMotion: widget.reduceMotion,
         prefersCrossFade: false,
         child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+          renderer: widget.renderer,
           child: Align(
             alignment: Alignment.topLeft,
             child: GlassContainer(
@@ -123,6 +132,25 @@ GlassFrame? _own(WidgetTester tester, String id) {
   return tester.widget<GlassSurface>(surfaces.first).frame!.value;
 }
 
+/// The liquid glass shape of the union body [body] of [_unions].
+RenderLiquidGlass _unionShape(WidgetTester tester, GlassFrame body) {
+  final surface = tester
+      .widgetList<GlassSurface>(find.byType(GlassSurface))
+      .firstWhere((surface) => identical(surface.frame!.value, body));
+  RenderLiquidGlass? found;
+  void visit(RenderObject node) {
+    if (found != null) return;
+    if (node is RenderLiquidGlass) {
+      found = node;
+      return;
+    }
+    node.visitChildren(visit);
+  }
+
+  visit(tester.renderObject(find.byWidget(surface)));
+  return found!;
+}
+
 Rect _content(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey('content-$id')));
 
@@ -181,6 +209,179 @@ Future<void> _frames(WidgetTester tester, int count) async {
 
 void main() {
   setUp(MotionClock.debugReset);
+
+  testWidgets("a union born in a cut, under Reduce Motion or in its "
+      "container's first frame draws one body in that frame: the "
+      'container builds one surface at its bounds, and its members none of '
+      'their own', (tester) async {
+    // The glass the container's subtree builds where it shows, in the
+    // container's coordinates.
+    List<Rect> built() => [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.descendant(
+          of: find.byType(GlassContainer),
+          matching: find.byType(GlassSurface),
+        ),
+      ))
+        if (surface.frame!.value
+            case GlassFrame(
+              :final rect?,
+              :final opacity,
+            )
+            when opacity > 0)
+          rect,
+    ];
+    // The liquid glass shapes the container draws, by the size of each.
+    List<Size> shapes() => [
+      for (final shape in {
+        ...tester.allRenderObjects.whereType<RenderLiquidGlass>(),
+      })
+        if (shape.visibility > 0) shape.size,
+    ];
+    const union = Rect.fromLTWH(0, 0, 2 * _item, _height);
+    for (final (name, change, reduceMotion, first) in [
+      ('first frame', (VoidCallback run) => run(), false, true),
+      ('cut', withoutAnimation, false, false),
+      ('Reduce Motion', (VoidCallback run) => run(), true, false),
+    ]) {
+      for (final renderer in const [
+        FlatGlassRenderer(),
+        LiquidGlassRenderer(),
+      ]) {
+        final reason = '$name, $renderer';
+        await tester.pumpWidget(const SizedBox());
+        if (first) {
+          await tester.pumpWidget(
+            _Bar(
+              capsules: const [
+                ('a', ['x', 'y']),
+              ],
+              renderer: renderer,
+            ),
+          );
+        } else {
+          await tester.pumpWidget(
+            _Bar(
+              capsules: const [
+                ('a', ['w']),
+              ],
+              gap: 100,
+              reduceMotion: reduceMotion,
+              renderer: renderer,
+            ),
+          );
+          await tester.pumpAndSettle();
+          change(
+            () => _bar(tester).show(const [
+              ('b', ['x', 'y']),
+            ]),
+          );
+          await tester.pump();
+        }
+        expect(_own(tester, 'x'), isNull, reason: reason);
+        expect(_own(tester, 'y'), isNull, reason: reason);
+        final drawn = GlassContainer.debugDrawn(
+          tester.element(find.byType(GlassContainer)),
+        );
+        expect(drawn.islands, isEmpty, reason: reason);
+        if (reduceMotion) continue;
+        expect(built(), [union], reason: reason);
+        expect(
+          [
+            for (final frame in drawn.unions)
+              if (frame.opacity > 0) frame.rect,
+          ],
+          [union],
+          reason: reason,
+        );
+        if (renderer is LiquidGlassRenderer) {
+          expect(shapes(), [union.size], reason: reason);
+        }
+      }
+    }
+  });
+
+  testWidgets('a union materializing out draws apart from the first frame '
+      "of its leave: a blend group of its own gathers its body on the group's "
+      'layer, and the next frame lifts it onto a layer of its own', (
+    tester,
+  ) async {
+    int layers() => find.byType(LiquidGlassLayer).evaluate().length;
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('a', ['x', 'y']),
+          ('b', ['z']),
+        ],
+        gap: 100,
+        renderer: LiquidGlassRenderer(),
+        transition: GlassIslandTransition.materialize,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final kept = _unionShape(tester, _unions(tester).last);
+    _bar(tester).show(const [
+      ('b', ['z']),
+    ]);
+    await tester.pump();
+    final leaving = _unions(tester).first;
+    expect(leaving.apart, isTrue);
+    expect(layers(), 1);
+    final shape = _unionShape(tester, leaving);
+    final gathering = {
+      for (final blend
+          in tester.allRenderObjects.whereType<RenderLiquidGlassBlendGroup>())
+        if (blend.gatheredShapes.contains(shape)) blend,
+    };
+    expect(gathering, hasLength(1));
+    expect(gathering.single.gatheredShapes, isNot(contains(kept)));
+    await tester.pump(_frame);
+    expect(layers(), 2);
+  });
+
+  testWidgets('members joining a union inside the layout of a lazy list or '
+      'a layout builder draw one body', (tester) async {
+    for (final lazy in [true, false]) {
+      final members = [
+        for (final id in ['x', 'y'])
+          GlassIsland(
+            key: ValueKey(id),
+            union: 'u',
+            child: const SizedBox(width: _item, height: _height),
+          ),
+      ];
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 2 * _item,
+                height: 200,
+                child: GlassContainer(
+                  child: lazy
+                      ? ListView.builder(
+                          itemCount: 1,
+                          itemBuilder: (context, _) => Row(children: members),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, _) => Row(children: members),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'lazy: $lazy');
+      expect(_own(tester, 'x'), isNull, reason: 'lazy: $lazy');
+      expect(_unions(tester), hasLength(1), reason: 'lazy: $lazy');
+    }
+  });
 
   testWidgets('a union whose members all come in together grows out of the '
       'neighbour beside it as one body, from a fifth of the smaller size at '

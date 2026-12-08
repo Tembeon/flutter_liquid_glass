@@ -170,7 +170,7 @@ void main() {
   });
 
   testWidgets('glass islands cost what test/cost.txt says as they grow, '
-      'leave, materialize and move', (tester) async {
+      'leave, materialize, unite and move', (tester) async {
     final worst = _Worst()..listen();
     try {
       usePhone(tester);
@@ -189,11 +189,18 @@ void main() {
       _measured['scene.islands materializing'] = worst.take();
       islands.show([0, 1, 2]);
       await settle(tester);
-      worst.take();
+      _measured['scene.islands materializing out'] = worst.take();
       // Two islands trade places: each slides, a plain move.
       islands.show([1, 0, 2]);
       await settle(tester);
       _measured['scene.islands moving'] = worst.take();
+      islands.show([0, 1, 2]);
+      await settle(tester);
+      worst.take();
+      // Islands 0 and 1 become one union: its body is born in the change.
+      await tester.pumpWidget(const _Islands(united: true));
+      await settle(tester);
+      _measured['scene.islands union born'] = worst.take();
       await tester.pumpWidget(const SizedBox());
       await settle(tester, 30);
       await tester.pumpWidget(const _Islands(united: true));
