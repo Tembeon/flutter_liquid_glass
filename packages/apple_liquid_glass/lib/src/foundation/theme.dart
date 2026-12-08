@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/glass.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
@@ -445,6 +446,11 @@ class const GlassThemeData({
     return null;
   }
 
+  bool get _setsPlace =>
+      fontFamily != null ||
+      textTheme?.body != null ||
+      colorScheme?.label != null;
+
   /// This theme with the fields given replaced.
   GlassThemeData copyWith({
     Color? primaryColor,
@@ -769,7 +775,12 @@ class _GlassThemeState() extends State<GlassTheme> {
         outer: outer?.chain,
       ),
       data: merged,
-      child: _GlassThemeScope(data: merged, child: widget.child),
+      child: _GlassThemeScope(
+        data: merged,
+        child: outer != null && data._setsPlace
+            ? GlassPlaceStyle(child: widget.child)
+            : widget.child,
+      ),
     );
   }
 }

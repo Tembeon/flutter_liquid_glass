@@ -4,15 +4,17 @@ import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// How far forward an interface sits; wrap presented content in a
-/// `GlassTraitsOverride` to raise it (the package's presentations do not).
+/// How far forward an interface sits.
+///
+/// A presentation's `GlassPresentationBoundary` writes it for its content;
+/// a `GlassTraitsOverride` sets it for any other subtree.
 ///
 /// UIKit: `UIUserInterfaceLevel`.
 enum GlassInterfaceLevel() {
   /// The app's own pages.
   base,
 
-  /// Content presented over them: sheets, popovers, menus.
+  /// Content presented over them.
   elevated,
 }
 

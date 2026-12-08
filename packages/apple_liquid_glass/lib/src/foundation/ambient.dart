@@ -25,27 +25,20 @@ class const GlassAmbientStyle({required final Widget child, super.key})
 }
 
 /// [child] with the default text and icons of a place: the body role in the
-/// label color of its traits.
+/// label color of its traits, merged over the text style around it.
 ///
-/// The root puts it over the app's own default text. A presentation's
-/// boundary [replaces] the text style around it, which a portal's content
-/// would otherwise inherit from the control it opened from, such as a
-/// button's single bold line.
+/// Laid wherever an input of it changes: the root, a nested `GlassTheme`
+/// that sets the label, the body role or the font, and a presentation's
+/// boundary, which first resets the style a portal's content would inherit
+/// from the control it opened from.
 @internal
-class const GlassPlaceStyle({
-  required final Widget child,
-  final bool replaces = false,
-  super.key,
-}) extends StatelessWidget {
+class const GlassPlaceStyle({required final Widget child, super.key})
+    extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final place = GlassDefaultTextStyle(
-      role: GlassTextRole.body,
-      child: GlassAmbientStyle(child: child),
-    );
-    if (!replaces) return place;
-    return DefaultTextStyle(style: const TextStyle(), child: place);
-  }
+  Widget build(BuildContext context) => GlassDefaultTextStyle(
+    role: GlassTextRole.body,
+    child: GlassAmbientStyle(child: child),
+  );
 }
 
 /// [child] with a component's own text [style] over the default text of its

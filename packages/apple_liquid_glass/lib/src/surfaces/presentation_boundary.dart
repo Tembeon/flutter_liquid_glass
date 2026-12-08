@@ -60,7 +60,10 @@ class const GlassPresentationBoundary({
       child: GlassSolidBackdrop(
         color: null,
         child: GlassMaterialScope.opaque(
-          child: GlassPlaceStyle(replaces: true, child: child),
+          child: DefaultTextStyle(
+            style: const TextStyle(),
+            child: GlassPlaceStyle(child: child),
+          ),
         ),
       ),
     );

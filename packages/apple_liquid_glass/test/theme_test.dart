@@ -444,6 +444,53 @@ void main() {
   });
 
   group('theme', () {
+    testWidgets("a nested theme's label, body role and font reach plain text "
+        'on its page as they reach what it presents', (tester) async {
+      const label = Color(0xFF123456);
+      late BuildContext page;
+      late BuildContext presented;
+      await tester.pumpWidget(
+        _app(
+          GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassTheme(
+              data: const GlassThemeData(
+                fontFamily: 'Nested',
+                textTheme: GlassTextTheme(body: TextStyle(fontSize: 19)),
+                colorScheme: GlassColorScheme(label: label),
+              ),
+              child: Column(
+                children: [
+                  Builder(
+                    builder: (context) {
+                      page = context;
+                      return const SizedBox();
+                    },
+                  ),
+                  GlassPresentationBoundary(
+                    level: null,
+                    child: Builder(
+                      builder: (context) {
+                        presented = context;
+                        return const SizedBox();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final context in [page, presented]) {
+        final style = DefaultTextStyle.of(context).style;
+        expect(style.color, label);
+        expect(style.fontFamily, 'Nested');
+        expect(style.fontSize, 19);
+        expect(IconTheme.of(context).color, label);
+      }
+    });
+
     testWidgets("an app's own renderer glass takes the scope's traits", (
       tester,
     ) async {
