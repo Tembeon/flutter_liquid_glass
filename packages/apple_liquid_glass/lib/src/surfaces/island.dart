@@ -273,6 +273,16 @@ final class const GlassContainerChange({
       'cutsUnmatchedInserts: $cutsUnmatchedInserts, delay: $delay)';
 }
 
+/// How many times containers have recorded where their islands stood after
+/// a frame: a test's check that a frame at rest records nothing.
+@visibleForTesting
+int debugIslandRecords = 0;
+
+/// How many times containers have read where an island is laid out: a
+/// test's check of what a frame at rest reads.
+@visibleForTesting
+int debugIslandPlaceReads = 0;
+
 final _changeKey = MotionTransactionKey<GlassContainerChange?>(
   null,
   debugLabel: 'GlassContainerChange',
@@ -587,6 +597,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     // the next frame's change to find them; nothing draws from it.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (kDebugMode) debugIslandRecords++;
       _anchor();
       _anchored = false;
       _gone.clear();
@@ -2672,6 +2683,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   // Where the island's box is laid out in [ancestor]'s coordinates, the
   // screen's when null.
   Rect? _rectIn(RenderObject? ancestor) {
+    if (kDebugMode) debugIslandPlaceReads++;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
