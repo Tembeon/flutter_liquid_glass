@@ -177,11 +177,13 @@ List<double> _law(
   double ramp(double from) => (from + 0.5).clamp(0.0, 1.0);
   double shown(Offset at) {
     final (depth, normal) = _rim(at);
-    var source = math.max<double>(depth, 0);
-    for (final bend in bends) {
-      source = bend.shownDepth(source);
-    }
-    source = math.min(source, _shape.shortestSide / 2);
+    final source = math.min(
+      LiquidGlassContentBend.shownDepthThrough(
+        bends,
+        math.max<double>(depth, 0),
+      ),
+      _shape.shortestSide / 2,
+    );
     final read = at - normal * (source - depth);
     return (ramp(read.dx - mark.left) - ramp(read.dx - mark.right)) *
         (ramp(read.dy - mark.top) - ramp(read.dy - mark.bottom)) *
@@ -362,6 +364,24 @@ void main() {
     expect(bend.shownDepth(10), 10);
     expect(bend.shownDepth(20), 20);
     expect(bend.shownDepth(-1), -1);
+  });
+
+  test('bends fold from the one nearest the eye: each shows what the next '
+      'shows at its depth', () {
+    const deeper = LiquidGlassContentBend(amount: 4, depth: 20);
+    expect(LiquidGlassContentBend.shownDepthThrough(const [], 3), 3);
+    expect(
+      LiquidGlassContentBend.shownDepthThrough(const [bend], 5),
+      bend.shownDepth(5),
+    );
+    expect(
+      LiquidGlassContentBend.shownDepthThrough(const [bend, deeper], 5),
+      deeper.shownDepth(bend.shownDepth(5)),
+    );
+    expect(
+      LiquidGlassContentBend.shownDepthThrough(const [deeper, bend], 5),
+      bend.shownDepth(deeper.shownDepth(5)),
+    );
   });
 
   test('glass parts content by its lens: a lifted lens by its size and '

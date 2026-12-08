@@ -312,11 +312,13 @@ final class LiquidGlassBentContent {
     final texture = rect.topLeft - picture.topLeft;
     for (var ring = 0; ring < depths.length; ring++) {
       final depth = depths[ring];
-      var shown = math.max<double>(depth, 0);
-      for (final bend in bends) {
-        shown = bend.shownDepth(shown);
-      }
-      shown = math.min(shown, half);
+      final shown = math.min(
+        LiquidGlassContentBend.shownDepthThrough(
+          bends,
+          math.max<double>(depth, 0),
+        ),
+        half,
+      );
       for (var c = 0; c < columns; c++) {
         final at = (ring * columns + c) * 2;
         final point = rect.topLeft + outline.pointAt(c, depth);

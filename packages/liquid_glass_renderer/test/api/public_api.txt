@@ -166,6 +166,10 @@ final class LiquidGlassContentBend
   final double amount
   final double depth
   double shownDepth(double at)
+  static double shownDepthThrough(
+    Iterable<LiquidGlassContentBend> bends,
+    double at,
+  )
   overrides: ==, hashCode, toString
 final class LiquidGlassCustomSettings extends LiquidGlassSettings
   final double? blur
