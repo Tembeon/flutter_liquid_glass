@@ -2435,13 +2435,8 @@ class _GlassIslandState() extends State<GlassIsland> {
     _lift.write(_clock.now, lift);
   }
 
-  // The union that draws the island's glass now, if any.
-  _UnionSlot? get _drawingUnion {
-    final slot = _unionSlot;
-    return slot != null && slot.shown.containsKey(this) ? slot : null;
-  }
-
-  _BodyPress get _bodyPress => _drawingUnion?.press ?? _ownPress;
+  _BodyPress get _bodyPress =>
+      _container?._drawingUnion(this)?.press ?? _ownPress;
 
   // From the screen into the island's box, and the box's size.
   (Matrix4, Size)? _place() {
@@ -2453,7 +2448,9 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   Rect? _bodyRect() {
     if (!mounted) return null;
-    if (_drawingUnion case final slot?) return slot.bodyRect();
+    if (_container?._drawingUnion(this) case final slot?) {
+      return slot.bodyRect();
+    }
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
