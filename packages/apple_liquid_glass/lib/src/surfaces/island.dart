@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
     show
+        GlassContainerMotion,
         GlassContainerVariantInternal,
         GlassMemberLeavesMotion,
         GlassUnionMotion;
@@ -350,8 +351,8 @@ final class const _FrameChange({
 /// Where one island's glass is drawn as it leaves: a body the container
 /// builds in the frame the island first leaves, in the island's glass, and
 /// keeps for its later leaves until the island has gone.
-final class _LeaveSlot(MotionClock clock, var Glass glass) {
-  this : motion = GlassIslandLeaveMotion(clock: clock);
+final class _LeaveSlot(GlassContainerMotion owner, var Glass glass) {
+  this : motion = owner.take(GlassIslandLeaveMotion());
 
   final GlassIslandLeaveMotion motion;
   late final MotionSelection<GlassFrame> frame = motion.select(
@@ -393,8 +394,8 @@ typedef _UnionKey = (MotionNamespace, Object, bool);
 /// The one glass body of the islands of a union: drawn by the container
 /// under their content, over their bounding box, in its first member's
 /// shape and glass.
-final class _UnionSlot(MotionClock clock, var Glass glass) {
-  this : motion = GlassUnionMotion(clock: clock);
+final class _UnionSlot(GlassContainerMotion owner, var Glass glass) {
+  this : motion = owner.take(GlassUnionMotion());
 
   final members = <_GlassIslandState>[];
   final GlassUnionMotion motion;
@@ -477,7 +478,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   final _unions = <_UnionKey, _UnionSlot>{};
   final _departures = <_Departure>[];
   late final MotionClock _clock = MotionClockScope.of(context);
-  MotionTraits _traits = const MotionTraits();
+  late final _motions = GlassContainerMotion(clock: _clock);
   _RenderIslandHost? _host;
   bool _settled = false;
   // The two layers of bodies: the unions' and the content of members that
@@ -526,9 +527,8 @@ class _GlassContainerState() extends State<GlassContainer> {
   // island of the container leaves to its layout.
   ValueListenable<LayoutItem>? _outerItem;
   // The contents of union members that left with no presence owner.
-  late final _leavingMembers = GlassMemberLeavesMotion<ui.Image>(
-    onGone: (image) => image.dispose(),
-    clock: _clock,
+  late final _leavingMembers = _motions.take(
+    GlassMemberLeavesMotion<ui.Image>(onGone: (image) => image.dispose()),
   );
   late final MotionSelection<List<(ui.Image, Rect, GlassFrame)>> _leavingDrawn =
       _leavingMembers.select(
@@ -818,7 +818,7 @@ class _GlassContainerState() extends State<GlassContainer> {
             variant: change.variant,
             delay: change.wait,
           );
-          if (!_traits.reduceMotion) {
+          if (!partner._motion.traits.reduceMotion) {
             partner._pulse.pulse(now, delay: change.wait);
           }
       }
@@ -829,8 +829,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   // frame's resolve phase.
   _LeaveSlot _slotOf(_GlassIslandState island) {
     if (island._slot case final slot?) return slot;
-    final slot = _LeaveSlot(_clock, island.widget.glass)
-      ..motion.traits = _traits;
+    final slot = _LeaveSlot(_motions, island.widget.glass);
     _slots.add(slot);
     _overDirty = true;
     return island._slot = slot;
@@ -848,13 +847,14 @@ class _GlassContainerState() extends State<GlassContainer> {
       left?.members.remove(island);
       if (left != null && left.members.isEmpty && !left.leaving) {
         _unions.remove(from);
+        _motions.letGo(left.motion);
         _underDirty = true;
       }
     }
     if (key != null) {
       final slot = _unions.putIfAbsent(key, () {
         _underDirty = true;
-        return _UnionSlot(_clock, island.widget.glass);
+        return _UnionSlot(_motions, island.widget.glass);
       });
       if (!slot.members.contains(island)) slot.members.add(island);
     }
@@ -873,7 +873,9 @@ class _GlassContainerState() extends State<GlassContainer> {
   _FrameChange _change() {
     final asked = MotionTransaction.layoutValue(_changeKey);
     final given = MotionTransaction.layoutAnimation;
-    if (given?.resolve(reduceMotion: _traits.reduceMotion).isImmediate ??
+    if (given
+            ?.resolve(reduceMotion: _motions.traits.reduceMotion)
+            .isImmediate ??
         false) {
       return _FrameChange(animation: null, variant: widget.variant);
     }
@@ -893,7 +895,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       animation: own,
       moveAnimation: layout ?? own,
       variant: variant,
-      byContainer: !_traits.reduceMotion,
+      byContainer: !_motions.traits.reduceMotion,
       matches: asked?.matches ?? true,
       cutsUnmatchedInserts: asked?.cutsUnmatchedInserts ?? false,
       wait: wait,
@@ -919,7 +921,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
     final wasInUnion = {for (final slot in _unions.values) ...slot.shown.keys};
-    final appearance = GlassIslandAppearance.standard.under(_traits);
+    final appearance = GlassIslandAppearance.standard.under(_motions.traits);
     final gone = <_UnionKey>[];
     for (final MapEntry(key: key, value: slot) in _unions.entries) {
       final shown = <_GlassIslandState, Rect>{
@@ -1020,7 +1022,10 @@ class _GlassContainerState() extends State<GlassContainer> {
     }
     if (gone.isEmpty) return;
     for (final key in gone) {
-      _unions.remove(key)?.members.clear();
+      if (_unions.remove(key) case final slot?) {
+        slot.members.clear();
+        _motions.letGo(slot.motion);
+      }
     }
     _underDirty = true;
   }
@@ -1063,7 +1068,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       changing: partners.gone,
       spacing: widget.spacing ?? 0,
       animates: true,
-      traits: _traits,
+      traits: _motions.traits,
       staggers: change.byContainer,
       container: host.hasSize ? host.size : Size.zero,
       variant: change.variant,
@@ -1365,10 +1370,12 @@ class _GlassContainerState() extends State<GlassContainer> {
     final returning = List.of(_toReturn);
     _toReturn.clear();
     final change = _change();
-    final appearance = GlassIslandAppearance.standard.under(_traits);
     final now = _clock.now;
     for (final island in returning) {
       if (!island.mounted) continue;
+      final appearance = GlassIslandAppearance.standard.under(
+        island._motion.traits,
+      );
       final was = _laidOut[island];
       final laidOut = island._laidOutIn(host);
       if (laidOut != null) _laidOut[island] = laidOut;
@@ -1400,7 +1407,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       changing: partners.gone,
       spacing: widget.spacing ?? 0,
       animates: true,
-      traits: _traits,
+      traits: island._motion.traits,
     );
     if (plan case GlassIslandMatches(:final partner?)) {
       if (partners.owners[partner] case final owner?) {
@@ -1443,9 +1450,12 @@ class _GlassContainerState() extends State<GlassContainer> {
   }
 
   void _dropRetired() {
-    final before = _slots.length;
-    _slots.removeWhere((slot) => slot.retired && !slot.motion.isActive);
-    if (_slots.length != before) _overDirty = true;
+    _slots.removeWhere((slot) {
+      if (!slot.retired || slot.motion.isActive) return false;
+      _motions.letGo(slot.motion);
+      _overDirty = true;
+      return true;
+    });
   }
 
   @override
@@ -1488,14 +1498,11 @@ class _GlassContainerState() extends State<GlassContainer> {
       fit: StackFit.expand,
       children: [
         for (final slot in _builtUnions)
-          MotionScope(
+          GlassSurface.written(
             key: ObjectKey(slot),
-            motion: slot.motion,
-            child: GlassSurface.written(
-              frame: slot.frame,
-              glass: slot.glass,
-              child: const SizedBox.expand(),
-            ),
+            frame: slot.frame,
+            glass: slot.glass,
+            child: const SizedBox.expand(),
           ),
         _MemberLeavesView(_leavingDrawn),
       ],
@@ -1671,7 +1678,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       ]);
       if (bounds != null) survivors[bounds] = slot;
     }
-    final appearance = GlassIslandAppearance.standard.under(_traits);
+    final appearance = GlassIslandAppearance.standard.under(_motions.traits);
     GlassIslandPlan removal(
       Object leaver,
       Rect presented, {
@@ -1689,7 +1696,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       ],
       spacing: widget.spacing ?? 0,
       animates: true,
-      traits: _traits,
+      traits: _motions.traits,
       reused: reused,
     );
     void react(GlassIslandPlan plan, Rect presented) {
@@ -1908,39 +1915,37 @@ class _GlassContainerState() extends State<GlassContainer> {
 
   @override
   Widget build(BuildContext context) {
-    _traits = MotionTraitsOverride.of(context);
-    _leavingMembers.traits = _traits;
-    for (final slot in _slots) {
-      slot.motion.traits = _traits;
-    }
     _outerItem = MotionLayout.maybeItemOf(context);
     final spacing = widget.spacing;
-    return GlassGroup(
-      merge: spacing == null
-          ? const GlassMerge.none()
-          : GlassMerge.spacing(spacing),
-      child: MotionNamespaceScope(
-        namespace: _namespace,
-        child: _ContainerScope(
-          state: this,
-          variant: widget.variant,
-          child: _IslandHost(
+    return MotionScope(
+      motion: _motions,
+      child: GlassGroup(
+        merge: spacing == null
+            ? const GlassMerge.none()
+            : GlassMerge.spacing(spacing),
+        child: MotionNamespaceScope(
+          namespace: _namespace,
+          child: _ContainerScope(
             state: this,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: _Bodies(state: this, over: false),
+            variant: widget.variant,
+            child: _IslandHost(
+              state: this,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _Bodies(state: this, over: false),
+                    ),
                   ),
-                ),
-                widget.child,
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: _Bodies(state: this, over: true),
+                  widget.child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _Bodies(state: this, over: true),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -2562,7 +2567,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     // An island coming into a union has no glass of its own: the union's
     // body moves to take it in, or comes in with it.
     if (_unionSlot != null) return null;
-    final traits = container._traits;
+    final traits = _motion.traits;
     final appearance = GlassIslandAppearance.standard.under(traits);
     final partners = container._partnersOf(this);
     final host = container._host;

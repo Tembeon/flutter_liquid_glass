@@ -1969,3 +1969,34 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     return press.pressing(_partner.reacting(body));
   }
 }
+
+/// Every motion a glass container makes, owned by one root its container
+/// holds in a `MotionScope`: its leave slots', its unions' and the one of
+/// the content of members that left. Each takes the motion preferences of
+/// the container's place from its first command, however late its body is
+/// built.
+@internal
+final class GlassContainerMotion({super.clock}) extends Motion {
+  /// Creates the root, owning nothing yet.
+  this;
+
+  // Parts whose bodies have gone, let go at the next advance.
+  final _gone = <Motion>[];
+
+  /// Owns [motion], before its first command.
+  M take<M extends Motion>(M motion) => own(motion);
+
+  /// Lets [motion] go at the next advance.
+  void letGo(Motion motion) {
+    _gone.add(motion);
+    changed();
+  }
+
+  @override
+  void didAdvance(double t) {
+    for (final motion in _gone) {
+      disown(motion);
+    }
+    _gone.clear();
+  }
+}

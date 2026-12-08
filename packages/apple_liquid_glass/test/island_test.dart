@@ -549,6 +549,49 @@ void main() {
     expect(layers(), 2);
   });
 
+  testWidgets('a Reduce Motion override between a container and one of its '
+      'islands reduces that island alone: it materializes sharp, its '
+      'neighbour with a blur', (tester) async {
+    Widget bar(List<String> ids) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const GlassIsland(
+              key: ValueKey('ab'),
+              id: 'ab',
+              child: SizedBox(width: 40, height: 44),
+            ),
+            for (final id in ids) ...[
+              const SizedBox(width: 120),
+              MotionTraitsOverride(
+                key: ValueKey('traits-$id'),
+                reduceMotion: id == 'reduced',
+                child: GlassIsland(
+                  key: ValueKey(id),
+                  id: id,
+                  transition: GlassIslandTransition.materialize,
+                  child: const SizedBox(width: 60, height: 44),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(bar(const []));
+    await tester.pump();
+    await tester.pumpWidget(bar(const ['reduced', 'full']));
+    var blurred = false;
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(_frame);
+      expect(_frameOf(tester, 'reduced').blur, 0, reason: 'frame $frame');
+      if (_frameOf(tester, 'full').blur > 0) blurred = true;
+    }
+    expect(blurred, isTrue);
+  });
+
   testWidgets('a container lays out in a baseline row under an intrinsic '
       'height, with a union and while an island leaves', (tester) async {
     Widget row(List<String> ids) => _app(

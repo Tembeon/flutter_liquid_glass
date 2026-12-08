@@ -339,6 +339,45 @@ void main() {
     expect(layers(), 2);
   });
 
+  testWidgets("under its container's Reduce Motion a union born whole and "
+      'one leaving whole take the reduced appearance from their first frame: '
+      'no blur, whatever the platform says', (tester) async {
+    addTearDown(() => MotionTraits.debugPlatformOverride = null);
+    MotionTraits.debugPlatformOverride = const MotionTraits();
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('a', ['w']),
+        ],
+        gap: 100,
+        reduceMotion: true,
+        transition: GlassIslandTransition.materialize,
+      ),
+    );
+    await tester.pumpAndSettle();
+    _bar(tester).show(const [
+      ('a', ['w']),
+      ('b', ['x', 'y']),
+    ]);
+    await tester.pump();
+    for (var frame = 0; frame < 12; frame++) {
+      expect(_unions(tester), hasLength(2), reason: 'frame $frame');
+      expect(_unions(tester).last.blur, 0, reason: 'frame $frame');
+      await tester.pump(_frame);
+    }
+    await tester.pumpAndSettle();
+    _bar(tester).show(const [
+      ('a', ['w']),
+    ]);
+    await tester.pump();
+    for (var frame = 0; frame < 12; frame++) {
+      for (final union in _unions(tester)) {
+        expect(union.blur, 0, reason: 'frame $frame');
+      }
+      await tester.pump(_frame);
+    }
+  });
+
   testWidgets('members joining a union inside the layout of a lazy list or '
       'a layout builder draw one body', (tester) async {
     for (final lazy in [true, false]) {
