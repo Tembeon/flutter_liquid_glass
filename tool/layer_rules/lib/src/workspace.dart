@@ -28,6 +28,15 @@ const workspaceBans = <Ban>[
         'however little of it shows; a sliver builds what shows.',
   ),
   Ban(
+    'private platform name',
+    r'(?<![$\w])_(?:UI|CA|NS|SB)(?!Kit)[A-Z]\w*|`[+-]\[?_[a-z]',
+    reason:
+        "What a platform keeps private stays in the owner's lab: code and "
+        'docs cite the passport that holds a number, never a private class '
+        'or method name.',
+    code: false,
+  ),
+  Ban(
     'addPostFrameCallback',
     r'\baddPostFrameCallback\b',
     reason:
