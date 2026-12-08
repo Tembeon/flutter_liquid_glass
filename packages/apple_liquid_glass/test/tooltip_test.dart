@@ -75,6 +75,46 @@ Future<void> _wait(WidgetTester tester, int milliseconds) async {
 
 Finder get _tip => find.text('New letter');
 
+const _bar = Key('bar');
+
+Widget _regions() => WidgetsApp(
+  color: const Color(0xFF000000),
+  builder: (context, _) => GlassScope(
+    renderer: const FlatGlassRenderer(),
+    child: Overlay(
+      initialEntries: [
+        OverlayEntry(
+          builder: (context) => Align(
+            alignment: const Alignment(0, -0.5),
+            child: GlassTooltip(
+              message: 'Format',
+              configurationAt: (position) => position.dx < 100
+                  ? const GlassTooltipConfiguration(
+                      'Bold',
+                      rect: Rect.fromLTWH(0, 0, 100, 44),
+                    )
+                  : const GlassTooltipConfiguration(
+                      'Italic',
+                      rect: Rect.fromLTWH(100, 0, 100, 44),
+                    ),
+              child: const SizedBox(
+                key: _bar,
+                width: 200,
+                height: 44,
+                child: ColoredBox(color: Color(0xFF3478F6)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+Rect _panelOf(WidgetTester tester, String message) => tester.getRect(
+  find.ancestor(of: find.text(message), matching: find.byType(GlassSurface)),
+);
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -156,6 +196,88 @@ void main() {
       find.ancestor(of: _tip, matching: find.byType(GlassSurface)),
     );
     expect(panel.bottom, button.top - 6);
+  });
+
+  testWidgets('a new message shows in the open hint at once', (tester) async {
+    _screen(tester);
+    final message = ValueNotifier('New letter');
+    addTearDown(message.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (context) => Center(
+                  child: ValueListenableBuilder(
+                    valueListenable: message,
+                    builder: (context, message, _) => GlassTooltip(
+                      message: message,
+                      child: const SizedBox(
+                        key: _button,
+                        width: 44,
+                        height: 44,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(find.byKey(_button)));
+    await _wait(tester, 600);
+    expect(_tip, findsOneWidget);
+    message.value = 'New mail';
+    await tester.pump();
+    expect(find.text('New mail'), findsOneWidget);
+    expect(_tip, findsNothing);
+  });
+
+  testWidgets('two regions of one child show their own messages by their '
+      'rects; moving into the other hides the first and waits again', (
+    tester,
+  ) async {
+    _screen(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_regions());
+    final bar = tester.getRect(find.byKey(_bar));
+    final mouse = await _mouse(tester);
+
+    await mouse.moveTo(Offset(bar.left + 30, bar.center.dy));
+    await _wait(tester, 600);
+    expect(find.text('Bold'), findsOneWidget);
+    expect(find.text('Italic'), findsNothing);
+    final bold = _panelOf(tester, 'Bold');
+    expect(bold.top, bar.bottom + 6);
+    expect(bold.center.dx, closeTo(bar.left + 50, 1e-9));
+
+    await mouse.moveTo(Offset(bar.left + 70, bar.center.dy));
+    await tester.pump();
+    expect(find.text('Bold'), findsOneWidget, reason: 'the same region');
+
+    await mouse.moveTo(Offset(bar.left + 130, bar.center.dy));
+    await tester.pump();
+    expect(find.text('Bold'), findsNothing);
+    expect(find.text('Italic'), findsNothing);
+    await _wait(tester, 400);
+    expect(find.text('Italic'), findsNothing);
+    await _wait(tester, 200);
+    expect(find.text('Italic'), findsOneWidget);
+    final italic = _panelOf(tester, 'Italic');
+    expect(italic.top, bar.bottom + 6);
+    expect(italic.center.dx, closeTo(bar.left + 150, 1e-9));
+
+    expect(
+      find.semantics.byPredicate((node) => node.tooltip == 'Format'),
+      findsOne,
+    );
+    semantics.dispose();
   });
 
   testWidgets('screen readers read the message as the tooltip of the child '

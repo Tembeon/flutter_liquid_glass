@@ -6052,18 +6052,85 @@ class GlassTooltip extends StatefulWidget
     required Widget child,
     Widget? shortcut,
     bool enabled = ...,
-    Duration? delay,
+    GlassTooltipStyle? style,
+    GlassTooltipConfiguration? Function(Offset)? configurationAt,
     Key? key,
   })
   final Widget child
-  final Duration? delay
+  final GlassTooltipConfiguration? Function(Offset)? configurationAt
   final bool enabled
-  static const double gap
-  static const double margin
   final String message
   final Widget? shortcut
-  static const Duration waitDuration
+  final GlassTooltipStyle? style
   overrides: createState
+typedef GlassTooltipBuilder = Widget Function(BuildContext, GlassTooltipDetails)
+final class GlassTooltipConfiguration
+  const GlassTooltipConfiguration(String message, {Rect? rect})
+  final String message
+  final Rect? rect
+  overrides: ==, hashCode
+final class GlassTooltipDetails
+  const GlassTooltipDetails({
+    required String message,
+    required GlassTooltipMetrics metrics,
+    Widget? shortcut,
+  })
+  final String message
+  final GlassTooltipMetrics metrics
+  final Widget? shortcut
+final class GlassTooltipMetrics
+  const GlassTooltipMetrics({
+    double radius = ...,
+    EdgeInsets padding = ...,
+    double shortcutGap = ...,
+    double maxWidth = ...,
+    double gap = ...,
+    double margin = ...,
+  })
+  GlassTooltipMetrics copyWith({
+    double? radius,
+    EdgeInsets? padding,
+    double? shortcutGap,
+    double? maxWidth,
+    double? gap,
+    double? margin,
+  })
+  final double gap
+  static GlassTooltipMetrics? lerp(
+    GlassTooltipMetrics? a,
+    GlassTooltipMetrics? b,
+    double t,
+  )
+  final double margin
+  final double maxWidth
+  final EdgeInsets padding
+  final double radius
+  final double shortcutGap
+  overrides: ==, hashCode
+class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
+  const GlassTooltipStyle({
+    Color? backgroundColor,
+    TextStyle? textStyle,
+    Color? shortcutColor,
+    Duration? waitDuration,
+    GlassTooltipMetrics? metrics,
+    Widget Function(BuildContext, GlassTooltipDetails)? builder,
+  })
+  final Color? backgroundColor
+  final Widget Function(BuildContext, GlassTooltipDetails)? builder
+  GlassTooltipStyle copyWith({
+    Color? backgroundColor,
+    TextStyle? textStyle,
+    Color? shortcutColor,
+    Duration? waitDuration,
+    GlassTooltipMetrics? metrics,
+    Widget Function(BuildContext, GlassTooltipDetails)? builder,
+  })
+  final GlassTooltipMetrics? metrics
+  final Color? shortcutColor
+  final TextStyle? textStyle
+  final Duration? waitDuration
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassTouchGlow
   const GlassTouchGlow({
     required double wash,
@@ -11504,6 +11571,11 @@ class GlassToggleSidebarIntent (see package:apple_liquid_glass/apple_liquid_glas
 class GlassToolbar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToolbarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTooltip (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTooltipBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipConfiguration (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderGlassScrollIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)

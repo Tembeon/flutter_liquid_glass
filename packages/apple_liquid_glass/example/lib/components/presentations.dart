@@ -735,6 +735,32 @@ class _TooltipPageState() extends State<TooltipPage> {
           ),
           const SizedBox(width: 12),
         ],
+        GlassTooltip(
+          message: 'Text style',
+          enabled: _enabled,
+          configurationAt: (position) {
+            const names = ['Bold', 'Italic', 'Underline'];
+            final i = (position.dx ~/ 44).clamp(0, 2);
+            return GlassTooltipConfiguration(
+              names[i],
+              rect: Rect.fromLTWH(i * 44.0, 0, 44, 44),
+            );
+          },
+          child: SizedBox(
+            width: 132,
+            height: 44,
+            child: Row(
+              children: [
+                for (final glyph in const [
+                  CupertinoIcons.bold,
+                  CupertinoIcons.italic,
+                  CupertinoIcons.underline,
+                ])
+                  Expanded(child: Icon(glyph)),
+              ],
+            ),
+          ),
+        ),
       ],
     ),
     knobs: [

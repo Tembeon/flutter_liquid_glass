@@ -411,6 +411,11 @@ GlassToggleSidebarIntent
 GlassToolbar
 GlassToolbarStyle
 GlassTooltip
+GlassTooltipBuilder
+GlassTooltipConfiguration
+GlassTooltipDetails
+GlassTooltipMetrics
+GlassTooltipStyle
 GlassTouchGlow
 GlassTraits
 GlassTraitsOverride

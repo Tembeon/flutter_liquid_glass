@@ -272,4 +272,11 @@ export 'src/widgets/presentations/toast.dart'
         GlassToastStyle,
         GlassToaster,
         showGlassToast;
-export 'src/widgets/presentations/tooltip.dart' show GlassTooltip;
+export 'src/widgets/presentations/tooltip.dart'
+    show
+        GlassTooltip,
+        GlassTooltipBuilder,
+        GlassTooltipConfiguration,
+        GlassTooltipDetails,
+        GlassTooltipMetrics,
+        GlassTooltipStyle;
