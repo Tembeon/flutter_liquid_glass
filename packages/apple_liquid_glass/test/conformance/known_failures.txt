@@ -6,3 +6,4 @@
 # control's in its `fails`, a reviewed deviation in its entry's `exempt`.
 # Format: <entry> <check>: <reason>
 
+showGlassPopover.popover tap-target: "Inside": expected tap target size of at least Size(44.0, 44.0), but found Size(5.5, 2.0)

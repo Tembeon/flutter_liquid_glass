@@ -1389,6 +1389,22 @@ final List<Entry> registry = [
       ),
     ),
   ),
+  Entry(
+    'showGlassPopover.popover',
+    covers: const [],
+    kind: Kind.overlay,
+    marker: find.text(overlayText),
+    inside: find.text('Inside'),
+    build: (probe, {required enabled}) => Opener(
+      show: (context) => showGlassPopover<void>(
+        context,
+        anchorRect: const Rect.fromLTWH(181, 60, 40, 40),
+        adaptsToSheet: false,
+        semanticLabel: 'Popover',
+        builder: (context) => _content(probe),
+      ),
+    ),
+  ),
   ...references,
 ];
 
@@ -1512,6 +1528,9 @@ const Map<String, String> nonInteractive = {
   'GlassKeyboardBar':
       "lays out an app's bar on the keyboard over the content; the bar and "
       'the content take the input; keyboard_bar_test holds its place',
+  'GlassKeyboardInsets':
+      "writes the keyboard's height and rest height for its subtree; what is "
+      'below takes the input; keyboard_test holds it',
   'GlassListBackground': 'paints the grouped background behind sections',
   'GlassListContextMenu':
       'gives list rows their context menus; the rows and GlassContextMenu '
