@@ -124,13 +124,14 @@ class const GlassSliverRefreshControl({
   /// The control's height with a title.
   static const double titledHeight = 81.33;
 
+  static GlassRefreshControlStyle _defaults(BuildContext context) =>
+      GlassRefreshControlStyle(
+        titleTextStyle: TextStyle(color: GlassTheme.colorsOf(context).label),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassRefreshControlStyle(),
-    );
+    final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final title = this.title;
     return RawGlassSliverRefreshControl(
       onRefresh: onRefresh,
@@ -209,9 +210,7 @@ class const _RefreshLook({
                 child: GlassTextScale.fixed(context).apply(
                   GlassDefaultTextStyle(
                     role: GlassTextRole.caption1,
-                    style: TextStyle(
-                      color: GlassTheme.colorsOf(context).label,
-                    ).merge(look.titleTextStyle),
+                    style: look.titleTextStyle,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

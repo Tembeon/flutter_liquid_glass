@@ -677,8 +677,10 @@ class const GlassTheme({
   /// built from it), so the component resolves once per build and reads
   /// each field as it comes. Three reads stay outside the defaults: the
   /// builder, whose default body closes over the resolved look; a value
-  /// derived from another resolved field, such as a hover fill from the
-  /// fill; and what the app itself set, which [givenStyle] answers.
+  /// derived from another resolved field or from a phase the style does not
+  /// name, such as a hover fill from the fill, or a refresh control's ticks,
+  /// the label's while pulled and the secondary label's while spinning; and
+  /// what the app itself set, which [givenStyle] answers.
   static T resolveStyle<T extends GlassStyle<T>>(
     BuildContext context,
     T? own,

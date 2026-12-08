@@ -286,7 +286,7 @@ class _LettersState() extends State<_Letters> {
         slivers: [
           GlassSliverRefreshControl(
             onRefresh: _refresh,
-            color: widget.color,
+            style: GlassRefreshControlStyle(color: widget.color),
             title: widget.titled ? const Text('Fetching letters') : null,
           ),
           SliverToBoxAdapter(

@@ -224,7 +224,12 @@ GlassPressContent
 GlassPressing
 GlassProgressView
 GlassProgressViewStyle
+GlassRefreshBuilder
 GlassRefreshCallback
+GlassRefreshControlStyle
+GlassRefreshController
+GlassRefreshDetails
+GlassRefreshSpin
 GlassRenderer
 GlassRendererScope
 GlassResolvedColorScheme
@@ -577,6 +582,7 @@ RawGlassReorderHandle
 RawGlassSearchField
 RawGlassSelector
 RawGlassSlider
+RawGlassSliverRefreshControl
 RawGlassStepper
 RawGlassSwipeActions
 RawGlassSwitch

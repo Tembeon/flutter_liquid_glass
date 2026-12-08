@@ -2,7 +2,8 @@
 /// `RawGlassSwitch`, `RawGlassSlider`, `RawGlassStepper`,
 /// `RawGlassSelector`, `RawGlassPageControl`, `RawGlassSearchField`,
 /// `RawGlassTextField`, `RawGlassList`, `RawGlassListRow`,
-/// `RawGlassSwipeActions`, `RawGlassWheel` and `RawGlassDatePicker`, with
+/// `RawGlassSwipeActions`, `RawGlassWheel`, `RawGlassDatePicker` and
+/// `RawGlassSliverRefreshControl` with its `GlassRefreshController`, with
 /// the details each gives its builder, and those of the loupe a text field
 /// raises (`GlassTextLoupeDetails`); and `GlassSource`, through which a
 /// control describes its body to a presentation that grows out of it.
