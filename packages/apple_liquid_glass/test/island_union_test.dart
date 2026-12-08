@@ -200,8 +200,12 @@ Offset _origin(WidgetTester tester) =>
     switch (above) {
       case OpacityLayer(:final alpha):
         opacity = (alpha ?? 255) / 255;
-      case MotionTransitionLayer(blur: final sigma):
-        blur = sigma;
+      case ImageFilterLayer(:final imageFilter?):
+        final description = imageFilter.toString();
+        expect(description, endsWith(', decal)'), reason: 'a decal blur');
+        blur = double.parse(
+          RegExp(r'blur\(([0-9.]+),').firstMatch(description)!.group(1)!,
+        );
       case TransformLayer():
         break;
       default:

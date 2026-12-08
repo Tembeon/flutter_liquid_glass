@@ -3208,71 +3208,30 @@ class _RenderMemberContent(
     bodyFramed();
   }
 
-  final _opacity = LayerHandle<OpacityLayer>();
-  final _transform = LayerHandle<TransformLayer>();
-  final _blur = LayerHandle<MotionTransitionLayer>();
-
-  Matrix4? get _toBox => _frame.value.bodyIn(size).childToBox;
+  late final _content = GlassContentLayers(this);
+  late final PaintingContextCallback _movedPainter = _paintMoved;
+  late final PaintingContextCallback _childPainter = _paintChild;
 
   @override
   void dispose() {
-    _opacity.layer = null;
-    _transform.layer = null;
-    _blur.layer = null;
+    _content.dispose();
     super.dispose();
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    final opacity = _frame.value.opacity;
-    if (opacity <= 0) {
-      _opacity.layer = null;
-      _transform.layer = null;
-      _blur.layer = null;
-      return;
-    }
-    if (opacity >= 1) {
-      _opacity.layer = null;
-      _paintMoved(context, offset);
-      return;
-    }
-    _opacity.layer = context.pushOpacity(
-      offset,
-      (opacity * 255).round(),
-      _paintMoved,
-      oldLayer: _opacity.layer,
-    );
-  }
-
-  void _paintMoved(PaintingContext context, Offset offset) {
-    final toBox = _toBox;
-    if (toBox == null) {
-      _transform.layer = null;
-      _paintBlurred(context, offset);
-      return;
-    }
-    _transform.layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      toBox,
-      _paintBlurred,
-      oldLayer: _transform.layer,
-    );
-  }
+  void paint(PaintingContext context, Offset offset) => _content.paintFaded(
+    context,
+    offset,
+    _frame.value.opacity,
+    _movedPainter,
+  );
 
   // The content blurs as it comes into its union or leaves it.
-  void _paintBlurred(PaintingContext context, Offset offset) {
-    final blur = _frame.value.contentBlur;
-    if (blur <= 0) {
-      _blur.layer = null;
-      super.paint(context, offset);
-      return;
-    }
-    final layer = _blur.layer ??= MotionTransitionLayer();
-    layer
-      ..offset = offset
-      ..update(transform: null, clip: null, opacity: 1, blur: blur);
-    context.pushLayer(layer, super.paint, Offset.zero);
+  void _paintMoved(PaintingContext context, Offset offset) => _content
+      .paintContent(context, offset, _frame.value.bodyIn(size), _childPainter);
+
+  void _paintChild(PaintingContext context, Offset offset) {
+    if (child case final child?) context.paintChild(child, offset);
   }
 }
 
