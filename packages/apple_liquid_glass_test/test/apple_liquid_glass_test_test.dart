@@ -306,17 +306,21 @@ void main() {
     expect(first, DateTime(2026, 10, 14));
   });
 
-  testWidgets("GlassTestScope gives GlassScope its theme's spring", (
-    tester,
-  ) async {
-    const spring = Spring.snappy;
-    await tester.pumpWidget(
-      const GlassTestScope(themeSpring: spring, child: SizedBox()),
+  test("GlassTestScope is a GlassScope with the root's own defaults that "
+      'draws flat', () {
+    const scope = GlassTestScope(
+      themeSpring: Spring.snappy,
+      barColumnBehavior: GlassBarColumnBehavior.automatic,
+      child: SizedBox(),
     );
-    expect(
-      tester.widget<GlassScope>(find.byType(GlassScope)).themeSpring,
-      spring,
-    );
+    const root = GlassScope(child: SizedBox());
+    expect(scope.themeSpring, Spring.snappy);
+    expect(scope.barColumnBehavior, GlassBarColumnBehavior.automatic);
+    expect(scope.renderer, isA<FlatGlassRenderer>());
+    const defaults = GlassTestScope(child: SizedBox());
+    expect(defaults.themeSpring, root.themeSpring);
+    expect(defaults.data, root.data);
+    expect(defaults.traits, root.traits);
   });
 
   testWidgets('pickGlassSwipeAction opens a row whose actions take most of '

@@ -34,19 +34,15 @@ extension GlassFinders on CommonFinders
   Finder glassTab(Object tab, {bool skipOffstage = ...})
 extension GlassSemanticsFinders on CommonSemanticsFinders
   FinderBase<SemanticsNode> glassMenuItem(String title, {FlutterView? view})
-class GlassTestScope extends StatelessWidget
+class GlassTestScope extends GlassScope
   const GlassTestScope({
     required Widget child,
     GlassThemeData data = ...,
     GlassTraitsOverrideData traits = ...,
     Spring themeSpring = ...,
+    GlassBarColumnBehavior? barColumnBehavior,
     Key? key,
   })
-  final Widget child
-  final GlassThemeData data
-  final Spring themeSpring
-  final GlassTraitsOverrideData traits
-  overrides: build
 extension GlassTester on WidgetTester
   Future<void> clearGlassField(Finder field)
   Future<void> dismissGlassPresentation()
