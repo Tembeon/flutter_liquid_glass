@@ -55,14 +55,14 @@ void main() {
         child: SizedBox.square(dimension: 80),
       );
 
-      /// A layer with one onstage shape and, unless [second] is null, a second
-      /// shape whose [Offstage] follows [second], behind a [RepaintBoundary]
-      /// of a fixed size so toggling it neither lays out nor repaints the
-      /// layer.
-      Widget scene(ValueNotifier<bool>? second) {
+      /// A layer with one onstage shape, unless [alone], and, unless [second]
+      /// is null, a second shape whose [Offstage] follows [second], behind a
+      /// [RepaintBoundary] of a fixed size so toggling it neither lays out
+      /// nor repaints the layer.
+      Widget scene(ValueNotifier<bool>? second, {bool alone = false}) {
         final children = Stack(
           children: [
-            Positioned(left: 20, top: 40, child: shape()),
+            if (!alone) Positioned(left: 20, top: 40, child: shape()),
             if (second != null)
               Positioned(
                 left: 140,
@@ -147,38 +147,50 @@ void main() {
         );
       });
 
-      testWidgets('a shape turning onstage and offstage under its own '
-          'boundary shows in that frame: $variant', (tester) async {
-        tester.view
-          ..physicalSize = Size(_width.toDouble(), _height.toDouble())
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final offstage = ValueNotifier(true);
-        addTearDown(offstage.dispose);
+      for (final alone in [false, true]) {
+        testWidgets('a shape turning onstage and offstage under its own '
+            'boundary shows in that frame: $variant alone=$alone', (
+          tester,
+        ) async {
+          tester.view
+            ..physicalSize = Size(_width.toDouble(), _height.toDouble())
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final offstage = ValueNotifier(true);
+          addTearDown(offstage.dispose);
 
-        await tester.pumpWidget(scene(offstage));
-        await tester.pumpAndSettle();
-        final without = await capture(tester);
+          await tester.pumpWidget(scene(offstage, alone: alone));
+          await tester.pumpAndSettle();
+          final without = await capture(tester);
 
-        GlassWork.lateMarks = 0;
-        offstage.value = false;
-        // One frame: the capture's pump is the one the change lands in.
-        final onstage = await capture(tester);
-        expect(
-          pixel(onstage, _offstageSpot),
-          isNot(pixel(without, _offstageSpot)),
-          reason: 'the shape draws in the frame it comes onstage',
-        );
-        expect(GlassWork.lateMarks, 0, reason: 'nothing is drawn a frame late');
+          GlassWork.lateMarks = 0;
+          offstage.value = false;
+          // One frame: the capture's pump is the one the change lands in.
+          final onstage = await capture(tester);
+          expect(
+            pixel(onstage, _offstageSpot),
+            isNot(pixel(without, _offstageSpot)),
+            reason: 'the shape draws in the frame it comes onstage',
+          );
+          expect(
+            GlassWork.lateMarks,
+            0,
+            reason: 'nothing is drawn a frame late',
+          );
 
-        offstage.value = true;
-        expect(
-          differingBytes(without, await capture(tester)),
-          0,
-          reason: 'the shape draws nothing from the frame it goes offstage',
-        );
-        expect(GlassWork.lateMarks, 0, reason: 'nothing is drawn a frame late');
-      });
+          offstage.value = true;
+          expect(
+            differingBytes(without, await capture(tester)),
+            0,
+            reason: 'the shape draws nothing from the frame it goes offstage',
+          );
+          expect(
+            GlassWork.lateMarks,
+            0,
+            reason: 'nothing is drawn a frame late',
+          );
+        });
+      }
     }
   }
 }

@@ -289,6 +289,12 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
   @internal
   GeometryCache? get geometry => _geometry;
 
+  /// Whether the last gather found no shapes and nothing marked the geometry
+  /// since: the layer's collect commits nothing of this node until a mark.
+  @internal
+  bool get gatheredNoShapes =>
+      _geometry == null && _geometryState == LiquidGlassGeometryState.updated;
+
   /// Detects motion of this geometry relative to [layer].
   ///
   /// Reads the transform with [transformToNowOrLast], which sees only

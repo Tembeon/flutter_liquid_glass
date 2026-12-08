@@ -474,8 +474,15 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   // [record] it moves the poll's baseline as the frame's poll does; without,
   // it only answers.
   Offset? _compareShapes({required bool record}) {
-    // A shape going offstage or onstage changes this list, which repaints.
-    final current = paintedGeometries;
+    // A shape going offstage or onstage changes this list, which repaints. A
+    // node that gathered no shapes is not in the committed list either, so it
+    // counts only once a shape of its own moved or starts being painted.
+    final current = [
+      for (final geometry in paintedGeometries)
+        if (!geometry.gatheredNoShapes ||
+            geometry.pollRelativeTransforms(this, record: record).childChanged)
+          geometry,
+    ];
     final committed = _frame.geometries;
     if (_framePoll.polledThisFrame && committed.length == current.length) {
       return Offset.zero;
