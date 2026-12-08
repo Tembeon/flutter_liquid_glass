@@ -205,4 +205,48 @@ void main() {
       greaterThan(2 * _item.width - 1),
     );
   });
+
+  testWidgets('a press fed from a region beside the island measures its '
+      "stretch from the island's edge: a drag along the region away from "
+      'the island neither narrows its body nor moves it away from the '
+      'finger', (tester) async {
+    final controller = GlassIslandController();
+    await tester.pumpWidget(
+      _app(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassContainer(
+              child: GlassIsland(
+                controller: controller,
+                child: SizedBox.fromSize(size: _item),
+              ),
+            ),
+            const SizedBox(width: 40),
+            InputRegion(
+              interactions: [FollowInteraction(controller.press)],
+              child: const SizedBox(
+                key: ValueKey('pad'),
+                width: 160,
+                height: 48,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('pad'))),
+    );
+    await _frames(tester, 30);
+    final held = controller.bodyRect()!;
+    await finger.moveBy(const Offset(10, 0));
+    await _frames(tester, 30);
+    final moved = controller.bodyRect()!;
+    expect(moved.width, greaterThanOrEqualTo(held.width - 0.01));
+    expect(moved.center.dx, greaterThanOrEqualTo(held.center.dx - 0.01));
+    await finger.up();
+    await tester.pumpAndSettle(_frame);
+  });
 }

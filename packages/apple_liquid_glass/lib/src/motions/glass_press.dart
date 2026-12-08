@@ -368,7 +368,7 @@ extension GlassPressInternal on GlassPress {
       spec: _spec,
       size: _size,
       translation: at - down,
-      inBounds: _clamped(at) - down,
+      inBounds: _clamped(at) - _clamped(down),
       stretch: law.stretches,
     );
   }
