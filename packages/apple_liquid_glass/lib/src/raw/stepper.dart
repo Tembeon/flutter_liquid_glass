@@ -351,7 +351,8 @@ class RawGlassStepper extends StatefulWidget {
 
   /// Where the stepper publishes its states, or null for its own.
   ///
-  /// The stepper is its only writer: what else writes to it is written over.
+  /// The stepper writes disabled and the states its input keeps; a state an
+  /// app puts there, such as selected or error, stays.
   final WidgetStatesController? statesController;
 
   /// The stepper's focus node, or null for its own.

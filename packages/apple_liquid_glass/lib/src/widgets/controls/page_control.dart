@@ -135,7 +135,7 @@ class const GlassPageControl({
   /// null reads "page n of count".
   ///
   /// An empty control has no value.
-  final String Function(int page, int count)? semanticValueFormatter,
+  final String Function(int page, int count)? semanticFormatterCallback,
 
   /// Where the control publishes its states, or null for its own.
   ///
@@ -242,7 +242,7 @@ class const GlassPageControl({
       direction: direction,
       allowsContinuousInteraction: allowsContinuousInteraction,
       semanticLabel: semanticLabel,
-      semanticValueFormatter: semanticValueFormatter,
+      semanticFormatterCallback: semanticFormatterCallback,
       statesController: statesController,
       focusNode: focusNode,
       autofocus: autofocus,

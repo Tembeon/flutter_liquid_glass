@@ -81,6 +81,17 @@ abstract final class PageControlTuning() {
   /// the page moves on [widthSpring]).
   static const pageSpring = Spring.response(0.15);
 
+  /// The spring a scrub walks on to a finger that jumped more than a page,
+  /// the page stepping each time it crosses a dot's threshold (damping 1,
+  /// response 0.392).
+  ///
+  /// Fitted to the iOS 27.2 simulator: a finger that jumps past the last dot
+  /// from the third of five steps the page at 67 and 184 ms (page control
+  /// passport, "Scrub tracking with step jumps"), where [pageSpring], the
+  /// spring UIKit's code names for the shown page, would step at 26 and 70 ms.
+  /// The 0.995 projection UIKit retargets that spring with is not resolved.
+  static const walkSpring = Spring.response(0.392);
+
   /// How far past the midpoint between two dots a scrubbing finger goes
   /// before the page changes, either way.
   ///
@@ -118,8 +129,9 @@ abstract final class PageControlTuning() {
 ///
 /// The platter and the old fill rest within [MotionRest.opacity] and the
 /// widths within [MotionRest.length]: invisible, NEAR. A resting finger
-/// holds nothing: its moves and lift arrive as stamped commands. Each pick
-/// goes to [onEvent] as the command that makes it runs.
+/// holds nothing: its moves and lift arrive as stamped commands, and the
+/// steps of a scrub's walk ([walksAt]) are reactions on its timeline. Each
+/// pick goes to [onEvent] as the command or the reaction that makes it runs.
 ///
 /// See also:
 ///
@@ -129,9 +141,7 @@ abstract final class PageControlTuning() {
 final class PageControlMotion({
   required int count,
   required int page,
-
-  /// Whether the current indicator shows a progress.
-  var bool showsProgress = false,
+  var bool _showsProgress = false,
 
   /// Whether a finger resting on the control scrubs through the pages
   /// (UIKit's `allowsContinuousInteraction`); without, a touch only taps.
@@ -144,19 +154,18 @@ final class PageControlMotion({
 }) extends Motion {
   /// Creates a motion of [count] pages showing [page].
   this : _page = count > 0 ? page.clamp(0, count - 1) : 0 {
-    _widths = [
-      for (var i = 0; i < count; i++)
-        own(
-          MotionValue<double>(
-            _restWidth(i == _page, showsProgress),
-            spring: PageControlTuning.widthSpring,
-            converter: MotionConverter.length,
-          ),
-        ),
-    ];
+    _widths = [for (var i = 0; i < count; i++) _indicator(current: i == _page)];
     _windowStart = _windowFor(_page);
     _window.snap(now, _windowStart.toDouble());
   }
+
+  MotionValue<double> _indicator({required bool current}) => own(
+    MotionValue<double>(
+      _restWidth(current, _showsProgress),
+      spring: PageControlTuning.widthSpring,
+      converter: MotionConverter.length,
+    ),
+  );
 
   // The first page in the window of a control of more pages than it shows,
   // and where the window stands as it glides there.
@@ -250,11 +259,29 @@ final class PageControlMotion({
   set indicatorSize(double value) {
     if (value == _indicatorSize) return;
     _indicatorSize = value;
+    _restWidths();
+    changed();
+  }
+
+  /// Whether the current indicator shows a progress: a capsule
+  /// [PageControlTuning.progressIndicatorWidth] wide, its page changes on
+  /// springs.
+  ///
+  /// A change puts every indicator at its width at once.
+  bool get showsProgress => _showsProgress;
+  set showsProgress(bool value) {
+    if (value == _showsProgress) return;
+    _showsProgress = value;
+    _restWidths();
+    _fading = -1;
+    changed();
+  }
+
+  void _restWidths() {
     final t = now;
     for (var i = 0; i < count; i++) {
-      _widths[i].snap(t, _restWidth(i == _page, showsProgress));
+      _widths[i].snap(t, _restWidth(i == _page, _showsProgress));
     }
-    changed();
   }
 
   // The distance between two dot centers.
@@ -299,6 +326,14 @@ final class PageControlMotion({
   int _tapDirection = 0;
   static const _platterSlot = #platter;
   static const _scrubSlot = #scrub;
+  static const _walkSlot = #walk;
+
+  // Where a scrub shows the page, in pages from the first. It draws nothing,
+  // so no frame needs to step it: the motion does not own it, and the steps
+  // it makes are reactions at their own times.
+  final _walk = MotionValue<double>(0, spring: PageControlTuning.walkSpring);
+  bool _walking = false;
+  double? _walksAt;
 
   late final _timer = own(MotionValue<double>(0));
   double _timerDuration = 0;
@@ -362,7 +397,44 @@ final class PageControlMotion({
   double get platter => _platter.valueAt(now).clamp(0.0, 1.0);
 
   /// The number of pages.
+  ///
+  /// A new count keeps the indicators that stay, their springs running;
+  /// those it adds rest at their width. The page clamps to the last, the
+  /// window moves at once to the slots that keep the page in view, and a
+  /// scrub goes on.
   int get count => _widths.length;
+  set count(int value) {
+    assert(value >= 0, 'count must not be negative');
+    if (value == count) return;
+    final t = now;
+    while (_widths.length > value) {
+      disown(_widths.removeLast());
+    }
+    while (_widths.length < value) {
+      _widths.add(_indicator(current: _widths.length == _page));
+    }
+    if (_fading >= value) _fading = -1;
+    final page = value > 0 ? _page.clamp(0, value - 1) : 0;
+    if (page != _page) {
+      _page = page;
+      if (_showsProgress && value > 0) {
+        _widths[page].retarget(t, PageControlTuning.progressIndicatorWidth);
+      }
+    }
+    final start = _windowFor(_page);
+    if (start != _windowStart) {
+      _windowStart = start;
+      _window.snap(t, start.toDouble());
+    }
+    if (_walking) {
+      if ((_walk.valueAt(t) - _page).abs() > _reach) {
+        _walk.snap(t, _page.toDouble());
+      }
+      _walk.retarget(t, _walk.target.clamp(0.0, _lastPage));
+      _walkOn(t);
+    }
+    changed();
+  }
 
   /// The current page.
   int get page => _page;
@@ -377,6 +449,10 @@ final class PageControlMotion({
   /// When the finger on the control starts to scrub, or null when it
   /// scrubs already or never will.
   double? get scrubsAt => _scrubsAt;
+
+  /// When a scrub that walks to its finger next steps the page, or null when
+  /// it does not walk.
+  double? get walksAt => _walksAt;
 
   /// A finger touched the control at [x], measured from the start of the
   /// dots; a [precise] pointer (a mouse or a trackpad) picks the indicator
@@ -415,6 +491,30 @@ final class PageControlMotion({
       onEvent?.call(PageControlPicked(touched, scrubbed: true));
     }
     _scrubOffset = center(_page) - center(touched);
+    _walk.snap(t, _fingerAt(_lastX));
+  }
+
+  // Where the scrubbing finger at [x] stands, in pages from the first.
+  double _fingerAt(double x) =>
+      (_page + (x + _scrubOffset - center(_page)) / _pitch).clamp(
+        0.0,
+        _lastPage,
+      );
+
+  double get _lastPage => math.max(0, count - 1).toDouble();
+
+  // How far from a page's dot, in pages, the scrub goes before the page
+  // changes.
+  double get _reach => 0.5 + PageControlTuning.scrubHysteresis / _pitch;
+
+  // The page a scrub at [at] reaches from the current one past each
+  // threshold it crosses.
+  int _reached(double at) {
+    final ahead = at - _page;
+    final reach = _reach;
+    if (ahead > reach) return _page + (ahead - reach).floor() + 1;
+    if (ahead < -reach) return _page - (-ahead - reach).floor() - 1;
+    return _page;
   }
 
   int _nearest(double x) {
@@ -432,24 +532,77 @@ final class PageControlMotion({
   /// current page's dot, and the page follows the dot that position nears; the
   /// long press that starts the scrub picks nothing by itself (a finger resting
   /// on another page's dot keeps the page: recorded on an iPhone 16 Pro).
+  ///
+  /// A move that crosses one dot's threshold changes the page at once. One
+  /// that crosses more walks: the page steps one dot at a time as a position
+  /// running on [PageControlTuning.walkSpring] crosses each threshold, at the
+  /// times [walksAt] gives, until it reaches the finger.
   void pointerMove(double t, double x) {
     advance(t);
     _lastX = x;
     if (!_scrubbing || count == 0) return;
-    final pitch = _pitch;
-    const h = PageControlTuning.scrubHysteresis;
-    final ahead = x + _scrubOffset - center(_page);
-    var next = _page;
-    if (ahead > pitch / 2 + h) {
-      next = _page + ((ahead - pitch / 2 - h) / pitch).floor() + 1;
-    } else if (ahead < -pitch / 2 - h) {
-      next = _page - ((-ahead - pitch / 2 - h) / pitch).floor() - 1;
+    final at = _fingerAt(x);
+    final reached = _reached(at);
+    if (!_walking && (reached - _page).abs() <= 1) {
+      _walk.snap(t, at);
+      if (reached != _page) {
+        setPage(t, reached);
+        onEvent?.call(PageControlPicked(reached, scrubbed: true));
+      }
+      return;
     }
-    next = next.clamp(0, count - 1);
-    if (next != _page) {
-      setPage(t, next);
-      onEvent?.call(PageControlPicked(next, scrubbed: true));
+    _walk.retarget(t, at);
+    _walking = true;
+    _walkOn(t);
+  }
+
+  void _walkOn(double t) {
+    final due = _walking ? _exit(t) : null;
+    _walksAt = due;
+    if (due == null) {
+      _walking = false;
+      unschedule(_walkSlot);
+      return;
     }
+    at(due, _step, slot: _walkSlot);
+  }
+
+  void _step(double t) {
+    final next = _walk.valueAt(t) > _page ? _page + 1 : _page - 1;
+    _show(t, next);
+    onEvent?.call(PageControlPicked(next, scrubbed: true));
+    _walkOn(t);
+  }
+
+  bool _leaves(double t) {
+    final ahead = _walk.valueAt(t) - _page;
+    final reach = _reach;
+    return (ahead > reach && _page < count - 1) ||
+        (ahead < -reach && _page > 0);
+  }
+
+  // The first time from [t] the walk leaves the current page's reach toward
+  // a page there is, or null when it never does.
+  double? _exit(double t) {
+    if (_leaves(t)) return t;
+    const step = 1 / 240;
+    final end = math.max(t, _walk.restTime(1e-4) ?? t) + step;
+    for (var a = t; a < end; a += step) {
+      final b = a + step;
+      if (!_leaves(b)) continue;
+      var low = a;
+      var high = b;
+      while (high - low > 1e-6) {
+        final mid = (low + high) / 2;
+        if (_leaves(mid)) {
+          high = mid;
+        } else {
+          low = mid;
+        }
+      }
+      return high;
+    }
+    return null;
   }
 
   /// The finger lifted at [x].
@@ -500,6 +653,9 @@ final class PageControlMotion({
     _scrubbing = false;
     _scrubsAt = null;
     unschedule(_scrubSlot);
+    _walking = false;
+    _walksAt = null;
+    unschedule(_walkSlot);
     changed();
     _hidePlatter(t);
   }
@@ -514,8 +670,15 @@ final class PageControlMotion({
   }
 
   /// Shows [page] from time [t]; animated only while showing progress.
+  ///
+  /// A scrub that walks goes on from there to its finger.
   void setPage(double t, int page) {
     advance(t);
+    _show(t, page);
+    if (_walking) _walkOn(t);
+  }
+
+  void _show(double t, int page) {
     if (count == 0) return;
     final next = page.clamp(0, count - 1);
     if (next == _page) return;

@@ -45,8 +45,8 @@ final class HoldRepeat() {
   /// Moves the clock to [time]: whether a repeat fires now.
   ///
   /// Where the finger is off the control or it cannot step ([fires] false), a
-  /// due repeat is skipped and the cadence starts again from its first fast
-  /// step.
+  /// due repeat is skipped and the cadence goes back to where the first
+  /// repeat left it: half a second between repeats up to the sixth.
   bool advance(double time, {required bool fires}) {
     final due = _due;
     if (due == null || time < due) return false;

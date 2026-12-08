@@ -992,4 +992,168 @@ void main() {
       );
     }
   });
+
+  testWidgets('a finger that jumps pages walks them with no event of its own, '
+      'each page and haptic at its own time, however late the frame', (
+    tester,
+  ) async {
+    for (final frames in [
+      const [30, 70, 150],
+      const [300],
+    ]) {
+      final played = _haptics(tester);
+      final picks = <int>[];
+      GlassPageControlPose? pose;
+      var page = 2;
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) => GlassPageControl(
+              count: 5,
+              page: page,
+              onChanged: (next) {
+                picks.add(next);
+                setState(() => page = next);
+              },
+              style: GlassPageControlStyle(
+                builder: (context, details) => ValueListenableBuilder(
+                  valueListenable: details.pose,
+                  builder: (context, value, _) {
+                    pose = value;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byType(GlassPageControl));
+      final now = _deviceTime(tester);
+      final finger = await tester.createGesture();
+      await finger.down(_dot(box, 2), timeStamp: now());
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.moveTo(
+        _dot(box, 4) + const Offset(60, 0),
+        timeStamp: now(),
+      );
+      await tester.pump();
+      expect(picks, isEmpty);
+      final seen = <List<int>>[];
+      for (final ms in frames) {
+        await tester.pump(Duration(milliseconds: ms));
+        seen.add([...picks]);
+      }
+      expect(pose!.page, 4);
+      if (frames.length == 1) {
+        expect(seen, [
+          [3, 4],
+        ]);
+      } else {
+        expect(seen, [
+          <int>[],
+          [3],
+          [3, 4],
+        ]);
+        expect(played, hasLength(2));
+      }
+      await finger.up(timeStamp: now());
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(picks, [3, 4]);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  Widget atStart(Widget control) => MediaQuery(
+    data: const MediaQueryData(),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(alignment: Alignment.centerLeft, child: control),
+    ),
+  );
+
+  testWidgets('a count that changes under a scrubbing finger keeps the scrub '
+      'going', (tester) async {
+    final picks = <int>[];
+    Widget control(int count) => atStart(
+      GlassPageControl(count: count, page: 2, onChanged: picks.add),
+    );
+    await tester.pumpWidget(control(5));
+    final box = tester.getRect(find.byType(GlassPageControl));
+    final finger = await tester.startGesture(_dot(box, 2));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(control(7));
+    await finger.moveBy(const Offset(12, 0));
+    await tester.pump();
+    expect(picks, [3]);
+    await tester.pumpWidget(control(3));
+    await finger.moveBy(const Offset(-24, 0));
+    await tester.pump();
+    expect(picks, [3, 1]);
+    await finger.up();
+    await tester.pump();
+    expect(picks, [3, 1]);
+  });
+
+  testWidgets('a progress that comes and goes under a scrubbing finger widens '
+      'the current indicator at once and keeps the scrub going', (
+    tester,
+  ) async {
+    final picks = <int>[];
+    Widget control(double? progress) => atStart(
+      GlassPageControl(
+        count: 5,
+        page: 2,
+        progress: progress,
+        onChanged: picks.add,
+      ),
+    );
+    await tester.pumpWidget(control(null));
+    final plain = tester.getSize(find.byType(GlassPageControl)).width;
+    final box = tester.getRect(find.byType(GlassPageControl));
+    final finger = await tester.startGesture(_dot(box, 2));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(control(0.5));
+    expect(
+      tester.getSize(find.byType(GlassPageControl)).width,
+      moreOrLessEquals(plain + 27.33 - 9.67, epsilon: 1e-9),
+    );
+    await finger.moveBy(const Offset(21, 0));
+    await tester.pump();
+    expect(picks, [3]);
+    await finger.up();
+    await tester.pump();
+    expect(picks, [3]);
+  });
+
+  testWidgets('semanticFormatterCallback reads the value', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassPageControl(
+          count: 5,
+          page: 2,
+          onChanged: (_) {},
+          semanticLabel: 'Pages',
+          semanticFormatterCallback: (page, count) => '$page / $count',
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Pages')),
+      matchesSemantics(
+        label: 'Pages',
+        value: '3 / 5',
+        increasedValue: '4 / 5',
+        decreasedValue: '2 / 5',
+        hasIncreaseAction: true,
+        hasDecreaseAction: true,
+        hasFocusAction: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+      ),
+    );
+    semantics.dispose();
+  });
 }

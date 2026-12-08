@@ -251,7 +251,8 @@ class GlassPageControlTimer({
 /// side of the current page's indicator it lands on, on the lift; with two
 /// pages it toggles, and a mouse picks the indicator under it. A finger that
 /// rests 0.15 s scrubs, moved or not: from then on it picks the indicator it
-/// nears and plays a selection haptic each time it changes the page; a
+/// nears and plays a selection haptic each time it changes the page, one page
+/// at a time, walking there on a spring when the finger jumps further; a
 /// `MotionHapticScope` turns that off. A finger takes it within a 44 point tall
 /// area around its box, 25.67 points tall with the platter's padding around the
 /// dots and 9.67 under [GlassPageControlBackground.minimal], where its parent
@@ -270,6 +271,9 @@ class GlassPageControlTimer({
 ///
 /// Fidelity. From UIKit's code: the scrub after 0.15 s at rest (page control
 /// passport, "How the interaction constants are used, from UIKit's code").
+/// Fitted to the iOS 27.2 simulator: the spring a jump walks on, which steps a
+/// jump of two pages at 67 and 184 ms (page control passport, "Scrub tracking
+/// with step jumps"); a walk ends with the touch.
 /// Measured on the iOS 27.2 simulator: the heights of 25.67 and 9.67 points
 /// (page control passport, "Recheck"). Fitted to an iPhone 16 Pro's 120 Hz
 /// frames: the platter fading in 0.193 s into a touch (page control passport,
@@ -332,13 +336,14 @@ class const RawGlassPageControl({
   /// null reads [GlassLocalizations.pageValue].
   ///
   /// An empty control has no value.
-  final String Function(int page, int count)? semanticValueFormatter,
+  final String Function(int page, int count)? semanticFormatterCallback,
 
   /// Where the control publishes its states, or null for its own.
   ///
-  /// The control is its only writer: what else writes to it is written over.
-  /// UIKit's `interactionState` reads off it: pressed while a finger holds the
-  /// control (`.discrete`), dragged too while it scrubs (`.continuous`).
+  /// The control writes disabled and the states its input keeps; a state an
+  /// app puts there, such as selected or error, stays. UIKit's
+  /// `interactionState` reads off it: pressed while a finger holds the control
+  /// (`.discrete`), dragged too while it scrubs (`.continuous`).
   final WidgetStatesController? statesController,
 
   /// The control's focus node, or null for its own.
@@ -368,19 +373,7 @@ class _RawGlassPageControlState()
     with
         ControlStates<RawGlassPageControl>,
         ControlledValue<RawGlassPageControl> {
-  late PageControlMotion _motion = _create();
-  GlassPageControlTimer? _timer;
-  AxisDirection _direction = AxisDirection.right;
-  late MotionSelection<GlassPageControlPose> _pose = _poseOf();
-  late MotionSelection<bool> _touched = _touchedOf();
-  late final _PageControlInput _input = _PageControlInput(this);
-  late final List<Interaction> _interactions = [_input];
-
-  int get _count => math.max(0, widget.count);
-
-  int get _page => _count == 0 ? 0 : widget.page.clamp(0, _count - 1);
-
-  PageControlMotion _create() => PageControlMotion(
+  late final PageControlMotion _motion = PageControlMotion(
     count: _count,
     page: _page,
     showsProgress: _showsProgress(widget),
@@ -389,6 +382,18 @@ class _RawGlassPageControlState()
     onEvent: _deliver,
     clock: MotionClockScope.of(context),
   )..onTimerEnd = _timerEnded;
+  GlassPageControlTimer? _timer;
+  AxisDirection _direction = AxisDirection.right;
+  late MotionSelection<GlassPageControlPose> _pose = _poseOf();
+  late final MotionSelection<bool> _touched = _motion.select(
+    (motion) => motion.isTouched,
+  );
+  late final _PageControlInput _input = _PageControlInput(this);
+  late final List<Interaction> _interactions = [_input];
+
+  int get _count => math.max(0, widget.count);
+
+  int get _page => _count == 0 ? 0 : widget.page.clamp(0, _count - 1);
 
   static bool _showsProgress(RawGlassPageControl widget) =>
       widget.progress != null || widget.timer != null;
@@ -441,9 +446,6 @@ class _RawGlassPageControlState()
     runOutsideBuild(timer._stopped);
   }
 
-  MotionSelection<bool> _touchedOf() =>
-      _motion.select((motion) => motion.isTouched);
-
   bool get _platterless =>
       widget.backgroundStyle == GlassPageControlBackground.minimal;
 
@@ -490,18 +492,11 @@ class _RawGlassPageControlState()
   @override
   void didUpdateWidget(RawGlassPageControl oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.count != oldWidget.count ||
-        _showsProgress(widget) != _showsProgress(oldWidget)) {
-      _motion.pauseTimer(_motion.clock.now);
-      _motion = _create();
-      _scaleIndicator();
-      _pose = _poseOf();
-      _touched = _touchedOf();
-      _takeTimer();
-      _follow(_directionIn(context));
-      return;
-    }
-    _motion.scrubs = widget.allowsContinuousInteraction;
+    _motion
+      ..advance(_motion.clock.now)
+      ..count = _count
+      ..showsProgress = _showsProgress(widget)
+      ..scrubs = widget.allowsContinuousInteraction;
     if (!identical(widget.timer, oldWidget.timer)) _takeTimer();
     if ((widget.timer == null) != (oldWidget.timer == null)) {
       _pose = _poseOf();
@@ -571,7 +566,7 @@ class _RawGlassPageControlState()
     final page = _page;
     final strings = GlassLocalizations.of(context);
     String value(int page) =>
-        widget.semanticValueFormatter?.call(page, count) ??
+        widget.semanticFormatterCallback?.call(page, count) ??
         strings.pageValue(page, count);
     return MotionScope(
       motion: _motion,
@@ -612,7 +607,8 @@ class _RawGlassPageControlState()
 
 /// A page control's touch: taps and scrubs anywhere on it, held against a
 /// scroll. A scrub onto another page reaches the region as a
-/// [ScrubChangeEvent], for its haptic.
+/// [ScrubChangeEvent], for its haptic, at the time it changes the page: a
+/// walk's steps come due with no pointer event.
 final class _PageControlInput(final _RawGlassPageControlState state)
     extends Interaction {
   this : super(role: InteractionRole.control);
@@ -627,12 +623,17 @@ final class _PageControlInput(final _RawGlassPageControlState state)
   bool get dragged => _touching && state._motion.isScrubbing;
 
   @override
-  double? get nextDue => _touching ? state._motion.scrubsAt : null;
+  double? get nextDue {
+    if (_felt.isNotEmpty) return _felt.first.time;
+    if (!_touching) return null;
+    final motion = state._motion;
+    return motion.scrubsAt ?? motion.walksAt;
+  }
 
   @override
   InteractionUpdate advance(double time) {
     state._motion.advance(time);
-    return InteractionUpdate.none;
+    return _withFelt(InteractionUpdate.none);
   }
 
   @override
@@ -648,8 +649,10 @@ final class _PageControlInput(final _RawGlassPageControlState state)
   );
 
   @override
-  InteractionUpdate handle(InteractionInput input) {
-    final update = _handle(input);
+  InteractionUpdate handle(InteractionInput input) =>
+      _withFelt(_handle(input));
+
+  InteractionUpdate _withFelt(InteractionUpdate update) {
     if (_felt.isEmpty) return update;
     final events = [...update.events, ..._felt];
     _felt.clear();
