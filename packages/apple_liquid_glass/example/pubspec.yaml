@@ -28,6 +28,11 @@ dev_dependencies:
   liquid_glass_test:
     path: ../../../tool/liquid_glass_test
 
+hooks:
+  user_defines:
+    apple_liquid_glass:
+      liquid_glass_slider: true
+
 flutter:
   uses-material-design: false
   assets:

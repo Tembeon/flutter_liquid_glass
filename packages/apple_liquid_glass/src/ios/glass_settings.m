@@ -7,7 +7,10 @@
 // The Liquid Glass slider of iOS 27 (Settings, Appearance): UIKit exports its
 // getter and change notification without declaring them, so they are looked
 // up at run time and missing before iOS 27 or once UIKit drops them. The
-// getter returns the slider as a number, 0.5 while it was never moved.
+// getter returns the slider as a number, 0.5 while it was never moved. Only an
+// app that opts in through hook/build.dart's user define names them in its
+// binary; the others read no slider.
+#if GLASS_LIQUID_GLASS_SLIDER
 typedef id (*GlassTintAmountGetter)(void);
 
 static GlassTintAmountGetter glass_tint_amount_getter(void) {
@@ -23,6 +26,22 @@ static NSNotificationName glass_tint_amount_did_change(void) {
   void *symbol = dlsym(RTLD_DEFAULT, "UIViewGlassTintAmountDidChangeNotification");
   return symbol == NULL ? nil : *(NSNotificationName __unsafe_unretained const *)symbol;
 }
+
+double glass_tint_amount(void) {
+  GlassTintAmountGetter getter = glass_tint_amount_getter();
+  if (getter == NULL) return -1;
+  id amount = getter();
+  return [amount isKindOfClass:[NSNumber class]] ? [amount doubleValue] : -1;
+}
+#else
+static NSNotificationName glass_tint_amount_did_change(void) {
+  return nil;
+}
+
+double glass_tint_amount(void) {
+  return -1;
+}
+#endif
 
 int glass_reduce_motion(void) {
   return -1;
@@ -57,13 +76,6 @@ int glass_prefers_reduced_resource_usage(void) {
     return UIApplication.sharedApplication.systemPrefersReducedResourceUsage ? 1 : 0;
   }
   return -1;
-}
-
-double glass_tint_amount(void) {
-  GlassTintAmountGetter getter = glass_tint_amount_getter();
-  if (getter == NULL) return -1;
-  id amount = getter();
-  return [amount isKindOfClass:[NSNumber class]] ? [amount doubleValue] : -1;
 }
 
 static NSArray<id<NSObject>> *glassSettingsObservers;

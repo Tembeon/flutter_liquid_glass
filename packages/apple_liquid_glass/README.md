@@ -694,6 +694,7 @@ What the widgets do today:
 - Reduce Transparency: Flutter does not report it. `GlassScope` reads it on
   iOS, macOS and Windows through FFI, along with Show Borders on iOS and
   macOS and, on iOS, Prefer Cross-Fade Transitions, the Liquid Glass slider
+  (where the app's pubspec opts in, see `GlassTraits.glassSliderPosition`)
   and, from iOS 27, whether the system prefers that apps reduce their
   resource usage. Elsewhere, or to
   override it, pass it in with `GlassTraitsOverride(data:

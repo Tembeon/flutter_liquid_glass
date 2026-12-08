@@ -87,6 +87,19 @@ final class const GlassTraits({
   /// Where the Liquid Glass slider of iOS 27 (Settings, Appearance) stands,
   /// from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its
   /// wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
+  ///
+  /// iOS tells the slider only through symbols UIKit does not declare, so an
+  /// app reads it only once its own pubspec opts in:
+  ///
+  /// ```yaml
+  /// hooks:
+  ///   user_defines:
+  ///     apple_liquid_glass:
+  ///       liquid_glass_slider: true
+  /// ```
+  ///
+  /// Without it, it stays 0 and [GlassPlatformSettings.glassSliderPosition]
+  /// is null.
   final double glassSliderPosition = 0,
 
   /// Whether the system prefers that the app scale back resource-intensive

@@ -9,6 +9,12 @@ const _assetName = 'apple_liquid_glass.dylib';
 /// name: nothing to build.
 const _windowsLibraries = ['user32.dll', 'advapi32.dll'];
 
+/// The root app's user define that builds the read of iOS 27's Liquid Glass
+/// slider into the library (src/ios/glass_settings.m), which looks up
+/// symbols UIKit does not declare: off unless the app's pubspec sets it to
+/// true under `hooks: user_defines: apple_liquid_glass:`.
+const _sliderDefine = 'liquid_glass_slider';
+
 void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
@@ -31,6 +37,13 @@ void main(List<String> args) async {
       _ => null,
     };
     if (platform == null) return;
+    final slider = input.userDefines[_sliderDefine] ?? false;
+    if (slider is! bool) {
+      throw FormatException(
+        'hooks.user_defines.${input.packageName}.$_sliderDefine must be '
+        'true or false, not $slider',
+      );
+    }
     final architecture = switch (code.targetArchitecture) {
       Architecture.arm64 => 'arm64',
       Architecture.x64 => 'x86_64',
@@ -70,6 +83,8 @@ void main(List<String> args) async {
         '-fobjc-arc',
         '-fpic',
         '-gline-tables-only',
+        '-Werror=unguarded-availability-new',
+        '-DGLASS_LIQUID_GLASS_SLIDER=${slider ? 1 : 0}',
         '-I',
         shared.toFilePath(),
         '-c',
