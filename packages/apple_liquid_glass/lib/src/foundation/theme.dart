@@ -569,11 +569,16 @@ class const GlassThemeData({
 /// a popover shown from there keeps, over the root's theme as it is now: a
 /// change of the root's theme reaches what is presented too.
 ///
+/// Light and dark, Increase Contrast and the other system settings are
+/// traits, not theme. Three doors set them over the same carriers:
+/// `MediaQuery` for Flutter's own fields, `MotionTraitsOverride` for
+/// Reduce Motion, and [GlassTraitsOverride] for all of them at once.
+///
 /// See also:
 ///
 ///  * [GlassThemeData], what it applies.
 ///  * `GlassScope`, the root that also sets the renderer.
-///  * `GlassTraitsOverride`, which sets light or dark for a subtree.
+///  * [GlassTraitsOverride], which sets light or dark for a subtree.
 class const GlassTheme({
   /// The theme.
   required final GlassThemeData data,

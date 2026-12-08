@@ -29,6 +29,10 @@
 /// `GlassTabScaffold`, and a sheet, an alert or a popover comes from its
 /// `showGlass*` function.
 ///
+/// The scope's `GlassThemeData` themes the app: the accent, the font, a
+/// text style per text role, the label colors and each control's style.
+/// Light and dark are traits a `GlassTraitsOverride` sets, not theme.
+///
 /// The words the widgets say to assistive technology are
 /// `GlassLocalizations`, in English unless the app lists a
 /// `LocalizationsDelegate<GlassLocalizations>` of its own in

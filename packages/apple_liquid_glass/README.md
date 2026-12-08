@@ -392,13 +392,23 @@ When `data` changes, `GlassScope` moves to the new theme on a spring, or at
 once under Reduce Motion.
 
 - `GlassThemeData` holds `primaryColor` (the accent), `fontFamily`, a
-  `GlassColorScheme` (the label colors and the flat fill per role) and
-  `styles`.
+  `GlassTextTheme` (a `TextStyle` per text role), a `GlassColorScheme`
+  (every label level and the flat fill per role) and `styles`.
+- A role's text style from the theme, `GlassTheme.textStyleOf(context,
+  role)`, grows on that role's own Dynamic Type curve, as UIKit scales a
+  custom font: a footnote in the app's font still grows as a footnote.
+  `GlassDefaultTextStyle(role: ...)` sets it for the text below.
+  `GlassTheme.colorsOf(context)` gives the scheme's label colors resolved
+  for the traits at a place.
+- Behind a modal presentation the accent dims to gray, as iOS dims the tint
+  of what a modal covers; `GlassTintAdjustment` sets the mode for a subtree.
 - Light and dark are traits, not theme: `GlassScope(traits:
   GlassTraitsOverrideData(brightness: Brightness.dark))` sets dark for the
   app and a `GlassTraitsOverride` for a subtree. Flutter's own widgets, the
   renderer's glass and the default text below follow it, as they follow
-  the platform's appearance.
+  the platform's appearance. Three doors set traits over the same carriers:
+  `MediaQuery` for Flutter's own fields, kinesis's `MotionTraitsOverride`
+  for Reduce Motion, and `GlassTraitsOverride` for all of them at once.
 - Every control has a `*Style` (`GlassButtonStyle`, `GlassSwitchStyle`,
   `GlassSliderStyle`, and so on) shaped like Flutter's `ButtonStyle`, and a
   static `styleFrom` that builds one from plain values. A control reads a
@@ -420,6 +430,10 @@ const brand = GlassDynamicColor.withBrightness(
 Widget themed(Widget app) => GlassScope(
   data: GlassThemeData(
     primaryColor: brand,
+    textTheme: const GlassTextTheme(
+      body: TextStyle(fontFamily: 'Inter'),
+      footnote: TextStyle(fontFamily: 'Inter', fontSize: 14),
+    ),
     styles: [
       GlassSwitch.styleFrom(activeTrackColor: brand),
       GlassButton.styleFrom(foregroundColor: const Color(0xFFFF9500)),
