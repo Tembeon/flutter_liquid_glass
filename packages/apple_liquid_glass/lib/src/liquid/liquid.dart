@@ -29,27 +29,37 @@ Widget themedLiquidGlass(
   LiquidGlassFallback? fallback,
 }) {
   final traits = GlassTraits.of(context);
-  return LiquidGlassTheme.merge(
-    sliderPosition: traits.glassSliderPosition,
-    reduceTransparency: traits.reduceTransparency,
-    prefersReducedResourceUsage: traits.prefersReducedResourceUsage,
+  return carryTraitsToLiquidGlass(
+    GlassTraitsOverrideData(
+      glassSliderPosition: traits.glassSliderPosition,
+      reduceTransparency: traits.reduceTransparency,
+      prefersReducedResourceUsage: traits.prefersReducedResourceUsage,
+    ),
+    child,
     fallback: fallback,
-    child: child,
   );
 }
 
-/// [child] under the glass settings [data] sets, for the renderer's glass
-/// an app draws itself below a `GlassTraitsOverride`.
-Widget carryTraitsToLiquidGlass(GlassTraitsOverrideData data, Widget child) {
+/// [child] under the glass settings [data] sets, and [fallback], for the
+/// renderer's glass: what an app draws itself below a
+/// `GlassTraitsOverride`, and the package's own through
+/// [themedLiquidGlass]. The renderer keeps the slider in its range.
+Widget carryTraitsToLiquidGlass(
+  GlassTraitsOverrideData data,
+  Widget child, {
+  LiquidGlassFallback? fallback,
+}) {
   if (data.glassSliderPosition == null &&
       data.reduceTransparency == null &&
-      data.prefersReducedResourceUsage == null) {
+      data.prefersReducedResourceUsage == null &&
+      fallback == null) {
     return child;
   }
   return LiquidGlassTheme.merge(
-    sliderPosition: data.glassSliderPosition?.clamp(0.0, 1.0),
+    sliderPosition: data.glassSliderPosition,
     reduceTransparency: data.reduceTransparency,
     prefersReducedResourceUsage: data.prefersReducedResourceUsage,
+    fallback: fallback,
     child: child,
   );
 }
