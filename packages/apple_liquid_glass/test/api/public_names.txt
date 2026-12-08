@@ -34,6 +34,7 @@ DragLiftMotion
 DwellInteraction
 FakeGlassRenderer
 FlatGlassRenderer
+FlatGlassSurface
 FlatMagnifier
 FlexLaw
 FlexLean
@@ -153,6 +154,9 @@ GlassKeyboardDismissRegion
 GlassKeyboardPhase
 GlassLens
 GlassLensContent
+GlassLensContentLaw
+GlassLensShadowLaw
+GlassLensShadows
 GlassListAccessory
 GlassListBackground
 GlassListContextMenu
@@ -421,6 +425,7 @@ LiquidGlassRenderer
 LiquidGlassReportOverlay
 LiquidGlassSupport
 LiquidGlassUnavailableSupport
+LiquidLensContent
 LiquidOval
 LiquidRoundedRectangle
 LiquidRoundedSuperellipse
@@ -584,6 +589,7 @@ RectAnimation
 RectVelocity
 RectVelocityTransform
 RefreshMotion
+RenderGlassLensShadows
 RenderGlassScrollIndicator
 RenderListenable
 RenderListening

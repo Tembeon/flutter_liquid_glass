@@ -27,7 +27,7 @@ import 'package:flutter/widgets.dart';
 /// The inner shadow is black at [inner] inside the lens: the shadow the lens's
 /// surroundings cast onto it from [innerDrop] above, with a Gaussian edge of
 /// [sigma]. A selection bends it at the rim with what it selects
-/// ([LensContentLaw.contentBend]), which leaves a crescent under the top
+/// ([GlassLensContentLaw.contentBend]), which leaves a crescent under the top
 /// that peaks 4 pt deep at 0.028. Its opacity, blur and offset are iOS
 /// 27's; the shape it is cast from is our own.
 ///
@@ -40,8 +40,12 @@ import 'package:flutter/widgets.dart';
 /// which changes the rim by less than a level of 255. Approximation: UIKit
 /// keeps a light bar over a white page brighter than white, so its shadows
 /// change nothing there; here they darken it by up to 5 %.
-@internal
-abstract final class LensShadowLaw() {
+///
+/// See also:
+///
+///  * [GlassLensShadows], which draws them over a lens's glass.
+///  * [GlassLensContentLaw], how a lifted lens shows what it selects.
+abstract final class GlassLensShadowLaw() {
   /// How far down the outline the ring shadow follows is moved.
   static const double ringDrop = 8;
 
@@ -111,9 +115,12 @@ double _depthIn(Size size, double radius, Offset point) {
 }
 
 /// Draws the shadows of the lifted lens that [frame] describes over its
-/// glass ([LensShadowLaw]). It paints nothing at rest.
-@internal
-class const LensShadows({
+/// glass ([GlassLensShadowLaw]). It paints nothing at rest.
+///
+/// A renderer of an app's own stacks it over a lens's lifted glass, with
+/// the lens's `GlassSurfaceDetails.frame` and [GlassLens.small], as
+/// `LiquidGlassRenderer` does, so its lenses shade as the package's.
+class const GlassLensShadows({
   /// The lens's frame.
   required final ValueListenable<GlassFrame> frame,
 
@@ -128,9 +135,9 @@ class const LensShadows({
   this;
 
   @override
-  RenderLensShadows createRenderObject(BuildContext context) =>
-      RenderLensShadows(
-        frame,
+  RenderGlassLensShadows createRenderObject(BuildContext context) =>
+      RenderGlassLensShadows(
+        frame: frame,
         small: small,
         brightness: brightness,
         following: followsMotion(context),
@@ -139,7 +146,7 @@ class const LensShadows({
   @override
   void updateRenderObject(
     BuildContext context,
-    RenderLensShadows renderObject,
+    RenderGlassLensShadows renderObject,
   ) {
     renderObject.frame = frame;
     renderObject.small = small;
@@ -148,15 +155,14 @@ class const LensShadows({
   }
 }
 
-/// Paints [LensShadows].
-@internal
-class RenderLensShadows(
-  var ValueListenable<GlassFrame> _frame, {
+/// Paints [GlassLensShadows].
+class RenderGlassLensShadows({
+  required var ValueListenable<GlassFrame> _frame,
   required var bool _small,
   required var Brightness _brightness,
   required bool following,
 }) extends RenderBox with RenderMotionFollowMixin {
-  /// Creates the render object of [LensShadows].
+  /// Creates the render object of [GlassLensShadows].
   this {
     this.following = following;
     _hear();
@@ -210,9 +216,9 @@ class RenderLensShadows(
   Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
 
   // Three sigma past the band on either side: under 0.2 % of the opacity.
-  static const double _ringOutside = 3 * LensShadowLaw.sigma;
+  static const double _ringOutside = 3 * GlassLensShadowLaw.sigma;
   static const double _ringInside =
-      LensShadowLaw.ringWidth + 3 * LensShadowLaw.sigma;
+      GlassLensShadowLaw.ringWidth + 3 * GlassLensShadowLaw.sigma;
 
   @override
   Rect get paintBounds {
@@ -223,7 +229,7 @@ class RenderLensShadows(
       frame
           .bodyIn(size)
           .drawnRect
-          .shift(const Offset(0, LensShadowLaw.ringDrop))
+          .shift(const Offset(0, GlassLensShadowLaw.ringDrop))
           .inflate(_ringOutside),
     );
   }
@@ -253,7 +259,7 @@ class RenderLensShadows(
     canvas.translate(offset.dx, offset.dy);
 
     final ringOpacity =
-        LensShadowLaw.ringOpacity(small: _small, brightness: _brightness) *
+        GlassLensShadowLaw.ringOpacity(small: _small, brightness: _brightness) *
         shown;
     var ring = _ring;
     if (ring == null || !ring.fits(box, radius, ringOpacity)) {
@@ -266,24 +272,30 @@ class RenderLensShadows(
           for (var d = -_ringOutside; d < _ringInside && d < half; d++) d,
           math.min(_ringInside, half),
         ],
-        at: (point, depth, normal) => LensShadowLaw.ringAt(depth),
+        at: (point, depth, normal) => GlassLensShadowLaw.ringAt(depth),
       );
     }
-    ring.paint(canvas, body.topLeft + const Offset(0, LensShadowLaw.ringDrop));
+    ring.paint(
+      canvas,
+      body.topLeft + const Offset(0, GlassLensShadowLaw.ringDrop),
+    );
 
-    final innerOpacity = LensShadowLaw.inner * shown;
+    final innerOpacity = GlassLensShadowLaw.inner * shown;
     var inner = _inner;
     if (inner == null || !inner.fits(box, radius, innerOpacity)) {
       inner?.dispose();
-      final bend = LensContentLaw.contentBend(box.shortestSide, small: _small);
+      final bend = GlassLensContentLaw.contentBend(
+        box.shortestSide,
+        small: _small,
+      );
       final deepest = math.min(
         half,
         math.max(
-          LensShadowLaw.innerDrop + 3 * LensShadowLaw.sigma,
+          GlassLensShadowLaw.innerDrop + 3 * GlassLensShadowLaw.sigma,
           bend.depth,
         ),
       );
-      const drop = Offset(0, LensShadowLaw.innerDrop);
+      const drop = Offset(0, GlassLensShadowLaw.innerDrop);
       inner = _inner = _Shade(
         box,
         radius,
@@ -299,7 +311,9 @@ class RenderLensShadows(
         at: (point, depth, normal) {
           final bent = bend.shownDepth(math.max(depth, 0));
           final source = point - normal * (bent - math.max(depth, 0));
-          return LensShadowLaw.innerAt(_depthIn(box, radius, source - drop));
+          return GlassLensShadowLaw.innerAt(
+            _depthIn(box, radius, source - drop),
+          );
         },
       );
     }

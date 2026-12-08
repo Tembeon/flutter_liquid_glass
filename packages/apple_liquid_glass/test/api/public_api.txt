@@ -278,6 +278,15 @@ final class FakeGlassRenderer extends LiquidGlassRenderer
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
   overrides: ==, buildSurface, hashCode
+class FlatGlassSurface extends StatelessWidget
+  const FlatGlassSurface({
+    required GlassSurfaceDetails details,
+    bool underGlass = ...,
+    Key? key,
+  })
+  final GlassSurfaceDetails details
+  final bool underGlass
+  overrides: build
 class FlatMagnifier extends StatelessWidget
   const FlatMagnifier({required GlassMagnifierDetails details, Key? key})
   final GlassMagnifierDetails details
@@ -2008,6 +2017,53 @@ abstract interface class GlassLensContent
     required Size size,
     required void Function(PaintingContext, Offset) content,
   })
+abstract final class GlassLensContentLaw
+  GlassLensContentLaw()
+  static List<LiquidGlassContentBend> bends(
+    double shortSide, {
+    double lift = ...,
+    bool reduceTransparency = ...,
+  })
+  static LiquidGlassContentBend contentBend(
+    double shortSide, {
+    required bool small,
+    double lift = ...,
+  })
+  static const double liftBend
+  static const double liftBendDepth
+  static double shownDepth(
+    double depth, {
+    required double shortSide,
+    double lift = ...,
+    bool reduceTransparency = ...,
+  })
+abstract final class GlassLensShadowLaw
+  GlassLensShadowLaw()
+  static const double inner
+  static double innerAt(double depth)
+  static const double innerDrop
+  static const double largeRing
+  static double ringAt(double depth)
+  static const double ringDrop
+  static double ringOpacity({
+    required bool small,
+    required Brightness brightness,
+  })
+  static const double ringWidth
+  static const double sigma
+  static const double smallRingDark
+  static const double smallRingLight
+class GlassLensShadows extends LeafRenderObjectWidget
+  const GlassLensShadows({
+    required ValueListenable<GlassFrame> frame,
+    required bool small,
+    required Brightness brightness,
+    Key? key,
+  })
+  final Brightness brightness
+  final ValueListenable<GlassFrame> frame
+  final bool small
+  overrides: createRenderObject, updateRenderObject
 enum GlassListAccessory
   disclosureIndicator,
   checkmark,
@@ -5844,6 +5900,12 @@ typedef LensSlot = ({double center, double width})
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
   overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode
+final class LiquidLensContent implements GlassLensContent
+  LiquidLensContent()
+  double devicePixelRatio
+  void dispose()
+  bool reduceTransparency
+  overrides: paint
 final class ListEditMotion extends Motion
   ListEditMotion({MotionClock? clock})
   void edit(double t, {required bool editing, required bool animated})
@@ -8154,6 +8216,20 @@ final class RefreshMotion extends Motion
   static double triggerPullFor(double height, {double title = ...})
   static const double turn
   static const double windUpTurns
+class RenderGlassLensShadows extends RenderBox with RenderMotionFollowMixin
+  RenderGlassLensShadows({
+    required ValueListenable<GlassFrame> frame,
+    required bool small,
+    required Brightness brightness,
+    required bool following,
+  })
+  Brightness get brightness
+  set brightness(Brightness value)
+  ValueListenable<GlassFrame> get frame
+  set frame(ValueListenable<GlassFrame> value)
+  bool get small
+  set small(bool value)
+  overrides: computeDryLayout, dispose, paint, paintBounds, sizedByParent
 class RenderGlassScrollIndicator extends RenderBox
   RenderGlassScrollIndicator({
     required ScrollIndicatorMotion motion,
@@ -10048,8 +10124,13 @@ function scrollOffsetOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 # package:apple_liquid_glass/liquid.dart
 class AdaptiveGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FakeGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLensContentLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLensShadowLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class LiquidLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RenderGlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassAvailableSupport
@@ -10302,6 +10383,7 @@ class SwipeGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/surfaces.dart
 class FlatGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FlatGlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlatMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackdropFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackdropFillDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

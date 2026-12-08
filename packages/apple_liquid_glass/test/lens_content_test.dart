@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +27,7 @@ class _RenderShown(
   final List<Rect> marks,
   final Color color,
 ) extends RenderBox {
-  final shown = LensContentBend();
+  final shown = LiquidLensContent();
   int contents = 0;
 
   @override
@@ -120,7 +119,7 @@ Future<int Function(int x, int y)> _reds(
 /// 0.2 of it deep (`LiquidGlassSettings.ios27Lens`).
 List<double> _law(int row) {
   double shown(double depth) {
-    final source = LensContentLaw.shownDepth(
+    final source = GlassLensContentLaw.shownDepth(
       depth < 0 ? 0 : depth,
       shortSide: 70,
     );
@@ -157,7 +156,7 @@ void main() {
     test('a tab bar lens shows at its rim what lies 14 pt inside it, and '
         'never what lies nearer than 8.4 pt', () {
       double shown(double depth) =>
-          LensContentLaw.shownDepth(depth, shortSide: 70);
+          GlassLensContentLaw.shownDepth(depth, shortSide: 70);
       expect(shown(0), moreOrLessEquals(14, epsilon: 1e-9));
       expect(shown(1), moreOrLessEquals(9.494, epsilon: 2e-3));
       expect(shown(4.2), moreOrLessEquals(8.385, epsilon: 2e-3));
@@ -170,13 +169,13 @@ void main() {
     });
 
     test('from 11.2 pt deep everything shows in place', () {
-      expect(LensContentLaw.shownDepth(11.2, shortSide: 70), 11.2);
-      expect(LensContentLaw.shownDepth(20, shortSide: 70), 20);
+      expect(GlassLensContentLaw.shownDepth(11.2, shortSide: 70), 11.2);
+      expect(GlassLensContentLaw.shownDepth(20, shortSide: 70), 20);
       // A segmented control's lens bends by its own height first, and the
       // lift's bend reaches as deep as on a tab bar.
-      expect(LensContentLaw.shownDepth(11.2, shortSide: 44), 11.2);
+      expect(GlassLensContentLaw.shownDepth(11.2, shortSide: 44), 11.2);
       expect(
-        LensContentLaw.shownDepth(0, shortSide: 44),
+        GlassLensContentLaw.shownDepth(0, shortSide: 44),
         moreOrLessEquals(9.207, epsilon: 2e-3),
       );
     });
@@ -184,22 +183,26 @@ void main() {
     test("under Reduce Transparency only the content's own bend is left: "
         "UIKit takes the lift's away", () {
       expect(
-        LensContentLaw.bends(70, reduceTransparency: true),
-        [LensContentLaw.contentBend(70, small: false, lift: 1)],
+        GlassLensContentLaw.bends(70, reduceTransparency: true),
+        [GlassLensContentLaw.contentBend(70, small: false, lift: 1)],
       );
       // The content's own bend: 0.2 of the short side over 0.16 of it.
       expect(
-        LensContentLaw.shownDepth(0, shortSide: 70, reduceTransparency: true),
+        GlassLensContentLaw.shownDepth(
+          0,
+          shortSide: 70,
+          reduceTransparency: true,
+        ),
         moreOrLessEquals(14, epsilon: 1e-9),
       );
     });
 
     test('the bends grow with the lift', () {
-      expect(LensContentLaw.shownDepth(3, shortSide: 70, lift: 0), 3);
+      expect(GlassLensContentLaw.shownDepth(3, shortSide: 70, lift: 0), 3);
       // Half the first bend reads 7 pt deep, where half the second still
       // reaches.
       expect(
-        LensContentLaw.shownDepth(0, shortSide: 70, lift: 0.5),
+        GlassLensContentLaw.shownDepth(0, shortSide: 70, lift: 0.5),
         moreOrLessEquals(7.639, epsilon: 2e-3),
       );
     });

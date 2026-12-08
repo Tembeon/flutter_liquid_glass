@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
-import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +33,7 @@ Future<int Function(double x, double y)> _levels(
       key: _key,
       child: ColoredBox(
         color: const Color(0xFFFFFFFF),
-        child: LensShadows(
+        child: GlassLensShadows(
           key: ValueKey((rect, shape, lift, small, brightness)),
           frame: ValueNotifier(
             GlassFrame(shape: shape, rect: rect, lift: lift),
@@ -63,39 +61,63 @@ void main() {
   group('the law', () {
     test('the ring is a 4 pt band inside the moved outline with a 3 pt '
         'Gaussian edge', () {
-      expect(LensShadowLaw.ringAt(2), moreOrLessEquals(0.495, epsilon: 1e-3));
-      expect(LensShadowLaw.ringAt(0), moreOrLessEquals(0.409, epsilon: 1e-3));
-      expect(LensShadowLaw.ringAt(4), moreOrLessEquals(0.409, epsilon: 1e-3));
-      expect(LensShadowLaw.ringAt(-9), lessThan(0.002));
-      expect(LensShadowLaw.ringAt(13), lessThan(0.002));
+      expect(
+        GlassLensShadowLaw.ringAt(2),
+        moreOrLessEquals(0.495, epsilon: 1e-3),
+      );
+      expect(
+        GlassLensShadowLaw.ringAt(0),
+        moreOrLessEquals(0.409, epsilon: 1e-3),
+      );
+      expect(
+        GlassLensShadowLaw.ringAt(4),
+        moreOrLessEquals(0.409, epsilon: 1e-3),
+      );
+      expect(GlassLensShadowLaw.ringAt(-9), lessThan(0.002));
+      expect(GlassLensShadowLaw.ringAt(13), lessThan(0.002));
     });
 
     test('the ring is 0.1 on a selection and by the appearance on a knob', () {
       for (final brightness in Brightness.values) {
         expect(
-          LensShadowLaw.ringOpacity(small: false, brightness: brightness),
+          GlassLensShadowLaw.ringOpacity(small: false, brightness: brightness),
           0.1,
         );
       }
       expect(
-        LensShadowLaw.ringOpacity(small: true, brightness: Brightness.dark),
+        GlassLensShadowLaw.ringOpacity(
+          small: true,
+          brightness: Brightness.dark,
+        ),
         0.4,
       );
       expect(
-        LensShadowLaw.ringOpacity(small: true, brightness: Brightness.light),
+        GlassLensShadowLaw.ringOpacity(
+          small: true,
+          brightness: Brightness.light,
+        ),
         0.15,
       );
     });
 
     test('the inner shadow is the surroundings 7 pt above, blurred', () {
-      expect(LensShadowLaw.innerAt(0), moreOrLessEquals(0.5, epsilon: 1e-6));
-      expect(LensShadowLaw.innerAt(-7), moreOrLessEquals(0.990, epsilon: 1e-3));
-      expect(LensShadowLaw.innerAt(3), moreOrLessEquals(0.159, epsilon: 1e-3));
+      expect(
+        GlassLensShadowLaw.innerAt(0),
+        moreOrLessEquals(0.5, epsilon: 1e-6),
+      );
+      expect(
+        GlassLensShadowLaw.innerAt(-7),
+        moreOrLessEquals(0.990, epsilon: 1e-3),
+      );
+      expect(
+        GlassLensShadowLaw.innerAt(3),
+        moreOrLessEquals(0.159, epsilon: 1e-3),
+      );
     });
 
     test('a selection of 70 bends its content by 14 over 11.2 and shows '
         'nothing shallower than 7.27', () {
-      final bend = LensContentLaw.contentBend(70, small: false);
+      final bend = GlassLensContentLaw.contentBend(70, small: false);
       expect(bend.amount, moreOrLessEquals(14));
       expect(bend.depth, moreOrLessEquals(11.2));
       final shown = bend.shownDepth;
@@ -109,7 +131,7 @@ void main() {
       }
       expect(least, moreOrLessEquals(7.271, epsilon: 2e-3));
       expect(
-        LensContentLaw.contentBend(38, small: true),
+        GlassLensContentLaw.contentBend(38, small: true),
         const LiquidGlassContentBend(amount: 0, depth: 0),
       );
     });
@@ -223,7 +245,7 @@ void main() {
           ),
         ),
       );
-      expect(findShown(LensShadows), findsOneWidget);
+      expect(findShown(GlassLensShadows), findsOneWidget);
       // The lens's glass casts nothing and its recipe draws no ring shadow
       // and no bleed (GlassRecipe): it is a lifted lens.
       final settings = LiquidGlassLayer.settingsOf(
@@ -242,7 +264,7 @@ void main() {
           ),
         ),
       );
-      expect(findShown(LensShadows), findsNothing);
+      expect(findShown(GlassLensShadows), findsNothing);
     });
   });
 }

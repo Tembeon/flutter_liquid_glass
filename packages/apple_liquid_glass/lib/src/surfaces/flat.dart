@@ -45,11 +45,7 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
-      buildHighlights(
-        context,
-        details,
-        FlatGlassRendererInternal.flatSurface(context, details),
-      );
+      buildHighlights(context, details, FlatGlassSurface(details: details));
 
   @override
   bool operator ==(Object other) => other is FlatGlassRenderer;
@@ -58,16 +54,34 @@ final class const FlatGlassRenderer() extends GlassRenderer {
   int get hashCode => (FlatGlassRenderer).hashCode;
 }
 
-/// Package-internal members of [FlatGlassRenderer].
-@internal
-extension FlatGlassRendererInternal on FlatGlassRenderer {
-  /// The flat body of [details]; [underGlass] for a lens or knob whose
-  /// liquid glass covers it while it is lifted.
-  static Widget flatSurface(
-    BuildContext context,
-    GlassSurfaceDetails details, {
-    bool underGlass = false,
-  }) => _FlatSurface(
+/// The flat body of a surface, as [FlatGlassRenderer] draws it: a fill, a
+/// hairline and a shadow in the colors of its role and glass, which follow
+/// the traits and the theme's color scheme, under [GlassSurfaceDetails.child]
+/// where [GlassSurfaceDetails.frame] draws the body.
+///
+/// A renderer of an app's own builds it where it draws no glass, as the
+/// package's renderers do for a track and for a body whose outline the glass
+/// shader cannot draw.
+///
+/// See also:
+///
+///  * [FlatGlassRenderer], which draws every surface with it.
+///  * [GlassRenderer.buildHighlights], which adds the focus ring and the
+///    hover over it.
+class const FlatGlassSurface({
+  /// The surface to draw.
+  required final GlassSurfaceDetails details,
+
+  /// Whether the body is a lens or knob whose liquid glass covers it while
+  /// it is lifted, so it draws only its resting look.
+  final bool underGlass = false,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the flat body of [details].
+  this;
+
+  @override
+  Widget build(BuildContext context) => _FlatSurface(
     frame: details.frame,
     look: FlatGlassLook.of(
       details.role,

@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
-import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -106,7 +105,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
 
   Widget _body(BuildContext context, GlassSurfaceDetails details) {
     if (details.role == GlassRole.track) {
-      return FlatGlassRendererInternal.flatSurface(context, details);
+      return FlatGlassSurface(details: details);
     }
     if (details.role == GlassRole.lens) {
       return _LiquidLens(details: details);
@@ -114,7 +113,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
     final grouped = _LiquidGroupScope.maybeOf(context) != null;
     if (details.frame.value.outline case final outline?
         when grouped || !outline.hasField) {
-      return FlatGlassRendererInternal.flatSurface(context, details);
+      return FlatGlassSurface(details: details);
     }
     if (grouped) return _LiquidSurface(details: details);
     return _LiquidGroup(

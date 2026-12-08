@@ -265,7 +265,7 @@ class _LiquidLensState() extends State<_LiquidLens> {
     }
   }
 
-  final _content = LensContentBend();
+  final _content = LiquidLensContent();
   ValueNotifier<GlassLensContent?>? _report;
   LiquidGlassFallback _fallback = LiquidGlassFallback.whereUnavailable;
 
@@ -314,11 +314,7 @@ class _LiquidLensState() extends State<_LiquidLens> {
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        FlatGlassRendererInternal.flatSurface(
-          context,
-          details,
-          underGlass: true,
-        ),
+        FlatGlassSurface(details: details, underGlass: true),
         // The lifted layer stays built and is painted only while the lens
         // is lifted, so it shows in the frame the lift crosses its rest.
         Positioned.fill(
@@ -340,7 +336,7 @@ class _LiquidLensState() extends State<_LiquidLens> {
                     ),
                   ),
                 ),
-                LensShadows(
+                GlassLensShadows(
                   frame: details.frame,
                   small: details.lens.small,
                   brightness: GlassTraits.of(context).brightness,

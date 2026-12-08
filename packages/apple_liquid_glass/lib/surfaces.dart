@@ -17,7 +17,8 @@
 /// decides how it is drawn: every renderer, the package's and an app's,
 /// builds from the same details. It names no liquid renderer: this library
 /// holds the seam and `FlatGlassRenderer`, which draws with no glass
-/// shader and no backdrop read; the glass renderers are in `liquid`.
+/// shader and no backdrop read, with its body `FlatGlassSurface` for a
+/// renderer of an app's own; the glass renderers are in `liquid`.
 ///
 /// It declares no control.
 library;
@@ -25,7 +26,7 @@ library;
 export 'src/surfaces/backdrop_fill.dart'
     show GlassBackdropFill, GlassBackdropFillDetails;
 export 'src/surfaces/clip.dart' show GlassClip;
-export 'src/surfaces/flat.dart' show FlatGlassRenderer;
+export 'src/surfaces/flat.dart' show FlatGlassRenderer, FlatGlassSurface;
 export 'src/surfaces/group.dart' show GlassGroup, GlassMerge;
 export 'src/surfaces/highlight.dart'
     show

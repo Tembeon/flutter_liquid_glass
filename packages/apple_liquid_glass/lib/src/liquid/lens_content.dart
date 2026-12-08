@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
@@ -24,8 +23,16 @@ import 'package:liquid_glass_renderer/widgets.dart';
 /// its glass (`LiquidGlassSettings.ios27Lens`), so a label that reaches the
 /// rim spreads into its colors there the way the page behind the glass
 /// does.
-@internal
-abstract final class LensContentLaw() {
+///
+/// A renderer of an app's own reads it to bend what a lifted lens selects as
+/// the package's renderers do; [LiquidLensContent] draws it with liquid
+/// glass.
+///
+/// See also:
+///
+///  * [LiquidLensContent], which draws the bends over a lifted lens.
+///  * `GlassLensShadowLaw`, the shadows of a lifted lens.
+abstract final class GlassLensContentLaw() {
   /// How far the lift moves the content away from the rim, at the rim.
   static const double liftBend = 17.5;
 
@@ -81,7 +88,7 @@ abstract final class LensContentLaw() {
 }
 
 /// Shows the content a control draws over a lifted lens by
-/// [LensContentLaw], through the renderer's [LiquidGlassBentContent]: one
+/// [GlassLensContentLaw], through the renderer's [LiquidGlassBentContent]: one
 /// offscreen pass the size of the lens while it is lifted, none at rest,
 /// where the content is painted as it is.
 ///
@@ -93,8 +100,23 @@ abstract final class LensContentLaw() {
 /// lens the content covers by its widest color. NEAR: UIKit lays the rim's
 /// light and the inner shadow over the content; here the content lies over
 /// them, which shows only where content reaches the rim.
-@internal
-final class LensContentBend() implements GlassLensContent {
+///
+/// A renderer reports it through `GlassSurfaceDetails.lensContent` while it
+/// draws a selection lens's glass, and the control paints what it selects
+/// through it; `LiquidGlassRenderer` does so for every lens that is not
+/// small, wherever it draws full glass. Set [devicePixelRatio] and
+/// [reduceTransparency] from the traits where the lens builds, and
+/// [dispose] it with the lens.
+///
+/// See also:
+///
+///  * [GlassLensContentLaw], the bends it draws.
+///  * [GlassLensContent], the seam a control paints its content through.
+final class LiquidLensContent() implements GlassLensContent {
+  /// Creates the content of one lens; it keeps a picture while the lens is
+  /// lifted.
+  this;
+
   /// The device pixels per logical pixel the content is drawn at.
   double devicePixelRatio = 1;
 
@@ -131,7 +153,7 @@ final class LensContentBend() implements GlassLensContent {
       rect: drawn,
       radius: placed.drawnRadius,
       clip: placed.edgeInBox.shift(offset),
-      bends: LensContentLaw.bends(
+      bends: GlassLensContentLaw.bends(
         body.shortestSide,
         lift: lift,
         reduceTransparency: reduceTransparency,

@@ -1376,6 +1376,12 @@ const Map<String, String> nonInteractive = {
       'holds how it comes, goes and morphs, interactive_glass_test its press',
   'GlassHighlightPaint':
       'paints the focus ring and hover on a part of a control',
+  'FlatGlassSurface':
+      "the flat body of a glass surface, for a renderer's own; the surface's "
+      'content takes the input',
+  'GlassLensShadows':
+      "the shadows over a lifted lens's glass, for a renderer's own; the "
+      'control that lifts the lens takes the input',
   'GlassKeyboardDismissRegion':
       'tells the platform where touches on its child land, which go on to '
       'the child; keyboard_test holds it',
