@@ -44,9 +44,9 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   }
 
   @override
-  GlassNavigationBarStyle lerp(GlassNavigationBarStyle other, double t) {
+  GlassNavigationBarStyle lerp(GlassNavigationBarStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassNavigationBarStyle(
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,

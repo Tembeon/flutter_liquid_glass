@@ -110,9 +110,9 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
   }
 
   @override
-  GlassListStyle lerp(GlassListStyle other, double t) {
+  GlassListStyle lerp(GlassListStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassListStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

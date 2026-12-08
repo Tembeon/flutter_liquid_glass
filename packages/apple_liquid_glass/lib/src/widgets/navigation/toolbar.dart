@@ -268,7 +268,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     final style = widget.style;
     if (style == null) return bar;
     return GlassTheme(
-      data: GlassTheme.of(context).merge(GlassThemeData(styles: [style])),
+      data: GlassThemeData(styles: [style]),
       child: bar,
     );
   }

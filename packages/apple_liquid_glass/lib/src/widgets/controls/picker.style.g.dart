@@ -34,9 +34,9 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
   }
 
   @override
-  GlassPickerStyle lerp(GlassPickerStyle other, double t) {
+  GlassPickerStyle lerp(GlassPickerStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassPickerStyle(
       bandColor: GlassDynamicColor.lerp(self.bandColor, other.bandColor, t),
       textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(

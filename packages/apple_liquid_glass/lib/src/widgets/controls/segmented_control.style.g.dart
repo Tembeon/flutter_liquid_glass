@@ -52,9 +52,9 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
   }
 
   @override
-  GlassSegmentedStyle lerp(GlassSegmentedStyle other, double t) {
+  GlassSegmentedStyle lerp(GlassSegmentedStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassSegmentedStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

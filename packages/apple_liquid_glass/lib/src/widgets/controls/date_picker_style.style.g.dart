@@ -84,9 +84,9 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   }
 
   @override
-  GlassDatePickerStyle lerp(GlassDatePickerStyle other, double t) {
+  GlassDatePickerStyle lerp(GlassDatePickerStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassDatePickerStyle(
       accentColor: GlassDynamicColor.lerp(
         self.accentColor,

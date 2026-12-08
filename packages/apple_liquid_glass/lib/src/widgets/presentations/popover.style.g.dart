@@ -31,9 +31,9 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   }
 
   @override
-  GlassPopoverStyle lerp(GlassPopoverStyle other, double t) {
+  GlassPopoverStyle lerp(GlassPopoverStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassPopoverStyle(
       textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
         self.textStyle,

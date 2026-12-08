@@ -56,9 +56,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   }
 
   @override
-  GlassAlertStyle lerp(GlassAlertStyle other, double t) {
+  GlassAlertStyle lerp(GlassAlertStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassAlertStyle(
       titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
         self.titleTextStyle,

@@ -124,8 +124,11 @@ final class GlassDynamicColor implements Color {
   /// Dynamic colors interpolate value by value and keep both appearances, so
   /// the result still resolves for every appearance. A null end stands for
   /// whatever lies under it (a theme's default), so the result jumps to the
-  /// other end at the middle.
+  /// other end at the middle. Equal ends give [a] back, as `lerpDouble`
+  /// does: `Color.lerp` of equal ends is not exact, and an unchanged color
+  /// would otherwise compare unequal on every frame of a theme's spring.
   static Color? lerp(Color? a, Color? b, double t) {
+    if (a == b) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     if (a is! GlassDynamicColor && b is! GlassDynamicColor) {
       return Color.lerp(a, b, t);

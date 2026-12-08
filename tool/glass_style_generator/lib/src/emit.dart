@@ -27,9 +27,9 @@ ${style.hasVariants ? _copy(name, name, fields) : ''}
 
 ${_copyWith(name, build, fields)}
   @override
-  $name lerp($name other, double t) {
+  $name lerp($name? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return $build(${_lerped(fields, 'self', 'other')});
   }
 
@@ -79,7 +79,7 @@ ${_copyWith(name, name, fields)}
 ${_diagnostics(fields)}}
 
 $name? _\$lerp$name($name? a, $name? b, double t) {
-  if (identical(a, b)) return a;
+  if (a == b) return a;
   if (a == null || b == null) return t < 0.5 ? a : b;
   return $name(${_lerped(fields, 'a', 'b')});
 }

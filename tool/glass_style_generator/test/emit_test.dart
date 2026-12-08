@@ -145,7 +145,7 @@ void main() {
       flat,
       contains(
         r'BarStyle? _$lerpBarStyle(BarStyle? a, BarStyle? b, double t) '
-        '{ if (identical(a, b)) return a; '
+        '{ if (a == b) return a; '
         'if (a == null || b == null) return t < 0.5 ? a : b;',
       ),
     );

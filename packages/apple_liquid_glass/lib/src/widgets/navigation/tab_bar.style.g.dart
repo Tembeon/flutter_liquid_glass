@@ -52,9 +52,9 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
   }
 
   @override
-  GlassTabBarStyle lerp(GlassTabBarStyle other, double t) {
+  GlassTabBarStyle lerp(GlassTabBarStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassTabBarStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

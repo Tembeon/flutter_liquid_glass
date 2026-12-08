@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
@@ -490,7 +492,8 @@ void main() {
         a.merge(const GlassThemeData()).primaryContrastingColor,
         const Color(0xFF000000),
       );
-      expect(a.merge(b).primaryContrastingColor, const Color(0xFFFFFFFF));
+      expect(a.merge(b).primaryContrastingColor, const Color(0xFF000000));
+      expect(b.merge(a).primaryContrastingColor, const Color(0xFFFFFFFF));
       expect(a, isNot(b));
       expect(
         GlassThemeData.lerp(a, b, 0.5).primaryContrastingColor!.r,
@@ -560,6 +563,68 @@ void main() {
       final builds = seen.length;
       await tester.pumpWidget(themed(to));
       expect(seen.length, builds);
+    });
+
+    testWidgets('during a spring that changes one style, the readers of what '
+        'stays do not rebuild, and a retarget settles', (tester) async {
+      var buttons = 0;
+      var accents = 0;
+      var labels = 0;
+      var nested = 0;
+      var switches = 0;
+      Widget counting(
+        void Function(BuildContext context) read,
+        VoidCallback count,
+      ) => Builder(
+        builder: (context) {
+          read(context);
+          count();
+          return const SizedBox();
+        },
+      );
+      final readers = Column(
+        children: [
+          counting(GlassTheme.styleOf<GlassButtonStyle>, () => buttons++),
+          counting(GlassTheme.primaryColorOf, () => accents++),
+          counting(GlassTheme.colorSchemeOf, () => labels++),
+          GlassTheme(
+            data: const GlassThemeData(fontFamily: 'Nested'),
+            child: counting(
+              GlassTheme.styleOf<GlassButtonStyle>,
+              () => nested++,
+            ),
+          ),
+          counting(GlassSwitchStyle.maybeOf, () => switches++),
+        ],
+      );
+      GlassThemeData data(
+        Color thumb, {
+        Color accent = const Color(0xFFFF2D55),
+        Color label = const Color(0x993C3C43),
+      }) => GlassThemeData(
+        primaryColor: accent,
+        colorScheme: GlassColorScheme(label: label),
+        styles: [
+          GlassButton.styleFrom(padding: const EdgeInsets.all(4)),
+          GlassSwitch.styleFrom(thumbColor: thumb),
+        ],
+      );
+      Widget app(GlassThemeData data) =>
+          _app(GlassScope(data: data, child: readers));
+
+      await tester.pumpWidget(app(data(const Color(0xFF000000))));
+      await tester.pumpWidget(app(data(const Color(0xFFFFFFFF))));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(switches, greaterThan(3));
+      final retarget = data(const Color(0xFF00FF00));
+      await tester.pumpWidget(app(retarget));
+      await tester.pumpAndSettle();
+
+      expect((buttons, accents, labels, nested), (1, 1, 1, 1));
+      final rested = GlassTheme.of(tester.element(find.byType(Column)));
+      expect(rested, same(retarget));
     });
 
     testWidgets(
@@ -654,20 +719,111 @@ void main() {
       );
       expect(theme.style<GlassSwitchStyle>(), isNull);
 
-      final merged = theme.merge(
-        GlassThemeData(
-          styles: [
-            GlassProminentButtonStyle.from(
-              GlassButton.styleFrom(padding: const EdgeInsets.all(4)),
-            ),
-          ],
-        ),
-      );
+      final merged = GlassThemeData(
+        styles: [
+          GlassProminentButtonStyle.from(
+            GlassButton.styleFrom(padding: const EdgeInsets.all(4)),
+          ),
+        ],
+      ).merge(theme);
       final both = merged.style<GlassButtonStyle>(GlassProminentButtonStyle)!;
       expect(both, isA<GlassProminentButtonStyle>());
       expect(both.padding!.resolve({}), const EdgeInsets.all(4));
       expect(both.foregroundColor!.resolve({}), const Color(0xFF0000AA));
       expect(merged.style<GlassButtonStyle>(), same(regular));
+    });
+
+    testWidgets("an app's own style merges over the enclosing theme's, lerps "
+        "and is read like the package's", (tester) async {
+      var radius = 4.0;
+      final tag = _TagStyle(color: const Color(0xFF000000), radius: radius);
+      expect(tag.lerp(null, 0.5), same(tag));
+      expect(
+        tag.lerp(_TagStyle(color: const Color(0xFF000000), radius: radius), .5),
+        same(tag),
+      );
+      radius = 12;
+      expect(
+        tag.lerp(_TagStyle(color: const Color(0xFF000000), radius: radius), .5),
+        const _TagStyle(color: Color(0xFF000000), radius: 8),
+      );
+
+      _TagStyle? seen;
+      await tester.pumpWidget(
+        GlassTheme(
+          data: const GlassThemeData(styles: [_TagStyle(radius: 9)]),
+          child: GlassTheme(
+            data: const GlassThemeData(
+              styles: [_TagStyle(color: Color(0xFFFF0000))],
+            ),
+            child: Builder(
+              builder: (context) {
+                seen = GlassTheme.styleOf<_TagStyle>(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(seen, const _TagStyle(color: Color(0xFFFF0000), radius: 9));
+    });
+
+    test('a theme is equal to one that lists the same styles in another '
+        'order, and copies, merges over and describes its fields', () {
+      final button = GlassButton.styleFrom(padding: const EdgeInsets.all(4));
+      final toggle = GlassSwitch.styleFrom(thumbColor: const Color(0xFF111111));
+      final theme = GlassThemeData(
+        fontFamily: 'A',
+        styles: [button, toggle],
+      );
+      final reordered = GlassThemeData(
+        fontFamily: 'A',
+        styles: [toggle, button],
+      );
+      expect(theme, reordered);
+      expect(theme.hashCode, reordered.hashCode);
+      expect(theme, isNot(theme.copyWith(fontFamily: 'B')));
+      expect(theme.copyWith(fontFamily: 'B').styles, same(theme.styles));
+
+      const over = GlassThemeData(
+        primaryColor: Color(0xFF000001),
+        colorScheme: GlassColorScheme(
+          label: Color(0xFF000002),
+          surfaces: {GlassRole.bar: Color(0xFF000003)},
+        ),
+      );
+      const under = GlassThemeData(
+        primaryColor: Color(0xFF0000AA),
+        fontFamily: 'Under',
+        colorScheme: GlassColorScheme(
+          label: Color(0xFF0000AA),
+          tertiaryLabel: Color(0xFF0000BB),
+          surfaces: {
+            GlassRole.bar: Color(0xFF0000AA),
+            GlassRole.panel: Color(0xFF0000CC),
+          },
+        ),
+      );
+      expect(
+        over.merge(under),
+        const GlassThemeData(
+          primaryColor: Color(0xFF000001),
+          fontFamily: 'Under',
+          colorScheme: GlassColorScheme(
+            label: Color(0xFF000002),
+            tertiaryLabel: Color(0xFF0000BB),
+            surfaces: {
+              GlassRole.bar: Color(0xFF000003),
+              GlassRole.panel: Color(0xFF0000CC),
+            },
+          ),
+        ),
+      );
+      expect(
+        over.toString(),
+        allOf(contains('primaryColor'), contains('colorScheme')),
+      );
+      expect(over.toString(), isNot(contains('fontFamily')));
     });
 
     testWidgets('a reader of one style rebuilds when that style changes, '
@@ -999,4 +1155,30 @@ void main() {
     );
     expect((fonts, schemes), (2, 2));
   });
+}
+
+@immutable
+class const _TagStyle({final Color? color, final double? radius})
+    extends GlassStyle<_TagStyle> {
+  @override
+  _TagStyle merge(_TagStyle? other) => _TagStyle(
+    color: color ?? other?.color,
+    radius: radius ?? other?.radius,
+  );
+
+  @override
+  _TagStyle lerp(_TagStyle? other, double t) {
+    if (other == null || this == other) return this;
+    return _TagStyle(
+      color: GlassDynamicColor.lerp(color, other.color, t),
+      radius: GlassStyle.lerpNullable(lerpDouble)(radius, other.radius, t),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TagStyle && other.color == color && other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(color, radius);
 }

@@ -58,9 +58,9 @@ mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
   }
 
   @override
-  GlassSearchFieldStyle lerp(GlassSearchFieldStyle other, double t) {
+  GlassSearchFieldStyle lerp(GlassSearchFieldStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassSearchFieldStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

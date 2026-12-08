@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/glass.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_occlusion.dart';
@@ -28,27 +29,41 @@ final class const GlassColorScheme({
   /// Tertiary text and disabled labels, in place of
   /// [GlassColors.tertiaryLabel].
   final Color? tertiaryLabel,
-}) {
+}) with Diagnosticable {
   /// Creates a scheme; every field defaults to the native color.
   this;
 
-  /// This scheme with the non-null fields of [other] over it.
+  /// This scheme with the fields given replaced.
+  GlassColorScheme copyWith({
+    Map<GlassRole, Color>? surfaces,
+    Color? label,
+    Color? tertiaryLabel,
+  }) => GlassColorScheme(
+    surfaces: surfaces ?? this.surfaces,
+    label: label ?? this.label,
+    tertiaryLabel: tertiaryLabel ?? this.tertiaryLabel,
+  );
+
+  /// This scheme over [other]: what this scheme leaves null, and the
+  /// surfaces it names none for, come from [other].
+  ///
+  /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s.
   GlassColorScheme merge(GlassColorScheme? other) {
     if (other == null) return this;
     return GlassColorScheme(
-      surfaces: {...surfaces, ...other.surfaces},
-      label: other.label ?? label,
-      tertiaryLabel: other.tertiaryLabel ?? tertiaryLabel,
+      surfaces: {...other.surfaces, ...surfaces},
+      label: label ?? other.label,
+      tertiaryLabel: tertiaryLabel ?? other.tertiaryLabel,
     );
   }
 
-  /// The scheme between [a] and [b] at [t].
+  /// The scheme between [a] and [b] at [t]; equal ends give [a] back.
   static GlassColorScheme? lerp(
     GlassColorScheme? a,
     GlassColorScheme? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassColorScheme(
       surfaces: {
@@ -79,6 +94,21 @@ final class const GlassColorScheme({
     label,
     tertiaryLabel,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<Map<GlassRole, Color>>(
+          'surfaces',
+          surfaces,
+          defaultValue: const <GlassRole, Color>{},
+        ),
+      )
+      ..add(ColorProperty('label', label, defaultValue: null))
+      ..add(ColorProperty('tertiaryLabel', tertiaryLabel, defaultValue: null));
+  }
 }
 
 /// The look of one component, kept in a [GlassThemeData] under its [type].
@@ -88,6 +118,55 @@ final class const GlassColorScheme({
 /// a nested theme's over the enclosing one with [merge] and moves between
 /// two themes with [lerp]. A widget that reads one style through
 /// [GlassTheme.styleOf] rebuilds only when that style changes.
+///
+/// A style compares equal to another with equal fields, and a closure such
+/// as a builder compares by identity: a theme holding one is built once, as
+/// a constant or in a `State`, not in `build`, or each build reads as a
+/// change of the style.
+///
+/// {@tool snippet}
+///
+/// An app's own style, kept in the theme beside the package's:
+///
+/// ```dart
+/// @immutable
+/// class TagStyle extends GlassStyle<TagStyle> {
+///   const TagStyle({this.color, this.radius});
+///
+///   final Color? color;
+///   final double? radius;
+///
+///   @override
+///   TagStyle merge(TagStyle? other) => TagStyle(
+///     color: color ?? other?.color,
+///     radius: radius ?? other?.radius,
+///   );
+///
+///   @override
+///   TagStyle lerp(TagStyle? other, double t) {
+///     if (other == null || this == other) return this;
+///     return TagStyle(
+///       color: GlassDynamicColor.lerp(color, other.color, t),
+///       radius: GlassStyle.lerpNullable(lerpDouble)(radius, other.radius, t),
+///     );
+///   }
+///
+///   @override
+///   bool operator ==(Object other) =>
+///       other is TagStyle && other.color == color && other.radius == radius;
+///
+///   @override
+///   int get hashCode => Object.hash(color, radius);
+/// }
+///
+/// const theme = GlassThemeData(
+///   styles: [TagStyle(color: GlassColors.systemRed, radius: 9)],
+/// );
+///
+/// // Where a tag builds:
+/// final style = GlassTheme.styleOf<TagStyle>(context);
+/// ```
+/// {@end-tool}
 ///
 /// See also:
 ///
@@ -108,13 +187,16 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   /// and a text style or a nested style merges attribute by attribute.
   T merge(T? other);
 
-  /// The style between this one and [other] at [t].
+  /// The style between this one and [other] at [t]; this style itself
+  /// when [other] is null or equal to it, as `ThemeExtension.lerp` gives
+  /// back a style the other theme lacks.
   ///
   /// Colors lerp as dynamic colors and state properties state by state. A
   /// value that does not lerp, such as a builder, jumps at the middle, and
   /// so does a field null at one end, since a null falls through to what
-  /// lies under it.
-  T lerp(T other, double t);
+  /// lies under it. Giving back an equal end unchanged keeps the readers of
+  /// a style the spring of a theme change does not touch from rebuilding.
+  T lerp(T? other, double t);
 
   /// [value] in every state, or null when [value] is null.
   ///
@@ -138,20 +220,6 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
     if (second == null) return first;
     return _MergedStates<T>(first, second);
   }
-
-  /// The lerp of a state-colour field at [t]: the colours of each state
-  /// interpolate as dynamic colours, and a null end jumps at the middle.
-  static WidgetStateProperty<Color?>? Function(
-    WidgetStateProperty<Color?>?,
-    WidgetStateProperty<Color?>?,
-  )
-  lerpStateColors(double t) =>
-      (from, to) => WidgetStateProperty.lerp<Color?>(
-        from,
-        to,
-        t,
-        lerpNullable(GlassDynamicColor.lerp),
-      );
 
   /// The lerp of a shape field at [t]: [a] and [b] lerp when they lerp
   /// into a shape of their type, and jump at the middle otherwise or when
@@ -200,6 +268,9 @@ final class const _MergedStates<T>(
 /// The theme names no component: the look of each one is a [GlassStyle] in
 /// [styles], which the component looks up by type.
 ///
+/// Two themes compare equal when their fields and the style each keeps
+/// under a type are equal, in whatever order [styles] lists them.
+///
 /// See also:
 ///
 ///  * [GlassTheme], which applies a theme to a subtree.
@@ -237,19 +308,21 @@ class const GlassThemeData({
   /// The looks of the components, one per [GlassStyle.type]; of two with
   /// one type, the later wins.
   final List<GlassStyle<Object>> styles = const [],
-}) {
+}) with Diagnosticable {
   /// Creates a theme.
   this;
 
   /// The theme between [a] and [b] at [t]: colors and styles interpolate;
   /// the font takes [b]'s at once, and a style only one of the
-  /// two has switches at the middle.
+  /// two has switches at the middle. Equal ends give [a] back, and so does
+  /// each color, scheme and style the two share, so a reader of what does
+  /// not change sees an equal value on every frame of a spring.
   factory GlassThemeData.lerp(
     GlassThemeData a,
     GlassThemeData b,
     double t,
   ) {
-    if (identical(a, b) || t == 0) return a;
+    if (t == 0 || a == b) return a;
     if (t == 1) return b;
     final from = {for (final style in a.styles) style.type: style};
     final to = {for (final style in b.styles) style.type: style};
@@ -286,34 +359,58 @@ class const GlassThemeData({
     return null;
   }
 
-  /// This theme with the non-null fields of [other] over it; schemes merge
-  /// too, and each of [other]'s styles merges over this theme's of its
-  /// type.
+  /// This theme with the fields given replaced.
+  GlassThemeData copyWith({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>>? styles,
+  }) => GlassThemeData(
+    primaryColor: primaryColor ?? this.primaryColor,
+    primaryContrastingColor:
+        primaryContrastingColor ?? this.primaryContrastingColor,
+    fontFamily: fontFamily ?? this.fontFamily,
+    colorScheme: colorScheme ?? this.colorScheme,
+    styles: styles ?? this.styles,
+  );
+
+  /// This theme over [other]: what this theme leaves null comes from
+  /// [other], the schemes merge, and each of this theme's styles merges
+  /// over [other]'s of its type.
+  ///
+  /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s:
+  /// a nested [GlassTheme] lays its data over the enclosing theme's as
+  /// `data.merge(enclosing)`.
   GlassThemeData merge(GlassThemeData? other) {
     if (other == null) return this;
     return GlassThemeData(
-      primaryColor: other.primaryColor ?? primaryColor,
+      primaryColor: primaryColor ?? other.primaryColor,
       primaryContrastingColor:
-          other.primaryContrastingColor ?? primaryContrastingColor,
-      fontFamily: other.fontFamily ?? fontFamily,
+          primaryContrastingColor ?? other.primaryContrastingColor,
+      fontFamily: fontFamily ?? other.fontFamily,
       colorScheme: colorScheme?.merge(other.colorScheme) ?? other.colorScheme,
-      styles: _mergeStyles(styles, other.styles),
+      styles: _mergeStyles(over: styles, under: other.styles),
     );
   }
 
-  static List<GlassStyle<Object>> _mergeStyles(
-    List<GlassStyle<Object>> under,
-    List<GlassStyle<Object>> over,
-  ) {
+  static List<GlassStyle<Object>> _mergeStyles({
+    required List<GlassStyle<Object>> over,
+    required List<GlassStyle<Object>> under,
+  }) {
     if (over.isEmpty) return under;
     if (under.isEmpty) return over;
-    final byType = {for (final style in under) style.type: style};
+    final byType = _byType(under);
     for (final style in over) {
       byType[style.type] =
           style.merge(byType[style.type]) as GlassStyle<Object>;
     }
     return List.unmodifiable(byType.values);
   }
+
+  static Map<Object, GlassStyle<Object>> _byType(
+    List<GlassStyle<Object>> styles,
+  ) => {for (final style in styles) style.type: style};
 
   @override
   bool operator ==(Object other) =>
@@ -322,7 +419,8 @@ class const GlassThemeData({
       other.primaryContrastingColor == primaryContrastingColor &&
       other.fontFamily == fontFamily &&
       other.colorScheme == colorScheme &&
-      listEquals(other.styles, styles);
+      (identical(other.styles, styles) ||
+          mapEquals(_byType(other.styles), _byType(styles)));
 
   @override
   int get hashCode => Object.hash(
@@ -330,8 +428,31 @@ class const GlassThemeData({
     primaryContrastingColor,
     fontFamily,
     colorScheme,
-    Object.hashAll(styles),
+    Object.hashAllUnordered(_byType(styles).values),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('primaryColor', primaryColor, defaultValue: null))
+      ..add(
+        ColorProperty(
+          'primaryContrastingColor',
+          primaryContrastingColor,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('fontFamily', fontFamily, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassColorScheme>(
+          'colorScheme',
+          colorScheme,
+          defaultValue: null,
+        ),
+      )
+      ..add(IterableProperty<GlassStyle<Object>>('styles', styles));
+  }
 }
 
 /// Sets the look of the glass widgets below it.
@@ -346,7 +467,8 @@ class const GlassThemeData({
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
 /// [GlassTheme] gives a subtree a theme of its own, which a sheet, an alert or
-/// a popover shown from there keeps.
+/// a popover shown from there keeps, over the root's theme as it is now: a
+/// change of the root's theme reaches what is presented too.
 ///
 /// See also:
 ///
@@ -360,7 +482,7 @@ class const GlassTheme({
   /// The subtree the theme applies to.
   required final Widget child,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Applies [data] to [child].
   this;
 
@@ -496,11 +618,24 @@ class const GlassTheme({
   }
 
   @override
+  State<GlassTheme> createState() => _GlassThemeState();
+}
+
+class _GlassThemeState() extends State<GlassTheme> {
+  @override
   Widget build(BuildContext context) {
-    final merged = maybeOf(context)?.merge(data) ?? data;
+    final outer = context
+        .dependOnInheritedWidgetOfExactType<_GlassThemeCapture>();
+    final data = widget.data;
+    final merged = data.merge(outer?.data);
     return _GlassThemeCapture(
+      chain: InheritedThemeChain(
+        owner: this,
+        value: data,
+        outer: outer?.chain,
+      ),
       data: merged,
-      child: _GlassThemeScope(data: merged, child: child),
+      child: _GlassThemeScope(data: merged, child: widget.child),
     );
   }
 }
@@ -530,19 +665,24 @@ enum _GlassThemeAspect(
   static Object? _colorScheme(GlassThemeData data) => data.colorScheme;
 }
 
-// Carries the theme into what is presented from under it
+// Carries the nested themes into what is presented from under them
 // (`showPresentation`): the scope is an InheritedModel, which an
 // InheritedTheme cannot be.
 class const _GlassThemeCapture({
+  required final InheritedThemeChain<GlassThemeData> chain,
   required final GlassThemeData data,
   required super.child,
 }) extends InheritedTheme {
   @override
-  Widget wrap(BuildContext context, Widget child) =>
-      GlassTheme(data: data, child: child);
+  Widget wrap(BuildContext context, Widget child) => chain.wrap(
+    context.getInheritedWidgetOfExactType<_GlassThemeCapture>()?.chain,
+    (data, child) => GlassTheme(data: data, child: child),
+    child,
+  );
 
   @override
-  bool updateShouldNotify(_GlassThemeCapture oldWidget) => false;
+  bool updateShouldNotify(_GlassThemeCapture oldWidget) =>
+      data != oldWidget.data || chain != oldWidget.chain;
 }
 
 class const _GlassThemeScope({

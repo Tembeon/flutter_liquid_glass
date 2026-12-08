@@ -49,9 +49,9 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
   }
 
   @override
-  GlassSwitchStyle lerp(GlassSwitchStyle other, double t) {
+  GlassSwitchStyle lerp(GlassSwitchStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassSwitchStyle(
       thumbColor: WidgetStateProperty.lerp<Color?>(
         self.thumbColor,

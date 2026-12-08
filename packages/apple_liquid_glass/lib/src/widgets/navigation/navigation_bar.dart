@@ -739,9 +739,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     Widget wrapStyle(Widget child) => widget.style == null
         ? child
         : GlassTheme(
-            data: GlassTheme.of(
-              context,
-            ).merge(GlassThemeData(styles: [widget.style!])),
+            data: GlassThemeData(styles: [widget.style!]),
             child: child,
           );
     final row = SizedBox(

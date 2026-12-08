@@ -28,9 +28,9 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
   }
 
   @override
-  GlassToolbarStyle lerp(GlassToolbarStyle other, double t) {
+  GlassToolbarStyle lerp(GlassToolbarStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassToolbarStyle(
       itemStyle: GlassBarItemStyle.lerp(self.itemStyle, other.itemStyle, t),
       metrics: GlassStyle.lerpNullable(GlassBarMetrics.lerp)(

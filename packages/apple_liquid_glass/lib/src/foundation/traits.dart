@@ -107,9 +107,11 @@ final class const GlassTraits({
   factory GlassTraits.of(BuildContext context) {
     final overrides = context
         .dependOnInheritedWidgetOfExactType<_GlassTraitsScope>();
+    final platform = GlassPlatformSettings.maybeOf(context);
     final settings =
-        (GlassPlatformSettings.maybeOf(context) ?? GlassPlatformSettings.none)
-            .merge(overrides?.settings);
+        overrides?.settings.merge(platform) ??
+        platform ??
+        GlassPlatformSettings.none;
     final motion = MotionTraitsOverride.of(context);
     return GlassTraits(
       brightness:
@@ -474,9 +476,7 @@ Widget _traitsAt(
       outer: outer?.chain,
     ),
     interfaceLevel: data.interfaceLevel ?? outer?.interfaceLevel,
-    settings: (outer?.settings ?? GlassPlatformSettings.none).merge(
-      data._settings,
-    ),
+    settings: data._settings.merge(outer?.settings),
     child: child,
   );
   if (!data._setsMediaQuery) return scoped;

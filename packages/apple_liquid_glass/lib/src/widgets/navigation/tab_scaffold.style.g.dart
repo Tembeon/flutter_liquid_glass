@@ -62,9 +62,9 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
   }
 
   @override
-  GlassTabSidebarStyle lerp(GlassTabSidebarStyle other, double t) {
+  GlassTabSidebarStyle lerp(GlassTabSidebarStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassTabSidebarStyle(
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,

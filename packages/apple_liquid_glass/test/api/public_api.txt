@@ -1067,9 +1067,14 @@ class GlassCloseIcon extends StatelessWidget
   final Color? color
   final Size size
   overrides: build
-final class GlassColorScheme
+final class GlassColorScheme with Diagnosticable
   const GlassColorScheme({
     Map<GlassRole, Color> surfaces = ...,
+    Color? label,
+    Color? tertiaryLabel,
+  })
+  GlassColorScheme copyWith({
+    Map<GlassRole, Color>? surfaces,
     Color? label,
     Color? tertiaryLabel,
   })
@@ -1082,7 +1087,7 @@ final class GlassColorScheme
   GlassColorScheme merge(GlassColorScheme? other)
   final Map<GlassRole, Color> surfaces
   final Color? tertiaryLabel
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 abstract final class GlassColors
   GlassColors()
   static const Color caret
@@ -4017,14 +4022,11 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
 abstract class GlassStyle<T extends Object> with Diagnosticable
   const GlassStyle()
   static WidgetStateProperty<T?>? allOrNull<T>(T? value)
-  abstract T lerp(T other, double t)
+  abstract T lerp(T? other, double t)
   static T? Function(T?, T?, double) lerpNullable<T>(
     T? Function(T?, T?, double) lerp,
   )
   static T? lerpShape<T extends ShapeBorder>(T? a, T? b, double t)
-  static WidgetStateProperty<Color?>? Function(WidgetStateProperty<Color?>?, WidgetStateProperty<Color?>?) lerpStateColors(
-    double t,
-  )
   abstract T merge(T? other)
   static WidgetStateProperty<T?>? mergeStates<T>(
     WidgetStateProperty<T?>? first,
@@ -5081,7 +5083,7 @@ class GlassTextView extends StatefulWidget
   final TextCapitalization textCapitalization
   static const EdgeInsets textInset
   overrides: createState
-class GlassTheme extends StatelessWidget
+class GlassTheme extends StatefulWidget
   const GlassTheme({
     required GlassThemeData data,
     required Widget child,
@@ -5109,8 +5111,8 @@ class GlassTheme extends StatelessWidget
   static Color tertiaryLabelColorOf(BuildContext context)
   static Color tintOf(BuildContext context, [Color? color])
   static Widget unoccluded({required Widget child})
-  overrides: build
-class GlassThemeData
+  overrides: createState
+class GlassThemeData with Diagnosticable
   factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
   const GlassThemeData({
     Color? primaryColor,
@@ -5120,13 +5122,20 @@ class GlassThemeData
     List<GlassStyle<Object>> styles = ...,
   })
   final GlassColorScheme? colorScheme
+  GlassThemeData copyWith({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>>? styles,
+  })
   final String? fontFamily
   GlassThemeData merge(GlassThemeData? other)
   final Color? primaryColor
   final Color? primaryContrastingColor
   T? style<T extends GlassStyle<Object>>([Object? type])
   final List<GlassStyle<Object>> styles
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassTimePicker extends StatefulWidget
   const GlassTimePicker({
     required DateTime value,

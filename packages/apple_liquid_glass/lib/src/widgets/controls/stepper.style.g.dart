@@ -49,9 +49,9 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
   }
 
   @override
-  GlassStepperStyle lerp(GlassStepperStyle other, double t) {
+  GlassStepperStyle lerp(GlassStepperStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassStepperStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

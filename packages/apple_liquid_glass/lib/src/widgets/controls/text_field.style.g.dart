@@ -58,9 +58,9 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
   }
 
   @override
-  GlassTextFieldStyle lerp(GlassTextFieldStyle other, double t) {
+  GlassTextFieldStyle lerp(GlassTextFieldStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassTextFieldStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,

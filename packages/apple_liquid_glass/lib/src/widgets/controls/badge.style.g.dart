@@ -31,9 +31,9 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
   }
 
   @override
-  GlassBadgeStyle lerp(GlassBadgeStyle other, double t) {
+  GlassBadgeStyle lerp(GlassBadgeStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassBadgeStyle(
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,

@@ -72,6 +72,50 @@ void main() {
     expect(seen, expected);
   });
 
+  testWidgets('a sheet shown from under a nested theme keeps it and follows '
+      "a change of the root's theme", (tester) async {
+    late BuildContext source;
+    Widget app(Color accent) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, page) => GlassScope(
+        renderer: const FlatGlassRenderer(),
+        data: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
+        child: page!,
+      ),
+      home: GlassTheme(
+        data: const GlassThemeData(fontFamily: 'Nested'),
+        child: Builder(
+          builder: (context) {
+            source = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(const Color(0xFF000001)));
+    GlassThemeData? seen;
+    unawaited(
+      showGlassSheet<void>(
+        source,
+        builder: (context) {
+          seen = GlassTheme.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      (seen?.primaryColor, seen?.fontFamily),
+      (const Color(0xFF000001), 'Nested'),
+    );
+
+    await tester.pumpWidget(app(_accent));
+    await tester.pumpAndSettle();
+    expect((seen?.primaryColor, seen?.fontFamily), (_accent, 'Nested'));
+  });
+
   testWidgets("a popover's content keeps them too", (tester) async {
     final source = await pump(tester);
     _Seen? seen;

@@ -89,10 +89,12 @@ void main() {
     expect(_seen.glassSliderPosition, 0.4);
     expect(_seen.reduceTransparency, isFalse);
     expect(
-      const GlassPlatformSettings(
-        showBorders: false,
-        reduceTransparency: true,
-      ).merge(const GlassPlatformSettings(showBorders: true)),
+      const GlassPlatformSettings(showBorders: true).merge(
+        const GlassPlatformSettings(
+          showBorders: false,
+          reduceTransparency: true,
+        ),
+      ),
       const GlassPlatformSettings(showBorders: true, reduceTransparency: true),
     );
   });

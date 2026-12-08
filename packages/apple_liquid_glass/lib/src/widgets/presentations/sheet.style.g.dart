@@ -37,9 +37,9 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
   }
 
   @override
-  GlassSheetStyle lerp(GlassSheetStyle other, double t) {
+  GlassSheetStyle lerp(GlassSheetStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassSheetStyle(
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,

@@ -538,19 +538,20 @@ final class const GlassPlatformSettings({
   /// Nothing reported.
   static const none = GlassPlatformSettings();
 
-  /// These settings with the ones [other] gives over them.
+  /// These settings over [other]: what these leave null comes from
+  /// [other], in `ButtonStyle.merge`'s direction.
   GlassPlatformSettings merge(GlassPlatformSettings? other) {
     if (other == null) return this;
     return GlassPlatformSettings(
-      reduceMotion: other.reduceMotion ?? reduceMotion,
-      highContrast: other.highContrast ?? highContrast,
-      reduceTransparency: other.reduceTransparency ?? reduceTransparency,
-      showBorders: other.showBorders ?? showBorders,
-      prefersCrossFade: other.prefersCrossFade ?? prefersCrossFade,
-      reduceHighlighting: other.reduceHighlighting ?? reduceHighlighting,
-      glassSliderPosition: other.glassSliderPosition ?? glassSliderPosition,
+      reduceMotion: reduceMotion ?? other.reduceMotion,
+      highContrast: highContrast ?? other.highContrast,
+      reduceTransparency: reduceTransparency ?? other.reduceTransparency,
+      showBorders: showBorders ?? other.showBorders,
+      prefersCrossFade: prefersCrossFade ?? other.prefersCrossFade,
+      reduceHighlighting: reduceHighlighting ?? other.reduceHighlighting,
+      glassSliderPosition: glassSliderPosition ?? other.glassSliderPosition,
       prefersReducedResourceUsage:
-          other.prefersReducedResourceUsage ?? prefersReducedResourceUsage,
+          prefersReducedResourceUsage ?? other.prefersReducedResourceUsage,
     );
   }
 

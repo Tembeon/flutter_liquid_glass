@@ -48,9 +48,9 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   }
 
   @override
-  GlassMenuStyle lerp(GlassMenuStyle other, double t) {
+  GlassMenuStyle lerp(GlassMenuStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassMenuStyle(
       textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
         self.textStyle,

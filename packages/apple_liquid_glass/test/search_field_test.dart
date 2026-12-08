@@ -12,9 +12,7 @@ Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
         textDirection: TextDirection.ltr,
         child: GlassScope(
           renderer: const FlatGlassRenderer(),
-          data: theme.merge(
-            const GlassThemeData(),
-          ),
+          data: theme,
           child: Center(child: SizedBox(width: 340, child: child)),
         ),
       ),

@@ -57,9 +57,9 @@ mixin _$GlassPageControlStyle on GlassStyle<GlassPageControlStyle> {
   }
 
   @override
-  GlassPageControlStyle lerp(GlassPageControlStyle other, double t) {
+  GlassPageControlStyle lerp(GlassPageControlStyle? other, double t) {
     final self = _self;
-    if (identical(self, other)) return self;
+    if (other == null || self == other) return self;
     return GlassPageControlStyle(
       pageIndicatorColor: WidgetStateProperty.lerp<Color?>(
         self.pageIndicatorColor,
