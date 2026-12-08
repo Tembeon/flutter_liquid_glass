@@ -189,6 +189,7 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
     style: widget.style,
     luma: widget.luma,
     flashTrigger: widget.flashTrigger,
+    scrollable: context.findAncestorStateOfType<ScrollableState>(),
     child: InputRegion(interactions: _interactions, child: widget.child),
   );
 }
@@ -233,6 +234,7 @@ class const _IndicatorBox({
   required final GlassScrollIndicatorStyle style,
   required final ValueListenable<double>? luma,
   required final ValueListenable<Object?>? flashTrigger,
+  required final ScrollContext? scrollable,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
@@ -249,7 +251,7 @@ class const _IndicatorBox({
         luma: luma,
         flashTrigger: flashTrigger,
         following: followsMotion(context),
-      );
+      ).._follow(scrollable);
 
   @override
   void updateRenderObject(
@@ -267,6 +269,7 @@ class const _IndicatorBox({
       ..textDirection = Directionality.of(context)
       ..luma = luma
       ..flashTrigger = flashTrigger
+      .._follow(scrollable)
       ..following = followsMotion(context);
   }
 }
@@ -297,6 +300,7 @@ class RenderGlassScrollIndicator({
   }
 
   late MotionSelection<(double, double)> _selection = _select(_motion);
+  ScrollContext? _owner;
   ScrollPosition? _position;
   bool _scrolling = false;
   Object? _flashed;
@@ -304,8 +308,23 @@ class RenderGlassScrollIndicator({
   static MotionSelection<(double, double)> _select(ScrollIndicatorMotion m) =>
       m.select((s) => (s.opacity, s.expansion));
 
-  static ScrollPosition? _positionOf(ScrollController controller) =>
-      controller.positions.length == 1 ? controller.positions.first : null;
+  // A controller several scroll views share, as a route's primary one is,
+  // holds a position for each: the indicator follows the scroll view that
+  // built it, or the controller's one position.
+  ScrollPosition? _positionOf(ScrollController controller) {
+    final positions = controller.positions;
+    for (final position in positions) {
+      if (identical(position.context, _owner)) return position;
+    }
+    return positions.length == 1 ? positions.first : null;
+  }
+
+  void _follow(ScrollContext? value) {
+    if (identical(_owner, value)) return;
+    _owner = value;
+    _hear();
+    markNeedsPaint();
+  }
 
   /// The controller of the scroll view ([GlassScrollIndicator.controller]).
   ///

@@ -281,6 +281,56 @@ void main() {
     expect(inner.thumb!.top, 3);
   });
 
+  testWidgets("scroll views that share a controller, as a route's primary "
+      'one, each show their own indicator', (tester) async {
+    await _phone(tester);
+    final shared = ScrollController();
+    addTearDown(shared.dispose);
+    await tester.pumpWidget(
+      _app(
+        PrimaryScrollController(
+          controller: shared,
+          child: GlassPageScaffold(
+            child: GlassContentScroll(
+              child: Row(
+                children: [
+                  for (final side in ['left', 'right'])
+                    Expanded(
+                      child: ListView(
+                        key: Key(side),
+                        primary: true,
+                        children: [
+                          for (var i = 0; i < 120; i++)
+                            const SizedBox(height: 50),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(shared.positions, hasLength(2));
+    final indicators = tester
+        .renderObjectList<RenderGlassScrollIndicator>(
+          find.byType(GlassScrollIndicator),
+        )
+        .toList();
+    expect(indicators, hasLength(2));
+    expect(indicators.map((indicator) => indicator.position).toSet(), {
+      ...shared.positions,
+    });
+
+    await tester.drag(find.byKey(const Key('left')), const Offset(0, -200));
+    await tester.pump(_frame);
+    expect(indicators.first.motion.opacity, greaterThan(0));
+    expect(indicators.last.motion.opacity, 0);
+    expect(indicators.first.thumb!.top, greaterThan(65));
+    expect(indicators.last.thumb!.top, 65);
+  });
+
   testWidgets('showsIndicators: false puts no indicator over the scroll '
       'view', (tester) async {
     await _phone(tester);
@@ -335,7 +385,7 @@ void main() {
     await tester.pump();
     expect(_band(tester, AxisDirection.down), 120);
 
-    for (final (bar, band) in [(54.0, 156.0), (100.0, 182.0)]) {
+    for (final (bar, band) in [(54.0, 156.0), (88.0, 182.0)]) {
       await tester.pumpWidget(
         _app(
           GlassPageScaffold(
@@ -349,9 +399,10 @@ void main() {
     }
   });
 
-  testWidgets('while a large title shows, content scrolled under it shows no '
-      'top band; the band comes once the title collapses (bars passport, '
-      '"Scroll edge pocket, measured layer by layer")', (tester) async {
+  testWidgets("while a large title shows, the top band waits for the title "
+      "to collapse: today's band, which the status-bar style it wears on "
+      'iOS 27 until then would leave at alpha 0 (bars passport, "Scroll '
+      'edge pocket, measured layer by layer")', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(
       _app(
