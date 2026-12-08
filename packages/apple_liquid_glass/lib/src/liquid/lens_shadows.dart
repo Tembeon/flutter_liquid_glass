@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -114,48 +115,43 @@ double _depthIn(Size size, double radius, Offset point) {
   return radius - outside - math.min(math.max(qx, qy), 0);
 }
 
-/// Draws the shadows of the lifted lens that [frame] describes over its
-/// glass ([GlassLensShadowLaw]). It paints nothing at rest.
+/// Draws the shadows of the lifted lens [details] describes over its glass
+/// ([GlassLensShadowLaw]), in the brightness of the [GlassTraits] where it
+/// builds. It paints nothing at rest.
 ///
-/// A renderer of an app's own stacks it over a lens's lifted glass, with
-/// the lens's `GlassSurfaceDetails.frame` and [GlassLens.small], as
-/// `LiquidGlassRenderer` does, so its lenses shade as the package's.
+/// A renderer of an app's own stacks it over a lens's lifted glass, as
+/// `LiquidGlassRenderer` does, so its lenses shade as the package's
+/// ([LiquidLensContent] shows an example).
 class const GlassLensShadows({
-  /// The lens's frame.
-  required final ValueListenable<GlassFrame> frame,
-
-  /// Whether the lens is a knob or thumb, not a selection.
-  required final bool small,
-
-  /// The appearance the lens is drawn in.
-  required final Brightness brightness,
+  /// The lens body whose shadows it draws: its frame, and whether it is a
+  /// knob or thumb ([GlassLens.small]) rather than a selection.
+  required final GlassSurfaceDetails details,
   super.key,
 }) extends LeafRenderObjectWidget {
-  /// Creates the shadows of a lens that is [small] in [brightness].
+  /// Creates the shadows of the lens [details] describes.
   this;
 
   @override
-  RenderGlassLensShadows createRenderObject(BuildContext context) =>
+  RenderObject createRenderObject(BuildContext context) =>
       RenderGlassLensShadows(
-        frame: frame,
-        small: small,
-        brightness: brightness,
+        frame: details.frame,
+        small: details.lens.small,
+        brightness: GlassTraits.of(context).brightness,
         following: followsMotion(context),
       );
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderGlassLensShadows renderObject,
-  ) {
-    renderObject.frame = frame;
-    renderObject.small = small;
-    renderObject.brightness = brightness;
-    renderObject.following = followsMotion(context);
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as RenderGlassLensShadows)
+      ..frame = details.frame
+      ..small = details.lens.small
+      ..brightness = GlassTraits.of(context).brightness
+      ..following = followsMotion(context);
   }
 }
 
 /// Paints [GlassLensShadows].
+@internal
 class RenderGlassLensShadows({
   required var ValueListenable<GlassFrame> _frame,
   required var bool _small,

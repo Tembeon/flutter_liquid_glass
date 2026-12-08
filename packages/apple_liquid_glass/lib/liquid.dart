@@ -21,9 +21,10 @@
 /// `debugPrintLiquidGlassFrameReports`).
 ///
 /// For the author of a renderer of their own whose lenses match the
-/// package's: the laws a lifted lens follows (`GlassLensContentLaw`,
-/// `GlassLensShadowLaw`), the content that bends over it
-/// (`LiquidLensContent`) and its shadows (`GlassLensShadows`).
+/// package's: the laws a lifted lens follows (`GlassLensContentLaw`, whose
+/// bends are `LiquidGlassContentBend`s, and `GlassLensShadowLaw`), the
+/// widget that bends what a lens selects over it (`LiquidLensContent`) and
+/// its shadows (`GlassLensShadows`).
 ///
 /// It declares no control, and no renderer here knows a control by name:
 /// what a body needs arrives as data in its description. Nothing but the
@@ -50,8 +51,7 @@ export 'src/liquid/frame_report.dart'
         LiquidGlassReportOverlay,
         debugPrintLiquidGlassFrameReports;
 export 'src/liquid/lens_content.dart'
-    show GlassLensContentLaw, LiquidLensContent;
-export 'src/liquid/lens_shadows.dart'
-    show GlassLensShadowLaw, GlassLensShadows, RenderGlassLensShadows;
+    show GlassLensContentLaw, LiquidGlassContentBend, LiquidLensContent;
+export 'src/liquid/lens_shadows.dart' show GlassLensShadowLaw, GlassLensShadows;
 export 'src/liquid/liquid.dart' show FakeGlassRenderer, LiquidGlassRenderer;
 export 'src/liquid/scope.dart' show GlassScope;

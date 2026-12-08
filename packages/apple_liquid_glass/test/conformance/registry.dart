@@ -1382,6 +1382,9 @@ const Map<String, String> nonInteractive = {
   'GlassLensShadows':
       "the shadows over a lifted lens's glass, for a renderer's own; the "
       'control that lifts the lens takes the input',
+  'LiquidLensContent':
+      "bends what a lifted lens selects, for a renderer's own; the control "
+      'that lifts the lens takes the input; lens_content_test holds it',
   'GlassKeyboardDismissRegion':
       'tells the platform where touches on its child land, which go on to '
       'the child; keyboard_test holds it',

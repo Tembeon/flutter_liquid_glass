@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,7 @@ class _RenderShown(
   final List<Rect> marks,
   final Color color,
 ) extends RenderBox {
-  final shown = LiquidLensContent();
+  final shown = BentLensContent();
   int contents = 0;
 
   @override
@@ -56,6 +57,22 @@ class _RenderShown(
     },
   );
 }
+
+/// How deep from the rim lies what a lens of short side [shortSide], lifted
+/// by [lift], shows [depth] from its rim.
+double _shownDepth(
+  double depth, {
+  required double shortSide,
+  double lift = 1,
+  bool reduceTransparency = false,
+}) => LiquidGlassContentBend.shownDepthThrough(
+  GlassLensContentLaw.bends(
+    shortSide,
+    lift: lift,
+    reduceTransparency: reduceTransparency,
+  ),
+  depth,
+);
 
 /// The red, green and blue of a black page under [marks] of [color] as
 /// the lens at [_lens] lifted by [lift] shows them, with the renderer's
@@ -119,7 +136,7 @@ Future<int Function(int x, int y)> _reds(
 /// 0.2 of it deep (`LiquidGlassSettings.ios27Lens`).
 List<double> _law(int row) {
   double shown(double depth) {
-    final source = GlassLensContentLaw.shownDepth(
+    final source = _shownDepth(
       depth < 0 ? 0 : depth,
       shortSide: 70,
     );
@@ -155,8 +172,7 @@ void main() {
   group('the law', () {
     test('a tab bar lens shows at its rim what lies 14 pt inside it, and '
         'never what lies nearer than 8.4 pt', () {
-      double shown(double depth) =>
-          GlassLensContentLaw.shownDepth(depth, shortSide: 70);
+      double shown(double depth) => _shownDepth(depth, shortSide: 70);
       expect(shown(0), moreOrLessEquals(14, epsilon: 1e-9));
       expect(shown(1), moreOrLessEquals(9.494, epsilon: 2e-3));
       expect(shown(4.2), moreOrLessEquals(8.385, epsilon: 2e-3));
@@ -169,13 +185,13 @@ void main() {
     });
 
     test('from 11.2 pt deep everything shows in place', () {
-      expect(GlassLensContentLaw.shownDepth(11.2, shortSide: 70), 11.2);
-      expect(GlassLensContentLaw.shownDepth(20, shortSide: 70), 20);
+      expect(_shownDepth(11.2, shortSide: 70), 11.2);
+      expect(_shownDepth(20, shortSide: 70), 20);
       // A segmented control's lens bends by its own height first, and the
       // lift's bend reaches as deep as on a tab bar.
-      expect(GlassLensContentLaw.shownDepth(11.2, shortSide: 44), 11.2);
+      expect(_shownDepth(11.2, shortSide: 44), 11.2);
       expect(
-        GlassLensContentLaw.shownDepth(0, shortSide: 44),
+        _shownDepth(0, shortSide: 44),
         moreOrLessEquals(9.207, epsilon: 2e-3),
       );
     });
@@ -188,7 +204,7 @@ void main() {
       );
       // The content's own bend: 0.2 of the short side over 0.16 of it.
       expect(
-        GlassLensContentLaw.shownDepth(
+        _shownDepth(
           0,
           shortSide: 70,
           reduceTransparency: true,
@@ -198,13 +214,91 @@ void main() {
     });
 
     test('the bends grow with the lift', () {
-      expect(GlassLensContentLaw.shownDepth(3, shortSide: 70, lift: 0), 3);
+      expect(_shownDepth(3, shortSide: 70, lift: 0), 3);
       // Half the first bend reads 7 pt deep, where half the second still
       // reaches.
       expect(
-        GlassLensContentLaw.shownDepth(0, shortSide: 70, lift: 0.5),
+        _shownDepth(0, shortSide: 70, lift: 0.5),
         moreOrLessEquals(7.639, epsilon: 2e-3),
       );
+    });
+  });
+
+  group('the widget', () {
+    testWidgets('reports the content where full glass draws and the lens is '
+        'not small, moves its report to a new notifier and withdraws it when '
+        'it leaves', (tester) async {
+      addTearDown(() => debugOverrideLiquidGlassSupport(null));
+      final frame = ValueNotifier(const GlassFrame(rect: _lens));
+      addTearDown(frame.dispose);
+      final first = ValueNotifier<GlassLensContent?>(null);
+      final second = ValueNotifier<GlassLensContent?>(null);
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      Widget lens(
+        ValueNotifier<GlassLensContent?> report, {
+        GlassLens kind = const GlassLens.selection(),
+      }) => LiquidLensContent(
+        details: GlassSurfaceDetails(
+          role: GlassRole.lens,
+          glass: const Glass.regular(),
+          frame: frame,
+          lens: kind,
+          lensContent: report,
+          child: const SizedBox(),
+        ),
+        child: const SizedBox(),
+      );
+
+      await tester.pumpWidget(lens(first));
+      final content = first.value;
+      expect(content, isNotNull);
+
+      await tester.pumpWidget(lens(second));
+      expect(first.value, isNull);
+      expect(second.value, same(content));
+
+      await tester.pumpWidget(lens(second, kind: const GlassLens.knob()));
+      expect(second.value, isNull);
+      await tester.pumpWidget(lens(second));
+      expect(second.value, same(content));
+
+      debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
+      await tester.pump();
+      expect(second.value, isNull);
+      debugOverrideLiquidGlassSupport(null);
+      await tester.pump();
+      expect(second.value, same(content));
+
+      await tester.pumpWidget(const SizedBox());
+      expect(second.value, isNull);
+    });
+
+    testWidgets('leaves a report another lens has written over', (
+      tester,
+    ) async {
+      final frame = ValueNotifier(const GlassFrame(rect: _lens));
+      addTearDown(frame.dispose);
+      final report = ValueNotifier<GlassLensContent?>(null);
+      addTearDown(report.dispose);
+      await tester.pumpWidget(
+        LiquidLensContent(
+          details: GlassSurfaceDetails(
+            role: GlassRole.lens,
+            glass: const Glass.regular(),
+            frame: frame,
+            lensContent: report,
+            child: const SizedBox(),
+          ),
+          child: const SizedBox(),
+        ),
+      );
+      expect(report.value, isNotNull);
+      final other = BentLensContent();
+      addTearDown(other.dispose);
+      report.value = other;
+      await tester.pumpWidget(const SizedBox());
+      expect(report.value, same(other));
     });
   });
 

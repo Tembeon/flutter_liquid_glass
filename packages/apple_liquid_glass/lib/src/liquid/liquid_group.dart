@@ -265,87 +265,43 @@ class _LiquidLensState() extends State<_LiquidLens> {
     }
   }
 
-  final _content = LiquidLensContent();
-  ValueNotifier<GlassLensContent?>? _report;
-  LiquidGlassFallback _fallback = LiquidGlassFallback.whereUnavailable;
-
-  @override
-  void initState() {
-    super.initState();
-    liquidGlassSupport.addListener(_rebuild);
-  }
-
-  void _rebuild() => setState(() {});
-
-  void _writeContent() => _report?.value =
-      !_fallback.drawsFullGlass(liquidGlassSupport.value) ||
-          widget.details.lens.small
-      ? null
-      : _content;
-
-  void _withdraw() {
-    final report = _report;
-    if (report != null && identical(report.value, _content)) {
-      report.value = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    liquidGlassSupport.removeListener(_rebuild);
-    _withdraw();
-    _content.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final details = widget.details;
-    if (!identical(_report, details.lensContent)) {
-      _withdraw();
-      _report = details.lensContent;
-    }
-    final traits = GlassTraits.of(context);
-    _fallback = LiquidGlassTheme.of(context).effectiveFallback;
-    _content
-      ..devicePixelRatio = traits.viewPixelRatio
-      ..reduceTransparency = traits.reduceTransparency;
-    _writeContent();
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        FlatGlassSurface(details: details, underGlass: true),
-        // The lifted layer stays built and is painted only while the lens
-        // is lifted, so it shows in the frame the lift crosses its rest.
-        Positioned.fill(
-          child: MotionVisibility(
-            visible: _lifted,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _LiquidGroup(
-                  glass: details.glass,
-                  lens: details,
-                  child: _LiquidSurface(
-                    details: GlassSurfaceDetails(
-                      role: details.role,
-                      lens: details.lens,
-                      glass: details.glass,
-                      frame: details.frame,
-                      child: const SizedBox.expand(),
+    return LiquidLensContent(
+      details: details,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          FlatGlassSurface(details: details, underGlass: true),
+          // The lifted layer stays built and is painted only while the lens
+          // is lifted, so it shows in the frame the lift crosses its rest.
+          Positioned.fill(
+            child: MotionVisibility(
+              visible: _lifted,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _LiquidGroup(
+                    glass: details.glass,
+                    lens: details,
+                    child: _LiquidSurface(
+                      details: GlassSurfaceDetails(
+                        role: details.role,
+                        lens: details.lens,
+                        glass: details.glass,
+                        frame: details.frame,
+                        child: const SizedBox.expand(),
+                      ),
                     ),
                   ),
-                ),
-                GlassLensShadows(
-                  frame: details.frame,
-                  small: details.lens.small,
-                  brightness: GlassTraits.of(context).brightness,
-                ),
-              ],
+                  GlassLensShadows(details: details),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

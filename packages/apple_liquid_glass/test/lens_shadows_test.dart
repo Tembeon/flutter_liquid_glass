@@ -5,11 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
-    show
-        LiquidGlass,
-        LiquidGlassContentBend,
-        LiquidGlassIos27LensSettings,
-        LiquidGlassLayer;
+    show LiquidGlass, LiquidGlassIos27LensSettings, LiquidGlassLayer;
 
 import 'glass_shown.dart';
 
@@ -29,17 +25,26 @@ Future<int Function(double x, double y)> _levels(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    RepaintBoundary(
-      key: _key,
-      child: ColoredBox(
-        color: const Color(0xFFFFFFFF),
-        child: GlassLensShadows(
-          key: ValueKey((rect, shape, lift, small, brightness)),
-          frame: ValueNotifier(
-            GlassFrame(shape: shape, rect: rect, lift: lift),
+    MediaQuery(
+      data: MediaQueryData(platformBrightness: brightness),
+      child: RepaintBoundary(
+        key: _key,
+        child: ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: GlassLensShadows(
+            key: ValueKey((rect, shape, lift, small, brightness)),
+            details: GlassSurfaceDetails(
+              role: GlassRole.lens,
+              glass: const Glass.regular(),
+              frame: ValueNotifier(
+                GlassFrame(shape: shape, rect: rect, lift: lift),
+              ),
+              lens: small
+                  ? const GlassLens.knob()
+                  : const GlassLens.selection(),
+              child: const SizedBox(),
+            ),
           ),
-          small: small,
-          brightness: brightness,
         ),
       ),
     ),

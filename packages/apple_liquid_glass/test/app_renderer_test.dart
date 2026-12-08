@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,49 +21,25 @@ final class const _AppRenderer(final List<GlassLensContent> reported)
 class const _AppLens({
   required final GlassSurfaceDetails details,
   required final List<GlassLensContent> reported,
-}) extends StatefulWidget {
+}) extends StatelessWidget {
   @override
-  State<_AppLens> createState() => _AppLensState();
-}
-
-class _AppLensState() extends State<_AppLens> {
-  final _content = LiquidLensContent();
-
-  @override
-  void dispose() {
-    final report = widget.details.lensContent;
-    if (report != null && identical(report.value, _content)) {
-      report.value = null;
-    }
-    _content.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final details = widget.details;
-    final traits = GlassTraits.of(context);
-    _content
-      ..devicePixelRatio = traits.viewPixelRatio
-      ..reduceTransparency = traits.reduceTransparency;
-    if (!details.lens.small && details.lensContent != null) {
-      details.lensContent!.value = _content;
-      widget.reported.add(_content);
-    }
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        FlatGlassSurface(details: details),
-        Positioned.fill(
-          child: GlassLensShadows(
-            frame: details.frame,
-            small: details.lens.small,
-            brightness: traits.brightness,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LiquidLensContent(
+    details: details,
+    child: Builder(
+      builder: (context) {
+        if (details.lensContent?.value case final content?) {
+          reported.add(content);
+        }
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            FlatGlassSurface(details: details),
+            Positioned.fill(child: GlassLensShadows(details: details)),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 void main() {
@@ -119,7 +96,10 @@ void main() {
 
   test("the lens laws an app's renderer reads are the package's", () {
     expect(
-      GlassLensContentLaw.shownDepth(11.2, shortSide: 70),
+      LiquidGlassContentBend.shownDepthThrough(
+        GlassLensContentLaw.bends(70),
+        11.2,
+      ),
       closeTo(11.2, 1e-9),
     );
     expect(

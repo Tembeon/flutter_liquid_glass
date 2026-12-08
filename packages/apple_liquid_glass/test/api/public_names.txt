@@ -413,6 +413,7 @@ LensMotion
 LensSelected
 LensSlot
 LiquidGlassAvailableSupport
+LiquidGlassContentBend
 LiquidGlassDeviceClass
 LiquidGlassField
 LiquidGlassFrameReport
@@ -589,7 +590,6 @@ RectAnimation
 RectVelocity
 RectVelocityTransform
 RefreshMotion
-RenderGlassLensShadows
 RenderGlassScrollIndicator
 RenderListenable
 RenderListening

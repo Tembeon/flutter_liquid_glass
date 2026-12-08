@@ -2046,14 +2046,10 @@ abstract final class GlassLensContentLaw
     required bool small,
     double lift = ...,
   })
+  static const double contentBendAmount
+  static const double contentBendDepth
   static const double liftBend
   static const double liftBendDepth
-  static double shownDepth(
-    double depth, {
-    required double shortSide,
-    double lift = ...,
-    bool reduceTransparency = ...,
-  })
 abstract final class GlassLensShadowLaw
   GlassLensShadowLaw()
   static const double inner
@@ -2071,15 +2067,8 @@ abstract final class GlassLensShadowLaw
   static const double smallRingDark
   static const double smallRingLight
 class GlassLensShadows extends LeafRenderObjectWidget
-  const GlassLensShadows({
-    required ValueListenable<GlassFrame> frame,
-    required bool small,
-    required Brightness brightness,
-    Key? key,
-  })
-  final Brightness brightness
-  final ValueListenable<GlassFrame> frame
-  final bool small
+  const GlassLensShadows({required GlassSurfaceDetails details, Key? key})
+  final GlassSurfaceDetails details
   overrides: createRenderObject, updateRenderObject
 enum GlassListAccessory
   disclosureIndicator,
@@ -5919,12 +5908,15 @@ typedef LensSlot = ({double center, double width})
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
   overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode
-final class LiquidLensContent implements GlassLensContent
-  LiquidLensContent()
-  double devicePixelRatio
-  void dispose()
-  bool reduceTransparency
-  overrides: paint
+class LiquidLensContent extends StatefulWidget
+  const LiquidLensContent({
+    required GlassSurfaceDetails details,
+    required Widget child,
+    Key? key,
+  })
+  final Widget child
+  final GlassSurfaceDetails details
+  overrides: createState
 final class ListEditMotion extends Motion
   ListEditMotion({MotionClock? clock})
   void edit(double t, {required bool editing, required bool animated})
@@ -8235,20 +8227,6 @@ final class RefreshMotion extends Motion
   static double triggerPullFor(double height, {double title = ...})
   static const double turn
   static const double windUpTurns
-class RenderGlassLensShadows extends RenderBox with RenderMotionFollowMixin
-  RenderGlassLensShadows({
-    required ValueListenable<GlassFrame> frame,
-    required bool small,
-    required Brightness brightness,
-    required bool following,
-  })
-  Brightness get brightness
-  set brightness(Brightness value)
-  ValueListenable<GlassFrame> get frame
-  set frame(ValueListenable<GlassFrame> value)
-  bool get small
-  set small(bool value)
-  overrides: computeDryLayout, dispose, paint, paintBounds, sizedByParent
 class RenderGlassScrollIndicator extends RenderBox
   RenderGlassScrollIndicator({
     required ScrollIndicatorMotion motion,
@@ -9670,6 +9648,7 @@ void withTransaction<T>(
 void withoutAnimation(void Function() changes)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassAvailableSupport
+  LiquidGlassContentBend
   LiquidGlassDeviceClass
   LiquidGlassField
   LiquidGlassFrameReport
@@ -10149,10 +10128,10 @@ class GlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LiquidLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RenderGlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassAvailableSupport
+  LiquidGlassContentBend
   LiquidGlassDeviceClass
   LiquidGlassFrameReport
   LiquidGlassFrameReportCallback
