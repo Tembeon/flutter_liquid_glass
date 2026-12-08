@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.style.g.dart';
+
 /// How large a [GlassActivityIndicator] is.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the medium and large sizes and
@@ -38,6 +40,63 @@ enum GlassActivityIndicatorSize(
   large(37, inner: 5.9, outer: 17.4, spoke: 5),
 }
 
+/// Builds the spokes of a glass activity indicator from [details]; it runs
+/// when the indicator builds, not as the spokes turn.
+typedef GlassActivityIndicatorBuilder = Widget Function(
+  BuildContext context,
+  GlassActivityIndicatorDetails details,
+);
+
+/// What a [GlassActivityIndicatorBuilder] builds an activity indicator's
+/// spokes from.
+///
+/// See also:
+///
+///  * [GlassActivityIndicator], which describes its spokes with these.
+///  * [GlassActivityIndicatorSpokes], the default spokes, a part a builder
+///    may keep.
+@immutable
+final class const GlassActivityIndicatorDetails({
+  /// The image of the turn shown, as it turns ([ActivityMotion.image]):
+  /// where the brightest spoke stands, in half spokes, below
+  /// [ActivityMotion.images].
+  required final ValueListenable<int> image,
+
+  /// How large the indicator is.
+  required final GlassActivityIndicatorSize size,
+
+  /// Whether it shows: false while it is stopped and hides when stopped.
+  required final bool shown,
+}) {
+  /// Describes an activity indicator's spokes.
+  this;
+}
+
+/// The look of a [GlassActivityIndicator]; a null field leaves it to the
+/// theme's style, then the default.
+///
+/// See also:
+///
+///  * [GlassActivityIndicator], the indicator it styles.
+///  * [GlassActivityIndicatorSpokes], the default look.
+///  * [GlassThemeData.styles], where a theme keeps one.
+@immutable
+class const GlassActivityIndicatorStyle({
+  /// The spokes' color; [GlassColors.secondaryLabel] by default.
+  final Color? color,
+
+  /// Builds the spokes in place of the default look, which then ignores the
+  /// color.
+  ///
+  /// Null leaves it to the theme's builder, then
+  /// [GlassActivityIndicatorSpokes].
+  final GlassActivityIndicatorBuilder? builder,
+}) extends GlassStyle<GlassActivityIndicatorStyle>
+    with _$GlassActivityIndicatorStyle {
+  /// Creates a style.
+  this;
+}
+
 /// An iOS activity indicator: eight spokes whose brightest one turns
 /// round while a task runs.
 ///
@@ -53,12 +112,14 @@ enum GlassActivityIndicatorSize(
 /// ([ActivityMotion]). Stopped, it keeps the step it stopped on and turns
 /// on from it, and with [hidesWhenStopped] draws nothing while stopped,
 /// keeping its place; it shows and hides at once, with no fade. Its color
-/// is the secondary label's by default, darker with Increase Contrast.
-/// Screen readers read it as [semanticLabel] while it shows. A [label]
-/// stands centered 6.33 points under it in the body style and a
-/// [currentValueLabel] 2 points under the label in the caption style, both
-/// in the secondary label color, as SwiftUI lays out a `ProgressView` with
-/// labels; they stay while a stopped indicator hides.
+/// is the secondary label's by default, darker with Increase Contrast,
+/// unless its [style] or the theme's says otherwise, and a style's builder
+/// draws other spokes in place of [GlassActivityIndicatorSpokes]. Screen
+/// readers read it as [semanticLabel] while it shows, whoever draws the
+/// spokes. A [label] stands centered 6.33 points under it in the body style
+/// and a [currentValueLabel] 2 points under the label in the caption style,
+/// both in the secondary label color, as SwiftUI lays out a `ProgressView`
+/// with labels; they stay while a stopped indicator hides.
 ///
 /// Fidelity. From UIKit's code: the turn of 0.8 s in 16 steps (activity
 /// indicator passport, "Spoke cycle from UIKit's code"). Measured on the iOS
@@ -70,6 +131,7 @@ enum GlassActivityIndicatorSize(
 ///
 /// See also:
 ///
+///  * [GlassActivityIndicatorStyle], its look.
 ///  * `GlassProgressView`, for a task whose progress is known.
 ///  * `GlassSliverRefreshControl`, which spins while a pulled list refreshes.
 ///  * [ActivityMotion], the turn of its spokes.
@@ -80,11 +142,11 @@ class const GlassActivityIndicator({
   /// How large it is.
   final GlassActivityIndicatorSize size = GlassActivityIndicatorSize.medium,
 
-  /// The spokes' color, or null for [GlassColors.secondaryLabel].
-  final Color? color,
-
   /// Whether it draws nothing while it does not turn.
   final bool hidesWhenStopped = true,
+
+  /// The look, over the theme's and the indicator's defaults.
+  final GlassActivityIndicatorStyle? style,
 
   /// What screen readers read for it, or null for the localized loading
   /// label.
@@ -103,9 +165,44 @@ class const GlassActivityIndicator({
 
   @override
   State<GlassActivityIndicator> createState() => _GlassActivityIndicatorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty('animating', value: animating, ifFalse: 'stopped'),
+      )
+      ..add(
+        EnumProperty<GlassActivityIndicatorSize>(
+          'size',
+          size,
+          defaultValue: GlassActivityIndicatorSize.medium,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'hidesWhenStopped',
+          value: hidesWhenStopped,
+          ifFalse: 'shows when stopped',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassActivityIndicatorStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
+  static const _defaults = GlassActivityIndicatorStyle(
+    color: GlassColors.secondaryLabel,
+  );
+
   late final _spin = ActivityMotion(clock: MotionClockScope.of(context));
   late final _image = _spin.select((spin) => spin.image);
 
@@ -129,15 +226,18 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
   @override
   Widget build(BuildContext context) {
     final shown = widget.animating || !widget.hidesWhenStopped;
-    final spokes = _Spokes(
+    final look = GlassTheme.resolveStyle(context, widget.style, _defaults);
+    final details = GlassActivityIndicatorDetails(
       image: _image,
       size: widget.size,
-      color: GlassDynamicColor.resolve(
-        widget.color ?? GlassColors.secondaryLabel,
-        context,
-      ),
       shown: shown,
     );
+    final spokes =
+        look.builder?.call(context, details) ??
+        GlassActivityIndicatorSpokes(
+          details: details,
+          color: GlassDynamicColor.resolve(look.color!, context),
+        );
     final indicator = shown
         ? Semantics(
             label:
@@ -176,33 +276,63 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
 const double _labelGap = 6.33;
 const double _valueGap = 2;
 
-class const _Spokes({
-  required final ValueListenable<int> image,
-  required final GlassActivityIndicatorSize size,
+/// The spokes of a glass activity indicator, its default look and a part a
+/// [GlassActivityIndicatorStyle.builder] may keep: eight spokes in [color],
+/// each as bright as [ActivityMotion.brightness] gives it at
+/// [GlassActivityIndicatorDetails.image], and nothing while the indicator
+/// does not show ([GlassActivityIndicatorDetails.shown]).
+///
+/// It is [GlassActivityIndicatorSize.extent] square where its parent lets
+/// it be.
+///
+/// See also:
+///
+///  * [GlassActivityIndicator], which draws it.
+///  * [GlassActivityIndicatorStyle.builder], which may keep it.
+class const GlassActivityIndicatorSpokes({
+  /// The spokes, as their indicator describes them.
+  required final GlassActivityIndicatorDetails details,
+
+  /// The spokes' color, resolved.
   required final Color color,
-  required final bool shown,
+  super.key,
 }) extends LeafRenderObjectWidget {
+  /// Draws the spokes [details] describes.
+  this;
+
   @override
-  _RenderSpokes createRenderObject(BuildContext context) => _RenderSpokes(
-    image: image,
-    size: size,
+  RenderObject createRenderObject(BuildContext context) => _RenderSpokes(
+    image: details.image,
+    size: details.size,
     color: color,
-    shown: shown,
+    shown: details.shown,
     following: followsMotion(context),
   );
 
   @override
-  void updateRenderObject(BuildContext context, _RenderSpokes renderObject) {
-    renderObject
-      ..indicatorSize = size
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderSpokes)
+      ..image = details.image
+      ..indicatorSize = details.size
       ..color = color
-      ..shown = shown
+      ..shown = details.shown
       ..following = followsMotion(context);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<GlassActivityIndicatorSize>('size', details.size))
+      ..add(ColorProperty('color', color))
+      ..add(
+        FlagProperty('shown', value: details.shown, ifFalse: 'hidden'),
+      );
   }
 }
 
 class _RenderSpokes({
-  required final ValueListenable<int> _image,
+  required var ValueListenable<int> _image,
   required var GlassActivityIndicatorSize _size,
   required var Color _color,
   required var bool _shown,
@@ -211,6 +341,14 @@ class _RenderSpokes({
   this {
     this.following = following;
     motionFollow.hear([(_image, markNeedsPaint)]);
+  }
+
+  ValueListenable<int> get image => _image;
+  set image(ValueListenable<int> value) {
+    if (value == _image) return;
+    _image = value;
+    motionFollow.hear([(_image, markNeedsPaint)]);
+    markNeedsPaint();
   }
 
   GlassActivityIndicatorSize get indicatorSize => _size;

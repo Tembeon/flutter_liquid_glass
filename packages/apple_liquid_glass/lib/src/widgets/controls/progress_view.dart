@@ -3,16 +3,19 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/widgets/controls/progress_view.style.g.dart';
 
 const double _labelGap = 4;
 
-/// How a [GlassProgressView] draws.
+/// The kind of bar a [GlassProgressView] draws.
 ///
 /// Fidelity. From UIKit's code: the heights of the two bars (progress view
 /// passport, "Heights and track from UIKit's code"). Measured on the iOS 27
 /// simulator: the narrowest fill of 8 points (progress view passport, "Spec").
-enum GlassProgressViewStyle(
+enum GlassProgressViewKind(
   /// The bar's height.
   final double height, {
 
@@ -26,6 +29,67 @@ enum GlassProgressViewStyle(
   /// A line 2.67 points tall with no track, as in a toolbar
   /// (`UIProgressView.Style.bar`).
   bar(2.67, minimumFill: 5.33),
+}
+
+/// Builds the bar of a glass progress view from [details]; it runs when the
+/// view builds, not as the fill moves.
+typedef GlassProgressViewBuilder = Widget Function(
+  BuildContext context,
+  GlassProgressViewDetails details,
+);
+
+/// What a [GlassProgressViewBuilder] builds a progress view's bar from.
+///
+/// See also:
+///
+///  * [GlassProgressView], which describes its bar with these.
+///  * [GlassProgressBar], the default bar, a part a builder may keep.
+@immutable
+final class const GlassProgressViewDetails({
+  /// The share of the bar the fill covers, 0 to 1, as it moves
+  /// ([ProgressMotion.fraction]).
+  required final ValueListenable<double> fraction,
+
+  /// How strongly the fill shows, 0 to 1, as it fades in from 0 and out to
+  /// it ([ProgressMotion.opacity]).
+  required final ValueListenable<double> opacity,
+
+  /// The kind of bar the view asks for.
+  required final GlassProgressViewKind kind,
+
+  /// The direction whose leading side the fill grows from.
+  required final TextDirection direction,
+}) {
+  /// Describes a progress view's bar.
+  this;
+}
+
+/// The look of a [GlassProgressView]; a null field leaves it to the theme's
+/// style, then the default.
+///
+/// See also:
+///
+///  * [GlassProgressView], the view it styles.
+///  * [GlassProgressBar], the default look.
+///  * [GlassThemeData.styles], where a theme keeps one.
+@immutable
+class const GlassProgressViewStyle({
+  /// The fill's color; the theme's primary color by default. Either dims
+  /// with the tint, as under an alert ([GlassTintAdjustment]).
+  final Color? progressColor,
+
+  /// The track's color; [GlassProgressView.track] by default. The bar kind
+  /// draws none.
+  final Color? trackColor,
+
+  /// Builds the bar in place of the default look, which then ignores the
+  /// colors.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassProgressBar].
+  final GlassProgressViewBuilder? builder,
+}) extends GlassStyle<GlassProgressViewStyle> with _$GlassProgressViewStyle {
+  /// Creates a style.
+  this;
 }
 
 /// An iOS progress bar: a fill that covers the bar as far as a task has
@@ -42,15 +106,17 @@ enum GlassProgressViewStyle(
 /// moves at one bar a second, linearly, and at least 0.2 s where the fill
 /// appears from 0 or goes to it, fading as it does; changes that overlap
 /// add up, as UIKit's do ([ProgressMotion]). Without, it jumps. The fill
-/// is never narrower than [GlassProgressViewStyle.minimumFill] and is not
+/// is never narrower than [GlassProgressViewKind.minimumFill] and is not
 /// drawn at 0; it grows from the leading side, so from the right in a
 /// right-to-left app. The fill takes the theme's primary color and the
-/// track a gray of its own unless [progressColor] or [trackColor] say
-/// otherwise. Screen readers read [semanticLabel] with the progress as a
-/// percentage. A [label] stands 4 points above the bar in the body style
-/// and a [currentValueLabel] 4 points under it in the caption style and
-/// the secondary label color, both at the leading side, as SwiftUI lays
-/// out a `ProgressView` with labels.
+/// track a gray of its own unless its [style] or the theme's says
+/// otherwise, and a style's builder draws another bar in place of
+/// [GlassProgressBar]. Screen readers read [semanticLabel] with the
+/// progress as a percentage, whoever draws the bar. A [label] stands 4
+/// points above the bar in the body style and a [currentValueLabel] 4
+/// points under it in the caption style and the secondary label color,
+/// both at the leading side, as SwiftUI lays out a `ProgressView` with
+/// labels.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the colors in light, dark and
 /// Increase Contrast and the places of the labels (progress view passport,
@@ -65,6 +131,7 @@ enum GlassProgressViewStyle(
 ///
 /// See also:
 ///
+///  * [GlassProgressViewStyle], its look.
 ///  * `GlassActivityIndicator`, for a task whose progress is unknown.
 ///  * [ProgressMotion], how its fill moves.
 ///  * `LinearProgressIndicator`, Flutter's Material bar.
@@ -74,10 +141,9 @@ class GlassProgressView extends StatefulWidget {
   const GlassProgressView({
     required this.value,
     this.total = 1,
-    this.style = GlassProgressViewStyle.standard,
+    this.kind = GlassProgressViewKind.standard,
     this.animated = true,
-    this.progressColor,
-    this.trackColor,
+    this.style,
     this.semanticLabel,
     this.label,
     this.currentValueLabel,
@@ -98,9 +164,8 @@ class GlassProgressView extends StatefulWidget {
     required DateTime this.start,
     required DateTime this.end,
     this.countsDown = true,
-    this.style = GlassProgressViewStyle.standard,
-    this.progressColor,
-    this.trackColor,
+    this.kind = GlassProgressViewKind.standard,
+    this.style,
     this.semanticLabel,
     this.label,
     this.currentValueLabel,
@@ -124,17 +189,14 @@ class GlassProgressView extends StatefulWidget {
   /// Whether a [GlassProgressView.timer] empties as its time passes.
   final bool countsDown;
 
-  /// How it draws.
-  final GlassProgressViewStyle style;
+  /// The kind of bar it draws.
+  final GlassProgressViewKind kind;
 
   /// Whether a change of [value] moves there or jumps.
   final bool animated;
 
-  /// The fill's color, or null for the theme's primary color.
-  final Color? progressColor;
-
-  /// The track's color, or null for its gray; the bar style draws none.
-  final Color? trackColor;
+  /// The look, over the theme's and the view's defaults.
+  final GlassProgressViewStyle? style;
 
   /// What screen readers read for it, or null for nothing but its value.
   final String? semanticLabel;
@@ -157,6 +219,37 @@ class GlassProgressView extends StatefulWidget {
 
   @override
   State<GlassProgressView> createState() => _GlassProgressViewState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('value', value))
+      ..add(DoubleProperty('total', total, defaultValue: 1))
+      ..add(DiagnosticsProperty<DateTime>('start', start, defaultValue: null))
+      ..add(DiagnosticsProperty<DateTime>('end', end, defaultValue: null))
+      ..add(
+        FlagProperty('countsDown', value: countsDown, ifTrue: 'counts down'),
+      )
+      ..add(
+        EnumProperty<GlassProgressViewKind>(
+          'kind',
+          kind,
+          defaultValue: GlassProgressViewKind.standard,
+        ),
+      )
+      ..add(
+        FlagProperty('animated', value: animated, ifFalse: 'not animated'),
+      )
+      ..add(
+        DiagnosticsProperty<GlassProgressViewStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _GlassProgressViewState() extends State<GlassProgressView> {
@@ -247,38 +340,106 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
     );
   }
 
+  static GlassProgressViewStyle _defaults(BuildContext context) =>
+      GlassProgressViewStyle(
+        progressColor:
+            GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
+        trackColor: GlassProgressView.track,
+      );
+
   Widget _bar(BuildContext context) {
-    final style = widget.style;
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      _defaults(context),
+    );
+    final details = GlassProgressViewDetails(
+      fraction: _motion.fraction,
+      opacity: _motion.opacity,
+      kind: widget.kind,
+      direction: Directionality.of(context),
+    );
     return Semantics(
       label: widget.semanticLabel,
       value: GlassLocalizations.of(context).percentValue(_fraction),
-      child: SizedBox(
-        width: double.infinity,
-        height: style.height,
-        child: CustomPaint(
-          painter: _ProgressPainter(
-            fraction: _motion.fraction,
-            opacity: _motion.opacity,
-            style: style,
-            fill: GlassTheme.tintOf(context, color: widget.progressColor),
-            track: style == GlassProgressViewStyle.bar
-                ? null
-                : GlassDynamicColor.resolve(
-                    widget.trackColor ?? GlassProgressView.track,
-                    context,
-                  ),
-            direction: Directionality.of(context),
+      child:
+          look.builder?.call(context, details) ??
+          GlassProgressBar(
+            details: details,
+            progressColor: GlassTheme.tintOf(
+              context,
+              color: look.progressColor,
+            ),
+            trackColor: GlassDynamicColor.resolve(look.trackColor!, context),
           ),
-        ),
-      ),
     );
   }
 }
 
+/// The bar of a glass progress view, its default look and a part a
+/// [GlassProgressViewStyle.builder] may keep: the fill in [progressColor]
+/// as far as [GlassProgressViewDetails.fraction], never narrower than the
+/// kind's [GlassProgressViewKind.minimumFill] and not drawn at 0, fading
+/// with [GlassProgressViewDetails.opacity] and growing from the leading
+/// side, over a capsule track in [trackColor] where the kind is
+/// [GlassProgressViewKind.standard].
+///
+/// It is as wide as it is let be and the kind's
+/// [GlassProgressViewKind.height] tall; a builder that wants a bar of
+/// another height draws its own.
+///
+/// See also:
+///
+///  * [GlassProgressView], which draws it.
+///  * [GlassProgressViewStyle.builder], which may keep it.
+class const GlassProgressBar({
+  /// The bar, as its progress view describes it.
+  required final GlassProgressViewDetails details,
+
+  /// The fill's color, resolved.
+  required final Color progressColor,
+
+  /// The track's color, resolved, or null for no track; the bar kind draws
+  /// none.
+  final Color? trackColor,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the bar [details] describes.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = details.kind;
+    return SizedBox(
+      width: double.infinity,
+      height: kind.height,
+      child: CustomPaint(
+        painter: _ProgressPainter(
+          fraction: details.fraction,
+          opacity: details.opacity,
+          kind: kind,
+          fill: progressColor,
+          track: kind == GlassProgressViewKind.bar ? null : trackColor,
+          direction: details.direction,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<GlassProgressViewKind>('kind', details.kind))
+      ..add(ColorProperty('progressColor', progressColor))
+      ..add(ColorProperty('trackColor', trackColor, defaultValue: null));
+  }
+}
+
 class _ProgressPainter({
-  required final MotionValue<double> fraction,
-  required final MotionValue<double> opacity,
-  required final GlassProgressViewStyle style,
+  required final ValueListenable<double> fraction,
+  required final ValueListenable<double> opacity,
+  required final GlassProgressViewKind kind,
   required final Color fill,
   required final Color? track,
   required final TextDirection direction,
@@ -299,7 +460,7 @@ class _ProgressPainter({
     if (shown <= 0) return;
     final width = math.min(
       size.width,
-      math.max(style.minimumFill, fraction.value * size.width),
+      math.max(kind.minimumFill, fraction.value * size.width),
     );
     final left = direction == TextDirection.rtl ? size.width - width : 0.0;
     canvas.drawRRect(
@@ -313,8 +474,9 @@ class _ProgressPainter({
 
   @override
   bool shouldRepaint(_ProgressPainter oldDelegate) =>
-      !identical(fraction, oldDelegate.fraction) ||
-      style != oldDelegate.style ||
+      fraction != oldDelegate.fraction ||
+      opacity != oldDelegate.opacity ||
+      kind != oldDelegate.kind ||
       fill != oldDelegate.fill ||
       track != oldDelegate.track ||
       direction != oldDelegate.direction;

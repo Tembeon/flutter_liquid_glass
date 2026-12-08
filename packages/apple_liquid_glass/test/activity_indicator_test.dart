@@ -1,14 +1,41 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: GlassScope(
-    renderer: const FlatGlassRenderer(),
-    child: Center(child: child),
-  ),
-);
+Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        theme: theme,
+        child: Center(child: child),
+      ),
+    );
+
+const _green = Color(0xFF00AA00);
+const _blue = Color(0xFF0000AA);
+const _red = Color(0xFFAA0000);
+
+// The paint of each spoke [finder] draws, in drawing order.
+List<Paint> _spokes(Finder finder) {
+  final found = <Paint>[];
+  expect(
+    finder,
+    paints..everything((method, arguments) {
+      if (method == #drawLine) found.add(arguments[2] as Paint);
+      return true;
+    }),
+  );
+  return found;
+}
+
+// The colors of the spokes without their brightness, as 0xRRGGBB.
+Set<int> _rgb(Finder finder) => {
+  for (final paint in _spokes(finder)) paint.color.toARGB32() & 0xFFFFFF,
+};
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -56,14 +83,7 @@ void main() {
       ),
     );
     await pump(animating: true);
-    final spinner = tester.getRect(
-      find.descendant(
-        of: find.byType(GlassActivityIndicator),
-        matching: find.byWidgetPredicate(
-          (widget) => widget.runtimeType.toString() == '_Spokes',
-        ),
-      ),
-    );
+    final spinner = tester.getRect(find.byType(GlassActivityIndicatorSpokes));
     final label = tester.getRect(find.text('Loading files'));
     final value = tester.getRect(find.text('3 of 8'));
     expect(spinner.size, const Size(20, 20));
@@ -109,5 +129,118 @@ void main() {
     );
     expect(find.byType(GlassActivityIndicator), paints..line());
     semantics.dispose();
+  });
+
+  testWidgets("a theme's style colors the spokes, and the indicator's own "
+      'style wins over it', (tester) async {
+    const theme = GlassThemeData(
+      styles: [GlassActivityIndicatorStyle(color: _green)],
+    );
+    final indicator = find.byType(GlassActivityIndicator);
+    await tester.pumpWidget(_app(const GlassActivityIndicator(), theme: theme));
+    expect(_rgb(indicator), {0x00AA00});
+    await tester.pumpWidget(
+      _app(
+        const GlassActivityIndicator(
+          style: GlassActivityIndicatorStyle(color: _blue),
+        ),
+        theme: theme,
+      ),
+    );
+    expect(_rgb(indicator), {0x0000AA});
+  });
+
+  testWidgets("a theme's builder gets the spokes' details and draws in "
+      'place of the default spokes; screen readers still read it while it '
+      'shows', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final seen = <GlassActivityIndicatorDetails>[];
+    final theme = GlassThemeData(
+      styles: [
+        GlassActivityIndicatorStyle(
+          builder: (context, details) {
+            seen.add(details);
+            return const SizedBox.square(dimension: 30);
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        const GlassActivityIndicator(size: GlassActivityIndicatorSize.large),
+        theme: theme,
+      ),
+    );
+    expect(find.byType(GlassActivityIndicatorSpokes), findsNothing);
+    expect(
+      tester.getSize(find.byType(GlassActivityIndicator)),
+      const Size.square(30),
+    );
+    expect(seen.last.size, GlassActivityIndicatorSize.large);
+    expect(seen.last.shown, isTrue);
+    expect(find.bySemanticsLabel('Loading...'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(const GlassActivityIndicator(animating: false), theme: theme),
+    );
+    expect(seen.last.size, GlassActivityIndicatorSize.medium);
+    expect(seen.last.shown, isFalse);
+    expect(find.bySemanticsLabel('Loading...'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('a builder that keeps the spokes with a color of its own '
+      'draws that color', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassActivityIndicator(
+          style: GlassActivityIndicatorStyle(
+            builder: (context, details) =>
+                GlassActivityIndicatorSpokes(details: details, color: _red),
+          ),
+        ),
+      ),
+    );
+    final indicator = find.byType(GlassActivityIndicator);
+    expect(tester.getSize(indicator), const Size(20, 20));
+    expect(_rgb(indicator), {0xAA0000});
+  });
+
+  testWidgets('spokes handed another image follow it', (tester) async {
+    final first = ValueNotifier(0);
+    final second = ValueNotifier(4);
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    Widget spokes(ValueListenable<int> image) => _app(
+      GlassActivityIndicatorSpokes(
+        details: GlassActivityIndicatorDetails(
+          image: image,
+          size: GlassActivityIndicatorSize.medium,
+          shown: true,
+        ),
+        color: _red,
+      ),
+    );
+    int brightest() {
+      final alphas = [
+        for (final paint in _spokes(find.byType(GlassActivityIndicatorSpokes)))
+          paint.color.a,
+      ];
+      return alphas.indexOf(alphas.reduce(math.max));
+    }
+
+    RenderObject drawn() =>
+        tester.renderObject(find.byType(GlassActivityIndicatorSpokes));
+
+    await tester.pumpWidget(spokes(first));
+    expect(brightest(), 0);
+    await tester.pumpWidget(spokes(second));
+    expect(brightest(), 2);
+    first.value = 2;
+    expect(drawn().debugNeedsPaint, isFalse, reason: 'the old image is gone');
+    second.value = 8;
+    expect(drawn().debugNeedsPaint, isTrue);
+    await tester.pump();
+    expect(brightest(), 4);
   });
 }

@@ -5,16 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _width = 300.0;
 
-Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
-    Directionality(
-      textDirection: direction,
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
-        child: Center(
-          child: SizedBox(width: _width, child: child),
-        ),
-      ),
-    );
+Widget _app(
+  Widget child, {
+  TextDirection direction = TextDirection.ltr,
+  GlassThemeData theme = const GlassThemeData(),
+}) => Directionality(
+  textDirection: direction,
+  child: GlassScope(
+    renderer: const FlatGlassRenderer(),
+    theme: theme,
+    child: Center(
+      child: SizedBox(width: _width, child: child),
+    ),
+  ),
+);
 
 Finder get _bar => find.descendant(
   of: find.byType(GlassProgressView),
@@ -30,6 +34,15 @@ RRect _capsule(double left, double width, double height) =>
 PaintPattern _fill(double width, {double left = 0, double height = 4}) => paints
   ..rrect(rrect: _capsule(0, _width, height))
   ..rrect(rrect: _capsule(left, width, height));
+
+const _green = Color(0xFF00AA00);
+const _blue = Color(0xFF0000AA);
+const _red = Color(0xFFAA0000);
+const _track = Color(0x40102030);
+
+PaintPattern _colored(Color track, Color fill) => paints
+  ..rrect(rrect: _capsule(0, _width, 4), color: track)
+  ..rrect(rrect: _capsule(0, 120, 4), color: fill);
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -91,13 +104,10 @@ void main() {
     );
   });
 
-  testWidgets('the bar style is 2.67 tall with no track', (tester) async {
+  testWidgets('the bar kind is 2.67 tall with no track', (tester) async {
     await tester.pumpWidget(
       _app(
-        const GlassProgressView(
-          value: 0.5,
-          style: GlassProgressViewStyle.bar,
-        ),
+        const GlassProgressView(value: 0.5, kind: GlassProgressViewKind.bar),
       ),
     );
     expect(tester.getSize(find.byType(GlassProgressView)).height, 2.67);
@@ -242,5 +252,100 @@ void main() {
     await tester.pumpWidget(timer(20));
     expect(_bar, fill());
     expect(width, moreOrLessEquals(75, epsilon: 1));
+  });
+
+  testWidgets("a theme's style colors the fill and the track, and the "
+      "view's own style wins over it field by field", (tester) async {
+    const theme = GlassThemeData(
+      styles: [
+        GlassProgressViewStyle(progressColor: _green, trackColor: _track),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 0.4), theme: theme),
+    );
+    expect(_bar, _colored(_track, _green));
+    await tester.pumpWidget(
+      _app(
+        const GlassProgressView(
+          value: 0.4,
+          style: GlassProgressViewStyle(progressColor: _blue),
+        ),
+        theme: theme,
+      ),
+    );
+    expect(_bar, _colored(_track, _blue));
+  });
+
+  testWidgets("a theme's builder gets the bar's details and draws in place "
+      'of the default bar; screen readers still read the progress', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    GlassProgressViewDetails? seen;
+    final theme = GlassThemeData(
+      styles: [
+        GlassProgressViewStyle(
+          builder: (context, details) {
+            seen = details;
+            return const SizedBox(height: 10);
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        const GlassProgressView(
+          value: 0.4,
+          kind: GlassProgressViewKind.bar,
+          semanticLabel: 'Download',
+        ),
+        direction: TextDirection.rtl,
+        theme: theme,
+      ),
+    );
+    expect(find.byType(GlassProgressBar), findsNothing);
+    expect(
+      tester.getSize(find.byType(GlassProgressView)),
+      const Size(_width, 10),
+    );
+    final details = seen!;
+    expect(details.kind, GlassProgressViewKind.bar);
+    expect(details.direction, TextDirection.rtl);
+    expect(details.fraction.value, moreOrLessEquals(0.4));
+    expect(details.opacity.value, 1);
+    expect(
+      find.semantics.byPredicate(
+        (node) => node.label == 'Download' && node.value == '40%',
+      ),
+      findsOne,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a builder that keeps the bar with colors of its own draws '
+      'them, and the bar kind keeps no track', (tester) async {
+    Widget view(GlassProgressViewKind kind) => _app(
+      GlassProgressView(
+        value: 0.4,
+        kind: kind,
+        style: GlassProgressViewStyle(
+          builder: (context, details) => GlassProgressBar(
+            details: details,
+            progressColor: _red,
+            trackColor: _track,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(view(GlassProgressViewKind.standard));
+    expect(_bar, _colored(_track, _red));
+    await tester.pumpWidget(view(GlassProgressViewKind.bar));
+    expect(
+      _bar,
+      paints
+        ..rrect(rrect: _capsule(0, 120, 2.67), color: _red)
+        ..everything((method, arguments) => method != #drawRRect),
+    );
   });
 }
