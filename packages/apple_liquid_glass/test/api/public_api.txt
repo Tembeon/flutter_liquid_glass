@@ -5186,6 +5186,7 @@ class GlassTheme extends StatefulWidget
   static Color Function(Color) contentColorOf(BuildContext context)
   final GlassThemeData data
   static String? fontFamilyOf(BuildContext context)
+  static T? givenStyle<T extends GlassStyle<T>>(BuildContext context, T? own)
   static GlassThemeData? maybeOf(BuildContext context)
   static GlassThemeData of(BuildContext context)
   static Color? primaryColorOf(BuildContext context)

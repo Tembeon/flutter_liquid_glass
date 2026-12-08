@@ -670,17 +670,33 @@ class const GlassTheme({
   ///
   /// Flutter: `ButtonStyleButton` resolving a button's `style`, its theme's
   /// and its `defaultStyleOf`. The widget at [context] rebuilds when the
-  /// theme's style changes. A component whose defaults are values of its
-  /// own, outside the style, passes an empty style and falls back field by
-  /// field.
+  /// theme's style changes.
+  ///
+  /// [defaults] holds every field the component draws with when nothing is
+  /// set (a `static const` style where nothing reads the context, else one
+  /// built from it), so the component resolves once per build and reads
+  /// each field as it comes. Three reads stay outside the defaults: the
+  /// builder, whose default body closes over the resolved look; a value
+  /// derived from another resolved field, such as a hover fill from the
+  /// fill; and what the app itself set, which [givenStyle] answers.
   static T resolveStyle<T extends GlassStyle<T>>(
     BuildContext context,
     T? own,
     T defaults,
+  ) => givenStyle(context, own)?.merge(defaults) ?? defaults;
+
+  /// What the app gives a component at [context]: its [own] style over the
+  /// theme's style of its type, field by field and state by state, or null
+  /// where neither is set. [resolveStyle] lays the component's defaults
+  /// under it; a component reads it alone where the app's choice changes
+  /// more than the field, as a switch's On/Off bar turns black on a track
+  /// the app colors.
+  static T? givenStyle<T extends GlassStyle<T>>(
+    BuildContext context,
+    T? own,
   ) {
     final theme = styleOf<T>(context);
-    final given = own?.merge(theme) ?? theme;
-    return given?.merge(defaults) ?? defaults;
+    return own?.merge(theme) ?? theme;
   }
 
   @override

@@ -344,6 +344,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       WidgetState.selected: _selectedLabel,
       WidgetState.any: _label,
     }),
+    metrics: GlassSegmentedMetrics.ios,
   );
 
   int? get _selectedIndex {
@@ -377,7 +378,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           ? [for (final segment in segments) segment.width]
           : null,
       proportionalWidth: proportionalWidth,
-      segmentedMetrics: look.metrics ?? GlassSegmentedMetrics.ios,
+      segmentedMetrics: look.metrics!,
       selectionFollowsFocus: !_acts,
       statesController: statesController,
       focusNode: focusNode,

@@ -188,6 +188,14 @@ const _memberLevelInternal = Ban(
 const _glassBans = [
   _memberLevelInternal,
   Ban(
+    'empty-style-defaults',
+    r'resolveStyle\(\s*context,\s*[\w.?]+,\s*const Glass\w*Style\(\)',
+    reason:
+        "A component passes its full defaults as resolveStyle's third "
+        'argument, so what it draws with nothing set is one value; what '
+        'the app set alone is givenStyle.',
+  ),
+  Ban(
     'rest-scale',
     r'MotionRest\.length\s*/\s*[A-Za-z_(]',
     reason:

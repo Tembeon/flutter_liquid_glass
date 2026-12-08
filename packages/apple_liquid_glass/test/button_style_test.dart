@@ -61,6 +61,7 @@ void main() {
         final style = button.defaultStyleOf(
           tester.element(find.byType(GlassButton)),
         );
+        expect(style.controlSize, GlassControlSize.medium);
         for (final states in [
           <WidgetState>{},
           {WidgetState.pressed},

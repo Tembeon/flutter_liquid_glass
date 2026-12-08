@@ -145,6 +145,55 @@ void main() {
     expect(labels, findsNothing);
   });
 
+  testWidgets("On/Off Labels draws a black bar on a track the app colors, "
+      "through the switch's style or the theme's", (tester) async {
+    const red = WidgetStatePropertyAll<Color?>(Color(0xFFFF0000));
+    Widget labelled({GlassSwitchStyle? own, GlassSwitchStyle? theme}) =>
+        MediaQuery(
+          data: const MediaQueryData(onOffSwitchLabels: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: const FlatGlassRenderer(),
+              child: GlassTheme(
+                data: GlassThemeData(styles: [?theme]),
+                child: Center(
+                  child: GlassSwitch(
+                    value: true,
+                    onChanged: (_) {},
+                    style: own,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    final labels = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_OnOffLabels',
+    );
+    for (final app in [
+      labelled(own: const GlassSwitchStyle(activeTrackColor: red)),
+      labelled(theme: const GlassSwitchStyle(activeTrackColor: red)),
+    ]) {
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      expect(
+        tester.renderObject(labels),
+        paints..rect(color: const Color(0xFF000000)),
+      );
+    }
+    await tester.pumpWidget(
+      labelled(theme: const GlassSwitchStyle(thumbColor: red)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.renderObject(labels),
+      paints..rect(color: const Color(0xFFFFFFFF)),
+    );
+  });
+
   testWidgets('a tap toggles on release, and the track turns on', (
     tester,
   ) async {

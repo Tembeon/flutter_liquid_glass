@@ -160,13 +160,17 @@ class const GlassSwitch({
     builder: builder,
   );
 
+  static const _defaults = GlassSwitchStyle(
+    thumbColor: WidgetStatePropertyAll(Color(0xFFFFFFFF)),
+    activeTrackColor: WidgetStatePropertyAll(GlassColors.systemGreen),
+    inactiveTrackColor: WidgetStatePropertyAll(GlassColors.tertiaryLabel),
+    metrics: GlassSwitchMetrics.ios,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassSwitchStyle(),
-    );
+    final look = GlassTheme.resolveStyle(context, style, _defaults);
+    final given = GlassTheme.givenStyle(context, style);
     return RawGlassSwitch(
       value: value,
       onChanged: onChanged,
@@ -174,23 +178,29 @@ class const GlassSwitch({
       focusNode: focusNode,
       autofocus: autofocus,
       semanticLabel: semanticLabel,
-      metrics: look.metrics ?? GlassSwitchMetrics.ios,
+      metrics: look.metrics!,
       builder:
           look.builder ??
-          (context, details) => _defaultBody(context, details, look),
+          (context, details) => _defaultBody(
+            context,
+            details,
+            look,
+            tinted: given?.activeTrackColor != null,
+          ),
     );
   }
 
   Widget _defaultBody(
     BuildContext context,
     GlassSwitchDetails details,
-    GlassSwitchStyle look,
-  ) {
+    GlassSwitchStyle look, {
+    required bool tinted,
+  }) {
     final states = details.states;
     final traits = GlassTraits.of(context);
     final color = StateColors(context, states);
-    final off = color(look.inactiveTrackColor, GlassColors.tertiaryLabel);
-    final on = color(look.activeTrackColor, GlassColors.systemGreen);
+    final off = color(look.inactiveTrackColor);
+    final on = color(look.activeTrackColor);
     final body = Stack(
       children: [
         Positioned.fill(
@@ -208,9 +218,7 @@ class const GlassSwitch({
               painter: _OnOffLabels(
                 progress: details.progress,
                 rtl: context.isRightToLeft,
-                bar: look.activeTrackColor == null
-                    ? const Color(0xFFFFFFFF)
-                    : const Color(0xFF000000),
+                bar: tinted ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
                 ring: Color.fromRGBO(
                   255,
                   255,
@@ -223,7 +231,7 @@ class const GlassSwitch({
         Positioned.fill(
           child: GlassSwitchKnob(
             details: details,
-            color: color(look.thumbColor, const Color(0xFFFFFFFF)),
+            color: color(look.thumbColor),
           ),
         ),
       ],

@@ -475,16 +475,20 @@ class GlassButton extends StatelessWidget {
   static const _transparent = Color(0x00000000);
 
   /// The button's own look at [context]: every field but
-  /// [GlassButtonStyle.iconColor], [GlassButtonStyle.controlSize],
-  /// [GlassButtonStyle.shape] and [GlassButtonStyle.builder] is set,
-  /// and [GlassButtonStyle.backgroundColor] only on a prominent button.
+  /// [GlassButtonStyle.iconColor], which takes the foreground's,
+  /// [GlassButtonStyle.shape], whose absence gives a flat fill its control
+  /// size's corner, and [GlassButtonStyle.builder] is set, and
+  /// [GlassButtonStyle.backgroundColor] only on a prominent or flat button.
   ///
   /// The text, the padding and the least size follow the control size the
   /// button's style or the theme's sets; the text is its role's style from
   /// the theme ([GlassTheme.textStyleOf]).
-  GlassButtonStyle defaultStyleOf(BuildContext context) {
+  GlassButtonStyle defaultStyleOf(BuildContext context) =>
+      _defaultsOf(context, GlassTheme.givenStyle(context, style));
+
+  GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
     final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
-    final size = _givenOf(context).controlSize ?? GlassControlSize.medium;
+    final size = given?.controlSize ?? GlassControlSize.medium;
     final text = WidgetStatePropertyAll(
       GlassTheme.textStyleOf(context, size.textRole),
     );
@@ -499,6 +503,7 @@ class GlassButton extends StatelessWidget {
         padding: padding,
         minimumSize: const WidgetStatePropertyAll(Size.zero),
         iconSize: const WidgetStatePropertyAll(_iconSize),
+        controlSize: size,
       );
     }
     final label = GlassTheme.colorsOf(context).label;
@@ -529,6 +534,7 @@ class GlassButton extends StatelessWidget {
         padding: padding,
         minimumSize: const WidgetStatePropertyAll(Size.zero),
         iconSize: const WidgetStatePropertyAll(_iconSize),
+        controlSize: size,
       );
     }
     // Prominent clear glass lays a grey over the clear glass, under a title
@@ -541,10 +547,10 @@ class GlassButton extends StatelessWidget {
                 : GlassTheme.tintOf(context),
           })
         : null;
-    final ownFill = _givenOf(context).backgroundColor != null;
+    final ownFill = given?.backgroundColor != null;
     final drawnFill = fill == null
         ? null
-        : GlassStyle.mergeStates(_givenOf(context).backgroundColor, fill);
+        : GlassStyle.mergeStates(given?.backgroundColor, fill);
     final content = GlassTheme.contentColorOf(context);
     return GlassButtonStyle(
       backgroundColor: fill,
@@ -559,22 +565,31 @@ class GlassButton extends StatelessWidget {
       padding: padding,
       minimumSize: const WidgetStatePropertyAll(Size.zero),
       iconSize: const WidgetStatePropertyAll(_iconSize),
+      controlSize: size,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final given = GlassTheme.givenStyle(context, style);
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      _defaultsOf(context, given),
+    );
     final button = RawGlassButton(
       onPressed: onPressed,
-      shape: _lookOf(context).shape ?? LiquidRoundedSuperellipse.capsule,
+      shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
       statesController: statesController,
       focusNode: focusNode,
       autofocus: autofocus,
       semanticLabel: semanticLabel,
       repeats: repeats,
       builder:
-          _givenOf(context).builder ??
-          (_plain || _flat ? _plainBody : _defaultBody),
+          look.builder ??
+          (context, details) => _plain || _flat
+              ? _plainBody(context, details, look)
+              : _defaultBody(context, details, look),
       child: switch (subtitle) {
         null => child,
         final subtitle => Column(
@@ -597,22 +612,19 @@ class GlassButton extends StatelessWidget {
         tint: StateColors(
           context,
           states,
-        ).maybe(_lookOf(context).backgroundColor),
+        ).maybe(look.backgroundColor),
         semanticLabel: semanticLabel,
       ),
       child: button,
     );
   }
 
-  GlassButtonStyle _givenOf(BuildContext context) =>
-      GlassTheme.resolveStyle(context, style, const GlassButtonStyle());
-
-  GlassButtonStyle _lookOf(BuildContext context) =>
-      _givenOf(context).merge(defaultStyleOf(context));
-
-  Widget _defaultBody(BuildContext context, GlassButtonDetails details) {
+  Widget _defaultBody(
+    BuildContext context,
+    GlassButtonDetails details,
+    GlassButtonStyle look,
+  ) {
     final states = details.states;
-    final look = _lookOf(context);
     final tint = look.backgroundColor?.resolve(states);
     return GlassSurface.live(
       frame: details.body,
@@ -624,9 +636,12 @@ class GlassButton extends StatelessWidget {
     );
   }
 
-  Widget _plainBody(BuildContext context, GlassButtonDetails details) {
+  Widget _plainBody(
+    BuildContext context,
+    GlassButtonDetails details,
+    GlassButtonStyle look,
+  ) {
     final states = details.states;
-    final look = _lookOf(context);
     final hover = look.hoverColor;
     double dimTo(double pressed) => states.contains(WidgetState.pressed)
         ? pressed
@@ -651,7 +666,7 @@ class GlassButton extends StatelessWidget {
           color: fill,
           opacity: fillDim,
           shape: look.shape,
-          controlSize: look.controlSize ?? GlassControlSize.medium,
+          controlSize: look.controlSize!,
           child: label,
         ),
         _ => label,
@@ -676,7 +691,7 @@ class GlassButton extends StatelessWidget {
     return GlassButtonLabel(
       foregroundColor: foreground,
       iconColor: icon,
-      controlSize: look.controlSize ?? GlassControlSize.medium,
+      controlSize: look.controlSize!,
       textStyle: resolve<TextStyle>(look.textStyle),
       iconSize: resolve<double>(look.iconSize),
       padding: resolve<EdgeInsetsGeometry>(look.padding),

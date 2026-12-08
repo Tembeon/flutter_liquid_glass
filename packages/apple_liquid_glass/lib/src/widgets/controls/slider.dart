@@ -289,12 +289,22 @@ class _GlassSliderState() extends State<GlassSlider> {
         (context, details) => _SliderLook(details: details, look: look);
   }
 
+  static GlassSliderStyle _defaults(BuildContext context) => GlassSliderStyle(
+    thumbColor: const WidgetStatePropertyAll(Color(0xFFFFFFFF)),
+    activeTrackColor: WidgetStatePropertyAll(GlassTheme.tintOf(context)),
+    inactiveTrackColor: const WidgetStatePropertyAll(
+      GlassSlider.defaultInactiveTrackColor,
+    ),
+    tickColor: const WidgetStatePropertyAll(GlassSlider.defaultTickColor),
+    metrics: GlassSliderMetrics.ios,
+  );
+
   @override
   Widget build(BuildContext context) {
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
-      const GlassSliderStyle(),
+      _defaults(context),
     );
     final slider = RawGlassSlider(
       value: widget.value,
@@ -315,13 +325,16 @@ class _GlassSliderState() extends State<GlassSlider> {
       semanticLabel: widget.semanticLabel,
       semanticFormatterCallback: widget.semanticFormatterCallback,
       showsThumb: widget.showsThumb,
-      metrics: look.metrics ?? GlassSliderMetrics.ios,
+      metrics: look.metrics!,
       builder: _builderFor(look),
     );
     final minimum = widget.minimumValueLabel;
     final maximum = widget.maximumValueLabel;
     if (minimum == null && maximum == null) return slider;
-    final tint = look.activeTrackColor?.resolve(const <WidgetState>{});
+    final tint = GlassTheme.givenStyle(
+      context,
+      widget.style,
+    )?.activeTrackColor?.resolve(const <WidgetState>{});
     final states = {if (widget.onChanged == null) WidgetState.disabled};
     Widget label(Widget child) => ExcludeSemantics(
       child: IconTheme.merge(
@@ -383,15 +396,9 @@ class const _SliderLook({
           Positioned.fill(
             child: GlassSliderTrack(
               details: details,
-              inactiveColor: color(
-                look.inactiveTrackColor,
-                GlassSlider.defaultInactiveTrackColor,
-              ),
-              activeColor: color(
-                look.activeTrackColor,
-                GlassTheme.tintOf(context),
-              ),
-              tickColor: color(look.tickColor, GlassSlider.defaultTickColor),
+              inactiveColor: color(look.inactiveTrackColor),
+              activeColor: color(look.activeTrackColor),
+              tickColor: color(look.tickColor),
               hoverColor: look.hoverColor,
             ),
           ),
@@ -399,7 +406,7 @@ class const _SliderLook({
             Positioned.fill(
               child: GlassSliderThumb(
                 details: details,
-                color: color(look.thumbColor, const Color(0xFFFFFFFF)),
+                color: color(look.thumbColor),
                 focusColor: look.focusColor,
                 hoverColor: look.hoverColor,
               ),
