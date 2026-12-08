@@ -229,13 +229,16 @@ class _MotionLayoutState()
     ];
     return MotionScope(
       motion: motion,
+      // The leaving children come first: one that leaves in a second build
+      // of the frame (a rebuild in the resolve phase) is taken from the
+      // layout while the layout still holds it, which lets it go.
       child: _Host(
         state: this,
         children: [
+          ...leaving,
           Builder(
             builder: (context) => widget.layoutBuilder(context, children),
           ),
-          ...leaving,
         ],
       ),
     );
@@ -291,22 +294,31 @@ class _RenderHost(var _MotionLayoutState state)
     }
   }
 
+  // The layout's child, after the leaving ones.
+  RenderBox? get _main => lastChild;
+
+  Iterable<_RenderProbe> get _ghosts sync* {
+    final main = _main;
+    var child = firstChild;
+    while (child != null && child != main) {
+      yield child as _RenderProbe;
+      child = childAfter(child);
+    }
+  }
+
   @override
   void performLayout() {
-    final main = firstChild;
+    final main = _main;
     if (main == null) {
       size = constraints.smallest;
       return;
     }
     main.layout(constraints, parentUsesSize: true);
     size = main.size;
-    var ghost = childAfter(main);
-    while (ghost != null) {
-      final probe = ghost as _RenderProbe;
-      ghost.layout(probe.lastConstraints ?? constraints.loosen());
+    for (final ghost in _ghosts) {
+      ghost.layout(ghost.lastConstraints ?? constraints.loosen());
       final data = ghost.parentData! as _HostParentData;
-      data.offset = state.motion.hostLaidOut(probe.id)?.topLeft ?? Offset.zero;
-      ghost = childAfter(ghost);
+      data.offset = state.motion.hostLaidOut(ghost.id)?.topLeft ?? Offset.zero;
     }
     scheduleResolve();
   }
@@ -316,48 +328,46 @@ class _RenderHost(var _MotionLayoutState state)
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final main = firstChild;
+    final main = _main;
     if (main == null) return;
-    var ghost = childAfter(main);
-    while (ghost != null) {
+    for (final ghost in _ghosts) {
       final data = ghost.parentData! as _HostParentData;
       context.paintChild(ghost, offset + data.offset);
-      ghost = childAfter(ghost);
     }
     context.paintChild(main, offset);
   }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    final main = firstChild;
+    final main = _main;
     return main != null && main.hitTest(result, position: position);
   }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    final main = firstChild;
+    final main = _main;
     if (main != null) visitor(main);
   }
 
   @override
   double computeMinIntrinsicWidth(double height) =>
-      firstChild?.getMinIntrinsicWidth(height) ?? 0;
+      _main?.getMinIntrinsicWidth(height) ?? 0;
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      firstChild?.getMaxIntrinsicWidth(height) ?? 0;
+      _main?.getMaxIntrinsicWidth(height) ?? 0;
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      firstChild?.getMinIntrinsicHeight(width) ?? 0;
+      _main?.getMinIntrinsicHeight(width) ?? 0;
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      firstChild?.getMaxIntrinsicHeight(width) ?? 0;
+      _main?.getMaxIntrinsicHeight(width) ?? 0;
 
   @override
   Size computeDryLayout(BoxConstraints constraints) =>
-      firstChild?.getDryLayout(constraints) ?? constraints.smallest;
+      _main?.getDryLayout(constraints) ?? constraints.smallest;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

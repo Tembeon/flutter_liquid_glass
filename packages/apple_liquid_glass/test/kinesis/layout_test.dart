@@ -51,6 +51,27 @@ class _RowsState() extends State<_Rows> {
   );
 }
 
+// What the next resolve phase runs once.
+VoidCallback? _inResolve;
+
+class const _Resolver({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderResolver createRenderObject(BuildContext context) => _RenderResolver();
+}
+
+class _RenderResolver() extends RenderProxyBox with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => true;
+
+  @override
+  void resolve() {
+    final run = _inResolve;
+    _inResolve = null;
+    run?.call();
+  }
+}
+
 double _top(WidgetTester tester, String id) =>
     tester.getTopLeft(find.byKey(ValueKey(id))).dy;
 
@@ -193,6 +214,43 @@ void main() {
       tester.element(find.byKey(const ValueKey('b'))),
     )!;
     expect(item.value.pose.opacity, 1);
+  });
+
+  testWidgets('a child that leaves in a second build of its frame, as a '
+      'rebuild in the resolve phase makes, leaves', (tester) async {
+    var ids = ['a', 'b'];
+    late Element builder;
+    await tester.pumpWidget(
+      _Resolver(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            builder = context as Element;
+            return Directionality(
+              textDirection: TextDirection.ltr,
+              child: MotionLayout(
+                planner: const LayoutPlanner.flip(),
+                layoutBuilder: (context, children) =>
+                    Column(mainAxisSize: MainAxisSize.min, children: children),
+                children: [for (final id in ids) _row(id)],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    // The frame builds the rows with b, then again without it.
+    _inResolve = () {
+      ids = ['a', 'c'];
+      builder.markNeedsBuild();
+    };
+    withSpring(_spring, () {
+      ids = ['a', 'b', 'c'];
+      builder.markNeedsBuild();
+    });
+    await tester.pump(_frame);
+    expect(find.byKey(const ValueKey('b')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('b')), findsNothing);
   });
 
   testWidgets('a builder on maybeItemOf rebuilds in the frame after a change', (
