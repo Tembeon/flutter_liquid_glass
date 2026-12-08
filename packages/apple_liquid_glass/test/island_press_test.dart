@@ -1,0 +1,208 @@
+// An island's glass is pressed through one door, its controller's press,
+// which any region may feed: the body it draws follows one pointer at a
+// time, whichever region the pointer came through, and the controller
+// reads where that body stands.
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _frame = Duration(milliseconds: 16);
+const _item = Size(44, 48);
+const _origin = Offset(20, 30);
+
+Widget _app(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: GlassScope(
+    renderer: const FlatGlassRenderer(),
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.only(left: _origin.dx, top: _origin.dy),
+        child: child,
+      ),
+    ),
+  ),
+);
+
+/// Two islands of one union, 'a' and 'b', side by side; [controller]
+/// drives 'a'.
+Widget _union({
+  bool interactive = true,
+  GlassIslandController? controller,
+}) => GlassContainer(
+  spacing: 12,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final id in ['a', 'b'])
+        GlassIsland(
+          key: ValueKey(id),
+          union: 'u',
+          interactive: interactive,
+          controller: id == 'a' ? controller : null,
+          child: SizedBox.fromSize(size: _item),
+        ),
+    ],
+  ),
+);
+
+/// The union's body as it draws now, in the container's coordinates.
+GlassFrame _unionBody(WidgetTester tester) => tester
+    .widget<GlassSurface>(
+      find.descendant(
+        of: find.byType(GlassContainer),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is GlassSurface &&
+              widget.frame is! MotionSelection<GlassFrame> &&
+              widget.frame!.value.opacity > 0,
+        ),
+      ),
+    )
+    .frame!
+    .value;
+
+/// The island's own body as it draws now.
+GlassFrame _islandBody(WidgetTester tester) => tester
+    .widget<GlassSurface>(
+      find.descendant(
+        of: find.byType(GlassIsland),
+        matching: find.byType(GlassSurface),
+      ),
+    )
+    .frame!
+    .value;
+
+bool _lifted(GlassFrame frame) => frame.scaleX > 1 || frame.scaleY > 1;
+
+Future<void> _frames(WidgetTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(_frame);
+  }
+}
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets("two fingers on two members of a union: the union's body "
+      'follows the first, a second lifting leaves it lifted and the first '
+      'lifting releases it', (tester) async {
+    await tester.pumpWidget(_app(_union()));
+    await tester.pump();
+    expect(_lifted(_unionBody(tester)), isFalse);
+
+    final first = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('a'))),
+      pointer: 1,
+    );
+    await _frames(tester, 20);
+    expect(_lifted(_unionBody(tester)), isTrue);
+    final held = _unionBody(tester);
+
+    final second = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('b'))),
+      pointer: 2,
+    );
+    await second.moveBy(const Offset(30, 20));
+    await _frames(tester, 20);
+    expect(
+      _unionBody(tester).glow!.center,
+      within(distance: 0.5, from: held.glow!.center),
+      reason: 'the second finger is not heard',
+    );
+
+    await second.up();
+    await _frames(tester, 20);
+    expect(_lifted(_unionBody(tester)), isTrue, reason: 'the second lifted');
+
+    await first.up();
+    await tester.pumpAndSettle(_frame);
+    expect(_lifted(_unionBody(tester)), isFalse);
+  });
+
+  testWidgets("a region outside an island feeds its controller's press: it "
+      "lifts the island's own body, or a member's union body", (tester) async {
+    for (final member in [false, true]) {
+      MotionClock.debugReset();
+      final controller = GlassIslandController();
+      final island = member
+          ? _union(interactive: false, controller: controller)
+          : GlassContainer(
+              child: GlassIsland(
+                controller: controller,
+                child: SizedBox.fromSize(size: _item),
+              ),
+            );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          Stack(
+            children: [
+              island,
+              Positioned.fill(
+                child: InputRegion(
+                  interactions: [FollowInteraction(controller.press)],
+                  child: const SizedBox.expand(key: ValueKey('pad')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      GlassFrame body() => member ? _unionBody(tester) : _islandBody(tester);
+      expect(_lifted(body()), isFalse, reason: 'member: $member');
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('pad'))),
+      );
+      await _frames(tester, 20);
+      expect(_lifted(body()), isTrue, reason: 'member: $member');
+      await finger.up();
+      await tester.pumpAndSettle(_frame);
+      expect(_lifted(body()), isFalse, reason: 'member: $member');
+    }
+  });
+
+  testWidgets('the controller reads where the body stands: a lone '
+      "island's own, as pressed, and a member's union body", (tester) async {
+    final controller = GlassIslandController();
+    expect(controller.bodyRect(), isNull);
+    await tester.pumpWidget(
+      _app(
+        GlassContainer(
+          child: GlassIsland(
+            interactive: true,
+            controller: controller,
+            child: SizedBox.fromSize(size: _item),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final box = tester.getRect(find.byType(GlassIsland));
+    expect(controller.bodyRect(), box);
+
+    final finger = await tester.startGesture(box.center);
+    await _frames(tester, 20);
+    final pressed = controller.bodyRect()!;
+    expect(pressed.width, greaterThan(box.width));
+    await finger.up();
+    await tester.pumpAndSettle(_frame);
+
+    final memberController = GlassIslandController();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(_union(controller: memberController)));
+    await tester.pump();
+    final container = tester.getTopLeft(find.byType(GlassContainer));
+    expect(
+      memberController.bodyRect(),
+      _unionBody(tester).rect!.shift(container),
+    );
+    expect(
+      memberController.bodyRect()!.width,
+      greaterThan(2 * _item.width - 1),
+    );
+  });
+}

@@ -1371,8 +1371,9 @@ const Map<String, String> nonInteractive = {
       "islands' content takes the input; island_test holds its laws",
   'GlassIsland':
       'a glass body with an identity; its content takes the input, and an '
-      'interactive one lifts under touches it never takes; island_test '
-      'holds how it comes, goes and morphs, interactive_glass_test its press',
+      'interactive one, or one whose controller a region feeds, lifts under '
+      'touches it never takes; island_test holds how it comes, goes and '
+      'morphs, interactive_glass_test and island_press_test its press',
   'GlassHighlightPaint':
       'paints the focus ring and hover on a part of a control',
   'FlatGlassSurface':

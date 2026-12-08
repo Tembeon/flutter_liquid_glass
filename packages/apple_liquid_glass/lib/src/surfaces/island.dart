@@ -394,11 +394,12 @@ typedef _UnionKey = (MotionNamespace, Object, bool);
 /// The one glass body of the islands of a union: drawn by the container
 /// under their content, over their bounding box, in its first member's
 /// shape and glass.
-final class _UnionSlot(GlassContainerMotion owner, var Glass glass) {
-  this : motion = owner.take(GlassUnionMotion());
+final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
+  this : motion = _container._motions.take(GlassUnionMotion());
 
   final members = <_GlassIslandState>[];
   final GlassUnionMotion motion;
+  late final press = _BodyPress(motion.press, _place);
 
   // The members it was drawn over in the last resolve, where they stood in
   // the container: a member that joins or leaves since moves the body.
@@ -416,6 +417,33 @@ final class _UnionSlot(GlassContainerMotion owner, var Glass glass) {
   // leaves: the container keeps it until the body has gone, and a member
   // that comes back turns it around.
   bool leaving = false;
+
+  // From the screen into the body's box as its bounds stand now, and the
+  // box's size.
+  (Matrix4, Size)? _place() {
+    final host = _container._host;
+    final bounds = motion.boundsAt(_container._clock.now);
+    if (host == null || !host.attached || bounds == null) return null;
+    final toHost = Matrix4.tryInvert(host.getTransformTo(null));
+    if (toHost == null) return null;
+    final body = GlassIslandLaw.unionRect(shape, bounds);
+    return (
+      Matrix4.translationValues(-body.left, -body.top, 0)..multiply(toHost),
+      body.size,
+    );
+  }
+
+  Rect? bodyRect() {
+    final host = _container._host;
+    final frame = this.frame.value;
+    if (host == null || !host.attached || !host.hasSize || frame.opacity <= 0) {
+      return null;
+    }
+    return MatrixUtils.transformRect(
+      host.getTransformTo(null),
+      frame.bodyIn(host.size).drawnRect,
+    );
+  }
 }
 
 /// An island leaving while it owned its identity, as its container sees it
@@ -854,7 +882,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     if (key != null) {
       final slot = _unions.putIfAbsent(key, () {
         _underDirty = true;
-        return _UnionSlot(_motions, island.widget.glass);
+        return _UnionSlot(this, island.widget.glass);
       });
       if (!slot.members.contains(island)) slot.members.add(island);
     }
@@ -2281,7 +2309,8 @@ class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
 /// An [interactive] island lifts under a touch as
 /// `GlassSurface.interactive` does, in place, through a flight and while it
 /// materializes, and alone, its neighbours unmoved; a member of a [union]
-/// lifts the union's whole body.
+/// lifts the union's whole body. A [controller] lets any region of the app's
+/// feed that press, and reads where the body stands.
 ///
 /// Fidelity. iOS 27.2 cuts where one id moves from one view to another
 /// (islands passport): the glass and the content stand at the new place at
@@ -2330,6 +2359,10 @@ class const GlassIsland({
   ///
   /// SwiftUI: `.glassEffect(.regular.interactive())`.
   final bool interactive = false,
+
+  /// Drives the island's press from outside and reads where its body
+  /// stands, or null for the island's own.
+  final GlassIslandController? controller,
   super.key,
 }) extends StatefulWidget {
   /// Draws [child] on a glass island.
@@ -2391,25 +2424,42 @@ class _GlassIslandState() extends State<GlassIsland> {
       scaleY: frame.scaleY * lift.scaleY,
     );
   }, clock: _clock);
-  late final _follow = [FollowInteraction(_IslandPress(this))];
+  GlassIslandController? _ownController;
+  GlassIslandController get _controller =>
+      widget.controller ?? (_ownController ??= GlassIslandController());
+  late var _follow = [FollowInteraction(_controller.press)];
+  late final _ownPress = _BodyPress(_motion.press, _place);
 
   void _liftBy(_Lift? lift) {
     if (lift == _lift.value) return;
     _lift.write(_clock.now, lift);
   }
 
-  // The press a touch on the island lifts, how far the touch lands from
-  // that press's box and the box's size: the union's body for a member the
-  // union draws, the island's own otherwise.
-  (GlassPress, Offset, Size?) _pressTarget() {
+  // The union that draws the island's glass now, if any.
+  _UnionSlot? get _drawingUnion {
     final slot = _unionSlot;
-    final rect = slot?.shown[this];
-    final bounds = slot?.motion.boundsAt(_clock.now);
-    if (slot == null || rect == null || bounds == null) {
-      return (_motion.press, Offset.zero, null);
-    }
-    final body = GlassIslandLaw.unionRect(slot.shape, bounds);
-    return (slot.motion.press, rect.topLeft - body.topLeft, body.size);
+    return slot != null && slot.shown.containsKey(this) ? slot : null;
+  }
+
+  _BodyPress get _bodyPress => _drawingUnion?.press ?? _ownPress;
+
+  // From the screen into the island's box, and the box's size.
+  (Matrix4, Size)? _place() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final toBox = Matrix4.tryInvert(box.getTransformTo(null));
+    return toBox == null ? null : (toBox, box.size);
+  }
+
+  Rect? _bodyRect() {
+    if (!mounted) return null;
+    if (_drawingUnion case final slot?) return slot.bodyRect();
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      _drawn.value.bodyIn(box.size).drawnRect,
+    );
   }
 
   _GlassContainerState? _container;
@@ -2439,6 +2489,12 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   (MotionNamespace, Object) _identityNow() =>
       (widget.namespace ?? MotionNamespaceScope.of(context), widget.id ?? this);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller._attach(this);
+  }
 
   @override
   void didChangeDependencies() {
@@ -2510,6 +2566,11 @@ class _GlassIslandState() extends State<GlassIsland> {
     _identity = _identityNow();
     _reunite();
     if (_slot case final slot?) _container?._restyle(slot, widget.glass);
+    if (widget.controller != oldWidget.controller) {
+      (oldWidget.controller ?? _ownController)?._detach(this);
+      _controller._attach(this);
+      _follow = [FollowInteraction(_controller.press)];
+    }
   }
 
   // An island taken out of the tree leaves its container's islands in that
@@ -2529,6 +2590,7 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   @override
   void dispose() {
+    _controller._detach(this);
     _leaveContainer();
     super.dispose();
   }
@@ -2805,42 +2867,121 @@ typedef _Lift = ({
   Offset lean,
 });
 
-/// Feeds a touch on an island to the press it lifts: the union's body,
-/// where the union draws the island's glass, the touch moved into the
-/// body's box, or the island's own.
-final class _IslandPress(final _GlassIslandState _island)
-    implements PointerFollower {
-  GlassPress? _press;
-  Offset _shift = Offset.zero;
+/// Drives one island's glass from outside: a press any region of the app's
+/// own feeds, and where the body the island draws stands.
+///
+/// An island left without one makes its own. A controller drives one
+/// island at a time.
+///
+/// See also:
+///
+///  * [GlassIsland.controller], the island it drives.
+///  * [FollowInteraction], which feeds [press] from a region.
+final class GlassIslandController() {
+  /// Creates a controller that drives no island until one takes it.
+  this;
+
+  _GlassIslandState? _island;
+  late final _press = _IslandPress(this);
+
+  /// Feeds a touch to the body the island draws: its own, or its union's
+  /// ([GlassIsland.union]).
+  ///
+  /// Positions are read from each input's global position, so a region
+  /// anywhere may feed it (`FollowInteraction(controller.press)`). The body
+  /// follows one pointer at a time, whichever region it came through: a
+  /// second finger is not heard until the first lifts, as one region hears
+  /// one ([FollowInteraction]).
+  PointerFollower get press => _press;
+
+  /// Where the body the island draws stands now, in global coordinates, as
+  /// it is drawn (pressed, swollen or in flight), or null while the island
+  /// draws none or is not laid out.
+  Rect? bodyRect() => _island?._bodyRect();
+
+  void _attach(_GlassIslandState island) {
+    assert(
+      _island == null || identical(_island, island),
+      'A GlassIslandController drives one island at a time.',
+    );
+    _island = island;
+  }
+
+  void _detach(_GlassIslandState island) {
+    if (identical(_island, island)) _island = null;
+  }
+}
+
+// A controller's door: each pointer goes to the body its island draws as
+// the pointer touches down.
+final class _IslandPress(final GlassIslandController _controller)
+    extends PointerFollower {
+  final _bodies = <int, _BodyPress>{};
 
   @override
   void down(PointerDownInput input) {
-    final (press, shift, size) = _island._pressTarget();
-    _press = press;
-    _shift = shift;
-    press
-      ..size = size ?? input.regionSize
-      ..pointerDown(input.time, input.position + shift);
+    final body = _controller._island?._bodyPress;
+    if (body == null) return;
+    _bodies[input.pointer] = body;
+    body.down(input);
   }
 
   @override
-  void move(PointerMoveInput input) =>
-      _press?.pointerMove(input.time, input.position + _shift);
+  void move(PointerMoveInput input) => _bodies[input.pointer]?.move(input);
+
+  @override
+  void up(PointerUpInput input) => _bodies.remove(input.pointer)?.up(input);
+
+  @override
+  void cancel(PointerCancelInput input) =>
+      _bodies.remove(input.pointer)?.cancel(input);
+}
+
+// The press of one body, which every region that touches the body feeds:
+// it follows one pointer at a time, FollowInteraction's rule where regions
+// merge, the touch moved from the screen into the box [_place] gives as the
+// pointer touches down.
+final class _BodyPress(
+  final GlassPress _press,
+  final (Matrix4, Size)? Function() _place,
+) extends PointerFollower {
+  int? _pointer;
+  late Matrix4 _toBox;
+
+  Offset _at(Offset global) => MatrixUtils.transformPoint(_toBox, global);
+
+  @override
+  void down(PointerDownInput input) {
+    if (_pointer != null) return;
+    final place = _place();
+    if (place == null) return;
+    final (toBox, size) = place;
+    _pointer = input.pointer;
+    _toBox = toBox;
+    _press
+      ..size = size
+      ..pointerDown(input.time, _at(input.globalPosition));
+  }
+
+  @override
+  void move(PointerMoveInput input) {
+    if (input.pointer != _pointer) return;
+    _press.pointerMove(input.time, _at(input.globalPosition));
+  }
 
   @override
   void up(PointerUpInput input) {
-    _press?.pointerUp(input.time, input.position + _shift);
-    _press = null;
+    if (input.pointer != _pointer) return;
+    _pointer = null;
+    _press.pointerUp(input.time, _at(input.globalPosition));
   }
 
   @override
   void cancel(PointerCancelInput input) {
-    _press?.pointerCancel(input.time);
-    _press = null;
+    if (input.pointer != _pointer) return;
+    _pointer = null;
+    _press.pointerCancel(input.time);
   }
-
-  @override
-  void hover(PointerHoverInput input) {}
 }
 
 /// A union member's content, which has no body of its own: drawn where the

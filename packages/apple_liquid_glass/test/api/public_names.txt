@@ -136,6 +136,7 @@ GlassHighlights
 GlassInterfaceLevel
 GlassIsland
 GlassIslandAppearance
+GlassIslandController
 GlassIslandCut
 GlassIslandLaw
 GlassIslandLeaveMotion

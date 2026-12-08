@@ -1767,9 +1767,11 @@ class GlassIsland extends StatefulWidget
     Glass glass = ...,
     GlassIslandTransition transition = ...,
     bool interactive = ...,
+    GlassIslandController? controller,
     Key? key,
   })
   final Widget child
+  final GlassIslandController? controller
   @visibleForTesting static int debugSnapshots
   final Glass glass
   final Object? id
@@ -1799,6 +1801,10 @@ final class GlassIslandAppearance
   static const GlassIslandAppearance standard
   GlassIslandAppearance under(MotionTraits traits)
   overrides: ==, hashCode
+final class GlassIslandController
+  GlassIslandController()
+  Rect? bodyRect()
+  PointerFollower get press
 final class GlassIslandCut extends GlassIslandPlan
   const GlassIslandCut()
 abstract final class GlassIslandLaw
@@ -10475,6 +10481,7 @@ class GlassHighlightLook (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassHighlightPaint (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassHighlights (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIsland (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassIslandController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifierDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
