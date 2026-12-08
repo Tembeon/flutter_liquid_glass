@@ -24,7 +24,7 @@ final class const GlassTextFieldDetails._(
   final Widget Function(
     TextStyle style,
     Color cursor,
-    Color selection,
+    Color? selection,
     GlassTextScale scale,
     Color? handle,
     GlassTextLoupeBuilder? loupe,
@@ -52,17 +52,18 @@ final class const GlassTextFieldDetails._(
   required final VoidCallback? clear,
 }) {
   /// The editable text with its gestures and semantics, drawn in [style] at
-  /// [scale] with a [cursorColor] cursor and [selectionColor] behind the
-  /// selected text; a touch's selection shows UIKit's handles in [handleColor],
-  /// or in [cursorColor] when it is null.
+  /// [scale] with a [cursorColor] cursor, [selectionColor] behind the selected
+  /// text and UIKit's handles in [handleColor] on a touch's selection; the
+  /// selection and the handles are by default as UIKit draws them for the
+  /// cursor ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]).
   ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
   /// the caret, or none when it is null.
   Widget text({
     required TextStyle style,
     required Color cursorColor,
-    required Color selectionColor,
     required GlassTextScale scale,
+    Color? selectionColor,
     Color? handleColor,
     GlassTextLoupeBuilder? loupeBuilder,
   }) => _text(
@@ -104,7 +105,6 @@ final class const GlassTextFieldDetails._(
 ///     child: details.text(
 ///       style: const TextStyle(fontSize: 17, color: ink),
 ///       cursorColor: brand,
-///       selectionColor: brand.withValues(alpha: 0.2),
 ///       scale: GlassTextScale.of(context),
 ///     ),
 ///   ),
@@ -292,7 +292,7 @@ class _RawGlassTextFieldState()
   Widget _text(
     TextStyle style,
     Color cursor,
-    Color selection,
+    Color? selection,
     GlassTextScale scale,
     Color? handle,
     GlassTextLoupeBuilder? loupe,

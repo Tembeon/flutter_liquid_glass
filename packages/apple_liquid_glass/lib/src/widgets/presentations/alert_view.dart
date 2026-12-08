@@ -683,13 +683,6 @@ class const _AlertFieldLook({
                 details.text(
                   style: text,
                   cursorColor: GlassTheme.caretColorOf(context),
-                  selectionColor: GlassColors.selectionFor(
-                    GlassTheme.caretColorOf(context),
-                    context,
-                  ),
-                  handleColor: GlassColors.selectionHandleFor(
-                    GlassTheme.caretColorOf(context),
-                  ),
                   scale: scale,
                   loupeBuilder: glassTextLoupe,
                 ),

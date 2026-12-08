@@ -563,9 +563,7 @@ class const _TextFieldLook({
         details.text(
           style: text,
           cursorColor: cursor,
-          selectionColor: GlassColors.selectionFor(cursor, context),
           scale: scale,
-          handleColor: GlassColors.selectionHandleFor(cursor),
           loupeBuilder: glassTextLoupe,
         ),
       ],

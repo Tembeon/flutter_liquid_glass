@@ -4971,8 +4971,8 @@ final class GlassTextFieldDetails
   Widget text({
     required TextStyle style,
     required Color cursorColor,
-    required Color selectionColor,
     required GlassTextScale scale,
+    Color? selectionColor,
     Color? handleColor,
     Widget Function(BuildContext, GlassTextLoupeDetails)? loupeBuilder,
   })

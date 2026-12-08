@@ -242,6 +242,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// its edit menu is [contextMenuBuilder]'s, or the system's on iOS and none
   /// elsewhere when that is null.
   ///
+  /// The selection is drawn in [selectionColor] and a touch's handles in
+  /// [handleColor], each by default as UIKit draws them for [cursorColor]
+  /// ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]).
+  ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds, or
   /// none when it is null.
   Widget editableText({
@@ -249,7 +253,6 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     required GlassTextScale textScale,
     required Color cursorColor,
     required Color backgroundCursorColor,
-    required Color selectionColor,
     required String? semanticLabel,
     String? semanticHint,
     TextInputType? keyboardType,
@@ -272,6 +275,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     ScrollPhysics? scrollPhysics,
     ScrollController? scrollController,
     bool expands = false,
+    Color? selectionColor,
     Color? handleColor,
     EditableTextContextMenuBuilder? contextMenuBuilder,
     GlassTextLoupeBuilder? loupeBuilder,
@@ -302,7 +306,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       textScaler: textScale.scaler,
       cursorColor: cursorColor,
       backgroundCursorColor: backgroundCursorColor,
-      selectionColor: selectionColor,
+      selectionColor:
+          selectionColor ?? GlassColors.selectionFor(cursorColor, context),
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       keyboardAppearance: GlassTraits.of(context).brightness,
@@ -328,7 +333,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
       selectionControls: touch && editable && overlay
-          ? LollipopControls(handleColor ?? cursorColor)
+          ? LollipopControls(
+              handleColor ?? GlassColors.selectionHandleFor(cursorColor),
+            )
           : null,
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {

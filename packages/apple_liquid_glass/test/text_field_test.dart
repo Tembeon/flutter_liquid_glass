@@ -266,6 +266,13 @@ void main() {
       const GlassTextField(),
       const GlassTextView(),
       const GlassSearchField(),
+      RawGlassTextField(
+        builder: (context, details) => details.text(
+          style: const TextStyle(fontSize: 17),
+          cursorColor: GlassTheme.caretColorOf(context),
+          scale: GlassTextScale.of(context),
+        ),
+      ),
     ]) {
       final name = '${field.runtimeType}';
       expect(
