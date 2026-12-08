@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/bars.dart';
 import 'package:apple_liquid_glass_example/components/controls.dart';
 import 'package:apple_liquid_glass_example/components/indicators.dart';
+import 'package:apple_liquid_glass_example/components/keyboard_page.dart';
 import 'package:apple_liquid_glass_example/components/lists.dart';
 import 'package:apple_liquid_glass_example/components/menus.dart';
 import 'package:apple_liquid_glass_example/components/pickers.dart';
@@ -158,6 +159,13 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
           'Text field',
           'GlassTextField, GlassEditMenu',
           TextFieldPage.new,
+        ),
+        (
+          CupertinoIcons.keyboard,
+          GlassColors.systemGray,
+          'Keyboard',
+          'GlassKeyboardBar, GlassKeyboardDismissBehavior',
+          KeyboardPage.new,
         ),
         (
           CupertinoIcons.app_badge_fill,
