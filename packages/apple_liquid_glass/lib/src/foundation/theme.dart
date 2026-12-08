@@ -1,12 +1,13 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
-import 'package:apple_liquid_glass/src/foundation/glass.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/foundation/theme.style.g.dart';
 
 /// The app's overrides of the iOS semantic colors.
 ///
@@ -21,10 +22,6 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassColors], the native colors it overrides.
 @immutable
 final class const GlassColorScheme({
-  /// The fill of flat surfaces per role; glass keeps its own material and
-  /// takes a color only as its tint.
-  final Map<GlassRole, Color> surfaces = const {},
-
   /// Primary text, in place of [GlassColors.label].
   final Color? label,
 
@@ -37,112 +34,16 @@ final class const GlassColorScheme({
 
   /// Quaternary text, in place of [GlassColors.quaternaryLabel].
   final Color? quaternaryLabel,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
   this;
-
-  /// This scheme with the fields given replaced.
-  GlassColorScheme copyWith({
-    Map<GlassRole, Color>? surfaces,
-    Color? label,
-    Color? secondaryLabel,
-    Color? tertiaryLabel,
-    Color? quaternaryLabel,
-  }) => GlassColorScheme(
-    surfaces: surfaces ?? this.surfaces,
-    label: label ?? this.label,
-    secondaryLabel: secondaryLabel ?? this.secondaryLabel,
-    tertiaryLabel: tertiaryLabel ?? this.tertiaryLabel,
-    quaternaryLabel: quaternaryLabel ?? this.quaternaryLabel,
-  );
-
-  /// This scheme over [other]: what this scheme leaves null, and the
-  /// surfaces it names none for, come from [other].
-  ///
-  /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s.
-  GlassColorScheme merge(GlassColorScheme? other) {
-    if (other == null) return this;
-    return GlassColorScheme(
-      surfaces: {...other.surfaces, ...surfaces},
-      label: label ?? other.label,
-      secondaryLabel: secondaryLabel ?? other.secondaryLabel,
-      tertiaryLabel: tertiaryLabel ?? other.tertiaryLabel,
-      quaternaryLabel: quaternaryLabel ?? other.quaternaryLabel,
-    );
-  }
 
   /// The scheme between [a] and [b] at [t]; equal ends give [a] back.
   static GlassColorScheme? lerp(
     GlassColorScheme? a,
     GlassColorScheme? b,
     double t,
-  ) {
-    if (a == b) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassColorScheme(
-      surfaces: {
-        for (final role in {...a.surfaces.keys, ...b.surfaces.keys})
-          if (GlassDynamicColor.lerp(a.surfaces[role], b.surfaces[role], t)
-              case final color?)
-            role: color,
-      },
-      label: GlassDynamicColor.lerp(a.label, b.label, t),
-      secondaryLabel: GlassDynamicColor.lerp(
-        a.secondaryLabel,
-        b.secondaryLabel,
-        t,
-      ),
-      tertiaryLabel: GlassDynamicColor.lerp(
-        a.tertiaryLabel,
-        b.tertiaryLabel,
-        t,
-      ),
-      quaternaryLabel: GlassDynamicColor.lerp(
-        a.quaternaryLabel,
-        b.quaternaryLabel,
-        t,
-      ),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassColorScheme &&
-      mapEquals(other.surfaces, surfaces) &&
-      other.label == label &&
-      other.secondaryLabel == secondaryLabel &&
-      other.tertiaryLabel == tertiaryLabel &&
-      other.quaternaryLabel == quaternaryLabel;
-
-  @override
-  int get hashCode => Object.hash(
-    Object.hashAllUnordered(surfaces.entries.map((e) => (e.key, e.value))),
-    label,
-    secondaryLabel,
-    tertiaryLabel,
-    quaternaryLabel,
-  );
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(
-        DiagnosticsProperty<Map<GlassRole, Color>>(
-          'surfaces',
-          surfaces,
-          defaultValue: const <GlassRole, Color>{},
-        ),
-      )
-      ..add(ColorProperty('label', label, defaultValue: null))
-      ..add(
-        ColorProperty('secondaryLabel', secondaryLabel, defaultValue: null),
-      )
-      ..add(ColorProperty('tertiaryLabel', tertiaryLabel, defaultValue: null))
-      ..add(
-        ColorProperty('quaternaryLabel', quaternaryLabel, defaultValue: null),
-      );
-  }
+  ) => _$lerpGlassColorScheme(a, b, t);
 }
 
 /// The text colors at a place: a [GlassColorScheme] over the native colors,

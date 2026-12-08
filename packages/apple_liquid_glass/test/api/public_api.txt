@@ -1080,14 +1080,12 @@ class GlassCloseIcon extends StatelessWidget
   overrides: build
 final class GlassColorScheme with Diagnosticable
   const GlassColorScheme({
-    Map<GlassRole, Color> surfaces = ...,
     Color? label,
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? quaternaryLabel,
   })
   GlassColorScheme copyWith({
-    Map<GlassRole, Color>? surfaces,
     Color? label,
     Color? secondaryLabel,
     Color? tertiaryLabel,
@@ -1102,7 +1100,6 @@ final class GlassColorScheme with Diagnosticable
   GlassColorScheme merge(GlassColorScheme? other)
   final Color? quaternaryLabel
   final Color? secondaryLabel
-  final Map<GlassRole, Color> surfaces
   final Color? tertiaryLabel
   overrides: ==, debugFillProperties, hashCode
 abstract final class GlassColors

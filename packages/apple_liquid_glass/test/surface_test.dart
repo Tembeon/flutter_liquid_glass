@@ -270,9 +270,6 @@ void main() {
         GlassRole.control,
         const Glass.regular(tint: Color(0xFF0088FF)),
         dark,
-        scheme: const GlassColorScheme(
-          surfaces: {GlassRole.control: Color(0xFF123456)},
-        ),
       );
       expect(tinted.fill, const Color(0xFF0088FF));
       expect(tinted.shadow, isSameColorAs(const Color(0x40000000)));
@@ -280,11 +277,7 @@ void main() {
         GlassRole.bar,
         const Glass.regular(),
         light,
-        scheme: const GlassColorScheme(
-          surfaces: {GlassRole.bar: Color(0xFF123456)},
-        ),
       );
-      expect(bar.fill, const Color(0xFF123456));
       expect(bar.rim, isSameColorAs(const Color(0x1F000000)));
       expect(bar.shadow, isNull);
     });

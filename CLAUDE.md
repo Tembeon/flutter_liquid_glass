@@ -192,7 +192,8 @@ One frame of glass:
 
 The project uses `build_runner` for code generation. Always run `melos run generate` after modifying files that require codegen.
 
-`apple_liquid_glass`'s styles (each `GlassStyle` and the nested `GlassBarItemStyle`) get their
+`apple_liquid_glass`'s styles (each `GlassStyle`, the nested `GlassBarItemStyle`, and the theme's
+`GlassTextTheme` and `GlassColorScheme`) get their
 `merge`, `copyWith`, `lerp`, `==`, `hashCode` and diagnostics from `tool/glass_style_generator`: a style mixes in `_$` and
 its own name, and its library holds the generated `<library>.style.g.dart` part. Each field merges
 and lerps by its type (the rules are the table in `tool/glass_style_generator/test/emit_test.dart`).

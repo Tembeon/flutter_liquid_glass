@@ -393,7 +393,7 @@ once under Reduce Motion.
 
 - `GlassThemeData` holds `primaryColor` (the accent), `fontFamily`, a
   `GlassTextTheme` (a `TextStyle` per text role), a `GlassColorScheme`
-  (every label level and the flat fill per role) and `styles`.
+  (every label level) and `styles`.
 - A role's text style from the theme, `GlassTheme.textStyleOf(context,
   role)`, grows on that role's own Dynamic Type curve, as UIKit scales a
   custom font: a footnote in the app's font still grows as a footnote.

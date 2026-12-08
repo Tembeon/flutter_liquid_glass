@@ -277,17 +277,15 @@ void main() {
       }
     });
 
-    test('a null end jumps at the middle; so does a scheme role on one '
-        'side', () {
+    test('a null end jumps at the middle; so does a scheme color set on '
+        'one side', () {
       const blue = GlassColors.systemBlue;
       expect(GlassDynamicColor.lerp(null, blue, 0.25), isNull);
       expect(GlassDynamicColor.lerp(null, blue, 0.75), blue);
       const none = GlassColorScheme();
-      const some = GlassColorScheme(surfaces: {GlassRole.bar: blue});
-      expect(GlassColorScheme.lerp(none, some, 0.25)!.surfaces, isEmpty);
-      expect(GlassColorScheme.lerp(none, some, 0.75)!.surfaces, {
-        GlassRole.bar: blue,
-      });
+      const some = GlassColorScheme(label: blue);
+      expect(GlassColorScheme.lerp(none, some, 0.25)!.label, isNull);
+      expect(GlassColorScheme.lerp(none, some, 0.75)!.label, blue);
     });
 
     test('reading an unresolved color asserts', () {
@@ -776,7 +774,9 @@ void main() {
     testWidgets("an app that turns Reduce Motion off at its root sees its "
         "theme spring run whole while the platform's is on", (tester) async {
       addTearDown(() => MotionTraits.debugPlatformOverride = null);
-      MotionTraits.debugPlatformOverride = MotionTraits(reduceMotion: true);
+      MotionTraits.debugPlatformOverride = const MotionTraits(
+        reduceMotion: true,
+      );
       final seen = <Color?>[];
       Widget themed(Color color) => _app(
         GlassScope(
@@ -960,7 +960,6 @@ void main() {
         primaryColor: Color(0xFF000001),
         colorScheme: GlassColorScheme(
           label: Color(0xFF000002),
-          surfaces: {GlassRole.bar: Color(0xFF000003)},
         ),
       );
       const under = GlassThemeData(
@@ -969,10 +968,6 @@ void main() {
         colorScheme: GlassColorScheme(
           label: Color(0xFF0000AA),
           tertiaryLabel: Color(0xFF0000BB),
-          surfaces: {
-            GlassRole.bar: Color(0xFF0000AA),
-            GlassRole.panel: Color(0xFF0000CC),
-          },
         ),
       );
       expect(
@@ -983,10 +978,6 @@ void main() {
           colorScheme: GlassColorScheme(
             label: Color(0xFF000002),
             tertiaryLabel: Color(0xFF0000BB),
-            surfaces: {
-              GlassRole.bar: Color(0xFF000003),
-              GlassRole.panel: Color(0xFF0000CC),
-            },
           ),
         ),
       );

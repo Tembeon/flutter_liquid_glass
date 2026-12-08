@@ -18,8 +18,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// The fills, rims and shadows are an approximation of the glass's average
 /// look, not a measurement. A track is a plain fill on every renderer;
-/// untinted, it takes iOS systemFill, a default no control measured. A
-/// color scheme's surfaces replace the fills per role.
+/// untinted, it takes iOS systemFill, a default no control measured.
 ///
 /// A shadow is Impeller's analytic blur of the body's shape, clipped to the
 /// outside of the body so a translucent body shows what is under it. NEAR:
@@ -56,7 +55,7 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
 /// The flat body of a surface, as [FlatGlassRenderer] draws it: a fill, a
 /// hairline and a shadow in the colors of its role and glass, which follow
-/// the traits and the theme's color scheme, under [GlassSurfaceDetails.child]
+/// the traits, under [GlassSurfaceDetails.child]
 /// where [GlassSurfaceDetails.frame] draws the body.
 ///
 /// A renderer of an app's own builds it where it draws no glass, as the
@@ -87,7 +86,6 @@ class const FlatGlassSurface({
       details.role,
       details.glass,
       GlassTraits.of(context),
-      scheme: GlassTheme.colorSchemeOf(context),
       lens: details.lens,
       underGlass: underGlass,
     ),
@@ -132,25 +130,22 @@ final class const FlatGlassLook({
   this;
 
   /// The look of a surface of [role] made of [glass] under [traits]: the
-  /// glass's tint, else the [scheme]'s surface for the role, else the
-  /// renderer's own fill.
+  /// glass's tint, else the renderer's own fill.
   ///
   /// A lens rests on the shadow of its [lens].
   factory FlatGlassLook.of(
     GlassRole role,
     Glass glass,
     GlassTraits traits, {
-    GlassColorScheme? scheme,
     GlassLens lens = const GlassLens.selection(),
     bool underGlass = false,
   }) {
     final tint = glass.tint;
-    final surface = scheme?.surfaces[role];
     switch (role) {
       case GlassRole.lens:
         return FlatGlassLook(
           fill: GlassDynamicColor.resolveWith(
-            tint ?? surface ?? _platter,
+            tint ?? _platter,
             traits,
           ),
           restingShadow: lens.restingShadow,
@@ -160,7 +155,7 @@ final class const FlatGlassLook({
       case GlassRole.track:
         return FlatGlassLook(
           fill: GlassDynamicColor.resolveWith(
-            tint ?? surface ?? GlassColors.systemFill,
+            tint ?? GlassColors.systemFill,
             traits,
           ),
         );
@@ -168,7 +163,7 @@ final class const FlatGlassLook({
         final floating = role != GlassRole.bar;
         return FlatGlassLook(
           fill: GlassDynamicColor.resolveWith(
-            tint ?? surface ?? (glass.isClear ? _clear : _fill),
+            tint ?? (glass.isClear ? _clear : _fill),
             traits,
           ),
           rim: tint != null
