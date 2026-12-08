@@ -884,8 +884,6 @@ void main() {
       await tester.pump();
       expect(_frameOf(tester, 'cdef').blur, 10, reason: reason);
       await tester.pump(_frame);
-      // On liquid glass its first frame on a layer of its own draws sharp,
-      // before a plan has its glass read a copy, at a few percent opacity.
       expect(
         _frameOf(tester, 'cdef').blur,
         moreOrLessEquals(10 * (1 - _frameOf(tester, 'cdef').opacity)),
