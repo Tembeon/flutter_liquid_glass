@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/services.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,23 +49,9 @@ Future<void> _frames(WidgetTester tester, int count) async {
 void main() {
   setUp(MotionClock.debugReset);
 
-  final haptics = <String>[];
+  final haptics = MotionHapticRecorder();
 
-  setUp(() {
-    haptics.clear();
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments as String);
-          }
-          return null;
-        });
-  });
-
-  tearDown(
-    () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
+  setUp(haptics.clear);
 
   void phone(WidgetTester tester) {
     tester.view.physicalSize = const Size(402, 874) * 3;
@@ -127,7 +113,9 @@ void main() {
       'rows it comes onto and chooses the one it lifts from', (tester) async {
     phone(tester);
     final log = <String>[];
-    await tester.pumpWidget(_app(log));
+    await tester.pumpWidget(
+      MotionHapticScope(player: haptics, child: _app(log)),
+    );
     final centres = await rows(tester);
     log.clear();
     haptics.clear();
@@ -143,8 +131,8 @@ void main() {
     }
     await finger.up();
     await _frames(tester, 120);
-    expect(haptics, hasLength(greaterThanOrEqualTo(2)));
-    expect(haptics.toSet(), {'HapticFeedbackType.selectionClick'});
+    expect(haptics.played, hasLength(greaterThanOrEqualTo(2)));
+    expect(haptics.played.toSet(), {MotionHaptic.selection});
     expect(log, ['Delete']);
   });
 }

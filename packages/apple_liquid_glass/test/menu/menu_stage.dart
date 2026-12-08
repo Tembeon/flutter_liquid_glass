@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,8 +44,8 @@ class MenuStage(final WidgetTester tester) {
   /// The time each of [chosen] ran.
   final chosenAt = <double>[];
 
-  /// The haptics played, with their times.
-  final haptics = <(double, String)>[];
+  /// The haptics played, with their times on [clock].
+  late final haptics = MotionHapticRecorder(clock: clock);
 
   /// The longest frame [runTo] steps.
   double step = 1 / 120;
@@ -77,24 +76,16 @@ class MenuStage(final WidgetTester tester) {
       bottom: padding.bottom * 3,
     );
     addTearDown(tester.view.reset);
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'HapticFeedback.vibrate') {
-        haptics.add((clock.now, call.arguments! as String));
-      }
-      return null;
-    });
-    addTearDown(
-      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-    );
     await tester.pumpWidget(
       WidgetsApp(
         key: ObjectKey(this),
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        builder: (context, child) => MotionHapticScope(
+          player: haptics,
+          child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        ),
         home: home,
       ),
     );

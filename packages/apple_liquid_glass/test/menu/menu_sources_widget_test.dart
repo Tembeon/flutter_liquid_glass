@@ -338,12 +338,12 @@ void main() {
       await s.up(finger, ContextHold.commitAfter - 1e-3);
       await s.runTo(1.5);
       expect(s.isOpen, isFalse);
-      expect(s.haptics, isEmpty);
+      expect(s.haptics.played, isEmpty);
       finger = await s.down(2, center);
       await s.runTo(2 + ContextHold.commitAfter - 1e-6);
-      expect(s.haptics, isEmpty);
+      expect(s.haptics.played, isEmpty);
       await s.runTo(2 + ContextHold.commitAfter + 1e-6);
-      expect(s.haptics.map((h) => h.$2), ['HapticFeedbackType.heavyImpact']);
+      expect(s.haptics.played, [MotionHaptic.heavyImpact]);
       await s.up(finger, 2.5);
       await s.runTo(3.5);
       expect(s.isOpen, isTrue);

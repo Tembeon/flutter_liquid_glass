@@ -1115,7 +1115,7 @@ Future<void> _hapticsGestureOnly(WidgetTester tester, Entry entry) async {
     if (probe.events.isEmpty && entry.kind != Kind.opener) return;
     final gesture = log.count > 0;
     await _fresh(tester, entry);
-    log.count = 0;
+    log.clear();
     if (await _focus(tester, entry)) {
       final key = switch (entry.kind) {
         Kind.value || Kind.selection => LogicalKeyboardKey.arrowRight,
@@ -1132,7 +1132,7 @@ Future<void> _hapticsGestureOnly(WidgetTester tester, Entry entry) async {
       }
     }
     await _fresh(tester, entry);
-    log.count = 0;
+    log.clear();
     final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
     final tap = _nodeAt(tester, _aim(tester, entry));
     final adjust = _nodeAt(tester, _aim(tester, entry), tap: false);

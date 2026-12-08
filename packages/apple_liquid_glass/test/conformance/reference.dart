@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -381,7 +382,7 @@ class _GoodButtonState() extends State<_GoodButton> {
   bool _hovered = false;
 
   void _tap() {
-    HapticFeedback.selectionClick();
+    MotionHaptic.selection.play(context);
     widget.onPressed();
   }
 
@@ -575,7 +576,7 @@ class _BadButtonState()
   );
 
   void _tap() {
-    HapticFeedback.heavyImpact();
+    MotionHaptic.heavyImpact.play(context);
     unawaited(_fade.forward(from: 0.5));
     widget.onPressed();
   }
@@ -692,7 +693,7 @@ class _GridState() extends State<_Grid> {
   void _pick(int n) => widget.onChanged?.call(n);
 
   void _tap(int n) {
-    HapticFeedback.selectionClick();
+    MotionHaptic.selection.play(context);
     _pick(n);
   }
 

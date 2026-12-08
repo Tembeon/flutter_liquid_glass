@@ -1,16 +1,17 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/services.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Delete'];
 
-Widget _app({bool haptics = true}) => WidgetsApp(
+Widget _app(MotionHapticPlayer haptics, {bool on = true}) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => MotionHapticScope(
-    enabled: haptics,
+    player: haptics,
+    enabled: on,
     child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
   ),
   home: Align(
@@ -50,23 +51,9 @@ Future<void> _slide(
 void main() {
   setUp(MotionClock.debugReset);
 
-  final haptics = <String>[];
+  final haptics = MotionHapticRecorder();
 
-  setUp(() {
-    haptics.clear();
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments as String);
-          }
-          return null;
-        });
-  });
-
-  tearDown(
-    () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
+  setUp(haptics.clear);
 
   void phone(WidgetTester tester) {
     tester.view.physicalSize = const Size(402, 874) * 3;
@@ -77,7 +64,7 @@ void main() {
   testWidgets('the finger that held the button open clicks once for every '
       'row it slides onto', (tester) async {
     phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(haptics));
     final button = find.byKey(const Key('button'));
     final gesture = await tester.startGesture(tester.getCenter(button));
     await _frames(tester, 30);
@@ -88,9 +75,9 @@ void main() {
       tester.getCenter(button),
       tester.getCenter(find.text('Rename')),
     );
-    final clicks = haptics.length;
+    final clicks = haptics.played.length;
     expect(clicks, greaterThanOrEqualTo(2));
-    expect(haptics.toSet(), {'HapticFeedbackType.selectionClick'});
+    expect(haptics.played.toSet(), {MotionHaptic.selection});
     await gesture.up();
     await _frames(tester, 30);
   });
@@ -100,7 +87,7 @@ void main() {
     phone(tester);
     for (final on in [true, false]) {
       haptics.clear();
-      await tester.pumpWidget(_app(haptics: on));
+      await tester.pumpWidget(_app(haptics, on: on));
       await tester.tap(find.byKey(const Key('button')));
       await _frames(tester, 60);
       expect(find.text('Copy'), findsOneWidget);
@@ -117,10 +104,10 @@ void main() {
       await gesture.up();
       await _frames(tester, 60);
       if (on) {
-        expect(haptics, hasLength(greaterThanOrEqualTo(3)));
-        expect(haptics.toSet(), {'HapticFeedbackType.selectionClick'});
+        expect(haptics.played, hasLength(greaterThanOrEqualTo(3)));
+        expect(haptics.played.toSet(), {MotionHaptic.selection});
       } else {
-        expect(haptics, isEmpty);
+        expect(haptics.played, isEmpty);
       }
       await tester.pumpWidget(const SizedBox());
       await _frames(tester, 10);

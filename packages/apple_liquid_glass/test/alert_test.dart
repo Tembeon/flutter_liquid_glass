@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -452,24 +453,11 @@ void main() {
     tester,
   ) async {
     await _phone(tester);
-    final haptics = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          haptics.add(call.arguments);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final haptics = MotionHapticRecorder();
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(
+      MotionHapticScope(player: haptics, child: _app(navigator)),
+    );
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -486,10 +474,10 @@ void main() {
       tester.getCenter(find.text('One')),
     );
     await tester.pump(_frame);
-    expect(haptics, isEmpty);
+    expect(haptics.played, isEmpty);
     await gesture.moveTo(tester.getCenter(find.text('Two')));
     await tester.pump(_frame);
-    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(haptics.played, [MotionHaptic.selection]);
     await gesture.up();
     await _settle(tester);
   });

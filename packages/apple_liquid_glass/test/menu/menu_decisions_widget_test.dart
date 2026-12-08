@@ -512,18 +512,16 @@ void main() {
       final finger = await s.down(0, const Offset(201, 150));
       await s.runTo(1);
       expect(s.isOpen, isTrue);
-      expect(s.haptics, isEmpty);
+      expect(s.haptics.played, isEmpty);
       const from = Offset(201, 150);
       final to = s.centerOf('Delete');
       for (var i = 1; i <= 20; i++) {
         await s.move(finger, 1 + i / 60, Offset.lerp(from, to, i / 20)!);
       }
-      expect(s.haptics, isNotEmpty);
-      expect(
-        s.haptics.map((h) => h.$2).toSet(),
-        {'HapticFeedbackType.selectionClick'},
-      );
-      expect(s.haptics.first.$1, greaterThan(1));
+      expect(s.haptics.played, isNotEmpty);
+      expect(s.haptics.played.toSet(), {MotionHaptic.selection});
+      final plays = s.haptics.events.where((e) => e.call == .play);
+      expect(plays.first.time, greaterThan(1));
       await s.up(finger, 1.5);
       await s.runTo(2.5);
       expect(s.chosen, ['Delete']);

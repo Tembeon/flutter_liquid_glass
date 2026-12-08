@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -10,7 +11,10 @@ Widget glassRoot(
   GlassTraitsOverrideData traits,
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
-}) => GlassScope(renderer: renderer, traits: traits, child: child);
+}) => MotionHapticScope(
+  player: FeedbackLog._recording,
+  child: GlassScope(renderer: renderer, traits: traits, child: child),
+);
 
 /// What a registry entry is, which decides the checks that apply to it.
 enum Kind() {
@@ -494,31 +498,48 @@ bool differs(Uint8List a, Uint8List b) {
   return false;
 }
 
-/// Counts haptics and system sounds the platform is asked to play.
+/// Counts the haptics the entries [glassRoot] builds play and the system
+/// sounds the platform is asked to play.
 final class FeedbackLog(
   /// The tester whose channel is mocked.
   final WidgetTester tester,
 ) {
-  /// Starts counting on [tester]'s platform channel.
+  /// Starts counting the haptics of the entries built from now on and the
+  /// sounds on [tester]'s platform channel.
   this {
+    _recording = _haptics;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
-        if (call.method == 'HapticFeedback.vibrate' ||
-            call.method == 'SystemSound.play') {
-          count++;
-        }
+        if (call.method == 'SystemSound.play') _sounds++;
         return null;
       },
     );
   }
 
-  /// How many feedback calls were made.
-  int count = 0;
+  static MotionHapticRecorder? _recording;
+
+  final _haptics = MotionHapticRecorder();
+  var _sounds = 0;
+
+  /// How many feedback calls were made since the log started or was last
+  /// cleared.
+  int get count => _haptics.played.length + _sounds;
+
+  /// Forgets the calls counted so far.
+  void clear() {
+    _haptics.clear();
+    _sounds = 0;
+  }
 
   /// Stops counting.
-  void dispose() => tester.binding.defaultBinaryMessenger
-      .setMockMethodCallHandler(SystemChannels.platform, null);
+  void dispose() {
+    _recording = null;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
+  }
 }
 
 /// A first line of [error] fit for a known-failures reason.
