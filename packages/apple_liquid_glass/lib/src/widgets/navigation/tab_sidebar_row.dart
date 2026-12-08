@@ -65,11 +65,11 @@ final class const GlassTabSidebarRowDetails({
 /// [WidgetState.disabled] on a disabled one, and a property that gives null
 /// for a state leaves that state to the next one.
 ///
-/// The defaults are UIKit's: rows 44 tall, their glyphs 24 in the accent,
-/// titles 17 points, medium where selected, the selected row a pill of the
-/// accent, or a gray one while quiet. The sidebar lays its rows out by the
-/// [rowHeight] and [padding] of its own style: the rail centers its rows as
-/// circles [rowHeight] wide.
+/// The defaults are UIKit's: rows 44 tall at the default text size, their
+/// glyphs 24 in the accent, titles 17 points, medium where selected, the
+/// selected row a pill of the accent, or a gray one while quiet. The
+/// sidebar lays its rows out by the [rowHeight] and [padding] of its own
+/// style: the rail centers its rows as circles [rowHeight] wide.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the defaults (tab sidebar
 /// passport, "A split view in each tab").
@@ -126,8 +126,9 @@ class const GlassTabSidebarStyle({
   /// The size of a row's glyph: 24 by default.
   final double? iconSize,
 
-  /// The height of a row, and the width of its circle on the rail: 44 by
-  /// default.
+  /// The height of a row at the default text size, which a
+  /// [GlassTabSidebarRow] grows past with its text, and the width of its
+  /// circle on the rail: 44 by default.
   final double? rowHeight,
 
   /// The room around the rows inside the sidebar: from its leading and
@@ -143,12 +144,43 @@ class const GlassTabSidebarStyle({
 GlassTabSidebarStyle _sidebarLook(
   BuildContext context,
   GlassTabSidebarStyle? style,
-) => GlassTheme.resolveStyle(context, style, const GlassTabSidebarStyle());
+) => GlassTheme.resolveStyle(context, style, _sidebarDefaults);
+
+// What a sidebar draws with nothing set, but for what a row reads where it
+// stands: the accent of the selected pill and of the glyphs, and the body
+// text its title is set in. The panel's tint stays null, none by default,
+// and so do the colors of a row's content, which follow its pill: the color
+// that reads on an opaque one, their own elsewhere.
+final _sidebarDefaults = GlassTabSidebarStyle(
+  separatorColor: GlassColors.separator,
+  quietIndicatorColor: _Regular.quietPill,
+  overlayColor: const WidgetStateMapper<Color?>({
+    WidgetState.pressed: _Regular.quietPill,
+  }),
+  textStyle: const WidgetStateMapper<TextStyle?>({
+    WidgetState.selected: _Regular.selectedRow,
+  }),
+  iconSize: _Regular.rowIconSize,
+  rowHeight: _Regular.rowHeight,
+  padding: _Regular.rowsPadding,
+);
 
 // A tab sidebar's style with every field the rows are laid out by: the
 // metrics the sidebar and its rows share.
 extension on GlassTabSidebarStyle {
   double get height => rowHeight ?? _Regular.rowHeight;
+
+  // The open row's height at [scale]: [height], grown point for point with
+  // the body line past its height at the default text size, as a list row's
+  // least height grows (GlassListRow), here past the largest standard size
+  // too, since the row's one line has no padding of its own to grow into.
+  // The accessibility sizes are inferred from list cells: the sidebar's
+  // rows there are not measured.
+  double openHeightAt(GlassTextScale scale) {
+    const body = GlassTextRole.body;
+    return height +
+        math.max<double>(0, body.lineHeightFor(scale.scaler) - body.lineHeight);
+  }
 
   double get glyph => iconSize ?? _Regular.rowIconSize;
 
@@ -185,9 +217,18 @@ extension on GlassTabSidebarStyle {
 /// Accessibility reads the row from the sidebar, so the row excludes what
 /// it draws from semantics.
 ///
+/// The title follows the text size setting as a list row's does, with no
+/// cap, and the row grows past [GlassTabSidebarStyle.rowHeight] point for
+/// point with the body text's line, its pill a capsule of the height it
+/// takes. On the rail it keeps its circle around the glyph.
+///
 /// A [GlassTabSidebar.rowBuilder] can stack its own parts over it, or
 /// give one row a look of its own with [style]; the sidebar's rail stays
 /// laid out by the sidebar's row height.
+///
+/// Fidelity. NEAR: at the larger text sizes, the accessibility sizes among
+/// them, the row grows as a UIKit list cell does, inferred and not measured
+/// on the sidebar (tab sidebar passport).
 ///
 /// See also:
 ///
@@ -207,7 +248,9 @@ class const GlassTabSidebarRow({
 
   @override
   Widget build(BuildContext context) {
-    final look = style?.merge(details.style) ?? details.style;
+    final look = (style?.merge(details.style) ?? details.style).merge(
+      _sidebarDefaults,
+    );
     final destination = details.destination;
     final selected = details.selected;
     final quiet = details.quietSelection;
@@ -217,26 +260,19 @@ class const GlassTabSidebarRow({
       if (selected) WidgetState.selected,
       if (!destination.enabled) WidgetState.disabled,
     };
-    final fill = !selected
+    final pill = quiet ? look.quietIndicatorColor : look.indicatorColor ?? tint;
+    final fill = !selected || pill == null
         ? null
-        : GlassDynamicColor.resolve(
-            quiet
-                ? look.quietIndicatorColor ?? _Regular.quietPill
-                : look.indicatorColor ?? tint,
-            context,
-          );
+        : GlassDynamicColor.resolve(pill, context);
     final onFill = fill != null && !quiet && fill.a == 1
         ? GlassTheme.contentColorOf(context)(fill)
         : null;
     const role = GlassTextRole.body;
-    final scale = GlassTextScale.of(
+    final scale = GlassTextScale.of(context, role: role);
+    final text = GlassTheme.textStyleOf(
       context,
-      max: _Regular.maxTextScale,
-      role: role,
-    );
-    final text = GlassTheme.textStyleOf(context, role)
-        .merge(selected ? _Regular.selectedRow : null)
-        .merge(look.textStyle?.resolve(states));
+      role,
+    ).merge(look.textStyle?.resolve(states));
     final titleStyle = scale
         .resolve(text)
         .copyWith(
@@ -256,16 +292,17 @@ class const GlassTabSidebarRow({
         ? destination.selectedIcon ?? destination.icon
         : destination.icon;
     final badge = destination.badge;
-    final height = look.height;
+    final height = _lerp(look.height, look.openHeightAt(scale), open);
     final radius = height / 2;
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
         child: GlassHighlightPaint(
           states: details.states,
-          pressColor:
-              look.overlayColor?.resolve({...states, WidgetState.pressed}) ??
-              _Regular.quietPill,
+          pressColor: look.overlayColor?.resolve({
+            ...states,
+            WidgetState.pressed,
+          }),
           hoverColor: look.overlayColor?.resolve({
             ...states,
             WidgetState.hovered,

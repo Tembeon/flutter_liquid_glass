@@ -151,6 +151,12 @@ class const GlassTabSidebar({
   /// [GlassTabSidebarStyle.backgroundColor] fills a flush panel, the system
   /// background by default, and tints a glass one.
   final GlassTabSidebarPanel? panel = GlassTabSidebarPanel.glass,
+
+  /// Whether the sidebar stands beside the content, as a `GlassTabScaffold`'s
+  /// does in a wide window, rather than over it: its button at the top then
+  /// stands 10 points from its trailing side instead of 16 (iPad window
+  /// passport).
+  final bool besideContent = false,
   super.key,
 }) extends StatefulWidget {
   /// Creates a sidebar of [destinations].
@@ -226,7 +232,6 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _presses = <int, List<Interaction>>{};
   final _actionStates = WidgetStatesController();
   int? _revealed;
-  double _rowRadius = _Regular.rowHeight / 2;
 
   @override
   void initState() {
@@ -288,7 +293,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         row.getTransformTo(host),
         Offset.zero & row.size,
       ),
-      borderRadius: BorderRadius.circular(_rowRadius),
+      borderRadius: BorderRadius.circular(row.size.height / 2),
     );
   }
 
@@ -357,7 +362,6 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     final padding = MediaQuery.paddingOf(context);
     final tint = GlassTheme.tintOf(context);
     final room = look.room;
-    _rowRadius = look.height / 2;
     final widths = _SideWidths(
       rail: widget.railWidth,
       minimum:
@@ -538,7 +542,9 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
             top: top,
             end: _lerp(
               widths.railInset(_Regular.circle),
-              _Regular.circleEnd,
+              widget.besideContent
+                  ? _Regular.circleEndBeside
+                  : _Regular.circleEnd,
               open,
             ),
             child: _circle(

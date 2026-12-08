@@ -5319,9 +5319,11 @@ class GlassTabSidebar extends StatefulWidget
     double railWidth = ...,
     double? minimumWidth,
     GlassTabSidebarPanel? panel = ...,
+    bool besideContent = ...,
     Key? key,
   })
   final GlassTabBarAction? action
+  final bool besideContent
   final List<GlassTabDestination> destinations
   final Widget? footer
   final Widget? header

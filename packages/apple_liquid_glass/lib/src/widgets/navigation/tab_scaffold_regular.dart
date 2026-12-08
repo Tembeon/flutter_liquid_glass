@@ -6,7 +6,11 @@ abstract final class _Regular() {
   static const double glyphSize = 21;
 
   static const double circle = 44;
+  // The sidebar's button from the sidebar's trailing side, over the content
+  // and beside it (iPad window passport: at 220 and 226 on a sidebar 280
+  // wide).
   static const double circleEnd = 16;
+  static const double circleEndBeside = 10;
   static const double rowsTop = 63;
   static const double rowInset = 20;
   static const double rowWidth = 244;
@@ -45,9 +49,6 @@ abstract final class _Regular() {
   static const double accessoryPadding = 20;
 
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
-
-  // Not measured: the bottom bar's cap.
-  static const double maxTextScale = 1.25;
 }
 
 // The chrome of a regular width: the tab sidebar over the content or beside
@@ -138,6 +139,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
   // The content's leading inset, made for whether the side stands beside
   // the content and whether the layout is beside.
   late MotionSelection<double> _inset;
+  late MotionSelection<double> _accessoryShift;
   (bool, bool, double)? _insetFor;
   // The hand on the side's edge, through the side's forms.
   ColumnFold? _fold;
@@ -290,6 +292,20 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final side = _side.value;
     return (beside ? side : math.min(side, widget.railWidth)) + 2 * margin;
   }, clock: _clock);
+
+  // How far the bottom accessory moves toward the trailing side: beside, as
+  // far as the content; over the content, past the side as the glass grows
+  // into it, so it stands in the middle of what the side leaves, above the
+  // dimming (tab bar minimize passport, an iPad's sidebar over the content).
+  MotionSelection<double> _accessoryShiftAt({
+    required bool beside,
+    required double margin,
+  }) => beside
+      ? _inset
+      : MotionSelection(
+          () => (_side.value + 2 * margin) * _shareOf(_down),
+          clock: _clock,
+        );
 
   // Sends the side to the rail's width or the sidebar's: on the fold's
   // spring when the form turns, at once otherwise. A hand on the edge
@@ -542,6 +558,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     if ((placed, beside, margin) != _insetFor) {
       _insetFor = (placed, beside, margin);
       _inset = _insetAt(placed: placed, beside: beside, margin: margin);
+      _accessoryShift = _accessoryShiftAt(beside: beside, margin: margin);
     }
     final withButton = !shown || !_morphed;
     final withSidebar = shown || !_morphed;
@@ -576,21 +593,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
               ),
             ),
           ),
-          if (accessory != null)
-            PositionedDirectional(
-              key: const ValueKey('accessory'),
-              start: 0,
-              end: 0,
-              bottom: BarRoom.bottomOf(
-                context,
-                inset: _Regular.accessoryInset,
-              ),
-              height: _Regular.accessoryHeight,
-              child: CustomSingleChildLayout(
-                delegate: _InsetShift(_inset, settled: 0, rtl: rtl),
-                child: Center(child: _RegularAccessory(child: accessory)),
-              ),
-            ),
           if (over)
             Positioned.fill(
               key: const ValueKey('dimming'),
@@ -607,6 +609,21 @@ class _RegularChromeState() extends State<_RegularChrome> {
                     child: const ColoredBox(color: _Regular.dimming),
                   ),
                 ),
+              ),
+            ),
+          if (accessory != null)
+            PositionedDirectional(
+              key: const ValueKey('accessory'),
+              start: 0,
+              end: 0,
+              bottom: BarRoom.bottomOf(
+                context,
+                inset: _Regular.accessoryInset,
+              ),
+              height: _Regular.accessoryHeight,
+              child: CustomSingleChildLayout(
+                delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
+                child: Center(child: _RegularAccessory(child: accessory)),
               ),
             ),
           Positioned.fill(
@@ -684,6 +701,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                               railWidth: widget.railWidth,
                               minimumWidth: widget.minSidebarWidth,
                               panel: null,
+                              besideContent: beside,
                             ),
                           ),
                         ),

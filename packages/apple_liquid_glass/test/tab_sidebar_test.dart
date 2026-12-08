@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +27,8 @@ Future<void> _pump(
   GlassThemeData theme = const GlassThemeData(),
   TextDirection direction = TextDirection.ltr,
   Widget? badge,
+  TextScaler textScaler = TextScaler.noScaling,
+  bool besideContent = false,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
@@ -39,6 +42,7 @@ Future<void> _pump(
                 context,
               ).copyWith(
                 padding: const EdgeInsets.only(top: _top, bottom: _bottom),
+                textScaler: textScaler,
               ),
           child: Directionality(
             textDirection: direction,
@@ -89,6 +93,7 @@ Future<void> _pump(
                     atSidebarStart: actionFirst,
                   ),
                   onToggle: onToggle,
+                  besideContent: besideContent,
                   rowBuilder: rowBuilder,
                   style: style,
                   panel: panel,
@@ -724,6 +729,64 @@ void main() {
           matching: find.text(text),
         ),
         findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('at the largest accessibility text size a row draws its title '
+      "at the body text's size there, uncapped, and grows with its line, "
+      'its title inside it; on the rail it keeps its circle', (tester) async {
+    await _pump(
+      tester,
+      width: 280,
+      textScaler: const TextScaler.linear(53 / 17),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('Two'));
+    expect(paragraph.textScaler.scale(paragraph.text.style!.fontSize!), 53);
+    final two = find.ancestor(
+      of: find.text('Two'),
+      matching: find.byType(GlassTabSidebarRow),
+    );
+    final height = tester.getSize(two).height;
+    expect(height, moreOrLessEquals(44 + 63.33 - 20.33));
+    expect(
+      paragraph.getMaxIntrinsicHeight(double.infinity),
+      lessThanOrEqualTo(height),
+      reason: 'the title line fits in the row',
+    );
+    final pill = tester
+        .widget<GlassHighlightPaint>(
+          find.descendant(of: two, matching: find.byType(GlassHighlightPaint)),
+        )
+        .shape;
+    expect(pill, LiquidRoundedSuperellipse(radius: height / 2));
+
+    await _pump(
+      tester,
+      width: 72,
+      textScaler: const TextScaler.linear(53 / 17),
+    );
+    expect(
+      tester.getSize(find.byType(GlassTabSidebarRow).first),
+      const Size(44, 44),
+    );
+  });
+
+  testWidgets("an app's sidebar beside its content puts its button 10 from "
+      'its trailing side, as the scaffold does, and 16 over it', (
+    tester,
+  ) async {
+    for (final (beside, end) in [(true, 10.0), (false, 16.0)]) {
+      await _pump(
+        tester,
+        width: 280,
+        onToggle: () {},
+        besideContent: beside,
+      );
+      expect(
+        280 - tester.getRect(find.bySemanticsLabel('Hide Sidebar')).right,
+        end,
+        reason: 'beside: $beside',
       );
     }
   });

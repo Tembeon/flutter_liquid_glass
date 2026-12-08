@@ -661,6 +661,55 @@ void main() {
     expect(_padding['One']!.bottom, 84);
   });
 
+  testWidgets('a sidebar over the content leaves the accessory undimmed, in '
+      'the middle of what the sidebar leaves of the content', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    var taps = 0;
+    // The tab bar minimize passport's 11 inch iPad Pro in portrait.
+    await _pump(
+      tester,
+      controller,
+      const Size(834, 1210),
+      layout: _overInPortrait,
+      accessory: GestureDetector(
+        onTap: () => taps++,
+        child: const SizedBox(width: 147, height: 20, child: Text('Now')),
+      ),
+    );
+    controller.sidebarShown = true;
+    await _settle(tester);
+    expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 1210));
+    final accessory = tester.getRect(
+      find.ancestor(
+        of: find.text('Now'),
+        matching: _private('_RegularAccessory'),
+      ),
+    );
+    expect(accessory.size, const Size(187, 64));
+    expect(accessory.top, 1210 - _bottom - 64);
+    expect(accessory.center.dx, 280 + (834 - 280) / 2);
+
+    await tester.tap(find.text('Now'));
+    await _settle(tester);
+    expect(taps, 1);
+    expect(controller.sidebarShown, isTrue);
+  });
+
+  testWidgets("the sidebar's button stands 10 from the sidebar's trailing "
+      'side beside the content and 16 over it', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    Rect button() => tester.getRect(_buttons('Hide Sidebar').first);
+    await _pump(tester, controller, _landscape);
+    expect(button(), const Rect.fromLTWH(226, _top, 44, 44));
+
+    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    controller.sidebarShown = true;
+    await _settle(tester);
+    expect(button(), const Rect.fromLTWH(220, _top, 44, 44));
+  });
+
   testWidgets('the accessory stands clear of a band where the system takes '
       'touches first', (tester) async {
     final controller = GlassTabController();
