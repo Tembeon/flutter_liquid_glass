@@ -85,6 +85,7 @@ GlassBarMotion
 GlassBarProminentButton
 GlassBarSegment
 GlassBarSpacer
+GlassBarTitleKind
 GlassBarTransitionSpec
 GlassBody
 GlassButton

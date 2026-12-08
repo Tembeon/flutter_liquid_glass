@@ -621,8 +621,10 @@ class GlassBarCapsuleSpec
   const GlassBarCapsuleSpec(
     List<GlassBarButtonSpec> buttons, {
     double spaceBefore = ...,
+    bool flexible = ...,
   })
   final List<GlassBarButtonSpec> buttons
+  final bool flexible
   final double spaceBefore
 final class GlassBarColumn
   const GlassBarColumn({
@@ -757,11 +759,16 @@ class GlassBarMetrics
     double backChevronGap = ...,
     double backTrailingPadding = ...,
     bool loneIconHugsGlyph = ...,
+    double selectedIndicatorOutset = ...,
+    double selectedIndicatorHeight = ...,
+    Offset badgeOffset = ...,
+    double titleItemMinWidth = ...,
   })
   final double backChevronGap
   final double backChevronInset
   final double backChevronWidth
   final double backTrailingPadding
+  final Offset badgeOffset
   final double buttonGap
   final double buttonHeight
   final double capsuleHeight
@@ -781,6 +788,10 @@ class GlassBarMetrics
     double? backChevronGap,
     double? backTrailingPadding,
     bool? loneIconHugsGlyph,
+    double? selectedIndicatorOutset,
+    double? selectedIndicatorHeight,
+    Offset? badgeOffset,
+    double? titleItemMinWidth,
   })
   final double groupGap
   final double iconPadding
@@ -790,7 +801,10 @@ class GlassBarMetrics
   final bool loneIconHugsGlyph
   double get minButtonWidth
   static const GlassBarMetrics navigation
+  final double selectedIndicatorHeight
+  final double selectedIndicatorOutset
   static const GlassBarMetrics tallNavigation
+  final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, hashCode
 final class GlassBarMotion extends Motion
@@ -837,6 +851,10 @@ final class GlassBarSpacer extends GlassBarEntry
   const GlassBarSpacer()
   final bool flexible
   final double width
+enum GlassBarTitleKind
+  text,
+  menu,
+  item,
 class GlassBarTransitionSpec
   final double appearBlur
   final double appearScale
@@ -9930,7 +9948,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   double title = ...,
-  bool titleMenu = ...,
+  GlassBarTitleKind titleKind = ...,
   bool regularWidth = ...,
   Set<Object> apart = ...,
 })
@@ -10651,6 +10669,7 @@ class GlassBarItemId (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarTitleKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarTransitionSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)

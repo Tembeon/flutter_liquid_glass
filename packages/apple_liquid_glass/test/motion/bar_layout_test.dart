@@ -313,6 +313,151 @@ void main() {
     expect(narrow.items.single.rect.center.dx, narrow.rect.center.dx);
   });
 
+  group('a flexible capsule', () {
+    GlassBarCapsuleSpec flexible(String id, double content) =>
+        GlassBarCapsuleSpec([
+          GlassBarButtonSpec(id, content, GlassBarButtonKind.custom),
+        ], flexible: true);
+    GlassBarCapsuleLayout of(List<GlassBarCapsuleLayout> out, String id) =>
+        out.firstWhere((c) => c.items.any((i) => i.id == id));
+
+    test("as a navigation bar's title item fills the room between the "
+        'sides, 12 from each, its button the capsule less its padding, '
+        'mirrored in right to left', () {
+      List<GlassBarCapsuleLayout> bar({required bool rtl}) => layoutGlassBar(
+        leading: [_back],
+        trailing: [
+          _icons(['a', 'b']),
+        ],
+        center: [
+          [flexible('title', 60)],
+        ],
+        width: 402,
+        top: 62,
+        leadingInset: 16,
+        trailingInset: 16,
+        metrics: GlassBarMetrics.navigation,
+        rtl: rtl,
+      );
+      final ltr = bar(rtl: false);
+      final title = of(ltr, 'title');
+      expect(title.segment, (GlassBarSegment.center, 0));
+      expect(title.rect.left, closeTo(of(ltr, 'back').rect.right + 12, 1e-9));
+      expect(title.rect.right, closeTo(of(ltr, 'a').rect.left - 12, 1e-9));
+      expect(
+        title.rect.width,
+        closeTo(402 - 16 - 44 - 12 - 12 - 96 - 16, 1e-9),
+      );
+      expect(title.items.single.rect, title.rect.deflate(4));
+      final mirrored = of(bar(rtl: true), 'title');
+      expect(mirrored.rect.left, closeTo(402 - title.rect.right, 1e-9));
+      expect(mirrored.rect.width, closeTo(title.rect.width, 1e-9));
+    });
+
+    test("takes the room its run leaves beside fixed capsules, and keeps "
+        "its button's width where there is none", () {
+      List<GlassBarCapsuleLayout> toolbar(double width) => layoutGlassBar(
+        leading: [
+          _label('filter', 40),
+          flexible('field', 120),
+          _icons(['compose']),
+        ],
+        trailing: const [],
+        width: width,
+        top: 0,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+      final wide = toolbar(402);
+      final field = of(wide, 'field');
+      expect(
+        field.rect.left,
+        closeTo(of(wide, 'filter').rect.right + 12, 1e-9),
+      );
+      expect(
+        of(wide, 'compose').rect.left,
+        closeTo(field.rect.right + 12, 1e-9),
+      );
+      expect(of(wide, 'compose').rect.right, closeTo(402 - 28, 1e-9));
+      expect(field.rect.width, greaterThan(120 + 2 * 5));
+      expect(
+        field.items.single.rect.width,
+        closeTo(field.rect.width - 10, 1e-9),
+      );
+
+      final narrow = of(toolbar(200), 'field');
+      expect(narrow.rect.width, closeTo(120 + 2 * 5, 1e-9));
+      expect(narrow.items.single.rect.width, closeTo(120, 1e-9));
+    });
+
+    test('two share the room left over equally, each on top of the width '
+        'its button makes it, and the runs stand 12 apart', () {
+      final out = layoutGlassBar(
+        leading: const [],
+        trailing: [
+          _icons(['done']),
+        ],
+        center: [
+          [flexible('narrow', 40)],
+          [flexible('wide', 100)],
+        ],
+        width: 402,
+        top: 0,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+      final narrow = of(out, 'narrow').rect;
+      final wide = of(out, 'wide').rect;
+      final done = of(out, 'done').rect;
+      const grown = (402 - 2 * 28 - 50 - 110 - 48 - 2 * 12) / 2;
+      expect(narrow.left, closeTo(28, 1e-9));
+      expect(narrow.width, closeTo(50 + grown, 1e-9));
+      expect(wide.left, closeTo(narrow.right + 12, 1e-9));
+      expect(wide.width, closeTo(110 + grown, 1e-9));
+      expect(done.left, closeTo(wide.right + 12, 1e-9));
+      expect(done.right, closeTo(402 - 28, 1e-9));
+    });
+
+    test('stays flexible through an overflow, and the overflow button '
+        'stands beside it, never in it', () {
+      final result = overflowGlassToolbar(
+        leading: const [
+          GlassBarCapsuleSpec([
+            GlassBarButtonSpec('field', 22, GlassBarButtonKind.icon),
+          ], flexible: true),
+        ],
+        center: const [],
+        trailing: [_label('wide', 300)],
+        priorities: const [
+          [0],
+          [0],
+        ],
+        more: const GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon),
+        width: 402,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+      expect(result.overflowed, ['wide']);
+      expect(result.leading, hasLength(2));
+      expect(result.leading.first.flexible, isTrue);
+      expect(result.leading.first.buttons.single.id, 'field');
+      expect(result.leading.last.buttons.single.id, 'more');
+      final out = layoutGlassBar(
+        leading: result.leading,
+        trailing: result.trailing,
+        width: 402,
+        top: 0,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+      expect(of(out, 'field').rect.width, closeTo(402 - 56 - 12 - 48, 1e-9));
+    });
+  });
+
   group('overflow, as iOS 27.2 decides it (402 points, 16 insets)', () {
     // Icons as UIKit draws them: 6 make the 326 point capsule.
     const glyph = 25.67;
@@ -337,7 +482,7 @@ void main() {
       List<int>? leadingPriorities,
       double width = 402,
       double title = 0,
-      bool titleMenu = false,
+      GlassBarTitleKind titleKind = GlassBarTitleKind.text,
       bool regularWidth = false,
     }) => overflowGlassNavigationBar(
       fixed: fixed,
@@ -351,7 +496,7 @@ void main() {
       trailingInset: 16,
       metrics: GlassBarMetrics.navigation,
       title: title,
-      titleMenu: titleMenu,
+      titleKind: titleKind,
       regularWidth: regularWidth,
     );
 
@@ -550,7 +695,7 @@ void main() {
             _icons(['a', 'b', 'c'], 27.11),
           ],
           title: titled,
-          titleMenu: true,
+          titleKind: GlassBarTitleKind.menu,
         );
         expect(result.overflowed, ['i1', 'i2', 'i3', 'i4', 'i5']);
         expect(result.leading.single.buttons, hasLength(3));
@@ -565,7 +710,7 @@ void main() {
           ],
           leading: [_icons(ids(6))],
           title: titled,
-          titleMenu: true,
+          titleKind: GlassBarTitleKind.menu,
         );
         expect(result.more, isTrue);
         expect(result.title, lessThanOrEqualTo(0));
@@ -586,14 +731,14 @@ void main() {
         final compact = run(
           [_icons(ids(6), glyph)],
           title: 120,
-          titleMenu: true,
+          titleKind: GlassBarTitleKind.menu,
         );
         expect(compact.more, isTrue);
         expect(compact.title, 120);
         final regular = run(
           [_icons(ids(6), glyph)],
           title: 120,
-          titleMenu: true,
+          titleKind: GlassBarTitleKind.menu,
           regularWidth: true,
         );
         expect(regular.more, isTrue);
@@ -602,6 +747,59 @@ void main() {
           regular.overflowed.length,
           lessThan(compact.overflowed.length),
         );
+      });
+    });
+
+    group('a title item', () {
+      const title = 120.0;
+      final lead = _icons(['a', 'b', 'c'], 27.11);
+      final trail = _icons(ids(6), glyph);
+
+      test('keeps its width until the trailing side is the overflow '
+          'button alone and the leading items have gone, then narrows', () {
+        var folded = false;
+        var narrowed = false;
+        for (var width = 900.0; width >= 150; width -= 1) {
+          final result = run(
+            [trail],
+            fixed: [_back],
+            leading: [lead],
+            width: width,
+            title: title,
+            titleKind: GlassBarTitleKind.item,
+          );
+          if (result.more && result.title >= title) folded = true;
+          if (result.title >= title) continue;
+          narrowed = true;
+          expect(result.leading.single.buttons.single.id, 'back');
+          expect(result.trailing.single.buttons.single.id, 'more');
+          expect(result.overflowed, hasLength(9), reason: '$width');
+        }
+        expect(folded, isTrue);
+        expect(narrowed, isTrue);
+        final plain = run(
+          [trail],
+          fixed: [_back],
+          leading: [lead],
+          width: 700,
+          title: title,
+        );
+        expect(plain.title, lessThan(title));
+        expect(plain.overflowed, isEmpty);
+      });
+
+      test('narrows beside a lone trailing button, which never overflows '
+          'on its own', () {
+        final result = run(
+          [_label('edit', 60)],
+          fixed: [_back],
+          width: 220,
+          title: glassBarTitleMinWidth,
+          titleKind: GlassBarTitleKind.item,
+        );
+        expect(result.more, isFalse);
+        expect(result.trailing.single.buttons.single.id, 'edit');
+        expect(result.title, lessThan(glassBarTitleMinWidth));
       });
     });
 

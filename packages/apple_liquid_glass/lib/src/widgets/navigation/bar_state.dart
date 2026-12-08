@@ -733,7 +733,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: sideInset,
         metrics: metrics,
         title: natural,
-        titleMenu: titleMenu,
+        titleKind: titleMenu ? GlassBarTitleKind.menu : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
       );

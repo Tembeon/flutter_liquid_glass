@@ -41,6 +41,7 @@ export 'src/motions/bar_layout.dart'
         GlassBarItemId,
         GlassBarMetrics,
         GlassBarSegment,
+        GlassBarTitleKind,
         glassBarTitleMinWidth,
         glassBarTitleShows,
         layoutGlassBar,
