@@ -81,9 +81,9 @@ abstract final class PageControlTuning() {
   /// the page moves on [widthSpring]).
   static const pageSpring = Spring.response(0.15);
 
-  /// The spring a scrub walks on to a finger that jumped more than a page,
-  /// the page stepping each time it crosses a dot's threshold (damping 1,
-  /// response 0.392).
+  /// The spring a scrub walks on toward the end while the finger jogs past
+  /// the first or last dot, the page stepping each time it crosses a dot's
+  /// threshold (damping 1, response 0.392).
   ///
   /// Fitted to the iOS 27.2 simulator: a finger that jumps past the last dot
   /// from the third of five steps the page at 67 and 184 ms (page control
@@ -450,8 +450,8 @@ final class PageControlMotion({
   /// scrubs already or never will.
   double? get scrubsAt => _scrubsAt;
 
-  /// When a scrub that walks to its finger next steps the page, or null when
-  /// it does not walk.
+  /// When a scrub whose finger jogs past the first or last dot next steps
+  /// the page, or null when it does not walk.
   double? get walksAt => _walksAt;
 
   /// A finger touched the control at [x], measured from the start of the
@@ -494,12 +494,13 @@ final class PageControlMotion({
     _walk.snap(t, _fingerAt(_lastX));
   }
 
-  // Where the scrubbing finger at [x] stands, in pages from the first.
-  double _fingerAt(double x) =>
-      (_page + (x + _scrubOffset - center(_page)) / _pitch).clamp(
-        0.0,
-        _lastPage,
-      );
+  // Where the scrubbing finger at [x] stands, in pages from the first:
+  // past the first or last dot it jogs, as UIKit's scrub position stops at
+  // either end.
+  double _positionAt(double x) =>
+      _page + (x + _scrubOffset - center(_page)) / _pitch;
+
+  double _fingerAt(double x) => _positionAt(x).clamp(0.0, _lastPage);
 
   double get _lastPage => math.max(0, count - 1).toDouble();
 
@@ -533,37 +534,48 @@ final class PageControlMotion({
   /// long press that starts the scrub picks nothing by itself (a finger resting
   /// on another page's dot keeps the page: recorded on an iPhone 16 Pro).
   ///
-  /// A move that crosses one dot's threshold changes the page at once. One
-  /// that crosses more walks: the page steps one dot at a time as a position
-  /// running on [PageControlTuning.walkSpring] crosses each threshold, at the
-  /// times [walksAt] gives, until it reaches the finger.
+  /// Within the dots, a move that crosses a dot's threshold steps the page
+  /// one dot toward the finger on that move, however many thresholds it
+  /// crosses, as UIKit steps once per touch sample. Past the first or last
+  /// dot, where the finger jogs, the page walks: it steps one dot at a time
+  /// as a position running on [PageControlTuning.walkSpring] crosses each
+  /// threshold, at the times [walksAt] gives, until it reaches the end
+  /// (page control passport, scrub tracking with step jumps, iOS 27.2
+  /// simulator).
   void pointerMove(double t, double x) {
     advance(t);
     _lastX = x;
     if (!_scrubbing || count == 0) return;
-    final at = _fingerAt(x);
-    final reached = _reached(at);
-    if (!_walking && (reached - _page).abs() <= 1) {
-      _walk.snap(t, at);
-      if (reached != _page) {
-        setPage(t, reached);
-        onEvent?.call(PageControlPicked(reached, scrubbed: true));
-      }
+    final position = _positionAt(x);
+    final at = position.clamp(0.0, _lastPage);
+    if (position != at) {
+      _walk.retarget(t, at);
+      _walking = true;
+      _walkOn(t);
       return;
     }
-    _walk.retarget(t, at);
-    _walking = true;
-    _walkOn(t);
+    _stopWalk();
+    _walk.snap(t, at);
+    final reached = _reached(at);
+    if (reached == _page) return;
+    final next = _page + (reached > _page ? 1 : -1);
+    setPage(t, next);
+    onEvent?.call(PageControlPicked(next, scrubbed: true));
+  }
+
+  void _stopWalk() {
+    _walking = false;
+    _walksAt = null;
+    unschedule(_walkSlot);
   }
 
   void _walkOn(double t) {
     final due = _walking ? _exit(t) : null;
-    _walksAt = due;
     if (due == null) {
-      _walking = false;
-      unschedule(_walkSlot);
+      _stopWalk();
       return;
     }
+    _walksAt = due;
     at(due, _step, slot: _walkSlot);
   }
 
@@ -653,9 +665,7 @@ final class PageControlMotion({
     _scrubbing = false;
     _scrubsAt = null;
     unschedule(_scrubSlot);
-    _walking = false;
-    _walksAt = null;
-    unschedule(_walkSlot);
+    _stopWalk();
     changed();
     _hidePlatter(t);
   }

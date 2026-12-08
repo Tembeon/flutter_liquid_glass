@@ -2668,7 +2668,7 @@ class GlassPageControl extends StatelessWidget
     bool allowsContinuousInteraction = ...,
     GlassPageControlStyle? style,
     String? semanticLabel,
-    String Function(int, int)? semanticValueFormatter,
+    String Function(int, int)? semanticFormatterCallback,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -2687,8 +2687,8 @@ class GlassPageControl extends StatelessWidget
   final void Function(int)? onChanged
   final int page
   final double? progress
+  final String Function(int, int)? semanticFormatterCallback
   final String? semanticLabel
-  final String Function(int, int)? semanticValueFormatter
   static Size sizeFor(int count, [GlassTextScale? scale])
   final WidgetStatesController? statesController
   final GlassPageControlStyle? style
@@ -7330,6 +7330,7 @@ final class PageControlMotion extends Motion
   double get contentWidth
   double contentX(double x, {required bool rtl})
   int get count
+  set count(int value)
   double fillOpacity(int index)
   List<Rect> indicatorRects({required bool rtl})
   double get indicatorSize
@@ -7354,11 +7355,13 @@ final class PageControlMotion extends Motion
   bool scrubs
   double? get scrubsAt
   void setPage(double t, int page)
-  bool showsProgress
+  bool get showsProgress
+  set showsProgress(bool value)
   Size get size
   static Size sizeFor(int count, {double indicatorSize = ...})
   void startTimerPage(double t, double duration)
   double get timerProgress
+  double? get walksAt
   double width(int index)
   overrides: needsFullFrameRate
 final class PageControlPicked extends PageControlEvent
@@ -7936,7 +7939,7 @@ class RawGlassPageControl extends StatefulWidget
     AxisDirection? direction,
     bool allowsContinuousInteraction = ...,
     String? semanticLabel,
-    String Function(int, int)? semanticValueFormatter,
+    String Function(int, int)? semanticFormatterCallback,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -7953,8 +7956,8 @@ class RawGlassPageControl extends StatefulWidget
   final void Function(int)? onChanged
   final int page
   final double? progress
+  final String Function(int, int)? semanticFormatterCallback
   final String? semanticLabel
-  final String Function(int, int)? semanticValueFormatter
   final WidgetStatesController? statesController
   final GlassPageControlTimer? timer
   overrides: createState

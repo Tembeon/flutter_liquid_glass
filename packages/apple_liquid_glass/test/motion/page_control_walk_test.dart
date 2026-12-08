@@ -81,22 +81,41 @@ void main() {
     expect(picks, [(0.6, 3), (0.7, 2)]);
   });
 
-  test('a walk takes the moves of its finger on the way and lands where the '
-      'finger is', () {
+  test('within the dots a move steps the page one dot toward the finger, '
+      'however many thresholds it crosses, as UIKit does per touch sample, '
+      'and walks nothing', () {
     final (motion, picks) = _recorded(count: 7, page: 1);
     final x = _scrub(motion);
     const pitch = 9.67 + 8;
-    motion.pointerMove(1, x + 5 * pitch);
-    motion.advance(1.05);
-    motion.pointerMove(1.05, x + 3 * pitch);
+    motion.pointerMove(1, x + 4.5 * pitch);
+    expect(_pages(picks), [2]);
+    expect(motion.walksAt, isNull);
+    motion.pointerMove(1.016, x + 4.5 * pitch);
+    motion.pointerMove(1.033, x + 4.5 * pitch);
+    expect(_pages(picks), [2, 3, 4]);
     motion.advance(3);
     expect(_pages(picks), [2, 3, 4]);
-    for (var i = 1; i < picks.length; i++) {
-      expect(picks[i].$1, greaterThan(picks[i - 1].$1));
-    }
-    expect(motion.walksAt, isNull);
     motion.pointerMove(3, x + 2 * pitch);
     expect(_pages(picks), [2, 3, 4, 3]);
+  });
+
+  test('a walk past the last dot stops as the finger comes back within the '
+      'dots, which step the page per move from there', () {
+    final (motion, picks) = _recorded(count: 7, page: 1);
+    final x = _scrub(motion);
+    const pitch = 9.67 + 8;
+    motion.pointerMove(1, x + 8 * pitch);
+    expect(motion.walksAt, isNotNull);
+    motion.advance(1.15);
+    expect(picks, isNotEmpty);
+    final walked = motion.page;
+    expect(walked, inInclusiveRange(2, 5));
+    motion.pointerMove(1.15, x + pitch);
+    expect(motion.walksAt, isNull);
+    expect(motion.page, walked - 1);
+    final steps = picks.length;
+    motion.advance(3);
+    expect(picks.length, steps);
   });
 
   test('a walk ends with the touch: a jump lifted before its first step '
