@@ -1507,6 +1507,9 @@ const Map<String, String> nonInteractive = {
   'GlassSwitchKnob':
       "a part of a switch's look, drawn from the raw switch's details; the "
       'switch takes the input',
+  'GlassSwitchLabels':
+      "a part of a switch's look, drawn from the raw switch's details; the "
+      'switch takes the input',
   'GlassSwitchTrack':
       "a part of a switch's look, drawn from the raw switch's details; the "
       'switch takes the input',

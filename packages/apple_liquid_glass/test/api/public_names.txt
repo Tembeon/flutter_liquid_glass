@@ -347,6 +347,7 @@ GlassSwitch
 GlassSwitchBuilder
 GlassSwitchDetails
 GlassSwitchKnob
+GlassSwitchLabels
 GlassSwitchMetrics
 GlassSwitchStyle
 GlassSwitchTrack

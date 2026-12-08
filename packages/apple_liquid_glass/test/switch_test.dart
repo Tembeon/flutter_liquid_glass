@@ -94,11 +94,7 @@ void main() {
         ),
       ),
     );
-    final labels = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.runtimeType.toString() == '_OnOffLabels',
-    );
+    final labels = find.byType(GlassSwitchLabels);
     await tester.pumpWidget(labelled(value: false));
     final off = tester.getRect(labels);
     expect(
@@ -125,7 +121,7 @@ void main() {
       ),
     );
     await tester.pumpWidget(_app(GlassSwitch(value: true, onChanged: (_) {})));
-    expect(labels, findsNothing);
+    expect(tester.renderObject(labels), paintsNothing);
   });
 
   testWidgets("On/Off Labels draws a black bar on a track the app colors, "
@@ -151,11 +147,7 @@ void main() {
             ),
           ),
         );
-    final labels = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.runtimeType.toString() == '_OnOffLabels',
-    );
+    final labels = find.byType(GlassSwitchLabels);
     for (final app in [
       labelled(own: const GlassSwitchStyle(activeTrackColor: red)),
       labelled(theme: const GlassSwitchStyle(activeTrackColor: red)),
@@ -838,6 +830,79 @@ void main() {
       knob().rect!.center.dx - before,
       moreOrLessEquals(GlassSwitchMetrics.ios.travel, epsilon: 0.5),
     );
+  });
+
+  testWidgets("a raw switch's own look keeps the On/Off Labels marks between "
+      'its track and its knob, and they draw nothing without the setting', (
+    tester,
+  ) async {
+    var on = false;
+    late StateSetter set;
+    Widget raw({required bool labels}) => MediaQuery(
+      data: MediaQueryData(onOffSwitchLabels: labels),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Center(
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                set = setState;
+                return RawGlassSwitch(
+                  value: on,
+                  onChanged: (value) => set(() => on = value),
+                  builder: (context, details) => Stack(
+                    children: [
+                      Positioned.fill(
+                        child: GlassSwitchTrack(
+                          details: details,
+                          offColor: const Color(0xFF888888),
+                          onColor: const Color(0xFF3366FF),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: GlassSwitchLabels(details: details),
+                      ),
+                      Positioned.fill(child: GlassSwitchKnob(details: details)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final labels = find.byType(GlassSwitchLabels);
+    await tester.pumpWidget(raw(labels: true));
+    final box = tester.getRect(labels);
+    expect(box.size, GlassSwitchMetrics.ios.trackSize);
+    expect(
+      tester.renderObject(labels),
+      paints..circle(
+        x: box.width - 15,
+        y: box.height / 2,
+        radius: 4.5,
+        color: const Color.fromRGBO(255, 255, 255, 0.7),
+        style: PaintingStyle.stroke,
+      ),
+    );
+    await tester.tap(find.byType(RawGlassSwitch));
+    await tester.pumpAndSettle();
+    expect(on, isTrue);
+    expect(
+      tester.renderObject(labels),
+      paints..rect(
+        rect: Rect.fromCenter(
+          center: Offset(15, box.height / 2),
+          width: 1,
+          height: 10,
+        ),
+        color: const Color(0xFFFFFFFF),
+      ),
+    );
+    await tester.pumpWidget(raw(labels: false));
+    expect(tester.renderObject(labels), paintsNothing);
   });
 
   testWidgets('a live switch takes new metrics at once, its knob at the end '

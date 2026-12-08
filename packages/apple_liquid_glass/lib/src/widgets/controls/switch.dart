@@ -95,7 +95,8 @@ const _knobLens = GlassLens.knob();
 /// the flat renderer, which also draws when no `GlassScope` is above,
 /// fades the platter and gives it a rim.
 ///
-/// Its touch, keys, haptics and motion are [RawGlassSwitch]'s. A disabled
+/// Its touch, keys, haptics and motion are [RawGlassSwitch]'s. Under On/Off
+/// Labels its track carries [GlassSwitchLabels]' marks. A disabled
 /// switch draws at half opacity. Focused from the keyboard its track draws
 /// the renderer's focus ring, and under a mouse it takes the renderer's
 /// hover response.
@@ -197,7 +198,6 @@ class const GlassSwitch({
     required bool tinted,
   }) {
     final states = details.states;
-    final traits = GlassTraits.of(context);
     final color = StateColors(context, states);
     final off = color(look.inactiveTrackColor);
     final on = color(look.activeTrackColor);
@@ -212,22 +212,14 @@ class const GlassSwitch({
             hoverColor: look.hoverColor,
           ),
         ),
-        if (traits.onOffSwitchLabels)
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _OnOffLabels(
-                progress: details.progress,
-                rtl: context.isRightToLeft,
-                bar: tinted ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-                ring: Color.fromRGBO(
-                  255,
-                  255,
-                  255,
-                  traits.highContrast ? 1 : 0.7,
-                ),
-              ),
-            ),
+        Positioned.fill(
+          child: GlassSwitchLabels(
+            details: details,
+            barColor: tinted
+                ? const Color(0xFF000000)
+                : const Color(0xFFFFFFFF),
           ),
+        ),
         Positioned.fill(
           child: GlassSwitchKnob(
             details: details,
@@ -240,11 +232,63 @@ class const GlassSwitch({
   }
 }
 
-/// The marks On/Off Labels draws on the track, of the switch's state only:
-/// a 1 x 10 bar 15 points from the leading end when on, a 10 point ring of
-/// a 1 point stroke 15 points from the trailing end when off, in a 63 x 28
-/// switch. The bar is white, black on a track the app colors; the ring white
-/// at 0.7, at 1 under Increase Contrast (iOS 27.2 simulator).
+/// The marks On/Off Labels draws on a glass switch's track, a part of its
+/// look a raw switch's builder may keep: a bar while the switch is on and a
+/// ring while it is off.
+///
+/// It draws only while the user has turned On/Off Labels on
+/// ([GlassTraits.onOffSwitchLabels]) and nothing otherwise. The marks follow
+/// the switch's progress as it turns, without a rebuild. In a 63 x 28 switch
+/// the bar is 1 x 10 points, 15 points from the leading end, and the ring is
+/// 10 points across with a 1 point stroke, 15 points from the trailing end;
+/// in another size they scale with its height. In a right-to-left context
+/// they mirror.
+///
+/// It fills its box; put it in the switch's box over a [GlassSwitchTrack]
+/// and under a [GlassSwitchKnob], which passes over the marks as it travels.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: the marks' geometry, the
+/// white bar, black on a track the app colors, and the ring's opacity.
+///
+/// See also:
+///
+///  * [GlassSwitchTrack], the track under it.
+///  * [GlassSwitchKnob], the knob over it.
+///  * [RawGlassSwitch], whose builder may keep it.
+class const GlassSwitchLabels({
+  /// The switch, as its raw core describes it.
+  required final GlassSwitchDetails details,
+
+  /// The bar's color: white by default; UIKit draws it black on a track the
+  /// app colors.
+  final Color barColor = const Color(0xFFFFFFFF),
+
+  /// The ring's color, or null for white at 0.7 opacity, at 1 under Increase
+  /// Contrast ([GlassTraits.highContrast]).
+  final Color? ringColor,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the On/Off Labels marks of the switch [details] describes.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final traits = GlassTraits.of(context);
+    if (!traits.onOffSwitchLabels) return const SizedBox.expand();
+    return CustomPaint(
+      size: Size.infinite,
+      painter: _OnOffLabels(
+        progress: details.progress,
+        rtl: context.isRightToLeft,
+        bar: barColor,
+        ring:
+            ringColor ??
+            Color.fromRGBO(255, 255, 255, traits.highContrast ? 1 : 0.7),
+      ),
+    );
+  }
+}
+
 class _OnOffLabels({
   required final MotionSelection<double> progress,
   required final bool rtl,
@@ -297,6 +341,7 @@ class _OnOffLabels({
 /// See also:
 ///
 ///  * [GlassSwitchKnob], the knob over it.
+///  * [GlassSwitchLabels], the On/Off Labels marks over it.
 ///  * [RawGlassSwitch], whose builder may keep it.
 class const GlassSwitchTrack({
   /// The switch, as its raw core describes it.
@@ -369,6 +414,7 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
 /// See also:
 ///
 ///  * [GlassSwitchTrack], the track under it.
+///  * [GlassSwitchLabels], the On/Off Labels marks under it.
 ///  * [RawGlassSwitch], whose builder may keep it.
 class const GlassSwitchKnob({
   /// The switch, as its raw core describes it.

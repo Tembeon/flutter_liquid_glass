@@ -111,7 +111,12 @@ export 'src/widgets/controls/stepper.dart'
 export 'src/widgets/controls/swipe_actions.dart'
     show GlassSwipeActionButton, GlassSwipeActions, GlassSwipeActionsStyle;
 export 'src/widgets/controls/switch.dart'
-    show GlassSwitch, GlassSwitchKnob, GlassSwitchStyle, GlassSwitchTrack;
+    show
+        GlassSwitch,
+        GlassSwitchKnob,
+        GlassSwitchLabels,
+        GlassSwitchStyle,
+        GlassSwitchTrack;
 export 'src/widgets/controls/text_field.dart'
     show
         GlassClearButtonMode,
@@ -239,10 +244,7 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassSubmenu;
 export 'src/widgets/presentations/menu_style.dart' show GlassMenuStyle;
 export 'src/widgets/presentations/pop_up_button.dart'
-    show
-        GlassPopUpButton,
-        GlassPopUpButtonBuilder,
-        GlassPopUpButtonDetails;
+    show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;
 export 'src/widgets/presentations/popover.dart'
     show
         GlassPopoverAdaptation,

@@ -4797,6 +4797,17 @@ class GlassSwitchKnob extends StatelessWidget
   final Color color
   final GlassSwitchDetails details
   overrides: build
+class GlassSwitchLabels extends StatelessWidget
+  const GlassSwitchLabels({
+    required GlassSwitchDetails details,
+    Color barColor = ...,
+    Color? ringColor,
+    Key? key,
+  })
+  final Color barColor
+  final GlassSwitchDetails details
+  final Color? ringColor
+  overrides: build
 final class GlassSwitchMetrics
   const GlassSwitchMetrics({
     required Size trackSize,
@@ -11366,6 +11377,7 @@ class GlassSwipeActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionsStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchKnob (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwitchLabels (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTab (see package:apple_liquid_glass/apple_liquid_glass.dart)
