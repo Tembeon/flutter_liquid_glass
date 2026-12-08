@@ -942,13 +942,14 @@ class _GlassContainerState() extends State<GlassContainer> {
       }
       final first = shown.keys.first;
       slot.shape = first.widget.shape;
-      if (first.widget.glass != slot.glass) {
+      if (!_drawsAlike(first.widget.glass, slot.glass)) {
         slot.glass = first.widget.glass;
         _underDirty = true;
       }
       final bounds = shown.values.reduce(
         (bounds, rect) => bounds.expandToInclude(rect),
       );
+      slot.motion.tintTo(now, first._tint);
       final before = slot.motion.boundsAt(now);
       if (before == null) {
         _bear(slot, bounds, host, appearance);
@@ -1532,23 +1533,40 @@ class _GlassContainerState() extends State<GlassContainer> {
     _host?.scheduleResolve();
   }
 
-  // In the frame's resolve phase: each tint that changed alone mixes on the
-  // change's spring, the container's where the change has none.
+  // In the frame's resolve phase, before the unions draw: each tint that
+  // changed alone mixes on the change's spring, the container's where the
+  // change has none, and so does the body of the union it was first of.
   void _resolveTints() {
     if (_retints.isEmpty) return;
     final change = _change();
+    final animation = change.animation?.center;
     final now = _clock.now;
     for (final island in _retints) {
       if (!island.mounted) continue;
       island._motion.tintTo(
         now,
         island._tint,
-        animation: change.animation?.center,
+        animation: animation,
         delay: change.wait,
       );
+      if (island._unionSlot case final slot?
+          when slot.shown.keys.firstOrNull == island) {
+        slot.motion.tintTo(
+          now,
+          island._tint,
+          animation: animation,
+          delay: change.wait,
+        );
+      }
     }
     _retints.clear();
   }
+
+  // Whether a union's body drawn in [a] looks as one in [b] once its frame
+  // carries the tint ([GlassUnionMotion.tintTo]): the flat renderer rims a
+  // tinted body apart from an untinted one.
+  static bool _drawsAlike(Glass a, Glass b) =>
+      a.isClear == b.isClear && (a.tint == null) == (b.tint == null);
 
   // The slot whose body still leaves as [identity] from an earlier change,
   // if any: one that left in this change leaves beside the island.
@@ -2009,8 +2027,8 @@ class _RenderIslandHost(final _GlassContainerState _state)
       .._resolveReturns(this)
       .._resolve(this)
       .._resolveMoves(this)
-      .._resolveUnions(this)
       .._resolveTints()
+      .._resolveUnions(this)
       .._react(matches)
       .._settle()
       .._buildBodies();
@@ -2710,7 +2728,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   Widget build(BuildContext context) {
     _pixelRatio = GlassTraits.of(context).viewPixelRatio;
     final tint = widget.glass.tint;
-    _tint = tint is GlassDynamicColor ? tint.resolveFrom(context) : tint;
+    _tint = tint == null ? null : GlassDynamicColor.resolve(tint, context);
     final container = _container;
     if (_tintMixes && container != null) {
       container._retint(this);

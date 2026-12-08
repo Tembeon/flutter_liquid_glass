@@ -22,12 +22,14 @@ const double _height = 48;
 
 /// Capsules in a row, each a union named by its first string of 44 x 48
 /// items, 12 apart, or [gap] apart, in a container with a spacing of 12; in
-/// a MotionLayout when [slides].
+/// a MotionLayout when [slides]. Each item's glass is regular, in its tint
+/// in [tints].
 class const _Bar({
   required final List<(String, List<String>)> capsules,
   final bool slides = false,
   final double gap = 12,
   final bool reduceMotion = false,
+  final Map<String, Color> tints = const {},
   final GlassRenderer renderer = const FlatGlassRenderer(),
   final GlassIslandTransition transition = GlassIslandTransition.matched,
 }) extends StatefulWidget {
@@ -37,9 +39,16 @@ class const _Bar({
 
 class _BarState() extends State<_Bar> {
   late List<(String, List<String>)> capsules = widget.capsules;
+  late Map<String, Color> tints = widget.tints;
+  bool clear = false;
 
   void show(List<(String, List<String>)> next) =>
       setState(() => capsules = next);
+
+  void restyle(Map<String, Color> next, {bool clear = false}) => setState(() {
+    tints = next;
+    this.clear = clear;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +60,9 @@ class _BarState() extends State<_Bar> {
             key: ValueKey(id),
             id: id,
             union: name,
+            glass: clear
+                ? Glass.clear(tint: tints[id])
+                : Glass.regular(tint: tints[id]),
             transition: widget.transition,
             child: SizedBox(
               key: ValueKey('content-$id'),
@@ -206,6 +218,26 @@ Future<void> _frames(WidgetTester tester, int count) async {
     await tester.pump(_frame);
   }
 }
+
+/// The surface the container builds for the one union body.
+GlassSurface _unionSurface(WidgetTester tester) => tester.widget<GlassSurface>(
+  find.descendant(
+    of: find.byType(GlassContainer),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is GlassSurface &&
+          widget.frame is! MotionSelection<GlassFrame> &&
+          widget.child is SizedBox,
+    ),
+  ),
+);
+
+/// How far a step on [spring] has come after [t] seconds.
+double _progress(Spring spring, double t) =>
+    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
+
+const _blue = Color(0xFF0A84FF);
+const _red = Color(0xFFFF453A);
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -896,5 +928,45 @@ void main() {
     expect(_drawnContent(tester, 'z'), (1.0, 0.0));
     await tester.pumpAndSettle();
     expect(_content(tester, 'z').left, moreOrLessEquals(y.right));
+  });
+
+  testWidgets("a tint that changes alone on a union's first member mixes the "
+      "union's body to it frame by frame on the container's spring, with no "
+      'new body; without animation, or with the glass turning clear, it '
+      'snaps in the frame of the change', (tester) async {
+    const capsules = [
+      ('a', ['a', 'b']),
+    ];
+    await tester.pumpWidget(
+      const _Bar(capsules: capsules, tints: {'a': _blue}),
+    );
+    await tester.pump();
+    expect(_unions(tester).single.tint, _blue);
+    final body = _unionSurface(tester);
+
+    _bar(tester).restyle(const {'a': _red});
+    await tester.pump();
+    expect(_unions(tester).single.tint, _blue);
+    final spring = GlassContainerVariant.standard.spring;
+    for (var i = 1; i <= 12; i++) {
+      await tester.pump(_frame);
+      final p = _progress(spring, i * 0.016).clamp(0.0, 1.0);
+      final expected = Color.lerp(_blue, _red, p)!;
+      final tint = _unions(tester).single.tint!;
+      expect(tint.r, moreOrLessEquals(expected.r, epsilon: 1e-6), reason: '$i');
+      expect(tint.b, moreOrLessEquals(expected.b, epsilon: 1e-6), reason: '$i');
+      expect(identical(_unionSurface(tester), body), isTrue, reason: '$i');
+    }
+    await tester.pumpAndSettle();
+    expect(_unions(tester).single.tint, _red);
+
+    withoutAnimation(() => _bar(tester).restyle(const {'a': _blue}));
+    await tester.pump();
+    expect(_unions(tester).single.tint, _blue);
+
+    _bar(tester).restyle(const {'a': _red}, clear: true);
+    await tester.pump();
+    expect(_unions(tester).single.tint, _red);
+    expect(_unionSurface(tester).glass.isClear, isTrue);
   });
 }

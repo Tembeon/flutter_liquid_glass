@@ -690,14 +690,7 @@ final class GlassIslandMotion({
 
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
 
-  // The resolved tint of the island's glass, and the two a change of it
-  // mixes between.
-  Color? _tint;
-  Color? _mixFrom;
-  Color? _mixTo;
-  late final MotionValue<double> _mix = own(
-    MotionValue<double>(1, converter: MotionConverter.opacity),
-  );
+  late final _BodyTint _tint = own(_BodyTint());
 
   /// The body as it draws now, pressed, or as it leaves once it turned to
   /// leave ([leave]).
@@ -778,8 +771,8 @@ final class GlassIslandMotion({
   GlassFrame get _body {
     final t = now;
     final p = _presence.valueAt(t);
-    final mixing = !_mix.settledAt(t);
-    final tint = mixing ? _mixedTint(t) : _tint;
+    final mixing = _tint.mixesAt(t);
+    final tint = _tint.drawnAt(t);
     if (p >= 1) {
       _apart = false;
       return GlassFrame(
@@ -834,25 +827,7 @@ final class GlassIslandMotion({
     Color? tint, {
     MotionAnimation? animation,
     double delay = 0,
-  }) {
-    if (tint == _tint) return;
-    final from = _mix.settledAt(t) ? _tint : _mixedTint(t);
-    _tint = tint;
-    if (animation == null ||
-        animation.isImmediate ||
-        (from == null && tint == null)) {
-      _mix.snap(t, 1);
-      changed();
-      return;
-    }
-    _mixFrom = from ?? tint!.withValues(alpha: 0);
-    _mixTo = tint ?? from!.withValues(alpha: 0);
-    _mix.snap(t, 0);
-    _mix.animate(t, 1, animation: animation, delay: delay);
-  }
-
-  Color? _mixedTint(double t) =>
-      Color.lerp(_mixFrom, _mixTo, _mix.valueAt(t).clamp(0.0, 1.0));
+  }) => _tint.to(t, tint, animation: animation, delay: delay);
 
   /// Reacts at [t] as the partner of the islands that grew out of it or
   /// shrank into it in one change, its body laid out at [box]: it swells
@@ -1774,6 +1749,8 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   bool _apart = false;
   bool _leaving = false;
 
+  late final _BodyTint _tint = own(_BodyTint());
+
   /// The press of a touch on an interactive member, which lifts the whole
   /// body ([frameAt]) once a member feeds it touches, its size the body's.
   late final GlassPress press = own(GlassPress());
@@ -1924,6 +1901,19 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     changed();
   }
 
+  /// The union's glass has [tint], its first member's, resolved, as of [t],
+  /// which the body mixes to as [GlassIslandMotion.tintTo] has it.
+  ///
+  /// The body's frame carries the tint whole ([frameAt]), so the union's
+  /// glass itself changes only for clear against regular, or a tint coming
+  /// or going.
+  void tintTo(
+    double t,
+    Color? tint, {
+    MotionAnimation? animation,
+    double delay = 0,
+  }) => _tint.to(t, tint, animation: animation, delay: delay);
+
   /// Reacts at [t] as the partner of the islands that joined or left the
   /// union in one change ([GlassIslandMotion.react]), as [tuning] has it,
   /// [delay] seconds later.
@@ -1944,8 +1934,9 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   );
 
   /// The body as it draws at [t] in the shape of the union's first island
-  /// ([GlassIslandLaw.unionRect]), coming in or leaving, swollen and pushed,
-  /// and lifted by a press, or unseen before its bounds are placed.
+  /// ([GlassIslandLaw.unionRect]) and its tint ([tintTo]), coming in or
+  /// leaving, swollen and pushed, and lifted by a press, or unseen before its
+  /// bounds are placed.
   GlassFrame frameAt(double t, LiquidShape shape) {
     advance(t);
     final bounds = boundsAt(t);
@@ -1954,19 +1945,71 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     final p = _presence.valueAt(t);
     if (p >= 1 && !_leaving) _apart = false;
     final appearance = _materializing;
+    final tint = _tint.drawnAt(t);
     final body = p >= 1 && !_apart
-        ? GlassFrame(shape: shape, rect: rect, restingSize: rect.size)
+        ? GlassFrame(
+            shape: shape,
+            rect: rect,
+            restingSize: rect.size,
+            tint: tint,
+          )
         : GlassFrame(
             shape: shape,
             rect: rect,
             restingSize: rect.size,
             opacity: p,
+            tint: GlassIslandMotion.appearingTint(
+              tint,
+              p,
+              materializing: appearance != null,
+            ),
             scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
             scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
             apart: _apart,
             blur: _apart ? appearance?.materializeBlur(p) ?? 0 : 0,
           );
     return press.pressing(_partner.reacting(body));
+  }
+}
+
+// The resolved tint of a body's glass, and the two a change of it mixes
+// between ([GlassIslandMotion.tintTo]).
+final class _BodyTint() extends Motion {
+  this;
+
+  Color? _tint;
+  Color? _from;
+  Color? _to;
+  late final MotionValue<double> _mix = own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
+
+  bool mixesAt(double t) => !_mix.settledAt(t);
+
+  Color? drawnAt(double t) => mixesAt(t)
+      ? Color.lerp(_from, _to, _mix.valueAt(t).clamp(0.0, 1.0))
+      : _tint;
+
+  void to(
+    double t,
+    Color? tint, {
+    MotionAnimation? animation,
+    double delay = 0,
+  }) {
+    if (tint == _tint) return;
+    final from = drawnAt(t);
+    _tint = tint;
+    if (animation == null ||
+        animation.isImmediate ||
+        (from == null && tint == null)) {
+      _mix.snap(t, 1);
+      changed();
+      return;
+    }
+    _from = from ?? tint!.withValues(alpha: 0);
+    _to = tint ?? from!.withValues(alpha: 0);
+    _mix.snap(t, 0);
+    _mix.animate(t, 1, animation: animation, delay: delay);
   }
 }
 
