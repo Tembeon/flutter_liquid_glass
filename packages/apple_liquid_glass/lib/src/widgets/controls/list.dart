@@ -974,15 +974,15 @@ abstract final class _Metrics() {
   /// How far an outline row's disclosure button ends from the row's end.
   static const double outlineEndInset = 5;
 
-  /// A row's title and detail.
-  static const body = TextStyle(fontSize: 17, fontWeight: FontWeight.w400);
+  /// The text role of a row's title and detail.
+  static const body = GlassTextRole.body;
 
-  /// The line under a row's title.
-  static const subtitle = TextStyle(fontSize: 15, fontWeight: FontWeight.w400);
+  /// The text role of the line under a row's title.
+  static const subtitle = GlassTextRole.subheadline;
 
-  /// A section's header.
-  static const header = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
+  /// The text role of a section's header and of a header row's title.
+  static const header = GlassTextRole.headline;
 
-  /// A section's footer.
-  static const footer = TextStyle(fontSize: 13, fontWeight: FontWeight.w400);
+  /// The text role of a section's footer.
+  static const footer = GlassTextRole.footnote;
 }

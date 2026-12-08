@@ -997,7 +997,8 @@ class GlassButtonLabel extends StatelessWidget
     required Color foregroundColor,
     required Widget child,
     Color? iconColor,
-    TextStyle textStyle = ...,
+    TextStyle? textStyle,
+    GlassTextRole textRole = ...,
     double iconSize = ...,
     EdgeInsetsGeometry padding = ...,
     Size minimumSize = ...,
@@ -1011,7 +1012,8 @@ class GlassButtonLabel extends StatelessWidget
   final bool loading
   final Size minimumSize
   final EdgeInsetsGeometry padding
-  final TextStyle textStyle
+  final GlassTextRole textRole
+  final TextStyle? textStyle
   overrides: build
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   const GlassButtonStyle({
@@ -1019,6 +1021,7 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? iconColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    GlassControlSize? controlSize,
     WidgetStateProperty<EdgeInsetsGeometry?>? padding,
     WidgetStateProperty<Size?>? minimumSize,
     WidgetStateProperty<double?>? iconSize,
@@ -1029,11 +1032,13 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   })
   final WidgetStateProperty<Color?>? backgroundColor
   final Widget Function(BuildContext, GlassButtonDetails)? builder
+  final GlassControlSize? controlSize
   GlassButtonStyle copyWith({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? iconColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    GlassControlSize? controlSize,
     WidgetStateProperty<EdgeInsetsGeometry?>? padding,
     WidgetStateProperty<Size?>? minimumSize,
     WidgetStateProperty<double?>? iconSize,

@@ -40,7 +40,15 @@ class const GlassButtonStyle({
   final WidgetStateProperty<Color?>? iconColor,
 
   /// The style of the label's text; its color comes from [foregroundColor].
+  ///
+  /// Null leaves the text style of the [controlSize]'s role, from the theme.
   final WidgetStateProperty<TextStyle?>? textStyle,
+
+  /// The preset size, as UIKit's `buttonSize` and SwiftUI's `controlSize`:
+  /// the text role, the insets and the least size the button takes where
+  /// [textStyle], [padding] and [minimumSize] leave them; null keeps the
+  /// button's own, body text.
+  final GlassControlSize? controlSize,
 
   /// The space around the label.
   final WidgetStateProperty<EdgeInsetsGeometry?>? padding,

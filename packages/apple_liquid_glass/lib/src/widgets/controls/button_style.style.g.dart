@@ -20,6 +20,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
       ),
       iconColor: GlassStyle.mergeStates(self.iconColor, other.iconColor),
       textStyle: GlassStyle.mergeStates(self.textStyle, other.textStyle),
+      controlSize: self.controlSize ?? other.controlSize,
       padding: GlassStyle.mergeStates(self.padding, other.padding),
       minimumSize: GlassStyle.mergeStates(self.minimumSize, other.minimumSize),
       iconSize: GlassStyle.mergeStates(self.iconSize, other.iconSize),
@@ -36,6 +37,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? iconColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    GlassControlSize? controlSize,
     WidgetStateProperty<EdgeInsetsGeometry?>? padding,
     WidgetStateProperty<Size?>? minimumSize,
     WidgetStateProperty<double?>? iconSize,
@@ -50,6 +52,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
       foregroundColor: foregroundColor ?? self.foregroundColor,
       iconColor: iconColor ?? self.iconColor,
       textStyle: textStyle ?? self.textStyle,
+      controlSize: controlSize ?? self.controlSize,
       padding: padding ?? self.padding,
       minimumSize: minimumSize ?? self.minimumSize,
       iconSize: iconSize ?? self.iconSize,
@@ -89,6 +92,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
         t,
         GlassStyle.lerpNullable(TextStyle.lerp),
       ),
+      controlSize: t < 0.5 ? self.controlSize : other.controlSize,
       padding: WidgetStateProperty.lerp<EdgeInsetsGeometry?>(
         self.padding,
         other.padding,
@@ -123,6 +127,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
         other.foregroundColor == self.foregroundColor &&
         other.iconColor == self.iconColor &&
         other.textStyle == self.textStyle &&
+        other.controlSize == self.controlSize &&
         other.padding == self.padding &&
         other.minimumSize == self.minimumSize &&
         other.iconSize == self.iconSize &&
@@ -140,6 +145,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
       self.foregroundColor,
       self.iconColor,
       self.textStyle,
+      self.controlSize,
       self.padding,
       self.minimumSize,
       self.iconSize,
@@ -179,6 +185,13 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
       DiagnosticsProperty<WidgetStateProperty<TextStyle?>>(
         'textStyle',
         self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassControlSize>(
+        'controlSize',
+        self.controlSize,
         defaultValue: null,
       ),
     );

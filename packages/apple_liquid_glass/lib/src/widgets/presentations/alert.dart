@@ -38,17 +38,18 @@ enum _Role() {
 ///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
 class const GlassAlertStyle({
-  /// The title, over the default 17 points in label, semibold above a
-  /// message.
+  /// The title, over the theme's headline style, 17 points in label,
+  /// semibold above a message and regular alone.
   final TextStyle? titleTextStyle,
 
-  /// The message, over the default 15 points in secondaryLabel under a
-  /// title, or the title's default (17 points in label) without one.
+  /// The message, over the theme's subheadline style, 15 points in
+  /// secondaryLabel, under a title, or its body style, 17 points in label,
+  /// without one.
   final TextStyle? messageTextStyle,
 
-  /// The action labels, over the default 17 points, medium; an alert
-  /// measures [Text] labels in it to choose a row of two buttons over a
-  /// column.
+  /// The action labels, over the theme's body style, 17 points, in medium;
+  /// an alert measures [Text] labels in it to choose a row of two buttons
+  /// over a column.
   final TextStyle? actionTextStyle,
 
   /// The label of an action; label by default.

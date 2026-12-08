@@ -150,10 +150,24 @@ class GlassDatePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, style);
-    final text = GlassTextScale.of(context, max: maxTextScale);
+    final text = GlassTextScale.of(
+      context,
+      max: maxTextScale,
+      role: GlassTextRole.body,
+    );
+    final heading = GlassTextScale.of(
+      context,
+      max: maxTextScale,
+      role: GlassTextRole.headline,
+    );
+    final weekdays = GlassTextScale.of(
+      context,
+      max: maxTextScale,
+      role: GlassTextRole.footnote,
+    );
     final days = GlassTextScale.fixed(context);
-    final title = text.resolve(look.titleTextStyle!);
-    final weekday = text.resolve(look.weekdayTextStyle!);
+    final title = heading.resolve(look.titleTextStyle!);
+    final weekday = weekdays.resolve(look.weekdayTextStyle!);
     final day = days.resolve(look.dayTextStyle!);
     final selectedDay = days.resolve(look.selectedDayTextStyle!);
     final highlights = look.highlightsAt(context);
@@ -162,7 +176,7 @@ class GlassDatePicker extends StatelessWidget {
     );
     return text.apply(
       DefaultTextStyle(
-        style: look.labelStyle(text),
+        style: look.labelStyle(context, text),
         child: RawGlassDatePickerInternal.create(
           value: value,
           onChanged: onChanged,
@@ -186,11 +200,13 @@ class GlassDatePicker extends StatelessWidget {
           titleBuilder: (context, details) => glassPickerHighlight(
             highlights,
             states: details.states,
-            child: GlassDatePickerTitleLabel(
-              details: details,
-              color: look.labelColor!,
-              accentColor: look.accentColor!,
-              style: title,
+            child: heading.apply(
+              GlassDatePickerTitleLabel(
+                details: details,
+                color: look.labelColor!,
+                accentColor: look.accentColor!,
+                style: title,
+              ),
             ),
           ),
           arrowBuilder: (context, details) => glassPickerHighlight(
@@ -202,8 +218,12 @@ class GlassDatePicker extends StatelessWidget {
               color: look.labelColor!,
             ),
           ),
-          weekdayBuilder: (context, label) =>
-              Text(label, textAlign: TextAlign.center, style: weekday),
+          weekdayBuilder: (context, label) => Text(
+            label,
+            textAlign: TextAlign.center,
+            textScaler: weekdays.scaler,
+            style: weekday,
+          ),
           monthYearBuilder: (context, details) =>
               _MonthYearWheels(details: details, look: look),
         ),

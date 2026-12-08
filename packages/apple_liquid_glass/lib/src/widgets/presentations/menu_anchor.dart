@@ -305,9 +305,17 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final padding = _paddingFor(overlayBox, source);
     _content.rtl = context.isRightToLeft;
     _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
-    final textScale = GlassTextScale.of(context);
+    final textScale = GlassTextScale.of(context, role: GlassTextRole.body);
     _content.titleStyle = _style.textStyle!;
     _content.textScale = textScale;
+    _content.subtitleStyle = GlassTheme.textStyleOf(
+      context,
+      MenuLook.subtitleRole,
+    );
+    _content.subtitleScale = GlassTextScale.of(
+      context,
+      role: MenuLook.subtitleRole,
+    );
     _content.metrics = _style.metrics!.scaled(
       titleSize: textScale.scaler.scale(_style.textStyle!.fontSize!),
       availableWidth: overlayBox.size.width - padding.horizontal,

@@ -9,13 +9,20 @@ const _frame = Duration(milliseconds: 16);
 
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
-Widget _app(Widget home, {GlobalKey<NavigatorState>? navigator}) => WidgetsApp(
+Widget _app(
+  Widget home, {
+  GlobalKey<NavigatorState>? navigator,
+  GlassThemeData theme = const GlassThemeData(),
+}) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+  builder: (context, child) => GlassScope(
+    renderer: const FlatGlassRenderer(),
+    data: theme,
+    child: child!,
+  ),
   home: home,
 );
 
@@ -71,8 +78,135 @@ Set<String> _expectOpticalSizesDrawn(WidgetTester tester) {
   return checked;
 }
 
+Widget _footnotes({GlassListStyle? listStyle}) => Column(
+  mainAxisAlignment: MainAxisAlignment.center,
+  children: [
+    GlassListSection(
+      style: listStyle,
+      footer: const Text('Footer'),
+      children: const [GlassListRow(title: Text('Row'))],
+    ),
+    SizedBox(
+      width: 360,
+      child: GlassSegmentedControl<String>(
+        segments: const [
+          GlassSegment(value: 'a', label: Text('One')),
+          GlassSegment(value: 'b', label: Text('Two')),
+        ],
+        groupValue: 'a',
+        onChanged: (_) {},
+      ),
+    ),
+    GlassMenuAnchor(
+      menuChildren: [
+        GlassMenuItem(
+          title: 'Share',
+          subtitle: 'With a note',
+          onPressed: () {},
+        ),
+      ],
+      builder: (context, controller, child) =>
+          GlassButton(onPressed: controller.open, child: child!),
+      child: const Text('Menu'),
+    ),
+  ],
+);
+
+const _notes = GlassThemeData(
+  textTheme: GlassTextTheme(
+    footnote: TextStyle(fontFamily: 'Notes', fontSize: 15),
+  ),
+);
+
+TextStyle _styleOf(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(find.text(text).first).text.style!;
+
+double _drawnSize(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(find.text(text).first)
+    .textScaler
+    .scale(_styleOf(tester, text).fontSize!);
+
 void main() {
   setUp(MotionClock.debugReset);
+
+  for (final (setting, textScale, footnote) in [
+    ('AX5', 53 / 17, 44),
+    ('XS', 14 / 17, 12),
+  ]) {
+    testWidgets("a list footer and a menu row's subtitle draw at the footnote "
+        "role's $footnote points at $setting, and a segmented label at its "
+        'fixed 13', (tester) async {
+      _phone(tester, textScale: textScale);
+      await tester.pumpWidget(_app(_footnotes()));
+      await tester.tap(find.text('Menu'));
+      await _settle(tester);
+      expect(_drawnSize(tester, 'Footer'), closeTo(footnote, 0.01));
+      expect(_drawnSize(tester, 'With a note'), closeTo(footnote, 0.01));
+      expect(_drawnSize(tester, 'One'), 13);
+    });
+  }
+
+  testWidgets("an app's footnote style reaches a list footer and a menu "
+      "row's subtitle on the role's curve, and leaves a segmented label in "
+      "UIKit's own font", (tester) async {
+    _phone(tester, textScale: 53 / 17);
+    await tester.pumpWidget(_app(_footnotes(), theme: _notes));
+    await tester.tap(find.text('Menu'));
+    await _settle(tester);
+    for (final text in ['Footer', 'With a note']) {
+      expect(_styleOf(tester, text).fontFamily, 'Notes', reason: text);
+    }
+    expect(_styleOf(tester, 'One').fontFamily, isNot('Notes'));
+    expect(_drawnSize(tester, 'Footer'), closeTo(15 * 44 / 13, 0.01));
+    expect(_drawnSize(tester, 'With a note'), closeTo(15 * 44 / 13, 0.01));
+    expect(_drawnSize(tester, 'One'), 13);
+  });
+
+  testWidgets("a small button's text grows as a subheadline and a medium "
+      "one's as body text, 36 and 40 points at AX3", (tester) async {
+    _phone(tester, textScale: 40 / 17);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (size, label) in [
+              (GlassControlSize.small, 'Small'),
+              (GlassControlSize.medium, 'Medium'),
+            ])
+              GlassButton.gray(
+                onPressed: () {},
+                style: GlassButton.styleFrom(controlSize: size),
+                child: Text(label),
+              ),
+          ],
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(_drawnSize(tester, 'Small'), closeTo(36, 0.01));
+    expect(_drawnSize(tester, 'Medium'), closeTo(40, 0.01));
+  });
+
+  testWidgets("a list's footer style wins over the app's footnote style, "
+      'whose font still reaches the footer', (tester) async {
+    _phone(tester, textScale: 53 / 17);
+    await tester.pumpWidget(
+      _app(
+        _footnotes(
+          listStyle: const GlassListStyle(
+            footerTextStyle: TextStyle(fontSize: 16),
+          ),
+        ),
+        theme: _notes,
+      ),
+    );
+    await _settle(tester);
+    final footer = _styleOf(tester, 'Footer');
+    expect(footer.fontSize, 16);
+    expect(footer.fontFamily, 'Notes');
+    expect(_drawnSize(tester, 'Footer'), closeTo(16 * 44 / 13, 0.01));
+  });
 
   testWidgets('an alert resolves and measures its text at its cap, so two '
       'labels that fit side by side at the cap share a row', (tester) async {

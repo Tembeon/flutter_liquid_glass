@@ -202,12 +202,14 @@ class _AlertViewState() extends State<_AlertView> {
         ? look.destructiveActionColor ?? GlassColors.systemRed
         : look.actionColor ?? label;
     return _text.resolve(
-      TextStyle(
-            fontSize: _AlertLook.textFontSize,
-            height: _AlertLook.textHeight,
-            fontWeight: action.isDefaultAction
-                ? _AlertLook.preferredWeight
-                : FontWeight.w500,
+      GlassTheme.textStyleOf(context, GlassTextRole.body)
+          .merge(
+            TextStyle(
+              height: _AlertLook.textHeight,
+              fontWeight: action.isDefaultAction
+                  ? _AlertLook.preferredWeight
+                  : FontWeight.w500,
+            ),
           )
           .merge(look.actionTextStyle)
           .copyWith(
@@ -262,7 +264,11 @@ class _AlertViewState() extends State<_AlertView> {
       highlight.look = _highlightLook;
     }
     _rtl = context.isRightToLeft;
-    _text = GlassTextScale.of(context, max: _AlertLook.maxTextScale);
+    _text = GlassTextScale.of(
+      context,
+      max: _AlertLook.maxTextScale,
+      role: GlassTextRole.body,
+    );
     _row =
         !widget.actionSheet &&
         widget.actions.length == 2 &&
@@ -353,40 +359,54 @@ class _AlertViewState() extends State<_AlertView> {
     final title = widget.title;
     final message = widget.message;
     final both = title != null && message != null;
+    Widget text(
+      GlassTextRole role,
+      TextStyle own,
+      TextStyle? look,
+      Widget child,
+    ) {
+      final scale = GlassTextScale.of(
+        context,
+        max: _AlertLook.maxTextScale,
+        role: role,
+      );
+      return scale.apply(
+        DefaultTextStyle(
+          style: scale.resolve(
+            GlassTheme.textStyleOf(
+              context,
+              role,
+            ).merge(own).merge(look).resolvedColor(context),
+          ),
+          child: child,
+        ),
+      );
+    }
+
     final header = <Widget>[
       if (title != null)
-        DefaultTextStyle(
-          style: _text.resolve(
-            TextStyle(
-              fontSize: _AlertLook.textFontSize,
-              height: _AlertLook.textHeight,
-              fontWeight: both
-                  ? FontWeight.w600
-                  : _AlertLook.singleHeaderWeight,
-              color: label,
-            ).merge(_look.titleTextStyle).resolvedColor(context),
+        text(
+          GlassTextRole.headline,
+          TextStyle(
+            height: _AlertLook.textHeight,
+            fontWeight: both ? FontWeight.w600 : _AlertLook.singleHeaderWeight,
+            color: label,
           ),
-          child: title,
+          _look.titleTextStyle,
+          title,
         ),
       if (both) const SizedBox(height: _AlertLook.titleGap),
       if (message != null)
-        DefaultTextStyle(
-          style: _text.resolve(
-            (both
-                    ? TextStyle(
-                        fontSize: 15,
-                        height: _AlertLook.messageHeight,
-                        color: colors.secondaryLabel,
-                      )
-                    : TextStyle(
-                        fontSize: _AlertLook.textFontSize,
-                        height: _AlertLook.textHeight,
-                        color: label,
-                      ))
-                .merge(_look.messageTextStyle)
-                .resolvedColor(context),
-          ),
-          child: message,
+        text(
+          both ? GlassTextRole.subheadline : GlassTextRole.body,
+          both
+              ? TextStyle(
+                  height: _AlertLook.messageHeight,
+                  color: colors.secondaryLabel,
+                )
+              : TextStyle(height: _AlertLook.textHeight, color: label),
+          _look.messageTextStyle,
+          message,
         ),
     ];
     final buttons = [
@@ -603,12 +623,17 @@ class const _AlertFieldLook({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final scale = GlassTextScale.of(context, max: _AlertLook.maxTextScale);
+    const role = GlassTextRole.body;
+    final scale = GlassTextScale.of(
+      context,
+      max: _AlertLook.maxTextScale,
+      role: role,
+    );
     final text = scale.resolve(
-      TextStyle(
-        fontSize: _AlertLook.textFontSize,
-        color: GlassTheme.colorsOf(context).label,
-      ),
+      GlassTheme.textStyleOf(
+        context,
+        role,
+      ).merge(TextStyle(color: GlassTheme.colorsOf(context).label)),
     );
     const radius = Radius.circular(GlassTextFieldBorderStyle.filledRadius);
     final placeholder = this.placeholder;

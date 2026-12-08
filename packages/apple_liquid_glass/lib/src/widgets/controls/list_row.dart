@@ -523,22 +523,28 @@ class _GlassListRowState() extends State<GlassListRow> {
     )(look.iconColor);
     final scale = GlassTextScale.of(context);
     final glyphs = _Metrics.marksAt(scale.scaler.scale(17));
-    final titleStyle = scale.resolve(
-      widget.header
-          ? _Metrics.header
-                .merge(look.titleTextStyle)
-                .copyWith(color: secondary)
-          : _Metrics.body
-                .merge(look.titleTextStyle)
-                .copyWith(color: color(look.foregroundColor)),
+    final titleRole = widget.header ? _Metrics.header : _Metrics.body;
+    final titleScale = GlassTextScale.of(context, role: titleRole);
+    final bodyScale = GlassTextScale.of(context, role: _Metrics.body);
+    final subtitleScale = GlassTextScale.of(context, role: _Metrics.subtitle);
+    final titleStyle = titleScale.resolve(
+      GlassTheme.textStyleOf(context, titleRole)
+          .merge(look.titleTextStyle)
+          .copyWith(
+            color: widget.header ? secondary : color(look.foregroundColor),
+          ),
     );
-    final detailStyle = scale.resolve(
-      _Metrics.body.merge(look.detailTextStyle).copyWith(color: secondary),
+    final detailStyle = bodyScale.resolve(
+      GlassTheme.textStyleOf(
+        context,
+        _Metrics.body,
+      ).merge(look.detailTextStyle).copyWith(color: secondary),
     );
-    final subtitleStyle = scale.resolve(
-      _Metrics.subtitle
-          .merge(look.subtitleTextStyle)
-          .copyWith(color: secondary),
+    final subtitleStyle = subtitleScale.resolve(
+      GlassTheme.textStyleOf(
+        context,
+        _Metrics.subtitle,
+      ).merge(look.subtitleTextStyle).copyWith(color: secondary),
     );
     final inset = place?.layout.contentInset ?? GlassListSection.contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
@@ -598,11 +604,12 @@ class _GlassListRowState() extends State<GlassListRow> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.title case final title?) _LabelHeight(child: title),
+              if (widget.title case final title?)
+                titleScale.apply(_LabelHeight(child: title)),
               if (subtitle != null)
                 DefaultTextStyle(
                   style: subtitleStyle,
-                  child: _LabelHeight(child: subtitle),
+                  child: subtitleScale.apply(_LabelHeight(child: subtitle)),
                 ),
             ],
           ),
@@ -641,7 +648,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 text: titles,
                 detail: DefaultTextStyle(
                   style: detailStyle,
-                  child: _LabelHeight(child: detail),
+                  child: bodyScale.apply(_LabelHeight(child: detail)),
                 ),
               ),
             },
@@ -844,10 +851,11 @@ class _SectionLabel extends StatelessWidget {
                   (_Metrics.noHeaderTop + _Metrics.noFooterBottom),
       );
     }
-    final style = GlassTextScale.of(context).resolve(
-      (_header
-              ? _Metrics.header.merge(look.headerTextStyle)
-              : _Metrics.footer.merge(look.footerTextStyle))
+    final role = _header ? _Metrics.header : _Metrics.footer;
+    final scale = GlassTextScale.of(context, role: role);
+    final style = scale.resolve(
+      GlassTheme.textStyleOf(context, role)
+          .merge(_header ? look.headerTextStyle : look.footerTextStyle)
           .copyWith(
             color: StateColors(context, const {})(look.secondaryColor),
           ),
@@ -865,7 +873,7 @@ class _SectionLabel extends StatelessWidget {
         header: _header,
         child: DefaultTextStyle.merge(
           style: style,
-          child: _LabelHeight(child: label),
+          child: scale.apply(_LabelHeight(child: label)),
         ),
       ),
     );

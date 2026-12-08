@@ -243,10 +243,14 @@ class _OverlayViewState() extends State<_OverlayView> {
           ? const SizedBox.shrink()
           : _content(part),
     );
-    final text = GlassTextScale.of(context, max: _overlayMaxTextScale);
+    final text = GlassTextScale.of(
+      context,
+      max: _overlayMaxTextScale,
+      role: GlassTextRole.body,
+    );
     Widget overlayFor({required bool below}) => text.apply(
       DefaultTextStyle(
-        style: look.labelStyle(text),
+        style: look.labelStyle(context, text),
         child: ListenableBuilder(
           listenable: _switching,
           builder: (BuildContext context, Widget? child) =>

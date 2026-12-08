@@ -147,8 +147,9 @@ class const GlassTabBarStyle({
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a tab's title: 10 points, medium, and semibold inside
-  /// the lens, by default; beside the glyph of a wide bar 12 points, regular,
-  /// and semibold inside the lens.
+  /// the lens, by default; beside the glyph of a wide bar the theme's
+  /// caption style, 12 points regular, and semibold inside the lens. Both
+  /// keep their size at every text size.
   ///
   /// Measured (tab bar passport, "Geometry and look" and "Landscape on the
   /// iPhone").
@@ -533,19 +534,14 @@ class const GlassTabBar({
     darkHighContrastColor: Color(0xFF5CB8FF),
   );
 
+  /// A title under its glyph: 10 points, no text style's size, at every
+  /// text size (tab bar passport, "Recheck").
   static const _title = TextStyle(fontSize: 10, fontWeight: FontWeight.w500);
   static const _selectedTitle = TextStyle(
     fontSize: 10,
     fontWeight: FontWeight.w600,
   );
-  static const _wideTitle = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-  );
-  static const _wideSelectedTitle = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-  );
+  static const _wideSelectedWeight = TextStyle(fontWeight: FontWeight.w600);
 
   /// The record a tab bar at [context] lays itself out by: [style]'s
   /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
@@ -604,9 +600,15 @@ class const GlassTabBar({
       WidgetState.any: unselected,
     }),
     textStyle: metrics.titlesBeside
-        ? const WidgetStateMapper<TextStyle?>({
-            WidgetState.selected: _wideSelectedTitle,
-            WidgetState.any: _wideTitle,
+        ? WidgetStateMapper<TextStyle?>({
+            WidgetState.selected: GlassTheme.textStyleOf(
+              context,
+              GlassTextRole.caption1,
+            ).merge(_wideSelectedWeight),
+            WidgetState.any: GlassTheme.textStyleOf(
+              context,
+              GlassTextRole.caption1,
+            ),
           })
         : const WidgetStateMapper<TextStyle?>({
             WidgetState.selected: _selectedTitle,

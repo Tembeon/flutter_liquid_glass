@@ -648,8 +648,10 @@ class const _BarItem({
                     : _disabledIconColor),
             context,
           );
-    final text = GlassTextScale.of(context).resolve(
-      barLabelStyle
+    final label = barLabelStyleOf(context);
+    final scale = GlassTextScale.of(context, role: GlassTextRole.body);
+    final text = scale.resolve(
+      label
           .copyWith(fontWeight: prominent ? FontWeight.w600 : null)
           .merge(look?.textStyle)
           .copyWith(
@@ -664,10 +666,10 @@ class const _BarItem({
       // A title too long for the bar leaves the chevron alone.
       final shown = switch (back.shown) {
         final title?
-            when GlassTextScale.of(context)
+            when scale
                     .measure(
                       title,
-                      barLabelStyle,
+                      label,
                       textDirection: Directionality.of(context),
                       maxLines: 1,
                     )
@@ -695,6 +697,7 @@ class const _BarItem({
                 child: Text(
                   title,
                   style: text,
+                  textScaler: scale.scaler,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.fade,
@@ -712,7 +715,7 @@ class const _BarItem({
       child: DefaultTextStyle(
         style: text,
         maxLines: 1,
-        child: _glyphOfItem(item)!,
+        child: scale.apply(_glyphOfItem(item)!),
       ),
     );
     final badge = item is GlassBarButton ? item.badge : null;

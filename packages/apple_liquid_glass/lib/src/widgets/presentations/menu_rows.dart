@@ -190,17 +190,22 @@ class const _MenuElement({
   Widget _text(
     BuildContext context,
     String text,
+    GlassTextRole role,
     TextStyle base,
     Color color, {
     int maxLines = 1,
     TextAlign? align,
-  }) => Text(
-    text,
-    maxLines: maxLines,
-    overflow: TextOverflow.ellipsis,
-    textAlign: align,
-    style: GlassTextScale.of(context).resolve(base).copyWith(color: color),
-  );
+  }) {
+    final scale = GlassTextScale.of(context, role: role);
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: align,
+      textScaler: scale.scaler,
+      style: scale.resolve(base).copyWith(color: color),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +324,7 @@ class const _MenuElement({
                 _text(
                   context,
                   title,
+                  GlassTextRole.body,
                   style.textStyle!,
                   color,
                   maxLines: element.maxLines,
@@ -328,7 +334,8 @@ class const _MenuElement({
                   _text(
                     context,
                     subtitle,
-                    MenuLook.subtitleStyle,
+                    MenuLook.subtitleRole,
+                    GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
                     style.secondaryColor!,
                     maxLines: element.maxLines,
                   ),
@@ -369,7 +376,8 @@ class const _MenuElement({
             child: _text(
               context,
               element.title ?? '',
-              MenuLook.subtitleStyle,
+              MenuLook.subtitleRole,
+              GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
               style.secondaryColor!,
             ),
           ),
@@ -418,7 +426,8 @@ class const _MenuElement({
           child: _text(
             context,
             title,
-            const TextStyle(fontSize: 12),
+            GlassTextRole.caption1,
+            GlassTheme.textStyleOf(context, GlassTextRole.caption1),
             color,
             align: TextAlign.center,
           ),
@@ -428,7 +437,13 @@ class const _MenuElement({
       body = Center(
         child: SizedBox(
           width: MenuLook.smallTitleWidth,
-          child: _text(context, title, const TextStyle(fontSize: 17), color),
+          child: _text(
+            context,
+            title,
+            GlassTextRole.body,
+            GlassTheme.textStyleOf(context, GlassTextRole.body),
+            color,
+          ),
         ),
       );
     } else if (kind == MenuPlacedKind.medium) {
@@ -458,7 +473,11 @@ class const _MenuElement({
             child: _text(
               context,
               title,
-              const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              GlassTextRole.caption1,
+              GlassTheme.textStyleOf(
+                context,
+                GlassTextRole.caption1,
+              ).merge(const TextStyle(fontWeight: FontWeight.w500)),
               color,
               maxLines: 2,
               align: TextAlign.center,
@@ -531,6 +550,7 @@ class const _MenuElement({
               child: _text(
                 context,
                 element.title ?? '',
+                GlassTextRole.body,
                 style.textStyle!,
                 style.disabledColor!,
               ),

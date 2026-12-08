@@ -126,7 +126,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
     contextMenuBuilder: (context, state) =>
         GlassEditMenu.editableText(editableTextState: state),
     builder: (context, details) {
-      final scale = GlassTextScale.of(context);
+      final scale = GlassTextScale.of(context, role: GlassTextRole.body);
       final cursor = GlassTheme.caretColorOf(context);
       return GlassHighlightPaint(
         states: details.statesListenable,
@@ -154,9 +154,10 @@ class _GlassTextViewState() extends State<GlassTextView> {
       padding: GlassTextView.textInset,
       child: details.text(
         style: scale.resolve(
-          GlassTextRole.body.style.copyWith(
-            color: GlassTheme.colorsOf(context).label,
-          ),
+          GlassTheme.textStyleOf(
+            context,
+            GlassTextRole.body,
+          ).copyWith(color: GlassTheme.colorsOf(context).label),
         ),
         cursorColor: cursor,
         selectionColor: GlassColors.selectionFor(cursor, context),

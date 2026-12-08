@@ -6,14 +6,14 @@ import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.style.g.dart';
 
-/// The text of a bar's labels: 17 pt, weight 500, height 1.2.
+/// The text of a bar's labels at [context]: the theme's body style, 17 pt,
+/// in weight 500 and height 1.2.
 ///
 /// Measured (bars passport, "Metrics").
-const TextStyle barLabelStyle = TextStyle(
-  fontSize: 17,
-  fontWeight: FontWeight.w500,
-  height: 1.2,
-);
+TextStyle barLabelStyleOf(BuildContext context) =>
+    GlassTheme.textStyleOf(context, GlassTextRole.body).merge(_barLabel);
+
+const _barLabel = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 
 /// The look of a bar's items; a null field leaves it to the default.
 ///

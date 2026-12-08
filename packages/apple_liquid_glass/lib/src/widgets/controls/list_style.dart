@@ -67,19 +67,23 @@ class const GlassListStyle({
   /// [overlayColor] at half strength, and a transparent color shows none.
   final Color? hoverColor,
 
-  /// A row's title, over 17 point regular text.
+  /// A row's title, over the theme's body style, 17 point regular text.
   final TextStyle? titleTextStyle,
 
-  /// The line under a row's title, over 15 point regular text.
+  /// The line under a row's title, over the theme's subheadline style, 15
+  /// point regular text.
   final TextStyle? subtitleTextStyle,
 
-  /// A row's detail value, over 17 point regular text.
+  /// A row's detail value, over the theme's body style, 17 point regular
+  /// text.
   final TextStyle? detailTextStyle,
 
-  /// A section's header label, over 17 point semibold text.
+  /// A section's header label, over the theme's headline style, 17 point
+  /// semibold text.
   final TextStyle? headerTextStyle,
 
-  /// A section's footer label, over 13 point regular text.
+  /// A section's footer label, over the theme's footnote style, 13 point
+  /// regular text.
   final TextStyle? footerTextStyle,
 
   /// The least height of a row, in points; 53 by default, the least height

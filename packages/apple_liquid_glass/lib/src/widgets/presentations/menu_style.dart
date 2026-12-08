@@ -77,10 +77,14 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       style,
       const GlassMenuStyle(),
     );
-    final text = TextStyle(
-      fontSize: MenuLook.titleSize,
-      color: GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
-    ).merge(look.textStyle);
+    final text = GlassTheme.textStyleOf(context, GlassTextRole.body)
+        .merge(
+          TextStyle(
+            color:
+                GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
+          ),
+        )
+        .merge(look.textStyle);
     return GlassMenuStyle(
       textStyle: text.copyWith(color: resolved(text.color!)),
       destructiveColor: resolved(
@@ -108,17 +112,15 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
 /// otherwise (menu API passport, "Measured").
 @internal
 abstract final class MenuLook() {
-  /// The style of a row's subtitle and of a section header: 13 points.
-  static const subtitleStyle = TextStyle(fontSize: 13);
+  /// The text role of a row's subtitle and of a section header: footnote,
+  /// 13 points at the default text size.
+  static const subtitleRole = GlassTextRole.footnote;
 
   /// The color of row titles: the label at 96 percent.
   static const titleColor = GlassDynamicColor.withBrightness(
     color: Color(0xF5000000),
     darkColor: Color(0xF5FFFFFF),
   );
-
-  /// The size of row titles, in points.
-  static const double titleSize = 17;
 
   /// The fill of the pill under the highlighted row.
   ///

@@ -287,6 +287,7 @@ class _RawGlassSearchFieldState()
     textScale: GlassTextScale.of(
       context,
       max: RawGlassSearchField.maxTextScale,
+      role: GlassTextRole.body,
     ),
     cursorColor: cursor,
     backgroundCursorColor: backgroundCursor,

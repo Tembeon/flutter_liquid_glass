@@ -297,7 +297,8 @@ abstract final class _Metrics() {
   static const double ticksBox = 60;
   static const double titledTicksTop = 40.67 - 30;
 
-  // The title: 12 point, 10 in from each side, its top 59.17 down.
+  // The title: 12 point, 10 in from each side, its top 59.17 down. UIKit
+  // keeps it 12 at every text size: no text style (refresh control passport).
   static const double titleSize = 12;
   static const double titleInset = 10;
   static const double titleTop = 59.17;

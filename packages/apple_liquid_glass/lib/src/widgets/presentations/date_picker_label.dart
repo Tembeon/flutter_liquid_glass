@@ -44,6 +44,7 @@ class _CompactLabelState() extends State<_CompactLabel> {
     final scale = GlassTextScale.of(
       context,
       max: _DatePickerLook.maxTextScale,
+      role: GlassTextRole.body,
     );
     final label = widget.semanticLabel;
     final color = widget.open ? look.accentColor! : look.labelColor!;

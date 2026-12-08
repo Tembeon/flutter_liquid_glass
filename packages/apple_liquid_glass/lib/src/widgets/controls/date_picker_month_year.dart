@@ -84,7 +84,7 @@ class const GlassMonthYearPicker({
       ),
     );
     return DefaultTextStyle(
-      style: look.labelStyle(GlassTextScale.fixed(context)),
+      style: look.labelStyle(context, GlassTextScale.fixed(context)),
       child: SizedBox.fromSize(
         size: size,
         child: wheels,

@@ -87,7 +87,9 @@ class const GlassSegmentedStyle({
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a segment's label: 13 points, regular, and medium when
-  /// selected, by default.
+  /// selected, by default. UIKit draws it in its own font, not a text style,
+  /// so it keeps its size at every text size and the theme's text styles
+  /// leave it.
   ///
   /// Measured on the iOS 27.2 simulator (segmented control passport,
   /// "Recheck").

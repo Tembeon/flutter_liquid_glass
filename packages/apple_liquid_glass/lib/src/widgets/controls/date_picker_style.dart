@@ -158,13 +158,26 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
       wheelBandColor: resolved(look.wheelBandColor) ?? fill,
       focusColor: resolved(look.focusColor),
       hoverColor: resolved(look.hoverColor),
-      titleTextStyle: _title.merge(look.titleTextStyle),
-      weekdayTextStyle: _weekday
+      titleTextStyle: GlassTheme.textStyleOf(
+        context,
+        GlassTextRole.headline,
+      ).merge(_title).merge(look.titleTextStyle),
+      weekdayTextStyle: GlassTheme.textStyleOf(context, GlassTextRole.footnote)
+          .merge(_weekday)
           .copyWith(color: weekdayColor)
           .merge(look.weekdayTextStyle),
-      dayTextStyle: _day.merge(look.dayTextStyle),
-      selectedDayTextStyle: _daySelected.merge(look.selectedDayTextStyle),
-      labelTextStyle: _compact.merge(look.labelTextStyle),
+      dayTextStyle: GlassTheme.textStyleOf(
+        context,
+        GlassTextRole.title3,
+      ).merge(_day).merge(look.dayTextStyle),
+      selectedDayTextStyle: GlassTheme.textStyleOf(
+        context,
+        GlassTextRole.title3,
+      ).merge(_daySelected).merge(look.selectedDayTextStyle),
+      labelTextStyle: GlassTheme.textStyleOf(
+        context,
+        GlassTextRole.body,
+      ).merge(_compact).merge(look.labelTextStyle),
       wheelTextStyle: TextStyle(
         fontSize: WheelLook.titleSize,
         color: labelColor,
@@ -173,32 +186,25 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
   }
 }
 
-/// The pickers' text: 17 points in the label color.
+/// The pickers' text: body text in the label color.
 @internal
 extension GlassDatePickerLabel on GlassDatePickerStyle {
-  /// The style of the pickers' text at [scale].
-  TextStyle labelStyle(GlassTextScale scale) =>
-      scale.resolve(TextStyle(fontSize: 17, color: labelColor));
+  /// The style of the pickers' text at [context], resolved at [scale].
+  TextStyle labelStyle(BuildContext context, GlassTextScale scale) =>
+      scale.resolve(
+        GlassTheme.textStyleOf(
+          context,
+          GlassTextRole.body,
+        ).merge(TextStyle(color: labelColor)),
+      );
 }
 
-// UIKit's fonts for the date picker.
-const _title = TextStyle(
-  fontSize: 17,
-  fontWeight: FontWeight.w600,
-  height: 1.2,
-);
-const _weekday = TextStyle(
-  fontSize: 13,
-  fontWeight: FontWeight.w600,
-  height: 15.67 / 13,
-);
-const _day = TextStyle(fontSize: 20, height: 1.2);
-const _daySelected = TextStyle(
-  fontSize: 20,
-  fontWeight: FontWeight.w600,
-  height: 1.2,
-);
-const _compact = TextStyle(fontSize: 17, height: 20.33 / 17);
+// The weights and line boxes UIKit draws the date picker's text styles in.
+const _title = TextStyle(height: 1.2);
+const _weekday = TextStyle(fontWeight: FontWeight.w600, height: 15.67 / 13);
+const _day = TextStyle(height: 1.2);
+const _daySelected = TextStyle(fontWeight: FontWeight.w600, height: 1.2);
+const _compact = TextStyle(height: 20.33 / 17);
 
 // Today's disc: the accent at 12 percent (calendar passport).
 const double _todayFillAlpha = 0x1F / 255;

@@ -567,6 +567,23 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     );
   }
 
+  Widget _largeSubtitle(Widget line, BuildContext context) {
+    const role = GlassTextRole.caption2;
+    final scale = GlassTextScale.of(context, role: role);
+    return scale.apply(
+      DefaultTextStyle(
+        style: scale.resolve(
+          GlassTheme.textStyleOf(context, role)
+              .merge(_Metrics.largeSubtitle)
+              .copyWith(color: GlassTheme.colorsOf(context).secondaryLabel),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: line,
+      ),
+    );
+  }
+
   Widget _inBarTitle(
     Widget title,
     GlassNavigationBarStyle look,
@@ -593,23 +610,35 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   Widget _titleBlock(
     Widget title,
-    GlassTextScale scale,
     GlassNavigationBarStyle look,
     Color color,
     BuildContext context,
   ) {
     final subtitle = widget.subtitle;
-    Widget line(Widget child, TextStyle style) => DefaultTextStyle(
-      style: scale.resolve(style),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      child: child,
-    );
+    Widget line(Widget child, GlassTextRole role, TextStyle style) {
+      final scale = GlassTextScale.of(
+        context,
+        max: _Metrics.maxTextScale,
+        role: role,
+      );
+      return scale.apply(
+        DefaultTextStyle(
+          style: scale.resolve(
+            GlassTheme.textStyleOf(context, role).merge(style),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: child,
+        ),
+      );
+    }
+
     final menu = widget.titleMenu;
     if (menu != null) {
       final block = subtitle == null
           ? line(
               title,
+              GlassTextRole.headline,
               _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
             )
           : _subtitled(title, subtitle, line, look, color, context);
@@ -634,6 +663,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     if (subtitle == null) {
       return line(
         title,
+        GlassTextRole.headline,
         _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
       );
     }
@@ -643,7 +673,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   Widget _subtitled(
     Widget title,
     Widget subtitle,
-    Widget Function(Widget, TextStyle) line,
+    Widget Function(Widget, GlassTextRole, TextStyle) line,
     GlassNavigationBarStyle look,
     Color color,
     BuildContext context,
@@ -653,12 +683,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       children: [
         line(
           title,
+          GlassTextRole.subheadline,
           _Metrics.subtitledTitle
               .merge(look.titleTextStyle)
               .copyWith(color: color),
         ),
         line(
           subtitle,
+          GlassTextRole.caption1,
           _Metrics.subtitle.copyWith(
             color: GlassTheme.colorsOf(context).secondaryLabel,
           ),
@@ -803,7 +835,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                       child: titleScale.apply(
                         _titleBlock(
                           title,
-                          titleScale,
                           look,
                           color,
                           context,
@@ -878,17 +909,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                                     top: _Metrics.largeSubtitleTop,
                                     start: 0,
                                     end: 0,
-                                    child: DefaultTextStyle(
-                                      style: largeScale.resolve(
-                                        _Metrics.largeSubtitle.copyWith(
-                                          color: GlassTheme.colorsOf(context)
-                                              .secondaryLabel,
-                                        ),
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      child: line,
-                                    ),
+                                    child: _largeSubtitle(line, context),
                                   ),
                               ],
                             ),
@@ -925,36 +946,30 @@ abstract final class _Metrics() {
   /// The largest text scale the inline title follows.
   static const double maxTextScale = 1.25;
 
-  /// The inline title: UIKit's title role, 17 points semibold, in the
-  /// line box UIKit's bar labels lay out in.
-  static const title = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w600,
-    height: 1.2,
-  );
+  /// The inline title: UIKit's headline, 17 points semibold, in the line
+  /// box UIKit's bar labels lay out in.
+  static const title = TextStyle(height: 1.2);
 
-  /// The inline title over a subtitle: 15 points semibold, and the
-  /// subtitle 12 points regular (bars passport, 27.2).
+  /// The inline title over a subtitle: a subheadline, 15 points, in
+  /// semibold, and the subtitle a caption, 12 points regular (bars passport,
+  /// 27.2).
   static const subtitledTitle = TextStyle(
-    fontSize: 15,
     fontWeight: FontWeight.w600,
     height: 18.33 / 15,
   );
-  static const subtitle = TextStyle(
-    fontSize: 12,
-    height: 14.67 / 12,
-  );
+  static const subtitle = TextStyle(height: 14.67 / 12);
 
-  /// The large subtitle: 11 points medium, 13.33 tall, its top 38.33 below
-  /// the large title's (bars passport, iOS 27.2 simulator).
+  /// The large subtitle: a small caption, 11 points, in medium, 13.33 tall,
+  /// its top 38.33 below the large title's (bars passport, iOS 27.2
+  /// simulator).
   static const largeSubtitle = TextStyle(
-    fontSize: 11,
     fontWeight: FontWeight.w500,
     height: 13.33 / 11,
   );
   static const double largeSubtitleTop = 38.33;
 
-  /// The large title: 34 points bold.
+  /// The large title: 34 points bold, a font of its own, not the large
+  /// title text style, which is regular (typography passport).
   static const largeTitle = TextStyle(
     fontSize: 34,
     fontWeight: FontWeight.w700,

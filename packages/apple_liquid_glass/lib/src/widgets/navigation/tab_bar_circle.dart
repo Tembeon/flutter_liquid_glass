@@ -46,11 +46,12 @@ class const _SearchCircle({
                         context,
                         min: _restingTextScale.min,
                         max: _restingTextScale.max,
+                        role: GlassTextRole.body,
                       );
                       return scale.apply(
                         DefaultTextStyle(
                           style: scale.resolve(
-                            barLabelStyle.copyWith(
+                            barLabelStyleOf(context).copyWith(
                               color: StateColors(context, const {})(
                                 GlassSearchField.placeholderColors,
                                 GlassTheme.colorsOf(context).secondaryLabel,

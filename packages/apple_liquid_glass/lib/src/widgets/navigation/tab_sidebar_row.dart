@@ -118,8 +118,8 @@ class const GlassTabSidebarStyle({
   /// one that reads there.
   final WidgetStateProperty<Color?>? overlayColor,
 
-  /// The text style of a row's title: 17 points, medium on the selected
-  /// row, by default.
+  /// The text style of a row's title: the theme's body style, 17 points,
+  /// medium on the selected row, by default.
   final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The size of a row's glyph: 24 by default.
@@ -227,10 +227,18 @@ class const GlassTabSidebarRow({
     final onFill = fill != null && !quiet && fill.a == 1
         ? GlassTheme.contentColorOf(context)(fill)
         : null;
-    final scale = GlassTextScale.of(context, max: _Regular.maxTextScale);
+    const role = GlassTextRole.body;
+    final scale = GlassTextScale.of(
+      context,
+      max: _Regular.maxTextScale,
+      role: role,
+    );
     final text =
         look.textStyle?.resolve(states) ??
-        (selected ? _Regular.selectedRow : _Regular.row);
+        GlassTheme.textStyleOf(
+          context,
+          role,
+        ).merge(selected ? _Regular.selectedRow : null);
     final titleStyle = scale
         .resolve(text)
         .copyWith(

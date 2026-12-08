@@ -47,14 +47,16 @@ class const MenuCardHeader({
 
   Color get _title => style.textStyle!.color!;
 
-  static const _bold = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
-
-  Widget _text(BuildContext context, TextStyle base) => Text(
-    header.title ?? '',
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: GlassTextScale.of(context).resolve(base).copyWith(color: _title),
-  );
+  Widget _text(BuildContext context, GlassTextRole role, TextStyle base) {
+    final scale = GlassTextScale.of(context, role: role);
+    return Text(
+      header.title ?? '',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textScaler: scale.scaler,
+      style: scale.resolve(base).copyWith(color: _title),
+    );
+  }
 
   Rect _span(double start, double extent, double height, bool rtl) =>
       Rect.fromLTWH(rtl ? width - start - extent : start, 0, extent, height);
@@ -114,12 +116,22 @@ class const MenuCardHeader({
                   menuDriven(
                     frames,
                     (_) => Opacity(opacity: 1 - values().bold),
-                    child: _text(context, style.textStyle!),
+                    child: _text(
+                      context,
+                      GlassTextRole.body,
+                      style.textStyle!,
+                    ),
                   ),
                   menuDriven(
                     frames,
                     (_) => Opacity(opacity: values().bold),
-                    child: _text(context, style.textStyle!.merge(_bold)),
+                    child: _text(
+                      context,
+                      GlassTextRole.headline,
+                      style.textStyle!.merge(
+                        GlassTheme.textStyleOf(context, GlassTextRole.headline),
+                      ),
+                    ),
                   ),
                 ],
               ),

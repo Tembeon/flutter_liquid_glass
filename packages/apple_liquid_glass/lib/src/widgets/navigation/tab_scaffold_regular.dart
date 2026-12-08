@@ -44,11 +44,7 @@ abstract final class _Regular() {
   static const double accessoryInset = 20;
   static const double accessoryPadding = 20;
 
-  static const TextStyle row = TextStyle(fontSize: 17);
-  static const TextStyle selectedRow = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w500,
-  );
+  static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
 
   // Not measured: the bottom bar's cap.
   static const double maxTextScale = 1.25;

@@ -83,6 +83,8 @@ class GlassBadge extends StatelessWidget {
   /// The look, over the theme's and the badge's defaults.
   final GlassBadgeStyle? style;
 
+  /// UIKit's badge font, SF medium 12, its own at every text size, not a
+  /// text style (tab bar passport, "Badge view").
   static const double _fontSize = 12;
   static const double _verticalPadding = 2;
   static const double _horizontalPadding = 4;

@@ -135,8 +135,8 @@ class const GlassTextFieldStyle({
   /// colours").
   final WidgetStateProperty<Color?>? cursorColor,
 
-  /// The text style of the text and the placeholder: 17 points, regular, by
-  /// default.
+  /// The text style of the text and the placeholder: the theme's body
+  /// style, 17 points regular, by default.
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "Look").
   final WidgetStateProperty<TextStyle?>? textStyle,
@@ -402,8 +402,6 @@ class const GlassTextField({
     darkColor: Color(0x4CEBEBF5),
   );
 
-  static const _text = TextStyle(fontSize: 17);
-
   @override
   Widget build(BuildContext context) {
     final look = GlassTheme.resolveStyle(
@@ -499,7 +497,9 @@ class const GlassTextField({
         GlassTextField.placeholderColor,
       ),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
-      textStyle: const WidgetStatePropertyAll(GlassTextField._text),
+      textStyle: WidgetStatePropertyAll(
+        GlassTheme.textStyleOf(context, GlassTextRole.body),
+      ),
       errorColor: red,
     );
   }
@@ -520,15 +520,16 @@ class const _TextFieldLook({
   Widget build(BuildContext context) {
     final states = details.states;
     final resolve = StateColors(context, states);
-    final scale = GlassTextScale.of(context);
+    const role = GlassTextRole.body;
+    final scale = GlassTextScale.of(context, role: role);
     final foreground = resolve(
       style.foregroundColor,
       const Color(0xFF000000),
     );
     final text = scale.resolve(
-      (style.textStyle?.resolve(states) ?? GlassTextField._text).copyWith(
-        color: foreground,
-      ),
+      (style.textStyle?.resolve(states) ??
+              GlassTheme.textStyleOf(context, role))
+          .copyWith(color: foreground),
     );
     final cursor = resolve(style.cursorColor, GlassColors.caret);
     final one = details.maxLines == 1;
@@ -721,9 +722,7 @@ class const _TextFieldLook({
     final controller = details.controller;
     final button = GlassTextFieldClearButton(
       onPressed: clear,
-      fontSize: scale.scaler.scale(
-        text.fontSize ?? GlassTextField._text.fontSize!,
-      ),
+      fontSize: scale.scaler.scale(text.fontSize ?? GlassTextRole.body.size),
     );
     return ListenableBuilder(
       listenable: controller,

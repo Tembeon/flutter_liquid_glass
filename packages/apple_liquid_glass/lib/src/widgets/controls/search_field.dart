@@ -233,11 +233,7 @@ class const GlassSearchField({
               ),
       );
 
-  static const _text = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w500,
-    height: 1.2,
-  );
+  static const _ownText = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +277,12 @@ class const GlassSearchField({
       placeholderColor: GlassSearchField.placeholderColors,
       iconColor: WidgetStatePropertyAll(label),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
-      textStyle: const WidgetStatePropertyAll(GlassSearchField._text),
+      textStyle: WidgetStatePropertyAll(
+        GlassTheme.textStyleOf(
+          context,
+          GlassTextRole.body,
+        ).merge(GlassSearchField._ownText),
+      ),
     );
   }
 }
@@ -331,6 +332,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final scale = GlassTextScale.of(
       context,
       max: RawGlassSearchField.maxTextScale,
+      role: GlassTextRole.body,
     );
     final text = scale.resolve(
       look.textStyle!
