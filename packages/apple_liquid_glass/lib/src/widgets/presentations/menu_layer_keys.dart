@@ -1,15 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_zone_ids.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 /// The keyboard and focus of an open menu's top card: its rows as zones,
@@ -174,41 +173,22 @@ class MenuLayerKeys(
     final result = <InputZone<int>>[];
     for (var i = 0; i < layout.targets.length; i++) {
       final target = layout.targets[i];
-      final element = target.element < 0
-          ? null
-          : layout.elements[target.element];
       final id = ids.idOf(i);
-      final entry = target.entry;
-      final (String label, String? value) = switch (entry) {
-        GlassMenuItem(:final title, :final subtitle) ||
-        GlassSubmenu(:final title, :final subtitle) => (title, subtitle),
-        _ => (element?.title ?? '', null),
-      };
-      final state = entry is GlassMenuItem ? entry.state : null;
-      final checkable = state != null && state != GlassMenuItemState.off;
       result.add(
         InputZone<int>(
           id: id,
           interactions: inputsOf(id, target),
           reach: glassTargetReach,
-          semantics: SemanticsProperties(
-            label: label,
-            value: value,
-            button: true,
-            checked: checkable ? state == GlassMenuItemState.on : null,
-            mixed:
-                target.kind == MenuTargetKind.action &&
-                    state == GlassMenuItemState.mixed
-                ? true
-                : null,
-            expanded: switch (target.kind) {
-              MenuTargetKind.submenu => false,
-              MenuTargetKind.back => true,
-              MenuTargetKind.action => null,
-            },
-            role: checkable
-                ? ui.SemanticsRole.menuItemCheckbox
-                : ui.SemanticsRole.menuItem,
+          semantics: menuRowSemantics(
+            target.element < 0
+                ? MenuPlaced(
+                    kind: target.kind == MenuTargetKind.back
+                        ? MenuPlacedKind.cardHeader
+                        : MenuPlacedKind.row,
+                    rect: target.rect,
+                    entry: target.entry,
+                  )
+                : layout.elements[target.element],
           ),
         ),
       );

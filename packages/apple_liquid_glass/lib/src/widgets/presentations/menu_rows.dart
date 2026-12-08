@@ -1,9 +1,8 @@
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
@@ -174,9 +173,15 @@ class const _MenuElement({
       : _title;
 
   // A row that is a target is described by its zone in the menu's layer;
-  // one that is not (a disabled row) describes itself.
-  Widget _described(Widget child, {required Widget Function(Widget) own}) =>
-      element.target >= 0 ? ExcludeSemantics(child: child) : own(child);
+  // one that is not (a disabled row, a header, a loading row) describes
+  // itself, as the zone would.
+  Widget _described(Widget child) => element.target >= 0
+      ? ExcludeSemantics(child: child)
+      : Semantics.fromProperties(
+          properties: menuRowSemantics(element),
+          excludeSemantics: true,
+          child: child,
+        );
 
   Widget _at(double center, double extent, Widget child) =>
       PositionedDirectional(
@@ -270,20 +275,6 @@ class const _MenuElement({
     final check = element.checkCenter;
     final image = element.imageCenter;
     return _described(
-      own: (child) => Semantics(
-        button: true,
-        role: ui.SemanticsRole.menuItem,
-        enabled: enabled,
-        checked: state == GlassMenuItemState.off || submenu
-            ? null
-            : state == GlassMenuItemState.on,
-        mixed: state == GlassMenuItemState.mixed ? true : null,
-        expanded: submenu ? false : null,
-        label: title,
-        value: subtitle,
-        excludeSemantics: true,
-        child: child,
-      ),
       Stack(
         children: [
           if (check != null && state != GlassMenuItemState.off)
@@ -363,11 +354,8 @@ class const _MenuElement({
   MenuMetrics get _metrics => content.metrics;
 
   Widget _header(BuildContext context) {
-    return Semantics(
-      header: true,
-      label: element.title,
-      excludeSemantics: true,
-      child: Stack(
+    return _described(
+      Stack(
         children: [
           PositionedDirectional(
             start: element.titleStart,
@@ -513,27 +501,13 @@ class const _MenuElement({
         ],
       );
     }
-    return _described(
-      own: (child) => Semantics(
-        button: true,
-        role: ui.SemanticsRole.menuItem,
-        enabled: enabled,
-        selected: selected,
-        label: title,
-        excludeSemantics: true,
-        child: child,
-      ),
-      body,
-    );
+    return _described(body);
   }
 
   Widget _loading(BuildContext context) {
     final check = element.imageCenter ?? _metrics.imageCenter;
-    return Semantics(
-      label: element.title,
-      liveRegion: true,
-      excludeSemantics: true,
-      child: Stack(
+    return _described(
+      Stack(
         children: [
           _at(
             check,

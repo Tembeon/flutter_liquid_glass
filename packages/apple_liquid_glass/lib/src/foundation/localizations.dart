@@ -83,6 +83,11 @@ abstract class const GlassLocalizations() {
   /// `MaterialLocalizations.popupMenuLabel` names one.
   String get menuLabel;
 
+  /// What a screen reader names the custom action of the menu [item] inside
+  /// the submenu [submenu]: the submenu's title, then the item's, as a
+  /// context menu offers its actions without opening.
+  String menuItemInSubmenuLabel(String submenu, String item);
+
   /// The label of a sheet's grabber, which steps the sheet between its
   /// detents.
   String get sheetGrabberLabel;
@@ -294,6 +299,10 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String get menuLabel => 'Menu';
+
+  @override
+  String menuItemInSubmenuLabel(String submenu, String item) =>
+      '$submenu, $item';
 
   @override
   String get sheetGrabberLabel => 'Sheet grabber';

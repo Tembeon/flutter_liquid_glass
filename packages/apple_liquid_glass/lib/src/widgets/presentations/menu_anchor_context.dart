@@ -43,11 +43,14 @@ part of 'menu_anchor.dart';
 ///
 /// Screen readers find the menu's items as custom actions, as UIKit's
 /// `accessibilityCustomActions` give them: each enabled, shown
-/// [GlassMenuItem] with an action, through sections, runs it without
-/// opening the menu; a submenu's items stay in the menu. They sit on the
-/// menu's node, which [child] merges into when it is not a node of its own,
-/// and a `GlassListRow` under the menu carries them, and the long press that
-/// opens the menu, on its own node.
+/// [GlassMenuItem] with an action, through sections and enabled, shown
+/// submenus, runs it without opening the menu. An item in a submenu reads
+/// the submenu's title first ("Sort By, Name" in English,
+/// `GlassLocalizations.menuItemInSubmenuLabel`). What a [GlassMenuDeferred]
+/// loads is not offered: listing it would load it before the menu opens. The
+/// actions sit on the menu's node, which [child] merges into when it is not
+/// a node of its own, and a `GlassListRow` under the menu carries them, and
+/// the long press that opens the menu, on its own node.
 ///
 /// Fidelity. Fitted to iOS 27 frames: the growth under the finger, the
 /// preview's lift and the spring of the preview and the menu (context menu
@@ -268,26 +271,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   List<GlassMenuEntry> get _entries => widget.menuChildren;
-
-  Map<CustomSemanticsAction, VoidCallback> get _actions =>
-      _customActions(_entries);
-
-  static Map<CustomSemanticsAction, VoidCallback> _customActions(
-    List<GlassMenuEntry> entries,
-  ) => {
-    for (final entry in entries)
-      ...switch (entry) {
-        GlassMenuItem(
-          :final title,
-          :final onPressed?,
-          enabled: true,
-          hidden: false,
-        ) =>
-          {CustomSemanticsAction(label: title): onPressed},
-        GlassMenuSection(:final children) => _customActions(children),
-        _ => const <CustomSemanticsAction, VoidCallback>{},
-      },
-  };
 
   @override
   GlassMenuOrder get _order => widget.order == GlassMenuOrder.automatic
@@ -539,6 +522,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   Widget build(BuildContext context) {
     _style = GlassMenuStyleInternal.resolve(context, widget.style);
     final enabled = widget.enabled;
+    final actions = enabled
+        ? menuActions(
+            _entries,
+            localizations: GlassLocalizations.of(context),
+            selection: _selection,
+          )
+        : null;
     // The anchor is the region's one node, named by what it shows, with
     // the hold as its long press; the menu is read after it.
     return _host(
@@ -551,7 +541,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         enabled: enabled,
         focusNode: _focus,
         semantics: SemanticsProperties(
-          customSemanticsActions: enabled ? _actions : null,
+          customSemanticsActions: actions,
         ),
         child: MotionSourceBox(
           source: _compactAt == null ? _source : _unheld,
@@ -568,7 +558,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
                 child: RawGlassListRowInternal.heldMenu(
-                  actions: enabled ? _actions : null,
+                  actions: actions,
                   onLongPress: enabled ? _openFromCode : null,
                   child: widget.onPreviewPressed == null
                       ? widget.child

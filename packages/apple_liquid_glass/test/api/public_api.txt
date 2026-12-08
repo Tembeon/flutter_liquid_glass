@@ -202,7 +202,7 @@ class DatePickerPlacement
 class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetGrabberLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetGrabberLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, yearLabel
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
@@ -2529,6 +2529,7 @@ abstract class GlassLocalizations
   abstract String get insertLabel
   abstract String get loadingLabel
   abstract String get menuDismissLabel
+  abstract String menuItemInSubmenuLabel(String submenu, String item)
   abstract String get menuLabel
   abstract String get minuteLabel
   abstract String get monthLabel
