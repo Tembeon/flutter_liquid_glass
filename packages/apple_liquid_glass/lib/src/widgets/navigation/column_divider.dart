@@ -168,8 +168,7 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
       decreasedValue: widget.decreasedValue,
     ),
     child: Center(
-      child: GlassHighlightPaint.of(
-        context,
+      child: GlassHighlightPaint(
         states: _states,
         hoverColor: GlassColors.tertiaryLabel,
         child: const SizedBox(

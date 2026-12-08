@@ -382,8 +382,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
                   padding: const EdgeInsets.all(
                     (_clearSize - GlassCloseIconInternal.ink) / 2,
                   ),
-                  child: GlassHighlightPaint.of(
-                    context,
+                  child: GlassHighlightPaint(
                     states: _clearStates,
                     focusColor: look.focusColor,
                     hoverColor: look.hoverColor,

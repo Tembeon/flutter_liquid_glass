@@ -128,8 +128,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
     builder: (context, details) {
       final scale = GlassTextScale.of(context);
       final cursor = GlassTheme.caretColorOf(context);
-      return GlassHighlightPaint.of(
-        context,
+      return GlassHighlightPaint(
         states: details.statesListenable,
         hoverColor: const Color(0x00000000),
         shape: const LiquidRoundedRectangle(radius: 0),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -606,8 +607,8 @@ void main() {
             : null,
       ),
     );
-    GlassHighlightPaint paint(String text) =>
-        tester.widget<GlassHighlightPaint>(
+    RenderGlassHighlightPaint paint(String text) =>
+        tester.renderObject<RenderGlassHighlightPaint>(
           find
               .ancestor(
                 of: find.text(text),
@@ -617,7 +618,7 @@ void main() {
         );
     expect(paint('Two').pressColor, const Color(0x66FFFFFF));
     expect(
-      paint('Two').look.hoverColor,
+      paint('Two').highlight.look.hoverColor,
       const Color(0x66FFFFFF)
           .withValues(alpha: 0.4 * GlassHighlights.hoverGain),
     );

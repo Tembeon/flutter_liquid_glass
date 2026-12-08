@@ -409,8 +409,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                     : _Metrics.infoInset) +
                 _Metrics.infoSize / 2,
       infoBuilder: turn != null && !edits
-          ? (context, details) => GlassHighlightPaint.of(
-              context,
+          ? (context, details) => GlassHighlightPaint(
               states: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
@@ -423,8 +422,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               ),
             )
           : info
-          ? (context, details) => GlassHighlightPaint.of(
-              context,
+          ? (context, details) => GlassHighlightPaint(
               states: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
@@ -757,8 +755,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     if (!highlights) return marked;
     final press = color(look.overlayColor);
-    Widget paint(Widget child, {required bool glass}) => GlassHighlightPaint.of(
-      context,
+    Widget paint(Widget child, {required bool glass}) => GlassHighlightPaint(
       states: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor:

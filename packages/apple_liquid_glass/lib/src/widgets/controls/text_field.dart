@@ -648,8 +648,7 @@ class const _TextFieldLook({
         child: content,
       ),
     };
-    final ringed = GlassHighlightPaint.of(
-      context,
+    final ringed = GlassHighlightPaint(
       states: details.statesListenable,
       hoverColor: const Color(0x00000000),
       shape: LiquidRoundedRectangle(radius: border.cornerRadius),
@@ -832,8 +831,7 @@ class _GlassTextFieldClearButtonState()
         child: ExcludeSemantics(
           child: SizedBox.square(
             dimension: GlassTextFieldClearButton._image * k,
-            child: GlassHighlightPaint.of(
-              context,
+            child: GlassHighlightPaint(
               states: _states,
               shape: const LiquidOval(),
               wash: true,

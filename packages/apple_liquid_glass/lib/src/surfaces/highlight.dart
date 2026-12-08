@@ -38,6 +38,12 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// switches without motion. Only a mouse reports hover, so touch shows
 /// none.
 ///
+/// An app draws the rule at one of three levels: a widget that is not glass
+/// wraps its part in a [GlassHighlightPaint], which resolves the colors
+/// where it stands; a render object of its own keeps a [GlassHighlight] in
+/// a [GlassHighlightLook] and paints it; a renderer of its own draws it on
+/// glass in [GlassRenderer.buildHighlights].
+///
 /// See also:
 ///
 ///  * [GlassHighlightLook], the colors of the rule at a context.
@@ -498,19 +504,31 @@ class RenderGlassHighlight({
 /// `RawGlassButton` reports it. A hover under a pressed part gives way to
 /// the press.
 ///
+/// The colors resolve where it stands ([GlassHighlightLook.of]): the ring in
+/// [focusColor], or derived from [base]; the hover in [hoverColor], or else
+/// [GlassHighlights.hoverGain] of [pressColor] on a part that is not washed,
+/// or the glass wash.
+///
 /// See also:
 ///
 ///  * [GlassHighlights], the rule it draws by.
 ///  * [GlassHighlightLook], the colors it takes.
 class const GlassHighlightPaint({
-  /// The highlights' colors.
-  required final GlassHighlightLook look,
-
   /// The part's states, or null when [heldStates] are them.
   final ValueListenable<Set<WidgetState>>? states,
 
   /// The part's states when its owner builds it again as they change.
   final Set<WidgetState> heldStates = const {},
+
+  /// The ring's color, or null for the one derived from [base].
+  final Color? focusColor,
+
+  /// The hover's color, or null for the default described above.
+  final Color? hoverColor,
+
+  /// The color the ring derives from when [focusColor] is null; the system
+  /// blue when null.
+  final Color? base,
 
   /// The part's shape in its box.
   final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
@@ -533,84 +551,53 @@ class const GlassHighlightPaint({
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
-  /// Draws the highlights of the part [child] in [look].
+  /// Draws the highlights of the part [child].
   this
     : assert(
         states == null || heldStates.length == 0,
         'Either the states or the held states.',
       );
 
-  /// Draws the highlights of [child] in [GlassHighlightLook.of] the colors
-  /// given and [base].
-  ///
-  /// The part's states are [states], or [heldStates] when its owner builds it
-  /// again as they change. Without a [hoverColor], a part that is not washed
-  /// and fills with [pressColor] fills with [GlassHighlights.hoverGain] of it
-  /// under the pointer.
-  static Widget of(
-    BuildContext context, {
-    required Widget child,
-    ValueListenable<Set<WidgetState>>? states,
-    Set<WidgetState> heldStates = const {},
-    Color? focusColor,
-    Color? hoverColor,
-    Color? base,
-    LiquidShape shape = LiquidRoundedSuperellipse.capsule,
-    bool inside = false,
-    bool wash = false,
-    Color? pressColor,
-    ValueListenable<double>? pressed,
-  }) {
-    final press = pressColor == null
-        ? null
-        : GlassDynamicColor.resolve(pressColor, context);
-    return GlassHighlightPaint(
-      look: GlassHighlightLook.of(
+  GlassHighlightLook _lookOf(BuildContext context, Color? press) =>
+      GlassHighlightLook.of(
         context,
         focusColor: focusColor,
         hoverColor:
             hoverColor ??
             (press == null || wash ? null : GlassHighlights.hoverFillOf(press)),
         base: base,
+      );
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    final press = GlassDynamicColor.maybeResolve(pressColor, context);
+    return RenderGlassHighlightPaint(
+      highlight: GlassHighlight(
+        look: _lookOf(context, press),
+        states: states,
+        held: heldStates,
+        clock: MotionClockScope.of(context),
       ),
-      states: states,
-      heldStates: heldStates,
       shape: shape,
       inside: inside,
       wash: wash,
       pressColor: press,
       pressed: pressed,
-      child: child,
+      following: followsMotion(context),
     );
   }
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderGlassHighlightPaint(
-        highlight: GlassHighlight(
-          look: look,
-          states: states,
-          held: heldStates,
-          clock: MotionClockScope.of(context),
-        ),
-        shape: shape,
-        inside: inside,
-        wash: wash,
-        pressColor: pressColor,
-        pressed: pressed,
-        following: followsMotion(context),
-      );
-
-  @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    final press = GlassDynamicColor.maybeResolve(pressColor, context);
     (renderObject as RenderGlassHighlightPaint)
       ..highlight.states = states
       ..highlight.held = heldStates
-      ..highlight.look = look
+      ..highlight.look = _lookOf(context, press)
       ..shape = shape
       ..inside = inside
       ..wash = wash
-      ..pressColor = pressColor
+      ..pressColor = press
       ..pressed = pressed
       ..following = followsMotion(context);
   }

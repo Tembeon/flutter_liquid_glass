@@ -637,8 +637,7 @@ class GlassButton extends StatelessWidget {
         ? dimTo(_pressedTintedFill)
         : dim;
     final label = _label(context, look, states, details.label, dim: dim);
-    return GlassHighlightPaint.of(
-      context,
+    return GlassHighlightPaint(
       states: details.statesListenable,
       shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
       focusColor: look.focusColor,

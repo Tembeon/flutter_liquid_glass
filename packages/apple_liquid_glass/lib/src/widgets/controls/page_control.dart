@@ -277,8 +277,7 @@ class const GlassPageControl({
     );
     final states = details.statesListenable;
     if (states == null) return painted;
-    return GlassHighlightPaint.of(
-      context,
+    return GlassHighlightPaint(
       states: states,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor ?? GlassHighlights.hoverFillOf(platter),

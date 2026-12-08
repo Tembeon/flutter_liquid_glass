@@ -495,8 +495,7 @@ void main() {
     }) => Builder(
       builder: (context) => SizedBox.fromSize(
         size: _body,
-        child: GlassHighlightPaint.of(
-          context,
+        child: GlassHighlightPaint(
           states: states,
           hoverColor: const Color(0x40FF0000),
           shape: const LiquidRoundedRectangle(radius: 0),
@@ -575,8 +574,7 @@ void main() {
     }) => Builder(
       builder: (context) => SizedBox.fromSize(
         size: _body,
-        child: GlassHighlightPaint.of(
-          context,
+        child: GlassHighlightPaint(
           states: states,
           hoverColor: hoverColor,
           pressColor: press,
@@ -649,8 +647,7 @@ void main() {
           const FlatGlassRenderer(),
           RawGlassButton(
             onPressed: () {},
-            builder: (context, details) => GlassHighlightPaint.of(
-              context,
+            builder: (context, details) => GlassHighlightPaint(
               states: details.statesListenable,
               pressColor: press,
               child: details.label,

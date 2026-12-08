@@ -25,7 +25,8 @@ Widget glassPickerHighlight(
   required Widget child,
   LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 }) => GlassHighlightPaint(
-  look: highlights,
+  focusColor: highlights.focusColor,
+  hoverColor: highlights.hoverColor,
   states: states,
   shape: shape,
   inside: true,

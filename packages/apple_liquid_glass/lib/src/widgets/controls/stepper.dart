@@ -456,8 +456,7 @@ class const GlassStepperPlatter({
     );
     final listenable = details.statesListenable;
     if (listenable == null) return painted;
-    return GlassHighlightPaint.of(
-      context,
+    return GlassHighlightPaint(
       states: listenable,
       focusColor: focusColor,
       hoverColor: hoverColor ?? GlassHighlights.hoverFillOf(pressedShade),

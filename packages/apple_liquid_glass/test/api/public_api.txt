@@ -1698,23 +1698,6 @@ final class GlassHighlightLook
   overrides: ==, hashCode
 class GlassHighlightPaint extends SingleChildRenderObjectWidget
   const GlassHighlightPaint({
-    required GlassHighlightLook look,
-    ValueListenable<Set<WidgetState>>? states,
-    Set<WidgetState> heldStates = ...,
-    LiquidShape shape = ...,
-    bool inside = ...,
-    bool wash = ...,
-    Color? pressColor,
-    ValueListenable<double>? pressed,
-    Widget? child,
-    Key? key,
-  })
-  final Set<WidgetState> heldStates
-  final bool inside
-  final GlassHighlightLook look
-  static Widget of(
-    BuildContext context, {
-    required Widget child,
     ValueListenable<Set<WidgetState>>? states,
     Set<WidgetState> heldStates = ...,
     Color? focusColor,
@@ -1725,7 +1708,14 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
     bool wash = ...,
     Color? pressColor,
     ValueListenable<double>? pressed,
+    Widget? child,
+    Key? key,
   })
+  final Color? base
+  final Color? focusColor
+  final Set<WidgetState> heldStates
+  final Color? hoverColor
+  final bool inside
   final Color? pressColor
   final ValueListenable<double>? pressed
   final LiquidShape shape

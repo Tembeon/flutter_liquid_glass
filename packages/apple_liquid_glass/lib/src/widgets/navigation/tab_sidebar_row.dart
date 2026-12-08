@@ -255,8 +255,7 @@ class const GlassTabSidebarRow({
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
-        child: GlassHighlightPaint.of(
-          context,
+        child: GlassHighlightPaint(
           states: details.states,
           pressColor:
               look.overlayColor?.resolve({...states, WidgetState.pressed}) ??

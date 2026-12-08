@@ -450,8 +450,7 @@ class const _ActionButton({
       borderRadius: radius,
       child: ColoredBox(
         color: fill,
-        child: GlassHighlightPaint.of(
-          context,
+        child: GlassHighlightPaint(
           states: details.states,
           shape: LiquidRoundedRectangle(radius: radius.topLeft.x),
           inside: true,
