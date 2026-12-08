@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_guide.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 

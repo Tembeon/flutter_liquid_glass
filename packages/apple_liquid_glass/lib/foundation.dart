@@ -58,7 +58,6 @@ export 'src/foundation/keyboard.dart'
         GlassKeyboard,
         GlassKeyboardDismissBehavior,
         GlassKeyboardDismissRegion,
-        GlassKeyboardGuide,
         GlassKeyboardInsets,
         GlassKeyboardPhase;
 export 'src/foundation/label_text.dart' show glassLabelTextOf;

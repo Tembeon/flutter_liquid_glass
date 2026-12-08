@@ -175,6 +175,60 @@ void main() {
     expect(read.viewInsets.bottom, 80);
   });
 
+  testWidgets('keyboard insets left to the enclosing media take the inset '
+      'out of the padding it keeps with no keyboard, as Flutter does', (
+    tester,
+  ) async {
+    late MediaQueryData read;
+    Future<void> insets(MediaQueryData around, double height) => _pump(
+      tester,
+      MediaQuery(
+        data: around,
+        child: GlassKeyboardInsets(
+          height: height,
+          restHeight: height,
+          child: Builder(
+            builder: (context) {
+              read = MediaQuery.of(context);
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+      inset: 0,
+    );
+
+    await insets(
+      const MediaQueryData(
+        padding: EdgeInsets.only(bottom: 34),
+        viewPadding: EdgeInsets.only(bottom: 34),
+      ),
+      20,
+    );
+    expect(read.padding.bottom, 14);
+    expect(read.viewInsets.bottom, 20);
+
+    await insets(
+      const MediaQueryData(
+        viewPadding: EdgeInsets.only(bottom: 34),
+        viewInsets: EdgeInsets.only(bottom: 300),
+      ),
+      0,
+    );
+    expect(read.padding.bottom, 34, reason: 'the keyboard no longer covers it');
+    expect(read.viewInsets.bottom, 0);
+
+    await insets(
+      const MediaQueryData(viewInsets: EdgeInsets.only(bottom: 300)),
+      0,
+    );
+    expect(
+      read.padding.bottom,
+      0,
+      reason: 'padding an ancestor removed stays removed',
+    );
+  });
+
   testWidgets('a guide heads where the keyboard comes to rest while UIKit '
       'moves it, on the keyboard spring, and is the inset in each frame '
       'otherwise', (tester) async {

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/foundation.dart' show GlassKeyboard;
 import 'package:apple_liquid_glass/kinesis/input.dart' show InteractionSession;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_integrator.dart';
@@ -10,6 +9,7 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
+import 'package:meta/meta.dart';
 
 part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 
@@ -637,7 +637,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _transition(
         t,
         _index,
-        spring: followsKeyboard ? GlassKeyboard.spring : null,
+        spring: followsKeyboard ? keyboardSpring : null,
       );
     }
   }
@@ -1010,3 +1010,14 @@ final class _SheetFlexLoop(final SheetMotion _sheet) extends MotionLoop {
     return _sheet._flexDrag != null;
   }
 }
+
+/// The spring a shown sheet follows the keyboard on as it rises or falls, and
+/// what rides on the keyboard heads to its rest height on while the keyboard
+/// moves as UIKit announces it: the keyboard's own, critically damped,
+/// response 0.2667 s (stiffness 555, damping 47.1), laid out inside the
+/// keyboard's animation.
+///
+/// Measured on a sheet following the keyboard on the iOS 27.2 simulator; no
+/// bar has been measured on it.
+@internal
+const keyboardSpring = Spring.response(0.2667);

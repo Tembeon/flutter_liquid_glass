@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -111,16 +112,6 @@ final class const GlassKeyboard({
   /// No keyboard.
   static const hidden = GlassKeyboard();
 
-  /// The spring what rides on the keyboard heads to its rest height on
-  /// while the keyboard moves as UIKit announces it ([GlassKeyboardGuide]):
-  /// critically damped, response 0.2667 s (stiffness 555, damping 47.1), laid
-  /// out inside the keyboard's animation.
-  ///
-  /// Measured on a sheet following the keyboard on the iOS 27.2 simulator;
-  /// no bar has been measured on it.
-  @internal
-  static const spring = Spring.response(0.2667);
-
   /// Whether any of the keyboard is on the screen or on its way there.
   bool get isVisible => phase != GlassKeyboardPhase.hidden;
 
@@ -159,7 +150,7 @@ final class const GlassKeyboard({
 /// A container whose box does not end where the view does writes it for its
 /// content: a sheet gives the part of the keyboard over it, and a container
 /// that keeps its content clear of the keyboard, as a page that resizes for
-/// it, gives zero for both. A [GlassKeyboardGuide] below rides the keyboard
+/// it, gives zero for both. A `GlassKeyboardGuide` below rides the keyboard
 /// to the container's rest height, not the screen's.
 ///
 /// The keyboard's phase and the length of its move, and whether a finger
@@ -185,10 +176,13 @@ class const GlassKeyboardInsets({
   required final Widget child,
 
   /// The media [child] reads apart from the keyboard, or null for the
-  /// enclosing [MediaQuery]'s. Its bottom view inset becomes [height]; its
-  /// padding stays as given, so a container that writes the padding its
-  /// content keeps beside the keyboard writes it here, in the same
-  /// [MediaQuery].
+  /// enclosing [MediaQuery]'s. Its bottom view inset becomes [height].
+  ///
+  /// Given, its padding stays as given: a container that writes the padding
+  /// its content keeps beside the keyboard writes it here, in the same
+  /// [MediaQuery]. Left null, the bottom padding is what the enclosing one
+  /// keeps with no keyboard less [height], as Flutter takes the inset out
+  /// of the view padding.
   final MediaQueryData? data,
   super.key,
 }) extends StatelessWidget {
@@ -219,6 +213,14 @@ class const GlassKeyboardInsets({
     final media = given ?? MediaQuery.of(context);
     return MediaQuery(
       data: media.copyWith(
+        padding: given != null
+            ? null
+            : media.padding.copyWith(
+                bottom: math.max(
+                  0,
+                  media.bottomPaddingWithoutKeyboard - height,
+                ),
+              ),
         viewInsets: media.viewInsets.copyWith(bottom: height),
       ),
       child: reported,
@@ -234,141 +236,12 @@ class const GlassKeyboardInsets({
   }
 }
 
-/// Where what rides on the software keyboard stands over the bottom of its
-/// box, in each frame: a bar seated on the keyboard, a panel kept above it.
-///
-/// UIKit: `UIKeyboardLayoutGuide`, which UIKit moves inside the keyboard's
-/// animation, aimed at its end frame.
-///
-/// While the keyboard moves as UIKit announces it
-/// ([GlassKeyboardPhase.showing] and [GlassKeyboardPhase.hiding]) the guide
-/// heads where the keyboard comes to rest in the box ([GlassKeyboard.of]) on
-/// [GlassKeyboard.spring], from where it stands; at once for a move that
-/// takes no time. Elsewhere it is the keyboard's height in each frame
-/// ([GlassKeyboard.heightOf]): where nothing reports the keyboard, while a
-/// finger drags it and until it rests after the drag, and while it rests,
-/// where the guide settles on the spring first if it still moves. Under a
-/// [GlassKeyboardInsets] both are that box's.
-///
-/// A host [read]s the keyboard where its context reads it whenever that
-/// changes, and lays out from [value]: a render object that listens to the
-/// guide and marks its layout moves with the keyboard without a build. The
-/// guide tells its listeners in the frame it changes, from a read as well as
-/// from the clock's frames.
-///
-/// ```dart
-/// late final _guide = GlassKeyboardGuide(
-///   clock: MotionClockScope.of(context),
-/// );
-///
-/// @override
-/// void didChangeDependencies() {
-///   super.didChangeDependencies();
-///   _guide.read(context);
-/// }
-/// ```
-final class GlassKeyboardGuide({required final MotionClock _clock})
-    extends ChangeNotifier
-    implements ValueListenable<double> {
-  /// Creates a guide at the bottom of its box, stepped on `clock`.
-  this;
-
-  late final _motion = MotionValue<double>(
-    0,
-    spring: GlassKeyboard.spring,
-    converter: MotionConverter.length,
-    clock: _clock,
-  );
-  bool _springing = false;
-  bool _read = false;
-  bool _held = false;
-  double _still = 0;
-  double _target = 0;
-
-  @override
-  double get value => _springing ? _motion.value : _still;
-
-  /// Where the latest [read] sends the guide.
-  double get target => _target;
-
-  /// Whether the guide stands where it is, taking reads without following
-  /// them; let go, it is at once where the latest [read] sends it.
-  bool get held => _held;
-  set held(bool value) {
-    if (value == _held) return;
-    _held = value;
-    _stand(value ? this.value : _target);
-  }
-
-  /// Takes the keyboard where [context] reads it. With [jump] the guide is
-  /// there at once, for a host whose own motion carries what rides on it,
-  /// as a search field's focus transition carries the field.
-  void read(BuildContext context, {bool jump = false}) {
-    final live = GlassKeyboard.heightOf(context);
-    final keyboard = GlassKeyboard.of(context);
-    final follows = _followed(context);
-    final first = !_read;
-    _read = true;
-    final aims =
-        !follows &&
-        (keyboard.phase == GlassKeyboardPhase.showing ||
-            keyboard.phase == GlassKeyboardPhase.hiding);
-    _target = aims ? keyboard.restHeight : live;
-    if (_held) return;
-    if (first ||
-        jump ||
-        follows ||
-        (aims ? keyboard.duration == Duration.zero : !_springing)) {
-      _stand(_target);
-    } else {
-      _springTo(_target);
-    }
-  }
-
-  void _stand(double value) {
-    final was = this.value;
-    if (_springing) {
-      _springing = false;
-      _motion.removeListener(_stepped);
-    }
-    _still = value;
-    if (value != was) notifyListeners();
-  }
-
-  void _springTo(double target) {
-    final t = _clock.now;
-    if (!_springing) {
-      if (_still == target) return;
-      _motion.snap(t, _still);
-      _springing = true;
-      _motion.addListener(_stepped);
-    } else if (_motion.target == target) {
-      return;
-    }
-    _motion.retarget(t, target);
-  }
-
-  void _stepped() {
-    if (_motion.restsAt(_clock.now)) {
-      _springing = false;
-      _motion.removeListener(_stepped);
-      _still = _motion.target;
-    }
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    if (_springing) _motion.removeListener(_stepped);
-    super.dispose();
-  }
-}
-
-// Whether what rides on the keyboard at [context] follows its height in each
-// frame rather than where it heads: nothing reports the keyboard there, or a
-// finger drags it, or a finger's drag moved it and it has not come to rest
-// since. The platform announces none of these moves.
-bool _followed(BuildContext context) {
+/// Whether what rides on the keyboard at [context] follows its height in each
+/// frame rather than where it heads: nothing reports the keyboard there, or a
+/// finger drags it, or a finger's drag moved it and it has not come to rest
+/// since. The platform announces none of these moves.
+@internal
+bool followsKeyboardHeight(BuildContext context) {
   final scope = context
       .dependOnInheritedWidgetOfExactType<_GlassKeyboardInherited>();
   final keyboard = scope?.keyboard;

@@ -145,6 +145,7 @@ export 'src/widgets/navigation/chrome_page_scaffold.dart'
 export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
 export 'src/widgets/navigation/column_divider.dart' show GlassColumnDivider;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
+export 'src/widgets/navigation/keyboard_guide.dart' show GlassKeyboardGuide;
 export 'src/widgets/navigation/navigation_bar.dart' show GlassNavigationBar;
 export 'src/widgets/navigation/navigation_bar_style.dart'
     show GlassNavigationBarStyle;
