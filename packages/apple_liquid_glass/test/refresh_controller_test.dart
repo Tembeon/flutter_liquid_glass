@@ -372,4 +372,14 @@ void main() {
     await _settle(tester, 10);
     expect(redTicks(), isTrue);
   });
+
+  test('a control with neither onRefresh nor a controller asserts', () {
+    expect(
+      () => RawGlassSliverRefreshControl(
+        extent: 60,
+        builder: (context, details) => const SizedBox(),
+      ),
+      throwsAssertionError,
+    );
+  });
 }

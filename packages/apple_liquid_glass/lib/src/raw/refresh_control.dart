@@ -228,7 +228,12 @@ class const RawGlassSliverRefreshControl({
   super.key,
 }) extends StatefulWidget {
   /// Creates a refresh control that [builder] draws.
-  this;
+  this
+    : assert(
+        onRefresh != null || controller != null,
+        'A refresh control with neither onRefresh nor a controller never '
+        'ends a refresh.',
+      );
 
   @override
   State<RawGlassSliverRefreshControl> createState() =>
