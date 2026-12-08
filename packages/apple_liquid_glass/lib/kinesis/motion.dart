@@ -18,7 +18,8 @@
 /// motion's time. A retarget on a spring keeps position and velocity, so an
 /// interruption never jumps. At rest it asks for no frames. Reduce Motion
 /// reaches every motion through one channel, `Motion.traits`; a value no
-/// motion owns and `MotionAnimator` read `MotionTraits.platform`.
+/// motion owns reads `MotionTraits.platform`, and `MotionAnimator` the
+/// `traits` its holder sets, else the platform's.
 /// `MotionAnimator` mirrors UIKit's property animator, so its commands take
 /// their time as an optional `at:`.
 ///

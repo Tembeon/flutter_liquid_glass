@@ -76,11 +76,17 @@ class _TimelinesDemoState() extends State<TimelinesDemo> {
         (_scrubFrom + details.translation.dx / _barWidth).clamp(0.0, 1.0),
   );
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _animator.traits = MotionTraitsOverride.of(context);
+  }
+
   MotionAnimator _newAnimator() {
     final animator = MotionAnimator(
       animation: const TimingCurve.easeInOut(duration: 1.6),
       pausesOnCompletion: true,
-    );
+    )..traits = MotionTraitsOverride.of(context);
     animator.addAnimation(_x, 1);
     animator.addAnimation(_turn, pi);
     return animator;

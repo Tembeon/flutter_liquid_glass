@@ -7,8 +7,7 @@ import 'package:flutter/widgets.dart';
 
 /// Holds [motion] on its clock while this widget is in the tree, so the
 /// clock steps it whenever it moves, and gives it the motion preferences
-/// of its place ([MotionTraitsOverride], else the platform and
-/// `MediaQuery.disableAnimations`).
+/// of its place ([MotionTraitsOverride.of]).
 ///
 /// Under a muted `TickerMode` the scope lets go of the motion; the clock
 /// still steps it while a selection of it has listeners. Nothing is lost,

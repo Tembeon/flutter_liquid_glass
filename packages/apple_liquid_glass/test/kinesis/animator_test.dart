@@ -63,6 +63,27 @@ void main() {
     expect(ends, [MotionAnimatorPosition.end]);
   });
 
+  test("the traits its holder sets win over the platform's", () {
+    MotionTraits.debugPlatformOverride = const MotionTraits(reduceMotion: true);
+    addTearDown(() => MotionTraits.debugPlatformOverride = null);
+    final clock = ManualMotionClock();
+    final x = MotionValue<double>(0, clock: clock);
+    final animator =
+        MotionAnimator(
+            animation: const TimingCurve.linear(
+              duration: 1,
+              reduced: TimingCurve.linear(duration: 0.2),
+            ),
+            clock: clock,
+          )
+          ..traits = const MotionTraits()
+          ..addAnimation<double>(x, 100);
+    addTearDown(animator.dispose);
+    animator.start();
+    clock.advanceTo(0.1);
+    expect(x.value, closeTo(10, 1e-6));
+  });
+
   test('runs forward to completion and invokes completions in order', () {
     final clock = ManualMotionClock();
     final x = MotionValue<double>(0, clock: clock);

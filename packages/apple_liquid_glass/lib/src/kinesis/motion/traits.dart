@@ -7,9 +7,8 @@ import 'package:flutter/foundation.dart';
 ///
 /// UIKit: `UIAccessibility.isReduceMotionEnabled` and
 /// `prefersCrossFadeTransitions`. A motion reads the traits of the
-/// `MotionScope` that holds it, which reads `MotionTraitsOverride` over what
-/// the nearest `MotionPlatformTraits` reports; a value outside a scope reads
-/// [MotionTraits.platform].
+/// `MotionScope` that holds it (`MotionTraitsOverride.of`); a value outside a
+/// scope reads [MotionTraits.platform].
 ///
 /// See also:
 ///

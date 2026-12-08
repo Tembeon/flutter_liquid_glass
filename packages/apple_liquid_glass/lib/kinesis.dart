@@ -56,9 +56,9 @@
 ///   Transitions, which follows Reduce Motion unless set, and otherwise
 ///   flies on the reduced forms of its policy's animations, or cuts where
 ///   the center's is immediate. The widgets give their
-///   motions the traits of their place: a `MotionTraitsOverride`, else the
-///   platform's with `MediaQuery.disableAnimations`. A value no motion owns,
-///   and a `MotionAnimator`, read `MotionTraits.platform`.
+///   motions the traits of their place (`MotionTraitsOverride.of`). A value
+///   no motion owns reads `MotionTraits.platform`, and a `MotionAnimator` the
+///   `traits` its holder sets, else the platform's.
 ///
 /// ## `AnimationController` and `Simulation`
 ///
