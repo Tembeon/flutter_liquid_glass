@@ -263,6 +263,29 @@ void main() {
     expect(loupe.isShownAt(3), isFalse);
   });
 
+  test('a finger that drags 33.15 below where it opened the loupe closes '
+      'it, as UIKit at 0.85 of 39, and the loupe follows it no more', () {
+    final loupe = _loupe()
+      ..open(
+        0,
+        caret: _caretAt(90),
+        point: const Offset(90, 221),
+        bounds: _window,
+      );
+    loupe
+      ..advance(1)
+      ..move(1, caret: _caretAt(90), point: const Offset(90, 254.1));
+    expect(loupe.isOpen, isTrue);
+    loupe.move(1, caret: _caretAt(90), point: const Offset(90, 254.2));
+    expect(loupe.isOpen, isFalse);
+    loupe
+      ..move(1, caret: _caretAt(150), point: const Offset(150, 221))
+      ..advance(3);
+    expect(loupe.isOpen, isFalse);
+    expect(loupe.focus.dx, closeTo(90, 1e-6));
+    expect(loupe.bodyAt(3), rectMoreOrLessEquals(_caretAt(90), epsilon: 0.01));
+  });
+
   test('a caret that moves while the loupe opens leaves its opening shape '
       'where it started; it reopens from where its close is', () {
     final loupe = _loupe()

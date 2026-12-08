@@ -561,7 +561,7 @@ class const _TextFieldLook({
           style: text,
           cursorColor: cursor,
           scale: scale,
-          loupeBuilder: glassTextLoupe,
+          loupeBuilder: GlassTextLoupe.builder,
         ),
       ],
     );

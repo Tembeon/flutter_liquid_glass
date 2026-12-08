@@ -670,7 +670,7 @@ class const _AlertFieldLook({
                   style: text,
                   cursorColor: GlassTheme.caretColorOf(context),
                   scale: scale,
-                  loupeBuilder: glassTextLoupe,
+                  loupeBuilder: GlassTextLoupe.builder,
                 ),
               ],
             ),

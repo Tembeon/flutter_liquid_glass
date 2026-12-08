@@ -182,7 +182,7 @@ Widget _app(
                   cursorColor: _clear,
                   selectionColor: _clear,
                   scale: GlassTextScale.of(context),
-                  loupeBuilder: glassTextLoupe,
+                  loupeBuilder: GlassTextLoupe.builder,
                 ),
               ),
             ),

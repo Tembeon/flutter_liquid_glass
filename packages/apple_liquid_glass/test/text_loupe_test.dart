@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -203,12 +207,118 @@ void main() {
       expect(body.width, closeTo(115, 0.01));
       expect(body.height, closeTo(85, 0.01));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
+      expect(find.byType(GlassTextLoupe), findsOneWidget);
       await gesture.up();
       await tester.pumpAndSettle();
       expect(_lens, findsNothing);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  for (final (name, field)
+      in <(String, Widget Function(TextEditingController))>[
+        ('text field', (text) => GlassTextField(controller: text)),
+        ('search field', (text) => GlassSearchField(controller: text)),
+        (
+          'text view',
+          (text) =>
+              SizedBox(height: 100, child: GlassTextView(controller: text)),
+        ),
+      ]) {
+    testWidgets(
+      "a $name raises iOS 27's loupe, GlassTextLoupe",
+      (tester) async {
+        final controller = TextEditingController(text: 'Hello wide world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(field(controller)));
+        final text = tester.getRect(find.byType(EditableText));
+        final gesture = await _press(
+          tester,
+          text.topLeft + const Offset(30, 11),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(seconds: 1));
+        final loupe = find.byType(GlassTextLoupe);
+        expect(loupe, findsOneWidget);
+        expect(find.descendant(of: loupe, matching: _lens), findsOneWidget);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(loupe, findsNothing);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
+  test('each glass field raises its loupe through GlassTextLoupe.builder, '
+      'a tear-off that is the same function at every build, where a '
+      'closure would be a new one', () {
+    final argument = RegExp(r'^\s*loupeBuilder:\s*(.+?),?$');
+    final passed = <String, List<String>>{};
+    for (final file in Directory('lib/src/widgets').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      for (final line in file.readAsLinesSync()) {
+        if (line.trimLeft().startsWith('//')) continue;
+        final value = argument.firstMatch(line)?.group(1);
+        if (value == null) continue;
+        (passed[file.uri.pathSegments.last] ??= []).add(value);
+      }
+    }
+    expect(passed.keys, {
+      'text_field.dart',
+      'search_field.dart',
+      'text_view.dart',
+      'alert_view.dart',
+    });
+    expect(
+      passed.values.expand((values) => values),
+      everyElement('GlassTextLoupe.builder'),
+    );
+  });
+
+  testWidgets("iOS 27's loupe lays the caret's line, magnified, under a "
+      'lens of clear glass, both on the frames its field gives it, over '
+      'the whole overlay', (tester) async {
+    final frame = MotionSelection(
+      () => const GlassFrame(rect: Rect.fromLTWH(40, 40, 115, 85), lift: 1),
+    );
+    final lens = MotionSelection(() => Matrix4.diagonal3Values(1.25, 1.25, 1));
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 200,
+          child: GlassTextLoupe(
+            details: GlassTextLoupeDetailsInternal.create(
+              frame: frame,
+              lens: lens,
+            ),
+          ),
+        ),
+      ),
+    );
+    final loupe = find.byType(GlassTextLoupe);
+    final magnifier = find.descendant(
+      of: loupe,
+      matching: find.byType(GlassMagnifier),
+    );
+    final glass = find.descendant(of: loupe, matching: _lens);
+    expect(tester.widget<GlassMagnifier>(magnifier).frame, same(frame));
+    expect(tester.widget<GlassMagnifier>(magnifier).lens, same(lens));
+    expect(tester.widget<GlassSurface>(glass).frame, same(frame));
+    expect(tester.widget<GlassSurface>(glass).glass, const Glass.clear());
+    expect(tester.getSize(magnifier), const Size(300, 200));
+    expect(tester.getSize(glass), const Size(300, 200));
+    final painted = <RenderObject>[];
+    void visit(RenderObject node) {
+      painted.add(node);
+      node.visitChildren(visit);
+    }
+
+    visit(tester.renderObject(loupe));
+    expect(
+      painted.indexOf(tester.renderObject(magnifier)),
+      lessThan(painted.indexOf(tester.renderObject(glass))),
+    );
+  });
 
   testWidgets(
     'a raw field whose look gives the loupe no look raises none',

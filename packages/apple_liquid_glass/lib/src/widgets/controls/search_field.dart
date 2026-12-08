@@ -437,7 +437,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
                   cursorColor: color(look.cursorColor),
                   backgroundCursorColor: placeholderColor,
                   scale: scale,
-                  loupeBuilder: glassTextLoupe,
+                  loupeBuilder: GlassTextLoupe.builder,
                 ),
               ],
             ),

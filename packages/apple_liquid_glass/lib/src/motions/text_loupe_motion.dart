@@ -28,9 +28,12 @@ import 'package:flutter/painting.dart';
 /// along its motion and narrows across it by UIKit's flex law for a loupe
 /// of its size ([FlexSpec.loupeForSize]), on that law's tracking spring;
 /// under Reduce Motion it does not flex. The loupe stands on the caret's
-/// line, and slides with it to another. Closing, it shrinks back into the
-/// caret's rect, its rise and magnification with it, on a critically
-/// damped spring of response 0.23.
+/// line, and slides with it to another. A finger that drags
+/// [dismissThreshold] of [dismissDistance], 33.15 points, below where it
+/// opened the loupe closes it, and the loupe follows the finger no more
+/// until it opens again. Closing, it shrinks back into the caret's rect,
+/// its rise and magnification with it, on a critically damped spring of
+/// response 0.23.
 ///
 /// The owner tells it where the caret and the finger are ([open], [move])
 /// and that the gesture ended ([close]), and draws the body it gives
@@ -41,22 +44,21 @@ import 'package:flutter/painting.dart';
 /// Fidelity. UIKit keeps the finger's distance from the caret only when the
 /// finger grabs the caret itself, a gesture Flutter's text fields do not
 /// have (they move the caret under the finger), so the loupe follows the
-/// finger. Not ported: the loupe hiding once the finger drags 33 points
-/// below where it opened, which belongs with UIKit's rule of the line a
-/// finger's caret goes to, not ported either; a close that began about
-/// 0.05 seconds after the lift and the half second a loupe left without
-/// moving lingered. NEAR: as it opens, UIKit's body shows the magnified
-/// text through a clear border that thins from 42.5 to 2 points, where here
-/// the magnified text rises with the body; the flex reads the body at its
-/// open size while it grows out of the caret.
+/// finger. Not ported: UIKit's rule of the line a finger's caret goes to; a
+/// close that began about 0.05 seconds after the lift and the half second a
+/// loupe left without moving lingered. NEAR: as it opens, UIKit's body shows
+/// the magnified text through a clear border that thins from 42.5 to 2
+/// points, where here the magnified text rises with the body; the flex reads
+/// the body at its open size while it grows out of the caret.
 ///
 /// From UIKit's code, confirmed on the iOS 27.2 simulator: the sizes, the
-/// lift, the magnifications, the margins, the springs, the per-frame goal
-/// and the flex (text-loupe passport, "Spec").
+/// lift, the magnifications, the margins, the springs, the per-frame goal,
+/// the flex and the drag-down close (text-loupe passport, "Spec").
 ///
 /// See also:
 ///
 ///  * `GlassTextLoupeBuilder`, which draws the loupe it moves.
+///  * `GlassTextLoupe`, the loupe of iOS 27 it moves.
 ///  * [FlexSpec.loupeForSize], the spec of its flex.
 final class TextLoupeMotion({super.clock}) extends Motion {
   /// Creates a closed loupe, stepped by [clock] ([MotionClock.instance]
@@ -91,14 +93,15 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   /// caret rather than on itself.
   static const double caretReach = 10;
 
-  /// Vertical drag-down reference distance (`39` pt) and dismissal fraction
-  /// (`0.85`, about `33.15` pt below where the loupe opened).
+  /// The drag down from where the finger opened the loupe that UIKit
+  /// measures the loupe's dismissal against: 39 points.
   ///
   /// From UIKit's code, confirmed on the iOS 27.2 simulator (text-loupe
   /// passport, "Spec").
   static const double dismissDistance = 39;
 
-  /// See [dismissDistance].
+  /// The share of [dismissDistance] a finger drags down to close the loupe:
+  /// 0.85, 33.15 points below where it opened the loupe.
   static const double dismissThreshold = 0.85;
 
   static const Spring _openSpring = Spring.response(0.4);
