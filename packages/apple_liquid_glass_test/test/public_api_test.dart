@@ -4,7 +4,12 @@ import 'package:api_listing/api_listing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The names this package exports from `apple_liquid_glass` itself.
-const _reexported = {'ManualMotionClock'};
+const _reexported = {
+  'ManualMotionClock',
+  'MotionHapticCall',
+  'MotionHapticEvent',
+  'MotionHapticRecorder',
+};
 
 void main() {
   late ApiListing listing;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -26,7 +27,6 @@ Widget _app(
       child: GlassTheme(
         data: GlassThemeData(colorScheme: colorScheme),
         child: MotionHapticScope(
-          enabled: true,
           player: player,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(
@@ -81,18 +81,22 @@ void main() {
       'the control, not in every frame of the pull, and the refresh plays '
       'it', (tester) async {
     await _phone(tester);
-    final player = _Spy();
+    final player = MotionHapticRecorder();
+    List<MotionHaptic?> prepared() => [
+      for (final event in player.events)
+        if (event.call == MotionHapticCall.prepare) event.haptic,
+    ];
     await tester.pumpWidget(_app(() async {}, player: player));
     final gesture = await _pull(tester, 60);
-    expect(player.prepared, [MotionHaptic.lightImpact]);
+    expect(prepared(), [MotionHaptic.lightImpact]);
     expect(player.played, isEmpty);
     await gesture.up();
     await _settle(tester);
     final refresh = await _pull(tester, 700);
     await tester.pump();
     expect(player.played, [MotionHaptic.lightImpact]);
-    expect(player.prepared.length, inInclusiveRange(2, 3));
-    expect(player.prepared.toSet(), {MotionHaptic.lightImpact});
+    expect(prepared().length, inInclusiveRange(2, 3));
+    expect(prepared().toSet(), {MotionHaptic.lightImpact});
     await refresh.up();
     await _settle(tester);
   });
@@ -370,18 +374,4 @@ void main() {
       reason: 'no other refresh as the content springs back',
     );
   });
-}
-
-final class _Spy() implements MotionHapticPlayer {
-  final prepared = <MotionHaptic>[];
-  final played = <MotionHaptic>[];
-
-  @override
-  void touchBegan() {}
-
-  @override
-  void prepare(MotionHaptic haptic) => prepared.add(haptic);
-
-  @override
-  void play(MotionHaptic haptic, {double intensity = 1}) => played.add(haptic);
 }

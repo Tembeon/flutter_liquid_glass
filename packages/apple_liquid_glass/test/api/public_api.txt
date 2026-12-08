@@ -7015,12 +7015,14 @@ abstract interface class MotionHapticPlayer
   abstract void touchBegan()
 class MotionHapticScope extends StatelessWidget
   const MotionHapticScope({
-    required bool enabled,
     required Widget child,
+    bool enabled = ...,
     MotionHapticPlayer? player,
+    MotionHapticPlayer? defaultPlayer,
     Key? key,
   })
   final Widget child
+  final MotionHapticPlayer? defaultPlayer
   final bool enabled
   static bool enabledOf(BuildContext context)
   final MotionHapticPlayer? player
@@ -10401,6 +10403,29 @@ base class ManualMotionClock extends MotionClock
   ManualMotionClock({double start = ..., double frameRate = ...})
   void advanceTo(double t)
   overrides: framePeriod, frameRate, frameTime, stamp
+enum MotionHapticCall
+  touchBegan,
+  prepare,
+  play,
+final class MotionHapticEvent
+  const MotionHapticEvent({
+    required MotionHapticCall call,
+    MotionHaptic? haptic,
+    double intensity = ...,
+    double? time,
+  })
+  final MotionHapticCall call
+  final MotionHaptic? haptic
+  final double intensity
+  final double? time
+  overrides: ==, hashCode, toString
+final class MotionHapticRecorder implements MotionHapticPlayer
+  MotionHapticRecorder({MotionClock? clock})
+  void clear()
+  final MotionClock? clock
+  List<MotionHapticEvent> get events
+  List<MotionHaptic> get played
+  overrides: play, prepare, touchBegan
 Iterable<MotionClock> debugDrawnClocks(RenderObject box)
 
 # package:apple_liquid_glass/kinesis/widgets.dart

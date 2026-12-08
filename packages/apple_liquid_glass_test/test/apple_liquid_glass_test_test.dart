@@ -222,6 +222,19 @@ void main() {
     expect(count, 1);
   });
 
+  testWidgets("a haptic recorder above the test scope hears a switch's "
+      'toggle, over the platform player the scope gives', (tester) async {
+    final haptics = MotionHapticRecorder();
+    await tester.pumpWidget(
+      MotionHapticScope(
+        player: haptics,
+        child: _app(GlassSwitch(value: false, onChanged: (_) {})),
+      ),
+    );
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    expect(haptics.played, [MotionHaptic.lightImpact]);
+  });
+
   testWidgets('pickGlassSwipeAction opens a row and taps its action', (
     tester,
   ) async {

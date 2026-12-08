@@ -70,6 +70,7 @@ final class _SelectionThrottle(
 /// See also:
 ///
 ///  * [FlutterHapticPlayer], the one on Flutter's channel.
+///  * `MotionHapticRecorder`, which records what a test's controls play.
 ///  * [MotionHapticScope], which gives regions a player.
 abstract interface class MotionHapticPlayer() {
   /// A finger landed on a control that plays haptics: readies the
@@ -135,6 +136,12 @@ final class const FlutterHapticPlayer() implements MotionHapticPlayer {
 /// scope cannot turn haptics back on below one that turned them off. A
 /// presentation shown from under it (`showPresentation`) keeps it.
 ///
+/// A player comes in one of two slots, each inherited on its own: an
+/// explicit [player] anywhere above wins over the platform's
+/// [defaultPlayer], wherever the two stand. An app's player, or a test's
+/// `MotionHapticRecorder`, goes in [player], above or below the scope of
+/// the platform layer (as `GlassScope` builds) that fills [defaultPlayer].
+///
 /// [MotionHaptic.selection] is throttled to
 /// [MotionHaptic.selectionMinimumInterval].
 ///
@@ -143,19 +150,26 @@ final class const FlutterHapticPlayer() implements MotionHapticPlayer {
 ///  * [MotionHapticPlayer], what plays.
 ///  * [MotionHapticPlay], which plays for a control.
 class const MotionHapticScope({
-  /// Whether the regions below play their haptics.
-  required final bool enabled,
-
   /// The subtree the scope governs.
   required final Widget child,
 
-  /// What plays the haptics below, or null for the enclosing scope's,
-  /// [FlutterHapticPlayer] at the top: the platform's generators, or a
-  /// test's spy.
+  /// Whether the regions below play their haptics.
+  final bool enabled = true,
+
+  /// What plays the haptics below, or null for the enclosing scope's: an
+  /// app's player or a test's recorder. It wins over every
+  /// [defaultPlayer], above it or below.
   final MotionHapticPlayer? player,
+
+  /// What plays the haptics below where no scope above names a [player],
+  /// or null for the enclosing scope's, [FlutterHapticPlayer] at the top:
+  /// the platform's generators, which a platform layer such as
+  /// `GlassScope` gives here.
+  final MotionHapticPlayer? defaultPlayer,
   super.key,
 }) extends StatelessWidget {
-  /// Turns the haptics of [child] on or off, played by [player] when given.
+  /// Turns the haptics of [child] on or off, played by [player] or
+  /// [defaultPlayer] when given.
   this;
 
   /// Whether haptics are on at [context]: false below any scope that turns them
@@ -183,6 +197,13 @@ class const MotionHapticScope({
           player,
           defaultValue: null,
         ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionHapticPlayer>(
+          'defaultPlayer',
+          defaultPlayer,
+          defaultValue: null,
+        ),
       );
   }
 
@@ -192,6 +213,7 @@ class const MotionHapticScope({
     return _HapticScope(
       enabled: enabled && _enabledUnder(parent),
       player: player ?? parent?.player,
+      defaultPlayer: defaultPlayer ?? parent?.defaultPlayer,
       child: child,
     );
   }
@@ -246,7 +268,7 @@ MotionHapticPlayer? _playerAt(BuildContext context) {
   if (!context.mounted) return null;
   final scope = context.getInheritedWidgetOfExactType<_HapticScope>();
   if (!_enabledUnder(scope)) return null;
-  return scope?.player ?? const FlutterHapticPlayer();
+  return scope?.player ?? scope?.defaultPlayer ?? const FlutterHapticPlayer();
 }
 
 bool _enabledUnder(_HapticScope? scope) => scope?.enabled ?? true;
@@ -254,15 +276,22 @@ bool _enabledUnder(_HapticScope? scope) => scope?.enabled ?? true;
 class const _HapticScope({
   required final bool enabled,
   required final MotionHapticPlayer? player,
+  required final MotionHapticPlayer? defaultPlayer,
   required super.child,
 }) extends InheritedTheme {
   @override
-  Widget wrap(BuildContext context, Widget child) =>
-      _HapticScope(enabled: enabled, player: player, child: child);
+  Widget wrap(BuildContext context, Widget child) => _HapticScope(
+    enabled: enabled,
+    player: player,
+    defaultPlayer: defaultPlayer,
+    child: child,
+  );
 
   @override
   bool updateShouldNotify(_HapticScope oldWidget) =>
-      enabled != oldWidget.enabled || player != oldWidget.player;
+      enabled != oldWidget.enabled ||
+      player != oldWidget.player ||
+      defaultPlayer != oldWidget.defaultPlayer;
 }
 
 /// Plays a [MotionHaptic] for a control.

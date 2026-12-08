@@ -507,8 +507,11 @@ MotionConverter
 MotionDriven
 MotionFollow
 MotionHaptic
+MotionHapticCall
+MotionHapticEvent
 MotionHapticPlay
 MotionHapticPlayer
+MotionHapticRecorder
 MotionHapticScope
 MotionHitPolicy
 MotionKeyframes

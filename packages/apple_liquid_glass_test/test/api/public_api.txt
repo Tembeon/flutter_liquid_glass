@@ -91,3 +91,6 @@ extension MotionClockTester on WidgetTester
 const Duration glassPumpStep
 re-exported from package:apple_liquid_glass:
   ManualMotionClock
+  MotionHapticCall
+  MotionHapticEvent
+  MotionHapticRecorder

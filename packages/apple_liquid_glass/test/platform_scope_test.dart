@@ -2,6 +2,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
@@ -291,6 +292,31 @@ void main() {
           occlusions: [_statusCluster],
         ),
       );
+    });
+
+    testWidgets("an app's haptic player plays over the platform's, above "
+        'the scope and below it', (tester) async {
+      late BuildContext leaf;
+      final probe = Builder(
+        builder: (context) {
+          leaf = context;
+          return const SizedBox.shrink();
+        },
+      );
+      for (final above in [true, false]) {
+        final app = MotionHapticRecorder();
+        Widget reading(Widget child) => MediaQuery.fromView(
+          view: tester.view,
+          child: GlassPlatformScopeInternal.configured(child: child),
+        );
+        await tester.pumpWidget(
+          above
+              ? MotionHapticScope(player: app, child: reading(probe))
+              : reading(MotionHapticScope(player: app, child: probe)),
+        );
+        MotionHaptic.rigidImpact.play(leaf);
+        expect(app.played, [MotionHaptic.rigidImpact], reason: 'above: $above');
+      }
     });
 
     testWidgets("an app's override wins, above the scope too", (

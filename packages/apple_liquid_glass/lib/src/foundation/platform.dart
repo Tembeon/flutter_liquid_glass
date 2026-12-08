@@ -286,8 +286,7 @@ class _GlassPlatformScopeState()
       report = _report;
       settings = _settings;
       child = MotionHapticScope(
-        enabled: true,
-        player: _haptics,
+        defaultPlayer: _haptics,
         child: _GlassPlatformInherited(
           scope: this,
           report: report,

@@ -8,4 +8,7 @@ GlassTestScope
 GlassTester
 ManualMotionClock
 MotionClockTester
+MotionHapticCall
+MotionHapticEvent
+MotionHapticRecorder
 glassPumpStep

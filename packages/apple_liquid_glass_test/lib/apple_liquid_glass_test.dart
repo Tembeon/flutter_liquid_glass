@@ -11,6 +11,8 @@
 ///   `GlassContainer` draws, as a `GlassContainerProbe`.
 /// - `GlassTestScope`: a `GlassScope` whose glass draws the same on every
 ///   machine.
+/// - `MotionHapticRecorder`: a haptic player that records what the widgets
+///   play, given as a `MotionHapticScope`'s player around the app.
 ///
 /// Add it to `dev_dependencies` beside `flutter_test`. The motion clock is
 /// the process's: reset it before each test, or values still moving and
@@ -37,7 +39,12 @@
 /// ```
 library;
 
-export 'package:apple_liquid_glass/kinesis/testing.dart' show ManualMotionClock;
+export 'package:apple_liquid_glass/kinesis/testing.dart'
+    show
+        ManualMotionClock,
+        MotionHapticCall,
+        MotionHapticEvent,
+        MotionHapticRecorder;
 
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/island_probe.dart'

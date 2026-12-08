@@ -17,15 +17,14 @@ void main() {
       'impacts play freely', (tester) async {
     const interval = MotionHaptic.selectionMinimumInterval;
     final clock = ManualMotionClock();
-    final played = <MotionHaptic>[];
+    final haptics = MotionHapticRecorder(clock: clock);
     late BuildContext leafContext;
 
     await tester.pumpWidget(
       MotionClockScope(
         clock: clock,
         child: MotionHapticScope(
-          enabled: true,
-          player: _Spy(played),
+          player: haptics,
           child: Builder(
             builder: (context) {
               leafContext = context;
@@ -41,11 +40,11 @@ void main() {
     MotionHaptic.selection.play(leafContext);
     clock.advanceTo(interval - 0.001);
     MotionHaptic.selection.play(leafContext);
-    expect(played, [MotionHaptic.selection]);
+    expect(haptics.played, [MotionHaptic.selection]);
 
     clock.advanceTo(interval + 0.001);
     MotionHaptic.selection.play(leafContext);
-    expect(played, [MotionHaptic.selection, MotionHaptic.selection]);
+    expect(haptics.events.map((event) => event.time), [0, interval + 0.001]);
 
     // Impacts and notifications are not throttled.
     MotionHaptic.softImpact.play(leafContext);
@@ -53,7 +52,7 @@ void main() {
     MotionHaptic.success.play(leafContext);
     MotionHaptic.warning.play(leafContext);
     MotionHaptic.error.play(leafContext);
-    expect(played.sublist(2), [
+    expect(haptics.played.sublist(2), [
       MotionHaptic.softImpact,
       MotionHaptic.rigidImpact,
       MotionHaptic.success,
@@ -119,7 +118,7 @@ void main() {
     tester,
   ) async {
     final clock = ManualMotionClock();
-    final played = <MotionHaptic>[];
+    final haptics = MotionHapticRecorder();
     late BuildContext leafContext;
 
     await tester.pumpWidget(
@@ -128,8 +127,7 @@ void main() {
         child: MotionHapticScope(
           enabled: false,
           child: MotionHapticScope(
-            enabled: true,
-            player: _Spy(played),
+            player: haptics,
             child: Builder(
               builder: (context) {
                 leafContext = context;
@@ -143,7 +141,7 @@ void main() {
 
     MotionHaptic.lightImpact.play(leafContext);
     MotionHaptic.selection.play(leafContext);
-    expect(played, isEmpty);
+    expect(haptics.events, isEmpty);
   });
 
   testWidgets(
@@ -154,12 +152,11 @@ void main() {
     ) async {
       for (final scoped in [false, true]) {
         MotionClock.debugReset();
-        final played = <MotionHaptic>[];
+        final haptics = MotionHapticRecorder();
         late BuildContext leafContext;
 
         final scope = MotionHapticScope(
-          enabled: true,
-          player: _Spy(played),
+          player: haptics,
           child: Builder(
             builder: (context) {
               leafContext = context;
@@ -177,13 +174,13 @@ void main() {
         SchedulerBinding.instance.scheduleFrame();
         await tester.pump(const Duration(milliseconds: 20));
         MotionHaptic.selection.play(leafContext);
-        expect(played, [MotionHaptic.selection]);
+        expect(haptics.played, [MotionHaptic.selection]);
 
         SchedulerBinding.instance.scheduleFrame();
         await tester.pump(const Duration(milliseconds: 30));
         MotionHaptic.selection.play(leafContext);
         expect(
-          played,
+          haptics.played,
           [MotionHaptic.selection, MotionHaptic.selection],
           reason: 'scoped: $scoped',
         );
@@ -196,14 +193,13 @@ void main() {
       'control readies, and a finger landing on a region readies it', (
     tester,
   ) async {
-    final spy = _Spy([]);
+    final haptics = MotionHapticRecorder();
     late BuildContext leaf;
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: MotionHapticScope(
-          enabled: true,
-          player: spy,
+          player: haptics,
           child: Center(
             child: InputRegion(
               interactions: [TapInteraction(onTap: (_) {})],
@@ -219,33 +215,107 @@ void main() {
       ),
     );
     MotionHaptic.lightImpact.play(leaf, intensity: 0.85);
-    expect(spy.played, [MotionHaptic.lightImpact]);
-    expect(spy.intensities, [0.85]);
     MotionHaptic.selection.prepare(leaf);
-    expect(spy.prepared, [MotionHaptic.selection]);
     final finger = await tester.startGesture(
       tester.getCenter(find.byType(InputRegion)),
     );
-    expect(spy.touches, 1);
+    expect(haptics.events, const [
+      MotionHapticEvent(
+        call: MotionHapticCall.play,
+        haptic: MotionHaptic.lightImpact,
+        intensity: 0.85,
+      ),
+      MotionHapticEvent(
+        call: MotionHapticCall.prepare,
+        haptic: MotionHaptic.selection,
+      ),
+      MotionHapticEvent(call: MotionHapticCall.touchBegan),
+    ]);
     await finger.up();
+    haptics.clear();
+    expect(haptics.events, isEmpty);
   });
-}
 
-final class _Spy(final List<MotionHaptic> played)
-    implements MotionHapticPlayer {
-  final List<double> intensities = [];
-  final List<MotionHaptic> prepared = [];
-  int touches = 0;
+  group('players', () {
+    late BuildContext leaf;
+    final probe = Builder(
+      builder: (context) {
+        leaf = context;
+        return const SizedBox.shrink();
+      },
+    );
 
-  @override
-  void touchBegan() => touches++;
+    testWidgets('an explicit player plays over the default one, whether it '
+        'stands above it or below', (tester) async {
+      for (final above in [true, false]) {
+        final app = MotionHapticRecorder();
+        final platform = MotionHapticRecorder();
+        await tester.pumpWidget(
+          above
+              ? MotionHapticScope(
+                  player: app,
+                  child: MotionHapticScope(
+                    defaultPlayer: platform,
+                    child: probe,
+                  ),
+                )
+              : MotionHapticScope(
+                  defaultPlayer: platform,
+                  child: MotionHapticScope(player: app, child: probe),
+                ),
+        );
+        MotionHaptic.rigidImpact.play(leaf);
+        MotionHaptic.success.prepare(leaf);
+        expect(app.events, hasLength(2), reason: 'above: $above');
+        expect(platform.events, isEmpty, reason: 'above: $above');
+      }
+    });
 
-  @override
-  void prepare(MotionHaptic haptic) => prepared.add(haptic);
+    testWidgets('the nearest default player plays where no scope names a '
+        'player', (tester) async {
+      final outer = MotionHapticRecorder();
+      final inner = MotionHapticRecorder();
+      await tester.pumpWidget(
+        MotionHapticScope(
+          defaultPlayer: outer,
+          child: MotionHapticScope(defaultPlayer: inner, child: probe),
+        ),
+      );
+      MotionHaptic.softImpact.play(leaf);
+      expect(inner.played, [MotionHaptic.softImpact]);
+      expect(outer.events, isEmpty);
+    });
 
-  @override
-  void play(MotionHaptic haptic, {double intensity = 1}) {
-    played.add(haptic);
-    intensities.add(intensity);
-  }
+    testWidgets('a scope that turns haptics off silences a default player '
+        'below it', (tester) async {
+      final platform = MotionHapticRecorder();
+      await tester.pumpWidget(
+        MotionHapticScope(
+          enabled: false,
+          child: MotionHapticScope(defaultPlayer: platform, child: probe),
+        ),
+      );
+      MotionHaptic.heavyImpact.play(leaf);
+      expect(platform.events, isEmpty);
+    });
+
+    testWidgets('a capture of the themes, as a presentation takes, keeps '
+        'both players', (tester) async {
+      final app = MotionHapticRecorder();
+      final platform = MotionHapticRecorder();
+      for (final named in [true, false]) {
+        await tester.pumpWidget(
+          MotionHapticScope(
+            player: named ? app : null,
+            child: MotionHapticScope(defaultPlayer: platform, child: probe),
+          ),
+        );
+        final themes = InheritedTheme.capture(from: leaf, to: null);
+        await tester.pumpWidget(themes.wrap(probe));
+        MotionHaptic.lightImpact.play(leaf);
+      }
+      expect(app.played, [MotionHaptic.lightImpact]);
+      expect(platform.played, [MotionHaptic.lightImpact]);
+    });
+  });
 }
