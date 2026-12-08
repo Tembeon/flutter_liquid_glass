@@ -25,11 +25,12 @@ Widget _app(Widget child) => Directionality(
   ),
 );
 
-/// Two islands of one union, 'a' and 'b', side by side; [controller]
-/// drives 'a'.
+/// Two islands of one union, 'a' and 'b', side by side, each showing
+/// content keyed 'content-<id>'; [controller] drives 'a' and [partner] 'b'.
 Widget _union({
   bool interactive = true,
   GlassIslandController? controller,
+  GlassIslandController? partner,
 }) => GlassContainer(
   spacing: 12,
   child: Row(
@@ -40,8 +41,8 @@ Widget _union({
           key: ValueKey(id),
           union: 'u',
           interactive: interactive,
-          controller: id == 'a' ? controller : null,
-          child: SizedBox.fromSize(size: _item),
+          controller: id == 'a' ? controller : partner,
+          child: SizedBox.fromSize(key: ValueKey('content-$id'), size: _item),
         ),
     ],
   ),
@@ -204,6 +205,93 @@ void main() {
       memberController.bodyRect()!.width,
       greaterThan(2 * _item.width - 1),
     );
+  });
+
+  testWidgets("a press on a union lifts each member's controller: its map "
+      "carries the member's box as the member's content rides the pressed "
+      'body, null at rest and for an island in no union; the listeners move '
+      'with the controller to the island it drives next', (tester) async {
+    final a = GlassIslandController();
+    final b = GlassIslandController();
+    var heard = 0;
+    void hear() => heard++;
+    a.lift.addListener(hear);
+    addTearDown(() => a.lift.removeListener(hear));
+    await tester.pumpWidget(_app(_union(controller: a, partner: b)));
+    await tester.pump();
+    expect(a.lift.value, isNull);
+    expect(b.lift.value, isNull);
+
+    // Where [controller]'s lift carries [id]'s box, on the screen.
+    Rect lifted(GlassIslandController controller, String id) {
+      final box = tester.getRect(find.byKey(ValueKey(id)));
+      return MatrixUtils.transformRect(
+        controller.lift.value!,
+        Offset.zero & box.size,
+      ).shift(box.topLeft);
+    }
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('b'))),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(_frame);
+      for (final (controller, id) in [(a, 'a'), (b, 'b')]) {
+        expect(
+          lifted(controller, id),
+          rectMoreOrLessEquals(
+            tester.getRect(find.byKey(ValueKey('content-$id'))),
+            epsilon: 1e-6,
+          ),
+          reason: '$id, frame $i',
+        );
+      }
+    }
+    expect(heard, greaterThan(0));
+    final content = tester.getRect(find.byKey(const ValueKey('content-a')));
+    expect(content.width, greaterThan(_item.width), reason: 'lifted');
+    await finger.up();
+    await tester.pumpAndSettle(_frame);
+    expect(a.lift.value, isNull);
+    expect(b.lift.value, isNull);
+
+    await tester.pumpWidget(_app(_union(partner: a)));
+    heard = 0;
+    final second = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('a'))),
+    );
+    await _frames(tester, 6);
+    expect(heard, greaterThan(0), reason: 'the listener moved to b');
+    expect(
+      lifted(a, 'b'),
+      rectMoreOrLessEquals(
+        tester.getRect(find.byKey(const ValueKey('content-b'))),
+        epsilon: 1e-6,
+      ),
+    );
+    await second.up();
+    await tester.pumpAndSettle(_frame);
+
+    final lone = GlassIslandController();
+    await tester.pumpWidget(
+      _app(
+        GlassContainer(
+          child: GlassIsland(
+            interactive: true,
+            controller: lone,
+            child: SizedBox.fromSize(size: _item),
+          ),
+        ),
+      ),
+    );
+    final third = await tester.startGesture(
+      tester.getCenter(find.byType(GlassIsland)),
+    );
+    await _frames(tester, 6);
+    expect(lone.bodyRect()!.width, greaterThan(_item.width));
+    expect(lone.lift.value, isNull, reason: 'its content rides its own body');
+    await third.up();
+    await tester.pumpAndSettle(_frame);
   });
 
   testWidgets('a press fed from a region beside the island measures its '

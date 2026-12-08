@@ -151,17 +151,32 @@ void main() {
   testWidgets('an island that layout moves as one comes in before it slides '
       "from where it stood on the change's spring, inside withSpring and "
       'withGlassContainerAnimation, with no swell; inside withoutAnimation it '
-      'jumps', (tester) async {
+      'jumps; in a MotionLayout the island draws the slide its item takes', (
+    tester,
+  ) async {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
-    for (final (change, spring) in <(void Function(VoidCallback), Spring?)>[
-      ((change) => withSpring(Spring.smooth, change), Spring.smooth),
-      (withGlassContainerAnimation, GlassContainerVariant.standard.spring),
-      (withoutAnimation, null),
-    ]) {
+    for (final (slides, change, spring)
+        in <(bool, void Function(VoidCallback), Spring?)>[
+          for (final slides in [false, true]) ...[
+            (
+              slides,
+              (change) => withSpring(Spring.smooth, change),
+              Spring.smooth,
+            ),
+            (
+              slides,
+              withGlassContainerAnimation,
+              GlassContainerVariant.standard.spring,
+            ),
+            (slides, withoutAnimation, null),
+          ],
+        ]) {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_Row(ids: const ['ab', 'cdef'], count: count));
+      await tester.pumpWidget(
+        _Row(ids: const ['ab', 'cdef'], count: count, slides: slides),
+      );
       await tester.pump();
       final before = _boxOf(tester, 'cdef');
       final content = tester.getRect(
@@ -177,7 +192,7 @@ void main() {
         expect(_frameOf(tester, 'cdef').rect, isNull);
         continue;
       }
-      expect(_drawnOf(tester, 'cdef'), before, reason: '$spring');
+      expect(_drawnOf(tester, 'cdef'), before, reason: '$slides, $spring');
       for (var i = 1; i <= 12; i++) {
         await tester.pump(_frame);
         final p = _progress(spring, i * 0.016);
@@ -188,7 +203,7 @@ void main() {
             before.left + (after.left - before.left) * p,
             epsilon: 0.5,
           ),
-          reason: '$spring, frame $i',
+          reason: '$slides, $spring, frame $i',
         );
         expect(
           _contentCenter(tester) - drawn.center,

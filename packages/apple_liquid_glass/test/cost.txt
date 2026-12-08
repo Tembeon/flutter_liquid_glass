@@ -11,6 +11,7 @@ GlassButton.prominent pressed 3 1 1 2 1
 GlassButton.prominent rest 3 1 1 2 1
 GlassCompactDatePicker rest 0 0 0 0 0
 GlassCompactDatePicker shown 3 1 3 2 1
+GlassContainer empty 0 0 0 0 0
 GlassContextMenu rest 0 0 0 0 0
 GlassContextMenu shown 3 1 3 2 2
 GlassCountDownPicker pressed 0 0 0 0 0

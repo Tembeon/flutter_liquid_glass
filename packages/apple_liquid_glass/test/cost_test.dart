@@ -149,17 +149,21 @@ void main() {
     }
   });
 
-  testWidgets('glass islands at rest cost what surfaces in a group cost', (
+  testWidgets('glass islands at rest cost what surfaces in a group cost; a '
+      'container with no island over content costs what test/cost.txt says', (
     tester,
   ) async {
     final worst = _Worst()..listen();
     try {
       usePhone(tester);
-      for (final islands in [false, true]) {
-        await tester.pumpWidget(_islandScene(islands: islands));
+      for (final (row, scene) in [
+        ('scene.group rest', _islandScene(islands: false)),
+        ('scene.islands rest', _islandScene(islands: true)),
+        ('GlassContainer empty', _islandScene(islands: false, empty: true)),
+      ]) {
+        await tester.pumpWidget(scene);
         await settle(tester);
-        _measured[islands ? 'scene.islands rest' : 'scene.group rest'] = worst
-            .take();
+        _measured[row] = worst.take();
         await tester.pumpWidget(const SizedBox());
         await settle(tester, 30);
         worst.take();
@@ -630,14 +634,18 @@ Widget _withBar(bool bar, Widget content) => bar
       )
     : content;
 
-Widget _islandScene({required bool islands}) {
+/// Three bodies in a row on a blue page: islands in a container, surfaces in
+/// a group, or, when [empty], plain boxes in a container with no island.
+Widget _islandScene({required bool islands, bool empty = false}) {
   Widget body(int i) => SizedBox(width: 44.0 + i * 20, height: 44);
   final row = Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       for (var i = 0; i < 3; i++) ...[
         if (i > 0) const SizedBox(width: 8),
-        if (islands)
+        if (empty)
+          ColoredBox(color: const Color(0xFFFFCC00), child: body(i))
+        else if (islands)
           GlassIsland(id: i, child: body(i))
         else
           GlassSurface(child: body(i)),
@@ -651,7 +659,7 @@ Widget _islandScene({required bool islands}) {
       child: ColoredBox(
         color: const Color(0xFF3366CC),
         child: Center(
-          child: islands
+          child: islands || empty
               ? GlassContainer(spacing: 12, child: row)
               : GlassGroup(merge: const GlassMerge.spacing(12), child: row),
         ),

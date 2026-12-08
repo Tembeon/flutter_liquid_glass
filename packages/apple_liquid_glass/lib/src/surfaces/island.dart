@@ -2554,6 +2554,17 @@ class _GlassIslandState() extends State<GlassIsland> {
     (motion) => motion.contentFrame,
   );
   late final _lift = MotionSignal<_Lift?>(null, clock: _clock);
+  // The lift as the controller publishes it: the map of the island's box.
+  late final MotionSelection<Matrix4?> _liftMap = MotionSelection(
+    () => switch (_lift.value) {
+      null => null,
+      (:final anchor, :final lean, :final scaleX, :final scaleY, box: _) =>
+        Matrix4.translationValues(anchor.dx + lean.dx, anchor.dy + lean.dy, 0)
+          ..scaleByDouble(scaleX, scaleY, 1, 1)
+          ..translateByDouble(-anchor.dx, -anchor.dy, 0, 1),
+    },
+    clock: _clock,
+  );
   late final MotionSelection<GlassFrame> _memberFrame = MotionSelection(() {
     final frame = _contentFrame.value;
     final lift = _lift.value;
@@ -3044,7 +3055,8 @@ typedef _Lift = ({
 });
 
 /// Drives one island's glass from outside: a press any region of the app's
-/// own feeds, and where the body the island draws stands.
+/// own feeds, where the body the island draws stands, and how a press
+/// carries what lies on it.
 ///
 /// An island left without one makes its own. A controller drives one
 /// island at a time.
@@ -3075,16 +3087,90 @@ final class GlassIslandController() {
   /// draws none or is not laid out.
   Rect? bodyRect() => _island?._bodyRect();
 
+  /// How a press on the body of the island's union carries what lies on the
+  /// island, as the island's own content rides it: a map of the island's
+  /// box, the body's lean and scale about the union's center, or null while
+  /// nothing presses the union.
+  ///
+  /// For content drawn over the island rather than as its child, such as a
+  /// bar's glyph above its capsule: drawn through this map, it moves with
+  /// the pressed body. It notifies in the frame the press moves, in time for
+  /// a render object that hears it through `RenderListening` to paint that
+  /// frame. An island in no union draws its content on its own body, which
+  /// a press lifts in place, and its [lift] stays null.
+  ValueListenable<Matrix4?> get lift => _lift;
+  late final _lift = _ControllerLift(this);
+
   void _attach(_GlassIslandState island) {
     assert(
       _island == null || identical(_island, island),
       'A GlassIslandController drives one island at a time.',
     );
+    if (identical(_island, island)) return;
+    _lift._move(island._liftMap);
     _island = island;
   }
 
   void _detach(_GlassIslandState island) {
-    if (identical(_island, island)) _island = null;
+    if (!identical(_island, island)) return;
+    _lift._move(_lift._idle);
+    _island = null;
+  }
+}
+
+// A controller's lift: the lift of the island it drives, or one that never
+// moves while it drives none; its listeners move with the controller from
+// island to island.
+final class _ControllerLift(final GlassIslandController _controller)
+    implements ValueListenable<Matrix4?>, RenderListenable {
+  final _listeners = <VoidCallback>[];
+  final _renderListeners = <VoidCallback>[];
+  late final _idle = MotionSelection<Matrix4?>(() => null);
+
+  MotionSelection<Matrix4?> get _source =>
+      _controller._island?._liftMap ?? _idle;
+
+  @override
+  Matrix4? get value => _source.value;
+
+  @override
+  MotionClock get clock => _source.clock;
+
+  @override
+  void addListener(VoidCallback listener) {
+    _listeners.add(listener);
+    _source.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    if (_listeners.remove(listener)) _source.removeListener(listener);
+  }
+
+  @override
+  void addRenderListener(VoidCallback listener) {
+    _renderListeners.add(listener);
+    _source.addRenderListener(listener);
+  }
+
+  @override
+  void removeRenderListener(VoidCallback listener) {
+    if (_renderListeners.remove(listener)) {
+      _source.removeRenderListener(listener);
+    }
+  }
+
+  // Called before the controller takes [to]'s island, or gives up its own.
+  void _move(MotionSelection<Matrix4?> to) {
+    final from = _source;
+    for (final listener in _listeners) {
+      from.removeListener(listener);
+      to.addListener(listener);
+    }
+    for (final listener in _renderListeners) {
+      from.removeRenderListener(listener);
+      to.addRenderListener(listener);
+    }
   }
 }
 

@@ -1972,6 +1972,7 @@ final class GlassIslandAppearance
 final class GlassIslandController
   GlassIslandController()
   Rect? bodyRect()
+  ValueListenable<Matrix4?> get lift
   PointerFollower get press
 final class GlassIslandCut extends GlassIslandPlan
   const GlassIslandCut()
