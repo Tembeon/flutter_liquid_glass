@@ -57,7 +57,7 @@ class LiquidGlassTheme extends InheritedTheme {
     LiquidGlassFallback? fallback,
     Key? key,
   }) => _merge(
-    (
+    (above) => above.copyWith(
       brightness: brightness,
       highContrast: highContrast,
       sliderPosition: sliderPosition,
@@ -70,22 +70,12 @@ class LiquidGlassTheme extends InheritedTheme {
   );
 
   static Widget _merge(_Merged merged, Widget child, Key? key) => Builder(
-    builder: (context) {
-      final outer = maybeOf(context) ?? const LiquidGlassThemeData();
-      return LiquidGlassTheme._merged(
-        key: key,
-        merged: merged,
-        data: outer.copyWith(
-          brightness: merged.brightness,
-          highContrast: merged.highContrast,
-          sliderPosition: merged.sliderPosition,
-          reduceTransparency: merged.reduceTransparency,
-          prefersReducedResourceUsage: merged.prefersReducedResourceUsage,
-          fallback: merged.fallback,
-        ),
-        child: child,
-      );
-    },
+    builder: (context) => LiquidGlassTheme._merged(
+      key: key,
+      merged: merged,
+      data: merged(maybeOf(context) ?? const LiquidGlassThemeData()),
+      child: child,
+    ),
   );
 
   /// The system state for glass below.
@@ -126,11 +116,4 @@ class LiquidGlassTheme extends InheritedTheme {
   }
 }
 
-typedef _Merged = ({
-  Brightness? brightness,
-  bool? highContrast,
-  double? sliderPosition,
-  bool? reduceTransparency,
-  bool? prefersReducedResourceUsage,
-  LiquidGlassFallback? fallback,
-});
+typedef _Merged = LiquidGlassThemeData Function(LiquidGlassThemeData above);
