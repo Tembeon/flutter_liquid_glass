@@ -17,11 +17,11 @@
 /// its action circle (`GlassTabBarAction`), `GlassTabScaffold` with its
 /// `GlassTabSidebar`, which `GlassFloatingTabBar` takes apart for an app that
 /// keeps its tabs' pages, `GlassPageScaffold` with what scrolls under the
-/// bars (large titles, scroll edge effects), the bars of an app's own
-/// (`GlassSafeAreaBar`, `GlassKeyboardBar`), `GlassPageRoute` with its zoom
-/// transition, `GlassPageView`, `GlassSplitView`, a sidebar beside its
-/// content, with its `GlassSplitViewController`, `GlassArrangement`, and the
-/// bar items the bars hold (`GlassBarItem`: `GlassBarButton`,
+/// bars (large titles, scroll edge effects, `GlassPinnedSection`), the bars
+/// of an app's own (`GlassSafeAreaBar`, `GlassKeyboardBar`), `GlassPageRoute`
+/// with its zoom transition, `GlassPageView`, `GlassSplitView`, a sidebar
+/// beside its content, with its `GlassSplitViewController`, `GlassArrangement`,
+/// and the bar items the bars hold (`GlassBarItem`: `GlassBarButton`,
 /// `GlassBarProminentButton`, `GlassBarCustomItem`; `GlassBarSpacer`).
 ///
 /// Presentations: `GlassMenuAnchor`, which grows a menu out of any control,
@@ -137,6 +137,7 @@ export 'src/widgets/navigation/page_scroll_physics.dart'
     show GlassPageScrollPhysics;
 export 'src/widgets/navigation/page_view.dart'
     show GlassPageIndexDisplay, GlassPageView;
+export 'src/widgets/navigation/pinned_headers.dart' show GlassPinnedSection;
 export 'src/widgets/navigation/split_view.dart'
     show
         GlassSplitView,
