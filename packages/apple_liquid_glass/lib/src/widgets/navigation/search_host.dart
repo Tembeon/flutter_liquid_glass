@@ -132,6 +132,7 @@ class _SearchHostState() extends State<SearchHost> {
     _clock = MotionClockScope.of(context);
     _follow();
     widget.controller?.addListener(_controlled);
+    if (widget.controller?.isOpen ?? false) _begin();
   }
 
   @override
@@ -141,6 +142,7 @@ class _SearchHostState() extends State<SearchHost> {
     if (!identical(oldWidget.controller, widget.controller)) {
       oldWidget.controller?.removeListener(_controlled);
       widget.controller?.addListener(_controlled);
+      _controlled();
     }
   }
 
@@ -184,7 +186,7 @@ class _SearchHostState() extends State<SearchHost> {
 
   // The controller opened or closed the search.
   void _controlled() {
-    final open = widget.controller!.isOpen;
+    final open = widget.controller?.isOpen ?? _active;
     if (open && !_active) {
       _begin();
     } else if (!open && _active) {

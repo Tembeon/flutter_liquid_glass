@@ -758,6 +758,114 @@ void main() {
       await settle(tester);
       expect(controller.isOpen, isFalse);
     });
+
+    testWidgets('a controller open at mount opens the search', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController()..openView();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(search(controller));
+      await settle(tester);
+      expect(controller.isOpen, isTrue);
+      expect(field(tester).left, 8);
+      expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a controller swapped in opens or closes the search as it '
+        'stands', (tester) async {
+      await _phone(tester);
+      final closed = GlassSearchController();
+      final open = GlassSearchController()..openView();
+      addTearDown(closed.dispose);
+      addTearDown(open.dispose);
+      await tester.pumpWidget(search(closed));
+      final rest = field(tester);
+      await tester.pumpWidget(search(open));
+      await settle(tester);
+      expect(field(tester).left, 8);
+      await tester.pumpWidget(search(closed));
+      await settle(tester);
+      expect(field(tester), rest);
+      expect(open.isOpen, isTrue);
+    });
+
+    testWidgets('closing the controller ends a focused search: the field '
+        'lets the focus go and the query clears', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController(text: 'glass');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(search(controller, focus: focus));
+      final rest = field(tester);
+      focus.requestFocus();
+      await tester.pump();
+      await tester.pumpWidget(search(controller, focus: focus, keyboard: 336));
+      await settle(tester);
+      controller.closeView();
+      await tester.pumpWidget(search(controller, focus: focus));
+      await settle(tester);
+      expect(focus.hasFocus, isFalse);
+      expect(controller.text, isEmpty);
+      expect(field(tester), rest);
+    });
+
+    testWidgets('a search item asserts on a field of another controller, a '
+        'second search item, a search field in a custom item and a search '
+        'item in a navigation bar', (tester) async {
+      await _phone(tester);
+      final a = GlassSearchController();
+      final b = GlassSearchController();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      Future<void> asserts(GlassPageScaffold page) async {
+        await tester.pumpWidget(_app(page));
+        expect(tester.takeException(), isA<AssertionError>());
+      }
+
+      await asserts(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem.search(
+                controller: a,
+                field: GlassSearchField(controller: b),
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      await asserts(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem.search(controller: a),
+              GlassBarItem.search(controller: b),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      await asserts(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem.custom(child: GlassSearchField(controller: a)),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      await asserts(
+        GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Mail'),
+            trailing: [GlassBarItem.search(controller: a)],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+    });
   });
 
   testWidgets('a toolbar style on the theme colors the items by state and '
