@@ -248,6 +248,24 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('a box placed by where it sits on screen follows a move that '
+      'a later round of the resolve phase lays out, in the same frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: _Mover(child: _ScreenPlaced()),
+      ),
+    );
+    final placed = tester.renderObject<_RenderScreenPlaced>(
+      find.byType(_ScreenPlaced),
+    );
+    // The mover's resolve moves it from 30 to 60 in the first round.
+    expect(placed.painted, [40]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('hosts that keep marking each other finish in the next '
       'frame', (tester) async {
     await tester.pumpWidget(
@@ -365,6 +383,49 @@ void main() {
     await tester.pump();
     expect(MotionTransaction.layoutWait(clock), 0);
   });
+}
+
+class const _Mover({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderMover createRenderObject(BuildContext context) => _RenderMover();
+}
+
+// Stands its child at x 30, and moves it to 60 in its first resolve.
+class _RenderMover()
+    extends RenderBox
+    with RenderObjectWithChildMixin<RenderBox>, MotionResolveHost {
+  double _left = 30;
+
+  @override
+  void setupParentData(RenderObject child) {
+    if (child.parentData is! BoxParentData) child.parentData = BoxParentData();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final child = this.child!
+      ..layout(const BoxConstraints.tightFor(width: 200, height: 100));
+    (child.parentData! as BoxParentData).offset = Offset(_left, 0);
+    scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (_left == 60) return;
+    _left = 60;
+    markNeedsLayout();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child!;
+    context.paintChild(
+      child,
+      offset + (child.parentData! as BoxParentData).offset,
+    );
+  }
 }
 
 class const _ScreenPlaced() extends LeafRenderObjectWidget {

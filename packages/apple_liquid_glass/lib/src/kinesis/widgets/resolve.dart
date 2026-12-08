@@ -18,16 +18,17 @@ import 'package:meta/meta.dart';
 /// layout in the frame that computed it.
 ///
 /// A host's [resolve] runs in a frame for one of three reasons: its layout
-/// in this frame called [scheduleResolve]; it [resolvesEveryFrame]; or a
-/// resolve round marked it for layout and that layout called
-/// [scheduleResolve] again, which runs it in the next round of the same
-/// frame. A round resolves its hosts from the shallowest down; after a
+/// in this frame called [scheduleResolve]; it [resolvesEveryFrame], which
+/// runs it in every round, as a layout a round lays out again may move what
+/// it follows; or a resolve round marked it for layout and that layout
+/// called [scheduleResolve] again, which runs it in the next round of the
+/// same frame. A round resolves its hosts from the shallowest down; after a
 /// bounded number of rounds the rest waits for the next frame.
 ///
 /// ```text
 /// build -> layout (hosts call scheduleResolve)
 ///   -> resolve phase, one round after another:
-///        + hosts that resolve every frame (first round only)
+///        + hosts that resolve every frame
 ///        resolve the scheduled hosts, shallowest first; values publish
 ///        lay out again what the round marked
 ///        (scheduleResolve here schedules the next round)
@@ -47,9 +48,10 @@ mixin MotionResolveHost on RenderObject {
   /// Places the presentation from this frame's layout.
   void resolve();
 
-  /// Whether [resolve] runs in every frame's resolve phase while the host is
-  /// attached, not only after [scheduleResolve]: for what follows something
-  /// that moves without laying the host out, such as a source under a scroll.
+  /// Whether [resolve] runs in every round of every frame's resolve phase
+  /// while the host is attached, not only after [scheduleResolve]: for what
+  /// follows something that moves without laying the host out, such as a
+  /// source under a scroll, or under a layout a later round lays out again.
   ///
   /// It asks for no frames.
   bool get resolvesEveryFrame => false;
@@ -188,15 +190,15 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   }
 
   void _resolveRounds() {
-    for (final host in _hosts) {
-      if (host.resolvesEveryFrame) _scheduled.add(host);
-    }
-    if (_scheduled.isEmpty) return;
-    for (var round = 0; _scheduled.isNotEmpty; round++) {
+    for (var round = 0; round == 0 || _scheduled.isNotEmpty; round++) {
       if (round == resolveRounds) {
         SchedulerBinding.instance.scheduleFrame();
         break;
       }
+      for (final host in _hosts) {
+        if (host.resolvesEveryFrame) _scheduled.add(host);
+      }
+      if (_scheduled.isEmpty) return;
       final hosts = List<MotionResolveHost>.of(_scheduled);
       _scheduled.clear();
       hosts.sort((a, b) => a.depth - b.depth);
