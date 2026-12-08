@@ -9945,9 +9945,17 @@ final class TabBarLayout
   })
   static const double accessoryGap
   static const double accessoryHeight
+  static const double besideGap
   static const double buttonInset
   final List<({double center, double width})> buttons
   static const double circleGap
+  static double glyphCenterBeside(
+    double slotWidth,
+    double natural,
+    double glyphWidth,
+    GlassTabBarMetrics metrics, {
+    bool rtl = ...,
+  })
   static const double inlineGap
   static const double minimumItem
   static const double titleMargin

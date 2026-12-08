@@ -326,11 +326,23 @@ class _RenderSelectorRow({
 
   // How far the selected glyph has travelled toward the circle from the tab
   // it stands on in [slot].
-  Offset _glyphTravel(Rect slot, double morph) {
+  // From where the item's glyph stands: the slot's center under a title,
+  // the leading end of the item's content beside one, which the row knows
+  // from the item's natural width and the bar's glyph size.
+  Offset _glyphTravel(RenderBox item, Rect slot, double morph) {
+    final metrics = _tabBarMetrics;
     final circle = _collapse!.circleIn(size);
-    return (circle.center -
-            Offset(slot.center.dx, _tabBarMetrics.glyphCenter)) *
-        morph;
+    final x = metrics.titlesBeside
+        ? slot.left +
+              TabBarLayout.glyphCenterBeside(
+                slot.width,
+                item.getMaxIntrinsicWidth(_height),
+                metrics.glyphSize,
+                metrics,
+                rtl: _direction == TextDirection.rtl,
+              )
+        : slot.center.dx;
+    return (circle.center - Offset(x, metrics.glyphCenter)) * morph;
   }
 
   @override
@@ -342,6 +354,7 @@ class _RenderSelectorRow({
       for (final (regular, copy) in _live) {
         if (i == selected && identical(child, copy)) {
           final travel = _glyphTravel(
+            regular,
             (regular.parentData! as _RowParentData).offset & regular.size,
             morph,
           );
@@ -523,8 +536,8 @@ class _RenderSelectorRow({
     final selected = _motion.selected;
     if (selected < 0 || selected >= slots.length) return;
     final slot = slots[selected];
-    final (_, above) = _live.elementAt(selected);
-    final travel = _glyphTravel(slot, morph);
+    final (regular, above) = _live.elementAt(selected);
+    final travel = _glyphTravel(regular, slot, morph);
     final scale =
         1 +
         (_collapse!.press?.value ?? 0) *

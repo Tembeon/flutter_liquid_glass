@@ -560,6 +560,34 @@ final class const TabBarLayout._({
   ///
   /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double titleMargin = 21.72;
+
+  /// The space between a tab's glyph and the title beside it
+  /// ([GlassTabBarMetrics.titlesBeside]).
+  static const double besideGap = 8;
+
+  /// Where the glyph of a tab whose title stands beside it
+  /// ([GlassTabBarMetrics.titlesBeside]) centers across a slot [slotWidth]
+  /// wide, from the slot's left edge.
+  ///
+  /// The glyph and its title, [natural] wide together with [besideGap]
+  /// between them, center in the slot as one, no wider than the slot less
+  /// its outset; the glyph, [glyphWidth] wide, stands at their leading end,
+  /// the right one when [rtl]. The tab places its glyph here, and a bar
+  /// collapsing into its circle starts the selected glyph's travel here.
+  static double glyphCenterBeside(
+    double slotWidth,
+    double natural,
+    double glyphWidth,
+    GlassTabBarMetrics metrics, {
+    bool rtl = false,
+  }) {
+    final content = math.min(
+      natural,
+      slotWidth - 2 * (metrics.slotInset - buttonInset),
+    );
+    final start = (slotWidth - content) / 2;
+    return rtl ? start + content - glyphWidth / 2 : start + glyphWidth / 2;
+  }
 }
 
 /// The rectangles of a floating tab bar group in a box of a given size:

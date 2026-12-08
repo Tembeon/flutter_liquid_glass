@@ -74,7 +74,6 @@ class _RenderTabItem(
   // leading edge 7 inside the glyph's trailing edge (iOS 27.2 simulator).
   static const double _circleBadgeDrop = 2;
   static const double _circleBadgeInset = 7;
-  static const double _besideGap = 8;
   static const double _besideBadgeOverlap = 6;
 
   ValueListenable<double>? get morph => _morph;
@@ -139,7 +138,7 @@ class _RenderTabItem(
     final glyph = _glyph.getMaxIntrinsicWidth(double.infinity);
     final title = _title.getMaxIntrinsicWidth(double.infinity);
     return _metrics.titlesBeside
-        ? glyph + _besideGap + title
+        ? glyph + TabBarLayout.besideGap + title
         : math.max(glyph, title);
   }
 
@@ -221,16 +220,24 @@ class _RenderTabItem(
       BoxConstraints(
         maxWidth: math.max(
           0,
-          size.width - outset - glyph.width - _besideGap,
+          size.width - outset - glyph.width - TabBarLayout.besideGap,
         ),
       ),
       parentUsesSize: true,
     );
     final title = _title.size;
-    final start = (size.width - glyph.width - _besideGap - title.width) / 2;
+    final center = TabBarLayout.glyphCenterBeside(
+      size.width,
+      glyph.width + TabBarLayout.besideGap + title.width,
+      glyph.width,
+      _metrics,
+      rtl: _rtl,
+    );
     final middle = size.height / 2;
-    final glyphLeft = _rtl ? start + title.width + _besideGap : start;
-    final titleLeft = _rtl ? start : start + glyph.width + _besideGap;
+    final glyphLeft = center - glyph.width / 2;
+    final titleLeft = _rtl
+        ? glyphLeft - TabBarLayout.besideGap - title.width
+        : glyphLeft + glyph.width + TabBarLayout.besideGap;
     _place(_glyph, Offset(glyphLeft, middle - glyph.height / 2));
     _place(_title, Offset(titleLeft, middle - title.height / 2));
     final badge = _badge;

@@ -79,6 +79,37 @@ class _NoCollapse() implements GlassSelectorCollapse {
   void activate() {}
 }
 
+// A bar already collapsed into a circle [_circle] gives it.
+class _Collapsed(final Rect Function(Size size) _circle)
+    implements GlassSelectorCollapse {
+  @override
+  final MotionSelection<double> morph = MotionSelection(() => 1.0);
+
+  @override
+  MotionSelection<double>? get press => null;
+
+  @override
+  Rect circleIn(Size size) => _circle(size);
+
+  @override
+  bool get takesFinger => false;
+
+  @override
+  void pressDown(double t, double x) {}
+
+  @override
+  bool pressMove(double t, double x) => false;
+
+  @override
+  void pressUp(double t) {}
+
+  @override
+  void pressCancel(double t) {}
+
+  @override
+  void activate() {}
+}
+
 class _RecordingContent() implements GlassLensContent {
   int painted = 0;
 
@@ -476,5 +507,62 @@ void main() {
     await _settle(tester);
     expect(painted, isNotEmpty);
     expect(painted.values, everyElement(1));
+  });
+
+  testWidgets('on the wide bar, whose titles stand beside their glyphs, the '
+      "selected glyph travels from where it stands onto the circle's center, "
+      'in both directions', (tester) async {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        _app(
+          RawGlassSelector(
+            layout: const TabBarSelectorLayout(
+              spans: true,
+              metrics: GlassTabBarMetrics.wide,
+            ),
+            collapse: _Collapsed(
+              (size) => Rect.fromCenter(
+                center: Offset(
+                  direction == TextDirection.ltr ? 30 : size.width - 30,
+                  size.height / 2,
+                ),
+                width: 48,
+                height: 48,
+              ),
+            ),
+            itemCount: 3,
+            selectedIndex: 1,
+            onChanged: (_) {},
+            itemBuilder: (context, item) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  key: ValueKey('glyph ${item.index}'),
+                  dimension: GlassTabBarMetrics.wide.glyphSize,
+                ),
+                const SizedBox(width: TabBarLayout.besideGap),
+                const SizedBox(width: 50, height: 16),
+              ],
+            ),
+            builder: (context, details) => details.items(),
+          ),
+          direction: direction,
+          width: 600,
+        ),
+      );
+      final box = tester.getRect(find.byType(RawGlassSelector));
+      final copy = find.byKey(const ValueKey('glyph 1'), skipOffstage: false);
+      expect(copy, findsNWidgets(2));
+      expect(
+        tester.getCenter(copy.at(1)),
+        offsetMoreOrLessEquals(
+          Offset(
+            direction == TextDirection.ltr ? box.left + 30 : box.right - 30,
+            box.center.dy,
+          ),
+        ),
+        reason: '$direction',
+      );
+    }
   });
 }
