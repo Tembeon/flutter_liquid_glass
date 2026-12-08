@@ -196,6 +196,19 @@ const _glassBans = [
         'the app set alone is givenStyle.',
   ),
   Ban(
+    'hidden-constructor',
+    r'@internal\s+extension\s+\w+\s+on\s+(\w+)(?:<[^>]*>)?\s*\{'
+        r'(?:(?!\n\})[\s\S])*?\bstatic\b(?:(?!\n\})[\s\S])*?\b\1\._\w*\s*[(<]',
+    reason:
+        'A widget or a details value has one door, its public constructor: '
+        'what our widgets hand it is a public parameter, so an app builds '
+        'what ours build. A static of an @internal extension that calls the '
+        "type's private constructor is a second door no app has. The "
+        "motions library's laws and motions are built only by the widgets "
+        'that run them.',
+    allowedIn: {'lib/src/motions/'},
+  ),
+  Ban(
     'rest-scale',
     r'MotionRest\.length\s*/\s*[A-Za-z_(]',
     reason:

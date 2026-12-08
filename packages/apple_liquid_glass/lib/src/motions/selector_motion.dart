@@ -148,19 +148,42 @@ sealed class const SelectorLayout() {
 
 /// A segmented control's layout: a [fixed] width keeps a segment at that
 /// width; with [proportional] the rest is shared by what each item claims.
+///
+/// A raw selector given one lays out, moves and reads to accessibility as
+/// `GlassSegmentedControl` does: a track the lens rests inset in, a touch
+/// that dims the segment under it, a release past 70 points that selects
+/// nothing, and items that are buttons in a group of one choice.
 final class const SegmentedSelectorLayout({
-  /// Each segment's fixed width, or null where it has none.
-  required final List<double?>? fixed,
+  /// Each segment's width in points, or null in a slot to share the room
+  /// with the others (UIKit `setWidth(_:forSegmentAt:)`); null for none
+  /// fixed.
+  final List<double?>? fixed,
 
   /// Whether segments without a fixed width share the rest by what they
-  /// claim rather than equally.
-  required final bool proportional,
+  /// claim rather than equally (UIKit
+  /// `apportionsSegmentWidthsByContent`).
+  final bool proportional = false,
 
-  /// The control's geometry.
+  /// The control's geometry: a look of another size gives its own, and the
+  /// lens rests and lifts by it.
   final GlassSegmentedMetrics metrics = GlassSegmentedMetrics.ios,
 }) extends SelectorLayout {
-  /// The layout of segments of the given [fixed] widths.
+  /// The layout of a segmented control.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SegmentedSelectorLayout &&
+      listEquals(other.fixed, fixed) &&
+      other.proportional == proportional &&
+      other.metrics == metrics;
+
+  @override
+  int get hashCode => Object.hash(
+    fixed == null ? null : Object.hashAll(fixed!),
+    proportional,
+    metrics,
+  );
 
   @override
   double get height => metrics.height;
@@ -212,18 +235,34 @@ final class const SegmentedSelectorLayout({
 /// A tab bar's layout by [metrics]: with [spans] its box fills the room
 /// while the bar draws in it, centered unless [host] stands it at the
 /// leading side, and [host] lays the bar out as a host of other chrome.
+///
+/// A raw selector given one lays out, moves and reads to accessibility as
+/// `GlassTabBar` does: a bar that swells and drifts under the finger, a
+/// glow that follows it, a lens that shows every item's selected look, and
+/// items that are tabs. Only a selector with this layout takes a
+/// `GlassSelectorCollapse`; a bar under one usually spans.
 final class const TabBarSelectorLayout({
   /// Whether the box fills the room while the bar draws in it.
-  required final bool spans,
+  final bool spans = false,
 
   /// What the bar hosts beside its tabs.
-  required final TabBarHost host,
+  final TabBarHost host = TabBarHost.none,
 
-  /// The bar's measured metrics.
-  required final GlassTabBarMetrics metrics,
+  /// The bar's metrics, a phone's compact bar by default.
+  final GlassTabBarMetrics metrics = GlassTabBarMetrics.compact,
 }) extends SelectorLayout {
   /// The layout of a tab bar by [metrics].
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarSelectorLayout &&
+      other.spans == spans &&
+      other.host == host &&
+      other.metrics == metrics;
+
+  @override
+  int get hashCode => Object.hash(spans, host, metrics);
 
   @override
   double get height => metrics.height;

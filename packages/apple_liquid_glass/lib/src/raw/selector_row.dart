@@ -8,15 +8,10 @@ part of 'selector.dart';
 class const _SelectorRow({
   required final SelectorMotion motion,
   required final _SelectorFrames frames,
-  required final GlassSelectorMotion kind,
+  required final SelectorLayout layout,
   required final List<Object> keys,
   required final List<Object> ghosts,
-  required final List<double?>? itemWidths,
-  required final bool proportional,
-  required final GlassSegmentedMetrics segmentedMetrics,
   required final GlassSelectorCollapse? collapse,
-  required final TabBarHost host,
-  required final GlassTabBarMetrics tabBarMetrics,
 
   /// Whether an item is selected, so the lens shows.
   required final bool hasSelection,
@@ -37,15 +32,10 @@ class const _SelectorRow({
       _RenderSelectorRow(
         motion: motion,
         frames: frames,
-        kind: kind,
+        selectorLayout: layout,
         keys: keys,
         ghosts: ghosts,
-        itemWidths: itemWidths,
-        proportional: proportional,
-        segmentedMetrics: segmentedMetrics,
         collapse: collapse,
-        host: host,
-        tabBarMetrics: tabBarMetrics,
         hasSelection: hasSelection,
         hasLensChild: hasLensChild,
         lensContent: lensContent,
@@ -60,15 +50,10 @@ class const _SelectorRow({
   ) {
     renderObject.motion = motion;
     renderObject.frames = frames;
-    renderObject.kind = kind;
+    renderObject.selectorLayout = layout;
     renderObject.keys = keys;
     renderObject.ghosts = ghosts;
-    renderObject.itemWidths = itemWidths;
-    renderObject.proportional = proportional;
-    renderObject.segmentedMetrics = segmentedMetrics;
     renderObject.collapse = collapse;
-    renderObject.host = host;
-    renderObject.tabBarMetrics = tabBarMetrics;
     renderObject.hasSelection = hasSelection;
     renderObject.hasLensChild = hasLensChild;
     renderObject.lensContent = lensContent;

@@ -12,15 +12,10 @@ const double _tabBarMagnification = 0.16;
 class _RenderSelectorRow({
   required var SelectorMotion _motion,
   required var _SelectorFrames _frames,
-  required var GlassSelectorMotion _kind,
+  required var SelectorLayout _selectorLayout,
   required var List<Object> _keys,
   required var List<Object> _ghosts,
-  required var List<double?>? _itemWidths,
-  required var bool _proportional,
-  required var GlassSegmentedMetrics _segmentedMetrics,
   required var GlassSelectorCollapse? _collapse,
-  required var TabBarHost _host,
-  required var GlassTabBarMetrics _tabBarMetrics,
   required var bool _hasSelection,
   required var bool _hasLensChild,
   required var ValueListenable<GlassLensContent?> _lensContent,
@@ -52,10 +47,12 @@ class _RenderSelectorRow({
     markNeedsPaint();
   }
 
-  GlassSelectorMotion get kind => _kind;
-  set kind(GlassSelectorMotion value) {
-    if (value == _kind) return;
-    _kind = value;
+  // A layout equal to the last lays nothing out again: a parent that builds
+  // a new one of the same values each time costs no layout.
+  SelectorLayout get selectorLayout => _selectorLayout;
+  set selectorLayout(SelectorLayout value) {
+    if (value == _selectorLayout) return;
+    _selectorLayout = value;
     markNeedsLayout();
   }
 
@@ -73,49 +70,12 @@ class _RenderSelectorRow({
     markNeedsLayout();
   }
 
-  List<double?>? get itemWidths => _itemWidths;
-  set itemWidths(List<double?>? value) {
-    if (listEquals(value, _itemWidths)) return;
-    _itemWidths = value;
-    markNeedsLayout();
-  }
-
-  bool get proportional => _proportional;
-  set proportional(bool value) {
-    if (value == _proportional) return;
-    _proportional = value;
-    markNeedsLayout();
-  }
-
   GlassSelectorCollapse? get collapse => _collapse;
   set collapse(GlassSelectorCollapse? value) {
     if (identical(value, _collapse)) return;
-    final spans = (value == null) != (_collapse == null);
     _collapse = value;
     _hear();
-    if (spans) markNeedsLayout();
     markNeedsPaint();
-  }
-
-  TabBarHost get host => _host;
-  set host(TabBarHost value) {
-    if (value == _host) return;
-    _host = value;
-    markNeedsLayout();
-  }
-
-  GlassSegmentedMetrics get segmentedMetrics => _segmentedMetrics;
-  set segmentedMetrics(GlassSegmentedMetrics value) {
-    if (value == _segmentedMetrics) return;
-    _segmentedMetrics = value;
-    markNeedsLayout();
-  }
-
-  GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
-  set tabBarMetrics(GlassTabBarMetrics value) {
-    if (value == _tabBarMetrics) return;
-    _tabBarMetrics = value;
-    markNeedsLayout();
   }
 
   bool get hasSelection => _hasSelection;
@@ -205,7 +165,7 @@ class _RenderSelectorRow({
   // UIKit sizes a tab by its regular title, not its bolder selected one.
   List<double> _itemExtents(double height) => [
     for (final (regular, selected) in _live)
-      if (_kind == GlassSelectorMotion.tabBar)
+      if (_selectorLayout is TabBarSelectorLayout)
         regular.getMaxIntrinsicWidth(height)
       else
         math.max(
@@ -214,22 +174,15 @@ class _RenderSelectorRow({
         ),
   ];
 
-  SelectorLayout get _layout => switch (_kind) {
-    GlassSelectorMotion.segmented => SegmentedSelectorLayout(
-      fixed: _itemWidths,
-      proportional: _proportional,
-      metrics: _segmentedMetrics,
-    ),
-    GlassSelectorMotion.tabBar => TabBarSelectorLayout(
-      spans: _collapse != null,
-      host: _host,
-      metrics: _tabBarMetrics,
-    ),
+  // Read only under a collapse, which only a tab bar takes.
+  GlassTabBarMetrics get _tabBarMetrics => switch (_selectorLayout) {
+    TabBarSelectorLayout(:final metrics) => metrics,
+    SegmentedSelectorLayout() => GlassTabBarMetrics.compact,
   };
 
-  double get _height => _layout.height;
+  double get _height => _selectorLayout.height;
 
-  double _natural() => _layout.natural(_itemExtents(_height));
+  double _natural() => _selectorLayout.natural(_itemExtents(_height));
 
   @override
   double computeMinIntrinsicWidth(double height) => _natural();
@@ -244,7 +197,7 @@ class _RenderSelectorRow({
   double computeMaxIntrinsicHeight(double width) => _height;
 
   SelectorGeometry _geometry(BoxConstraints constraints) {
-    final layout = _layout;
+    final layout = _selectorLayout;
     return layout.geometry(
       constraints.hasBoundedWidth ? constraints.maxWidth : double.infinity,
       constraints.constrain,
@@ -460,7 +413,7 @@ class _RenderSelectorRow({
         mask,
         slots,
         frame: frame,
-        zoom: _kind == GlassSelectorMotion.tabBar
+        zoom: _selectorLayout is TabBarSelectorLayout
             ? 1 + _tabBarMagnification * lift
             : 1.0,
       );

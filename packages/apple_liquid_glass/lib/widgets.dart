@@ -103,7 +103,8 @@ export 'src/widgets/controls/search_glyphs.dart'
     show GlassCloseIcon, GlassSearchIcon;
 export 'src/widgets/controls/segmented_control.dart'
     show GlassSegment, GlassSegmentedControl, GlassSegmentedStyle;
-export 'src/widgets/controls/selector_glass.dart' show GlassSelectorLens;
+export 'src/widgets/controls/selector_glass.dart'
+    show GlassSelectorBody, GlassSelectorLens;
 export 'src/widgets/controls/slider.dart'
     show GlassSlider, GlassSliderStyle, GlassSliderThumb, GlassSliderTrack;
 export 'src/widgets/controls/stepper.dart'

@@ -1463,6 +1463,9 @@ const Map<String, String> nonInteractive = {
   'GlassEnvironmentOverride':
       'gives its subtree what the app knows about the window',
   'GlassGroup': 'merges the glass of its children',
+  'GlassSelectorBody':
+      "a part of a selector's look, drawn from the raw selector's details; "
+      'the selector takes the input',
   'GlassSelectorLens':
       "a part of a selector's look, drawn from the raw selector's details; "
       'the selector takes the input',
@@ -1624,7 +1627,6 @@ const Map<String, String> nonInteractive = {
       'one; list_reorder_test drives it',
   'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
   'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
-  'SelectorMotion': 'the selector law; a control runs it',
   'SliderMotion': 'the slider law; a control runs it',
   'SwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',

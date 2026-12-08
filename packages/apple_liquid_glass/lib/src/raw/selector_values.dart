@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/raw/selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// What turns a tab bar selector into a circle and back: the same bar
@@ -78,9 +77,16 @@ final class const GlassSelectorItemDetails({
   this;
 }
 
-/// Builds a glass selector from [details]; it runs again when the
-/// selector's states, selection or items change, never while the lens
-/// moves.
+/// {@template apple_liquid_glass.raw_builder}
+/// The builder runs when its core builds with new details (its states, or
+/// an input that changes what it draws) and again when something it reads
+/// from its context changes; never on a frame of the core's motion, which
+/// reaches the look through the details' selections. A core may skip a run
+/// when nothing it hands the builder changed.
+/// {@endtemplate}
+///
+/// A selector's builder runs again when its states, selection or items
+/// change.
 typedef GlassSelectorBuilder = Widget Function(
   BuildContext context,
   GlassSelectorDetails details,
@@ -91,36 +97,36 @@ typedef GlassSelectorBuilder = Widget Function(
 /// See also:
 ///
 ///  * `RawGlassSelector`, which describes its look with these.
-///  * `GlassSelectorLens`, the iOS lens a builder may keep.
+///  * `GlassSelectorBody` and `GlassSelectorLens`, the iOS parts a builder
+///    may keep.
 @immutable
-final class GlassSelectorDetails {
-  /// Describes a selector.
-  const GlassSelectorDetails({
-    required this.body,
-    required this.lens,
-    required this._items,
-    required this.selectedIndex,
-    required this.states,
-  }) : _lensContent = null;
-
-  const GlassSelectorDetails._internal({
-    required this.body,
-    required this.lens,
-    required this._items,
-    required this.selectedIndex,
-    required this.states,
-    this._lensContent,
-  });
-
+final class const GlassSelectorDetails({
   /// The frames of the track or bar, which fills the selector: the glow a
   /// finger raises on a tab bar.
-  final MotionSelection<GlassFrame> body;
+  required final MotionSelection<GlassFrame> body,
 
   /// The frames of the lens in the selector's box: where it sits, how it
   /// stretches, and how far a finger has lifted it into glass.
-  final MotionSelection<GlassFrame> lens;
+  required final MotionSelection<GlassFrame> lens,
+  required final Widget Function(Widget? lens) _items,
 
-  final Widget Function(Widget? lens) _items;
+  /// The selected item, or null when none is and the lens is hidden.
+  required final int? selectedIndex,
+
+  /// The states the selector is in.
+  required final Set<WidgetState> states,
+
+  /// Where the renderer of the lens given to [items] reports how its lens
+  /// shows the selected copies the selector draws over it, or null where
+  /// the selector draws them as they are.
+  ///
+  /// A lens hands it to its surface (`GlassSurface.live(lensContent:)`), as
+  /// `GlassSelectorLens` does: the renderer then bends the copies the way it
+  /// bends what it shows through the lens.
+  final ValueNotifier<GlassLensContent?>? lensContent,
+}) {
+  /// Describes a selector.
+  this;
 
   /// The items laid out in their slots, with [lens] filling the selector
   /// over their regular look. Their selected look shows only inside the
@@ -128,40 +134,8 @@ final class GlassSelectorDetails {
   /// way its renderer shows content ([GlassLensContent]), and its glass
   /// bends the items around it. The builder places this once, over the
   /// body: it gives the selector its size.
+  ///
+  /// A segmented selector with no item selected shows no lens, whatever
+  /// [lens] is; a tab bar's lens fades in and out on its own.
   Widget items({Widget? lens}) => _items(lens);
-
-  /// The selected item, or null when none is and the lens is hidden.
-  final int? selectedIndex;
-
-  /// The states the selector is in.
-  final Set<WidgetState> states;
-
-  final ValueNotifier<GlassLensContent?>? _lensContent;
-}
-
-/// Package-internal members of [GlassSelectorDetails].
-@internal
-extension GlassSelectorDetailsInternal on GlassSelectorDetails {
-  /// Describes a selector as [GlassSelectorDetails.new] does, with where
-  /// the lens's renderer reports how its lens shows the selected copies
-  /// ([lensContent]).
-  static GlassSelectorDetails create({
-    required MotionSelection<GlassFrame> body,
-    required MotionSelection<GlassFrame> lens,
-    required Widget Function(Widget? lens) items,
-    required int? selectedIndex,
-    required Set<WidgetState> states,
-    ValueNotifier<GlassLensContent?>? lensContent,
-  }) => GlassSelectorDetails._internal(
-    body: body,
-    lens: lens,
-    items: items,
-    selectedIndex: selectedIndex,
-    states: states,
-    lensContent: lensContent,
-  );
-
-  /// Where the renderer of the lens given to [items] reports how its lens
-  /// shows the selected copies the selector draws over it.
-  ValueNotifier<GlassLensContent?>? get lensContent => _lensContent;
 }

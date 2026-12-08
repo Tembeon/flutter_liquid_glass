@@ -649,8 +649,7 @@ final class _PageControlInput(final _RawGlassPageControlState state)
   );
 
   @override
-  InteractionUpdate handle(InteractionInput input) =>
-      _withFelt(_handle(input));
+  InteractionUpdate handle(InteractionInput input) => _withFelt(_handle(input));
 
   InteractionUpdate _withFelt(InteractionUpdate update) {
     if (_felt.isEmpty) return update;

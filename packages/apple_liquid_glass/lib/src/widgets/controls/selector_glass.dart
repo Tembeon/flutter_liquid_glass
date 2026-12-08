@@ -2,62 +2,40 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
-/// The glass of a selector, the segmented control's and the tab bar's: its
-/// body as [role] tinted [background], and, while an item is selected,
-/// UIKit's lifted lens ([GlassLens.selection]) tinted [thumb], both resolved
-/// in the selector's states.
+/// The body of a glass selector, a part of its look a raw selector's
+/// builder may keep: its track or bar as glass of [role], tinted [color],
+/// at the frames the selector's motion gives it, filling its box.
 ///
-/// The lifted lens shows a segmented track's edges 0.8125 of its height apart,
-/// and with the bend of its glass a swollen tab bar's 0.890 (0.886 on the
-/// liquid renderer).
+/// `GlassSegmentedControl` draws it as a [GlassRole.track] and `GlassTabBar`
+/// as a [GlassRole.bar]; put it under the details' `items`.
 ///
-/// Measured on an iPhone 16 Pro (glass optics passport, "Lifted lens optics").
-@internal
-class const SelectorGlass({
-  /// The selector.
+/// See also:
+///
+///  * [GlassSelectorLens], the lens over the items.
+///  * `RawGlassSelector`, whose builder may keep it.
+class const GlassSelectorBody({
+  /// The selector, as its raw core describes it.
   required final GlassSelectorDetails details,
 
-  /// The role of the selector's body: a track or a bar.
-  required final GlassRole role,
+  /// The role of the body's glass: a segmented control's track or a tab
+  /// bar's bar.
+  final GlassRole role = GlassRole.track,
 
-  /// The body's tint, or null for none.
-  required final WidgetStateProperty<Color?>? background,
-
-  /// The lens's tint, or null for none.
-  required final WidgetStateProperty<Color?>? thumb,
+  /// The body's tint, resolved, or null for none.
+  final Color? color,
   super.key,
 }) extends StatelessWidget {
-  /// The glass of the selector [details] describes.
+  /// Draws the body of the selector [details] describes.
   this;
 
   @override
-  Widget build(BuildContext context) {
-    Glass glass(WidgetStateProperty<Color?>? tint) =>
-        Glass.regular(tint: tint?.resolve(details.states));
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GlassSurface.live(
-            role: role,
-            glass: glass(background),
-            frame: details.body,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        details.items(
-          lens: details.selectedIndex == null && role != GlassRole.bar
-              ? null
-              : GlassSelectorLens(
-                  details: details,
-                  color: thumb?.resolve(details.states),
-                ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => GlassSurface.live(
+    role: role,
+    glass: Glass.regular(tint: color),
+    frame: details.body,
+    child: const SizedBox.expand(),
+  );
 }
 
 /// The lens of a glass selector, a part of its look a raw selector's
@@ -69,6 +47,7 @@ class const SelectorGlass({
 ///
 /// See also:
 ///
+///  * [GlassSelectorBody], the body under the items.
 ///  * `RawGlassSelector`, whose builder may keep it.
 ///  * [GlassSelectorDetails.items], which takes it.
 class const GlassSelectorLens({

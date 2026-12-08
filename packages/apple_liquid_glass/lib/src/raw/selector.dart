@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -26,12 +27,14 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 /// `.segmented`, `TabView`. Flutter: `CupertinoSlidingSegmentedControl`,
 /// `NavigationBar`.
 ///
-/// [motion] picks the UIKit control whose motion and geometry it takes. A
-/// tap selects on release; a finger that drags lifts the lens into glass
-/// and carries it, and the release selects where it lands. Everything the
-/// lens does reaches the look through [GlassSelectorDetails.lens], so its
-/// motion rebuilds neither builder; [itemBuilder] runs again for an item
-/// whose own states change.
+/// [layout] picks the UIKit control whose motion and geometry it takes,
+/// with what only that control reads: a [SegmentedSelectorLayout] or a
+/// [TabBarSelectorLayout], the values `GlassSegmentedControl` and
+/// `GlassTabBar` pass. A tap selects on release; a finger that drags lifts
+/// the lens into glass and carries it, and the release selects where it
+/// lands. Everything the lens does reaches the look through
+/// [GlassSelectorDetails.lens], so its motion rebuilds neither builder;
+/// [itemBuilder] runs again for an item whose own states change.
 ///
 /// Each item is a target of its own for the keyboard and assistive
 /// technology, 44 points tall at least: a button in a group of one choice
@@ -44,6 +47,7 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 /// in an item's 44 point extension above or below the look reaches that
 /// item. [focusNode] stands for the selector: focusing it focuses the
 /// selected item. In a right-to-left context the items run from the right.
+/// Under a `GlassTooltip` the selector's own node carries the tooltip.
 ///
 /// A look of its own: a glass body with the items over it and iOS's glass
 /// lens on the selected one, which a finger drags.
@@ -55,9 +59,11 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 ///   onChanged: (index) => setState(() => tab = index),
 ///   itemBuilder: (context, item) =>
 ///       Text(const ['Day', 'Week', 'Month'][item.index]),
-///   builder: (context, details) => GlassSurface.live(
-///     frame: details.body,
-///     child: details.items(lens: GlassSelectorLens(details: details)),
+///   builder: (context, details) => Stack(
+///     children: [
+///       Positioned.fill(child: GlassSelectorBody(details: details)),
+///       details.items(lens: GlassSelectorLens(details: details)),
+///     ],
 ///   ),
 /// )
 /// ```
@@ -65,77 +71,48 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 /// See also:
 ///
 ///  * `GlassSegmentedControl` and `GlassTabBar`, the iOS controls built on it.
-///  * `GlassSegmentedStyle`, the look of the segmented control.
-///  * [GlassSelectorMotion], the UIKit control whose motion it takes.
-///  * [GlassSegmentedMetrics], a segmented control's geometry.
-class RawGlassSelector extends StatefulWidget {
-  /// Creates a selector of [itemCount] items.
-  const RawGlassSelector({
-    required this.itemCount,
-    required this.selectedIndex,
-    required this.onChanged,
-    required this.itemBuilder,
-    required this.builder,
-    this.motion = GlassSelectorMotion.segmented,
-    this.onReselected,
-    this.disabledItems = const {},
-    this.itemKeys,
-    this.itemWidths,
-    this.proportionalWidth = false,
-    this.segmentedMetrics = GlassSegmentedMetrics.ios,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.itemLabels,
-    this.collapse,
-    this.selectionFollowsFocus = true,
-    super.key,
-  }) : _host = TabBarHost.none,
-       _tabBarMetrics = GlassTabBarMetrics.compact,
-       assert(
-         itemKeys == null || itemKeys.length == itemCount,
-         'One key per item.',
-       ),
-       assert(
-         itemLabels == null || itemLabels.length == itemCount,
-         'One label per item.',
-       );
-
-  const RawGlassSelector._internal({
-    required this.itemCount,
-    required this.selectedIndex,
-    required this.onChanged,
-    required this.itemBuilder,
-    required this.builder,
-    this.motion = GlassSelectorMotion.segmented,
-    this.onReselected,
-    this.disabledItems = const {},
-    this.itemKeys,
-    this.itemWidths,
-    this.proportionalWidth = false,
-    this.segmentedMetrics = GlassSegmentedMetrics.ios,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.itemLabels,
-    this.collapse,
-    this.selectionFollowsFocus = true,
-    this._host = TabBarHost.none,
-    this._tabBarMetrics = GlassTabBarMetrics.compact,
-    super.key,
-  }) : assert(
-         itemKeys == null || itemKeys.length == itemCount,
-         'One key per item.',
-       ),
-       assert(
-         itemLabels == null || itemLabels.length == itemCount,
-         'One label per item.',
-       );
-
+///  * `GlassSelectorBody` and `GlassSelectorLens`, the parts of their look a
+///    builder may keep.
+///  * [SegmentedSelectorLayout] and [TabBarSelectorLayout], the two layouts.
+class const RawGlassSelector({
   /// The number of items.
-  final int itemCount;
+  required final int itemCount,
+
+  /// The selected item, clamped to the items, or null for none
+  /// (`UISegmentedControl.noSegment`): the lens is hidden, and a tap selects on
+  /// release and shows the lens at rest on its item, without travel or lift, as
+  /// the iOS 27.2 simulator shows a first selection (not checked on a device).
+  required final int? selectedIndex,
+
+  /// Called with the item the user selects; with [onReselected] null too, the
+  /// selector is disabled.
+  ///
+  /// A selector whose [selectedIndex] does not follow returns to it.
+  required final ValueChanged<int>? onChanged,
+
+  /// Builds each item.
+  required final GlassSelectorItemBuilder itemBuilder,
+
+  /// Builds the selector's look.
+  required final GlassSelectorBuilder builder,
+
+  /// The UIKit control whose motion and geometry the selector takes, with
+  /// what only that control reads; a segmented control's by default.
+  ///
+  /// A change to a layout of the other kind starts the selector's motion
+  /// anew at its selection; a change within a kind lays the items out
+  /// again, and a layout equal to the last one changes nothing.
+  final SelectorLayout layout = const SegmentedSelectorLayout(),
+
+  /// Called with the selected item when the user selects it again (UIKit's
+  /// `tabBarController(_:didSelect:)` for the selected tab): a touch that
+  /// lifts on it (on a tab bar, one that also went down on it), Space,
+  /// Enter, or an accessibility tap.
+  final ValueChanged<int>? onReselected,
+
+  /// The items a touch, a key or accessibility cannot select (UIKit
+  /// `setEnabled(_:forSegmentAt:)`).
+  final Set<int> disabledItems = const {},
 
   /// What identifies each item across changes of the items, or null to
   /// identify them by position.
@@ -151,84 +128,55 @@ class RawGlassSelector extends StatefulWidget {
   /// control passport, "Insert, remove and control sizes"). Fitted to the iOS
   /// 27.2 simulator's frames: a tab bar's change of tabs (tab bar passport,
   /// "Hiding, tabs, prominence and badges").
-  final List<Object>? itemKeys;
-
-  /// The selected item, clamped to the items, or null for none
-  /// (`UISegmentedControl.noSegment`): the lens is hidden, and a tap selects on
-  /// release and shows the lens at rest on its item, without travel or lift, as
-  /// the iOS 27.2 simulator shows a first selection (not checked on a device).
-  final int? selectedIndex;
-
-  /// Called with the item the user selects; with [onReselected] null too, the
-  /// selector is disabled.
-  ///
-  /// A selector whose [selectedIndex] does not follow returns to it.
-  final ValueChanged<int>? onChanged;
-
-  /// Builds each item.
-  final GlassSelectorItemBuilder itemBuilder;
-
-  /// Builds the selector's look.
-  final GlassSelectorBuilder builder;
-
-  /// The UIKit control whose motion and geometry the selector takes.
-  final GlassSelectorMotion motion;
-
-  /// Called with the selected item when the user selects it again (UIKit's
-  /// `tabBarController(_:didSelect:)` for the selected tab): a touch that
-  /// lifts on it (on a tab bar, one that also went down on it), Space,
-  /// Enter, or an accessibility tap.
-  final ValueChanged<int>? onReselected;
-
-  /// The items a touch, a key or accessibility cannot select (UIKit
-  /// `setEnabled(_:forSegmentAt:)`).
-  final Set<int> disabledItems;
-
-  /// The width of each segment in points, or null in a slot to share the
-  /// room with the others (UIKit `setWidth(_:forSegmentAt:)`); segmented
-  /// only.
-  final List<double?>? itemWidths;
-
-  /// Whether segments are as wide as their items rather than equal (UIKit
-  /// `apportionsSegmentWidthsByContent`); segmented only.
-  final bool proportionalWidth;
-
-  /// A segmented control's geometry, iOS's by default: a look of another
-  /// size gives its own, and the lens rests and lifts by it; segmented
-  /// only.
-  final GlassSegmentedMetrics segmentedMetrics;
+  final List<Object>? itemKeys,
 
   /// Where the selector publishes its states, or null for its own.
   ///
-  /// The selector is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
+  /// The selector writes the states it keeps: disabled and the states of
+  /// its touch, pointer and focus. A state another writer puts there, such
+  /// as an app's selected or error, stays, as on Flutter's buttons; one of
+  /// the selector's own that another writer sets is written over at the
+  /// next change.
+  final WidgetStatesController? statesController,
 
   /// The selector's focus node, or null for its own.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the selector takes focus when it first appears.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// What accessibility reads for the selector as a whole.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// What accessibility reads for each item, or null for none; the items'
   /// own semantics are not read.
-  final List<String?>? itemLabels;
+  final List<String?>? itemLabels,
 
-  /// What collapses a tab bar into a circle, or null; a bar under one has a
-  /// box as wide as it is given and draws its glass where the collapse
-  /// says.
-  final GlassSelectorCollapse? collapse;
+  /// What collapses a tab bar into a circle, or null; a bar under one draws
+  /// its glass where the collapse says. Only a [TabBarSelectorLayout] takes
+  /// one.
+  final GlassSelectorCollapse? collapse,
 
   /// Whether an arrow key that moves the focus also selects the item it
   /// moves to, as a segmented control's does; false leaves the selection
   /// to Space and Enter, as for items that act rather than stay selected.
-  final bool selectionFollowsFocus;
-
-  final TabBarHost _host;
-
-  final GlassTabBarMetrics _tabBarMetrics;
+  final bool selectionFollowsFocus = true,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a selector of [itemCount] items.
+  this
+    : assert(
+        itemKeys == null || itemKeys.length == itemCount,
+        'One key per item.',
+      ),
+      assert(
+        itemLabels == null || itemLabels.length == itemCount,
+        'One label per item.',
+      ),
+      assert(
+        collapse == null || layout is TabBarSelectorLayout,
+        'A collapse turns a tab bar into a circle.',
+      );
 
   // The app's selection among the items; what the selector shows is its
   // motion's.
@@ -242,70 +190,12 @@ class RawGlassSelector extends StatefulWidget {
   State<RawGlassSelector> createState() => _RawGlassSelectorState();
 }
 
-/// Package-internal members of [RawGlassSelector].
-@internal
-extension RawGlassSelectorInternal on RawGlassSelector {
-  /// Creates a selector as [RawGlassSelector.new] does for a tab bar that
-  /// hosts [host] beside its tabs and lays itself out by [tabBarMetrics].
-  static RawGlassSelector create({
-    required int itemCount,
-    required int? selectedIndex,
-    required ValueChanged<int>? onChanged,
-    required GlassSelectorItemBuilder itemBuilder,
-    required GlassSelectorBuilder builder,
-    GlassSelectorMotion motion = GlassSelectorMotion.segmented,
-    ValueChanged<int>? onReselected,
-    Set<int> disabledItems = const {},
-    List<Object>? itemKeys,
-    List<double?>? itemWidths,
-    bool proportionalWidth = false,
-    GlassSegmentedMetrics segmentedMetrics = GlassSegmentedMetrics.ios,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-    bool autofocus = false,
-    String? semanticLabel,
-    List<String?>? itemLabels,
-    GlassSelectorCollapse? collapse,
-    bool selectionFollowsFocus = true,
-    TabBarHost host = TabBarHost.none,
-    GlassTabBarMetrics tabBarMetrics = GlassTabBarMetrics.compact,
-    Key? key,
-  }) => RawGlassSelector._internal(
-    itemCount: itemCount,
-    selectedIndex: selectedIndex,
-    onChanged: onChanged,
-    itemBuilder: itemBuilder,
-    builder: builder,
-    motion: motion,
-    onReselected: onReselected,
-    disabledItems: disabledItems,
-    itemKeys: itemKeys,
-    itemWidths: itemWidths,
-    proportionalWidth: proportionalWidth,
-    segmentedMetrics: segmentedMetrics,
-    statesController: statesController,
-    focusNode: focusNode,
-    autofocus: autofocus,
-    semanticLabel: semanticLabel,
-    itemLabels: itemLabels,
-    collapse: collapse,
-    selectionFollowsFocus: selectionFollowsFocus,
-    host: host,
-    tabBarMetrics: tabBarMetrics,
-    key: key,
-  );
-
-  /// What a tab bar hosts beside its tabs, which decides its width and
-  /// where it stands in its box.
-  TabBarHost get host => _host;
-
-  /// The record a tab bar lays itself out by.
-  GlassTabBarMetrics get tabBarMetrics => _tabBarMetrics;
-}
-
 class _RawGlassSelectorState()
     extends State<RawGlassSelector>
-    with ControlStates<RawGlassSelector>, ControlledValue<RawGlassSelector> {
+    with
+        ControlStates<RawGlassSelector>,
+        ControlledValue<RawGlassSelector>,
+        RawTooltipClaim<RawGlassSelector> {
   late SelectorMotion _motion = _create(widget.selectedIndex ?? 0);
   late _SelectorFrames _frames = _SelectorFrames(
     _motion,
@@ -362,7 +252,7 @@ class _RawGlassSelectorState()
     }
   }
 
-  bool get _segmented => widget.motion == GlassSelectorMotion.segmented;
+  bool get _segmented => widget.layout is SegmentedSelectorLayout;
 
   // Whether the selector has built, so a change of its selection animates.
   bool _hasBuilt = false;
@@ -376,8 +266,13 @@ class _RawGlassSelectorState()
   static List<Object> _keysOf(RawGlassSelector widget) =>
       widget.itemKeys ?? [for (var i = 0; i < widget.itemCount; i++) i];
 
+  static GlassSelectorMotion _kindOf(SelectorLayout layout) => switch (layout) {
+    SegmentedSelectorLayout() => GlassSelectorMotion.segmented,
+    TabBarSelectorLayout() => GlassSelectorMotion.tabBar,
+  };
+
   SelectorMotion _create(int selected) => SelectorMotionInternal.create(
-    kind: widget.motion,
+    kind: _kindOf(widget.layout),
     selected: selected,
     isSelectable: _selectable,
     onEvent: _deliver,
@@ -401,7 +296,7 @@ class _RawGlassSelectorState()
   @override
   void didUpdateWidget(RawGlassSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.motion != _motion.kind) {
+    if (_kindOf(widget.layout) != _motion.kind) {
       _motion = _create(_motion.selected);
       _setFrames(_frames.mirrored);
     } else if (!identical(widget.collapse, _frames.collapse)) {
@@ -675,8 +570,9 @@ class _RawGlassSelectorState()
     ];
   }
 
-  Widget _items(BuildContext context, Widget? lens) {
+  Widget _items(BuildContext context, Widget? given) {
     final selected = widget._selected;
+    final lens = _segmented && selected == null ? null : given;
     final zones = InputZones<Object>(
       zones: _zoneList(),
       frameOf: _zoneFrame,
@@ -689,15 +585,10 @@ class _RawGlassSelectorState()
       child: _SelectorRow(
         motion: _motion,
         frames: _frames,
-        kind: widget.motion,
+        layout: widget.layout,
         keys: _keys,
         ghosts: List.of(_ghosts),
-        itemWidths: widget.itemWidths,
-        proportional: widget.proportionalWidth,
-        segmentedMetrics: widget.segmentedMetrics,
         collapse: widget.collapse,
-        host: widget.host,
-        tabBarMetrics: widget.tabBarMetrics,
         hasSelection: selected != null,
         hasLensChild: lens != null,
         lensContent: _lensContent,
@@ -739,7 +630,7 @@ class _RawGlassSelectorState()
     final look = withStates(
       (context, states) => widget.builder(
         context,
-        GlassSelectorDetailsInternal.create(
+        GlassSelectorDetails(
           body: _frames.body,
           lens: _frames.lens,
           items: (lens) => _items(context, lens),
@@ -765,6 +656,7 @@ class _RawGlassSelectorState()
       child: _SelectorBox(
         frame: widget.collapse == null ? null : _frames.body,
         label: widget.semanticLabel,
+        tooltip: tooltip,
         child: _segmented
             ? dragged
             : MotionTransition(

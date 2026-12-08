@@ -3832,6 +3832,10 @@ class GlassSegmentedControl<T> extends StatelessWidget
     Key? key,
   })
   final bool autofocus
+  static const GlassDynamicColor defaultDisabledForegroundColor
+  static const TextStyle defaultSelectedTextStyle
+  static const TextStyle defaultTextStyle
+  static const GlassDynamicColor defaultThumbColor
   final FocusNode? focusNode
   final T? groupValue
   final void Function(T)? onChanged
@@ -3910,6 +3914,17 @@ class GlassSelectTabIntent extends Intent
   const GlassSelectTabIntent(int index)
   final int index
   static const Map<ShortcutActivator, Intent> numberShortcuts
+class GlassSelectorBody extends StatelessWidget
+  const GlassSelectorBody({
+    required GlassSelectorDetails details,
+    GlassRole role = ...,
+    Color? color,
+    Key? key,
+  })
+  final Color? color
+  final GlassSelectorDetails details
+  final GlassRole role
+  overrides: build
 typedef GlassSelectorBuilder = Widget Function(BuildContext, GlassSelectorDetails)
 abstract interface class GlassSelectorCollapse
   GlassSelectorCollapse()
@@ -3929,10 +3944,12 @@ final class GlassSelectorDetails
     required Widget Function(Widget?) items,
     required int? selectedIndex,
     required Set<WidgetState> states,
+    ValueNotifier<GlassLensContent?>? lensContent,
   })
   final MotionSelection<GlassFrame> body
   Widget items({Widget? lens})
   final MotionSelection<GlassFrame> lens
+  final ValueNotifier<GlassLensContent?>? lensContent
   final int? selectedIndex
   final Set<WidgetState> states
 typedef GlassSelectorItemBuilder = Widget Function(BuildContext, GlassSelectorItemDetails)
@@ -3952,9 +3969,6 @@ class GlassSelectorLens extends StatelessWidget
   final Color? color
   final GlassSelectorDetails details
   overrides: build
-enum GlassSelectorMotion
-  segmented,
-  tabBar,
 abstract interface class GlassSheet
   GlassSheet()
   abstract void animateTo(GlassSheetDetent detent)
@@ -8616,13 +8630,10 @@ class RawGlassSelector extends StatefulWidget
     required void Function(int)? onChanged,
     required Widget Function(BuildContext, GlassSelectorItemDetails) itemBuilder,
     required Widget Function(BuildContext, GlassSelectorDetails) builder,
-    GlassSelectorMotion motion = ...,
+    SelectorLayout layout = ...,
     void Function(int)? onReselected,
     Set<int> disabledItems = ...,
     List<Object>? itemKeys,
-    List<double?>? itemWidths,
-    bool proportionalWidth = ...,
-    GlassSegmentedMetrics segmentedMetrics = ...,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -8641,12 +8652,9 @@ class RawGlassSelector extends StatefulWidget
   final int itemCount
   final List<Object>? itemKeys
   final List<String?>? itemLabels
-  final List<double?>? itemWidths
-  final GlassSelectorMotion motion
+  final SelectorLayout layout
   final void Function(int)? onChanged
   final void Function(int)? onReselected
-  final bool proportionalWidth
-  final GlassSegmentedMetrics segmentedMetrics
   final int? selectedIndex
   final bool selectionFollowsFocus
   final String? semanticLabel
@@ -8939,6 +8947,9 @@ class RawGlassWheel extends StatefulWidget
   final WidgetStatesController? statesController
   final int value
   overrides: createState
+mixin RawTooltipClaim<T extends StatefulWidget> on State<T>
+  String? get tooltip
+  overrides: didChangeDependencies, dispose
 final class RawTooltipScope extends InheritedWidget
   const RawTooltipScope({
     required String message,
@@ -9307,14 +9318,14 @@ final class SegmentHighlight extends Motion
   overrides: didAdvance
 final class SegmentedSelectorLayout extends SelectorLayout
   const SegmentedSelectorLayout({
-    required List<double?>? fixed,
-    required bool proportional,
+    List<double?>? fixed,
+    bool proportional = ...,
     GlassSegmentedMetrics metrics = ...,
   })
   final List<double?>? fixed
   final GlassSegmentedMetrics metrics
   final bool proportional
-  overrides: geometry, height, natural
+  overrides: ==, geometry, hashCode, height, natural
 final class SelectorGeometry
   Rect get bar
   final Rect? drawn
@@ -9331,26 +9342,6 @@ sealed class SelectorLayout
   )
   abstract double get height
   abstract double natural(List<double> items)
-final class SelectorMotion extends Motion
-  Rect bar
-  ({double driftX, double driftY, double scaleX, double scaleY}) get chrome
-  (Rect, double)? drawn(Object key)
-  late final TouchGlowMotion glow
-  late final SegmentHighlight highlight
-  bool get isDragging
-  final bool Function(int) isSelectable
-  late final LayoutMotion items
-  final GlassSelectorMotion kind
-  LensMotion? get lens
-  double get lensShown
-  Rect? get movingBounds
-  final void Function(LensEvent) onEvent
-  int get selected
-  set selected(int index)
-  void showLens(double t, {required bool shown, required bool animated})
-  Size size
-  int slotAt(double x)
-  bool get tabBar
 final class SessionOutput
   const SessionOutput({
     GestureDisposition? disposition,
@@ -9925,14 +9916,14 @@ final class TabBarMinimizeMotion extends Motion
   void showAccessory(double t, {required bool shown, required bool animated})
 final class TabBarSelectorLayout extends SelectorLayout
   const TabBarSelectorLayout({
-    required bool spans,
-    required TabBarHost host,
-    required GlassTabBarMetrics metrics,
+    bool spans = ...,
+    TabBarHost host = ...,
+    GlassTabBarMetrics metrics = ...,
   })
   final TabBarHost host
   final GlassTabBarMetrics metrics
   final bool spans
-  overrides: geometry, height, natural
+  overrides: ==, geometry, hashCode, height, natural
 final class TabCircleMotion extends Motion
   TabCircleMotion({required bool shown, MotionClock? clock})
   bool get isGone
@@ -10999,7 +10990,6 @@ typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dar
 extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassSelectorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11065,7 +11055,6 @@ class SegmentHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SegmentedSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SelectorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDetentChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDismissRefused (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDismissed (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11199,6 +11188,7 @@ class RawGlassSwipeActions (see package:apple_liquid_glass/apple_liquid_glass.da
 class RawGlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassWheel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RawTooltipClaim (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawTooltipScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwipeGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
@@ -11352,6 +11342,7 @@ class GlassSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectTabIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSelectorBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.dart)

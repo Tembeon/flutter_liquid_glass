@@ -67,13 +67,15 @@ final class const _HeardInResolve(final MotionSelection<Object?> selection)
       selection.removeRenderListener(listener);
 }
 
-/// The selector's box: its semantics node, and where it takes touches,
+/// The selector's box: its semantics node, which carries its label and the
+/// message of a tooltip around it, and where it takes touches,
 /// inside [frame]'s body (a bar under a collapse spans its group, and what
 /// is beside the bar or the circle stays free) and, for the 44 point
 /// target the region below grows, past its own size.
 class const _SelectorBox({
   required final ValueListenable<GlassFrame>? frame,
   required final String? label,
+  required final String? tooltip,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
@@ -81,6 +83,7 @@ class const _SelectorBox({
       _RenderSelectorBox(
         frame: frame,
         label: label,
+        tooltip: tooltip,
         direction: Directionality.maybeOf(context),
       );
 
@@ -91,6 +94,7 @@ class const _SelectorBox({
   ) {
     renderObject.frame = frame;
     renderObject.label = label;
+    renderObject.tooltip = tooltip;
     renderObject.direction = Directionality.maybeOf(context);
   }
 }
@@ -98,8 +102,16 @@ class const _SelectorBox({
 class _RenderSelectorBox({
   required var ValueListenable<GlassFrame>? frame,
   required var String? _label,
+  required var String? _tooltip,
   required var TextDirection? _direction,
 }) extends RenderProxyBox {
+  String? get tooltip => _tooltip;
+  set tooltip(String? value) {
+    if (value == _tooltip) return;
+    _tooltip = value;
+    markNeedsSemanticsUpdate();
+  }
+
   String? get label => _label;
   set label(String? value) {
     if (value == _label) return;
@@ -132,5 +144,6 @@ class _RenderSelectorBox({
       config.label = label;
       config.textDirection = _direction;
     }
+    if (_tooltip case final tooltip?) config.tooltip = tooltip;
   }
 }

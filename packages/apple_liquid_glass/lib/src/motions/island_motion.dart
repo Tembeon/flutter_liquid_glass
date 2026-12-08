@@ -235,8 +235,7 @@ final class const GlassContainerVariant({
   final String? debugLabel,
 }) {
   /// Creates a variant of the container law.
-  this
-    : assert(minHold >= 0 && maxHold >= 0 && holdFactor >= 0, 'Holds wait.');
+  this : assert(minHold >= 0 && maxHold >= 0 && holdFactor >= 0, 'Holds wait.');
 
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7, a hold of 0.1 + min(0.2, 0.4 r), r the island's offset

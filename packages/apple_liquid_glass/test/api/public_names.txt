@@ -290,13 +290,13 @@ GlassSegmentedControl
 GlassSegmentedMetrics
 GlassSegmentedStyle
 GlassSelectTabIntent
+GlassSelectorBody
 GlassSelectorBuilder
 GlassSelectorCollapse
 GlassSelectorDetails
 GlassSelectorItemBuilder
 GlassSelectorItemDetails
 GlassSelectorLens
-GlassSelectorMotion
 GlassSheet
 GlassSheetController
 GlassSheetDetent
@@ -634,6 +634,7 @@ RawGlassSwipeActions
 RawGlassSwitch
 RawGlassTextField
 RawGlassWheel
+RawTooltipClaim
 RawTooltipScope
 ReadingMirror
 RectAnimation
@@ -665,7 +666,6 @@ SegmentHighlight
 SegmentedSelectorLayout
 SelectorGeometry
 SelectorLayout
-SelectorMotion
 SessionOutput
 SheetDetentChanged
 SheetDismissRefused

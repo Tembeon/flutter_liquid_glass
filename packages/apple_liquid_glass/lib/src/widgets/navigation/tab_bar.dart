@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/raw/selector.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
@@ -301,7 +300,7 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// its button leaves beside the glyph) draws its glyphs closer by the least of
 /// up to 1.2 points that fits, and where even 1.2 does not, ends in an
 /// ellipsis; the text size and Bold Text change neither the titles nor the bar.
-/// Its motion is [RawGlassSelector]'s with [GlassSelectorMotion.tabBar]: the
+/// Its motion is [RawGlassSelector]'s with a [TabBarSelectorLayout]: the
 /// bar swells and drifts under the finger, a glow follows it, and a dragged
 /// lens carries a selected copy of the tabs under it. [onDestinationSelected]
 /// runs on every selection, the selected tab's included: a tap on it, Space,
@@ -651,11 +650,13 @@ class const GlassTabBar({
         ? null
         : toBar(selectedIndex);
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
-        RawGlassSelectorInternal.create(
-          motion: GlassSelectorMotion.tabBar,
+        RawGlassSelector(
+          layout: TabBarSelectorLayout(
+            spans: collapse != null,
+            host: host,
+            metrics: metrics,
+          ),
           collapse: collapse,
-          host: host,
-          tabBarMetrics: metrics,
           itemCount: tabs.length,
           itemKeys: [
             for (final (i, destination) in tabs.indexed)
@@ -685,11 +686,22 @@ class const GlassTabBar({
           ),
           builder:
               look.builder ??
-              (context, details) => SelectorGlass(
-                details: details,
-                role: GlassRole.bar,
-                background: look.backgroundColor,
-                thumb: look.thumbColor,
+              (context, details) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: GlassSelectorBody(
+                      details: details,
+                      role: GlassRole.bar,
+                      color: look.backgroundColor?.resolve(details.states),
+                    ),
+                  ),
+                  details.items(
+                    lens: GlassSelectorLens(
+                      details: details,
+                      color: look.thumbColor?.resolve(details.states),
+                    ),
+                  ),
+                ],
               ),
         );
     final accessory = bottomAccessory;

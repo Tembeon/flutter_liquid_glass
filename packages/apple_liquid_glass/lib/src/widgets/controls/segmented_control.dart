@@ -160,7 +160,7 @@ class const GlassSegmentedStyle({
 ///
 /// The lifted lens bends the labels under its rim but does not magnify them,
 /// and the label inside it takes the selected style. The motion, keys and
-/// semantics are [RawGlassSelector]'s with [GlassSelectorMotion.segmented].
+/// semantics are [RawGlassSelector]'s with a [SegmentedSelectorLayout].
 /// Labels follow neither the text size nor Bold Text, as UIKit's do up to the
 /// largest accessibility size (segmented control passport, "Spec"), and a
 /// segment is as wide as the wider of its label's regular and selected styles.
@@ -283,22 +283,46 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// What accessibility reads for the control as a whole.
   final String? semanticLabel;
 
-  static const _thumb = GlassDynamicColor.withBrightnessAndContrast(
+  /// The lens's tint the control draws with no style: white, a translucent
+  /// gray in the dark, each a little stronger under Increase Contrast.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented-control passport,
+  /// "Spec"), for a raw selector's builder that keeps the stock lens.
+  static const defaultThumbColor = GlassDynamicColor.withBrightnessAndContrast(
     color: Color(0xFFFFFFFF),
     darkColor: Color(0x4CEBEBF5),
     highContrastColor: Color(0xFFFFFFFF),
     darkHighContrastColor: Color(0x60EBEBF5),
   );
 
-  static const _disabledLabel = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0x73868686),
-    darkColor: Color(0x598C8C8C),
-    highContrastColor: Color(0x73727272),
-    darkHighContrastColor: Color(0x598C8C8C),
+  /// The color of a disabled segment's label the control draws with no
+  /// style.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented-control passport,
+  /// "Spec").
+  static const defaultDisabledForegroundColor =
+      GlassDynamicColor.withBrightnessAndContrast(
+        color: Color(0x73868686),
+        darkColor: Color(0x598C8C8C),
+        highContrastColor: Color(0x73727272),
+        darkHighContrastColor: Color(0x598C8C8C),
+      );
+
+  /// A segment's label the control draws with no style: 13 points regular.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented-control passport,
+  /// "Spec").
+  static const defaultTextStyle = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
   );
 
-  static const _label = TextStyle(fontSize: 13, fontWeight: FontWeight.w400);
-  static const _selectedLabel = TextStyle(
+  /// The selected segment's label the control draws with no style: 13
+  /// points medium.
+  ///
+  /// Measured on the iOS 27.2 simulator (segmented-control passport,
+  /// "Spec").
+  static const defaultSelectedTextStyle = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
   );
@@ -335,14 +359,14 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     backgroundColor: const WidgetStatePropertyAll(
       GlassColors.tertiarySystemFill,
     ),
-    thumbColor: const WidgetStatePropertyAll(_thumb),
+    thumbColor: const WidgetStatePropertyAll(defaultThumbColor),
     foregroundColor: WidgetStateMapper<Color?>({
-      WidgetState.disabled: _disabledLabel,
+      WidgetState.disabled: defaultDisabledForegroundColor,
       WidgetState.any: GlassTheme.colorsOf(context).label,
     }),
     textStyle: const WidgetStateMapper<TextStyle?>({
-      WidgetState.selected: _selectedLabel,
-      WidgetState.any: _label,
+      WidgetState.selected: defaultSelectedTextStyle,
+      WidgetState.any: defaultTextStyle,
     }),
     metrics: GlassSegmentedMetrics.ios,
   );
@@ -374,11 +398,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         for (var i = 0; i < segments.length; i++)
           if (!segments[i].enabled) i,
       },
-      itemWidths: segments.any((segment) => segment.width != null)
-          ? [for (final segment in segments) segment.width]
-          : null,
-      proportionalWidth: proportionalWidth,
-      segmentedMetrics: look.metrics!,
+      layout: SegmentedSelectorLayout(
+        fixed: segments.any((segment) => segment.width != null)
+            ? [for (final segment in segments) segment.width]
+            : null,
+        proportional: proportionalWidth,
+        metrics: look.metrics!,
+      ),
       selectionFollowsFocus: !_acts,
       statesController: statesController,
       focusNode: focusNode,
@@ -397,11 +423,21 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           look.builder ??
           (context, details) => dimmedWhenDisabled(
             details.states,
-            SelectorGlass(
-              details: details,
-              role: GlassRole.track,
-              background: look.backgroundColor,
-              thumb: look.thumbColor,
+            Stack(
+              children: [
+                Positioned.fill(
+                  child: GlassSelectorBody(
+                    details: details,
+                    color: look.backgroundColor?.resolve(details.states),
+                  ),
+                ),
+                details.items(
+                  lens: GlassSelectorLens(
+                    details: details,
+                    color: look.thumbColor?.resolve(details.states),
+                  ),
+                ),
+              ],
             ),
           ),
     );

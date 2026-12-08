@@ -138,11 +138,9 @@ export 'src/motions/segment_highlight.dart' show SegmentHighlight;
 export 'src/motions/selector_motion.dart'
     show
         GlassSegmentedMetrics,
-        GlassSelectorMotion,
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,
-        SelectorMotion,
         TabBarSelectorLayout;
 export 'src/motions/sheet_detent.dart' show GlassSheetDetent;
 export 'src/motions/sheet_event.dart'

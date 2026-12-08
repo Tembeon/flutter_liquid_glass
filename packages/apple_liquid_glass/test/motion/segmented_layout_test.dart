@@ -1,12 +1,11 @@
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<double> _widths(double width, int count) =>
-    const SegmentedSelectorLayout(fixed: null, proportional: false)
-        .geometry(width, (size) => size, List.filled(count, 30))
-        .slots
-        .map((slot) => slot.width)
-        .toList();
+List<double> _widths(double width, int count) => const SegmentedSelectorLayout()
+    .geometry(width, (size) => size, List.filled(count, 30))
+    .slots
+    .map((slot) => slot.width)
+    .toList();
 
 void main() {
   test('equal segments take whole points, the floor of their share with '
