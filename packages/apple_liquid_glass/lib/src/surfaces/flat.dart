@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
@@ -342,26 +340,20 @@ class RenderFlatGlass({
   }
 
   final _clip = LayerHandle<ClipPathLayer>();
-  final _transform = LayerHandle<TransformLayer>();
-  final _opacity = LayerHandle<OpacityLayer>();
   final _blur = LayerHandle<ImageFilterLayer>();
-  final _contentBlur = LayerHandle<ImageFilterLayer>();
+  late final _content = GlassContentLayers(this);
+
+  // Made once, so a paint allocates no closure to hand the content's layers.
+  late final PaintingContextCallback _surfacePainter = _paintSurface;
+  late final PaintingContextCallback _childPainter = _paintChild;
 
   @override
   void dispose() {
     _clip.layer = null;
-    _transform.layer = null;
-    _opacity.layer = null;
     _blur.layer = null;
-    _contentBlur.layer = null;
+    _content.dispose();
     super.dispose();
   }
-
-  static ui.ImageFilter _blurOf(double sigma) => ui.ImageFilter.blur(
-    sigmaX: sigma,
-    sigmaY: sigma,
-    tileMode: TileMode.decal,
-  );
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -372,30 +364,14 @@ class RenderFlatGlass({
       return;
     }
     final layer = (_blur.layer ??= ImageFilterLayer())
-      ..imageFilter = _blurOf(blur);
+      ..imageFilter = GlassContentLayers.blurOf(blur);
     context.pushLayer(layer, _paintFaded, offset);
   }
 
   void _paintFaded(PaintingContext context, Offset offset) {
     final opacity = _frame.value.opacity;
-    if (opacity >= 1) {
-      _opacity.layer = null;
-      _paintSurface(context, offset);
-      return;
-    }
-    if (opacity <= 0) {
-      _opacity.layer = null;
-      _clip.layer = null;
-      _transform.layer = null;
-      _contentBlur.layer = null;
-      return;
-    }
-    _opacity.layer = context.pushOpacity(
-      offset,
-      (opacity * 255).round(),
-      _paintSurface,
-      oldLayer: _opacity.layer,
-    );
+    if (opacity <= 0) _clip.layer = null;
+    _content.paintFaded(context, offset, opacity, _surfacePainter);
   }
 
   void _paintSurface(PaintingContext context, Offset offset) {
@@ -420,7 +396,8 @@ class RenderFlatGlass({
       offset,
       Offset.zero & size,
       body.edgeInBox,
-      (context, offset) => _paintContent(context, offset, body),
+      (context, offset) =>
+          _content.paintContent(context, offset, body, _childPainter),
       oldLayer: _clip.layer,
     );
   }
@@ -505,35 +482,6 @@ class RenderFlatGlass({
       ? body.edge
       : body.shape.getOuterPath(body.bounds.deflate(inset));
 
-  void _paintContent(PaintingContext context, Offset offset, GlassBody body) {
-    final transform = body.childToBox;
-    if (transform == null) {
-      _transform.layer = null;
-      _paintChild(context, offset);
-      return;
-    }
-    _transform.layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      transform,
-      _paintChild,
-      oldLayer: _transform.layer,
-    );
-  }
-
-  void _paintChild(PaintingContext context, Offset offset) {
-    final blur = _frame.value.contentBlur;
-    if (blur <= 0) {
-      _contentBlur.layer = null;
+  void _paintChild(PaintingContext context, Offset offset) =>
       context.paintChild(child!, offset);
-      return;
-    }
-    final layer = (_contentBlur.layer ??= ImageFilterLayer())
-      ..imageFilter = _blurOf(blur);
-    context.pushLayer(
-      layer,
-      (context, offset) => context.paintChild(child!, offset),
-      offset,
-    );
-  }
 }

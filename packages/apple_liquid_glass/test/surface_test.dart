@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/touch_glow.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
@@ -346,6 +348,80 @@ void main() {
         rectMoreOrLessEquals(box.shift(const Offset(20, 0)), epsilon: 0.01),
       );
       semantics.dispose();
+    });
+
+    testWidgets('a fading, moved body whose content blurs pushes opacity, '
+        'its clip, the move and a decal blur, keeps them across frames and '
+        'pushes none at rest', (tester) async {
+      const size = Size(100, 44);
+      const first = GlassFrame(
+        rect: Rect.fromLTWH(10, 0, 100, 44),
+        opacity: 0.5,
+        contentBlur: 3,
+      );
+      final frames = _Frames(first);
+      await tester.pumpWidget(
+        _app(
+          const FlatGlassRenderer(),
+          GlassSurface.live(
+            frame: frames.selection,
+            child: const SizedBox(
+              width: 100,
+              height: 44,
+              child: ColoredBox(color: Color(0xFF0000FF)),
+            ),
+          ),
+        ),
+      );
+      (OpacityLayer, ClipPathLayer, TransformLayer, ImageFilterLayer) chain(
+        int alpha,
+      ) {
+        final opacity = tester.layers.whereType<OpacityLayer>().single;
+        expect(opacity.alpha, alpha);
+        final clip = _onlyChild<ClipPathLayer>(opacity);
+        final transform = _onlyChild<TransformLayer>(clip);
+        return (
+          opacity,
+          clip,
+          transform,
+          _onlyChild<ImageFilterLayer>(transform),
+        );
+      }
+
+      final (opacity, clip, transform, blur) = chain(128);
+      expect(transform.transform, first.bodyIn(size).childToBox);
+      expect(blur.imageFilter, _decalBlur(3));
+
+      const second = GlassFrame(
+        rect: Rect.fromLTWH(20, 0, 100, 44),
+        opacity: 0.25,
+        contentBlur: 5,
+      );
+      frames.value = second;
+      await tester.pump();
+      final again = chain(64);
+      expect(again.$1, same(opacity));
+      expect(again.$2, same(clip));
+      expect(again.$3, same(transform));
+      expect(again.$4, same(blur));
+      expect(transform.transform, second.bodyIn(size).childToBox);
+      expect(blur.imageFilter, _decalBlur(5));
+
+      for (final still in const [
+        GlassFrame(),
+        GlassFrame(
+          rect: Rect.fromLTWH(20, 0, 100, 44),
+          opacity: 0,
+          contentBlur: 5,
+        ),
+      ]) {
+        frames.value = still;
+        await tester.pump();
+        expect(tester.layers.whereType<OpacityLayer>(), isEmpty);
+        expect(tester.layers.whereType<ClipPathLayer>(), isEmpty);
+        expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
+        expect(transform.attached, isFalse);
+      }
     });
   });
 
@@ -1360,6 +1436,21 @@ void main() {
 }
 
 final class _NoContext() extends Fake implements BuildContext {}
+
+T _onlyChild<T extends Layer>(ContainerLayer parent) {
+  final found = <T>[];
+  for (
+    var child = parent.firstChild;
+    child != null;
+    child = child.nextSibling
+  ) {
+    if (child is T) found.add(child);
+  }
+  return found.single;
+}
+
+ui.ImageFilter _decalBlur(double sigma) =>
+    ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.decal);
 
 const _capable = LiquidGlassSupport.available(
   deviceClass: LiquidGlassDeviceClass.capable,
