@@ -44,6 +44,14 @@ export 'src/raw/page_control.dart'
         GlassPageControlPose,
         GlassPageControlTimer,
         RawGlassPageControl;
+export 'src/raw/refresh_control.dart'
+    show
+        GlassRefreshBuilder,
+        GlassRefreshCallback,
+        GlassRefreshController,
+        GlassRefreshDetails,
+        GlassRefreshSpin,
+        RawGlassSliverRefreshControl;
 export 'src/raw/search_controller.dart'
     show GlassSearchController, GlassSearchScope;
 export 'src/raw/search_field.dart'

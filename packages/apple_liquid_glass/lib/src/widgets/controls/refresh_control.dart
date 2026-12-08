@@ -1,15 +1,39 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
-import 'package:flutter/rendering.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// Called when a refresh control starts to refresh; it refreshes until the
-/// future completes.
-typedef GlassRefreshCallback = Future<void> Function();
+part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.dart';
+
+/// The look of a [GlassSliverRefreshControl]; a null field leaves it to the
+/// theme's style, then the default.
+///
+/// See also:
+///
+///  * [GlassSliverRefreshControl], the control it styles.
+///  * [GlassThemeData.styles], where a theme keeps one.
+@immutable
+class const GlassRefreshControlStyle({
+  /// The ticks' color throughout (UIKit `tintColor`); by default the
+  /// label's while pulled and the secondary label's while refreshing.
+  final Color? color,
+
+  /// The title's text: by default 12 points, regular, in the theme's label
+  /// color, at every text size, as UIKit draws a title without attributes
+  /// of its own.
+  ///
+  /// The control stays [GlassSliverRefreshControl.titledHeight] tall
+  /// whatever the title's size; UIKit's grows with it (not reproduced).
+  final TextStyle? titleTextStyle,
+}) extends GlassStyle<GlassRefreshControlStyle>
+    with _$GlassRefreshControlStyle {
+  /// Creates a style.
+  this;
+}
 
 /// An iOS refresh control: pulled down from the top of a scroll view far
 /// enough, it spins while the app refreshes the content.
@@ -44,14 +68,18 @@ typedef GlassRefreshCallback = Future<void> Function();
 /// settle into a tail and spin, a step of 45 degrees every 0.125 s over a
 /// wind-up of half a turn, and the control keeps its height of the content's
 /// inset, so the content comes to rest under it once the finger lifts
-/// ([RefreshMotion]). When the future completes the spin stops, the ticks turn
-/// on to the next half turn, and the content scrolls back over the control in
-/// 0.33 s, ease in and out; with the finger still down it gives the control's
-/// height back at once. Either way the control hides once 4 points of it or
-/// less still show, as UIKit's does. The ticks are the label's color while
-/// pulled and the secondary label's once refreshing, or [color] throughout. A
-/// [title] stands under the ticks in 12 point text, one line, and the control
-/// is [titledHeight] tall.
+/// ([RefreshMotion]). When the future completes, or [controller] ends the
+/// refresh, the spin stops, the ticks turn on to the next half turn, and the
+/// content scrolls back over the control in 0.33 s, ease in and out; with the
+/// finger still down it gives the control's height back at once. Either way
+/// the control hides once 4 points of it or less still show, as UIKit's does.
+/// A [controller] also starts a refresh from code, as UIKit's
+/// `beginRefreshing()` does: the control spins above what shows until the user
+/// scrolls up to it. The ticks are the label's color while pulled and the
+/// secondary label's once refreshing, unless the [style] or the theme's says
+/// otherwise. A [title] stands under the ticks in 12 point text, one line, and
+/// the control is [titledHeight] tall. Its pull, hold and end are
+/// [RawGlassSliverRefreshControl]'s.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator with real drags: the pull, the
 /// tail, the spin and the end (refresh control passport, "The pull" and
@@ -60,25 +88,33 @@ typedef GlassRefreshCallback = Future<void> Function();
 /// "Trigger distance, reveal and wind-up from UIKit's code"). The content's
 /// resistance is Flutter's `BouncingScrollPhysics`, not UIKit's (360 points of
 /// finger move UIKit's content about 193). Not reproduced: the control hidden
-/// inside a large title, and a refresh begun from code.
+/// inside a large title.
 ///
 /// See also:
 ///
+///  * [GlassRefreshControlStyle], its look.
+///  * [GlassRefreshController], which starts and ends a refresh from code.
+///  * [RawGlassSliverRefreshControl], its core.
 ///  * `GlassActivityIndicator`, the spinner of a task with no pull.
 ///  * [RefreshMotion], how it pulls, spins and ends.
 ///  * `CupertinoSliverRefreshControl`, Flutter's iOS control.
 class const GlassSliverRefreshControl({
   /// Refreshes the content; the control spins until the future completes.
-  required final GlassRefreshCallback onRefresh,
+  ///
+  /// Null runs nothing: a pull only starts the refresh, which the
+  /// [controller] hears and ends.
+  final GlassRefreshCallback? onRefresh,
 
-  /// The ticks' color, or null for the label's while pulled and the
-  /// secondary label's while refreshing.
-  final Color? color,
+  /// Starts, ends and reads the refresh from code, or null.
+  final GlassRefreshController? controller,
+
+  /// The look, over the theme's and the control's defaults.
+  final GlassRefreshControlStyle? style,
 
   /// What stands under the ticks, or null for nothing.
   final Widget? title,
   super.key,
-}) extends StatefulWidget {
+}) extends StatelessWidget {
   /// Creates a refresh control that calls [onRefresh].
   this;
 
@@ -89,204 +125,104 @@ class const GlassSliverRefreshControl({
   static const double titledHeight = 81.33;
 
   @override
-  State<GlassSliverRefreshControl> createState() =>
-      _GlassSliverRefreshControlState();
+  Widget build(BuildContext context) {
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassRefreshControlStyle(),
+    );
+    final title = this.title;
+    return RawGlassSliverRefreshControl(
+      onRefresh: onRefresh,
+      controller: controller,
+      extent: title == null ? height : titledHeight,
+      builder: (context, details) =>
+          _RefreshLook(details: details, look: look, title: title),
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<GlassRefreshCallback>.has('onRefresh', onRefresh),
+      )
+      ..add(
+        DiagnosticsProperty<GlassRefreshController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassRefreshControlStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<Widget>('title', title, defaultValue: null));
+  }
 }
 
-class _GlassSliverRefreshControlState()
-    extends State<GlassSliverRefreshControl> {
-  late final _motion = RefreshMotion(clock: MotionClockScope.of(context));
-  late final _drawn = _motion.select(
-    (motion) => (
-      opacity: motion.opacity,
-      rotation: motion.rotation,
-      refreshing: motion.refreshing,
-      ticks: [
-        for (var i = 0; i < RefreshMotion.steps; i++) motion.tickOpacity(i),
-      ],
-    ),
-  );
-  late final _titleOpacity = _motion.select((motion) => motion.opacity);
-  ScrollPosition? _position;
-  final _finger = _Finger();
-  InputCapture? _capture;
-  bool _holds = false;
-  bool _announcing = false;
-  bool _revealed = false;
-
-  // Done, and still to hide once no more than RefreshMotion.revealFrom of
-  // it shows.
-  bool _ending = false;
-
-  double get _height => widget.title == null
-      ? GlassSliverRefreshControl.height
-      : GlassSliverRefreshControl.titledHeight;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _position = Scrollable.maybeOf(context)?.position;
-    (_capture ??= InputCapture(
-      context: context,
-      interactions: [_finger],
-    )).arm();
-  }
-
-  @override
-  void dispose() {
-    _capture?.dispose();
-    super.dispose();
-  }
-
-  // The sliver sits inside the scrollable, below where its scroll
-  // notifications travel, so the finger is heard through a capture.
-  bool _dragging() =>
-      _finger.down && (_position?.isScrollingNotifier.value ?? false);
-
-  // Called from the sliver's layout: the motion only takes the pull, and
-  // the app's refresh runs once the frame is through, outside layout.
-  void _pulled(
-    double pull, {
-    required bool triggered,
-    required double full,
-  }) {
-    _motion.pull(pull, full: full);
-    // iOS readies the refresh's generator as a finger's pull reveals it.
-    final revealing = pull > 0 && _dragging();
-    if (revealing && !_revealed && mounted) {
-      MotionHaptic.lightImpact.prepare(context);
-    }
-    _revealed = pull > 0 && (_revealed || revealing);
-    if (!triggered) return;
-    _ending = false;
-    _holds = true;
-    _motion.trigger(_motion.clock.now);
-    scheduleMicrotask(_refresh);
-  }
-
-  Future<void> _refresh() async {
-    if (!mounted) return;
-    MotionHaptic.lightImpact.play(context);
-    setState(() => _announcing = true);
-    try {
-      await widget.onRefresh();
-    } finally {
-      if (mounted) await _end();
-    }
-  }
-
-  // Called from the sliver's layout with how much of the control shows.
-  void _opened(double open) {
-    if (!_ending || open > RefreshMotion.revealFrom) return;
-    _ending = false;
-    _motion.reset();
-  }
-
-  Future<void> _end() async {
-    _motion.end(_motion.clock.now);
-    _ending = true;
-    final position = _position;
-    if (position != null &&
-        !_dragging() &&
-        position.pixels < _height - 0.5 &&
-        position.pixels >= 0) {
-      await position.animateTo(
-        _height,
-        duration: const Duration(milliseconds: 330),
-        curve: Curves.easeInOut,
-      );
-    }
-    if (!mounted) return;
-    setState(() {
-      _holds = false;
-      _announcing = false;
-    });
-  }
-
+class const _RefreshLook({
+  required final GlassRefreshDetails details,
+  required final GlassRefreshControlStyle look,
+  required final Widget? title,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final pulled = GlassDynamicColor.resolve(
-      widget.color ?? GlassColors.label,
-      context,
-    );
-    final refreshing = GlassDynamicColor.resolve(
-      widget.color ?? GlassColors.secondaryLabel,
-      context,
-    );
-    final title = widget.title;
-    return _RefreshSliver(
-      inset: MediaQuery.paddingOf(context).top,
-      extent: _height,
-      holds: _holds,
-      dragging: _dragging,
-      onPull: _pulled,
-      onOpen: _opened,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: title == null ? 0 : _Metrics.titledTicksTop,
-            height: _Metrics.ticksBox,
-            child: Semantics(
-              label: _announcing
-                  ? GlassLocalizations.of(context).loadingLabel
-                  : null,
-              liveRegion: _announcing,
-              child: CustomPaint(
-                painter: _Ticks(
-                  drawn: _drawn,
-                  pulled: pulled,
-                  refreshing: refreshing,
-                ),
+    final title = this.title;
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: title == null ? 0 : _Metrics.titledTicksTop,
+          height: _Metrics.ticksBox,
+          child: CustomPaint(
+            painter: _Ticks(
+              reveal: details.reveal,
+              spin: details.spin,
+              pulled: GlassDynamicColor.resolve(
+                look.color ?? GlassColors.label,
+                context,
+              ),
+              refreshing: GlassDynamicColor.resolve(
+                look.color ?? GlassColors.secondaryLabel,
+                context,
               ),
             ),
           ),
-          if (title != null)
-            Positioned(
-              left: _Metrics.titleInset,
-              right: _Metrics.titleInset,
-              top: _Metrics.titleTop,
-              child: ExcludeSemantics(
-                child: MotionTransition(
-                  opacity: _titleOpacity,
-                  child: GlassTextScale.fixed(context).apply(
-                    DefaultTextStyle(
-                      style: TextStyle(
-                        fontSize: _Metrics.titleSize,
-                        color: GlassTheme.colorsOf(context).label,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      child: title,
-                    ),
+        ),
+        if (title != null)
+          Positioned(
+            left: _Metrics.titleInset,
+            right: _Metrics.titleInset,
+            top: _Metrics.titleTop,
+            child: ExcludeSemantics(
+              child: MotionTransition(
+                opacity: details.reveal,
+                // UIKit keeps the title 12 at every text size: no text
+                // style (refresh control passport, "Geometry").
+                child: GlassTextScale.fixed(context).apply(
+                  GlassDefaultTextStyle(
+                    role: GlassTextRole.caption1,
+                    style: TextStyle(
+                      color: GlassTheme.colorsOf(context).label,
+                    ).merge(look.titleTextStyle),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: title,
                   ),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
-  }
-}
-
-// Whether a finger is down, for the control's capture.
-final class _Finger() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  bool down = false;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput():
-        down = true;
-      case PointerUpInput() || PointerCancelInput():
-        down = false;
-      default:
-    }
-    return InteractionUpdate.none;
   }
 }
 
@@ -299,36 +235,25 @@ abstract final class _Metrics() {
   static const double ticksBox = 60;
   static const double titledTicksTop = 40.67 - 30;
 
-  // The title: 12 point, 10 in from each side, its top 59.17 down. UIKit
-  // keeps it 12 at every text size: no text style (refresh control passport).
-  static const double titleSize = 12;
+  // The title: 10 in from each side, its top 59.17 down.
   static const double titleInset = 10;
   static const double titleTop = 59.17;
-
-  // What a titled control holds around its title, 62 above and 5 below:
-  // its height less this is the title's.
-  static const double untitledAround = 67;
 }
 
-typedef _Drawn = ({
-  double opacity,
-  double rotation,
-  bool refreshing,
-  List<double> ticks,
-});
-
 class _Ticks({
-  required final MotionSelection<_Drawn> drawn,
+  required final MotionSelection<double> reveal,
+  required final MotionSelection<GlassRefreshSpin> spin,
   required final Color pulled,
   required final Color refreshing,
 }) extends CustomPainter {
-  this : super(repaint: drawn);
+  this : super(repaint: Listenable.merge([reveal, spin]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final now = drawn.value;
-    if (now.opacity <= 0) return;
-    final color = now.refreshing ? refreshing : pulled;
+    final opacity = reveal.value;
+    if (opacity <= 0) return;
+    final now = spin.value;
+    final color = now.spinning ? refreshing : pulled;
     final center = size.center(Offset.zero);
     const tick = _Metrics.tick;
     final shape = RRect.fromRectAndRadius(
@@ -342,10 +267,10 @@ class _Ticks({
     );
     final paint = Paint();
     for (var i = 0; i < RefreshMotion.steps; i++) {
-      final alpha = color.a * now.opacity * now.ticks[i];
+      final alpha = color.a * opacity * now.ticks[i];
       if (alpha <= 0) continue;
       paint.color = color.withValues(alpha: alpha);
-      final angle = 2 * math.pi * (now.rotation + i / RefreshMotion.steps);
+      final angle = 2 * math.pi * (now.turns + i / RefreshMotion.steps);
       canvas
         ..save()
         ..translate(center.dx, center.dy)
@@ -357,169 +282,8 @@ class _Ticks({
 
   @override
   bool shouldRepaint(_Ticks oldDelegate) =>
-      !identical(drawn, oldDelegate.drawn) ||
+      !identical(reveal, oldDelegate.reveal) ||
+      !identical(spin, oldDelegate.spin) ||
       pulled != oldDelegate.pulled ||
       refreshing != oldDelegate.refreshing;
-}
-
-class const _RefreshSliver({
-  required final double inset,
-  required final double extent,
-  required final bool holds,
-  required final bool Function() dragging,
-  required final void Function(
-    double pull, {
-    required bool triggered,
-    required double full,
-  })
-  onPull,
-  required final ValueChanged<double> onOpen,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderRefreshSliver createRenderObject(BuildContext context) =>
-      _RenderRefreshSliver(
-        inset: inset,
-        extent: extent,
-        holds: holds,
-        dragging: dragging,
-        onPull: onPull,
-        onOpen: onOpen,
-      );
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderRefreshSliver renderObject,
-  ) {
-    renderObject
-      ..inset = inset
-      ..extent = extent
-      ..holds = holds
-      ..dragging = dragging
-      ..onPull = onPull
-      ..onOpen = onOpen;
-  }
-}
-
-/// The control's sliver: the inset over the content, the control's
-/// height in it while it refreshes, and the control painted pinned under
-/// the inset, cut where the content starts.
-class _RenderRefreshSliver({
-  required var double _inset,
-  required var double _extent,
-  required var bool _holds,
-  required var bool Function() dragging,
-  required var void Function(
-    double pull, {
-    required bool triggered,
-    required double full,
-  })
-  onPull,
-  required var ValueChanged<double> onOpen,
-}) extends RenderSliver with RenderObjectWithChildMixin<RenderBox> {
-  double get inset => _inset;
-  set inset(double value) {
-    if (value == _inset) return;
-    _inset = value;
-    markNeedsLayout();
-  }
-
-  double get extent => _extent;
-  set extent(double value) {
-    if (value == _extent) return;
-    _extent = value;
-    markNeedsLayout();
-  }
-
-  bool get holds => _holds;
-  set holds(bool value) {
-    if (value == _holds) return;
-    _holds = value;
-    markNeedsLayout();
-  }
-
-  // The control's height the scroll offset was last corrected for, so a
-  // change of it leaves the content where it shows.
-  double _held = 0;
-  double _pull = -1;
-  // A pull triggers once the control was at rest since the last refresh,
-  // as UIKit arms its control only by a pull that reveals it: content that
-  // springs back past the trigger once the refresh ends starts no other.
-  bool _armed = true;
-
-  @override
-  void performLayout() {
-    final constraints = this.constraints;
-    final over = constraints.overlap < 0 ? -constraints.overlap : 0.0;
-    final pull = _holds ? 0.0 : over;
-    if (!_holds && over <= 0) _armed = true;
-    final height = constraints.viewportMainAxisExtent;
-    final title = math.max<double>(0, _extent - _Metrics.untitledAround);
-    final triggered =
-        _armed &&
-        !_holds &&
-        over >= RefreshMotion.triggerPullFor(height, title: title) &&
-        dragging();
-    if (triggered) {
-      _holds = true;
-      _armed = false;
-    }
-    if (pull != _pull || triggered) {
-      _pull = pull;
-      onPull(
-        pull,
-        triggered: triggered,
-        full: RefreshMotion.fullPullFor(height, title: title),
-      );
-    }
-    final held = _holds ? _extent : 0.0;
-    if (held != _held) {
-      geometry = SliverGeometry(scrollOffsetCorrection: held - _held);
-      _held = held;
-      return;
-    }
-    child!.layout(
-      BoxConstraints.tightFor(
-        width: constraints.crossAxisExtent,
-        height: _extent,
-      ),
-    );
-    final extent = _inset + held;
-    final shown = math.max<double>(0, extent - constraints.scrollOffset);
-    final painted = shown + over;
-    onOpen(math.max(0, painted - _inset));
-    geometry = SliverGeometry(
-      scrollExtent: extent,
-      paintOrigin: -over,
-      paintExtent: math.min(painted, constraints.remainingPaintExtent + over),
-      maxPaintExtent: painted,
-      layoutExtent: math.min(shown, constraints.remainingPaintExtent),
-      hasVisualOverflow: true,
-    );
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final open = geometry!.paintExtent - _inset;
-    if (open <= 0) return;
-    final top = offset + Offset(0, _inset);
-    context.pushClipRect(
-      needsCompositing,
-      top,
-      Offset.zero & Size(constraints.crossAxisExtent, open),
-      (context, offset) => context.paintChild(child!, offset),
-    );
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
-      transform.translateByDouble(0, _inset, 0, 1);
-
-  @override
-  bool hitTestChildren(
-    SliverHitTestResult result, {
-    required double mainAxisPosition,
-    required double crossAxisPosition,
-  }) => false;
 }

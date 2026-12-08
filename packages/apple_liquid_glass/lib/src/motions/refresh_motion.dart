@@ -16,11 +16,12 @@ import 'package:meta/meta.dart';
 /// the same spring. At the end the jumps stop and the ticks turn smoothly on to
 /// the next half turn in 0.3 s.
 ///
-/// From UIKit's code: the trigger distance, the reveal and the wind-up
-/// (refresh-control passport, "Trigger distance, reveal and wind-up from
-/// UIKit's code"). Fitted to real drags on the iOS 27.2 simulator: the spin
-/// and the end (the same passport, "The reveal and the spin: the
-/// animations").
+/// From UIKit's code: the trigger distance, the reveal and the wind-up's half
+/// turn (refresh-control passport, "Trigger distance, reveal and wind-up from
+/// UIKit's code"). Fitted to real drags on the iOS 27.2 simulator: the spin,
+/// the end (the same passport, "The reveal and the spin: the animations") and
+/// the stiffness of the tail and the wind-up
+/// ([RefreshMotionInternal.tailSpring]).
 ///
 /// See also:
 ///
@@ -151,8 +152,13 @@ extension RefreshMotionInternal on RefreshMotion {
   /// The spring of the tail and the wind-up: stiffness 78.49, critically
   /// damped.
   ///
-  /// From UIKit's code (refresh-control passport, "Trigger distance, reveal
-  /// and wind-up from UIKit's code").
+  /// Fitted to one measured run (refresh-control passport, "Wind-up, end,
+  /// tint, titles and other hosts"), near UIKit's code law, which sets the
+  /// stiffness from the scroll's vertical velocity at the trigger,
+  /// clamp(48.333 x |velocity|, 5, 150) (the same passport, "Trigger
+  /// distance, reveal and wind-up from UIKit's code"). The code law, and the
+  /// trigger haptic's intensity it sets, 0.85 + 0.15 x stiffness / 150, wait
+  /// on the passport's open item: the velocity's unit.
   static const tailSpring = Spring.response(
     2 * math.pi / 8.86,
     dampingRatio: 1,
