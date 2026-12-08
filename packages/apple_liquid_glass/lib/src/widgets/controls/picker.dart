@@ -39,11 +39,6 @@ class const GlassPickerStyle({
 }) extends GlassStyle<GlassPickerStyle> with _$GlassPickerStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassPickerStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPickerStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPickerStyle>(context);
 }
 
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
@@ -168,8 +163,10 @@ class const GlassPicker({
 
   @override
   Widget build(BuildContext context) {
-    final look = (style ?? const GlassPickerStyle()).merge(
-      GlassPickerStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassPickerStyle(),
     );
     final band = GlassDynamicColor.resolve(
       look.bandColor ?? GlassColors.quaternarySystemFill,

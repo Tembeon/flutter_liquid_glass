@@ -96,7 +96,6 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassTabBarStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.thumbColor == self.thumbColor &&
         other.foregroundColor == self.foregroundColor &&

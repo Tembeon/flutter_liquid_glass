@@ -97,7 +97,7 @@ void main() {
     expect(
       flat,
       contains(
-        'other is FooStyle && other.type == type && '
+        'other is FooStyle && '
         'other.color == self.color && other.builder == self.builder',
       ),
     );
@@ -117,21 +117,6 @@ void main() {
       _flat(emit([GlassStyleClass('A', _fields(21))])),
       contains('return Object.hashAll([self.f0,'),
     );
-  });
-
-  test('a style with variants builds through a hook each variant builds '
-      'itself in', () {
-    final fields = _fields(2);
-    final code = emit([
-      GlassStyleClass('FooStyle', fields, hasVariants: true),
-      StyleVariant('LoudFooStyle', fields, base: 'FooStyle'),
-    ]);
-    parseString(content: code);
-    final flat = _flat(code);
-    expect(flat, contains(r'FooStyle _$copy({required Color? f0,'));
-    expect(flat, contains(r'return _$copy(f0: self.f0 ?? other.f0,'));
-    expect(flat, contains(r'mixin _$LoudFooStyle on FooStyle'));
-    expect(flat, contains('}) => LoudFooStyle(f0: f0,'));
   });
 
   test('a nested style merges as a member and lerps through a function its '
@@ -187,16 +172,13 @@ void main() {
     );
   });
 
-  test('a copy replaces the fields given and keeps the class of a '
-      'variant', () {
-    final flat = _flat(
-      emit([GlassStyleClass('FooStyle', _fields(2), hasVariants: true)]),
-    );
+  test('a copy replaces the fields given', () {
+    final flat = _flat(emit([GlassStyleClass('FooStyle', _fields(2))]));
     expect(
       flat,
       contains(
         'FooStyle copyWith({Color? f0,Color? f1,}) { final self = _self; '
-        r'return _$copy(f0: f0 ?? self.f0,f1: f1 ?? self.f1,); }',
+        'return FooStyle(f0: f0 ?? self.f0,f1: f1 ?? self.f1,); }',
       ),
     );
     expect(

@@ -211,7 +211,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   Widget build(BuildContext context) {
     _shown = _picker;
     _shownTwentyFour = _twentyFour;
-    final look = GlassDatePickerStyle.resolve(context, _picker.style);
+    final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
     final origin = _origin(context);
     // Across, the overlay keeps its margin from the screen's sides, not the

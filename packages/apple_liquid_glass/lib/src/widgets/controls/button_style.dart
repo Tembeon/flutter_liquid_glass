@@ -17,15 +17,20 @@ part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart'
 /// leaves that state to the next one, and `WidgetStatePropertyAll(null)`
 /// hands every state on. [merge] combines two styles the same way.
 ///
+/// A theme keeps one [GlassButtonStyle] for every kind of [GlassButton], as
+/// Flutter's `FilledButtonTheme` styles each `FilledButton` and its tonal
+/// form; each kind keeps its own defaults under it. A style for one kind
+/// alone is that button's own `style`.
+///
 /// See also:
 ///
 ///  * [GlassButton], the button it styles.
-///  * [GlassProminentButtonStyle] and [GlassPlainButtonStyle], which a theme
-///    keeps for the other kinds.
 ///  * `ButtonStyle`, Flutter's style of the same shape.
 @immutable
 class const GlassButtonStyle({
-  /// The tint of the glass; an untinted button's resolves to null.
+  /// The tint of a glass button's glass, or the fill of a gray, tinted or
+  /// filled one; an untinted glass button's resolves to null, and a plain
+  /// button draws no body to color.
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The color of the label's text, and of its icons without [iconColor].
@@ -77,118 +82,4 @@ class const GlassButtonStyle({
 }) extends GlassStyle<GlassButtonStyle> with _$GlassButtonStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassButtonStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassButtonStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassButtonStyle>(context);
-}
-
-/// The look of prominent glass buttons, as a theme keeps it apart from
-/// the regular and clear ones' [GlassButtonStyle].
-///
-/// A theme holds one style per type: put a [GlassButtonStyle] in
-/// `GlassThemeData.styles` for `GlassButton` and `GlassButton.clear`, and
-/// this one for `GlassButton.prominent` and `GlassButton.prominentClear`.
-/// As a button's own `style` it acts as any [GlassButtonStyle].
-///
-/// See also:
-///
-///  * [GlassButton.prominent], the button it styles.
-///  * [GlassButtonStyle], the style it extends.
-class const GlassProminentButtonStyle({
-  super.backgroundColor,
-  super.foregroundColor,
-  super.iconColor,
-  super.textStyle,
-  super.padding,
-  super.minimumSize,
-  super.iconSize,
-  super.shape,
-  super.focusColor,
-  super.hoverColor,
-  super.builder,
-}) extends GlassButtonStyle with _$GlassProminentButtonStyle {
-  /// Creates a style.
-  this;
-
-  /// A prominent style with the fields of [style], as from
-  /// [GlassButton.styleFrom].
-  factory GlassProminentButtonStyle.from(GlassButtonStyle style) =>
-      GlassProminentButtonStyle(
-        backgroundColor: style.backgroundColor,
-        foregroundColor: style.foregroundColor,
-        iconColor: style.iconColor,
-        textStyle: style.textStyle,
-        padding: style.padding,
-        minimumSize: style.minimumSize,
-        iconSize: style.iconSize,
-        shape: style.shape,
-        focusColor: style.focusColor,
-        hoverColor: style.hoverColor,
-        builder: style.builder,
-      );
-
-  /// The theme's [GlassProminentButtonStyle] at [context], or null without
-  /// one: the look between a prominent button's own style and its
-  /// defaults.
-  static GlassButtonStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassButtonStyle>(context, GlassProminentButtonStyle);
-
-  @override
-  Object get type => GlassProminentButtonStyle;
-}
-
-/// The look of plain buttons, as a theme keeps it apart from the glass
-/// buttons' [GlassButtonStyle].
-///
-/// A theme holds one style per type: put this one in
-/// `GlassThemeData.styles` for `GlassButton.plain`. As a button's own
-/// `style` it acts as any [GlassButtonStyle]; a plain button draws no
-/// background, so it does not use [backgroundColor].
-///
-/// See also:
-///
-///  * [GlassButton.plain], a button it styles.
-///  * [GlassButtonStyle], the style it extends.
-class const GlassPlainButtonStyle({
-  super.backgroundColor,
-  super.foregroundColor,
-  super.iconColor,
-  super.textStyle,
-  super.padding,
-  super.minimumSize,
-  super.iconSize,
-  super.shape,
-  super.focusColor,
-  super.hoverColor,
-  super.builder,
-}) extends GlassButtonStyle with _$GlassPlainButtonStyle {
-  /// Creates a style.
-  this;
-
-  /// A plain style with the fields of [style], as from
-  /// [GlassButton.styleFrom].
-  factory GlassPlainButtonStyle.from(GlassButtonStyle style) =>
-      GlassPlainButtonStyle(
-        backgroundColor: style.backgroundColor,
-        foregroundColor: style.foregroundColor,
-        iconColor: style.iconColor,
-        textStyle: style.textStyle,
-        padding: style.padding,
-        minimumSize: style.minimumSize,
-        iconSize: style.iconSize,
-        shape: style.shape,
-        focusColor: style.focusColor,
-        hoverColor: style.hoverColor,
-        builder: style.builder,
-      );
-
-  /// The theme's [GlassPlainButtonStyle] at [context], or null without
-  /// one: the look between a plain button's own style and its defaults.
-  static GlassButtonStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassButtonStyle>(context, GlassPlainButtonStyle);
-
-  @override
-  Object get type => GlassPlainButtonStyle;
 }

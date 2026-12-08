@@ -247,8 +247,10 @@ class _AlertViewState() extends State<_AlertView> {
   // change, not in build: the look and direction from the context, the row
   // fit and the order from the actions.
   void _derive() {
-    _look = (widget.style ?? const GlassAlertStyle()).merge(
-      GlassAlertStyle.maybeOf(context),
+    _look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      const GlassAlertStyle(),
     );
     _highlightLook = GlassHighlightLook.of(context);
     for (final highlight in _highlights) {

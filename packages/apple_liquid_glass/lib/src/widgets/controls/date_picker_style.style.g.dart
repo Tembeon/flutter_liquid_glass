@@ -164,7 +164,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassDatePickerStyle &&
-        other.type == type &&
         other.accentColor == self.accentColor &&
         other.labelColor == self.labelColor &&
         other.labelFillColor == self.labelFillColor &&

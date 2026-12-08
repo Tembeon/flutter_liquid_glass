@@ -115,6 +115,20 @@ final class GlassDynamicColor implements Color {
   static Color resolveWith(Color color, GlassTraits traits) =>
       color is GlassDynamicColor ? color.resolvedWith(traits) : color;
 
+  /// [color] as a plain [Color] of the same channels in its own color space.
+  ///
+  /// A resolved [GlassDynamicColor] compares equal only to another dynamic
+  /// color, as `CupertinoDynamicColor` does; the plain one compares equal to
+  /// any color of the same value. `Color(color.toARGB32())` would do the
+  /// same at 8 bits in sRGB, losing a Display P3 color.
+  static Color plain(Color color) => Color.from(
+    alpha: color.a,
+    red: color.r,
+    green: color.g,
+    blue: color.b,
+    colorSpace: color.colorSpace,
+  );
+
   /// [resolve] for a color that may be null.
   static Color? maybeResolve(Color? color, BuildContext context) =>
       color == null ? null : resolve(color, context);

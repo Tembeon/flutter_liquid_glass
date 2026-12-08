@@ -64,11 +64,6 @@ class const GlassSwitchStyle({
 }) extends GlassStyle<GlassSwitchStyle> with _$GlassSwitchStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassSwitchStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSwitchStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSwitchStyle>(context);
 }
 
 /// UIKit's lifted knob: on the iPhone 16 Pro references it shows the
@@ -167,8 +162,10 @@ class const GlassSwitch({
 
   @override
   Widget build(BuildContext context) {
-    final look = (style ?? const GlassSwitchStyle()).merge(
-      GlassSwitchStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassSwitchStyle(),
     );
     return RawGlassSwitch(
       value: value,

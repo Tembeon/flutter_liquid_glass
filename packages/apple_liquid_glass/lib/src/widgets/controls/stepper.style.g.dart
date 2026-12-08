@@ -86,7 +86,6 @@ mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassStepperStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.dividerColor == self.dividerColor &&

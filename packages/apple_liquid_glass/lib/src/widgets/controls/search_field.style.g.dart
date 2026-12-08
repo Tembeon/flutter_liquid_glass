@@ -109,7 +109,6 @@ mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassSearchFieldStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.placeholderColor == self.placeholderColor &&

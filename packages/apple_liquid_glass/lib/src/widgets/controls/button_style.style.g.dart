@@ -4,37 +4,12 @@ part of 'button_style.dart';
 
 mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
   GlassButtonStyle get _self => this as GlassButtonStyle;
-  GlassButtonStyle _$copy({
-    required WidgetStateProperty<Color?>? backgroundColor,
-    required WidgetStateProperty<Color?>? foregroundColor,
-    required WidgetStateProperty<Color?>? iconColor,
-    required WidgetStateProperty<TextStyle?>? textStyle,
-    required WidgetStateProperty<EdgeInsetsGeometry?>? padding,
-    required WidgetStateProperty<Size?>? minimumSize,
-    required WidgetStateProperty<double?>? iconSize,
-    required LiquidShape? shape,
-    required Color? focusColor,
-    required Color? hoverColor,
-    required GlassButtonBuilder? builder,
-  }) => GlassButtonStyle(
-    backgroundColor: backgroundColor,
-    foregroundColor: foregroundColor,
-    iconColor: iconColor,
-    textStyle: textStyle,
-    padding: padding,
-    minimumSize: minimumSize,
-    iconSize: iconSize,
-    shape: shape,
-    focusColor: focusColor,
-    hoverColor: hoverColor,
-    builder: builder,
-  );
 
   @override
   GlassButtonStyle merge(GlassButtonStyle? other) {
     final self = _self;
     if (other == null) return self;
-    return _$copy(
+    return GlassButtonStyle(
       backgroundColor: GlassStyle.mergeStates(
         self.backgroundColor,
         other.backgroundColor,
@@ -70,7 +45,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
     GlassButtonBuilder? builder,
   }) {
     final self = _self;
-    return _$copy(
+    return GlassButtonStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
       foregroundColor: foregroundColor ?? self.foregroundColor,
       iconColor: iconColor ?? self.iconColor,
@@ -89,7 +64,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
   GlassButtonStyle lerp(GlassButtonStyle? other, double t) {
     final self = _self;
     if (other == null || self == other) return self;
-    return _$copy(
+    return GlassButtonStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,
         other.backgroundColor,
@@ -144,7 +119,6 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassButtonStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.iconColor == self.iconColor &&
@@ -250,62 +224,4 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
       ObjectFlagProperty<GlassButtonBuilder>.has('builder', self.builder),
     );
   }
-}
-
-mixin _$GlassProminentButtonStyle on GlassButtonStyle {
-  @override
-  GlassButtonStyle _$copy({
-    required WidgetStateProperty<Color?>? backgroundColor,
-    required WidgetStateProperty<Color?>? foregroundColor,
-    required WidgetStateProperty<Color?>? iconColor,
-    required WidgetStateProperty<TextStyle?>? textStyle,
-    required WidgetStateProperty<EdgeInsetsGeometry?>? padding,
-    required WidgetStateProperty<Size?>? minimumSize,
-    required WidgetStateProperty<double?>? iconSize,
-    required LiquidShape? shape,
-    required Color? focusColor,
-    required Color? hoverColor,
-    required GlassButtonBuilder? builder,
-  }) => GlassProminentButtonStyle(
-    backgroundColor: backgroundColor,
-    foregroundColor: foregroundColor,
-    iconColor: iconColor,
-    textStyle: textStyle,
-    padding: padding,
-    minimumSize: minimumSize,
-    iconSize: iconSize,
-    shape: shape,
-    focusColor: focusColor,
-    hoverColor: hoverColor,
-    builder: builder,
-  );
-}
-
-mixin _$GlassPlainButtonStyle on GlassButtonStyle {
-  @override
-  GlassButtonStyle _$copy({
-    required WidgetStateProperty<Color?>? backgroundColor,
-    required WidgetStateProperty<Color?>? foregroundColor,
-    required WidgetStateProperty<Color?>? iconColor,
-    required WidgetStateProperty<TextStyle?>? textStyle,
-    required WidgetStateProperty<EdgeInsetsGeometry?>? padding,
-    required WidgetStateProperty<Size?>? minimumSize,
-    required WidgetStateProperty<double?>? iconSize,
-    required LiquidShape? shape,
-    required Color? focusColor,
-    required Color? hoverColor,
-    required GlassButtonBuilder? builder,
-  }) => GlassPlainButtonStyle(
-    backgroundColor: backgroundColor,
-    foregroundColor: foregroundColor,
-    iconColor: iconColor,
-    textStyle: textStyle,
-    padding: padding,
-    minimumSize: minimumSize,
-    iconSize: iconSize,
-    shape: shape,
-    focusColor: focusColor,
-    hoverColor: hoverColor,
-    builder: builder,
-  );
 }

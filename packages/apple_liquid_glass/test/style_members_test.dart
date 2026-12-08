@@ -32,7 +32,7 @@ void main() {
       for (final name in classes.keys)
         if (isStyle(name)) name,
     ];
-    expect(styles.length, greaterThan(20));
+    expect(styles, containsAll(['GlassButtonStyle', 'GlassSwitchStyle']));
     expect(
       [
         for (final name in styles)

@@ -403,8 +403,9 @@ once under Reduce Motion.
   `GlassSliderStyle`, and so on) shaped like Flutter's `ButtonStyle`, and a
   static `styleFrom` that builds one from plain values. A control reads a
   field from its own `style`, then from the theme's style of that type, then
-  from its defaults. Prominent buttons read a `GlassProminentButtonStyle`
-  from the theme.
+  from its defaults (`GlassTheme.resolveStyle`). The theme keeps one style
+  per widget class: every kind of `GlassButton` reads the one
+  `GlassButtonStyle`.
 - `GlassDynamicColor` resolves against brightness, contrast and interface
   level. `GlassColors` holds the iOS palette (`label`, `systemBlue`,
   `systemGroupedBackground`, and more). `GlassDynamicColor.resolve(color,

@@ -104,7 +104,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassDatePickerStyle.resolve(context, widget.style);
+    final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final twelve = !_twentyFour;
     final hour = twelve ? _WheelMetrics.hour12 : _WheelMetrics.hour24;

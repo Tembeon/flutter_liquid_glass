@@ -175,17 +175,14 @@ void main() {
       expect(_label(tester), isSameColorAs(const Color(0x4C3C3C43)));
     });
 
-    testWidgets('the theme styles each kind; the widget style wins; '
-        'WidgetStatePropertyAll(null) hands a field on', (tester) async {
+    testWidgets("the theme's one button style styles every kind; the widget "
+        'style wins; WidgetStatePropertyAll(null) hands a field on', (
+      tester,
+    ) async {
       final theme = GlassThemeData(
         styles: [
           GlassButton.styleFrom(
             foregroundColor: const Color(0xFF00AA00),
-          ),
-          GlassProminentButtonStyle.from(
-            GlassButton.styleFrom(
-              foregroundColor: const Color(0xFF0000AA),
-            ),
           ),
         ],
       );
@@ -197,13 +194,14 @@ void main() {
       );
       expect(_label(tester), isSameColorAs(const Color(0xFF00AA00)));
 
-      await tester.pumpWidget(
-        _app(
-          GlassButton.prominent(onPressed: () {}, child: const Text('Go')),
-          theme: theme,
-        ),
-      );
-      expect(_label(tester), isSameColorAs(const Color(0xFF0000AA)));
+      for (final kind in [
+        GlassButton.prominent(onPressed: () {}, child: const Text('Go')),
+        GlassButton.plain(onPressed: () {}, child: const Text('Go')),
+        GlassButton.gray(onPressed: () {}, child: const Text('Go')),
+      ]) {
+        await tester.pumpWidget(_app(kind, theme: theme));
+        expect(_label(tester), isSameColorAs(const Color(0xFF00AA00)));
+      }
 
       await tester.pumpWidget(
         _app(
@@ -398,33 +396,6 @@ void main() {
           ),
         ),
       );
-    });
-
-    testWidgets('the theme keeps its style apart from the glass buttons', (
-      tester,
-    ) async {
-      final theme = GlassThemeData(
-        styles: [
-          GlassButton.styleFrom(foregroundColor: const Color(0xFF00AA00)),
-          GlassPlainButtonStyle.from(
-            GlassButton.styleFrom(foregroundColor: const Color(0xFF0000AA)),
-          ),
-        ],
-      );
-      await tester.pumpWidget(
-        _app(
-          GlassButton.plain(onPressed: () {}, child: const Text('Go')),
-          theme: theme,
-        ),
-      );
-      expect(_label(tester), isSameColorAs(const Color(0xFF0000AA)));
-      await tester.pumpWidget(
-        _app(
-          GlassButton(onPressed: () {}, child: const Text('Go')),
-          theme: theme,
-        ),
-      );
-      expect(_label(tester), isSameColorAs(const Color(0xFF00AA00)));
     });
   });
 }

@@ -401,7 +401,6 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final Color? defaultActionColor
   final Color? defaultActionFillColor
   final Color? destructiveActionColor
-  static GlassAlertStyle? maybeOf(BuildContext context)
   final TextStyle? messageTextStyle
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -508,7 +507,6 @@ class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
     TextStyle? textStyle,
   })
   final Color? foregroundColor
-  static GlassBadgeStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 final class GlassBarButton extends GlassBarItem
@@ -1040,7 +1038,6 @@ class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   final Color? hoverColor
   final WidgetStateProperty<Color?>? iconColor
   final WidgetStateProperty<double?>? iconSize
-  static GlassButtonStyle? maybeOf(BuildContext context)
   final WidgetStateProperty<Size?>? minimumSize
   final WidgetStateProperty<EdgeInsetsGeometry?>? padding
   final LiquidShape? shape
@@ -1387,10 +1384,6 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? labelTextStyle,
     TextStyle? wheelTextStyle,
   })
-  factory GlassDatePickerStyle.resolve(
-    BuildContext context,
-    GlassDatePickerStyle? style,
-  )
   final Color? accentColor
   GlassDatePickerStyle copyWith({
     Color? accentColor,
@@ -1416,7 +1409,6 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   final Color? labelColor
   final Color? labelFillColor
   final TextStyle? labelTextStyle
-  static GlassDatePickerStyle? maybeOf(BuildContext context)
   final Color? selectedDayTextColor
   final TextStyle? selectedDayTextStyle
   final TextStyle? titleTextStyle
@@ -1510,6 +1502,7 @@ final class GlassDynamicColor implements Color
   final Color highContrastElevatedColor
   static Color? lerp(Color? a, Color? b, double t)
   static Color? maybeResolve(Color? color, BuildContext context)
+  static Color plain(Color color)
   static Color resolve(Color color, BuildContext context)
   GlassDynamicColor resolveFrom(BuildContext context)
   static Color resolveWith(Color color, GlassTraits traits)
@@ -2212,7 +2205,6 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
   final TextStyle? headerTextStyle
   final Color? hoverColor
   final WidgetStateProperty<Color?>? iconColor
-  static GlassListStyle? maybeOf(BuildContext context)
   final double? minRowHeight
   final WidgetStateProperty<Color?>? overlayColor
   final WidgetStateProperty<Color?>? secondaryColor
@@ -2460,7 +2452,6 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   final Color? destructiveColor
   final Color? disabledColor
   final Color? highlightColor
-  static GlassMenuStyle? maybeOf(BuildContext context)
   final MenuMetrics? metrics
   final Color? paletteSelectionColor
   final Color? secondaryColor
@@ -2563,7 +2554,6 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   final Color? foregroundColor
   final GlassBarItemStyle? itemStyle
   final TextStyle? largeTitleTextStyle
-  static GlassNavigationBarStyle? maybeOf(BuildContext context)
   final GlassBarMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -2693,7 +2683,6 @@ class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   final WidgetStateProperty<Color?>? currentPageIndicatorColor
   final Color? focusColor
   final Color? hoverColor
-  static GlassPageControlStyle? maybeOf(BuildContext context)
   final WidgetStateProperty<Color?>? pageIndicatorColor
   final WidgetStateProperty<Color?>? platterColor
   final WidgetStateProperty<Color?>? platterIndicatorColor
@@ -2837,26 +2826,8 @@ class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   })
   final Color? focusColor
   final Color? hoverColor
-  static GlassPickerStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassPlainButtonStyle extends GlassButtonStyle
-  factory GlassPlainButtonStyle.from(GlassButtonStyle style)
-  const GlassPlainButtonStyle({
-    WidgetStateProperty<Color?>? backgroundColor,
-    WidgetStateProperty<Color?>? foregroundColor,
-    WidgetStateProperty<Color?>? iconColor,
-    WidgetStateProperty<TextStyle?>? textStyle,
-    WidgetStateProperty<EdgeInsetsGeometry?>? padding,
-    WidgetStateProperty<Size?>? minimumSize,
-    WidgetStateProperty<double?>? iconSize,
-    LiquidShape? shape,
-    Color? focusColor,
-    Color? hoverColor,
-    Widget Function(BuildContext, GlassButtonDetails)? builder,
-  })
-  static GlassButtonStyle? maybeOf(BuildContext context)
-  overrides: type
 class GlassPlatformScope extends StatefulWidget
   const GlassPlatformScope({
     required Widget child,
@@ -2919,7 +2890,6 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
     EdgeInsets? margin,
   })
   final EdgeInsets? margin
-  static GlassPopoverStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassPresentationBoundary extends StatelessWidget
@@ -3004,23 +2974,6 @@ enum GlassProgressViewStyle
   bar,
   final double height
   final double minimumFill
-class GlassProminentButtonStyle extends GlassButtonStyle
-  factory GlassProminentButtonStyle.from(GlassButtonStyle style)
-  const GlassProminentButtonStyle({
-    WidgetStateProperty<Color?>? backgroundColor,
-    WidgetStateProperty<Color?>? foregroundColor,
-    WidgetStateProperty<Color?>? iconColor,
-    WidgetStateProperty<TextStyle?>? textStyle,
-    WidgetStateProperty<EdgeInsetsGeometry?>? padding,
-    WidgetStateProperty<Size?>? minimumSize,
-    WidgetStateProperty<double?>? iconSize,
-    LiquidShape? shape,
-    Color? focusColor,
-    Color? hoverColor,
-    Widget Function(BuildContext, GlassButtonDetails)? builder,
-  })
-  static GlassButtonStyle? maybeOf(BuildContext context)
-  overrides: type
 typedef GlassRefreshCallback = Future<void> Function()
 abstract class GlassRenderer
   const GlassRenderer()
@@ -3240,7 +3193,6 @@ class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
   final WidgetStateProperty<Color?>? iconColor
-  static GlassSearchFieldStyle? maybeOf(BuildContext context)
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -3381,7 +3333,6 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
-  static GlassSegmentedStyle? maybeOf(BuildContext context)
   final GlassSegmentedMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
@@ -3495,7 +3446,6 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   final double? cornerRadius
   final Color? dragHandleColor
   final Size? formSize
-  static GlassSheetStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 enum GlassSizeClass
@@ -3647,7 +3597,6 @@ class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   final Color? focusColor
   final Color? hoverColor
   final WidgetStateProperty<Color?>? inactiveTrackColor
-  static GlassSliderStyle? maybeOf(BuildContext context)
   final GlassSliderMetrics? metrics
   final WidgetStateProperty<Color?>? thumbColor
   final WidgetStateProperty<Color?>? tickColor
@@ -4016,7 +3965,6 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
-  static GlassStepperStyle? maybeOf(BuildContext context)
   final GlassStepperMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 abstract class GlassStyle<T extends Object> with Diagnosticable
@@ -4032,7 +3980,6 @@ abstract class GlassStyle<T extends Object> with Diagnosticable
     WidgetStateProperty<T?>? first,
     WidgetStateProperty<T?>? second,
   )
-  Object get type
 class GlassSubmenu extends GlassMenuEntry
   const GlassSubmenu({
     required String title,
@@ -4274,7 +4221,6 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   final Color? focusColor
   final Color? hoverColor
   final WidgetStateProperty<Color?>? inactiveTrackColor
-  static GlassSwitchStyle? maybeOf(BuildContext context)
   final GlassSwitchMetrics? metrics
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -4507,7 +4453,6 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
-  static GlassTabBarStyle? maybeOf(BuildContext context)
   final GlassTabBarMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
@@ -4821,7 +4766,6 @@ class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
   final WidgetStateProperty<Color?>? iconColor
   final double? iconSize
   final Color? indicatorColor
-  static GlassTabSidebarStyle? maybeOf(BuildContext context)
   final WidgetStateProperty<Color?>? overlayColor
   final EdgeInsetsDirectional? padding
   final Color? quietIndicatorColor
@@ -5004,7 +4948,6 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   final WidgetStateProperty<Color?>? cursorColor
   final Color? errorColor
   final WidgetStateProperty<Color?>? foregroundColor
-  static GlassTextFieldStyle? maybeOf(BuildContext context)
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -5104,10 +5047,12 @@ class GlassTheme extends StatefulWidget
   static GlassThemeData of(BuildContext context)
   static Color? primaryColorOf(BuildContext context)
   static Color? primaryContrastingColorOf(BuildContext context)
-  static T? styleOf<T extends GlassStyle<Object>>(
-    BuildContext context, [
-    Object? type,
-  ])
+  static T resolveStyle<T extends GlassStyle<T>>(
+    BuildContext context,
+    T? own,
+    T defaults,
+  )
+  static T? styleOf<T extends GlassStyle<Object>>(BuildContext context)
   static Color tertiaryLabelColorOf(BuildContext context)
   static Color tintOf(BuildContext context, [Color? color])
   static Widget unoccluded({required Widget child})
@@ -5133,7 +5078,7 @@ class GlassThemeData with Diagnosticable
   GlassThemeData merge(GlassThemeData? other)
   final Color? primaryColor
   final Color? primaryContrastingColor
-  T? style<T extends GlassStyle<Object>>([Object? type])
+  T? style<T extends GlassStyle<Object>>()
   final List<GlassStyle<Object>> styles
   overrides: ==, debugFillProperties, hashCode
 class GlassTimePicker extends StatefulWidget
@@ -5225,7 +5170,6 @@ class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
     GlassBarMetrics? metrics,
   })
   final GlassBarItemStyle? itemStyle
-  static GlassToolbarStyle? maybeOf(BuildContext context)
   final GlassBarMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassTooltip extends StatefulWidget
@@ -10377,7 +10321,6 @@ class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassPlainButtonStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopUpButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10385,7 +10328,6 @@ class GlassPopUpItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassProgressViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassProminentButtonStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshCallback (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSafeAreaBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollEdgeEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)

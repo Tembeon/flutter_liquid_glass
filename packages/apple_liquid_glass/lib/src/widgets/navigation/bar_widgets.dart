@@ -845,7 +845,9 @@ class const GlassBackChevron({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width:
-        GlassNavigationBarStyle.maybeOf(context)?.metrics?.backChevronWidth ??
+        GlassTheme.styleOf<GlassNavigationBarStyle>(context)
+            ?.metrics
+            ?.backChevronWidth ??
         GlassBarMetrics.navigation.backChevronWidth,
     height: _BarItem._chevronHeight,
     child: CustomPaint(

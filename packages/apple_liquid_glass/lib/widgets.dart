@@ -33,10 +33,10 @@
 ///
 /// For the app developer: put one in and it works. A widget with a look of its
 /// own has a `*Style` beside it, shaped like Flutter's `ButtonStyle`, and
-/// looks a field up in its own style, then in the theme's style of that type
-/// (`GlassSwitchStyle.maybeOf`), then in its defaults. The prominent buttons'
-/// theme style is a `GlassProminentButtonStyle`, the plain button's a
-/// `GlassPlainButtonStyle`.
+/// looks a field up in its own style, then in the theme's style of that type,
+/// then in its defaults (`GlassTheme.resolveStyle`). A theme keeps one style
+/// per widget class: every kind of `GlassButton` reads the theme's
+/// `GlassButtonStyle` and keeps its own defaults under it.
 ///
 /// It promises that every widget moves by the measured laws of `motions`
 /// and works with every renderer: no widget asks which renderer draws it.
@@ -47,8 +47,7 @@ export 'src/widgets/controls/activity_indicator.dart'
 export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
     show GlassButton, GlassButtonFill, GlassButtonLabel, GlassControlSize;
-export 'src/widgets/controls/button_style.dart'
-    show GlassButtonStyle, GlassPlainButtonStyle, GlassProminentButtonStyle;
+export 'src/widgets/controls/button_style.dart' show GlassButtonStyle;
 export 'src/widgets/controls/date_picker.dart'
     show
         GlassCountDownPicker,

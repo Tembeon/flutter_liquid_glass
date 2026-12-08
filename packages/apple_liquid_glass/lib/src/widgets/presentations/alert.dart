@@ -72,11 +72,6 @@ class const GlassAlertStyle({
 }) extends GlassStyle<GlassAlertStyle> with _$GlassAlertStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassAlertStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassAlertStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassAlertStyle>(context);
 }
 
 /// One button of an alert or an action sheet.

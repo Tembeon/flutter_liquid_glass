@@ -58,7 +58,6 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassBadgeStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.textStyle == self.textStyle;

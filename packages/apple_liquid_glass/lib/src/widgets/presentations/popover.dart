@@ -56,11 +56,6 @@ class const GlassPopoverStyle({
 }) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassPopoverStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPopoverStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPopoverStyle>(context);
 }
 
 /// Shows [builder]'s content in an iOS 27 popover next to its source and
@@ -227,8 +222,10 @@ PresentationRoute<T> glassPopoverRoute<T>(
   RouteSettings? routeSettings,
 }) {
   if (adaptsToSheet && !GlassEnvironment.of(context).isRegularWidth) {
-    final look = (style ?? const GlassPopoverStyle()).merge(
-      GlassPopoverStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassPopoverStyle(),
     );
     return glassSheetRoute<T>(
       context,
@@ -345,8 +342,10 @@ class _PopoverViewState() extends State<_PopoverView> {
   @override
   Widget build(BuildContext context) {
     final window = MediaQuery.sizeOf(context);
-    final look = (widget.style ?? const GlassPopoverStyle()).merge(
-      GlassPopoverStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      const GlassPopoverStyle(),
     );
     final margin = look.margin ?? EdgeInsets.zero;
     return PopoverLayout(

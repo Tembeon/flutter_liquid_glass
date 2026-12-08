@@ -77,25 +77,17 @@ class _Reader {
     final name = element.name!;
     if (element.supertype?.element case final ClassElement base
         when requested.containsKey(base)) {
-      if (_declaredFields(node).isNotEmpty) {
-        throw StyleError(
-          '$name is a variant of ${base.name} and keeps its fields: it '
-          'declares no fields of its own.',
-          element: element,
-        );
-      }
-      final fields = await _fields(base, requested[base]!);
-      _checkConstructor(element, fields);
-      return StyleVariant(name, fields, base: base.name!);
+      throw StyleError(
+        '$name extends ${base.name}, a style the generator writes. A theme '
+        'keeps one style per widget class: ${base.name} is the style of '
+        'every kind of its widget, and each kind keeps its own defaults.',
+        element: element,
+      );
     }
     final fields = await _fields(element, node);
     _checkConstructor(element, fields);
     if (_isGlassStyle(element)) {
-      return GlassStyleClass(
-        name,
-        fields,
-        hasVariants: requested.keys.any((e) => e.supertype?.element == element),
-      );
+      return GlassStyleClass(name, fields);
     }
     final lerp = element.getMethod('lerp');
     if (lerp == null || !lerp.isStatic) {

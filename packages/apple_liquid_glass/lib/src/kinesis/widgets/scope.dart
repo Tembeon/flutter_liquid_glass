@@ -269,7 +269,8 @@ class const MotionPlatformTraits({
   }
 }
 
-class _MotionPlatformTraitsState() extends State<MotionPlatformTraits>
+class _MotionPlatformTraitsState()
+    extends State<MotionPlatformTraits>
     with WidgetsBindingObserver {
   @override
   void initState() {

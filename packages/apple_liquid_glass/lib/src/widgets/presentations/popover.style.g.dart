@@ -58,7 +58,6 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassPopoverStyle &&
-        other.type == type &&
         other.textStyle == self.textStyle &&
         other.backgroundColor == self.backgroundColor &&
         other.margin == self.margin;

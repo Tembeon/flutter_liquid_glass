@@ -96,7 +96,6 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassMenuStyle &&
-        other.type == type &&
         other.textStyle == self.textStyle &&
         other.destructiveColor == self.destructiveColor &&
         other.highlightColor == self.highlightColor &&

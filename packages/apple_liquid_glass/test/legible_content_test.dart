@@ -202,9 +202,7 @@ void main() {
           theme: GlassThemeData(
             primaryColor: _pale,
             styles: [
-              GlassProminentButtonStyle.from(
-                GlassButton.styleFrom(backgroundColor: GlassColors.systemBlue),
-              ),
+              GlassButton.styleFrom(backgroundColor: GlassColors.systemBlue),
             ],
           ),
         ),

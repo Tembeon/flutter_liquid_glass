@@ -71,7 +71,7 @@ class const GlassMonthYearPicker({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassDatePickerStyle.resolve(context, style);
+    final look = GlassDatePickerStyleInternal.resolve(context, style);
     final onChanged = this.onChanged;
     final wheels = _MonthYearWheels(
       look: look,

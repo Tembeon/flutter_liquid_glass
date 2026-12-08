@@ -87,7 +87,6 @@ mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassSwitchStyle &&
-        other.type == type &&
         other.thumbColor == self.thumbColor &&
         other.activeTrackColor == self.activeTrackColor &&
         other.inactiveTrackColor == self.inactiveTrackColor &&

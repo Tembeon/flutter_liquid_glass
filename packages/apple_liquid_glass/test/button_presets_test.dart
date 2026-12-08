@@ -2,17 +2,21 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child, {Brightness brightness = Brightness.light}) =>
-    MediaQuery(
-      data: MediaQueryData(platformBrightness: brightness),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
-          child: Center(child: child),
-        ),
-      ),
-    );
+Widget _app(
+  Widget child, {
+  Brightness brightness = Brightness.light,
+  GlassThemeData theme = const GlassThemeData(),
+}) => MediaQuery(
+  data: MediaQueryData(platformBrightness: brightness),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      data: theme,
+      child: Center(child: child),
+    ),
+  ),
+);
 
 int? _label(WidgetTester tester) => tester
     .widget<DefaultTextStyle>(
@@ -37,6 +41,22 @@ PaintPattern _fills(Color color) => paints
 
 void main() {
   setUp(MotionClock.debugReset);
+
+  testWidgets("the theme's button style fills a gray, tinted or filled "
+      'button, as it tints a glass one', (tester) async {
+    const fill = Color(0xFF00AA00);
+    final theme = GlassThemeData(
+      styles: [GlassButton.styleFrom(backgroundColor: fill)],
+    );
+    for (final kind in [
+      GlassButton.gray(onPressed: () {}, child: const Text('Go')),
+      GlassButton.tinted(onPressed: () {}, child: const Text('Go')),
+      GlassButton.filled(onPressed: () {}, child: const Text('Go')),
+    ]) {
+      await tester.pumpWidget(_app(kind, theme: theme));
+      expect(find.byType(GlassButton), _fills(fill));
+    }
+  });
 
   testWidgets('a gray button fills with secondarySystemFill under a label '
       'in the label color, and dims both to 0.75 under a press', (

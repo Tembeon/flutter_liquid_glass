@@ -149,7 +149,7 @@ class GlassDatePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassDatePickerStyle.resolve(context, style);
+    final look = GlassDatePickerStyleInternal.resolve(context, style);
     final text = GlassTextScale.of(context, max: maxTextScale);
     final days = GlassTextScale.fixed(context);
     final title = text.resolve(look.titleTextStyle!);

@@ -199,8 +199,7 @@ class GlassButton extends StatelessWidget {
   /// in tertiaryLabel. Focused from the keyboard it draws Flutter's
   /// Cupertino focus ring around its capsule, and a mouse over it dims the
   /// label half as much as a press, or fills its capsule with the style's
-  /// [GlassButtonStyle.hoverColor]. Its theme style is a
-  /// [GlassPlainButtonStyle].
+  /// [GlassButtonStyle.hoverColor].
   ///
   /// Fidelity. Measured on the iOS 27.2 simulator: the size, insets, text and
   /// press (button passport, "Sizes" and "Pressed under a real touch"). Not
@@ -232,7 +231,7 @@ class GlassButton extends StatelessWidget {
   /// label to 0.75 of their alpha at once, as a [GlassButton.plain] dims
   /// its label; a disabled one draws (120, 120, 128) at 0.12 (0.24 in
   /// dark, 0.18 and 0.30 under Increase Contrast) under a tertiaryLabel
-  /// label. Its theme style is a [GlassPlainButtonStyle].
+  /// label.
   ///
   /// Fidelity. Measured on the iOS 27.2 simulator: the fill, the label, the
   /// sizes, the corners and the press of each preset (button passport, "Look
@@ -562,13 +561,6 @@ class GlassButton extends StatelessWidget {
     );
   }
 
-  GlassButtonStyle? _themeStyleOf(BuildContext context) => switch (_variant) {
-    _Variant(isProminent: true) => GlassProminentButtonStyle.maybeOf(context),
-    _Variant(drawn: _Drawn.plain || _Drawn.flat) =>
-      GlassPlainButtonStyle.maybeOf(context),
-    _ => GlassButtonStyle.maybeOf(context),
-  };
-
   @override
   Widget build(BuildContext context) {
     final button = RawGlassButton(
@@ -580,8 +572,7 @@ class GlassButton extends StatelessWidget {
       semanticLabel: semanticLabel,
       repeats: repeats,
       builder:
-          style?.builder ??
-          _themeStyleOf(context)?.builder ??
+          _givenOf(context).builder ??
           (_plain || _flat ? _plainBody : _defaultBody),
       child: switch (subtitle) {
         null => child,
@@ -613,7 +604,7 @@ class GlassButton extends StatelessWidget {
   }
 
   GlassButtonStyle _givenOf(BuildContext context) =>
-      (style ?? const GlassButtonStyle()).merge(_themeStyleOf(context));
+      GlassTheme.resolveStyle(context, style, const GlassButtonStyle());
 
   GlassButtonStyle _lookOf(BuildContext context) =>
       _givenOf(context).merge(defaultStyleOf(context));

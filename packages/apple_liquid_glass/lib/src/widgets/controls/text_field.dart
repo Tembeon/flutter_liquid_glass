@@ -159,11 +159,6 @@ class const GlassTextFieldStyle({
 }) extends GlassStyle<GlassTextFieldStyle> with _$GlassTextFieldStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassTextFieldStyle] at [context], or null without one:
-  /// the look between a widget's own style and its defaults.
-  static GlassTextFieldStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTextFieldStyle>(context);
 }
 
 /// An iOS text field: the text on a plain rounded fill with a hairline
@@ -411,8 +406,10 @@ class const GlassTextField({
 
   @override
   Widget build(BuildContext context) {
-    final look = (style ?? const GlassTextFieldStyle()).merge(
-      GlassTextFieldStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassTextFieldStyle(),
     );
     return RawGlassTextField(
       controller: controller,

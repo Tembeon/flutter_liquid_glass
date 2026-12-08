@@ -96,7 +96,6 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassSegmentedStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.thumbColor == self.thumbColor &&
         other.foregroundColor == self.foregroundColor &&

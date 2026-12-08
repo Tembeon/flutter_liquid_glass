@@ -108,7 +108,6 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassAlertStyle &&
-        other.type == type &&
         other.titleTextStyle == self.titleTextStyle &&
         other.messageTextStyle == self.messageTextStyle &&
         other.actionTextStyle == self.actionTextStyle &&

@@ -184,11 +184,6 @@ class const GlassTabBarStyle({
 }) extends GlassStyle<GlassTabBarStyle> with _$GlassTabBarStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassTabBarStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassTabBarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTabBarStyle>(context);
 }
 
 /// Where a tab bar's bottom accessory stands.
@@ -562,7 +557,7 @@ class const GlassTabBar({
     GlassTabBarStyle? style,
   }) =>
       style?.metrics ??
-      GlassTabBarStyle.maybeOf(context)?.metrics ??
+      GlassTheme.styleOf<GlassTabBarStyle>(context)?.metrics ??
       GlassTabBarMetrics.of(
         GlassEnvironment.of(context),
         MediaQuery.sizeOf(context).width,
@@ -621,11 +616,12 @@ class const GlassTabBar({
 
   @override
   Widget build(BuildContext context) {
-    final themed = GlassTabBarStyle.maybeOf(context);
     final metrics = metricsOf(context, style: style);
-    final look = (style ?? const GlassTabBarStyle())
-        .merge(themed)
-        .merge(_defaults(context, metrics));
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      _defaults(context, metrics),
+    );
     final prominent = destinations.indexWhere((tab) => tab.prominent);
     assert(
       destinations.where((tab) => tab.prominent).length <= 1 &&
@@ -688,8 +684,7 @@ class const GlassTabBar({
             morph: collapse?.morph,
           ),
           builder:
-              style?.builder ??
-              themed?.builder ??
+              look.builder ??
               (context, details) => SelectorGlass(
                 details: details,
                 role: GlassRole.bar,

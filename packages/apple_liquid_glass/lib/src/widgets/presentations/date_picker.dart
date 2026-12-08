@@ -289,7 +289,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
         (_Part.time, time),
       ],
     };
-    final look = GlassDatePickerStyle.resolve(context, widget.style);
+    final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     // At the accessibility sizes the date stands above the time, even where
     // both would fit in one row (iOS 27.2 simulator).
     final stacked =

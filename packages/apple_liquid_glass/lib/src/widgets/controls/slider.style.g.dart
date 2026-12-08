@@ -96,7 +96,6 @@ mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassSliderStyle &&
-        other.type == type &&
         other.thumbColor == self.thumbColor &&
         other.activeTrackColor == self.activeTrackColor &&
         other.inactiveTrackColor == self.inactiveTrackColor &&

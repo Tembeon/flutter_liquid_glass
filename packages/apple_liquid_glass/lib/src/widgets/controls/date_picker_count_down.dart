@@ -118,7 +118,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassDatePickerStyle.resolve(context, widget.style);
+    final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final enabled = widget.onChanged != null;
     const geometry = _MonthYearMetrics.geometry;

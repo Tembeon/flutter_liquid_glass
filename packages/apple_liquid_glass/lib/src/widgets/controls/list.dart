@@ -747,34 +747,34 @@ GlassListStyle _sectionLook(
 ]) {
   final label = GlassTheme.labelColorOf(context);
   final tertiary = GlassTheme.tertiaryLabelColorOf(context);
-  return (style ?? const GlassListStyle())
-      .merge(GlassListStyle.maybeOf(context))
-      .merge(
-        GlassListStyle(
-          backgroundColor: WidgetStatePropertyAll(
-            layout == GlassListLayout.plain
-                ? GlassColors.systemBackground
-                : GlassColors.secondarySystemGroupedBackground,
-          ),
-          overlayColor: const WidgetStatePropertyAll(GlassColors.systemGray4),
-          separatorColor: const WidgetStatePropertyAll(
-            GlassColors.separator,
-          ),
-          foregroundColor: WidgetStateMapper<Color?>({
-            WidgetState.disabled: tertiary,
-            WidgetState.any: label,
-          }),
-          secondaryColor: const WidgetStateMapper<Color?>({
-            WidgetState.disabled: GlassColors.quaternaryLabel,
-            WidgetState.any: GlassColors.secondaryLabel,
-          }),
-          iconColor: WidgetStateMapper<Color?>({
-            WidgetState.disabled: tertiary,
-            WidgetState.any: GlassTheme.tintOf(context),
-          }),
-          disclosureColor: WidgetStatePropertyAll(tertiary),
-        ),
-      );
+  return GlassTheme.resolveStyle(
+    context,
+    style,
+    GlassListStyle(
+      backgroundColor: WidgetStatePropertyAll(
+        layout == GlassListLayout.plain
+            ? GlassColors.systemBackground
+            : GlassColors.secondarySystemGroupedBackground,
+      ),
+      overlayColor: const WidgetStatePropertyAll(GlassColors.systemGray4),
+      separatorColor: const WidgetStatePropertyAll(
+        GlassColors.separator,
+      ),
+      foregroundColor: WidgetStateMapper<Color?>({
+        WidgetState.disabled: tertiary,
+        WidgetState.any: label,
+      }),
+      secondaryColor: const WidgetStateMapper<Color?>({
+        WidgetState.disabled: GlassColors.quaternaryLabel,
+        WidgetState.any: GlassColors.secondaryLabel,
+      }),
+      iconColor: WidgetStateMapper<Color?>({
+        WidgetState.disabled: tertiary,
+        WidgetState.any: GlassTheme.tintOf(context),
+      }),
+      disclosureColor: WidgetStatePropertyAll(tertiary),
+    ),
+  );
 }
 
 /// The metrics of an inset grouped list on a 402 point screen (list

@@ -32,11 +32,6 @@ class const GlassBadgeStyle({
 }) extends GlassStyle<GlassBadgeStyle> with _$GlassBadgeStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassBadgeStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassBadgeStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassBadgeStyle>(context);
 }
 
 /// A badge on a tab: a count, a short text or a dot.
@@ -113,8 +108,10 @@ class GlassBadge extends StatelessWidget {
       final count? => GlassLocalizations.of(context).formatDecimal(count),
       null => text,
     };
-    final look = (style ?? const GlassBadgeStyle()).merge(
-      GlassBadgeStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassBadgeStyle(),
     );
     final fill = GlassDynamicColor.resolve(
       look.backgroundColor ?? GlassColors.systemRed,

@@ -221,7 +221,6 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassListStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.overlayColor == self.overlayColor &&
         other.separatorColor == self.separatorColor &&

@@ -303,7 +303,7 @@ class const GlassNavigationBar({
     GlassNavigationBarStyle? style,
   }) =>
       style?.metrics ??
-      GlassNavigationBarStyle.maybeOf(context)?.metrics ??
+      GlassTheme.styleOf<GlassNavigationBarStyle>(context)?.metrics ??
       BarRoom.navigationSizeOf(context).metrics;
 
   /// The space between the sides of the box of [context] and a bar's outer
@@ -672,8 +672,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   @override
   Widget build(BuildContext context) {
-    final look = (widget.style ?? const GlassNavigationBarStyle()).merge(
-      GlassNavigationBarStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      const GlassNavigationBarStyle(),
     );
     final color = GlassDynamicColor.resolve(
       look.foregroundColor ?? GlassTheme.labelColorOf(context),

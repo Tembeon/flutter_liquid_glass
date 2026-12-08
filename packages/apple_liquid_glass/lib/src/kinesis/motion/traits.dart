@@ -38,8 +38,7 @@ final class const MotionTraits({
     bool disableAnimations = false,
     AccessibilityFeatures? features,
   }) {
-    final read =
-        features ?? PlatformDispatcher.instance.accessibilityFeatures;
+    final read = features ?? PlatformDispatcher.instance.accessibilityFeatures;
     final platform =
         (kDebugMode ? debugPlatformOverride : null) ??
         MotionTraits(

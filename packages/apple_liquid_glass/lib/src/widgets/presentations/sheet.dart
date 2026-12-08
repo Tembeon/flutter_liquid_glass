@@ -81,11 +81,6 @@ class const GlassSheetStyle({
 }) extends GlassStyle<GlassSheetStyle> with _$GlassSheetStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassSheetStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSheetStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSheetStyle>(context);
 }
 
 /// Shows an iOS 27 sheet over the page and completes with the result it
@@ -454,9 +449,7 @@ class const _SheetSpec({
   required final GlassSheetPlacement placement,
 }) {
   GlassSheetStyle lookOf(BuildContext context) =>
-      (style ?? const GlassSheetStyle()).merge(
-        GlassSheetStyle.maybeOf(context),
-      );
+      GlassTheme.resolveStyle(context, style, const GlassSheetStyle());
 }
 
 /// What a sheet's content can do with its sheet.

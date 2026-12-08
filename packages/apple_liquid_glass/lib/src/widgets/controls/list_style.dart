@@ -132,9 +132,4 @@ class const GlassListStyle({
 }) extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassListStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassListStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassListStyle>(context);
 }

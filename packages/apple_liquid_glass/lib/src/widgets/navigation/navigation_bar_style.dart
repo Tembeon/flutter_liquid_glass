@@ -54,9 +54,4 @@ class const GlassNavigationBarStyle({
 }) extends GlassStyle<GlassNavigationBarStyle> with _$GlassNavigationBarStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassNavigationBarStyle] at [context], or null without
-  /// one: the look between a widget's own style and its defaults.
-  static GlassNavigationBarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassNavigationBarStyle>(context);
 }

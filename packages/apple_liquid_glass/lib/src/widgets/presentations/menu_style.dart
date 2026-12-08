@@ -52,11 +52,6 @@ class const GlassMenuStyle({
 }) extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassMenuStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassMenuStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassMenuStyle>(context);
 }
 
 /// Package-internal members of [GlassMenuStyle].
@@ -75,9 +70,11 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   /// overlay's ambient text style instead of merging into it.
   static GlassMenuStyle resolve(BuildContext context, GlassMenuStyle? style) {
     Color resolved(Color color) =>
-        Color(GlassDynamicColor.resolve(color, context).toARGB32());
-    final look = (style ?? const GlassMenuStyle()).merge(
-      GlassMenuStyle.maybeOf(context),
+        GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassMenuStyle(),
     );
     final text = TextStyle(
       fontSize: MenuLook.titleSize,

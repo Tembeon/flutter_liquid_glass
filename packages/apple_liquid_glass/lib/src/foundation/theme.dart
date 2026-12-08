@@ -111,13 +111,15 @@ final class const GlassColorScheme({
   }
 }
 
-/// The look of one component, kept in a [GlassThemeData] under its [type].
+/// The look of one component, kept in a [GlassThemeData] under its type [T].
 ///
 /// Flutter: `ThemeExtension`. Each component's style class extends it, so
 /// the theme holds a style it knows nothing about, finds it by type, layers
 /// a nested theme's over the enclosing one with [merge] and moves between
 /// two themes with [lerp]. A widget that reads one style through
-/// [GlassTheme.styleOf] rebuilds only when that style changes.
+/// [GlassTheme.styleOf] rebuilds only when that style changes, and
+/// [GlassTheme.resolveStyle] gives a component its look: its own style over
+/// the theme's over its defaults.
 ///
 /// A style compares equal to another with equal fields, and a closure such
 /// as a builder compares by identity: a theme holding one is built once, as
@@ -177,9 +179,7 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   /// Creates a style.
   this;
 
-  /// The key the theme keeps this style under: [T], unless a component
-  /// keeps two looks of one style class apart.
-  Object get type => T;
+  Type get _type => T;
 
   /// This style over [other]: what this style leaves null comes from [other].
   ///
@@ -305,8 +305,8 @@ class const GlassThemeData({
   /// The app's semantic colors.
   final GlassColorScheme? colorScheme,
 
-  /// The looks of the components, one per [GlassStyle.type]; of two with
-  /// one type, the later wins.
+  /// The looks of the components, one per style type; of two with one
+  /// type, the later wins.
   final List<GlassStyle<Object>> styles = const [],
 }) with Diagnosticable {
   /// Creates a theme.
@@ -324,8 +324,8 @@ class const GlassThemeData({
   ) {
     if (t == 0 || a == b) return a;
     if (t == 1) return b;
-    final from = {for (final style in a.styles) style.type: style};
-    final to = {for (final style in b.styles) style.type: style};
+    final from = _byType(a.styles);
+    final to = _byType(b.styles);
     return GlassThemeData(
       primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
       primaryContrastingColor: GlassDynamicColor.lerp(
@@ -347,14 +347,14 @@ class const GlassThemeData({
     );
   }
 
-  /// The style in [styles] kept under [type], or under [T] without one;
-  /// null when there is none.
+  /// The style of type [T] in [styles], or null when there is none.
   ///
   /// Flutter: `ThemeData.extension`.
-  T? style<T extends GlassStyle<Object>>([Object? type]) {
-    final key = type ?? T;
+  T? style<T extends GlassStyle<Object>>() => _style(T) as T?;
+
+  GlassStyle<Object>? _style(Type type) {
     for (final style in styles.reversed) {
-      if (style.type == key) return style as T;
+      if (style._type == type) return style;
     }
     return null;
   }
@@ -402,15 +402,15 @@ class const GlassThemeData({
     if (under.isEmpty) return over;
     final byType = _byType(under);
     for (final style in over) {
-      byType[style.type] =
-          style.merge(byType[style.type]) as GlassStyle<Object>;
+      byType[style._type] =
+          style.merge(byType[style._type]) as GlassStyle<Object>;
     }
     return List.unmodifiable(byType.values);
   }
 
-  static Map<Object, GlassStyle<Object>> _byType(
+  static Map<Type, GlassStyle<Object>> _byType(
     List<GlassStyle<Object>> styles,
-  ) => {for (final style in styles) style.type: style};
+  ) => {for (final style in styles) style._type: style};
 
   @override
   bool operator ==(Object other) =>
@@ -604,17 +604,31 @@ class const GlassTheme({
   static Color tertiaryLabelColorOf(BuildContext context) =>
       colorSchemeOf(context)?.tertiaryLabel ?? GlassColors.tertiaryLabel;
 
-  /// The theme's style kept under [type], or under [T] without one, at
-  /// [context]; null when the theme has none.
+  /// The theme's style of type [T] at [context]; null when the theme has
+  /// none.
   ///
   /// The widget at [context] rebuilds when that style changes, and not when
   /// another one does.
-  static T? styleOf<T extends GlassStyle<Object>>(
-    BuildContext context, [
-    Object? type,
-  ]) {
-    final key = type ?? T;
-    return _of(context, key)?.style<T>(key);
+  static T? styleOf<T extends GlassStyle<Object>>(BuildContext context) =>
+      _of(context, T)?.style<T>();
+
+  /// The look of a component at [context]: its [own] style over the theme's
+  /// style of its type over its [defaults], field by field and state by
+  /// state, each layer filling what the one above leaves null.
+  ///
+  /// Flutter: `ButtonStyleButton` resolving a button's `style`, its theme's
+  /// and its `defaultStyleOf`. The widget at [context] rebuilds when the
+  /// theme's style changes. A component whose defaults are values of its
+  /// own, outside the style, passes an empty style and falls back field by
+  /// field.
+  static T resolveStyle<T extends GlassStyle<T>>(
+    BuildContext context,
+    T? own,
+    T defaults,
+  ) {
+    final theme = styleOf<T>(context);
+    final given = own?.merge(theme) ?? theme;
+    return given?.merge(defaults) ?? defaults;
   }
 
   @override
@@ -701,9 +715,8 @@ class const _GlassThemeScope({
     return dependencies.any(
       (aspect) => switch (aspect) {
         _GlassThemeAspect(:final read) => read(data) != read(old),
-        _ =>
-          data.style<GlassStyle<Object>>(aspect) !=
-              old.style<GlassStyle<Object>>(aspect),
+        final Type type => data._style(type) != old._style(type),
+        _ => false,
       },
     );
   }

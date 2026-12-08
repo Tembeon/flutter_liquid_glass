@@ -54,7 +54,6 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassPickerStyle &&
-        other.type == type &&
         other.bandColor == self.bandColor &&
         other.textStyle == self.textStyle &&
         other.focusColor == self.focusColor &&

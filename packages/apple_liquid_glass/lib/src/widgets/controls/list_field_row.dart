@@ -69,9 +69,8 @@ class const GlassTextFieldRow({
   @override
   Widget build(BuildContext context) {
     final place = _RowPlace.maybeOf(context);
-    final look = (style ?? const GlassListStyle()).merge(
-      place?.look ?? _sectionLook(context, null),
-    );
+    final section = place?.look ?? _sectionLook(context, null);
+    final look = style?.merge(section) ?? section;
     final inset = place?.layout.contentInset ?? GlassListSection.contentInset;
     return GlassListRow(
       leading: leading,

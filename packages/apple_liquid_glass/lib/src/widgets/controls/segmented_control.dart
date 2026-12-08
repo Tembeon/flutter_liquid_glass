@@ -122,11 +122,6 @@ class const GlassSegmentedStyle({
 }) extends GlassStyle<GlassSegmentedStyle> with _$GlassSegmentedStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassSegmentedStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSegmentedStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSegmentedStyle>(context);
 }
 
 /// An iOS 27 segmented control: a row of segments, one of them selected
@@ -359,10 +354,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (_momentary) return _Momentary<T>(control: this);
-    final themed = GlassSegmentedStyle.maybeOf(context);
-    final look = (style ?? const GlassSegmentedStyle())
-        .merge(themed)
-        .merge(_defaults(context));
+    final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;
     return RawGlassSelector(

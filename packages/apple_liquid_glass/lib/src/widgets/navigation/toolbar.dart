@@ -44,11 +44,6 @@ class const GlassToolbarStyle({
 }) extends GlassStyle<GlassToolbarStyle> with _$GlassToolbarStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassToolbarStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassToolbarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassToolbarStyle>(context);
 }
 
 /// An iOS 27 toolbar: glass capsules floating over the bottom of the
@@ -167,7 +162,7 @@ class const GlassToolbar({
   /// [GlassBarMetrics.toolbar] in a window regular in height and
   /// [GlassBarMetrics.compactToolbar] in one compact in height.
   static GlassBarMetrics metricsOf(BuildContext context) =>
-      GlassToolbarStyle.maybeOf(context)?.metrics ??
+      GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       (GlassEnvironment.of(context).isRegularHeight
           ? GlassBarMetrics.toolbar
           : GlassBarMetrics.compactToolbar);
@@ -365,7 +360,7 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
   @override
   Widget build(BuildContext context) {
     final rtl = context.isRightToLeft;
-    final itemStyle = GlassToolbarStyle.maybeOf(context)?.itemStyle;
+    final itemStyle = GlassTheme.styleOf<GlassToolbarStyle>(context)?.itemStyle;
     final sides = BarRoom.sidesOf(context, inset: GlassToolbar.sideInset);
     Widget item(_Slot slot, Widget child) => LayoutId(
       id: slot,

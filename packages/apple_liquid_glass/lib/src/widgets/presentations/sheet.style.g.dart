@@ -74,7 +74,6 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassSheetStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.dragHandleColor == self.dragHandleColor &&
         other.textStyle == self.textStyle &&

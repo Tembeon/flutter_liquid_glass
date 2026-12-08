@@ -82,7 +82,6 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassNavigationBarStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.titleTextStyle == self.titleTextStyle &&

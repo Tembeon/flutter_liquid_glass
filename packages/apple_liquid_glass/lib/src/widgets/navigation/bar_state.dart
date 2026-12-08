@@ -107,10 +107,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   Color? disabledTint;
 
   GlassBarItemStyle? itemStyleOf(BuildContext context) => switch (kind) {
-    GlassBarKind.navigation => GlassNavigationBarStyle.maybeOf(
+    GlassBarKind.navigation => GlassTheme.styleOf<GlassNavigationBarStyle>(
       context,
     )?.itemStyle,
-    GlassBarKind.toolbar => GlassToolbarStyle.maybeOf(context)?.itemStyle,
+    GlassBarKind.toolbar => GlassTheme.styleOf<GlassToolbarStyle>(
+      context,
+    )?.itemStyle,
   };
 
   // The frames follow the motion while the bar's items are on screen.

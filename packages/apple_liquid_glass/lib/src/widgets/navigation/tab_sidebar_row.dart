@@ -137,19 +137,12 @@ class const GlassTabSidebarStyle({
 }) extends GlassStyle<GlassTabSidebarStyle> with _$GlassTabSidebarStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassTabSidebarStyle] at [context], or null without one:
-  /// the look between a sidebar's own style and its defaults.
-  static GlassTabSidebarStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassTabSidebarStyle>(context);
 }
 
 GlassTabSidebarStyle _sidebarLook(
   BuildContext context,
   GlassTabSidebarStyle? style,
-) => (style ?? const GlassTabSidebarStyle()).merge(
-  GlassTabSidebarStyle.maybeOf(context),
-);
+) => GlassTheme.resolveStyle(context, style, const GlassTabSidebarStyle());
 
 // A tab sidebar's style with every field the rows are laid out by: the
 // metrics the sidebar and its rows share.

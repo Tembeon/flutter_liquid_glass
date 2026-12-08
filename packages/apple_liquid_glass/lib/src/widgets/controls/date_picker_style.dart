@@ -95,29 +95,45 @@ class const GlassDatePickerStyle({
 }) extends GlassStyle<GlassDatePickerStyle> with _$GlassDatePickerStyle {
   /// Creates a style.
   this;
+}
+
+/// Package-internal members of [GlassDatePickerStyle].
+@internal
+extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
+  /// The colors a resolved look's parts show the keyboard focus and the
+  /// pointer over them in at [context].
+  GlassHighlightLook highlightsAt(BuildContext context) =>
+      GlassHighlightLook.of(
+        context,
+        focusColor: focusColor,
+        hoverColor: hoverColor,
+        base: accentColor,
+      );
 
   /// [style] over the theme's style over the measured defaults at
-  /// [context], with every color but [focusColor] and [hoverColor] and
-  /// every text style set.
+  /// [context], with every color but the focus and hover colors and every
+  /// text style set.
   ///
   /// The defaults follow the ambient brightness and Increase Contrast; an
-  /// accent without a [todayFillColor] of its own lends the today fill its
-  /// color at the default's opacity. Dynamic colors resolve at [context];
+  /// accent without a today fill of its own lends the today fill its color
+  /// at the default's opacity. Dynamic colors resolve at [context];
   /// the text styles are merged, and each part resolves its own with
   /// [GlassTextScale.resolve] at the scale it draws at.
-  factory GlassDatePickerStyle.resolve(
+  static GlassDatePickerStyle resolve(
     BuildContext context,
     GlassDatePickerStyle? style,
   ) {
-    final look = (style ?? const GlassDatePickerStyle()).merge(
-      maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassDatePickerStyle(),
     );
     Color? resolved(Color? color) =>
         GlassDynamicColor.maybeResolve(color, context);
     Color system(GlassDynamicColor color) =>
-        Color(GlassDynamicColor.resolve(color, context).toARGB32());
-    final accent = Color(
-      GlassTheme.tintOf(context, look.accentColor).toARGB32(),
+        GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
+    final accent = GlassDynamicColor.plain(
+      GlassTheme.tintOf(context, look.accentColor),
     );
     final labelColor = resolved(look.labelColor) ?? system(GlassColors.label);
     final weekdayColor =
@@ -153,47 +169,6 @@ class const GlassDatePickerStyle({
       ).merge(look.wheelTextStyle),
     );
   }
-
-  /// The theme's [GlassDatePickerStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassDatePickerStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassDatePickerStyle>(context);
-
-  // UIKit's fonts for the date picker.
-  static const _title = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w600,
-    height: 1.2,
-  );
-  static const _weekday = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    height: 15.67 / 13,
-  );
-  static const _day = TextStyle(fontSize: 20, height: 1.2);
-  static const _daySelected = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-    height: 1.2,
-  );
-  static const _compact = TextStyle(fontSize: 17, height: 20.33 / 17);
-
-  // Today's disc: the accent at 12 percent (calendar passport).
-  static const double _todayFillAlpha = 0x1F / 255;
-}
-
-/// Package-internal members of [GlassDatePickerStyle].
-@internal
-extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
-  /// The colors a resolved look's parts show the keyboard focus and the
-  /// pointer over them in at [context].
-  GlassHighlightLook highlightsAt(BuildContext context) =>
-      GlassHighlightLook.of(
-        context,
-        focusColor: focusColor,
-        hoverColor: hoverColor,
-        base: accentColor,
-      );
 }
 
 /// The pickers' text: 17 points in the label color.
@@ -203,3 +178,25 @@ extension GlassDatePickerLabel on GlassDatePickerStyle {
   TextStyle labelStyle(GlassTextScale scale) =>
       scale.resolve(TextStyle(fontSize: 17, color: labelColor));
 }
+
+// UIKit's fonts for the date picker.
+const _title = TextStyle(
+  fontSize: 17,
+  fontWeight: FontWeight.w600,
+  height: 1.2,
+);
+const _weekday = TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w600,
+  height: 15.67 / 13,
+);
+const _day = TextStyle(fontSize: 20, height: 1.2);
+const _daySelected = TextStyle(
+  fontSize: 20,
+  fontWeight: FontWeight.w600,
+  height: 1.2,
+);
+const _compact = TextStyle(fontSize: 17, height: 20.33 / 17);
+
+// Today's disc: the accent at 12 percent (calendar passport).
+const double _todayFillAlpha = 0x1F / 255;

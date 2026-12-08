@@ -91,11 +91,6 @@ class const GlassSearchFieldStyle({
 }) extends GlassStyle<GlassSearchFieldStyle> with _$GlassSearchFieldStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassSearchFieldStyle] at [context], or null without one:
-  /// the look between a widget's own style and its defaults.
-  static GlassSearchFieldStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSearchFieldStyle>(context);
 }
 
 /// An iOS 27 search field: a glass capsule with a magnifier, the query and
@@ -246,8 +241,10 @@ class const GlassSearchField({
 
   @override
   Widget build(BuildContext context) {
-    final look = (style ?? const GlassSearchFieldStyle()).merge(
-      GlassSearchFieldStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassSearchFieldStyle(),
     );
     return RawGlassSearchField(
       controller: controller,

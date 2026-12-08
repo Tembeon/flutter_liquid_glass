@@ -10,15 +10,10 @@ sealed class StyleClass {
   final List<StyleField> fields;
 }
 
-/// A `GlassStyle`: an instance `merge` and `lerp`, and an `==` that tells
-/// apart the theme keys of a class and its variants.
+/// A `GlassStyle`: an instance `merge`, `copyWith` and `lerp`.
 final class GlassStyleClass extends StyleClass {
   /// A style named [name] with [fields].
-  const GlassStyleClass(super.name, super.fields, {this.hasVariants = false});
-
-  /// Whether subclasses in its library build themselves when it merges,
-  /// copies or lerps, so it builds through a hook they override.
-  final bool hasVariants;
+  const GlassStyleClass(super.name, super.fields);
 }
 
 /// A style nested in other styles: an instance `merge` and a static `lerp`
@@ -26,16 +21,6 @@ final class GlassStyleClass extends StyleClass {
 final class NestedStyleClass extends StyleClass {
   /// A nested style named [name] with [fields].
   const NestedStyleClass(super.name, super.fields);
-}
-
-/// A subclass of a [GlassStyleClass] that keeps its own class, and so its
-/// own theme key, through a merge, copy or lerp.
-final class StyleVariant extends StyleClass {
-  /// A variant of [base] named [name], with its [fields].
-  const StyleVariant(super.name, super.fields, {required this.base});
-
-  /// The style it is a variant of.
-  final String base;
 }
 
 /// A field of a style.

@@ -342,9 +342,8 @@ class _GlassListRowState() extends State<GlassListRow> {
           : null,
     );
     final place = _RowPlace.maybeOf(context);
-    final look = (widget.style ?? const GlassListStyle()).merge(
-      place?.look ?? _sectionLook(context, null),
-    );
+    final section = place?.look ?? _sectionLook(context, null);
+    final look = widget.style?.merge(section) ?? section;
     final kind = widget.accessory;
     final chevron = kind._chevron;
     final info = kind._info;

@@ -96,7 +96,6 @@ mixin _$GlassPageControlStyle on GlassStyle<GlassPageControlStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassPageControlStyle &&
-        other.type == type &&
         other.pageIndicatorColor == self.pageIndicatorColor &&
         other.currentPageIndicatorColor == self.currentPageIndicatorColor &&
         other.platterColor == self.platterColor &&

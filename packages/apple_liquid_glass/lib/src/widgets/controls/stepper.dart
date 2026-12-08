@@ -60,11 +60,6 @@ class const GlassStepperStyle({
 }) extends GlassStyle<GlassStepperStyle> with _$GlassStepperStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassStepperStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassStepperStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassStepperStyle>(context);
 }
 
 /// An iOS 27 stepper: a capsule of minus and plus halves that step a value
@@ -299,8 +294,10 @@ class GlassStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = (style ?? const GlassStepperStyle()).merge(
-      GlassStepperStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassStepperStyle(),
     );
     GlassStepperBuilder builder() =>
         look.builder ??

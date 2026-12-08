@@ -56,11 +56,6 @@ class const GlassPageControlStyle({
 }) extends GlassStyle<GlassPageControlStyle> with _$GlassPageControlStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassPageControlStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassPageControlStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassPageControlStyle>(context);
 }
 
 /// A page control that looks and steps like iOS 27's `UIPageControl`.
@@ -232,8 +227,10 @@ class const GlassPageControl({
         },
       );
     }
-    final look = (style ?? const GlassPageControlStyle()).merge(
-      GlassPageControlStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassPageControlStyle(),
     );
     return RawGlassPageControl(
       count: count,

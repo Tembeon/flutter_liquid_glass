@@ -133,7 +133,6 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassTabSidebarStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.separatorColor == self.separatorColor &&
         other.indicatorColor == self.indicatorColor &&

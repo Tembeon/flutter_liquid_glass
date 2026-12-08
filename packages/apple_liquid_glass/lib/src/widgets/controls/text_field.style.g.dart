@@ -109,7 +109,6 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassTextFieldStyle &&
-        other.type == type &&
         other.backgroundColor == self.backgroundColor &&
         other.borderColor == self.borderColor &&
         other.foregroundColor == self.foregroundColor &&

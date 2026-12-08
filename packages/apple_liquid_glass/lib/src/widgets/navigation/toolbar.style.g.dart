@@ -46,7 +46,6 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassToolbarStyle &&
-        other.type == type &&
         other.itemStyle == self.itemStyle &&
         other.metrics == self.metrics;
   }

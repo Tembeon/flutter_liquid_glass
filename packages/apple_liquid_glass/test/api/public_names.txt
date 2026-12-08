@@ -208,7 +208,6 @@ GlassPicker
 GlassPickerColumn
 GlassPickerCylinder
 GlassPickerStyle
-GlassPlainButtonStyle
 GlassPlatformScope
 GlassPopUpButton
 GlassPopUpButtonBuilder
@@ -221,7 +220,6 @@ GlassPressContent
 GlassPressing
 GlassProgressView
 GlassProgressViewStyle
-GlassProminentButtonStyle
 GlassRefreshCallback
 GlassRenderer
 GlassRendererScope

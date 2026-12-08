@@ -594,7 +594,10 @@ void main() {
               () => nested++,
             ),
           ),
-          counting(GlassSwitchStyle.maybeOf, () => switches++),
+          counting(
+            GlassTheme.styleOf<GlassSwitchStyle>,
+            () => switches++,
+          ),
         ],
       );
       GlassThemeData data(
@@ -666,8 +669,7 @@ void main() {
       );
     });
 
-    test('a copy of a style replaces the fields given and keeps its '
-        'class', () {
+    test('a copy of a style replaces the fields given', () {
       const sheet = GlassSheetStyle(
         backgroundColor: Color(0xFF112233),
         cornerRadius: 12,
@@ -679,11 +681,6 @@ void main() {
           cornerRadius: 20,
         ),
       );
-      final prominent = GlassProminentButtonStyle.from(
-        GlassButton.styleFrom(foregroundColor: const Color(0xFF0000AA)),
-      ).copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.all(4)));
-      expect(prominent, isA<GlassProminentButtonStyle>());
-      expect(prominent.foregroundColor!.resolve({}), const Color(0xFF0000AA));
     });
 
     test('a style describes the fields it sets', () {
@@ -703,34 +700,63 @@ void main() {
       );
     });
 
-    test('a theme finds a style by its type; the prominent buttons keep '
-        'theirs apart', () {
+    test('a theme finds a style by its type, and merges a style over the '
+        "one of its type it lays over", () {
       final regular = GlassButton.styleFrom(
         foregroundColor: const Color(0xFF00AA00),
       );
-      final prominent = GlassProminentButtonStyle.from(
-        GlassButton.styleFrom(foregroundColor: const Color(0xFF0000AA)),
+      final toggle = GlassSwitch.styleFrom(
+        thumbColor: const Color(0xFF111111),
       );
-      final theme = GlassThemeData(styles: [prominent, regular]);
+      final theme = GlassThemeData(styles: [toggle, regular]);
       expect(theme.style<GlassButtonStyle>(), same(regular));
-      expect(
-        theme.style<GlassButtonStyle>(GlassProminentButtonStyle),
-        same(prominent),
-      );
-      expect(theme.style<GlassSwitchStyle>(), isNull);
+      expect(theme.style<GlassSwitchStyle>(), same(toggle));
+      expect(theme.style<GlassSliderStyle>(), isNull);
 
       final merged = GlassThemeData(
-        styles: [
-          GlassProminentButtonStyle.from(
-            GlassButton.styleFrom(padding: const EdgeInsets.all(4)),
-          ),
-        ],
+        styles: [GlassButton.styleFrom(padding: const EdgeInsets.all(4))],
       ).merge(theme);
-      final both = merged.style<GlassButtonStyle>(GlassProminentButtonStyle)!;
-      expect(both, isA<GlassProminentButtonStyle>());
+      final both = merged.style<GlassButtonStyle>()!;
       expect(both.padding!.resolve({}), const EdgeInsets.all(4));
-      expect(both.foregroundColor!.resolve({}), const Color(0xFF0000AA));
-      expect(merged.style<GlassButtonStyle>(), same(regular));
+      expect(both.foregroundColor!.resolve({}), const Color(0xFF00AA00));
+      expect(merged.style<GlassSwitchStyle>(), same(toggle));
+    });
+
+    testWidgets("a component resolves its own style over the theme's over "
+        'its defaults', (tester) async {
+      late GlassSwitchStyle look;
+      await tester.pumpWidget(
+        GlassTheme(
+          data: GlassThemeData(
+            styles: [
+              GlassSwitch.styleFrom(
+                thumbColor: const Color(0xFF000002),
+                inactiveTrackColor: const Color(0xFF000002),
+              ),
+            ],
+          ),
+          child: Builder(
+            builder: (context) {
+              look = GlassTheme.resolveStyle(
+                context,
+                GlassSwitch.styleFrom(thumbColor: const Color(0xFF000001)),
+                GlassSwitch.styleFrom(
+                  thumbColor: const Color(0xFF000003),
+                  inactiveTrackColor: const Color(0xFF000003),
+                  activeTrackColor: const Color(0xFF000003),
+                ),
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(
+        [look.thumbColor, look.inactiveTrackColor, look.activeTrackColor].map(
+          (color) => color!.resolve({}),
+        ),
+        const [Color(0xFF000001), Color(0xFF000002), Color(0xFF000003)],
+      );
     });
 
     testWidgets("an app's own style merges over the enclosing theme's, lerps "
@@ -831,7 +857,7 @@ void main() {
       var reads = 0;
       final reader = Builder(
         builder: (context) {
-          GlassSwitchStyle.maybeOf(context);
+          GlassTheme.styleOf<GlassSwitchStyle>(context);
           reads++;
           return const SizedBox();
         },
@@ -869,7 +895,8 @@ void main() {
       final reds = <double>[];
       final reader = Builder(
         builder: (context) {
-          final thumb = GlassSwitchStyle.maybeOf(context)!.thumbColor!;
+          final thumb = GlassTheme.styleOf<GlassSwitchStyle>(context)!
+              .thumbColor!;
           reds.add(thumb.resolve({})!.r);
           return const SizedBox();
         },

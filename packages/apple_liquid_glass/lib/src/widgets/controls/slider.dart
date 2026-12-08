@@ -76,11 +76,6 @@ class const GlassSliderStyle({
 }) extends GlassStyle<GlassSliderStyle> with _$GlassSliderStyle {
   /// Creates a style.
   this;
-
-  /// The theme's [GlassSliderStyle] at [context], or null without one: the
-  /// look between a widget's own style and its defaults.
-  static GlassSliderStyle? maybeOf(BuildContext context) =>
-      GlassTheme.styleOf<GlassSliderStyle>(context);
 }
 
 /// An iOS 27 slider: a value between [min] and [max], set by dragging a
@@ -296,8 +291,10 @@ class _GlassSliderState() extends State<GlassSlider> {
 
   @override
   Widget build(BuildContext context) {
-    final look = (widget.style ?? const GlassSliderStyle()).merge(
-      GlassSliderStyle.maybeOf(context),
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      const GlassSliderStyle(),
     );
     final slider = RawGlassSlider(
       value: widget.value,
