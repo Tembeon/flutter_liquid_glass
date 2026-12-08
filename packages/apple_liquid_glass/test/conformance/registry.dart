@@ -1168,6 +1168,26 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'GlassNavigationBar.titleItem',
+    covers: const [],
+    kind: Kind.pressable,
+    part: find.text('Thread'),
+    build: (probe, {required enabled}) => SizedBox(
+      width: 402,
+      height: 200,
+      child: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Inbox'),
+          titleItem: GlassBarItem(
+            label: const Text('Thread'),
+            onPressed: enabled ? () => probe.add('pressed') : null,
+          ),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  ),
+  Entry(
     'GlassToolbar',
     covers: const [
       'GlassToolbar',

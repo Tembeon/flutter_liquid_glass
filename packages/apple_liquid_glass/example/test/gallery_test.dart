@@ -576,6 +576,10 @@ void galleryTests({bool onDevice = false}) {
       ),
       ('Tooltip', ['Shortcut after the message']),
       ('Popover', ['Page stays live, 24 in from the sides']),
+      (
+        'Navigation bar and toolbar',
+        ['A capsule in place of the title, with the same menu'],
+      ),
     ]) {
       await _open(tester, component);
       for (final knob in knobs) {

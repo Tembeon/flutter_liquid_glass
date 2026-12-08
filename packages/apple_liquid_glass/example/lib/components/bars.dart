@@ -36,6 +36,7 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
   var _beside = false;
   var _edge = GlassScrollEdgeEffect.automatic;
   var _titleMenu = false;
+  var _titleItem = false;
   var _largeSubtitle = false;
   var _inBar = false;
   var _filtering = false;
@@ -63,6 +64,7 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
           beside: _beside,
           edge: _edge,
           titleMenu: _titleMenu,
+          titleItem: _titleItem,
           largeSubtitle: _largeSubtitle,
           inBar: _inBar,
           filtering: _filtering,
@@ -96,6 +98,11 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
         'A menu from the title',
         value: _titleMenu,
         onChanged: (on) => setState(() => _titleMenu = on),
+      ),
+      ToggleKnob(
+        'A capsule in place of the title, with the same menu',
+        value: _titleItem,
+        onChanged: (on) => setState(() => _titleItem = on),
       ),
       ToggleKnob(
         'Filter on, with a badge',
@@ -190,6 +197,7 @@ class const _Journal({
   required final bool beside,
   required final GlassScrollEdgeEffect edge,
   required final bool titleMenu,
+  required final bool titleItem,
   required final bool largeSubtitle,
   required final bool inBar,
   required final bool filtering,
@@ -219,6 +227,19 @@ class _JournalState() extends State<_Journal> {
 
   final _query = TextEditingController();
   final _write = MotionSource();
+
+  List<GlassMenuEntry> _titleMenu() => [
+    GlassMenuItem(
+      title: 'Rename',
+      icon: const Icon(CupertinoIcons.pencil),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Export',
+      icon: const Icon(CupertinoIcons.share),
+      onPressed: () {},
+    ),
+  ];
   final _picked = <int>{};
   var _selecting = false;
 
@@ -336,27 +357,20 @@ class _JournalState() extends State<_Journal> {
     navigationBar: GlassNavigationBar(
       title: widget.large ? null : const Text('Journal'),
       largeTitle: widget.large ? const Text('Journal') : null,
-      largeTitleInBar: widget.inBar,
+      largeTitleInBar: widget.inBar && !widget.titleItem,
       subtitle: widget.subtitle
           ? Text('${_entries.length} entries since spring')
           : null,
       largeSubtitle: widget.large && widget.largeSubtitle
           ? const Text('Kept since spring')
           : null,
-      titleMenu: widget.titleMenu
-          ? [
-              GlassMenuItem(
-                title: 'Rename',
-                icon: const Icon(CupertinoIcons.pencil),
-                onPressed: () {},
-              ),
-              GlassMenuItem(
-                title: 'Export',
-                icon: const Icon(CupertinoIcons.share),
-                onPressed: () {},
-              ),
-            ]
+      titleItem: widget.titleItem
+          ? GlassBarItem(
+              label: const Text('Journal'),
+              menuChildren: _titleMenu(),
+            )
           : null,
+      titleMenu: widget.titleMenu && !widget.titleItem ? _titleMenu() : null,
       previousPageTitle: 'Bar',
       backButtonDisplayMode: widget.back,
       leading: widget.beside

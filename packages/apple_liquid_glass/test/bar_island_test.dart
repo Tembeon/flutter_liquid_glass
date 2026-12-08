@@ -19,6 +19,8 @@ class const _Page({
   // The container lies deeper than the bar's items, so the bar resolves
   // first in a round.
   final bool deep = false,
+  // The bar's item of the island's key stands in the title's place.
+  final bool title = false,
 }) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
@@ -73,21 +75,22 @@ class _PageState() extends State<_Page> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    navigationBar: GlassNavigationBar(
-      title: const Text('Notes'),
-      trailing: [
-        if (item)
-          GlassBarItem(
-            key: const ValueKey(#compose),
-            icon: const SizedBox.square(dimension: 20),
-            semanticLabel: 'Compose',
-            onPressed: () {},
-          ),
-      ],
-    ),
-    child: Builder(builder: _content),
-  );
+  Widget build(BuildContext context) {
+    final compose = GlassBarItem(
+      key: const ValueKey(#compose),
+      icon: const SizedBox.square(dimension: 20),
+      semanticLabel: 'Compose',
+      onPressed: () {},
+    );
+    return GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Notes'),
+        titleItem: item && widget.title ? compose : null,
+        trailing: [if (item && !widget.title) compose],
+      ),
+      child: Builder(builder: _content),
+    );
+  }
 }
 
 // What the containers [containers] find draw now, in global coordinates:
@@ -136,6 +139,7 @@ void main() {
     WidgetTester tester, {
     bool contained = false,
     bool deep = false,
+    bool title = false,
     MotionTraits? traits,
   }) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
@@ -156,7 +160,7 @@ void main() {
                   child: page!,
                 ),
         ),
-        home: _Page(contained: contained, deep: deep),
+        home: _Page(contained: contained, deep: deep, title: title),
       ),
     );
     for (var i = 0; i < 30; i++) {
@@ -196,6 +200,31 @@ void main() {
     }
     final rest = _barGlass(tester);
     expect(rest.every((rect) => rect.center.dy < 60), isTrue, reason: '$rest');
+  });
+
+  testWidgets("a page's island flies into the bar's title item of its key, "
+      'which fills the title room, and back out', (tester) async {
+    final page = await pump(tester, title: true);
+    page.move(true);
+    await tester.pump();
+    await tester.pump(_frame);
+    final start = _barGlass(tester);
+    expect(
+      start.any((rect) => (rect.center - _island.center).distance < 20),
+      isTrue,
+      reason: 'the capsule starts where the island was: $start',
+    );
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(_frame);
+    }
+    final rest = _barGlass(tester);
+    expect(rest, hasLength(1), reason: '$rest');
+    expect(rest.single.center.dy, lessThan(60));
+    expect(rest.single.width, greaterThan(300), reason: 'the room: $rest');
+    page.move(false);
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(_barGlass(tester), isEmpty, reason: 'the glass flew out');
   });
 
   testWidgets("under Reduce Motion a page's island flies into the bar's "
