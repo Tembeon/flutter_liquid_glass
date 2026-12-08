@@ -40,6 +40,7 @@ export 'src/surfaces/island.dart'
     show
         GlassContainer,
         GlassContainerChange,
+        GlassContainerController,
         GlassContainerDrawing,
         GlassIsland,
         GlassIslandController,

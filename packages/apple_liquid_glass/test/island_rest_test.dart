@@ -205,6 +205,43 @@ void main() {
     }
   });
 
+  testWidgets('a container with no islands moves and resizes with nothing to '
+      'record, and an island that comes in then stands where it is laid out', (
+    tester,
+  ) async {
+    final layout = ValueNotifier((left: 0.0, width: 300.0, ids: <String>[]));
+    addTearDown(layout.dispose);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: layout,
+          builder: (context, layout, _) => Padding(
+            padding: EdgeInsets.only(left: layout.left),
+            child: SizedBox(
+              width: layout.width,
+              height: 44,
+              child: GlassContainer(
+                child: Row(
+                  children: [for (final id in layout.ids) _island(id)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    layout.value = (left: 40, width: 200, ids: const []);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    layout.value = (left: 40, width: 200, ids: const ['a']);
+    await tester.pump(_frame);
+    final drawn = GlassContainer.debugDrawn(
+      tester.element(find.byType(GlassContainer)),
+    );
+    expect(drawn.islands.values.single.rect, isNull);
+    expect(tester.getTopLeft(find.byType(GlassIsland)), const Offset(40, 0));
+  });
+
   for (final checks in [true, false]) {
     group(checks ? 'after every frame' : 'after marked frames', () {
       setUp(() => debugCheckIslandRecords = checks);

@@ -132,6 +132,10 @@ class const GlassContainer({
   /// [GlassContainerVariant.search] are what its bars and search field
   /// run; an app's container runs [GlassContainerVariant.standard].
   final GlassContainerVariant variant = GlassContainerVariant.standard,
+
+  /// Runs this container's changes apart from the frame's, as its owner
+  /// asks; null leaves them to the frame's transaction.
+  final GlassContainerController? controller,
   super.key,
 }) extends StatefulWidget {
   /// Groups the islands in [child].
@@ -335,6 +339,52 @@ void withGlassContainerAnimation(
   () => withTransaction(_changeKey, change, changes),
   delay: change.delay,
 );
+
+/// Runs the changes of one [GlassContainer] apart from the frame's, for an
+/// owner whose changes come out of its own layout, as a bar's capsules do:
+/// a transaction opened there ([withGlassContainerAnimation],
+/// `withoutAnimation`) would move every other container, layout and value
+/// of the frame on it, and replace the one the app's change gave them.
+///
+/// What it asks holds for the changes the builds of the container's
+/// subtree make until the frame that lands them has drawn, whatever
+/// transaction that frame has; a later call replaces it.
+///
+/// SwiftUI: `.animation(_:value:)` on the container, which animates its
+/// changes alone.
+///
+/// See also:
+///
+///  * [GlassContainer.controller], the container it runs.
+final class GlassContainerController() {
+  /// Creates a controller that asks nothing until it is called.
+  this;
+
+  ({GlassContainerChange? change, MotionAnimation? animation})? _asked;
+
+  /// Runs the changes as [change] asks: on the container's own animation,
+  /// as [withGlassContainerAnimation] would for this container alone, or on
+  /// [animation], on which the islands move, come and go with no stagger,
+  /// swell or push, as a bar's do as its page cross-fades.
+  void animate({
+    GlassContainerChange change = const GlassContainerChange(),
+    MotionAnimation? animation,
+  }) => _ask(change, animation);
+
+  /// Cuts the changes: the islands stand at their new places, come in and
+  /// leave at once.
+  void cut() => _ask(null, null);
+
+  void _ask(GlassContainerChange? change, MotionAnimation? animation) {
+    final asked = (change: change, animation: animation);
+    _asked = asked;
+    // After the frame: the frame that lands the changes has taken the ask,
+    // a flag reset.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (identical(_asked, asked)) _asked = null;
+    }, debugLabel: 'GlassContainerController.asked');
+  }
+}
 
 /// What the frame's change asks of one container, read from the
 /// transaction it was made in.
@@ -678,7 +728,9 @@ class _GlassContainerState() extends State<GlassContainer> {
     _moving = moving;
   }
 
-  // Whether a record holds what this one does.
+  // Whether a record holds what this one does. Where a container with no
+  // islands stands holds nothing a change finds: the first island that
+  // comes in finds it stood elsewhere and marks its frame.
   bool _keeps(
     Map<_GlassIslandState, Rect> before,
     Map<_GlassIslandState, Rect> laidOut,
@@ -693,8 +745,8 @@ class _GlassContainerState() extends State<GlassContainer> {
         laidOut.entries.every(
           (entry) => same(_laidOut[entry.key], entry.value),
         ) &&
-        same(stood?.rect, _stood?.rect) &&
-        stood?.size == _stood?.size;
+        (before.isEmpty ||
+            same(stood?.rect, _stood?.rect) && stood?.size == _stood?.size);
   }
 
   // In the frame's resolve phase: a container that stands elsewhere, or at
@@ -961,6 +1013,11 @@ class _GlassContainerState() extends State<GlassContainer> {
     return island._slot = slot;
   }
 
+  void _letGo(_UnionSlot union) {
+    _motions.letGo(union.motion);
+    union.frame.dispose();
+  }
+
   // Puts [island] in the union [key], or in none, where it was in [from].
   void _unite(
     _GlassIslandState island,
@@ -973,7 +1030,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       left?.members.remove(island);
       if (left != null && left.members.isEmpty && !left.leaving) {
         _unions.remove(from);
-        _motions.letGo(left.motion);
+        _letGo(left);
         _underDirty = true;
       }
     }
@@ -997,15 +1054,52 @@ class _GlassContainerState() extends State<GlassContainer> {
   // does, on the animation of the enclosing transaction, or on the
   // container's own with none.
   _FrameChange _change() {
-    final asked = MotionTransaction.layoutValue(_changeKey);
-    final given = MotionTransaction.layoutAnimation;
+    if (widget.controller?._asked case (:final change, :final animation)) {
+      if (change == null) {
+        return _FrameChange(animation: null, variant: widget.variant);
+      }
+      if (animation == null) {
+        return _changeOf(
+          change,
+          (change.variant ?? widget.variant).spring,
+          change.delay,
+        );
+      }
+      if (animation
+          .resolve(reduceMotion: _motions.traits.reduceMotion)
+          .isImmediate) {
+        return _FrameChange(animation: null, variant: widget.variant);
+      }
+      final own = RectAnimation.all(animation);
+      return _FrameChange(
+        animation: own,
+        moveAnimation: own,
+        variant: change.variant ?? widget.variant,
+        matches: change.matches,
+        cutsUnmatchedInserts: change.cutsUnmatchedInserts,
+        wait: change.delay,
+      );
+    }
+    return _changeOf(
+      MotionTransaction.layoutValue(_changeKey),
+      MotionTransaction.layoutAnimation,
+      MotionTransaction.layoutWait(_clock),
+    );
+  }
+
+  // The change [asked] makes where layout moves on [given], [wait] seconds
+  // from now.
+  _FrameChange _changeOf(
+    GlassContainerChange? asked,
+    MotionAnimation? given,
+    double wait,
+  ) {
     if (given
             ?.resolve(reduceMotion: _motions.traits.reduceMotion)
             .isImmediate ??
         false) {
       return _FrameChange(animation: null, variant: widget.variant);
     }
-    final wait = MotionTransaction.layoutWait(_clock);
     final layout = given == null ? null : RectAnimation.all(given);
     if (asked == null && layout != null) {
       return _FrameChange(
@@ -1153,7 +1247,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     for (final key in gone) {
       if (_unions.remove(key) case final slot?) {
         slot.members.clear();
-        _motions.letGo(slot.motion);
+        _letGo(slot);
       }
     }
     _underDirty = true;
@@ -1597,7 +1691,9 @@ class _GlassContainerState() extends State<GlassContainer> {
     if (!_settled) return;
     _FrameChange? change;
     final now = _clock.now;
-    final transaction = MotionTransaction.layoutAnimation != null;
+    final transaction =
+        MotionTransaction.layoutAnimation != null ||
+        widget.controller?._asked != null;
     for (final island in _islands) {
       final rect = island._rectIn(host);
       if (rect == null) continue;
@@ -1637,6 +1733,9 @@ class _GlassContainerState() extends State<GlassContainer> {
   void dispose() {
     for (final slot in _slots) {
       slot.showContent(null);
+    }
+    for (final union in _unions.values) {
+      union.frame.dispose();
     }
     _leavingMembers.clear();
     super.dispose();
@@ -3059,7 +3158,10 @@ typedef _Lift = ({
 /// carries what lies on it.
 ///
 /// An island left without one makes its own. A controller drives one
-/// island at a time.
+/// island at a time: an island that takes it from another takes it over,
+/// as an item of a page that cross-fades in takes the controller of its
+/// item on the page that goes, and the one it left must be leaving by the
+/// end of that frame.
 ///
 /// See also:
 ///
@@ -3102,11 +3204,20 @@ final class GlassIslandController() {
   late final _lift = _ControllerLift(this);
 
   void _attach(_GlassIslandState island) {
-    assert(
-      _island == null || identical(_island, island),
-      'A GlassIslandController drives one island at a time.',
-    );
     if (identical(_island, island)) return;
+    final left = _island;
+    if (kDebugMode && left != null) {
+      // After the frame: the island it left hears its leave in a later
+      // build of the frame than the one that takes it; a report.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (left.mounted && !left._leaving && identical(_island, island)) {
+          throw FlutterError(
+            'A GlassIslandController drives one island at a time: an island '
+            'took it from another that stays.',
+          );
+        }
+      }, debugLabel: 'GlassIslandController.handOver');
+    }
     _lift._move(island._liftMap);
     _island = island;
   }

@@ -17,6 +17,7 @@ class const _Row({
   final bool slides = false,
   final bool united = false,
   final bool reduceMotion = false,
+  final GlassContainerController? controller,
 }) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
@@ -59,6 +60,7 @@ class _RowState() extends State<_Row> {
             child: GlassContainer(
               spacing: 12,
               variant: widget.variant,
+              controller: widget.controller,
               child: widget.slides
                   ? MotionLayout(
                       layoutBuilder: (context, children) => Row(
@@ -513,6 +515,137 @@ void main() {
     expect(cut.rect, isNull);
     expect(cut.opacity, 1);
     expect(cut.scaleX, 1);
+  });
+
+  testWidgets("a container's controller runs its changes apart from the "
+      "frame's: a cut it asks cuts inside an app's withSpring, and a change it "
+      "asks materializes an island inside an app's withoutAnimation", (
+    tester,
+  ) async {
+    final controller = GlassContainerController();
+    final row = _Row(ids: const ['ab'], controller: controller);
+    await _add(
+      tester,
+      (change) => withSpring(Spring.smooth, () {
+        controller.cut();
+        change();
+      }),
+      row: row,
+    );
+    final cut = _frameOf(tester, 'cdef');
+    expect((cut.rect, cut.opacity, cut.scaleX), (null, 1, 1));
+    await _add(
+      tester,
+      (change) => withoutAnimation(() {
+        controller.animate(change: const GlassContainerChange(matches: false));
+        change();
+      }),
+      row: row,
+    );
+    final coming = _frameOf(tester, 'cdef');
+    expect(coming.apart, isTrue);
+    expect(coming.opacity, lessThan(1));
+  });
+
+  testWidgets("a controller's change on an animation of its own moves, "
+      'brings and takes the islands on that animation with no swell: an '
+      'island materializes on its progress, one grows out of a neighbour that '
+      'stands still', (tester) async {
+    final controller = GlassContainerController();
+    const linear = TimingCurve.linear(duration: 0.5);
+    final row = _Row(ids: const ['ab'], controller: controller);
+    await _add(tester, (change) {
+      controller.animate(
+        change: const GlassContainerChange(matches: false),
+        animation: linear,
+      );
+      change();
+    }, row: row);
+    for (var i = 1; i <= 34; i++) {
+      await tester.pump(_frame);
+      final p = math.min<double>(1, i * 0.016 / 0.5);
+      final frame = _frameOf(tester, 'cdef');
+      expect(frame.opacity, moreOrLessEquals(p, epsilon: 1e-6), reason: '$i');
+      expect(frame.blur, moreOrLessEquals(10 * (1 - p), epsilon: 1e-6));
+      expect(_frameOf(tester, 'ab').scaleX, 1);
+    }
+    await _add(tester, (change) {
+      controller.animate(animation: linear);
+      change();
+    }, row: row);
+    final start = _frameOf(tester, 'cdef').rect!;
+    final box = _boxOf(tester, 'cdef');
+    for (var i = 1; i <= 34; i++) {
+      await tester.pump(_frame);
+      final p = math.min<double>(1, i * 0.016 / 0.5);
+      expect(
+        _frameOf(tester, 'cdef').rect?.width ?? box.width,
+        moreOrLessEquals(
+          start.width + (box.width - start.width) * p,
+          epsilon: 0.01,
+        ),
+        reason: '$i',
+      );
+      expect(_frameOf(tester, 'ab').scaleX, 1);
+    }
+  });
+
+  testWidgets('an island that takes the controller of an island that leaves '
+      'drives it, as an item of a page that cross-fades in does; one that '
+      'takes it from an island that stays fails after its frame', (
+    tester,
+  ) async {
+    final controller = GlassIslandController();
+    final ids = ValueNotifier(const ['a']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: GlassContainer(
+              child: ValueListenableBuilder(
+                valueListenable: ids,
+                builder: (context, ids, _) => MotionLayout(
+                  layoutBuilder: (context, children) =>
+                      Stack(children: children),
+                  children: [
+                    for (final id in ids)
+                      GlassIsland(
+                        key: ValueKey(id),
+                        id: id,
+                        controller: controller,
+                        child: const SizedBox(width: 80, height: 44),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    withGlassContainerAnimation(
+      () => ids.value = const ['b'],
+      change: const GlassContainerChange(matches: false),
+    );
+    await _frames(tester, 3);
+    expect(find.byKey(const ValueKey('a')), findsOneWidget);
+    expect(controller.bodyRect(), isNotNull);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('a')), findsNothing);
+    ids.value = const ['b', 'c'];
+    await tester.pump();
+    expect(
+      tester.takeException(),
+      isA<FlutterError>().having(
+        (error) => error.message,
+        'message',
+        contains('one island at a time'),
+      ),
+    );
   });
 
   testWidgets('under Reduce Motion the container animation slides an island '

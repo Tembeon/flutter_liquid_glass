@@ -1302,9 +1302,11 @@ class GlassContainer extends StatefulWidget
     required Widget child,
     double? spacing,
     GlassContainerVariant variant = ...,
+    GlassContainerController? controller,
     Key? key,
   })
   final Widget child
+  final GlassContainerController? controller
   static GlassContainerDrawing debugDrawn(BuildContext context)
   final double? spacing
   final GlassContainerVariant variant
@@ -1321,6 +1323,10 @@ final class GlassContainerChange
   final bool matches
   final GlassContainerVariant? variant
   overrides: ==, hashCode, toString
+final class GlassContainerController
+  GlassContainerController()
+  void animate({GlassContainerChange change = ..., MotionAnimation? animation})
+  void cut()
 final class GlassContainerDrawing
   const GlassContainerDrawing({
     required Map<BuildContext, GlassFrame> islands,
@@ -11282,6 +11288,7 @@ class GlassBackdropFillDetails (see package:apple_liquid_glass/apple_liquid_glas
 class GlassClip (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerChange (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassContainerController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerDrawing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroupDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
