@@ -158,6 +158,9 @@ final class const GlassBarDeclaration({
   /// Whether the page shows a title in the bar's row.
   final bool titled = false,
 
+  /// The capsule that stands in the title's place, or null for none.
+  final GlassBarItem? titleItem,
+
   /// The menu the page's inline title opens, or null for none; it heads
   /// the overflow menu once the title has no room left.
   final List<GlassMenuEntry>? titleMenu,
@@ -715,6 +718,7 @@ final class GlassBarHost {
         previous.regularWidth == declaration.regularWidth &&
         previous.back == declaration.back &&
         _sameEntries([?previous.beforeBack], [?declaration.beforeBack]) &&
+        _sameEntries([?previous.titleItem], [?declaration.titleItem]) &&
         _sameEntries(
           [?previous.leadingSupplement],
           [?declaration.leadingSupplement],
@@ -724,6 +728,7 @@ final class GlassBarHost {
     final edited =
         same &&
         !(identical(previous.beforeBack, declaration.beforeBack) &&
+            identical(previous.titleItem, declaration.titleItem) &&
             identical(
               previous.leadingSupplement,
               declaration.leadingSupplement,

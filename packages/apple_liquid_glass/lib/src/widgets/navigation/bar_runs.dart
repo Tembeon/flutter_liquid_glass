@@ -28,6 +28,7 @@ extension _BarRuns on _Bar {
         ? [
             if (sides != null) ...[
               [...sides.fixed, ...sides.leading],
+              if (sides.title.isNotEmpty) sides.title,
               sides.trailing,
             ],
           ]
@@ -77,6 +78,18 @@ extension _BarRuns on _Bar {
         if (supplement != null) ..._capsules(page, [supplement], seen, gaps),
       ],
       leading: _capsules(page, declaration.leading, seen, gaps),
+      title: [
+        for (final capsule in _capsules(
+          page,
+          [?declaration.titleItem],
+          seen,
+          gaps,
+        ))
+          [
+            for (final (id, button) in capsule)
+              (id, _Button.item(button.item, button.kind, title: true)),
+          ],
+      ],
       trailing: _capsules(page, declaration.trailing, seen, gaps),
     );
   }
@@ -189,6 +202,7 @@ extension _BarRuns on _Bar {
     final sides = _sides(page);
     if (sides == null) return false;
     return sides.leading.isNotEmpty ||
+        sides.title.isNotEmpty ||
         page._declaration?.titleMenu != null ||
         sides.trailing.fold(0, (n, capsule) => n + capsule.length) >= 2;
   }
@@ -280,6 +294,7 @@ extension _BarRuns on _Bar {
     final ids = {...measuredIds, for (final frame in motion.items) frame.id};
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
+    _titleSizes.removeWhere((id, _) => !ids.contains(id));
     built = ids;
     return {for (final id in ids) id: buttons[id]!};
   }

@@ -177,6 +177,27 @@ class const GlassNavigationBar({
   /// selected item, badge, bare item").
   final List<GlassMenuEntry>? titleMenu,
 
+  /// A capsule in the row in place of the inline title, or null for none:
+  /// a [GlassBarItem.custom] for content of the app's own, such as a
+  /// portrait beside a name or a field, or a button with a label, a tap and a
+  /// menu, whose press lifts the capsule.
+  ///
+  /// The capsule fills the room between the leading and the trailing
+  /// capsules, [GlassBarMetrics.groupGap] from each, and fuses with them on
+  /// liquid glass; its content is laid out as wide as the capsule stands once
+  /// a change settles. As the bar narrows, the trailing buttons and then the
+  /// leading ones go into the overflow menu before the capsule narrows below
+  /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
+  /// one key it morphs into the next page's title item, and into an island
+  /// of that key in [namespaceOf]. [title] still names the page for the back
+  /// button of a page above; [titleMenu] and [largeTitleInBar] do not go with
+  /// it.
+  ///
+  /// Fidelity. This package's: UIKit's `titleView` sizes itself and draws no
+  /// glass. The room it fills and the order it gives room up in are not
+  /// captured.
+  final GlassBarItem? titleItem,
+
   /// The large title under the row, or null for an inline title only.
   final Widget? largeTitle,
 
@@ -255,7 +276,12 @@ class const GlassNavigationBar({
   super.key,
 }) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a navigation bar.
-  this;
+  this
+    : assert(
+        titleItem == null || (titleMenu == null && !largeTitleInBar),
+        'A title item stands in place of the title menu and of a large title '
+        'in the row.',
+      );
 
   /// The height of an iPhone's and an iPad's row under the status bar;
   /// [heightOf] gives a window's.
@@ -744,6 +770,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
             _ => null,
           },
           titled: title != null,
+          titleItem: widget.titleItem,
           titleMenu: inBar == null ? widget.titleMenu : null,
           regularWidth:
               GlassEnvironment.of(context).horizontalSizeClass ==
@@ -800,7 +827,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                 child: _inBarTitle(inBar, look, color, context),
               ),
             )
-          else if (title != null)
+          else if (title != null && widget.titleItem == null)
             MotionScope(
               motion: _title,
               child: MotionTransition(

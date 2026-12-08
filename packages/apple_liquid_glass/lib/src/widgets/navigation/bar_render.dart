@@ -150,12 +150,17 @@ class _RenderBarItems(
     final widths = <Object, double>{};
     var child = firstChild;
     while (child != null) {
-      child.layout(
-        BoxConstraints(maxHeight: size.height),
-        parentUsesSize: true,
-      );
       final id = _idOf(child);
-      widths[id] = child.size.width;
+      if (bar.buttons[id]?.title ?? false) {
+        // Its capsule takes the room the bar leaves it, whatever its content.
+        widths[id] = 0;
+      } else {
+        child.layout(
+          BoxConstraints(maxHeight: size.height),
+          parentUsesSize: true,
+        );
+        widths[id] = child.size.width;
+      }
       if (bar.buttons[id]?.item is! GlassBarCustomItem) _highlightOf(id);
       child = childAfter(child);
     }
@@ -168,6 +173,17 @@ class _RenderBarItems(
       rtl: _rtl,
       navigationInset: _navigationInset,
     );
+    child = firstChild;
+    while (child != null) {
+      final id = _idOf(child);
+      if (bar.buttons[id]?.title ?? false) {
+        child.layout(
+          BoxConstraints.tight(bar.titleItemSizeOf(id)),
+          parentUsesSize: true,
+        );
+      }
+      child = childAfter(child);
+    }
     // The resolve phase gives the pages their title rooms and lets the keyed
     // capsules take part in their identities in the frame they are laid out.
     scheduleResolve();
@@ -302,7 +318,11 @@ class _RenderBarItems(
       layer.offset = origin;
       layer.update(
         transform: transform,
-        clip: null,
+        // A title item's content keeps the width its capsule settles at, and
+        // shows only within the capsule while it changes.
+        clip: (bar.buttons[id]?.title ?? false)
+            ? RRect.fromRectAndRadius(body, Radius.circular(body.height / 2))
+            : null,
         opacity: frame.presence,
         blur: frame.blur <= 0.05 ? 0 : frame.blur / 2,
       );

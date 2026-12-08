@@ -22,12 +22,19 @@ typedef _Overflow = ({
 
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
-  _Button.item(this.item, this.kind) : back = null;
-  _Button.back(_Back this.back) : item = null, kind = GlassBarButtonKind.back;
+  _Button.item(this.item, this.kind, {this.title = false}) : back = null;
+  _Button.back(_Back this.back)
+    : item = null,
+      kind = GlassBarButtonKind.back,
+      title = false;
 
   final GlassBarItem? item;
   final _Back? back;
   final GlassBarButtonKind kind;
+
+  // Whether it stands in the title's place: its capsule fills the room
+  // between the sides, and its content is laid out as wide as it stands.
+  final bool title;
 }
 
 final class _Back({
@@ -85,6 +92,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   final List<_Change> changes = [];
   final Map<Object, BarItemFrame> itemFrames = {};
   final Map<Object, double> widths = {};
+
+  // The size of each title item's content: its rect in the layout of the
+  // page that declares it, which it keeps while it leaves.
+  final Map<Object, Size> _titleSizes = {};
+
+  /// The size [item], a title item, lays its content out at.
+  Size titleItemSizeOf(Object item) =>
+      _titleSizes[item] ??
+      Size(
+        math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding),
+        metrics.buttonHeight,
+      );
+
   final Map<String, double> _backTitleWidths = {};
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
@@ -473,6 +493,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       final before = _overflows[page];
       final (:layout, overflow: after) = _layoutOf(page, runs);
       page._layouts[kind] = layout;
+      for (final capsule in layout) {
+        for (final item in capsule.items) {
+          if (buttons[item.id]?.title ?? false) {
+            _titleSizes[item.id] = item.rect.size;
+          }
+        }
+      }
       if (after == null) {
         _overflows.remove(page);
       } else {
@@ -693,18 +720,29 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   ) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
+    // A title item's capsule is as wide as [title] at least.
+    var title = metrics.titleItemMinWidth;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)
-        GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
-          for (final (id, button) in capsule)
+        if (capsule case [(final id, _Button(title: true))])
+          GlassBarCapsuleSpec(flexible: true, [
             GlassBarButtonSpec(
               id,
-              button.kind == GlassBarButtonKind.back
-                  ? _backLabelWidth(widths[id] ?? 0, button.back!)
-                  : widths[id] ?? 0,
-              button.kind,
+              math.max(0, title - 2 * metrics.capsulePadding),
+              GlassBarButtonKind.custom,
             ),
-        ]),
+          ])
+        else
+          GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
+            for (final (id, button) in capsule)
+              GlassBarButtonSpec(
+                id,
+                button.kind == GlassBarButtonKind.back
+                    ? _backLabelWidth(widths[id] ?? 0, button.back!)
+                    : widths[id] ?? 0,
+                button.kind,
+              ),
+          ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
     var leading = specs(runs.first);
@@ -766,9 +804,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_sides(page) case final sides? when _mayOverflow(page)) {
       final declaration = page._declaration!;
       final titleMenu = declaration.titleMenu != null;
+      final titleItem = sides.title.isNotEmpty;
       // A plain title's own width moves no item: only that the row has one
       // counts.
-      final natural = !declaration.titled
+      final natural = titleItem
+          ? title
+          : !declaration.titled
           ? 0.0
           : titleMenu
           ? page.titleBox?.getMaxIntrinsicWidth(double.infinity) ?? 0
@@ -785,12 +826,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: sideInset,
         metrics: metrics,
         title: natural,
-        titleKind: titleMenu ? GlassBarTitleKind.menu : GlassBarTitleKind.text,
+        titleKind: titleItem
+            ? GlassBarTitleKind.item
+            : titleMenu
+            ? GlassBarTitleKind.menu
+            : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
+      if (titleItem && overflow.title < title) {
+        title = math.max(0, overflow.title);
+        center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
+      }
       overflowed = (
         items: overflow.overflowed,
         more: overflow.more,
@@ -908,6 +957,7 @@ final class _Frames() implements Listenable {
 typedef _Sides = ({
   List<List<(Object, _Button)>> fixed,
   List<List<(Object, _Button)>> leading,
+  List<List<(Object, _Button)>> title,
   List<List<(Object, _Button)>> trailing,
 });
 

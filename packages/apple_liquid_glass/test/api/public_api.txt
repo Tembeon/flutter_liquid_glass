@@ -2729,6 +2729,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     Widget? title,
     Widget? subtitle,
     List<GlassMenuEntry>? titleMenu,
+    GlassBarItem? titleItem,
     Widget? largeTitle,
     bool largeTitleInBar = ...,
     Widget? largeSubtitle,
@@ -2765,6 +2766,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final GlassNavigationBarStyle? style
   final Widget? subtitle
   final Widget? title
+  final GlassBarItem? titleItem
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
