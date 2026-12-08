@@ -7,11 +7,12 @@
 // selection plays alignment, every impact and notification the generic one.
 void glass_haptic_touch_began(void) {}
 
-void glass_haptic_prepare(int64_t kind) {}
+void glass_haptic_prepare(GlassNativeHaptic haptic) {}
 
-void glass_haptic_play(int64_t kind, double intensity) {
-  NSHapticFeedbackPattern pattern =
-      kind == 0 ? NSHapticFeedbackPatternAlignment : NSHapticFeedbackPatternGeneric;
+void glass_haptic_play(GlassNativeHaptic haptic, double intensity) {
+  NSHapticFeedbackPattern pattern = haptic == GlassNativeHapticSelection
+                                        ? NSHapticFeedbackPatternAlignment
+                                        : NSHapticFeedbackPatternGeneric;
   void (^play)(void) = ^{
     [NSHapticFeedbackManager.defaultPerformer
         performFeedbackPattern:pattern

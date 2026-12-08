@@ -4,11 +4,18 @@
 
 GLASS_EXPORT int glass_is_main_thread(void);
 
+// The side column's behaviours, named as GlassBarColumnBehavior names them.
+typedef NS_ENUM(int64_t, GlassNativeBarColumnBehavior) {
+  GlassNativeBarColumnBehaviorAutomatic,
+  GlassNativeBarColumnBehaviorDisabled,
+};
+
 // iOS only.
 GLASS_EXPORT void *glass_controller_of_engine(int64_t identifier);
 GLASS_EXPORT void *glass_controller_of_scenes(void);
 GLASS_EXPORT void glass_install_hinge(void *view, void *interaction);
-GLASS_EXPORT int glass_set_vertical_bar_behavior(void *controller, int64_t behavior);
+GLASS_EXPORT int glass_set_vertical_bar_behavior(void *controller,
+                                                 GlassNativeBarColumnBehavior behavior);
 
 // The settings Flutter does not report: 1 on, 0 off, -1 where the platform
 // says nothing or Flutter reports it.
@@ -29,21 +36,41 @@ GLASS_EXPORT double glass_tint_amount(void);
 // behind.
 GLASS_EXPORT void glass_observe_settings(void (^changed)(void));
 
-// Haptics, by kind in the order of kinesis's MotionHaptic: selection, light,
-// medium, heavy, soft and rigid impacts, then success, warning and error.
+// The haptics, named as kinesis's MotionHaptic names them.
+typedef NS_ENUM(int64_t, GlassNativeHaptic) {
+  GlassNativeHapticSelection,
+  GlassNativeHapticLightImpact,
+  GlassNativeHapticMediumImpact,
+  GlassNativeHapticHeavyImpact,
+  GlassNativeHapticSoftImpact,
+  GlassNativeHapticRigidImpact,
+  GlassNativeHapticSuccess,
+  GlassNativeHapticWarning,
+  GlassNativeHapticError,
+};
+
 // Called on the main thread, as Flutter runs Dart there; elsewhere they hop
 // to it.
 GLASS_EXPORT void glass_haptic_touch_began(void);
-GLASS_EXPORT void glass_haptic_prepare(int64_t kind);
-GLASS_EXPORT void glass_haptic_play(int64_t kind, double intensity);
+GLASS_EXPORT void glass_haptic_prepare(GlassNativeHaptic haptic);
+GLASS_EXPORT void glass_haptic_play(GlassNativeHaptic haptic, double intensity);
+
+// The keyboard's phases UIKit's notifications tell, named as
+// GlassKeyboardPhase names them.
+typedef NS_ENUM(int64_t, GlassNativeKeyboardPhase) {
+  GlassNativeKeyboardPhaseHidden,
+  GlassNativeKeyboardPhaseShowing,
+  GlassNativeKeyboardPhaseShown,
+  GlassNativeKeyboardPhaseHiding,
+};
 
 // iOS only. Calls changed on the main thread for each keyboard notification,
 // in place of the block given before: the height the keyboard rests at or
 // heads to over the bottom of its screen, in points, the seconds its move
-// takes, and its phase: 0 hidden, 1 showing, 2 shown, 3 hiding.
+// takes, and its phase.
 GLASS_EXPORT void glass_observe_keyboard(void (^changed)(double restHeight,
                                                          double duration,
-                                                         int64_t phase));
+                                                         GlassNativeKeyboardPhase phase));
 
 // iOS only. The keyboard as a probe riding on its top reads it in the latest
 // display frame: its height over the bottom of the view glass_keyboard_track
@@ -58,14 +85,21 @@ typedef struct {
   int64_t interactive;
 } GlassKeyboardFrame;
 
+// Whether glass_keyboard_track put the probe on, or why it could not.
+typedef NS_ENUM(int64_t, GlassNativeKeyboardTrack) {
+  GlassNativeKeyboardTrackTracked,
+  GlassNativeKeyboardTrackNoInputView,
+  GlassNativeKeyboardTrackAccessoryTaken,
+};
+
 // iOS only. Puts the probe on Flutter's text input view and measures the
-// keyboard over view, a Flutter view; returns 0, installing nothing, where
-// Flutter's text input view is not found. Calls moved on the main thread, in
-// place of the block given before, when the height starts to change or a
-// drag starts or stops moving the keyboard. Also lays a pan on view that
-// drags the keyboard down, for a touch that landed at one of the points
-// glass_keyboard_dismiss_from gives.
-GLASS_EXPORT int glass_keyboard_track(void *view, void (^moved)(void));
+// keyboard over view, a Flutter view; installs nothing where Flutter's text
+// input view is not found or has an accessory of its own. Calls moved on the
+// main thread, in place of the block given before, when the height starts to
+// change or a drag starts or stops moving the keyboard. Also lays a pan on
+// view that drags the keyboard down, for a touch that landed at one of the
+// points glass_keyboard_dismiss_from gives.
+GLASS_EXPORT GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void));
 GLASS_EXPORT const GlassKeyboardFrame *glass_keyboard_frame(void);
 
 // iOS only. Where the touches now down that may drag the keyboard down

@@ -51,21 +51,12 @@ Future<void> main() async {
   Logger.root
     ..level = Level.SEVERE
     ..onRecord.listen((record) => stderr.writeln(record.message));
-  final clang = '${_clangResourceDirectory()}/include';
-  final iOS = [
-    '-isysroot',
-    iosSdkPath,
-    '-isystem',
-    clang,
-    '-target',
-    'arm64-apple-ios13.0',
-  ];
   await _generate(
     root,
     entryPoint: Uri.file(
       '$iosSdkPath/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h',
     ),
-    compilerOptions: iOS,
+    compilerOptions: _iOS(),
     bindings: 'lib/src/foundation/uikit.g.dart',
     objectiveCFile: 'src/ios/uikit.g.m',
     asset: _appleAsset,
@@ -92,27 +83,12 @@ Future<void> main() async {
       },
     ),
   );
-  await _generate(
-    root,
-    entryPoint: root.resolve('src/glass_platform.h'),
-    compilerOptions: iOS,
-    bindings: 'lib/src/foundation/platform.g.dart',
-    objectiveCFile: 'src/platform.g.m',
-    asset: _appleAsset,
-    visitor: Visitor(
-      func: (node) {
-        if (node.originalName.startsWith('glass_')) node.isIncluded = true;
-      },
-      struct: (node) {
-        if (node.originalName.startsWith('Glass')) node.isIncluded = true;
-      },
-    ),
-  );
+  await generatePlatformBindings(root);
   final mingw = _mingwIncludeDirectory();
   final windows = [
     '-nostdinc',
     '-isystem',
-    clang,
+    _clangIncludeDirectory(),
     '-isystem',
     mingw,
     '-target',
@@ -137,15 +113,52 @@ Future<void> main() async {
   }
 }
 
+/// Writes the bindings of src/glass_platform.h under [root]: the package's
+/// folder, or a folder that mirrors its src/ and lib/, where
+/// test/platform_bindings_test.dart compares them.
+Future<void> generatePlatformBindings(Uri root) => _generate(
+  root,
+  entryPoint: root.resolve('src/glass_platform.h'),
+  compilerOptions: _iOS(),
+  bindings: 'lib/src/foundation/platform.g.dart',
+  objectiveCFile: 'src/platform.g.m',
+  asset: _appleAsset,
+  visitor: Visitor(
+    func: (node) {
+      if (node.originalName.startsWith('glass_')) node.isIncluded = true;
+    },
+    struct: (node) {
+      if (node.originalName.startsWith('Glass')) node.isIncluded = true;
+    },
+    // NS_ENUM gives each enum its integer type, which ffigen's warning says
+    // a C compiler may otherwise choose.
+    enumClass: (node) {
+      if (node.originalName.startsWith('GlassNative')) {
+        node.isIncluded = true;
+        node.silenceWarning = true;
+      }
+    },
+  ),
+);
+
+List<String> _iOS() => [
+  '-isysroot',
+  iosSdkPath,
+  '-isystem',
+  _clangIncludeDirectory(),
+  '-target',
+  'arm64-apple-ios13.0',
+];
+
 // The libclang ffigen loads does not find its own headers, such as
 // stdarg.h, without them named.
-String _clangResourceDirectory() =>
-    (Process.runSync('xcrun', [
-              'clang',
-              '-print-resource-dir',
-            ]).stdout
-            as String)
-        .trim();
+String _clangIncludeDirectory() {
+  final resources =
+      (Process.runSync('xcrun', ['clang', '-print-resource-dir']).stdout
+              as String)
+          .trim();
+  return '$resources/include';
+}
 
 // The Windows headers are mingw-w64's (`brew install mingw-w64`). Its x86-64
 // headers serve arm64 Windows too: the bindings keep the C types, which

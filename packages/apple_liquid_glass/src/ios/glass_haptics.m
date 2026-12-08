@@ -2,46 +2,52 @@
 
 #import "glass_platform.h"
 
-typedef NS_ENUM(int64_t, GlassHaptic) {
-  GlassHapticSelection,
-  GlassHapticLight,
-  GlassHapticMedium,
-  GlassHapticHeavy,
-  GlassHapticSoft,
-  GlassHapticRigid,
-  GlassHapticSuccess,
-  GlassHapticWarning,
-  GlassHapticError,
-};
+static GlassNativeHaptic glass_haptic_generator_key(GlassNativeHaptic haptic) {
+  switch (haptic) {
+    case GlassNativeHapticSuccess:
+    case GlassNativeHapticWarning:
+    case GlassNativeHapticError:
+      return GlassNativeHapticSuccess;
+    case GlassNativeHapticSelection:
+    case GlassNativeHapticLightImpact:
+    case GlassNativeHapticMediumImpact:
+    case GlassNativeHapticHeavyImpact:
+    case GlassNativeHapticSoftImpact:
+    case GlassNativeHapticRigidImpact:
+      return haptic;
+  }
+}
 
-// One generator per kind, kept for the app's life so a prepared one stays
+// One generator per haptic, kept for the app's life so a prepared one stays
 // ready between plays; the notifications share one.
-static UIFeedbackGenerator *glass_haptic_generator(int64_t kind) {
+static UIFeedbackGenerator *glass_haptic_generator(GlassNativeHaptic haptic) {
   static NSMutableDictionary<NSNumber *, UIFeedbackGenerator *> *generators;
   if (generators == nil) generators = [NSMutableDictionary dictionary];
-  NSNumber *key = @(kind >= GlassHapticSuccess ? GlassHapticSuccess : kind);
+  NSNumber *key = @(glass_haptic_generator_key(haptic));
   UIFeedbackGenerator *generator = generators[key];
   if (generator != nil) return generator;
-  switch (kind) {
-    case GlassHapticSelection:
+  switch (haptic) {
+    case GlassNativeHapticSelection:
       generator = [[UISelectionFeedbackGenerator alloc] init];
       break;
-    case GlassHapticLight:
+    case GlassNativeHapticLightImpact:
       generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
       break;
-    case GlassHapticMedium:
+    case GlassNativeHapticMediumImpact:
       generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
       break;
-    case GlassHapticHeavy:
+    case GlassNativeHapticHeavyImpact:
       generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
       break;
-    case GlassHapticSoft:
+    case GlassNativeHapticSoftImpact:
       generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft];
       break;
-    case GlassHapticRigid:
+    case GlassNativeHapticRigidImpact:
       generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleRigid];
       break;
-    default:
+    case GlassNativeHapticSuccess:
+    case GlassNativeHapticWarning:
+    case GlassNativeHapticError:
       generator = [[UINotificationFeedbackGenerator alloc] init];
       break;
   }
@@ -59,37 +65,41 @@ static void glass_on_main(void (^block)(void)) {
 
 void glass_haptic_touch_began(void) {
   glass_on_main(^{
-    [glass_haptic_generator(GlassHapticSelection) prepare];
-    [glass_haptic_generator(GlassHapticLight) prepare];
+    [glass_haptic_generator(GlassNativeHapticSelection) prepare];
+    [glass_haptic_generator(GlassNativeHapticLightImpact) prepare];
   });
 }
 
-void glass_haptic_prepare(int64_t kind) {
+void glass_haptic_prepare(GlassNativeHaptic haptic) {
   glass_on_main(^{
-    [glass_haptic_generator(kind) prepare];
+    [glass_haptic_generator(haptic) prepare];
   });
 }
 
-void glass_haptic_play(int64_t kind, double intensity) {
+void glass_haptic_play(GlassNativeHaptic haptic, double intensity) {
   glass_on_main(^{
-    UIFeedbackGenerator *generator = glass_haptic_generator(kind);
-    switch (kind) {
-      case GlassHapticSelection:
+    UIFeedbackGenerator *generator = glass_haptic_generator(haptic);
+    switch (haptic) {
+      case GlassNativeHapticSelection:
         [(UISelectionFeedbackGenerator *)generator selectionChanged];
         break;
-      case GlassHapticSuccess:
+      case GlassNativeHapticSuccess:
         [(UINotificationFeedbackGenerator *)generator
             notificationOccurred:UINotificationFeedbackTypeSuccess];
         break;
-      case GlassHapticWarning:
+      case GlassNativeHapticWarning:
         [(UINotificationFeedbackGenerator *)generator
             notificationOccurred:UINotificationFeedbackTypeWarning];
         break;
-      case GlassHapticError:
+      case GlassNativeHapticError:
         [(UINotificationFeedbackGenerator *)generator
             notificationOccurred:UINotificationFeedbackTypeError];
         break;
-      default:
+      case GlassNativeHapticLightImpact:
+      case GlassNativeHapticMediumImpact:
+      case GlassNativeHapticHeavyImpact:
+      case GlassNativeHapticSoftImpact:
+      case GlassNativeHapticRigidImpact:
         [(UIImpactFeedbackGenerator *)generator
             impactOccurredWithIntensity:MAX(0, MIN(1, intensity))];
         break;

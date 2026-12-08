@@ -206,14 +206,14 @@ static UIView *glass_first_responder_in(UIView *view, Class inputClass) {
   return nil;
 }
 
-int glass_keyboard_track(void *view, void (^moved)(void)) {
+GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void)) {
   static BOOL installed;
   Class inputClass = NSClassFromString(@"FlutterTextInputView");
-  if (inputClass == nil) return 0;
+  if (inputClass == nil) return GlassNativeKeyboardTrackNoInputView;
   if (!installed) {
     installed = class_addMethod(inputClass, @selector(inputAccessoryView),
                                 (IMP)glass_input_accessory_view, "@@:");
-    if (!installed) return 0;
+    if (!installed) return GlassNativeKeyboardTrackAccessoryTaken;
     glassProbe = [[GlassKeyboardProbe alloc] init];
   }
   UIView *flutterView = (__bridge UIView *)view;
@@ -246,7 +246,7 @@ int glass_keyboard_track(void *view, void (^moved)(void)) {
 
   // A keyboard already up shows the accessory once its field reloads it.
   [glass_first_responder_in(flutterView, inputClass) reloadInputViews];
-  return 1;
+  return GlassNativeKeyboardTrackTracked;
 }
 
 const GlassKeyboardFrame *glass_keyboard_frame(void) {

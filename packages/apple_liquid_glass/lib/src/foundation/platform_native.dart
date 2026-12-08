@@ -25,19 +25,58 @@ MotionHapticPlayer createGlassHapticPlayer() {
 }
 
 /// Plays haptics through the generators of src/ios/glass_haptics.m and
-/// src/macos/glass_haptics.m, which number the kinds as [MotionHaptic]
-/// orders them.
+/// src/macos/glass_haptics.m.
 final class const _NativeHapticPlayer() implements MotionHapticPlayer {
   @override
   void touchBegan() => glass_haptic_touch_began();
 
   @override
-  void prepare(MotionHaptic haptic) => glass_haptic_prepare(haptic.index);
+  void prepare(MotionHaptic haptic) =>
+      glass_haptic_prepare(nativeHapticOf(haptic));
 
   @override
   void play(MotionHaptic haptic, {double intensity = 1}) =>
-      glass_haptic_play(haptic.index, intensity);
+      glass_haptic_play(nativeHapticOf(haptic), intensity);
 }
+
+/// [haptic] as src/glass_platform.h numbers it.
+@visibleForTesting
+GlassNativeHaptic nativeHapticOf(MotionHaptic haptic) => switch (haptic) {
+  MotionHaptic.selection => GlassNativeHaptic.GlassNativeHapticSelection,
+  MotionHaptic.lightImpact => GlassNativeHaptic.GlassNativeHapticLightImpact,
+  MotionHaptic.mediumImpact => GlassNativeHaptic.GlassNativeHapticMediumImpact,
+  MotionHaptic.heavyImpact => GlassNativeHaptic.GlassNativeHapticHeavyImpact,
+  MotionHaptic.softImpact => GlassNativeHaptic.GlassNativeHapticSoftImpact,
+  MotionHaptic.rigidImpact => GlassNativeHaptic.GlassNativeHapticRigidImpact,
+  MotionHaptic.success => GlassNativeHaptic.GlassNativeHapticSuccess,
+  MotionHaptic.warning => GlassNativeHaptic.GlassNativeHapticWarning,
+  MotionHaptic.error => GlassNativeHaptic.GlassNativeHapticError,
+};
+
+/// The keyboard phase that [phase], from src/glass_platform.h, stands for.
+@visibleForTesting
+GlassKeyboardPhase keyboardPhaseOf(GlassNativeKeyboardPhase phase) =>
+    switch (phase) {
+      GlassNativeKeyboardPhase.GlassNativeKeyboardPhaseHidden =>
+        GlassKeyboardPhase.hidden,
+      GlassNativeKeyboardPhase.GlassNativeKeyboardPhaseShowing =>
+        GlassKeyboardPhase.showing,
+      GlassNativeKeyboardPhase.GlassNativeKeyboardPhaseShown =>
+        GlassKeyboardPhase.shown,
+      GlassNativeKeyboardPhase.GlassNativeKeyboardPhaseHiding =>
+        GlassKeyboardPhase.hiding,
+    };
+
+/// [behavior] as src/glass_platform.h numbers it.
+@visibleForTesting
+GlassNativeBarColumnBehavior nativeBarColumnBehaviorOf(
+  GlassBarColumnBehavior behavior,
+) => switch (behavior) {
+  GlassBarColumnBehavior.automatic =>
+    GlassNativeBarColumnBehavior.GlassNativeBarColumnBehaviorAutomatic,
+  GlassBarColumnBehavior.disabled =>
+    GlassNativeBarColumnBehavior.GlassNativeBarColumnBehaviorDisabled,
+};
 
 /// The reader of the platform the app runs on: UIKit and its settings on
 /// iOS, AppKit's settings on macOS, the settings of user32 and advapi32 on
@@ -148,18 +187,20 @@ final class _UIKitKeyboardReader._()
     if (!_observed) {
       _observed = true;
       glass_observe_keyboard(
-        ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64.listener((
-          rest,
-          seconds,
-          phase,
-        ) {
-          _keyboard = GlassKeyboard(
-            phase: GlassKeyboardPhase.values[phase],
-            restHeight: rest,
-            duration: Duration(microseconds: (seconds * 1e6).round()),
-          );
-          notifyListeners();
-        }),
+        ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase.listener(
+          (
+            rest,
+            seconds,
+            phase,
+          ) {
+            _keyboard = GlassKeyboard(
+              phase: keyboardPhaseOf(phase),
+              restHeight: rest,
+              duration: Duration(microseconds: (seconds * 1e6).round()),
+            );
+            notifyListeners();
+          },
+        ),
       );
     }
     return _keyboard;
@@ -175,7 +216,9 @@ final class _UIKitKeyboardReader._()
         ObjCBlock_ffiVoid.listener(moved),
       ),
     );
-    if (tracked == 0) return false;
+    if (tracked != GlassNativeKeyboardTrack.GlassNativeKeyboardTrackTracked) {
+      return false;
+    }
     _frame = glass_keyboard_frame();
     return true;
   }
@@ -343,10 +386,7 @@ final class _UIKitWindowReader._()
     if (controller == null || !_duo) return;
     glass_set_vertical_bar_behavior(
       controller.ref.pointer.cast(),
-      switch (behavior) {
-        GlassBarColumnBehavior.automatic => 0,
-        GlassBarColumnBehavior.disabled => 1,
-      },
+      nativeBarColumnBehaviorOf(behavior),
     );
   }
 }

@@ -49,17 +49,28 @@ static NSInteger GlassPreferredVerticalBarBehavior(id self, SEL _cmd) {
   return behavior.integerValue;
 }
 
+API_AVAILABLE(ios(27.1))
+static UIVerticalBarBehavior GlassVerticalBarBehaviorOf(GlassNativeBarColumnBehavior behavior) {
+  switch (behavior) {
+    case GlassNativeBarColumnBehaviorAutomatic:
+      return UIVerticalBarBehaviorAutomatic;
+    case GlassNativeBarColumnBehaviorDisabled:
+      return UIVerticalBarBehaviorDisabled;
+  }
+}
+
 // UIKit asks the root view controller for its vertical bar behavior and
 // FlutterViewController has no answer of its own, so one is added to its
 // class. It answers at once from the value kept on the controller, and never
 // calls Dart, which may be gone after a hot restart. A class that answers
 // already, a runner's subclass, keeps its answer, and a window with no
 // column leaves the class as it is until one shows.
-int glass_set_vertical_bar_behavior(void *controller, int64_t behavior) {
+int glass_set_vertical_bar_behavior(void *controller, GlassNativeBarColumnBehavior behavior) {
   if (@available(iOS 27.1, *)) {
+    UIVerticalBarBehavior preferred = GlassVerticalBarBehaviorOf(behavior);
     UIViewController *viewController = (__bridge UIViewController *)controller;
     NSNumber *previous = objc_getAssociatedObject(viewController, &glassVerticalBarBehaviorKey);
-    if (previous.integerValue == behavior) return 1;
+    if (previous.integerValue == preferred) return 1;
     if (previous == nil &&
         viewController.traitCollection.verticalBarEdge == UIVerticalBarEdgeUnspecified) {
       return 0;
@@ -72,7 +83,7 @@ int glass_set_vertical_bar_behavior(void *controller, int64_t behavior) {
         !class_addMethod(cls, selector, implementation, method_getTypeEncoding(current))) {
       return 0;
     }
-    objc_setAssociatedObject(viewController, &glassVerticalBarBehaviorKey, @(behavior),
+    objc_setAssociatedObject(viewController, &glassVerticalBarBehaviorKey, @(preferred),
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [viewController setNeedsUpdateOfVerticalBarConfiguration];
     return 1;

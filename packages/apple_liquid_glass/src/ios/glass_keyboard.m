@@ -4,26 +4,27 @@
 
 static NSArray<id<NSObject>> *glassKeyboardObservers;
 
-void glass_observe_keyboard(void (^changed)(double, double, int64_t)) {
+void glass_observe_keyboard(void (^changed)(double, double, GlassNativeKeyboardPhase)) {
   NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
   for (id<NSObject> observer in glassKeyboardObservers) [center removeObserver:observer];
   // The phase each notification starts; a frame change keeps the last one.
   NSDictionary<NSNotificationName, NSNumber *> *phases = @{
-    UIKeyboardWillShowNotification : @1,
-    UIKeyboardDidShowNotification : @2,
-    UIKeyboardWillHideNotification : @3,
-    UIKeyboardDidHideNotification : @0,
-    UIKeyboardWillChangeFrameNotification : @-1,
+    UIKeyboardWillShowNotification : @(GlassNativeKeyboardPhaseShowing),
+    UIKeyboardDidShowNotification : @(GlassNativeKeyboardPhaseShown),
+    UIKeyboardWillHideNotification : @(GlassNativeKeyboardPhaseHiding),
+    UIKeyboardDidHideNotification : @(GlassNativeKeyboardPhaseHidden),
   };
-  __block int64_t phase = 0;
+  NSArray<NSNotificationName> *names =
+      [phases.allKeys arrayByAddingObject:UIKeyboardWillChangeFrameNotification];
+  __block GlassNativeKeyboardPhase phase = GlassNativeKeyboardPhaseHidden;
   NSMutableArray<id<NSObject>> *observers = [NSMutableArray array];
-  for (NSNotificationName name in phases) {
-    int64_t starts = phases[name].longLongValue;
+  for (NSNotificationName name in names) {
+    NSNumber *starts = phases[name];
     [observers addObject:[center addObserverForName:name
                                              object:nil
                                               queue:NSOperationQueue.mainQueue
                                          usingBlock:^(NSNotification *note) {
-                                           if (starts >= 0) phase = starts;
+                                           if (starts != nil) phase = starts.longLongValue;
                                            NSDictionary *info = note.userInfo;
                                            CGRect end =
                                                [info[UIKeyboardFrameEndUserInfoKey] CGRectValue];
@@ -37,9 +38,11 @@ void glass_observe_keyboard(void (^changed)(double, double, int64_t)) {
                                                [note.object isKindOfClass:UIScreen.class]
                                                    ? ((UIScreen *)note.object).bounds.size.height
                                                    : end.origin.y + end.size.height;
-                                           double rest = phase == 0 || phase == 3
-                                                             ? 0
-                                                             : MAX(0, bottom - end.origin.y);
+                                           BOOL away =
+                                               phase == GlassNativeKeyboardPhaseHidden ||
+                                               phase == GlassNativeKeyboardPhaseHiding;
+                                           double rest =
+                                               away ? 0 : MAX(0, bottom - end.origin.y);
                                            changed(rest, duration, phase);
                                          }]];
   }

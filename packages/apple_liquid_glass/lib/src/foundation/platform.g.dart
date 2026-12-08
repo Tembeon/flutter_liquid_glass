@@ -21,7 +21,7 @@ const _$objcVersionCheck = objc.ObjCVersionCheck(9, 6);
     >,
   )
 >(isLeaf: true)
-external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_13vk2hb(
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1pl9qdv(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
   ffi.Pointer<
@@ -41,7 +41,7 @@ external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_13vk2hb(
     >,
   )
 >(isLeaf: true)
-external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1pl9qdv(
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1tb4jqq(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
   ffi.Pointer<
@@ -56,7 +56,7 @@ external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1pl9qdv(
     ffi.Pointer<objc.DOBJC_Context>,
   )
 >(isLeaf: true)
-external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_13vk2hb(
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_1pl9qdv(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
 );
@@ -67,7 +67,7 @@ external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_13vk2hb(
     ffi.Pointer<objc.DOBJC_Context>,
   )
 >(isLeaf: true)
-external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_1pl9qdv(
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_1tb4jqq(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
 );
@@ -80,16 +80,36 @@ external ffi.Pointer<ffi.Void> glass_controller_of_engine(
 @ffi.Native<ffi.Pointer<ffi.Void> Function()>()
 external ffi.Pointer<ffi.Void> glass_controller_of_scenes();
 
-@ffi.Native<ffi.Void Function(ffi.Int64, ffi.Double)>()
-external void glass_haptic_play(
-  int kind,
+@ffi.Native<ffi.Void Function(ffi.Int64, ffi.Double)>(
+  symbol: 'glass_haptic_play',
+)
+external void _glass_haptic_play(
+  int haptic,
   double intensity,
 );
 
-@ffi.Native<ffi.Void Function(ffi.Int64)>()
-external void glass_haptic_prepare(
-  int kind,
+void glass_haptic_play(
+  GlassNativeHaptic haptic,
+  double intensity,
+) {
+  return _glass_haptic_play(
+    haptic.value,
+    intensity,
+  );
+}
+
+@ffi.Native<ffi.Void Function(ffi.Int64)>(symbol: 'glass_haptic_prepare')
+external void _glass_haptic_prepare(
+  int haptic,
 );
+
+void glass_haptic_prepare(
+  GlassNativeHaptic haptic,
+) {
+  return _glass_haptic_prepare(
+    haptic.value,
+  );
+}
 
 @ffi.Native<ffi.Void Function()>()
 external void glass_haptic_touch_began();
@@ -116,21 +136,23 @@ external void glass_keyboard_dismiss_from(
 external ffi.Pointer<GlassKeyboardFrame> glass_keyboard_frame();
 
 @ffi.Native<
-  ffi.Int Function(ffi.Pointer<ffi.Void>, ffi.Pointer<objc.ObjCBlockImpl>)
+  ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Pointer<objc.ObjCBlockImpl>)
 >(symbol: 'glass_keyboard_track')
 external int _glass_keyboard_track(
   ffi.Pointer<ffi.Void> view,
   ffi.Pointer<objc.ObjCBlockImpl> moved,
 );
 
-int glass_keyboard_track(
+GlassNativeKeyboardTrack glass_keyboard_track(
   ffi.Pointer<ffi.Void> view,
   objc.ObjCBlock<ffi.Void Function()> moved,
 ) {
   final _$$ref = moved.ref;
-  return _glass_keyboard_track(
-    view,
-    _$$ref.pointer,
+  return GlassNativeKeyboardTrack.fromValue(
+    _glass_keyboard_track(
+      view,
+      _$$ref.pointer,
+    ),
   );
 }
 
@@ -181,11 +203,23 @@ external int glass_reduce_motion();
 @ffi.Native<ffi.Int Function()>()
 external int glass_reduce_transparency();
 
-@ffi.Native<ffi.Int Function(ffi.Pointer<ffi.Void>, ffi.Int64)>()
-external int glass_set_vertical_bar_behavior(
+@ffi.Native<ffi.Int Function(ffi.Pointer<ffi.Void>, ffi.Int64)>(
+  symbol: 'glass_set_vertical_bar_behavior',
+)
+external int _glass_set_vertical_bar_behavior(
   ffi.Pointer<ffi.Void> controller,
   int behavior,
 );
+
+int glass_set_vertical_bar_behavior(
+  ffi.Pointer<ffi.Void> controller,
+  GlassNativeBarColumnBehavior behavior,
+) {
+  return _glass_set_vertical_bar_behavior(
+    controller,
+    behavior.value,
+  );
+}
 
 @ffi.Native<ffi.Int Function()>()
 external int glass_show_borders();
@@ -222,6 +256,88 @@ final class GlassKeyboardFrame extends ffi.Struct {
     ..ref.period = period
     ..ref.moving = moving
     ..ref.interactive = interactive;
+}
+
+enum GlassNativeBarColumnBehavior {
+  GlassNativeBarColumnBehaviorAutomatic(0),
+  GlassNativeBarColumnBehaviorDisabled(1);
+
+  final int value;
+  const GlassNativeBarColumnBehavior(this.value);
+
+  static GlassNativeBarColumnBehavior fromValue(int value) => switch (value) {
+    0 => GlassNativeBarColumnBehaviorAutomatic,
+    1 => GlassNativeBarColumnBehaviorDisabled,
+    _ => throw ArgumentError(
+      'Unknown value for GlassNativeBarColumnBehavior: $value',
+    ),
+  };
+}
+
+enum GlassNativeHaptic {
+  GlassNativeHapticSelection(0),
+  GlassNativeHapticLightImpact(1),
+  GlassNativeHapticMediumImpact(2),
+  GlassNativeHapticHeavyImpact(3),
+  GlassNativeHapticSoftImpact(4),
+  GlassNativeHapticRigidImpact(5),
+  GlassNativeHapticSuccess(6),
+  GlassNativeHapticWarning(7),
+  GlassNativeHapticError(8);
+
+  final int value;
+  const GlassNativeHaptic(this.value);
+
+  static GlassNativeHaptic fromValue(int value) => switch (value) {
+    0 => GlassNativeHapticSelection,
+    1 => GlassNativeHapticLightImpact,
+    2 => GlassNativeHapticMediumImpact,
+    3 => GlassNativeHapticHeavyImpact,
+    4 => GlassNativeHapticSoftImpact,
+    5 => GlassNativeHapticRigidImpact,
+    6 => GlassNativeHapticSuccess,
+    7 => GlassNativeHapticWarning,
+    8 => GlassNativeHapticError,
+    _ => throw ArgumentError('Unknown value for GlassNativeHaptic: $value'),
+  };
+}
+
+enum GlassNativeKeyboardPhase {
+  GlassNativeKeyboardPhaseHidden(0),
+  GlassNativeKeyboardPhaseShowing(1),
+  GlassNativeKeyboardPhaseShown(2),
+  GlassNativeKeyboardPhaseHiding(3);
+
+  final int value;
+  const GlassNativeKeyboardPhase(this.value);
+
+  static GlassNativeKeyboardPhase fromValue(int value) => switch (value) {
+    0 => GlassNativeKeyboardPhaseHidden,
+    1 => GlassNativeKeyboardPhaseShowing,
+    2 => GlassNativeKeyboardPhaseShown,
+    3 => GlassNativeKeyboardPhaseHiding,
+    _ => throw ArgumentError(
+      'Unknown value for GlassNativeKeyboardPhase: $value',
+    ),
+  };
+}
+
+enum GlassNativeKeyboardTrack {
+  GlassNativeKeyboardTrackTracked(0),
+  GlassNativeKeyboardTrackNoInputView(1),
+  GlassNativeKeyboardTrackAccessoryTaken(2);
+
+  final int value;
+  const GlassNativeKeyboardTrack(this.value);
+
+  static GlassNativeKeyboardTrack fromValue(int value) => switch (value) {
+    0 => GlassNativeKeyboardTrackTracked,
+    1 => GlassNativeKeyboardTrackNoInputView,
+    2 => GlassNativeKeyboardTrackAccessoryTaken,
+    _ => throw ArgumentError(
+      'Unknown value for GlassNativeKeyboardTrack: $value',
+    ),
+  };
 }
 
 /// Construction methods for `objc.ObjCBlock<ffi.Void Function()>`.
@@ -354,7 +470,7 @@ extension ObjCBlock_ffiVoid$CallExtension
 }
 
 /// Construction methods for `objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>`.
-abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
+abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase {
   /// Returns a block that wraps the given raw block pointer.
   static objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>
   fromPointer(
@@ -396,7 +512,7 @@ abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
   /// until it is garbage collected by both Dart and ObjC.
   static objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>
   fromFunction(
-    void Function(double, double, int) fn, {
+    void Function(double, double, GlassNativeKeyboardPhase) fn, {
     bool keepIsolateAlive = true,
   }) => objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>(
     objc.newClosureBlock(_closureCallable, (
@@ -404,7 +520,7 @@ abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
       double arg1,
       int arg2,
     ) {
-      return fn(arg0, arg1, arg2);
+      return fn(arg0, arg1, GlassNativeKeyboardPhase.fromValue(arg2));
     }, keepIsolateAlive),
     retain: false,
     release: true,
@@ -420,14 +536,14 @@ abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
   /// until it is garbage collected by both Dart and ObjC.
   static objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>
   listener(
-    void Function(double, double, int) fn, {
+    void Function(double, double, GlassNativeKeyboardPhase) fn, {
     bool keepIsolateAlive = true,
   }) {
     return objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>(
-      objc.newBlockPort(_16wup0f_wrapListenerBlock_13vk2hb, (
+      objc.newBlockPort(_16wup0f_wrapListenerBlock_1tb4jqq, (
         ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
       ) {
-        final args = _BlockArgs_55rtfx.fromPointer(
+        final args = _BlockArgs_zywk1v.fromPointer(
           rawArgs,
           retain: false,
           release: false,
@@ -452,14 +568,14 @@ abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
   /// indefinitely, or have other undefined behavior.
   static objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>
   blocking(
-    void Function(double, double, int) fn, {
+    void Function(double, double, GlassNativeKeyboardPhase) fn, {
     bool keepIsolateAlive = true,
   }) {
     return objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>(
-      objc.newBlockingBlockPort(_16wup0f_wrapBlockingBlock_13vk2hb, (
+      objc.newBlockingBlockPort(_16wup0f_wrapBlockingBlock_1tb4jqq, (
         ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
       ) {
-        final args = _BlockArgs_55rtfx.fromPointer(
+        final args = _BlockArgs_zywk1v.fromPointer(
           rawArgs,
           retain: false,
           release: false,
@@ -517,9 +633,9 @@ abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64 {
 }
 
 /// Call operator for `objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>`.
-extension ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64$CallExtension
+extension ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase$CallExtension
     on objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)> {
-  void call(double arg0, double arg1, int arg2) {
+  void call(double arg0, double arg1, GlassNativeKeyboardPhase arg2) {
     return ref.pointer.ref.invoke
         .cast<
           ffi.NativeFunction<
@@ -533,54 +649,7 @@ extension ObjCBlock_ffiVoid_ffiDouble_ffiDouble_Int64$CallExtension
         >()
         .asFunction<
           void Function(ffi.Pointer<objc.ObjCBlockImpl>, double, double, int)
-        >()(ref.pointer, arg0, arg1, arg2);
-  }
-}
-
-extension type _BlockArgs_55rtfx._(objc.ObjCObject object$)
-    implements objc.ObjCObject {
-  /// Constructs a [_BlockArgs_55rtfx] that points to the same underlying object as [other].
-  _BlockArgs_55rtfx.as(objc.ObjCObject other) : object$ = other {
-    assert(isA(object$));
-  }
-
-  /// Constructs a [_BlockArgs_55rtfx] that wraps the given raw object pointer.
-  _BlockArgs_55rtfx.fromPointer(
-    ffi.Pointer<objc.ObjCObjectImpl> other, {
-    bool retain = false,
-    bool release = false,
-  }) : object$ = objc.ObjCObject(other, retain: retain, release: release) {
-    assert(isA(object$));
-  }
-
-  /// Returns whether [obj] is an instance of [_BlockArgs_55rtfx].
-  static bool isA(objc.ObjCObject? obj) => obj == null
-      ? false
-      : _objc_msgSend_19nvye5(
-          obj.ref.pointer,
-          _sel_isKindOfClass_,
-          _class__BlockArgs_55rtfx,
-        );
-}
-
-extension _BlockArgs_55rtfx$Methods on _BlockArgs_55rtfx {
-  double get arg0 {
-    final _$$ref = object$.ref;
-    return objc.useMsgSendVariants
-        ? _objc_msgSend_1ukqyt8Fpret(_$$ref.pointer, _sel_arg0)
-        : _objc_msgSend_1ukqyt8(_$$ref.pointer, _sel_arg0);
-  }
-
-  double get arg1 {
-    final _$$ref = object$.ref;
-    return objc.useMsgSendVariants
-        ? _objc_msgSend_1ukqyt8Fpret(_$$ref.pointer, _sel_arg1)
-        : _objc_msgSend_1ukqyt8(_$$ref.pointer, _sel_arg1);
-  }
-
-  int get arg2 {
-    final _$$ref = object$.ref;
-    return _objc_msgSend_pysgoz(_$$ref.pointer, _sel_arg2);
+        >()(ref.pointer, arg0, arg1, arg2.value);
   }
 }
 
@@ -612,16 +681,54 @@ extension type _BlockArgs_ii17hk._(objc.ObjCObject object$)
 
 extension _BlockArgs_ii17hk$Methods on _BlockArgs_ii17hk {}
 
-@ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(
-  symbol: 'OBJC_CLASS_\$__16wup0f_BlockArgs_13vk2hb',
-)
-external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_55rtfx_raw;
-final _class__BlockArgs_55rtfx = objc.getClass(
-  "_16wup0f_BlockArgs_13vk2hb",
-  () => ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(
-    _class__BlockArgs_55rtfx_raw,
-  ).cast(),
-);
+extension type _BlockArgs_zywk1v._(objc.ObjCObject object$)
+    implements objc.ObjCObject {
+  /// Constructs a [_BlockArgs_zywk1v] that points to the same underlying object as [other].
+  _BlockArgs_zywk1v.as(objc.ObjCObject other) : object$ = other {
+    assert(isA(object$));
+  }
+
+  /// Constructs a [_BlockArgs_zywk1v] that wraps the given raw object pointer.
+  _BlockArgs_zywk1v.fromPointer(
+    ffi.Pointer<objc.ObjCObjectImpl> other, {
+    bool retain = false,
+    bool release = false,
+  }) : object$ = objc.ObjCObject(other, retain: retain, release: release) {
+    assert(isA(object$));
+  }
+
+  /// Returns whether [obj] is an instance of [_BlockArgs_zywk1v].
+  static bool isA(objc.ObjCObject? obj) => obj == null
+      ? false
+      : _objc_msgSend_19nvye5(
+          obj.ref.pointer,
+          _sel_isKindOfClass_,
+          _class__BlockArgs_zywk1v,
+        );
+}
+
+extension _BlockArgs_zywk1v$Methods on _BlockArgs_zywk1v {
+  double get arg0 {
+    final _$$ref = object$.ref;
+    return objc.useMsgSendVariants
+        ? _objc_msgSend_1ukqyt8Fpret(_$$ref.pointer, _sel_arg0)
+        : _objc_msgSend_1ukqyt8(_$$ref.pointer, _sel_arg0);
+  }
+
+  double get arg1 {
+    final _$$ref = object$.ref;
+    return objc.useMsgSendVariants
+        ? _objc_msgSend_1ukqyt8Fpret(_$$ref.pointer, _sel_arg1)
+        : _objc_msgSend_1ukqyt8(_$$ref.pointer, _sel_arg1);
+  }
+
+  GlassNativeKeyboardPhase get arg2 {
+    final _$$ref = object$.ref;
+    final $ret = _objc_msgSend_t7gof0(_$$ref.pointer, _sel_arg2);
+    return GlassNativeKeyboardPhase.fromValue($ret);
+  }
+}
+
 @ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(
   symbol: 'OBJC_CLASS_\$__16wup0f_BlockArgs_1pl9qdv',
 )
@@ -630,6 +737,16 @@ final _class__BlockArgs_ii17hk = objc.getClass(
   "_16wup0f_BlockArgs_1pl9qdv",
   () => ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(
     _class__BlockArgs_ii17hk_raw,
+  ).cast(),
+);
+@ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(
+  symbol: 'OBJC_CLASS_\$__16wup0f_BlockArgs_1tb4jqq',
+)
+external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_zywk1v_raw;
+final _class__BlockArgs_zywk1v = objc.getClass(
+  "_16wup0f_BlockArgs_1tb4jqq",
+  () => ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(
+    _class__BlockArgs_zywk1v_raw,
   ).cast(),
 );
 final _objc_msgSend_19nvye5 = objc.msgSendPointer
@@ -679,7 +796,7 @@ final _objc_msgSend_1ukqyt8Fpret = objc.msgSendFpretPointer
         ffi.Pointer<objc.ObjCSelector>,
       )
     >();
-final _objc_msgSend_pysgoz = objc.msgSendPointer
+final _objc_msgSend_t7gof0 = objc.msgSendPointer
     .cast<
       ffi.NativeFunction<
         ffi.Int64 Function(

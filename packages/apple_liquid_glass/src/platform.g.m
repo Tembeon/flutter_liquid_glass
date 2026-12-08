@@ -103,23 +103,23 @@ _ListenerTrampoline _16wup0f_wrapBlockingBlock_1pl9qdv(int64_t port, DOBJC_Conte
 }
 
 __attribute__((visibility("default")))
-@interface _16wup0f_BlockArgs_13vk2hb : NSObject
+@interface _16wup0f_BlockArgs_1tb4jqq : NSObject
 @property (copy) id block;
 @property double arg0;
 @property double arg1;
-@property int64_t arg2;
+@property GlassNativeKeyboardPhase arg2;
 @end
-@implementation _16wup0f_BlockArgs_13vk2hb
+@implementation _16wup0f_BlockArgs_1tb4jqq
 @end
 
-typedef void  (^_ListenerTrampoline_1)(double arg0, double arg1, int64_t arg2);
+typedef void  (^_ListenerTrampoline_1)(double arg0, double arg1, GlassNativeKeyboardPhase arg2);
 __attribute__((visibility("default"))) __attribute__((used))
-_ListenerTrampoline_1 _16wup0f_wrapListenerBlock_13vk2hb(
+_ListenerTrampoline_1 _16wup0f_wrapListenerBlock_1tb4jqq(
     int64_t port, DOBJC_Context* ctx) NS_RETURNS_RETAINED {
   __block __weak _ListenerTrampoline_1 weakSelfBlock = nil;
-  _ListenerTrampoline_1 strongSelfBlock = [^void(double arg0, double arg1, int64_t arg2) {
+  _ListenerTrampoline_1 strongSelfBlock = [^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2) {
     @autoreleasepool {
-      _16wup0f_BlockArgs_13vk2hb* args = [[_16wup0f_BlockArgs_13vk2hb alloc] init];
+      _16wup0f_BlockArgs_1tb4jqq* args = [[_16wup0f_BlockArgs_1tb4jqq alloc] init];
       args.block = weakSelfBlock;
       args.arg0 = arg0;
       args.arg1 = arg1;
@@ -131,13 +131,13 @@ _ListenerTrampoline_1 _16wup0f_wrapListenerBlock_13vk2hb(
   return strongSelfBlock;
 }
 
-typedef void  (^_BlockingTrampoline_1)(void * waiter, double arg0, double arg1, int64_t arg2);
+typedef void  (^_BlockingTrampoline_1)(void * waiter, double arg0, double arg1, GlassNativeKeyboardPhase arg2);
 __attribute__((visibility("default"))) __attribute__((used))
-_ListenerTrampoline_1 _16wup0f_wrapBlockingBlock_13vk2hb(int64_t port, DOBJC_Context* ctx,
+_ListenerTrampoline_1 _16wup0f_wrapBlockingBlock_1tb4jqq(int64_t port, DOBJC_Context* ctx,
     void (*directInvoke)(void*)) NS_RETURNS_RETAINED {
-  BLOCKING_BLOCK_IMPL(ctx, _ListenerTrampoline_1, ^void(double arg0, double arg1, int64_t arg2), {
+  BLOCKING_BLOCK_IMPL(ctx, _ListenerTrampoline_1, ^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2), {
     @autoreleasepool {
-      _16wup0f_BlockArgs_13vk2hb* args = [[_16wup0f_BlockArgs_13vk2hb alloc] init];
+      _16wup0f_BlockArgs_1tb4jqq* args = [[_16wup0f_BlockArgs_1tb4jqq alloc] init];
       args.block = weakSelfBlock;
       args.arg0 = arg0;
       args.arg1 = arg1;
@@ -146,7 +146,7 @@ _ListenerTrampoline_1 _16wup0f_wrapBlockingBlock_13vk2hb(int64_t port, DOBJC_Con
     }
   }, {
     @autoreleasepool {
-      _16wup0f_BlockArgs_13vk2hb* args = [[_16wup0f_BlockArgs_13vk2hb alloc] init];
+      _16wup0f_BlockArgs_1tb4jqq* args = [[_16wup0f_BlockArgs_1tb4jqq alloc] init];
       args.block = weakSelfBlock;
       args.arg0 = arg0;
       args.arg1 = arg1;
