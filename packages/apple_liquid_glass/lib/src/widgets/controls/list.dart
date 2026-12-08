@@ -681,10 +681,20 @@ Widget _section(
         : SliverMainAxisGroup(slivers: slivers),
   );
   return SwipeGroup(
-    child: SwipeRevealColor(
-      color: layout == GlassListLayout.plain
-          ? GlassColors.systemBackground
-          : GlassColors.systemGroupedBackground,
+    child: GlassTheme(
+      data: GlassThemeData(
+        styles: [
+          GlassSwipeActionsStyle(
+            revealColor:
+                GlassTheme.styleOf<GlassSwipeActionsStyle>(
+                  context,
+                )?.revealColor ??
+                (layout == GlassListLayout.plain
+                    ? GlassColors.systemBackground
+                    : GlassColors.systemGroupedBackground),
+          ),
+        ],
+      ),
       child: box
           ? section
           : GlassSectionIndexTarget(

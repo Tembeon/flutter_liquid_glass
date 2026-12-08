@@ -336,8 +336,12 @@ GlassSurface
 GlassSurfaceDetails
 GlassSwipeAction
 GlassSwipeActionBuilder
+GlassSwipeActionButton
 GlassSwipeActionDetails
 GlassSwipeActions
+GlassSwipeActionsController
+GlassSwipeActionsStyle
+GlassSwipeSide
 GlassSwitch
 GlassSwitchBuilder
 GlassSwitchDetails

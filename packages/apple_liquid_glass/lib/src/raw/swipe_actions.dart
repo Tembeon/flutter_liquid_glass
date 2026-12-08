@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -18,16 +19,106 @@ typedef GlassSwipeActionBuilder = Widget Function(
   GlassSwipeActionDetails details,
 );
 
+/// A side of a swiped row: the edge its actions stand at.
+enum GlassSwipeSide() {
+  /// The actions at the row's leading edge, which a swipe toward its
+  /// trailing edge shows.
+  leading,
+
+  /// The actions at the row's trailing edge, which a swipe toward its
+  /// leading edge shows.
+  trailing,
+}
+
+/// One swipe action of a row.
+///
+/// UIKit: `UIContextualAction`. SwiftUI: a `Button` in `swipeActions`.
+/// Flutter: `SlidableAction` of flutter_slidable.
+///
+/// A [RawGlassSwipeActions] reads its [title], [destructive], [onPressed]
+/// and [confirm]; the rest is the look's, which `GlassSwipeActions` draws.
+///
+/// See also:
+///
+///  * [RawGlassSwipeActions], the row that shows it.
+///  * `GlassSwipeActions`, the row of the iOS look.
+@immutable
+final class const GlassSwipeAction({
+  /// What the action is called: its label, after its [icon] when it has
+  /// one unless [showsTitle] is false, and what accessibility reads.
+  required final String title,
+
+  /// Called when the action is pressed, performed by a full swipe or by
+  /// accessibility, once [confirm] answers true where there is one.
+  required final VoidCallback onPressed,
+
+  /// Asked before the action runs, or null to run it at once.
+  ///
+  /// While the answer is pending the row stands where the action left it,
+  /// open or swept off by a full swipe, and takes no swipe, tap or close.
+  /// True runs [onPressed]: a tapped row then closes, a swept row stays
+  /// swept for the app to remove. False brings the row back closed.
+  ///
+  /// Flutter: `Dismissible.confirmDismiss`. UIKit: the handler's
+  /// `completionHandler(actionPerformed)`. NEAR: how UIKit's list returns a
+  /// row on `completion(false)` is not measured; the row closes as a tap on
+  /// it closes it.
+  final Future<bool> Function()? confirm,
+
+  /// Shown before [title], usually an [Icon]: the button is then a capsule 12 +
+  /// 20 + 4 + the title's width + 12 points wide, the icon centered in a 20
+  /// point room, as UIKit draws an action with an image and a title.
+  ///
+  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
+  final Widget? icon,
+
+  /// Whether an action with an [icon] shows its [title] beside it; false draws
+  /// the icon alone in a capsule 60 points wide, as UIKit draws an action with
+  /// an image and no title.
+  ///
+  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
+  final bool showsTitle = true,
+
+  /// Whether the action destroys, as a delete does (UIKit `.destructive`): a
+  /// full swipe of a side whose first action destroys commits nearer the
+  /// row's far edge (`SwipeActionsMotion.commitDistance`), and the iOS look
+  /// fills it with systemRed.
+  final bool destructive = false,
+
+  /// The action's fill, over the look's: systemRed for a destructive action,
+  /// systemGray3 otherwise, by default.
+  final Color? backgroundColor,
+
+  /// The color of the action's label, over the look's: by default white on
+  /// the system fills, as UIKit draws it, and on a [backgroundColor] of the
+  /// app's white or black, whichever reads on it (the prominent glass
+  /// button's rule, not measured on an action).
+  final Color? foregroundColor,
+}) {
+  /// Creates an action titled [title].
+  this;
+}
+
 /// What a [GlassSwipeActionBuilder] builds an action from.
 ///
 /// See also:
 ///
-///  * [RawGlassSwipeActions], which describes its actions with these.
-///  * `GlassSwipeAction`, an action of the iOS look.
+///  * [RawGlassSwipeActions], which builds its actions with these.
+///  * `GlassSwipeActionButton`, the action of the iOS look.
 @immutable
 final class const GlassSwipeActionDetails({
-  /// Which action this is: 0 is the first, outermost at the row's edge.
+  /// The action to build.
+  required final GlassSwipeAction action,
+
+  /// The actions of [action]'s side, the first outermost, which a look sizes
+  /// its buttons by.
+  required final List<GlassSwipeAction> actions,
+
+  /// Which of [actions] this is: 0 is the first, outermost at the row's edge.
   required final int index,
+
+  /// The side the action stands on.
+  required final GlassSwipeSide side,
 
   /// The action's states as they change: pressed, hovered and focused.
   ///
@@ -50,12 +141,62 @@ final class const GlassSwipeActionDetails({
   /// changes as the row lays out, before the actions do, so a look that reads
   /// it in its own layout follows it in the same frame.
   required final ValueListenable<bool> compact,
-
-  /// Whether the action is one of the leading actions.
-  final bool leading = false,
 }) {
-  /// Describes action [index] of a side.
+  /// Describes the action at [index] of a side.
   this;
+}
+
+/// Opens and closes a swiped row from code, and tells which of its sides is
+/// open.
+///
+/// Flutter: `MenuController`, `ExpansibleController`. SwiftUI reports the
+/// state through `swipeActions(onPresentationChanged:)`; UIKit has no door
+/// that opens a row.
+///
+/// It notifies its listeners as [openSide] changes: when a swipe starts to
+/// open the row or [open] runs, and when a close begins (a tap away, a
+/// scroll, another row of its [SwipeGroup], [close], a release that closes)
+/// or a full swipe performs.
+///
+/// The newest row given the controller holds it, and a row lets go of it
+/// only while it still holds it, as `MenuController` does with its anchors;
+/// its listeners stay with the controller.
+///
+/// See also:
+///
+///  * [RawGlassSwipeActions] and `GlassSwipeActions`, which take one.
+class GlassSwipeActionsController() extends ChangeNotifier {
+  /// Creates a controller no row has taken yet.
+  this;
+
+  _RawGlassSwipeActionsState? _row;
+
+  /// The side whose actions show, or null while the row is closed or
+  /// closing, or while no row holds the controller.
+  GlassSwipeSide? get openSide => _row?._side;
+
+  /// Opens the row on [side]'s actions, as a list row's delete control does.
+  ///
+  /// Nothing happens while the side has no actions or an action's confirm
+  /// is pending.
+  void open([GlassSwipeSide side = GlassSwipeSide.trailing]) {
+    assert(
+      _row != null,
+      'GlassSwipeActionsController.open needs a row: give the controller to '
+      'a RawGlassSwipeActions or a GlassSwipeActions first.',
+    );
+    _row?._openTo(side);
+  }
+
+  /// Settles the row closed; nothing happens while no row holds the
+  /// controller or an action's confirm is pending.
+  void close() => _row?._close();
+
+  void _detach(_RawGlassSwipeActionsState row) {
+    if (identical(_row, row)) _row = null;
+  }
+
+  void _changed() => notifyListeners();
 }
 
 /// A row that a finger swipes sideways to show its actions, with the
@@ -66,12 +207,13 @@ final class const GlassSwipeActionDetails({
 /// `leadingSwipeActionsConfigurationForRowAt`. SwiftUI: `swipeActions`.
 /// Flutter: `Slidable` of flutter_slidable.
 ///
-/// A swipe toward the trailing edge shows [actionLabels]' actions there, one
-/// toward the leading edge [leadingActionLabels]' at the leading edge, each
-/// side's first action outermost. The row follows the finger once it has gone
-/// 25 points. Released faster than 50 points a second it settles open when
-/// the finger moved it open and closed when it moved it back; slower, open
-/// when it stands more than half its actions' width open, else closed. With
+/// A swipe toward the leading edge shows the [trailing] actions at the
+/// trailing edge, one toward the trailing edge the [leading] actions at the
+/// leading edge, each side's first action outermost; a side without actions
+/// does not move. The row follows the finger once it has gone 25 points.
+/// Released faster than 50 points a second it settles open when the finger
+/// moved it open and closed when it moved it back; slower, open when it
+/// stands more than half its actions' width open, else closed. With
 /// [fullSwipe] (or [leadingFullSwipe]) the row follows the finger past its
 /// actions, and a move that takes it far enough commits with UIKit's step
 /// (trailing) or resistance (leading): released there it performs the first
@@ -81,7 +223,8 @@ final class const GlassSwipeActionDetails({
 /// Crossing into the commit plays a light impact and
 /// leaving it a selection tick, the nearest Flutter has to the "confirm in"
 /// and "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns
-/// them off.
+/// them off. An action with a [GlassSwipeAction.confirm] holds the row where
+/// it stands until the confirm answers.
 ///
 /// The actions stand where UIKit's buttons do: each in a room 8 points
 /// shorter than the strip under the row (44 in a 53 point row), centered
@@ -101,9 +244,10 @@ final class const GlassSwipeActionDetails({
 ///
 /// A tap on the open row away from its actions closes it, and the row's
 /// content does not hear it; so does a scroll of the scroll view around
-/// the row, or a swipe of another row of the same `SwipeGroup`.
-/// Accessibility offers the actions as custom actions of the row, as UIKit
-/// does, which is also how iOS's Full Keyboard Access reaches them. A
+/// the row, or a swipe of another row of the same [SwipeGroup]. A
+/// [controller] opens and closes the row from code and hears which side is
+/// open. Accessibility offers the actions as custom actions of the row, as
+/// UIKit does, which is also how iOS's Full Keyboard Access reaches them. A
 /// closed row's actions take no input and are no Tab stops; an open row's
 /// actions are buttons with their labels, one Tab stop each, before the
 /// row, and Space and Enter press the focused one.
@@ -115,143 +259,53 @@ final class const GlassSwipeActionDetails({
 ///
 /// See also:
 ///
-///  * `GlassSwipeActions` and `GlassSwipeAction`, the iOS actions built on it.
+///  * `GlassSwipeActions`, the row of the iOS look built on it.
+///  * [GlassSwipeAction], one of its actions.
 ///  * [SwipeActionsMotion], how the row and its actions move.
 ///  * [SwipeGroup], which keeps one row of a list open.
-class RawGlassSwipeActions extends StatefulWidget {
-  /// Creates a row that shows its actions when swiped.
-  const RawGlassSwipeActions({
-    required this.actionLabels,
-    required this.onAction,
-    required this.actionBuilder,
-    required this.child,
-    this.leadingActionLabels = const [],
-    this.onLeadingAction,
-    this.fullSwipe = true,
-    this.leadingFullSwipe = true,
-    this.destructive = false,
-    this.leadingDestructive = false,
-    this.swipedColor,
-    this.revealColor,
-    this.statesController,
-    super.key,
-  }) : _openOn = null;
-
-  const RawGlassSwipeActions._internal({
-    required this.actionLabels,
-    required this.onAction,
-    required this.actionBuilder,
-    required this.child,
-    this.leadingActionLabels = const [],
-    this.onLeadingAction,
-    this.fullSwipe = true,
-    this.leadingFullSwipe = true,
-    this.destructive = false,
-    this.leadingDestructive = false,
-    this.swipedColor,
-    this.revealColor,
-    this.statesController,
-    this._openOn,
-    super.key,
-  });
-
-  /// What each trailing action is called, for accessibility; their count is
-  /// the count of trailing actions.
-  final List<String> actionLabels;
-
-  /// Called with the index of the trailing action pressed, or performed by
-  /// a full swipe or accessibility.
-  final ValueChanged<int> onAction;
-
-  /// What each leading action is called; their count is the count of
-  /// leading actions.
-  final List<String> leadingActionLabels;
-
-  /// Called with the index of the leading action pressed, or performed by
-  /// a full swipe or accessibility.
-  final ValueChanged<int>? onLeadingAction;
+class const RawGlassSwipeActions({
+  /// The trailing actions, the first at the trailing edge.
+  required final List<GlassSwipeAction> trailing,
 
   /// Builds each action, of either side, at the size the row gives it: the
   /// action's room, as wide as the action stands at the moment.
-  final GlassSwipeActionBuilder actionBuilder;
+  required final GlassSwipeActionBuilder actionBuilder,
+
+  /// The row.
+  required final Widget child,
+
+  /// The leading actions, the first at the leading edge.
+  final List<GlassSwipeAction> leading = const [],
 
   /// Whether a full swipe performs the first trailing action.
-  final bool fullSwipe;
+  final bool fullSwipe = true,
 
   /// Whether a full swipe performs the first leading action.
-  final bool leadingFullSwipe;
-
-  /// Whether the first trailing action destroys, as a delete does: a full
-  /// swipe of it commits nearer the row's far edge
-  /// (`SwipeActionsMotion.commitDistance`).
-  final bool destructive;
-
-  /// Whether the first leading action destroys.
-  final bool leadingDestructive;
+  final bool leadingFullSwipe = true,
 
   /// What the moved row is drawn on, or null for nothing.
-  final Color? swipedColor;
+  final Color? swipedColor,
 
   /// What shows behind the open strip, or null for what lies under the
   /// row.
-  final Color? revealColor;
+  final Color? revealColor,
 
-  /// Where the row publishes its states (dragged), or null.
+  /// Opens and closes the row from code and hears which side is open, or
+  /// null.
+  final GlassSwipeActionsController? controller,
+
+  /// Where the row publishes its states, or null.
   ///
-  /// The row is its only writer: what else writes to it is written over.
-  final WidgetStatesController? statesController;
-
-  /// The row.
-  final Widget child;
-
-  final Listenable? _openOn;
+  /// The row writes the state it keeps, dragged; a state another writer puts
+  /// there, such as an app's selected, stays, as on Flutter's buttons.
+  final WidgetStatesController? statesController,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a row that shows [trailing] and [leading] when swiped.
+  this;
 
   @override
   State<RawGlassSwipeActions> createState() => _RawGlassSwipeActionsState();
-}
-
-/// Package-internal members of [RawGlassSwipeActions].
-@internal
-extension RawGlassSwipeActionsInternal on RawGlassSwipeActions {
-  /// Creates a row as [RawGlassSwipeActions.new] does that also opens to
-  /// its trailing actions each time [openOn] notifies.
-  static RawGlassSwipeActions create({
-    required List<String> actionLabels,
-    required ValueChanged<int> onAction,
-    required GlassSwipeActionBuilder actionBuilder,
-    required Widget child,
-    List<String> leadingActionLabels = const [],
-    ValueChanged<int>? onLeadingAction,
-    bool fullSwipe = true,
-    bool leadingFullSwipe = true,
-    bool destructive = false,
-    bool leadingDestructive = false,
-    Color? swipedColor,
-    Color? revealColor,
-    WidgetStatesController? statesController,
-    Listenable? openOn,
-    Key? key,
-  }) => RawGlassSwipeActions._internal(
-    actionLabels: actionLabels,
-    onAction: onAction,
-    actionBuilder: actionBuilder,
-    leadingActionLabels: leadingActionLabels,
-    onLeadingAction: onLeadingAction,
-    fullSwipe: fullSwipe,
-    leadingFullSwipe: leadingFullSwipe,
-    destructive: destructive,
-    leadingDestructive: leadingDestructive,
-    swipedColor: swipedColor,
-    revealColor: revealColor,
-    statesController: statesController,
-    openOn: openOn,
-    key: key,
-    child: child,
-  );
-
-  /// Opens the row to its trailing actions each time it notifies, as a list
-  /// row's delete control in editing does.
-  Listenable? get openOn => _openOn;
 }
 
 /// The swiped rows of one list section, of which one is open at a time: a
@@ -299,7 +353,7 @@ final class _OpenRow() {
 
   void opened(_RawGlassSwipeActionsState row) {
     final open = _row;
-    if (open != null && !identical(open, row)) open.close();
+    if (open != null && !identical(open, row)) open._close();
     _row = row;
   }
 
@@ -334,7 +388,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   );
   late final List<Interaction> _interactions = [
     _drag,
-    _CloseTap(closesAt: _closesAt, onTap: close),
+    _CloseTap(closesAt: _closesAt, onTap: _close),
   ];
   final Map<_ActionId, List<Interaction>> _presses = {};
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
@@ -342,29 +396,31 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   _OpenRow? _group;
   ScrollPosition? _scroll;
 
-  // The leading actions, which show only with a callback to run them.
-  List<String> get _leadingLabels => widget.onLeadingAction == null
-      ? const <String>[]
-      : widget.leadingActionLabels;
+  // The open side as the controller reports it.
+  GlassSwipeSide? _side;
+
+  // Whether a drag that started with no confirm pending moves the row.
+  bool _dragging = false;
+
+  // Whether an action's confirm is pending, which holds the row.
+  bool _pending = false;
+
+  List<GlassSwipeAction> _actionsOf({required bool leading}) =>
+      leading ? widget.leading : widget.trailing;
 
   @override
   void initState() {
     super.initState();
-    widget.openOn?.addListener(_openFromCode);
+    widget.controller?._row = this;
   }
 
   @override
   void didUpdateWidget(RawGlassSwipeActions oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(widget.openOn, oldWidget.openOn)) {
-      oldWidget.openOn?.removeListener(_openFromCode);
-      widget.openOn?.addListener(_openFromCode);
+    if (!identical(widget.controller, oldWidget.controller)) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._row = this;
     }
-  }
-
-  void _openFromCode() {
-    _group?.opened(this);
-    _motion.open(_motion.clock.now);
   }
 
   @override
@@ -381,7 +437,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   @override
   void dispose() {
-    widget.openOn?.removeListener(_openFromCode);
+    widget.controller?._detach(this);
     _scroll?.isScrollingNotifier.removeListener(_scrolled);
     _group?.closed(this);
     _zones.dispose();
@@ -391,64 +447,127 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     super.dispose();
   }
 
-  void _scrolled() {
-    if (_scroll?.isScrollingNotifier.value ?? false) close();
+  void _report(GlassSwipeSide? side) {
+    if (side == _side) return;
+    _side = side;
+    final controller = widget.controller;
+    if (controller != null && identical(controller._row, this)) {
+      controller._changed();
+    }
   }
 
-  /// Settles the row closed.
-  void close() {
+  void _scrolled() {
+    if (_scroll?.isScrollingNotifier.value ?? false) _close();
+  }
+
+  void _close() {
+    if (_pending) return;
     _group?.closed(this);
     _motion.moveTo(_motion.clock.now, 0);
+    _report(null);
+  }
+
+  void _openTo(GlassSwipeSide side) {
+    final leading = side == GlassSwipeSide.leading;
+    if (_pending || _actionsOf(leading: leading).isEmpty) return;
+    _group?.opened(this);
+    _motion.open(_motion.clock.now, leading: leading);
+    _report(side);
   }
 
   void _start(DragInteractionDetails details) {
+    if (_pending) return;
+    _dragging = true;
     _group?.opened(this);
     _motion.grab(details.time);
     _update(details);
   }
 
   void _update(DragInteractionDetails details) {
+    if (!_dragging) return;
     final committed = _motion.isCommitted;
     _motion.drag(details.time, details.translation.dx);
     if (_motion.isCommitted != committed) {
       (_motion.isCommitted ? MotionHaptic.lightImpact : MotionHaptic.selection)
           .play(context);
     }
+    final value = _motion.offset.valueAt(details.time);
+    if (value != 0) {
+      _report(value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing);
+    }
   }
 
   void _end(DragInteractionDetails details) {
-    final leading = _motion.offset.valueAt(details.time) > 0;
+    if (!_dragging) return;
+    _dragging = false;
+    final actions = _actionsOf(
+      leading: _motion.offset.valueAt(details.time) > 0,
+    );
     final result = _motion.release(
       details.time,
       details.velocity.dx,
-      canPerform: leading
-          ? widget.leadingActionLabels.isNotEmpty &&
-                widget.onLeadingAction != null
-          : widget.actionLabels.isNotEmpty,
+      canPerform: actions.isNotEmpty,
     );
     switch (result.release) {
       case SwipeRelease.performs:
-        _group?.closed(this);
-        _run(0, leading: result.leading);
+        _act(actions.first, swept: true);
       case SwipeRelease.closes:
         _group?.closed(this);
+        _report(null);
       case SwipeRelease.opens:
     }
   }
 
-  void _cancel(double t) => _motion.moveTo(t, 0);
+  void _cancel(double t) {
+    if (!_dragging) return;
+    _dragging = false;
+    _motion.moveTo(t, 0);
+    _report(null);
+  }
 
-  void _run(int index, {required bool leading}) {
-    if (leading) {
-      widget.onLeadingAction?.call(index);
+  // Runs [action], asking its confirm first: a [swept] row a full swipe
+  // took off stays swept, another closes.
+  void _act(GlassSwipeAction action, {required bool swept}) {
+    if (_pending) return;
+    final confirm = action.confirm;
+    if (confirm == null) {
+      _performed(action, swept: swept);
+      return;
+    }
+    _pending = true;
+    unawaited(_confirmed(action, confirm, swept: swept));
+  }
+
+  Future<void> _confirmed(
+    GlassSwipeAction action,
+    Future<bool> Function() confirm, {
+    required bool swept,
+  }) async {
+    final bool yes;
+    try {
+      yes = await confirm();
+    } finally {
+      _pending = false;
+    }
+    if (!mounted) {
+      if (yes) action.onPressed();
+      return;
+    }
+    if (yes) {
+      _performed(action, swept: swept);
     } else {
-      widget.onAction(index);
+      _close();
     }
   }
 
-  void _perform(int index, {required bool leading}) {
-    close();
-    _run(index, leading: leading);
+  void _performed(GlassSwipeAction action, {required bool swept}) {
+    if (swept) {
+      _group?.closed(this);
+      _report(null);
+    } else {
+      _close();
+    }
+    action.onPressed();
   }
 
   bool _closesAt(Offset position) {
@@ -457,16 +576,20 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   // A press on an action yields to the row's drag once the finger moves.
-  List<Interaction> _pressOf(int index, {required bool leading}) =>
-      _presses.putIfAbsent(
-        (index: index, leading: leading),
-        () => [
-          PressInteraction(
-            role: InteractionRole.content,
-            onTap: (t) => _perform(index, leading: leading),
-          ),
-        ],
-      );
+  List<Interaction> _pressOf(_ActionId id) => _presses.putIfAbsent(
+    id,
+    () => [
+      PressInteraction(
+        role: InteractionRole.content,
+        onTap: (t) {
+          final actions = _actionsOf(leading: id.leading);
+          if (id.index < actions.length) {
+            _act(actions[id.index], swept: false);
+          }
+        },
+      ),
+    ],
+  );
 
   // Where an action is drawn now, cut to the row: nowhere while the row is
   // closed or the action stands on the other side, so a closed row's
@@ -482,21 +605,23 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   @override
   Widget build(BuildContext context) {
     final rtl = context.isRightToLeft;
+    final trailing = widget.trailing;
+    final leading = widget.leading;
     _motion
       ..fullSwipe = widget.fullSwipe
       ..leadingFullSwipe = widget.leadingFullSwipe
-      ..trailingDestructive = widget.destructive
-      ..leadingDestructive = widget.leadingDestructive
-      ..trailingCount = widget.actionLabels.length
-      ..leadingCount = _leadingLabels.length;
-    final trailing = widget.actionLabels;
-    final leading = _leadingLabels;
+      ..trailingDestructive = trailing.firstOrNull?.destructive ?? false
+      ..leadingDestructive = leading.firstOrNull?.destructive ?? false
+      ..trailingCount = trailing.length
+      ..leadingCount = leading.length;
     Widget action(int i, {required bool leading}) => ExcludeSemantics(
       child: widget.actionBuilder(
         context,
         GlassSwipeActionDetails(
+          action: _actionsOf(leading: leading)[i],
+          actions: _actionsOf(leading: leading),
           index: i,
-          leading: leading,
+          side: leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
           states: _zones.states((index: i, leading: leading)),
           fullSwiped: i == 0 ? _fullSwiped[leading ? 1 : 0] : _unstretched,
           compact: leading ? _compact.leading : _compact.trailing,
@@ -519,6 +644,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         for (var i = 0; i < leading.length; i++) action(i, leading: true),
       ],
     );
+    InputZone<_ActionId> zone(int i, GlassSwipeAction action, bool leading) =>
+        InputZone<_ActionId>(
+          id: (index: i, leading: leading),
+          interactions: _pressOf((index: i, leading: leading)),
+          semantics: SemanticsProperties(label: action.title, button: true),
+        );
     // The row's region neither activates nor adjusts, so the actions'
     // zones inside it keep their Space and Enter.
     return MotionScope(
@@ -528,27 +659,15 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         statesController: widget.statesController,
         semantics: SemanticsProperties(
           customSemanticsActions: {
-            for (final (i, label) in trailing.indexed)
-              CustomSemanticsAction(label: label): () => widget.onAction(i),
-            for (final (i, label) in leading.indexed)
-              CustomSemanticsAction(label: label): () =>
-                  widget.onLeadingAction?.call(i),
+            for (final action in [...trailing, ...leading])
+              CustomSemanticsAction(label: action.title): () =>
+                  _act(action, swept: false),
           },
         ),
         child: InputZones<_ActionId>(
           zones: [
-            for (final (i, label) in trailing.indexed)
-              InputZone<_ActionId>(
-                id: (index: i, leading: false),
-                interactions: _pressOf(i, leading: false),
-                semantics: SemanticsProperties(label: label, button: true),
-              ),
-            for (final (i, label) in leading.indexed)
-              InputZone<_ActionId>(
-                id: (index: i, leading: true),
-                interactions: _pressOf(i, leading: true),
-                semantics: SemanticsProperties(label: label, button: true),
-              ),
+            for (final (i, action) in trailing.indexed) zone(i, action, false),
+            for (final (i, action) in leading.indexed) zone(i, action, true),
           ],
           frameOf: _frameOf,
           frames: _offset,
@@ -557,7 +676,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           // A touch outside the open row closes it as it comes down.
           child: TapRegion(
             onTapOutside: (_) {
-              if (_offset.value != 0) close();
+              if (_offset.value != 0) _close();
             },
             child: swipe,
           ),

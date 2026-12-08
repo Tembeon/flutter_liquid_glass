@@ -885,8 +885,13 @@ final List<Entry> registry = [
     build: (probe, {required enabled}) => SizedBox(
       width: 402,
       child: RawGlassSwipeActions(
-        actionLabels: const ['Flag', 'Delete'],
-        onAction: (i) => probe.add(i == 0 ? 'Flag' : 'Delete'),
+        trailing: [
+          GlassSwipeAction(title: 'Flag', onPressed: () => probe.add('Flag')),
+          GlassSwipeAction(
+            title: 'Delete',
+            onPressed: () => probe.add('Delete'),
+          ),
+        ],
         actionBuilder: (context, details) => const SizedBox(
           width: 74,
           child: ColoredBox(color: Color(0xFF8E8E93)),
@@ -1411,6 +1416,9 @@ final List<Entry> registry = [
 
 /// Public widgets that take no input, each with the reason.
 const Map<String, String> nonInteractive = {
+  'GlassSwipeActionButton':
+      "an action's look inside a swiped row, whose zone takes its input; "
+      'GlassSwipeActions covers it',
   'ContextHold': 'the measured growth of a held context menu view; no widget',
   'GlassScrollIndicator':
       'a bar over a scroll view that a held finger scrubs, which keys and '

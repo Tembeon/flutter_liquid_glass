@@ -243,12 +243,8 @@ enum _EditKind() {
   select,
 }
 
-class _Ping() extends ChangeNotifier {
-  void ping() => notifyListeners();
-}
-
 class _GlassListRowState() extends State<GlassListRow> {
-  final _confirm = _Ping();
+  final _swipe = GlassSwipeActionsController();
 
   // The width of the leading slot, which moves the separator's start.
   final _leadingWidth = ValueNotifier<double>(_Metrics.leadingWidth);
@@ -298,7 +294,7 @@ class _GlassListRowState() extends State<GlassListRow> {
   @override
   void dispose() {
     _editGone?.removeListener(_editEnded);
-    _confirm.dispose();
+    _swipe.dispose();
     _leadingWidth.dispose();
     super.dispose();
   }
@@ -450,9 +446,9 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? row
         : _held(context, menus, row, editing: editing, value: value!);
     if (edit != _EditKind.delete) return held;
-    return GlassSwipeActionsInternal.create(
+    return GlassSwipeActions(
       fullSwipe: false,
-      openOn: _confirm,
+      controller: _swipe,
       trailing: [
         GlassSwipeAction(
           title: GlassLocalizations.of(context).deleteLabel,
@@ -736,7 +732,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                   kind: shownEdit,
                   picked: picked,
                   onPressed: switch (edit) {
-                    _EditKind.delete => _confirm.ping,
+                    _EditKind.delete => _swipe.open,
                     _EditKind.insert => widget.onInsert,
                     _EditKind.select || null => null,
                   },

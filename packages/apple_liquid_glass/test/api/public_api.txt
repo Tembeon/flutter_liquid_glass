@@ -4618,6 +4618,7 @@ final class GlassSwipeAction
   const GlassSwipeAction({
     required String title,
     required void Function() onPressed,
+    Future<bool> Function()? confirm,
     Widget? icon,
     bool showsTitle = ...,
     bool destructive = ...,
@@ -4625,6 +4626,7 @@ final class GlassSwipeAction
     Color? foregroundColor,
   })
   final Color? backgroundColor
+  final Future<bool> Function()? confirm
   final bool destructive
   final Color? foregroundColor
   final Widget? icon
@@ -4632,18 +4634,31 @@ final class GlassSwipeAction
   final bool showsTitle
   final String title
 typedef GlassSwipeActionBuilder = Widget Function(BuildContext, GlassSwipeActionDetails)
+class GlassSwipeActionButton extends StatelessWidget
+  const GlassSwipeActionButton({
+    required GlassSwipeActionDetails details,
+    GlassSwipeActionsStyle? style,
+    Key? key,
+  })
+  final GlassSwipeActionDetails details
+  final GlassSwipeActionsStyle? style
+  overrides: build
 final class GlassSwipeActionDetails
   const GlassSwipeActionDetails({
+    required GlassSwipeAction action,
+    required List<GlassSwipeAction> actions,
     required int index,
+    required GlassSwipeSide side,
     required ValueListenable<Set<WidgetState>> states,
     required ValueListenable<bool> fullSwiped,
     required ValueListenable<bool> compact,
-    bool leading = ...,
   })
+  final GlassSwipeAction action
+  final List<GlassSwipeAction> actions
   final ValueListenable<bool> compact
   final ValueListenable<bool> fullSwiped
   final int index
-  final bool leading
+  final GlassSwipeSide side
   final ValueListenable<Set<WidgetState>> states
 class GlassSwipeActions extends StatelessWidget
   const GlassSwipeActions({
@@ -4652,14 +4667,61 @@ class GlassSwipeActions extends StatelessWidget
     List<GlassSwipeAction> leading = ...,
     bool fullSwipe = ...,
     bool leadingFullSwipe = ...,
+    GlassSwipeActionsController? controller,
+    WidgetStatesController? statesController,
+    GlassSwipeActionsStyle? style,
     Key? key,
   })
   final Widget child
+  final GlassSwipeActionsController? controller
   final bool fullSwipe
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
+  final WidgetStatesController? statesController
+  final GlassSwipeActionsStyle? style
   final List<GlassSwipeAction> trailing
   overrides: build
+class GlassSwipeActionsController extends ChangeNotifier
+  GlassSwipeActionsController()
+  void close()
+  void open([GlassSwipeSide side = ...])
+  GlassSwipeSide? get openSide
+class GlassSwipeActionsStyle extends GlassStyle<GlassSwipeActionsStyle>
+  const GlassSwipeActionsStyle({
+    Color? swipedColor,
+    Color? revealColor,
+    Color? backgroundColor,
+    Color? destructiveBackgroundColor,
+    Color? foregroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+    Widget Function(BuildContext, GlassSwipeActionDetails)? builder,
+  })
+  final Color? backgroundColor
+  final Widget Function(BuildContext, GlassSwipeActionDetails)? builder
+  GlassSwipeActionsStyle copyWith({
+    Color? swipedColor,
+    Color? revealColor,
+    Color? backgroundColor,
+    Color? destructiveBackgroundColor,
+    Color? foregroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+    Widget Function(BuildContext, GlassSwipeActionDetails)? builder,
+  })
+  final Color? destructiveBackgroundColor
+  final Color? focusColor
+  final Color? foregroundColor
+  final Color? hoverColor
+  final Color? revealColor
+  final Color? swipedColor
+  final TextStyle? textStyle
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
+enum GlassSwipeSide
+  leading,
+  trailing,
 class GlassSwitch extends StatelessWidget
   const GlassSwitch({
     required bool value,
@@ -8672,34 +8734,28 @@ class RawGlassStepper extends StatefulWidget
   overrides: createState
 class RawGlassSwipeActions extends StatefulWidget
   const RawGlassSwipeActions({
-    required List<String> actionLabels,
-    required void Function(int) onAction,
+    required List<GlassSwipeAction> trailing,
     required Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder,
     required Widget child,
-    List<String> leadingActionLabels = ...,
-    void Function(int)? onLeadingAction,
+    List<GlassSwipeAction> leading = ...,
     bool fullSwipe = ...,
     bool leadingFullSwipe = ...,
-    bool destructive = ...,
-    bool leadingDestructive = ...,
     Color? swipedColor,
     Color? revealColor,
+    GlassSwipeActionsController? controller,
     WidgetStatesController? statesController,
     Key? key,
   })
   final Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder
-  final List<String> actionLabels
   final Widget child
-  final bool destructive
+  final GlassSwipeActionsController? controller
   final bool fullSwipe
-  final List<String> leadingActionLabels
-  final bool leadingDestructive
+  final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
-  final void Function(int) onAction
-  final void Function(int)? onLeadingAction
   final Color? revealColor
   final WidgetStatesController? statesController
   final Color? swipedColor
+  final List<GlassSwipeAction> trailing
   overrides: createState
 class RawGlassSwitch extends StatefulWidget
   const RawGlassSwitch({
@@ -9662,13 +9718,12 @@ final class SwipeActionsMotion extends Motion
   bool get held
   bool get isCommitted
   List<double> leadingButtons
-  bool get leadingCommitted
   int leadingCount
   bool leadingDestructive
   bool leadingFullSwipe
   void moveTo(double t, double value, {double velocity = ...})
   late final MotionValue<double> offset
-  void open(double t)
+  void open(double t, {bool leading = ...})
   ({bool leading, SwipeRelease release}) release(
     double t,
     double velocity, {
@@ -11077,8 +11132,11 @@ typedef GlassStepperBuilder (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassStepperDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassStepperHalf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwipeAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwipeActionBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwipeActionsController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwitchBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTextFieldBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11278,8 +11336,9 @@ class GlassStepperPlatter (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassStepperSign (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSubmenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSwipeAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwipeActionButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwipeActionsStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchKnob (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

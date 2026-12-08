@@ -266,8 +266,9 @@ void main() {
     await tester.pumpWidget(
       _app(
         RawGlassSwipeActions(
-          actionLabels: const ['Pin'],
-          onAction: actions.add,
+          trailing: [
+            GlassSwipeAction(title: 'Pin', onPressed: () => actions.add(0)),
+          ],
           actionBuilder: (context, details) =>
               const SizedBox(width: 80, child: Text('Pin')),
           child: const SizedBox(

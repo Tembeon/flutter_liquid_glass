@@ -17,8 +17,10 @@ const _strip = 10 + _actionWidth + 10 + _actionWidth + 10;
 const _open = 150.0;
 
 Widget _row(String name, List<String> log) => RawGlassSwipeActions(
-  actionLabels: const ['A', 'B'],
-  onAction: (i) => log.add('$name action $i'),
+  trailing: [
+    GlassSwipeAction(title: 'A', onPressed: () => log.add('$name action 0')),
+    GlassSwipeAction(title: 'B', onPressed: () => log.add('$name action 1')),
+  ],
   actionBuilder: (context, details) => SizedBox(
     width: _actionWidth,
     child: Text('$name ${details.index}'),

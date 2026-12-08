@@ -9,77 +9,63 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-/// One swipe action of a list row.
+part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart';
+
+/// The look of a [GlassSwipeActions] row, like Flutter's `ButtonStyle`.
 ///
-/// UIKit: `UIContextualAction`. SwiftUI: a `Button` in `swipeActions`.
-/// Flutter: `SlidableAction` of flutter_slidable.
+/// A row looks a field up in its own style, then in the theme's, then in its
+/// defaults; [merge] combines two styles the same way. An action's own
+/// [GlassSwipeAction.backgroundColor] and [GlassSwipeAction.foregroundColor]
+/// win over the style.
 ///
 /// See also:
 ///
-///  * [GlassSwipeActions], the row that shows it.
-///  * `SlidableAction` of flutter_slidable.
+///  * [GlassSwipeActions], the row it styles.
+///  * [GlassSwipeActionButton], the action it draws by default.
 @immutable
-final class const GlassSwipeAction({
-  /// What the action is called: its label, after its [icon] when it has
-  /// one unless [showsTitle] is false, and what accessibility reads.
-  required final String title,
+class const GlassSwipeActionsStyle({
+  /// What the moved row is drawn on: systemGray5 by default.
+  final Color? swipedColor,
 
-  /// Called when the action is pressed, or performed by a full swipe.
-  required final VoidCallback onPressed,
+  /// What shows behind the open strip: the page's background, as UIKit cuts
+  /// the card there. A list section sets its page's (systemGroupedBackground,
+  /// systemBackground in a plain list) where the theme sets none; outside a
+  /// section it is systemGroupedBackground.
+  final Color? revealColor,
 
-  /// Shown before [title], usually an [Icon]: the button is then a capsule 12 +
-  /// 20 + 4 + the title's width + 12 points wide, the icon centered in a 20
-  /// point room, as UIKit draws an action with an image and a title.
-  ///
-  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
-  final Widget? icon,
-
-  /// Whether an action with an [icon] shows its [title] beside it; false draws
-  /// the icon alone in a capsule 60 points wide, as UIKit draws an action with
-  /// an image and no title.
-  ///
-  /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
-  final bool showsTitle = true,
-
-  /// Whether the action destroys, as a delete does (UIKit `.destructive`):
-  /// systemRed by default.
-  final bool destructive = false,
-
-  /// The action's fill: systemRed for a destructive action, systemGray3
-  /// otherwise, by default.
+  /// The fill of an action that does not destroy: systemGray3 by default.
   final Color? backgroundColor,
 
-  /// The color of the action's label: by default white on the system fills,
-  /// as UIKit draws it, and on a [backgroundColor] of the app's white or
-  /// black, whichever reads on it (the prominent glass button's rule, not
-  /// measured on an action).
+  /// The fill of a destructive action: systemRed by default.
+  final Color? destructiveBackgroundColor,
+
+  /// The color of an action's label on the style's fills: white by default.
+  /// On an action's own [GlassSwipeAction.backgroundColor] the label takes
+  /// white or black, whichever reads on it.
   final Color? foregroundColor,
-}) {
-  /// Creates an action titled [title].
+
+  /// The title's style, before the text size setting scales it: the footnote
+  /// role by default.
+  final TextStyle? textStyle,
+
+  /// The ring around an action focused from the keyboard; null derives it
+  /// from systemBlue as Flutter's Cupertino controls do, and a transparent
+  /// color draws none.
+  final Color? focusColor,
+
+  /// What a mouse over an action adds to it; null for a pressed glass's
+  /// wash, and a transparent color shows none.
+  final Color? hoverColor,
+
+  /// Builds each action in place of [GlassSwipeActionButton]; the row then
+  /// draws its actions with no other field but [swipedColor] and
+  /// [revealColor].
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
+  final GlassSwipeActionBuilder? builder,
+}) extends GlassStyle<GlassSwipeActionsStyle> with _$GlassSwipeActionsStyle {
+  /// Creates a style.
   this;
-}
-
-/// The color the open strip of a swiped row shows behind its buttons: the
-/// page's background, as UIKit cuts the card there.
-///
-/// A list section gives it to its rows.
-@internal
-class const SwipeRevealColor({
-  /// The color behind an open strip.
-  required final Color color,
-  required super.child,
-  super.key,
-}) extends InheritedWidget {
-  /// Gives the rows below [color].
-  this;
-
-  /// The color around [context], or null.
-  static Color? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SwipeRevealColor>()?.color;
-
-  @override
-  bool updateShouldNotify(SwipeRevealColor oldWidget) =>
-      color != oldWidget.color;
 }
 
 /// A row that a finger swipes sideways to show its actions: [trailing]
@@ -97,16 +83,19 @@ class const SwipeRevealColor({
 /// as UIKit's `performsFirstActionWithFullSwipe`; a quick short flick only
 /// opens the row. A tap on the open row closes it, and so does a scroll, or
 /// a swipe of another row of the same `GlassListSection` or
-/// `GlassSliverListSection`.
+/// `GlassSliverListSection`. A [controller] opens and closes it from code
+/// and hears which side is open; an action's [GlassSwipeAction.confirm]
+/// holds the row until it answers.
 ///
-/// It draws UIKit 27.2's look: the moved row turns systemGray5 with a round end
-/// toward the actions, the strip behind them shows the page's background, and
-/// each action is a button 8 points shorter than the strip under the row (44 in
-/// a 53 point row), up to 80 where its side has an action with a title alone
-/// and up to 50 otherwise, in its fill (systemRed for a destructive one,
-/// systemGray3 otherwise): a white title in the footnote style, 13 points at
-/// the default text size and up to 17 at XXL, with 12 points on each side, or
-/// an [GlassSwipeAction.icon], 60 points wide alone and 50, a circle, once its
+/// It draws UIKit 27.2's look, which [style] changes: the moved row turns
+/// systemGray5 with a round end toward the actions, the strip behind them
+/// shows the page's background, and each action is a [GlassSwipeActionButton]
+/// 8 points shorter than the strip under the row (44 in a 53 point row), up
+/// to 80 where its side has an action with a title alone and up to 50
+/// otherwise, in its fill (systemRed for a destructive one, systemGray3
+/// otherwise): a white title in the footnote style, 13 points at the default
+/// text size and up to 17 at XXL, with 12 points on each side, or an
+/// [GlassSwipeAction.icon], 60 points wide alone and 50, a circle, once its
 /// side's buttons are capped at 50 tall. The actions of a side with a title
 /// alone have corners of 16 points, the others are capsules. The buttons of a
 /// side share the widest one's width where the row holds them so, else each
@@ -154,44 +143,38 @@ class const SwipeRevealColor({
 ///
 ///  * [RawGlassSwipeActions], the core it is built on.
 ///  * [GlassSwipeAction], one of its actions.
+///  * [GlassSwipeActionsStyle], its look.
 ///  * `GlassListRow`, a row it usually wraps.
-class GlassSwipeActions extends StatelessWidget {
-  /// Creates a row that shows [trailing] and [leading] when swiped.
-  const GlassSwipeActions({
-    required this.trailing,
-    required this.child,
-    this.leading = const [],
-    this.fullSwipe = true,
-    this.leadingFullSwipe = true,
-    super.key,
-  }) : _openOn = null;
-
-  const GlassSwipeActions._internal({
-    required this.trailing,
-    required this.child,
-    this.leading = const [],
-    this.fullSwipe = true,
-    this.leadingFullSwipe = true,
-    this._openOn,
-    super.key,
-  });
-
+class const GlassSwipeActions({
   /// The trailing actions, the first at the trailing edge.
-  final List<GlassSwipeAction> trailing;
-
-  /// The leading actions, the first at the leading edge.
-  final List<GlassSwipeAction> leading;
-
-  /// Whether a full swipe performs the first trailing action.
-  final bool fullSwipe;
-
-  /// Whether a full swipe performs the first leading action.
-  final bool leadingFullSwipe;
-
-  final Listenable? _openOn;
+  required final List<GlassSwipeAction> trailing,
 
   /// The row.
-  final Widget child;
+  required final Widget child,
+
+  /// The leading actions, the first at the leading edge.
+  final List<GlassSwipeAction> leading = const [],
+
+  /// Whether a full swipe performs the first trailing action.
+  final bool fullSwipe = true,
+
+  /// Whether a full swipe performs the first leading action.
+  final bool leadingFullSwipe = true,
+
+  /// Opens and closes the row from code and hears which side is open, or
+  /// null.
+  final GlassSwipeActionsController? controller,
+
+  /// Where the row publishes its states (dragged), or null.
+  final WidgetStatesController? statesController,
+
+  /// The row's look over the theme's; null leaves it to the theme, then the
+  /// defaults.
+  final GlassSwipeActionsStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a row that shows [trailing] and [leading] when swiped.
+  this;
 
   /// The text size setting an action's title stops growing at: UIKit
   /// draws it in the footnote style up to XXL, 17 points (13 at the
@@ -220,64 +203,35 @@ class GlassSwipeActions extends StatelessWidget {
       ? _maxTitledHeight
       : _maxIconHeight;
 
-  @override
-  Widget build(BuildContext context) => RawGlassSwipeActionsInternal.create(
-    actionLabels: [for (final action in trailing) action.title],
-    onAction: (i) => trailing[i].onPressed(),
-    leadingActionLabels: [for (final action in leading) action.title],
-    onLeadingAction: leading.isEmpty ? null : (i) => leading[i].onPressed(),
-    fullSwipe: fullSwipe,
-    leadingFullSwipe: leadingFullSwipe,
-    destructive: trailing.isNotEmpty && trailing.first.destructive,
-    leadingDestructive: leading.isNotEmpty && leading.first.destructive,
-    openOn: openOn,
-    swipedColor: GlassDynamicColor.resolve(GlassColors.systemGray5, context),
-    revealColor: GlassDynamicColor.resolve(
-      SwipeRevealColor.maybeOf(context) ?? GlassColors.systemGroupedBackground,
-      context,
-    ),
-    actionBuilder: (context, details) {
-      final side = details.leading ? leading : trailing;
-      return _ActionButton(
-        action: side[details.index],
-        details: details,
-        maxHeight: _maxHeightOf(side),
-        stacks: side.every(
-          (action) => _kindOf(action) == _ActionKind.iconAndTitle,
-        ),
+  static GlassSwipeActionsStyle _defaultsOf(BuildContext context) =>
+      GlassSwipeActionsStyle(
+        swipedColor: GlassColors.systemGray5,
+        revealColor: GlassColors.systemGroupedBackground,
+        backgroundColor: GlassColors.systemGray3,
+        destructiveBackgroundColor: GlassColors.systemRed,
+        foregroundColor: const Color(0xFFFFFFFF),
+        textStyle: GlassTheme.textStyleOf(context, GlassTextRole.footnote),
       );
-    },
-    child: child,
-  );
-}
 
-/// Package-internal members of [GlassSwipeActions].
-@internal
-extension GlassSwipeActionsInternal on GlassSwipeActions {
-  /// Creates a row as [GlassSwipeActions.new] does that also opens to its
-  /// trailing actions each time [openOn] notifies.
-  static GlassSwipeActions create({
-    required List<GlassSwipeAction> trailing,
-    required Widget child,
-    List<GlassSwipeAction> leading = const [],
-    bool fullSwipe = true,
-    bool leadingFullSwipe = true,
-    Listenable? openOn,
-    Key? key,
-  }) => GlassSwipeActions._internal(
-    trailing: trailing,
-    leading: leading,
-    fullSwipe: fullSwipe,
-    leadingFullSwipe: leadingFullSwipe,
-    openOn: openOn,
-    key: key,
-    child: child,
-  );
-
-  /// Opens the row to its trailing actions each time it notifies.
-  ///
-  /// See [RawGlassSwipeActionsInternal.openOn].
-  Listenable? get openOn => _openOn;
+  @override
+  Widget build(BuildContext context) {
+    final look = GlassTheme.resolveStyle(context, style, _defaultsOf(context));
+    return RawGlassSwipeActions(
+      trailing: trailing,
+      leading: leading,
+      fullSwipe: fullSwipe,
+      leadingFullSwipe: leadingFullSwipe,
+      controller: controller,
+      statesController: statesController,
+      swipedColor: GlassDynamicColor.resolve(look.swipedColor!, context),
+      revealColor: GlassDynamicColor.resolve(look.revealColor!, context),
+      actionBuilder:
+          look.builder ??
+          (context, details) =>
+              GlassSwipeActionButton(details: details, style: style),
+      child: child,
+    );
+  }
 }
 
 /// What an action shows: a title alone, an icon alone, or both.
@@ -293,35 +247,35 @@ _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
     ? _ActionKind.iconAndTitle
     : _ActionKind.icon;
 
-Color _fillOf(GlassSwipeAction action, BuildContext context) =>
-    GlassDynamicColor.resolve(
-      action.backgroundColor ??
-          (action.destructive
-              ? GlassColors.systemRed
-              : GlassColors.systemGray3),
-      context,
-    );
-
-/// An action's button in the room the row gives it: its fill on a rounded
-/// rectangle (beside a title alone) or a capsule, its label centered and cut
-/// by the edge while it grows, or, a destructive action stretched by a full
-/// swipe, at its edge toward the row; an action with an icon and a title
-/// also builds its icon alone and its title beneath, which [_ActionLayout]
-/// stands as the room calls for. The core's zone for it takes its input and
+/// An action of a [GlassSwipeActions] row in UIKit 27.2's look, the part a
+/// [GlassSwipeActionsStyle.builder] may keep: its fill on a rounded rectangle
+/// (beside a title alone) or a capsule, its label centered and cut by the
+/// edge while it grows, or, a destructive action stretched by a full swipe,
+/// at its edge toward the row; an action with an icon and a title also
+/// stands its title beneath its icon where the room calls for it.
+///
+/// It sizes itself by the actions of its side
+/// ([GlassSwipeActionDetails.actions]) and draws with [style] over the
+/// theme's [GlassSwipeActionsStyle] over the defaults; [GlassSwipeActions]
+/// describes the look. The row's zone for the action takes its input and
 /// speaks for it.
-class const _ActionButton({
-  required final GlassSwipeAction action,
+///
+/// See also:
+///
+///  * [GlassSwipeActions], the row that builds it.
+///  * [RawGlassSwipeActions], whose builder may keep it.
+class const GlassSwipeActionButton({
+  /// The action and where it stands.
   required final GlassSwipeActionDetails details,
 
-  /// The tallest the button stands beside its title: 80 where its side has
-  /// an action with a title alone, which also gives every button of the
-  /// side corners of 16; else 50, a capsule.
-  required final double maxHeight,
-
-  /// Whether every action of its side has an icon and a title, so that
-  /// their titles may stand beneath their icons.
-  required final bool stacks,
+  /// The look it draws with over the theme's and the defaults; the row
+  /// passes its own.
+  final GlassSwipeActionsStyle? style,
+  super.key,
 }) extends StatelessWidget {
+  /// Draws the action [details] describes.
+  this;
+
   /// How far a stretched destructive action's content stands in from its
   /// edge toward the row: a title's, and an icon's alone.
   static const double _stretchedInset = 16;
@@ -329,23 +283,35 @@ class const _ActionButton({
 
   @override
   Widget build(BuildContext context) {
-    final fill = _fillOf(action, context);
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      GlassSwipeActions._defaultsOf(context),
+    );
+    final action = details.action;
+    final maxHeight = GlassSwipeActions._maxHeightOf(details.actions);
+    final fill = GlassDynamicColor.resolve(
+      action.backgroundColor ??
+          (action.destructive
+              ? look.destructiveBackgroundColor!
+              : look.backgroundColor!),
+      context,
+    );
     final foreground = GlassDynamicColor.resolve(
       action.foregroundColor ??
           (action.backgroundColor == null
-              ? const Color(0xFFFFFFFF)
+              ? look.foregroundColor!
               : GlassTheme.contentColorOf(context)(fill)),
       context,
     );
     final icon = action.icon;
     final kind = _kindOf(action);
-    const role = GlassTextRole.footnote;
     final scale = GlassTextScale.of(
       context,
       max: GlassSwipeActions._maxTitleScale,
-      role: role,
+      role: GlassTextRole.footnote,
     );
-    final title = GlassTheme.textStyleOf(context, role);
+    final title = look.textStyle!;
     Widget text(Color color) => scale.apply(
       Text(
         action.title,
@@ -364,12 +330,16 @@ class const _ActionButton({
       ),
     );
     final squared = maxHeight == GlassSwipeActions._maxTitledHeight;
+    Widget pill({required double inset, required Widget label}) => _pill(
+      look,
+      fill: fill,
+      squared: squared,
+      inset: inset,
+      label: label,
+    );
     final alone = icon == null
         ? null
-        : _pill(
-            context,
-            fill: fill,
-            squared: squared,
+        : pill(
             inset:
                 _stretchedIconInset -
                 (GlassSwipeActions._iconWidth - GlassSwipeActions._iconGlyph) /
@@ -382,15 +352,14 @@ class const _ActionButton({
     return _ActionLayout(
       kind: kind,
       maxHeight: maxHeight,
-      stacks: stacks,
+      stacks: details.actions.every(
+        (action) => _kindOf(action) == _ActionKind.iconAndTitle,
+      ),
       compact: details.compact,
       stretched: action.destructive ? details.fullSwiped : null,
       children: [
         if (kind != _ActionKind.icon)
-          _pill(
-            context,
-            fill: fill,
-            squared: squared,
+          pill(
             inset: _stretchedInset,
             label: icon == null
                 ? text(foreground)
@@ -405,15 +374,13 @@ class const _ActionButton({
           ),
         ?alone,
         if (kind == _ActionKind.iconAndTitle)
-          text(
-            GlassTheme.colorsOf(context).secondaryLabel,
-          ),
+          text(GlassTheme.colorsOf(context).secondaryLabel),
       ],
     );
   }
 
   Widget _pill(
-    BuildContext context, {
+    GlassSwipeActionsStyle look, {
     required Color fill,
     required bool squared,
     required double inset,
@@ -422,12 +389,14 @@ class const _ActionButton({
     final radius = BorderRadius.all(
       Radius.circular(squared ? 16 : GlassSwipeActions._capsule),
     );
+    final leading = details.side == GlassSwipeSide.leading;
     final placed = MotionDriven(
       template: () {
-        final towardRow = action.destructive && details.fullSwiped.value;
+        final towardRow =
+            details.action.destructive && details.fullSwiped.value;
         return OverflowBox(
           alignment: towardRow
-              ? details.leading
+              ? leading
                     ? AlignmentDirectional.centerEnd
                     : AlignmentDirectional.centerStart
               : Alignment.center,
@@ -438,7 +407,7 @@ class const _ActionButton({
                 ? const EdgeInsets.symmetric(
                     horizontal: GlassSwipeActions._titlePadding,
                   )
-                : details.leading
+                : leading
                 ? EdgeInsetsDirectional.only(end: inset)
                 : EdgeInsetsDirectional.only(start: inset),
           ),
@@ -452,6 +421,8 @@ class const _ActionButton({
         color: fill,
         child: GlassHighlightPaint(
           states: details.states,
+          focusColor: look.focusColor,
+          hoverColor: look.hoverColor,
           shape: LiquidRoundedRectangle(radius: radius.topLeft.x),
           inside: true,
           wash: true,

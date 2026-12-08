@@ -109,7 +109,7 @@ export 'src/widgets/controls/slider.dart'
 export 'src/widgets/controls/stepper.dart'
     show GlassStepper, GlassStepperPlatter, GlassStepperSign, GlassStepperStyle;
 export 'src/widgets/controls/swipe_actions.dart'
-    show GlassSwipeAction, GlassSwipeActions;
+    show GlassSwipeActionButton, GlassSwipeActions, GlassSwipeActionsStyle;
 export 'src/widgets/controls/switch.dart'
     show GlassSwitch, GlassSwitchKnob, GlassSwitchStyle, GlassSwitchTrack;
 export 'src/widgets/controls/text_field.dart'

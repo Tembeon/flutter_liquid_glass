@@ -272,9 +272,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         (_leadingCommitted && value >= _leadingCommitAt);
   }
 
-  /// Whether the leading side's swipe is committed.
-  bool get leadingCommitted => _leadingCommitted;
-
   /// Whether a full swipe stretches the first action of the side the row is
   /// moved toward: past the commit, or since a release that performs it, while
   /// the row stands past that side's strip.
@@ -410,12 +407,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     return toward.clamp(0, _openVelocityLimit * distance) * (to - from).sign;
   }
 
-  /// Opens the row on its trailing actions from time [t], as the edit
-  /// control's tap does.
-  void open(double t) {
+  /// Opens the row from time [t] on its trailing actions, or its leading
+  /// ones where [leading], as the edit control's tap does.
+  void open(double t, {bool leading = false}) {
     advance(t);
     _show(t, 0);
-    moveTo(t, -stripWidth(leading: false));
+    final strip = stripWidth(leading: leading);
+    moveTo(t, leading ? strip : -strip);
   }
 
   void _show(double t, double from) {

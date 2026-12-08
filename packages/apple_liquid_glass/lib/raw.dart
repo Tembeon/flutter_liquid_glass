@@ -103,8 +103,11 @@ export 'src/raw/stepper.dart'
         RawGlassStepper;
 export 'src/raw/swipe_actions.dart'
     show
+        GlassSwipeAction,
         GlassSwipeActionBuilder,
         GlassSwipeActionDetails,
+        GlassSwipeActionsController,
+        GlassSwipeSide,
         RawGlassSwipeActions,
         SwipeGroup;
 export 'src/raw/switch.dart'
