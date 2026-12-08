@@ -348,7 +348,8 @@ class _AlertViewState() extends State<_AlertView> {
   }
 
   Widget _buildCard(double width, BuildContext context) {
-    final label = GlassTheme.colorsOf(context).label;
+    final colors = GlassTheme.colorsOf(context);
+    final label = colors.label;
     final title = widget.title;
     final message = widget.message;
     final both = title != null && message != null;
@@ -372,10 +373,10 @@ class _AlertViewState() extends State<_AlertView> {
         DefaultTextStyle(
           style: _text.resolve(
             (both
-                    ? const TextStyle(
+                    ? TextStyle(
                         fontSize: 15,
                         height: _AlertLook.messageHeight,
-                        color: GlassColors.secondaryLabel,
+                        color: colors.secondaryLabel,
                       )
                     : TextStyle(
                         fontSize: _AlertLook.textFontSize,
@@ -647,10 +648,7 @@ class const _AlertFieldLook({
                             overflow: TextOverflow.ellipsis,
                             textScaler: scale.scaler,
                             style: text.copyWith(
-                              color: GlassDynamicColor.resolve(
-                                GlassColors.tertiaryLabel,
-                                context,
-                              ),
+                              color: GlassTheme.colorsOf(context).tertiaryLabel,
                             ),
                           ),
                         ),

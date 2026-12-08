@@ -516,6 +516,70 @@ abstract final class GlassColors() {
     darkHighContrastColor: Color(0xFFFFA056),
   );
 
+  /// Yellow.
+  static const systemYellow = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFFFFCC00),
+    darkColor: Color(0xFFFFD600),
+    highContrastColor: Color(0xFFA16A00),
+    darkHighContrastColor: Color(0xFFFEDF43),
+  );
+
+  /// Mint.
+  static const systemMint = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFF00C8B3),
+    darkColor: Color(0xFF00DAC3),
+    highContrastColor: Color(0xFF008575),
+    darkHighContrastColor: Color(0xFF54DFCB),
+  );
+
+  /// Teal.
+  static const systemTeal = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFF00C3D0),
+    darkColor: Color(0xFF00D2E0),
+    highContrastColor: Color(0xFF008198),
+    darkHighContrastColor: Color(0xFF3BDDEC),
+  );
+
+  /// Cyan.
+  static const systemCyan = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFF00C0E8),
+    darkColor: Color(0xFF3CD3FE),
+    highContrastColor: Color(0xFF007EAE),
+    darkHighContrastColor: Color(0xFF6DD9FF),
+  );
+
+  /// Indigo.
+  static const systemIndigo = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFF6155F5),
+    darkColor: Color(0xFF6D7CFF),
+    highContrastColor: Color(0xFF564ADE),
+    darkHighContrastColor: Color(0xFFA7AAFF),
+  );
+
+  /// Purple.
+  static const systemPurple = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFFCB30E0),
+    darkColor: Color(0xFFDB34F2),
+    highContrastColor: Color(0xFFB02FC2),
+    darkHighContrastColor: Color(0xFFEA8DFF),
+  );
+
+  /// Pink.
+  static const systemPink = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFFFF2D55),
+    darkColor: Color(0xFFFF375F),
+    highContrastColor: Color(0xFFE7124D),
+    darkHighContrastColor: Color(0xFFFF8AC4),
+  );
+
+  /// Brown.
+  static const systemBrown = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFFAC7F5E),
+    darkColor: Color(0xFFB78A66),
+    highContrastColor: Color(0xFF956D51),
+    darkHighContrastColor: Color(0xFFDBA679),
+  );
+
   /// The mid gray.
   static const systemGray = GlassDynamicColor.withBrightnessAndContrast(
     color: Color(0xFF8E8E93),

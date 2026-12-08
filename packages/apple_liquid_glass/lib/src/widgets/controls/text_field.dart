@@ -659,10 +659,7 @@ class const _TextFieldLook({
     final error = errorText;
     final note = error ?? helperText;
     if (label == null && note == null) return ringed;
-    final secondary = GlassDynamicColor.resolve(
-      GlassColors.secondaryLabel,
-      context,
-    );
+    final secondary = GlassTheme.colorsOf(context).secondaryLabel;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

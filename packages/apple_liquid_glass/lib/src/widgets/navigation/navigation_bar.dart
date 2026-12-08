@@ -660,10 +660,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         line(
           subtitle,
           _Metrics.subtitle.copyWith(
-            color: GlassDynamicColor.resolve(
-              GlassColors.secondaryLabel,
-              context,
-            ),
+            color: GlassTheme.colorsOf(context).secondaryLabel,
           ),
         ),
       ],
@@ -884,10 +881,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                                     child: DefaultTextStyle(
                                       style: largeScale.resolve(
                                         _Metrics.largeSubtitle.copyWith(
-                                          color: GlassDynamicColor.resolve(
-                                            GlassColors.secondaryLabel,
-                                            context,
-                                          ),
+                                          color: GlassTheme.colorsOf(context)
+                                              .secondaryLabel,
                                         ),
                                       ),
                                       maxLines: 1,

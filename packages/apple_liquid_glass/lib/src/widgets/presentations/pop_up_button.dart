@@ -177,7 +177,7 @@ class const _PopUpChevrons() extends StatelessWidget {
     final color =
         IconTheme.of(context).color ??
         DefaultTextStyle.of(context).style.color ??
-        GlassDynamicColor.resolve(GlassColors.label, context);
+        GlassTheme.colorsOf(context).label;
     return ExcludeSemantics(
       child: CustomPaint(size: size, painter: _ChevronsPainter(color)),
     );

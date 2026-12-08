@@ -232,33 +232,36 @@ class const _ActionCircle({
   required final GlassTabBarMetrics metrics,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => RawGlassButton(
-    onPressed: action.onPressed,
-    semanticLabel: action.semanticLabel,
-    builder: (context, details) => GlassSurface.live(
-      frame: details.body,
-      states: details.statesListenable,
-      child: details.label,
-    ),
-    child: Builder(
-      builder: (context) => IconTheme.merge(
-        data: IconThemeData(
-          size: metrics.glyphSize,
-          color:
-              StateColors(
-                context,
-                {if (action.onPressed == null) WidgetState.disabled},
-              )(
-                WidgetStateMapper<Color?>({
-                  WidgetState.disabled: GlassColors.tertiaryLabel,
-                  WidgetState.any: GlassTheme.colorsOf(context).label,
-                }),
-              ),
-        ),
-        child: Center(child: action.icon),
+  Widget build(BuildContext context) {
+    final colors = GlassTheme.colorsOf(context);
+    return RawGlassButton(
+      onPressed: action.onPressed,
+      semanticLabel: action.semanticLabel,
+      builder: (context, details) => GlassSurface.live(
+        frame: details.body,
+        states: details.statesListenable,
+        child: details.label,
       ),
-    ),
-  );
+      child: Builder(
+        builder: (context) => IconTheme.merge(
+          data: IconThemeData(
+            size: metrics.glyphSize,
+            color:
+                StateColors(
+                  context,
+                  {if (action.onPressed == null) WidgetState.disabled},
+                )(
+                  WidgetStateMapper<Color?>({
+                    WidgetState.disabled: colors.tertiaryLabel,
+                    WidgetState.any: colors.label,
+                  }),
+                ),
+          ),
+          child: Center(child: action.icon),
+        ),
+      ),
+    );
+  }
 }
 
 /// A prominent tab's glass circle: a glass button with the tab's glyph,
@@ -288,7 +291,7 @@ class const _ProminentCircle({
           data: IconThemeData(
             size: metrics.glyphSize,
             color: !destination.enabled
-                ? GlassDynamicColor.resolve(GlassColors.tertiaryLabel, context)
+                ? GlassTheme.colorsOf(context).tertiaryLabel
                 : selected
                 ? GlassTheme.tintOf(context)
                 : GlassTheme.colorsOf(context).label,

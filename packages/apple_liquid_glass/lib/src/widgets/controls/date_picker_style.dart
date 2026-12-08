@@ -135,9 +135,12 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
     final accent = GlassDynamicColor.plain(
       GlassTheme.tintOf(context, look.accentColor),
     );
-    final labelColor = resolved(look.labelColor) ?? system(GlassColors.label);
+    final colors = GlassTheme.colorsOf(context);
+    final labelColor =
+        resolved(look.labelColor) ?? GlassDynamicColor.plain(colors.label);
     final weekdayColor =
-        resolved(look.weekdayColor) ?? system(GlassColors.secondaryLabel);
+        resolved(look.weekdayColor) ??
+        GlassDynamicColor.plain(colors.secondaryLabel);
     final fill = system(GlassColors.tertiarySystemFill);
     return GlassDatePickerStyle(
       labelFillColor: resolved(look.labelFillColor) ?? fill,
@@ -151,8 +154,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
           resolved(look.selectedDayTextColor) ??
           GlassTheme.contentColorOf(context)(labelColor),
       unavailableDayTextColor:
-          resolved(look.unavailableDayTextColor) ??
-          GlassDynamicColor.resolve(GlassColors.quaternaryLabel, context),
+          resolved(look.unavailableDayTextColor) ?? colors.quaternaryLabel,
       wheelBandColor: resolved(look.wheelBandColor) ?? fill,
       focusColor: resolved(look.focusColor),
       hoverColor: resolved(look.hoverColor),

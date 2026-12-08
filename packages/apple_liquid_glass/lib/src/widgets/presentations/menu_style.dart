@@ -71,6 +71,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   static GlassMenuStyle resolve(BuildContext context, GlassMenuStyle? style) {
     Color resolved(Color color) =>
         GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
+    final colors = GlassTheme.colorsOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       style,
@@ -87,10 +88,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       ),
       highlightColor: resolved(look.highlightColor ?? MenuLook.highlightColor),
       secondaryColor: resolved(
-        look.secondaryColor ?? GlassColors.secondaryLabel,
+        look.secondaryColor ?? colors.secondaryLabel,
       ),
       disabledColor: resolved(
-        look.disabledColor ?? GlassTheme.colorsOf(context).tertiaryLabel,
+        look.disabledColor ?? colors.tertiaryLabel,
       ),
       separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
       paletteSelectionColor: resolved(

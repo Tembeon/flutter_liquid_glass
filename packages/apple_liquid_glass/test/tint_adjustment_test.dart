@@ -211,8 +211,12 @@ void main() {
     );
     expect(colors.label, isSameColorAs(const Color(0xFF000022)));
     expect(
-      colors.tertiaryLabel,
-      isSameColorAs(GlassColors.tertiaryLabel.darkColor),
+      [colors.secondaryLabel, colors.tertiaryLabel, colors.quaternaryLabel],
+      [
+        isSameColorAs(GlassColors.secondaryLabel.darkColor),
+        isSameColorAs(GlassColors.tertiaryLabel.darkColor),
+        isSameColorAs(GlassColors.quaternaryLabel.darkColor),
+      ],
     );
   });
 }

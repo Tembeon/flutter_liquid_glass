@@ -82,6 +82,39 @@ void main() {
     expect(separators, findsOneWidget);
   });
 
+  testWidgets("the theme's scheme colors a section's footer and a disabled "
+      "row's subtitle, the levels below label", (tester) async {
+    const secondary = Color(0xFF000077);
+    const quaternary = Color(0xFF000088);
+    await tester.pumpWidget(
+      _app(
+        const GlassListSection(
+          footer: Text('Footer'),
+          children: [
+            GlassListRow(
+              title: Text('Off'),
+              subtitle: Text('Note'),
+              enabled: false,
+            ),
+          ],
+        ),
+        theme: const GlassThemeData(
+          colorScheme: GlassColorScheme(
+            secondaryLabel: secondary,
+            quaternaryLabel: quaternary,
+          ),
+        ),
+      ),
+    );
+    Color colorOf(String text) => tester
+        .renderObject<RenderParagraph>(find.text(text))
+        .text
+        .style!
+        .color!;
+    expect(colorOf('Footer'), isSameColorAs(secondary));
+    expect(colorOf('Note'), isSameColorAs(quaternary));
+  });
+
   testWidgets('a section lays its rows on an inset card with separators '
       'between them', (tester) async {
     await tester.pumpWidget(

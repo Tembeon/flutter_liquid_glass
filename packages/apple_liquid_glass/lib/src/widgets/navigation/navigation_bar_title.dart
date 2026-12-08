@@ -261,7 +261,7 @@ class const _TitleMenuGlyph() extends StatelessWidget {
           GlassColors.secondarySystemFill,
           context,
         ),
-        chevron: GlassDynamicColor.resolve(GlassColors.secondaryLabel, context),
+        chevron: GlassTheme.colorsOf(context).secondaryLabel,
       ),
     ),
   );

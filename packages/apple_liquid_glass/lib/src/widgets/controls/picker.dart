@@ -176,7 +176,7 @@ class const GlassPicker({
     final text = scale.resolve(
       TextStyle(
         fontSize: WheelLook.titleSize,
-        color: GlassDynamicColor.resolve(GlassColors.label, context),
+        color: GlassTheme.colorsOf(context).label,
       ).merge(look.textStyle),
     );
     final highlights = GlassHighlightLook.of(

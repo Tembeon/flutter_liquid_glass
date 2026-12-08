@@ -53,7 +53,7 @@ class const _SearchCircle({
                             barLabelStyle.copyWith(
                               color: StateColors(context, const {})(
                                 GlassSearchField.placeholderColors,
-                                GlassColors.secondaryLabel,
+                                GlassTheme.colorsOf(context).secondaryLabel,
                               ),
                             ),
                           ),

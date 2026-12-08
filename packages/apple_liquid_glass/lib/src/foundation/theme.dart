@@ -26,9 +26,15 @@ final class const GlassColorScheme({
   /// Primary text, in place of [GlassColors.label].
   final Color? label,
 
+  /// Secondary text, in place of [GlassColors.secondaryLabel].
+  final Color? secondaryLabel,
+
   /// Tertiary text and disabled labels, in place of
   /// [GlassColors.tertiaryLabel].
   final Color? tertiaryLabel,
+
+  /// Quaternary text, in place of [GlassColors.quaternaryLabel].
+  final Color? quaternaryLabel,
 }) with Diagnosticable {
   /// Creates a scheme; every field defaults to the native color.
   this;
@@ -37,11 +43,15 @@ final class const GlassColorScheme({
   GlassColorScheme copyWith({
     Map<GlassRole, Color>? surfaces,
     Color? label,
+    Color? secondaryLabel,
     Color? tertiaryLabel,
+    Color? quaternaryLabel,
   }) => GlassColorScheme(
     surfaces: surfaces ?? this.surfaces,
     label: label ?? this.label,
+    secondaryLabel: secondaryLabel ?? this.secondaryLabel,
     tertiaryLabel: tertiaryLabel ?? this.tertiaryLabel,
+    quaternaryLabel: quaternaryLabel ?? this.quaternaryLabel,
   );
 
   /// This scheme over [other]: what this scheme leaves null, and the
@@ -53,7 +63,9 @@ final class const GlassColorScheme({
     return GlassColorScheme(
       surfaces: {...other.surfaces, ...surfaces},
       label: label ?? other.label,
+      secondaryLabel: secondaryLabel ?? other.secondaryLabel,
       tertiaryLabel: tertiaryLabel ?? other.tertiaryLabel,
+      quaternaryLabel: quaternaryLabel ?? other.quaternaryLabel,
     );
   }
 
@@ -73,9 +85,19 @@ final class const GlassColorScheme({
             role: color,
       },
       label: GlassDynamicColor.lerp(a.label, b.label, t),
+      secondaryLabel: GlassDynamicColor.lerp(
+        a.secondaryLabel,
+        b.secondaryLabel,
+        t,
+      ),
       tertiaryLabel: GlassDynamicColor.lerp(
         a.tertiaryLabel,
         b.tertiaryLabel,
+        t,
+      ),
+      quaternaryLabel: GlassDynamicColor.lerp(
+        a.quaternaryLabel,
+        b.quaternaryLabel,
         t,
       ),
     );
@@ -86,13 +108,17 @@ final class const GlassColorScheme({
       other is GlassColorScheme &&
       mapEquals(other.surfaces, surfaces) &&
       other.label == label &&
-      other.tertiaryLabel == tertiaryLabel;
+      other.secondaryLabel == secondaryLabel &&
+      other.tertiaryLabel == tertiaryLabel &&
+      other.quaternaryLabel == quaternaryLabel;
 
   @override
   int get hashCode => Object.hash(
     Object.hashAllUnordered(surfaces.entries.map((e) => (e.key, e.value))),
     label,
+    secondaryLabel,
     tertiaryLabel,
+    quaternaryLabel,
   );
 
   @override
@@ -107,7 +133,13 @@ final class const GlassColorScheme({
         ),
       )
       ..add(ColorProperty('label', label, defaultValue: null))
-      ..add(ColorProperty('tertiaryLabel', tertiaryLabel, defaultValue: null));
+      ..add(
+        ColorProperty('secondaryLabel', secondaryLabel, defaultValue: null),
+      )
+      ..add(ColorProperty('tertiaryLabel', tertiaryLabel, defaultValue: null))
+      ..add(
+        ColorProperty('quaternaryLabel', quaternaryLabel, defaultValue: null),
+      );
   }
 }
 
@@ -122,9 +154,17 @@ final class const GlassResolvedColorScheme({
   /// Primary text: [GlassColorScheme.label], else [GlassColors.label].
   required final Color label,
 
+  /// Secondary text: [GlassColorScheme.secondaryLabel], else
+  /// [GlassColors.secondaryLabel].
+  required final Color secondaryLabel,
+
   /// Tertiary text and disabled labels: [GlassColorScheme.tertiaryLabel],
   /// else [GlassColors.tertiaryLabel].
   required final Color tertiaryLabel,
+
+  /// Quaternary text: [GlassColorScheme.quaternaryLabel], else
+  /// [GlassColors.quaternaryLabel].
+  required final Color quaternaryLabel,
 }) with Diagnosticable {
   /// Creates the colors of a place.
   this;
@@ -133,17 +173,22 @@ final class const GlassResolvedColorScheme({
   bool operator ==(Object other) =>
       other is GlassResolvedColorScheme &&
       other.label == label &&
-      other.tertiaryLabel == tertiaryLabel;
+      other.secondaryLabel == secondaryLabel &&
+      other.tertiaryLabel == tertiaryLabel &&
+      other.quaternaryLabel == quaternaryLabel;
 
   @override
-  int get hashCode => Object.hash(label, tertiaryLabel);
+  int get hashCode =>
+      Object.hash(label, secondaryLabel, tertiaryLabel, quaternaryLabel);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
       ..add(ColorProperty('label', label))
-      ..add(ColorProperty('tertiaryLabel', tertiaryLabel));
+      ..add(ColorProperty('secondaryLabel', secondaryLabel))
+      ..add(ColorProperty('tertiaryLabel', tertiaryLabel))
+      ..add(ColorProperty('quaternaryLabel', quaternaryLabel));
   }
 }
 
@@ -611,7 +656,15 @@ class const GlassTheme({
         GlassDynamicColor.resolveWith(color ?? native, traits);
     return GlassResolvedColorScheme(
       label: resolved(scheme?.label, GlassColors.label),
+      secondaryLabel: resolved(
+        scheme?.secondaryLabel,
+        GlassColors.secondaryLabel,
+      ),
       tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
+      quaternaryLabel: resolved(
+        scheme?.quaternaryLabel,
+        GlassColors.quaternaryLabel,
+      ),
     );
   }
 

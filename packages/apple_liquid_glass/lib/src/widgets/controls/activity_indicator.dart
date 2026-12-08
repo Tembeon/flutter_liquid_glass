@@ -149,10 +149,7 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
     final label = widget.label;
     final value = widget.currentValueLabel;
     if (label == null && value == null) return indicator;
-    final secondary = GlassDynamicColor.resolve(
-      GlassColors.secondaryLabel,
-      context,
-    );
+    final secondary = GlassTheme.colorsOf(context).secondaryLabel;
     Widget text(GlassTextRole role, Widget child) => GlassDefaultTextStyle(
       role: role,
       child: DefaultTextStyle.merge(

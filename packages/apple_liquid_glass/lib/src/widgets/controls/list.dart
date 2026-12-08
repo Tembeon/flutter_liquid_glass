@@ -745,8 +745,8 @@ GlassListStyle _sectionLook(
   GlassListStyle? style, [
   GlassListLayout layout = GlassListLayout.insetGrouped,
 ]) {
-  final GlassResolvedColorScheme(:label, tertiaryLabel: tertiary) =
-      GlassTheme.colorsOf(context);
+  final colors = GlassTheme.colorsOf(context);
+  final GlassResolvedColorScheme(:label, tertiaryLabel: tertiary) = colors;
   return GlassTheme.resolveStyle(
     context,
     style,
@@ -764,9 +764,9 @@ GlassListStyle _sectionLook(
         WidgetState.disabled: tertiary,
         WidgetState.any: label,
       }),
-      secondaryColor: const WidgetStateMapper<Color?>({
-        WidgetState.disabled: GlassColors.quaternaryLabel,
-        WidgetState.any: GlassColors.secondaryLabel,
+      secondaryColor: WidgetStateMapper<Color?>({
+        WidgetState.disabled: colors.quaternaryLabel,
+        WidgetState.any: colors.secondaryLabel,
       }),
       iconColor: WidgetStateMapper<Color?>({
         WidgetState.disabled: tertiary,

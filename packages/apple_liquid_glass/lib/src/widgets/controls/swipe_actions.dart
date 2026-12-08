@@ -406,7 +406,7 @@ class const _ActionButton({
         ?alone,
         if (kind == _ActionKind.iconAndTitle)
           text(
-            GlassDynamicColor.resolve(GlassColors.secondaryLabel, context),
+            GlassTheme.colorsOf(context).secondaryLabel,
           ),
       ],
     );

@@ -162,10 +162,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       Offset.zero & info.childSize,
     );
     final shortcut = widget.shortcut;
-    final secondary = GlassDynamicColor.resolve(
-      GlassColors.secondaryLabel,
-      context,
-    );
+    final secondary = GlassTheme.colorsOf(context).secondaryLabel;
     return GlassPresentationBoundary(
       level: null,
       child: IgnorePointer(
