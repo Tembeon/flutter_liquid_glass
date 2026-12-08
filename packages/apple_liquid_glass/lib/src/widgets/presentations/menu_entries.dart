@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// One element of a menu: a row, a section, a submenu, a divider, a
-/// deferred group or a free-form row.
+/// One element of a menu: a row, an option, a section, a submenu, a
+/// divider, a deferred group or a free-form row.
 ///
 /// The entries mirror UIKit's menu elements (`UIAction`, `UIMenu`,
 /// `UIDeferredMenuElement`) and SwiftUI's `Menu` content (`Button`,
@@ -184,6 +184,10 @@ class const GlassMenuSection({
 /// A row that opens a nested menu as a card stacked over this one: a
 /// nested `UIMenu` or SwiftUI `Menu`.
 ///
+/// The card lays its entries out as full-width rows. A submenu that is one
+/// choice, or a grid of cells, holds a [GlassMenuSection] with those options,
+/// one section for each group a [GlassMenuDivider] would have split.
+///
 /// See also:
 ///
 ///  * [GlassMenuSection], a group shown inline.
@@ -210,12 +214,6 @@ class const GlassSubmenu({
 
   /// Whether the row is left out of the menu.
   final bool hidden = false,
-
-  /// Whether the nested rows form one choice.
-  final bool singleSelection = false,
-
-  /// How the nested rows are laid out.
-  final GlassMenuElementSize elementSize = GlassMenuElementSize.large,
 }) extends GlassMenuEntry {
   /// Creates a submenu.
   this;
@@ -299,6 +297,44 @@ class const GlassMenuWidget({
   this;
 }
 
+/// A row that stands for a value: an option of a pop-up button's menu, the
+/// `UIAction` of a `.singleSelection` menu.
+///
+/// The row draws as a [GlassMenuItem], checked where [value] equals the value
+/// of the [GlassMenuSelection] its menu is given, and choosing it reports
+/// [value] through that selection's `onChanged`. Options can sit anywhere in
+/// the menu: in sections, in submenus, in what a [GlassMenuDeferred] loads.
+///
+/// A menu with no selection, such as a menu of actions, asserts in a debug
+/// build and draws the row disabled.
+///
+/// See also:
+///
+///  * `GlassPopUpButton`, whose menu holds options of its value.
+///  * [GlassMenuSelection], the value the row is checked against.
+///  * [GlassMenuItem], a row that runs an action.
+class const GlassPopUpItem<T>({
+  /// What the row stands for.
+  required final T value,
+
+  /// The row's title; on a pop-up button, also the button's label while
+  /// [value] is chosen.
+  required final String title,
+
+  /// A second line under the title in the secondary color.
+  final String? subtitle,
+
+  /// The leading glyph, usually an [Icon], if any; drawn at the menu's
+  /// icon size in the row's text color unless it sets its own.
+  final Widget? icon,
+
+  /// Whether the row can be chosen.
+  final bool enabled = true,
+}) extends GlassMenuEntry {
+  /// Creates a row standing for [value], titled [title].
+  this;
+}
+
 /// The value a menu's rows stand for, and what a choice of one reports, as a
 /// pop-up button gives the menu of its anchor.
 ///
@@ -307,6 +343,7 @@ class const GlassMenuWidget({
 /// See also:
 ///
 ///  * `GlassMenuAnchor.selection`, where a menu takes it.
+///  * [GlassPopUpItem], a row that stands for a value.
 @immutable
 final class const GlassMenuSelection({
   /// The chosen value.

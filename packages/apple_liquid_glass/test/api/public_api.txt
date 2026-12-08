@@ -3155,44 +3155,58 @@ class GlassPlatformScope extends StatefulWidget
   const GlassPlatformScope({required Widget child, Key? key})
   final Widget child
   overrides: createState
-class GlassPopUpButton<T> extends StatelessWidget
+class GlassPopUpButton<T> extends StatefulWidget
   const GlassPopUpButton({
     required T value,
-    required List<GlassPopUpItem<T>> items,
+    required List<GlassMenuEntry> menuChildren,
     required void Function(T)? onChanged,
     Widget Function(BuildContext, GlassPopUpButtonDetails)? builder,
     GlassMenuStyle? style,
     GlassMenuOrder order = ...,
     GlassMenuController? controller,
+    void Function()? onOpen,
+    void Function()? onClose,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     Key? key,
   })
   final Widget Function(BuildContext, GlassPopUpButtonDetails)? builder
   final GlassMenuController? controller
-  final List<GlassPopUpItem<T>> items
+  final FocusNode? focusNode
+  final List<GlassMenuEntry> menuChildren
   final void Function(T)? onChanged
+  final void Function()? onClose
+  final void Function()? onOpen
   final GlassMenuOrder order
   final String? semanticLabel
+  final WidgetStatesController? statesController
   final GlassMenuStyle? style
   final T value
-  overrides: build
+  overrides: createState
 typedef GlassPopUpButtonBuilder = Widget Function(BuildContext, GlassPopUpButtonDetails)
 final class GlassPopUpButtonDetails
   const GlassPopUpButtonDetails({
     required void Function()? onPressed,
     required Widget label,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
+  final FocusNode? focusNode
   final Widget label
   final void Function()? onPressed
-class GlassPopUpItem<T>
+  final WidgetStatesController? statesController
+class GlassPopUpItem<T> extends GlassMenuEntry
   const GlassPopUpItem({
     required T value,
     required String title,
+    String? subtitle,
     Widget? icon,
     bool enabled = ...,
   })
   final bool enabled
   final Widget? icon
+  final String? subtitle
   final String title
   final T value
 final class GlassPopoverAdaptation
@@ -4528,16 +4542,12 @@ class GlassSubmenu extends GlassMenuEntry
     bool destructive = ...,
     bool enabled = ...,
     bool hidden = ...,
-    bool singleSelection = ...,
-    GlassMenuElementSize elementSize = ...,
   })
   final List<GlassMenuEntry> children
   final bool destructive
-  final GlassMenuElementSize elementSize
   final bool enabled
   final bool hidden
   final Widget? icon
-  final bool singleSelection
   final String? subtitle
   final String title
 class GlassSurface extends StatefulWidget
@@ -6788,8 +6798,6 @@ class MenuLayout
     MenuMetrics metrics = ...,
     bool reversed = ...,
     bool rtl = ...,
-    bool singleSelection = ...,
-    MenuSpecSize size = ...,
     MenuRowSpec? header,
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,

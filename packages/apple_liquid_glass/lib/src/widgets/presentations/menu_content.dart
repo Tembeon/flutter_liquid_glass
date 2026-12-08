@@ -68,7 +68,12 @@ class MenuContent({
   /// The root list, reversed for a menu that opens upward unless the
   /// order is fixed.
   MenuLayout root({required bool reversed}) => MenuLayout.build(
-    menuSpecs(entries, loadingLabel: loadingLabel, resolve: _resolve),
+    menuSpecs(
+      entries,
+      loadingLabel: loadingLabel,
+      resolve: _resolve,
+      selection: selection,
+    ),
     metrics: metrics,
     reversed: reversed && order != GlassMenuOrder.fixed,
     rtl: rtl,
@@ -81,21 +86,29 @@ class MenuContent({
     final entry = target.entry;
     if (entry is! GlassSubmenu) return null;
     return MenuLayout.build(
-      menuSpecs(entry.children, loadingLabel: loadingLabel, resolve: _resolve),
+      menuSpecs(
+        entry.children,
+        loadingLabel: loadingLabel,
+        resolve: _resolve,
+        selection: selection,
+      ),
       metrics: metrics,
       rtl: rtl,
       header: menuRowSpec(entry),
-      singleSelection: entry.singleSelection,
-      size: menuSpecSize(entry.elementSize),
       widgetHeight: _heightOf,
       titleLines: _lines,
     );
   }
 
-  /// Runs the action behind [target].
+  /// Runs the action behind [target], or reports the value of the option
+  /// behind it through [selection].
   void activate(MenuTarget target) {
-    final entry = target.entry;
-    if (entry is GlassMenuItem) entry.onPressed?.call();
+    switch (target.entry) {
+      case MenuOptionRow(:final option):
+        selection?.onChanged?.call(option.value);
+      case GlassMenuItem(:final onPressed):
+        onPressed?.call();
+    }
   }
 
   /// Tells the items behind [from] and [to] that the highlight moved.
@@ -178,18 +191,22 @@ class MenuContent({
 
 /// The specs the menu's layout reads of [entries]: hidden entries left
 /// out, a deferred group spliced in as [resolve] answers it, or a loading
-/// row while it answers null.
+/// row while it answers null, each option a row checked where its value is
+/// [selection]'s.
 @internal
 List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
+  GlassMenuSelection? selection,
 }) => [
   for (final entry in entries)
     ...switch (entry) {
       GlassMenuItem(:final hidden) ||
       GlassSubmenu(:final hidden) when hidden => const <MenuSpec>[],
-      GlassMenuItem() || GlassSubmenu() => [menuRowSpec(entry)],
+      GlassMenuItem() || GlassSubmenu() || GlassPopUpItem<Object?>() => [
+        menuRowSpec(entry, selection: selection),
+      ],
       GlassMenuWidget(:final height, :final id) => [
         MenuWidgetSpec(height: height, key: id, entry: entry),
       ],
@@ -199,6 +216,7 @@ List<MenuSpec> menuSpecs(
           answer,
           loadingLabel: loadingLabel,
           resolve: resolve,
+          selection: selection,
         ),
         null => [MenuLoadingSpec(loadingTitle ?? loadingLabel, entry: entry)],
       },
@@ -208,6 +226,7 @@ List<MenuSpec> menuSpecs(
             entry.children,
             loadingLabel: loadingLabel,
             resolve: resolve,
+            selection: selection,
           ),
           title: entry.title,
           singleSelection: entry.singleSelection,
@@ -221,9 +240,13 @@ List<MenuSpec> menuSpecs(
     },
 ];
 
-/// The spec of an item or a submenu.
+/// The spec of an item, an option or a submenu; an option is the row
+/// [menuOptionRow] makes of it under [selection].
 @internal
-MenuRowSpec menuRowSpec(GlassMenuEntry entry) => switch (entry) {
+MenuRowSpec menuRowSpec(
+  GlassMenuEntry entry, {
+  GlassMenuSelection? selection,
+}) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
@@ -243,8 +266,50 @@ MenuRowSpec menuRowSpec(GlassMenuEntry entry) => switch (entry) {
     marked: entry.state != GlassMenuItemState.off,
     entry: entry,
   ),
+  GlassPopUpItem<Object?>() => menuRowSpec(menuOptionRow(entry, selection)),
   _ => MenuRowSpec(title: '', enabled: false, entry: entry),
 };
+
+/// The row [option] draws as under [selection]: checked where its value is
+/// the selection's, disabled with no selection, which asserts.
+@internal
+MenuOptionRow menuOptionRow(
+  GlassPopUpItem<Object?> option,
+  GlassMenuSelection? selection,
+) {
+  assert(
+    selection != null,
+    "A GlassPopUpItem stands for a value of its menu's selection: give "
+    'the menu a GlassMenuSelection, as GlassPopUpButton does.',
+  );
+  return MenuOptionRow(
+    option,
+    title: option.title,
+    subtitle: option.subtitle,
+    icon: option.icon,
+    enabled: option.enabled && selection != null,
+    state: selection != null && option.value == selection.value
+        ? GlassMenuItemState.on
+        : GlassMenuItemState.off,
+  );
+}
+
+/// A [GlassPopUpItem] as the [GlassMenuItem] the menu draws, reads to
+/// accessibility and finds by type select; choosing it reports the option's
+/// value through the menu's selection.
+@internal
+class const MenuOptionRow(
+  /// The option the row stands for.
+  final GlassPopUpItem<Object?> option, {
+  required super.title,
+  super.subtitle,
+  super.icon,
+  super.enabled,
+  super.state,
+}) extends GlassMenuItem {
+  /// The row of [option].
+  this;
+}
 
 /// How the layout places entries of [size].
 @internal

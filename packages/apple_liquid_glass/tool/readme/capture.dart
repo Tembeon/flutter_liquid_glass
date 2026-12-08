@@ -1029,10 +1029,14 @@ class const _MenuScreen() extends StatelessWidget {
               title: 'Sort by',
               subtitle: 'Thirst',
               icon: const Icon(CupertinoIcons.arrow_up_arrow_down),
-              singleSelection: true,
               children: [
-                for (final sort in const ['Thirst', 'Name', 'Room'])
-                  GlassMenuItem(title: sort, onPressed: () {}),
+                GlassMenuSection(
+                  singleSelection: true,
+                  children: [
+                    for (final sort in const ['Thirst', 'Name', 'Room'])
+                      GlassMenuItem(title: sort, onPressed: () {}),
+                  ],
+                ),
               ],
             ),
             GlassMenuItem(

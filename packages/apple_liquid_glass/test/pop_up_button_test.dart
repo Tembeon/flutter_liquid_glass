@@ -50,7 +50,7 @@ void main() {
         Center(
           child: GlassPopUpButton<String>(
             value: 'one',
-            items: const [
+            menuChildren: const [
               GlassPopUpItem(value: 'one', title: 'One'),
               GlassPopUpItem(value: 'two', title: 'Two'),
             ],

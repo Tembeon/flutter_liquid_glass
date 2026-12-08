@@ -68,8 +68,9 @@ class const MenuLayout({
 
   /// Lays out [specs] as the iOS 27 menu does.
   ///
-  /// [header] makes it a submenu card under that submenu's header; [size]
-  /// lays out the entries outside sections. [widgetHeight] answers the
+  /// [header] makes it a submenu card under that submenu's header. The
+  /// entries outside sections are full-width rows; a section carries its
+  /// own size and selection. [widgetHeight] answers the
   /// height of a free-form row (keyed by its key or its place);
   /// [titleLines] answers how many lines a title takes when it may wrap to
   /// more than one. [reversed] reverses the groups and the rows inside
@@ -79,8 +80,6 @@ class const MenuLayout({
     MenuMetrics metrics = MenuMetrics.standard,
     bool reversed = false,
     bool rtl = false,
-    bool singleSelection = false,
-    MenuSpecSize size = MenuSpecSize.rows,
     MenuRowSpec? header,
     double? Function(Object key)? widgetHeight,
     int Function(
@@ -141,7 +140,7 @@ class const MenuLayout({
       }
     }
 
-    add(specs, size, metrics.titleLines, section: false);
+    add(specs, MenuSpecSize.rows, metrics.titleLines, section: false);
     flush();
     if (reversed) {
       groups.setAll(0, groups.reversed.toList());
@@ -152,7 +151,7 @@ class const MenuLayout({
       }
     }
 
-    var selection = singleSelection;
+    var selection = false;
     for (final group in groups) {
       if (group.singleSelection) selection = true;
       if (group.kind != MenuSpecSize.rows) continue;

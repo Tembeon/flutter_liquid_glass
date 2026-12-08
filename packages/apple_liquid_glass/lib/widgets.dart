@@ -235,14 +235,14 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuSection,
         GlassMenuSelection,
         GlassMenuWidget,
+        GlassPopUpItem,
         GlassSubmenu;
 export 'src/widgets/presentations/menu_style.dart' show GlassMenuStyle;
 export 'src/widgets/presentations/pop_up_button.dart'
     show
         GlassPopUpButton,
         GlassPopUpButtonBuilder,
-        GlassPopUpButtonDetails,
-        GlassPopUpItem;
+        GlassPopUpButtonDetails;
 export 'src/widgets/presentations/popover.dart'
     show
         GlassPopoverAdaptation,

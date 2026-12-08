@@ -226,7 +226,7 @@ void main() {
           builder: (context, set) => Center(
             child: GlassPopUpButton<String>(
               value: room,
-              items: const [
+              menuChildren: const [
                 GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
                 GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
               ],
@@ -419,7 +419,7 @@ void main() {
           Center(
             child: GlassPopUpButton<String>(
               value: 'Kitchen',
-              items: const [
+              menuChildren: const [
                 GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
                 GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
               ],

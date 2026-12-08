@@ -309,19 +309,23 @@ class _LiquidPageState() extends State<LiquidPage> {
         title: 'Renderer',
         subtitle: renderer.title,
         icon: const Icon(CupertinoIcons.cube),
-        singleSelection: true,
         children: [
-          for (final option in GalleryRenderer.values)
-            GlassMenuItem(
-              title: option.title,
-              state: option == renderer
-                  ? GlassMenuItemState.on
-                  : GlassMenuItemState.off,
-              onPressed: () => GallerySettingsScope.update(
-                context,
-                (s) => s.copyWith(renderer: option),
-              ),
-            ),
+          GlassMenuSection(
+            singleSelection: true,
+            children: [
+              for (final option in GalleryRenderer.values)
+                GlassMenuItem(
+                  title: option.title,
+                  state: option == renderer
+                      ? GlassMenuItemState.on
+                      : GlassMenuItemState.off,
+                  onPressed: () => GallerySettingsScope.update(
+                    context,
+                    (s) => s.copyWith(renderer: option),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     ];

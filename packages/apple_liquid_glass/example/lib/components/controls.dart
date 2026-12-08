@@ -283,7 +283,7 @@ class _ButtonPageState() extends State<ButtonPage> {
                       fit: BoxFit.scaleDown,
                       child: GlassPopUpButton<String>(
                         value: _room,
-                        items: const [
+                        menuChildren: const [
                           GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
                           GlassPopUpItem(value: 'Bedroom', title: 'Bedroom'),
                           GlassPopUpItem(value: 'Balcony', title: 'Balcony'),

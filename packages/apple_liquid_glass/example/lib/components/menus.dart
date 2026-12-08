@@ -138,14 +138,18 @@ class _MenuPageState() extends State<MenuPage> {
                 title: 'Sort by',
                 subtitle: _sort,
                 icon: const Icon(CupertinoIcons.arrow_up_arrow_down),
-                singleSelection: true,
                 children: [
-                  for (final sort in const ['Thirst', 'Name', 'Room'])
-                    GlassMenuItem(
-                      title: sort,
-                      state: _on(sort == _sort),
-                      onPressed: () => setState(() => _sort = sort),
-                    ),
+                  GlassMenuSection(
+                    singleSelection: true,
+                    children: [
+                      for (final sort in const ['Thirst', 'Name', 'Room'])
+                        GlassMenuItem(
+                          title: sort,
+                          state: _on(sort == _sort),
+                          onPressed: () => setState(() => _sort = sort),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ],

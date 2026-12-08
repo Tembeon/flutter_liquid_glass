@@ -68,7 +68,7 @@ final List<Entry> registry = [
     inside: find.text('Second'),
     build: (probe, {required enabled}) => GlassPopUpButton<int>(
       value: 1,
-      items: const [
+      menuChildren: const [
         GlassPopUpItem(value: 1, title: 'First'),
         GlassPopUpItem(value: 2, title: 'Second'),
       ],
