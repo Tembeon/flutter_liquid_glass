@@ -6,6 +6,23 @@ extension on RawGlassDatePicker {
 
 int _daysIn(DateTime month) => DateTime(month.year, month.month + 1, 0).day;
 
+/// Whether [day] of a month is among the days [offered] marks.
+bool _offers(int offered, int day) => offered & (1 << (day - 1)) != 0;
+
+/// A month's built days and what they were built from.
+typedef _Grid = ({
+  ({
+    DateTime month,
+    int? picked,
+    int? today,
+    int offered,
+    GlassDatePickerDayBuilder builder,
+    int firstDayOfWeek,
+  })
+  key,
+  Widget grid,
+});
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 

@@ -4,7 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/raw/date_picker.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -26,8 +26,10 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_wheels.dart';
 // iPhone 16 Pro).
 const double _wheelFadedOpacity = 0.4;
 
-// The opacity of a month chevron that leads past the picker's range (not
-// measured on a device).
+// The opacity of a month chevron that leads past the picker's range. Source
+// not recorded: the date picker API passport ("Available date range, paging,
+// month and year picker") reads such a month button as a gray of the iOS
+// 27.2 simulator's pixels, not as a UIKit color.
 const double _unavailableChevronOpacity = 0.35;
 
 /// Whether a picker shows 24-hour time at [context]: [given], else the
@@ -45,23 +47,26 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// and a swipe on the days turn the month with a slide, a tap on the month
 /// title turns the day grid into month and year wheels (the title takes the
 /// accent color at once and its chevron turns to point down over 0.25 s, as
-/// UIKit does), and a tap on a day picks it. The picked day sits on a disc in
-/// the label color, or in the accent when it is today, its number in the color
-/// that reads on it ([GlassThemeData.primaryContrastingColor]; on the accent
-/// the prominent glass button's rule, not measured on the calendar), and
-/// today's number takes the accent on a disc of the accent at 12 percent, in
-/// light and dark; a day outside [minimumDate] and [maximumDate] draws its
-/// number in quaternaryLabel with no disc, as UIKit draws a day it cannot
-/// select. Texts come from [GlassLocalizations]. The calendar follows the text
-/// scale up to [maxTextScale], except the day numbers, which keep their size.
-/// It works with any renderer.
+/// UIKit does), and a tap on a day picks it. Each day is a
+/// [GlassDatePickerDayCell]: the picked day sits on a disc in the label color,
+/// or in the accent when it is today, its number in the color that reads on it
+/// ([GlassThemeData.primaryContrastingColor]; on the accent the prominent glass
+/// button's rule, not measured on the calendar), and today's number takes the
+/// accent on a disc of the accent at 12 percent, in light and dark; a day
+/// outside [minimumDate] and [maximumDate], or one [selectableDayPredicate]
+/// refuses, draws its number in quaternaryLabel with no disc, as UIKit draws a
+/// day it cannot select. Texts come from [GlassLocalizations]. The calendar
+/// follows the text scale up to [maxTextScale], except the day numbers, which
+/// keep their size. It works with any renderer.
 ///
 /// Focused from the keyboard, the title, an arrow or a day draws Flutter's
 /// Cupertino focus ring inside it, and a mouse over one washes it as a
 /// glass body's hover does (the rule of the glass controls; an
 /// approximation, not measured). Each month grid is a layer of its own, so
 /// a page turn moves recorded grids instead of painting every day again
-/// (IDENTICAL).
+/// (IDENTICAL). The calendar resolves its look once per build and its days
+/// read it: a build that resolves the same look, with the same days to pick,
+/// builds no day again.
 ///
 /// Fidelity. From UIKit's code: the 0.25 s of the title's chevron (date picker
 /// passport, "Spec - month and year wheels"), today's disc of the accent at 12
@@ -74,73 +79,62 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 ///  * [GlassDatePickerStyle], its colors and text.
 ///  * [GlassTimePicker], the wheels of a time of day.
 ///  * `GlassCompactDatePicker`, which shows it in an overlay.
-class GlassDatePicker extends StatelessWidget {
-  /// Creates a calendar with [value] picked.
-  const GlassDatePicker({
-    required this.value,
-    required this.onChanged,
-    this.minimumDate,
-    this.maximumDate,
-    this.firstDayOfWeek,
-    this.today,
-    this.style,
-    this.focusNode,
-    this.autofocus = false,
-    this.restorationId,
-    super.key,
-  }) : _defersDays = false;
-
-  const GlassDatePicker._internal({
-    required this.value,
-    required this.onChanged,
-    this.minimumDate,
-    this.maximumDate,
-    this.firstDayOfWeek,
-    this.today,
-    this.style,
-    this.focusNode,
-    this.autofocus = false,
-    this.restorationId,
-    this._defersDays = false,
-    super.key,
-  });
-
+class const GlassDatePicker({
   /// The picked day; its time of day is kept when another day is picked.
-  final DateTime value;
+  required final DateTime value,
 
   /// Called with the day the user picks; null disables the picker.
-  final ValueChanged<DateTime>? onChanged;
+  required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest moment that can be picked; null for no limit.
   ///
   /// Later than [maximumDate], both are ignored, as UIKit ignores them.
-  final DateTime? minimumDate;
+  final DateTime? minimumDate,
 
   /// The latest moment that can be picked; null for no limit.
-  final DateTime? maximumDate;
+  final DateTime? maximumDate,
+
+  /// Whether a day, given at midnight, can be picked; null for every day
+  /// between [minimumDate] and [maximumDate].
+  ///
+  /// [value]'s day must be one it allows. See
+  /// [RawGlassDatePicker.selectableDayPredicate].
+  final bool Function(DateTime day)? selectableDayPredicate,
+
+  /// Called with the first day, at midnight, of the month the user brings
+  /// into view; null for none.
+  ///
+  /// See [RawGlassDatePicker.onDisplayedMonthChanged].
+  final ValueChanged<DateTime>? onDisplayedMonthChanged,
 
   /// The first column of the calendar, as a [DateTime] weekday; null for
   /// the locale's ([GlassLocalizations.firstDayOfWeek]).
-  final int? firstDayOfWeek;
+  final int? firstDayOfWeek,
 
   /// The day to tint as today; null for the current day.
-  final DateTime? today;
+  final DateTime? today,
 
   /// The colors, over the theme's and the picker's defaults.
-  final GlassDatePickerStyle? style;
+  final GlassDatePickerStyle? style,
 
   /// The focus node of the days, or null for the picker's own: focusing it
   /// focuses the picked day.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the days take focus when they first appear.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// Restores the month the calendar shows under this id, when a page or a
   /// swipe turned it from the picked day's; null restores nothing.
-  final String? restorationId;
+  final String? restorationId,
 
-  final bool _defersDays;
+  /// Whether the days build one frame after the calendar first appears, so
+  /// that a presentation's first frame does not pay for the grid.
+  final bool defersDays = false,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a calendar with [value] picked.
+  this;
 
   /// The largest text scale the fixed-size calendar follows.
   ///
@@ -168,64 +162,69 @@ class GlassDatePicker extends StatelessWidget {
     final days = GlassTextScale.fixed(context);
     final title = heading.resolve(look.titleTextStyle!);
     final weekday = weekdays.resolve(look.weekdayTextStyle!);
-    final day = days.resolve(look.dayTextStyle!);
-    final selectedDay = days.resolve(look.selectedDayTextStyle!);
     final highlights = look.highlightsAt(context);
-    final onAccent = GlassTheme.contentColorOf(context)(
-      look.accentColor!,
-    );
+    final accent = look.accentColor!;
     return text.apply(
       DefaultTextStyle(
         style: look.labelStyle(context, text),
-        child: RawGlassDatePickerInternal.create(
-          value: value,
-          onChanged: onChanged,
-          minimumDate: minimumDate,
-          maximumDate: maximumDate,
-          firstDayOfWeek:
-              firstDayOfWeek ?? GlassLocalizations.of(context).firstDayOfWeek,
-          today: today,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          restorationId: restorationId,
-          defersDays: defersDays,
-          dayBuilder: (context, details) => _day(
-            details,
-            look: look,
-            onAccent: onAccent,
-            highlights: highlights,
+        child: _DayLookScope(
+          look: (
+            color: look.labelColor!,
+            accentColor: accent,
+            selectedColor: look.selectedDayTextColor!,
+            onAccentColor: GlassTheme.contentColorOf(context)(accent),
+            unavailableColor: look.unavailableDayTextColor!,
+            todayFillColor: look.todayFillColor!,
+            style: days.resolve(look.dayTextStyle!),
+            selectedStyle: days.resolve(look.selectedDayTextStyle!),
             scale: days,
-            style: details.selected && details.enabled ? selectedDay : day,
+            highlights: highlights,
           ),
-          titleBuilder: (context, details) => glassPickerHighlight(
-            highlights,
-            states: details.states,
-            child: heading.apply(
-              GlassDatePickerTitleLabel(
-                details: details,
-                color: look.labelColor!,
-                accentColor: look.accentColor!,
-                style: title,
+          child: RawGlassDatePicker(
+            value: value,
+            onChanged: onChanged,
+            minimumDate: minimumDate,
+            maximumDate: maximumDate,
+            selectableDayPredicate: selectableDayPredicate,
+            onDisplayedMonthChanged: onDisplayedMonthChanged,
+            firstDayOfWeek:
+                firstDayOfWeek ?? GlassLocalizations.of(context).firstDayOfWeek,
+            today: today,
+            focusNode: focusNode,
+            autofocus: autofocus,
+            restorationId: restorationId,
+            defersDays: defersDays,
+            dayBuilder: _DayLookScope.day,
+            titleBuilder: (context, details) => glassPickerHighlight(
+              highlights,
+              states: details.statesListenable,
+              child: heading.apply(
+                GlassDatePickerTitleLabel(
+                  details: details,
+                  color: look.labelColor!,
+                  accentColor: accent,
+                  style: title,
+                ),
               ),
             ),
-          ),
-          arrowBuilder: (context, details) => glassPickerHighlight(
-            highlights,
-            states: details.states,
-            shape: const LiquidOval(),
-            child: GlassDatePickerArrowChevron(
-              details: details,
-              color: look.labelColor!,
+            arrowBuilder: (context, details) => glassPickerHighlight(
+              highlights,
+              states: details.statesListenable,
+              shape: const LiquidOval(),
+              child: GlassDatePickerArrowChevron(
+                details: details,
+                color: look.labelColor!,
+              ),
             ),
+            weekdayBuilder: (context, label) => Text(
+              label,
+              textAlign: TextAlign.center,
+              textScaler: weekdays.scaler,
+              style: weekday,
+            ),
+            monthYearBuilder: (context, details) =>
+                _MonthYearWheels(details: details, look: look),
           ),
-          weekdayBuilder: (context, label) => Text(
-            label,
-            textAlign: TextAlign.center,
-            textScaler: weekdays.scaler,
-            style: weekday,
-          ),
-          monthYearBuilder: (context, details) =>
-              _MonthYearWheels(details: details, look: look),
         ),
       ),
     );
@@ -235,8 +234,7 @@ class GlassDatePicker extends StatelessWidget {
 /// Package-internal members of [GlassDatePicker].
 @internal
 extension GlassDatePickerInternal on GlassDatePicker {
-  /// Creates a calendar as [GlassDatePicker.new] does whose days mount a
-  /// frame after the rest with [defersDays].
+  /// Creates a calendar as [GlassDatePicker.new] does.
   static GlassDatePicker create({
     required DateTime value,
     required ValueChanged<DateTime>? onChanged,
@@ -250,7 +248,7 @@ extension GlassDatePickerInternal on GlassDatePicker {
     String? restorationId,
     bool defersDays = false,
     Key? key,
-  }) => GlassDatePicker._internal(
+  }) => GlassDatePicker(
     value: value,
     onChanged: onChanged,
     minimumDate: minimumDate,
@@ -264,9 +262,6 @@ extension GlassDatePickerInternal on GlassDatePicker {
     defersDays: defersDays,
     key: key,
   );
-
-  /// Whether the days mount a frame after the rest.
-  bool get defersDays => _defersDays;
 }
 
 /// The iOS 27 time picker: the hour and minute wheels, with an AM/PM wheel

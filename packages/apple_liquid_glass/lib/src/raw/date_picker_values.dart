@@ -3,9 +3,10 @@ import 'package:apple_liquid_glass/src/raw/date_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The moments a date picker offers: from [first] to [last], either open.
+/// The moments a date picker offers: from [minimum] to [maximum], either
+/// open.
 ///
-/// Bounds whose last lies before their first offer every moment, as
+/// Bounds whose maximum lies before their minimum offer every moment, as
 /// `UIDatePicker` ignores a maximum before its minimum.
 ///
 /// See also:
@@ -14,11 +15,11 @@ import 'package:flutter/widgets.dart';
 ///  * `RawGlassDatePicker`, whose `minimumDate` and `maximumDate` they are.
 @immutable
 final class const GlassDateBounds._(
-  /// The first moment offered, or null for none before it.
-  final DateTime? first,
+  /// The earliest moment offered, or null for none before it.
+  final DateTime? minimum,
 
-  /// The last moment offered, or null for none after it.
-  final DateTime? last,
+  /// The latest moment offered, or null for none after it.
+  final DateTime? maximum,
 ) {
   /// The bounds from [minimum] to [maximum].
   factory GlassDateBounds(DateTime? minimum, DateTime? maximum) =>
@@ -28,16 +29,20 @@ final class const GlassDateBounds._(
 
   /// [value] moved to the nearest moment offered.
   DateTime clamp(DateTime value) {
-    if (first case final first? when value.isBefore(first)) return first;
-    if (last case final last? when value.isAfter(last)) return last;
+    if (minimum case final minimum? when value.isBefore(minimum)) {
+      return minimum;
+    }
+    if (maximum case final maximum? when value.isAfter(maximum)) {
+      return maximum;
+    }
     return value;
   }
 
   /// Whether any moment of [day] is offered.
   bool offersDay(DateTime day) {
     final date = dateOnly(day);
-    return !(first != null && date.isBefore(dateOnly(first!))) &&
-        !(last != null && date.isAfter(dateOnly(last!)));
+    return !(minimum != null && date.isBefore(dateOnly(minimum!))) &&
+        !(maximum != null && date.isAfter(dateOnly(maximum!)));
   }
 
   /// [value] moved to the nearest day offered, at its own time of day.
@@ -45,41 +50,53 @@ final class const GlassDateBounds._(
     DateTime at(DateTime day) =>
         DateTime(day.year, day.month, day.day, value.hour, value.minute);
     final date = dateOnly(value);
-    if (first case final first? when date.isBefore(dateOnly(first))) {
-      return at(first);
+    if (minimum case final minimum? when date.isBefore(dateOnly(minimum))) {
+      return at(minimum);
     }
-    if (last case final last? when date.isAfter(dateOnly(last))) {
-      return at(last);
+    if (maximum case final maximum? when date.isAfter(dateOnly(maximum))) {
+      return at(maximum);
     }
     return value;
   }
 
   /// Whether any day of [month]'s month is offered.
-  bool offersMonth(DateTime month) {
-    DateTime monthOf(DateTime moment) => DateTime(moment.year, moment.month);
-    final shown = monthOf(month);
-    return !(first != null && shown.isBefore(monthOf(first!))) &&
-        !(last != null && shown.isAfter(monthOf(last!)));
+  bool offersMonth(DateTime month) => clampMonth(month) == _monthOf(month);
+
+  /// The first day of [month]'s month, at midnight, moved to the nearest
+  /// month with a day offered.
+  DateTime clampMonth(DateTime month) {
+    final shown = _monthOf(month);
+    if (minimum case final minimum? when shown.isBefore(_monthOf(minimum))) {
+      return _monthOf(minimum);
+    }
+    if (maximum case final maximum? when shown.isAfter(_monthOf(maximum))) {
+      return _monthOf(maximum);
+    }
+    return shown;
   }
 
   @override
   bool operator ==(Object other) =>
-      other is GlassDateBounds && other.first == first && other.last == last;
+      other is GlassDateBounds &&
+      other.minimum == minimum &&
+      other.maximum == maximum;
 
   @override
-  int get hashCode => Object.hash(first, last);
+  int get hashCode => Object.hash(minimum, maximum);
 }
 
 /// Midnight of [moment]'s day.
 DateTime dateOnly(DateTime moment) =>
     DateTime(moment.year, moment.month, moment.day);
 
+DateTime _monthOf(DateTime moment) => DateTime(moment.year, moment.month);
+
 /// What a [GlassDatePickerDayBuilder] builds one day of the month from.
 ///
 /// See also:
 ///
 ///  * `RawGlassDatePicker`, the calendar that describes its days.
-///  * `GlassDatePicker`, the iOS calendar on it.
+///  * `GlassDatePickerDayCell`, the iOS day a builder may keep.
 @immutable
 final class const GlassDatePickerDay({
   /// The day, at midnight.
@@ -95,23 +112,51 @@ final class const GlassDatePickerDay({
   /// Whether the day is today.
   required final bool today,
 
-  /// Whether the day lies between the picker's first and last dates and
-  /// the picker is enabled.
+  /// Whether the day can be picked: the picker is enabled, the day lies
+  /// between its minimum and maximum dates, and its selectable-day predicate,
+  /// if any, allows it.
   required final bool enabled,
 
   /// The day's states as they change: pressed, hovered and focused (only
   /// while focus should show), selected and disabled.
-  required final ValueListenable<Set<WidgetState>> states,
+  ///
+  /// The builder runs when the month's days change, not when their states
+  /// do: a look hands it to what follows it, such as a focus ring.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) {
   /// Describes a day.
   this;
 }
 
 /// Builds one day of a [RawGlassDatePicker]; it runs when the picker builds
-/// a month, never on a frame of its motion.
+/// a month or that month's days change, never on a frame of its motion.
 typedef GlassDatePickerDayBuilder = Widget Function(
   BuildContext context,
   GlassDatePickerDay day,
+);
+
+/// What a [GlassDatePickerWeekdayBuilder] builds the head of a weekday's
+/// column from.
+///
+/// See also:
+///
+///  * `RawGlassDatePicker`, the calendar that describes its weekdays.
+@immutable
+final class const GlassDatePickerWeekday({
+  /// The initial the locale heads the column with, such as "SUN".
+  required final String label,
+
+  /// The weekday, as a [DateTime] weekday: 1 for Monday to 7 for Sunday.
+  required final int weekday,
+}) {
+  /// Describes a weekday.
+  this;
+}
+
+/// Builds the head of a weekday's column of a [RawGlassDatePicker].
+typedef GlassDatePickerWeekdayBuilder = Widget Function(
+  BuildContext context,
+  GlassDatePickerWeekday weekday,
 );
 
 /// What a [GlassDatePickerTitleBuilder] builds the month title from.
@@ -135,10 +180,13 @@ final class const GlassDatePickerTitle({
 
   /// The title's states as they change: pressed, hovered, focused and
   /// disabled.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) {
   /// Describes the title.
   this;
+
+  /// The title's states as they change; the same as [statesListenable].
+  ValueListenable<Set<WidgetState>> get states => statesListenable;
 }
 
 /// Builds the month title of a [RawGlassDatePicker], a button that shows
@@ -168,7 +216,7 @@ final class const GlassDatePickerArrow({
 
   /// The arrow's states as they change: pressed, hovered, focused and
   /// disabled.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) {
   /// Describes an arrow.
   this;
@@ -192,22 +240,24 @@ final class const GlassDatePickerMonthYear({
   /// The shown month, its first day at midnight.
   required final DateTime month,
 
-  /// The earliest day that may be picked, or null for no limit.
-  required final DateTime? firstDate,
-
-  /// The latest day that may be picked, or null for no limit.
-  required final DateTime? lastDate,
-
   /// Called with the month and year a wheel comes to rest on: the picker shows
-  /// that month, clamped to [firstDate] and [lastDate], and moves the picked
-  /// day there.
+  /// that month, moved into [bounds] ([GlassDateBounds.clampMonth]), and
+  /// moves the picked day there.
   ///
   /// A clamped month comes back as a new [month], which the default wheels turn
   /// to, as UIKit's roll back.
   required final void Function(int year, int month) onChanged,
+  final GlassDateBounds? _bounds,
+  final DateTime? _firstDate,
+  final DateTime? _lastDate,
 }) {
   /// Describes the wheels.
   this;
+
+  /// The moments the picker offers; the wheels themselves show every month
+  /// of every year, as UIKit's do.
+  GlassDateBounds get bounds =>
+      _bounds ?? GlassDateBounds(_firstDate, _lastDate);
 }
 
 /// Builds the month and year wheels a [RawGlassDatePicker] shows in place

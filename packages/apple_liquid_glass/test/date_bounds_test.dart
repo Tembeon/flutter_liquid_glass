@@ -8,8 +8,8 @@ void main() {
 
   test('a maximum before the minimum offers every moment', () {
     final inverted = GlassDateBounds(last, first);
-    expect(inverted.first, isNull);
-    expect(inverted.last, isNull);
+    expect(inverted.minimum, isNull);
+    expect(inverted.maximum, isNull);
     final far = DateTime(1990);
     expect(inverted.clamp(far), far);
     expect(inverted.offersDay(far), isTrue);
@@ -50,5 +50,23 @@ void main() {
     expect(bounds.offersMonth(DateTime(2026, 2, 28)), isFalse);
     expect(bounds.offersMonth(DateTime(2026, 6)), isFalse);
     expect(GlassDateBounds(null, null).offersMonth(DateTime(1)), isTrue);
+  });
+
+  test('a month clamps to the months of the bounds, at its first day', () {
+    expect(bounds.clampMonth(DateTime(2026, 1, 20, 8)), DateTime(2026, 3));
+    expect(bounds.clampMonth(DateTime(2027, 2)), DateTime(2026, 5));
+    expect(bounds.clampMonth(DateTime(2026, 4, 30, 23)), DateTime(2026, 4));
+    expect(bounds.clampMonth(DateTime(2026, 3, 2)), DateTime(2026, 3));
+    expect(
+      GlassDateBounds(last, first).clampMonth(DateTime(1990, 7, 4)),
+      DateTime(1990, 7),
+    );
+  });
+
+  test('the bounds are the minimum and the maximum they were given', () {
+    expect(bounds.minimum, first);
+    expect(bounds.maximum, last);
+    expect(bounds, GlassDateBounds(first, last));
+    expect(GlassDateBounds(first, null).maximum, isNull);
   });
 }

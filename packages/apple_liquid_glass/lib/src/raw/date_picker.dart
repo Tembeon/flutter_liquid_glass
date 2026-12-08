@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -33,21 +32,43 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// page goes back; the page settles on the paging spring ([PagingPhysics]), and
 /// the title names the month of the nearer page throughout, changing as the
 /// page passes half way, as UIKit's does. A month outside the bounds does not
-/// move in. A tap on the title fades the grid out and [monthYearBuilder]'s
-/// wheels in, and a wheel at rest moves the picked day to its month and year,
-/// keeping its day of the month where the month has it (the 31st turned to
-/// November is the 30th). A tap on a day picks it; the time of [value] is kept.
+/// move in. A tap on a day picks it; the time of [value] is kept.
+///
+/// A day can be picked when it lies between [minimumDate] and [maximumDate]
+/// and [selectableDayPredicate] allows it; any other day is described to
+/// [dayBuilder] as disabled and takes no tap, focus or key. [value]'s day must
+/// be one that can be picked, as `CalendarDatePicker` asserts.
+///
+/// A tap on the title fades the grid out and [monthYearBuilder]'s wheels in,
+/// and a wheel at rest moves the picked day to its month and year, keeping its
+/// day of the month where the month has it (the 31st turned to November is the
+/// 30th). Where that day cannot be picked, the pick moves to the nearest day of
+/// that month that can, the earlier of two as near, and where none can, it
+/// stays. That rule is this package's own: no capture records what UIKit does
+/// with a day its delegate refuses there.
+///
+/// [onDisplayedMonthChanged] hears the month the user brings into view, once
+/// per change: by an arrow, a swipe that turns the page, a key that leaves the
+/// month or the wheels, as UIKit tells its delegate the visible month changed.
+/// A new [value] that moves the month does not call it.
 ///
 /// Keys and accessibility follow Flutter's `CalendarDatePicker`. The title
 /// and each arrow are buttons and Tab stops of their own, with targets of
 /// 44 points; Space and Enter press them. The days are one Tab stop,
 /// entered at the picked day ([focusNode] stands for them): an arrow key
 /// moves the focus a day back or forward, or a week up or down, mirrored
-/// in a right-to-left context, and turns the month when it leaves it;
-/// Space and Enter pick the focused day. Screen readers read each day as
-/// its number and its full date, "Today" after today's, as a button, with
-/// the picked day selected and the days outside [minimumDate] and
-/// [maximumDate] disabled. A frame of motion rebuilds no builder.
+/// in a right-to-left context, past the days that cannot be picked, and turns
+/// the month when it leaves it; within the bounds and, where a bound is open,
+/// a year from the focused day, as Flutter's stops at its first and last
+/// dates. Space and Enter pick the focused day. Screen readers read each day
+/// as its number and its full date, "Today" after today's, as a button, with
+/// the picked day selected and the days that cannot be picked disabled.
+///
+/// A frame of motion rebuilds no builder. [dayBuilder] runs when the shown
+/// month's days change: the month, its picked day, today, the days that can
+/// be picked, the builder itself or what it reads from its context. A build
+/// that changes none of them, such as one with a new [selectableDayPredicate]
+/// that allows the same days, keeps the days it built.
 ///
 /// Fidelity. Measured on the iOS 27 simulator: the 320 by 332 layout and the
 /// six week month (date picker passport, "Spec - overlay" and "Spec -
@@ -59,143 +80,87 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 ///
 ///  * `GlassDatePicker`, the iOS calendar built on it.
 ///  * `GlassDatePickerStyle`, the look of that calendar.
+///  * `GlassDatePickerDayCell`, its day, which a [dayBuilder] may keep.
 ///  * `RawGlassWheel`, the wheel the default month and year wheels turn on.
-class RawGlassDatePicker extends StatefulWidget {
-  /// Creates a calendar showing [value]'s month with [value] picked.
-  const RawGlassDatePicker({
-    required this.value,
-    required this.onChanged,
-    required this.dayBuilder,
-    required this.titleBuilder,
-    required this.arrowBuilder,
-    required this.weekdayBuilder,
-    required this.monthYearBuilder,
-    this.minimumDate,
-    this.maximumDate,
-    this.firstDayOfWeek = DateTime.sunday,
-    this.today,
-    this.focusNode,
-    this.autofocus = false,
-    this.restorationId,
-    super.key,
-  }) : _defersDays = false;
-
-  const RawGlassDatePicker._internal({
-    required this.value,
-    required this.onChanged,
-    required this.dayBuilder,
-    required this.titleBuilder,
-    required this.arrowBuilder,
-    required this.weekdayBuilder,
-    required this.monthYearBuilder,
-    this.minimumDate,
-    this.maximumDate,
-    this.firstDayOfWeek = DateTime.sunday,
-    this.today,
-    this.focusNode,
-    this.autofocus = false,
-    this.restorationId,
-    this._defersDays = false,
-    super.key,
-  });
-
+class const RawGlassDatePicker({
   /// The picked day; its time of day is kept when another day is picked.
-  final DateTime value;
+  required final DateTime value,
 
   /// Called with the day the user picks, at [value]'s time of day; null
   /// disables the picker.
-  final ValueChanged<DateTime>? onChanged;
+  required final ValueChanged<DateTime>? onChanged,
 
   /// Builds each day.
-  final GlassDatePickerDayBuilder dayBuilder;
+  required final GlassDatePickerDayBuilder dayBuilder,
 
   /// Builds the month title.
-  final GlassDatePickerTitleBuilder titleBuilder;
+  required final GlassDatePickerTitleBuilder titleBuilder,
 
   /// Builds each month arrow.
-  final GlassDatePickerArrowBuilder arrowBuilder;
+  required final GlassDatePickerArrowBuilder arrowBuilder,
 
   /// Builds the initial of a weekday, given its text.
-  final Widget Function(BuildContext context, String label) weekdayBuilder;
+  required final Widget Function(BuildContext context, String label)
+  weekdayBuilder,
 
   /// Builds the month and year wheels.
-  final GlassDatePickerMonthYearBuilder monthYearBuilder;
+  required final GlassDatePickerMonthYearBuilder monthYearBuilder,
 
   /// The earliest moment that can be picked; null for no limit.
   ///
   /// Later than [maximumDate], both are ignored, as UIKit ignores them.
-  final DateTime? minimumDate;
+  final DateTime? minimumDate,
 
   /// The latest moment that can be picked; null for no limit.
-  final DateTime? maximumDate;
+  final DateTime? maximumDate,
+
+  /// Whether a day, given at midnight, can be picked; null for every day
+  /// between [minimumDate] and [maximumDate].
+  ///
+  /// Asked for the days of a month as the calendar builds it, never on a
+  /// frame of its motion; a new function that allows the same days builds
+  /// no day again.
+  ///
+  /// UIKit: `UICalendarSelectionSingleDateDelegate`'s
+  /// `dateSelection(_:canSelectDate:)`. Flutter:
+  /// `CalendarDatePicker.selectableDayPredicate`.
+  final bool Function(DateTime day)? selectableDayPredicate,
+
+  /// Called with the first day, at midnight, of the month the user brings
+  /// into view; null for none.
+  ///
+  /// UIKit: `UICalendarViewDelegate`'s
+  /// `calendarView(_:didChangeVisibleDateComponentsFrom:)`. Flutter:
+  /// `CalendarDatePicker.onDisplayedMonthChanged`.
+  final ValueChanged<DateTime>? onDisplayedMonthChanged,
 
   /// The first column of the calendar, as a [DateTime] weekday.
-  final int firstDayOfWeek;
+  final int firstDayOfWeek = DateTime.sunday,
 
   /// The day to show as today; null for the current day.
-  final DateTime? today;
+  final DateTime? today,
 
   /// The focus node of the days, or null for the picker's own: focusing
   /// it focuses the picked day.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Whether the days take focus when they first appear.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// Restores the month the calendar shows under this id, when a page or a
   /// swipe turned it from the picked day's; null restores nothing.
-  final String? restorationId;
+  final String? restorationId,
 
-  final bool _defersDays;
+  /// Whether the days build one frame after the calendar first appears, so
+  /// that a presentation's first frame does not pay for the grid.
+  final bool defersDays = false,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a calendar showing [value]'s month with [value] picked.
+  this;
 
   @override
   State<RawGlassDatePicker> createState() => _RawGlassDatePickerState();
-}
-
-/// Package-internal members of [RawGlassDatePicker].
-@internal
-extension RawGlassDatePickerInternal on RawGlassDatePicker {
-  /// Creates a calendar as [RawGlassDatePicker.new] does whose days mount
-  /// a frame after the rest with [defersDays].
-  static RawGlassDatePicker create({
-    required DateTime value,
-    required ValueChanged<DateTime>? onChanged,
-    required GlassDatePickerDayBuilder dayBuilder,
-    required GlassDatePickerTitleBuilder titleBuilder,
-    required GlassDatePickerArrowBuilder arrowBuilder,
-    required Widget Function(BuildContext context, String label) weekdayBuilder,
-    required GlassDatePickerMonthYearBuilder monthYearBuilder,
-    DateTime? minimumDate,
-    DateTime? maximumDate,
-    int firstDayOfWeek = DateTime.sunday,
-    DateTime? today,
-    FocusNode? focusNode,
-    bool autofocus = false,
-    String? restorationId,
-    bool defersDays = false,
-    Key? key,
-  }) => RawGlassDatePicker._internal(
-    value: value,
-    onChanged: onChanged,
-    dayBuilder: dayBuilder,
-    titleBuilder: titleBuilder,
-    arrowBuilder: arrowBuilder,
-    weekdayBuilder: weekdayBuilder,
-    monthYearBuilder: monthYearBuilder,
-    minimumDate: minimumDate,
-    maximumDate: maximumDate,
-    firstDayOfWeek: firstDayOfWeek,
-    today: today,
-    focusNode: focusNode,
-    autofocus: autofocus,
-    restorationId: restorationId,
-    defersDays: defersDays,
-    key: key,
-  );
-
-  /// Whether the days mount a frame after the rest, as an overlay that
-  /// opens with them spreads its layout over two frames.
-  bool get defersDays => _defersDays;
 }
 
 class _RawGlassDatePickerState()
@@ -262,19 +227,41 @@ class _RawGlassDatePickerState()
   bool _keepsMonth = false;
   DateTime? _previousMonth;
   DateTime? _focusAfterTurn;
+  late DateTime _reported;
   late bool _daysReady = !widget.defersDays;
   VoidCallback? _cancelDays;
   VoidCallback? _cancelFocus;
+  _Grid? _liveGrid;
+  _Grid? _stillGrid;
 
   DateTime get _shown => _bounded(widget.value);
 
   bool get enabled => widget.onChanged != null;
 
-  bool _offers(DateTime day) => enabled && widget._bounds.offersDay(day);
+  bool _selectable(DateTime day) =>
+      widget._bounds.offersDay(day) &&
+      (widget.selectableDayPredicate?.call(dateOnly(day)) ?? true);
+
+  // The days of [month] that can be picked, the first day's bit lowest: what
+  // the predicate answers is compared, not the function that answers it.
+  int _offeredIn(DateTime month) {
+    if (!enabled) return 0;
+    final bounds = widget._bounds;
+    final predicate = widget.selectableDayPredicate;
+    var offered = 0;
+    for (var d = 1; d <= _daysIn(month); d++) {
+      final day = DateTime(month.year, month.month, d);
+      if (bounds.offersDay(day) && (predicate?.call(day) ?? true)) {
+        offered |= 1 << (d - 1);
+      }
+    }
+    return offered;
+  }
 
   @override
   void initState() {
     super.initState();
+    _reported = _month;
     _motion.onTurn = _turned;
     _swipePastHalf.addListener(_swipeMoved);
     _swipeDone.addListener(_swipeMoved);
@@ -300,9 +287,17 @@ class _RawGlassDatePickerState()
       if (widget._bounds.offersMonth(month)) {
         _month = month;
         _previousMonth = null;
+        _reported = month;
       }
     }
     _keepMonth();
+  }
+
+  // A month the user brings into view, once per change.
+  void _report() {
+    if (_month == _reported) return;
+    _reported = _month;
+    widget.onDisplayedMonthChanged?.call(_month);
   }
 
   void _keepMonth() {
@@ -317,8 +312,27 @@ class _RawGlassDatePickerState()
         !(value.year == _month.year && value.month == _month.month)) {
       _month = DateTime(value.year, value.month);
       _previousMonth = null;
+      _reported = _month;
       _keepMonth();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // What a day builder read from the context changed.
+    _forgetGrids();
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    _forgetGrids();
+  }
+
+  void _forgetGrids() {
+    _liveGrid = null;
+    _stillGrid = null;
   }
 
   @override
@@ -358,9 +372,12 @@ class _RawGlassDatePickerState()
 
   void _swipeMoved() {
     if (_swipeFrom == null || !mounted) return;
+    final done = _swipeDone.value;
     setState(() {
-      if (_swipeDone.value) _swipeFrom = null;
+      if (done) _swipeFrom = null;
     });
+    // A swipe that settles back on its month reports nothing.
+    if (done) _report();
   }
 
   bool _turned(int direction) {
@@ -371,6 +388,8 @@ class _RawGlassDatePickerState()
       _month = DateTime(_month.year, _month.month + direction);
     });
     _keepMonth();
+    // A month a finger pulls in reports once its page settles.
+    if (_swipeFrom == null) _report();
     return true;
   }
 
@@ -383,33 +402,52 @@ class _RawGlassDatePickerState()
 
   void _pick(DateTime day) {
     final onChanged = widget.onChanged;
-    if (onChanged == null || !widget._bounds.offersDay(day)) return;
+    if (onChanged == null || !_selectable(day)) return;
     final v = widget.value;
     onChanged(DateTime(day.year, day.month, day.day, v.hour, v.minute));
   }
 
   void _pickMonth(int year, int month) {
     final v = _shown;
-    var next = DateTime(
-      year,
-      month,
-      math.min(v.day, _daysIn(DateTime(year, month))),
-      v.hour,
-      v.minute,
+    final day = widget._bounds.clampDay(
+      DateTime(
+        year,
+        month,
+        math.min(v.day, _daysIn(DateTime(year, month))),
+        v.hour,
+        v.minute,
+      ),
     );
-    next = widget._bounds.clampDay(next);
+    final next = _nearestSelectable(day);
     // A wheel at rest shows its month without a turn.
     setState(() {
       _previousMonth = null;
-      _month = DateTime(next.year, next.month);
+      _month = DateTime(day.year, day.month);
     });
     _keepMonth();
-    if (next != v) widget.onChanged?.call(next);
+    _report();
+    if (next != null && next != v) widget.onChanged?.call(next);
   }
 
-  // An arrow key that finds no day in its direction on screen moves a day
-  // or a week from the focused one, as Flutter's CalendarDatePicker does,
-  // and turns the month when that day lies in another.
+  // The day of [from]'s month nearest to it that can be picked, at its time
+  // of day, the earlier of two as near; null when none can.
+  DateTime? _nearestSelectable(DateTime from) {
+    final days = _daysIn(from);
+    for (var gap = 0; gap < days; gap++) {
+      for (final day in {from.day - gap, from.day + gap}) {
+        if (day < 1 || day > days) continue;
+        final at = DateTime(from.year, from.month, day, from.hour, from.minute);
+        if (_selectable(at)) return at;
+      }
+    }
+    return null;
+  }
+
+  // An arrow key that finds no day to focus in its direction on screen
+  // steps a day or a week at a time from the focused one, past the days that
+  // cannot be picked, as Flutter's CalendarDatePicker does, and shows the
+  // month of the day it reaches. It stops at a bound, and [_arrowReach] days
+  // out where the bound is open.
   bool _edge(DateTime from, TraversalDirection direction) {
     final step = switch (direction) {
       TraversalDirection.up => -DateTime.daysPerWeek,
@@ -417,17 +455,39 @@ class _RawGlassDatePickerState()
       TraversalDirection.left => _rtl ? 1 : -1,
       TraversalDirection.right => _rtl ? -1 : 1,
     };
-    final next = DateTime(from.year, from.month, from.day + step);
-    if (!widget._bounds.offersDay(next)) return true;
-    if (next.year == _month.year && next.month == _month.month) {
-      _zones.requestFocus(next);
-      return true;
+    final bounds = widget._bounds;
+    var next = from;
+    for (var n = 0; n < _arrowReach ~/ step.abs(); n++) {
+      next = DateTime(next.year, next.month, next.day + step);
+      if (!bounds.offersDay(next)) return true;
+      if (_selectable(next)) {
+        _focusDay(next);
+        return true;
+      }
     }
-    final turn = next.isBefore(_month) ? -1 : 1;
-    if (!_canTurn(turn)) return true;
-    _focusAfterTurn = next;
-    _motion.turnPage(_motion.clock.now, turn);
     return true;
+  }
+
+  static const int _arrowReach = 366;
+
+  void _focusDay(DateTime day) {
+    final months = (day.year - _month.year) * 12 + day.month - _month.month;
+    if (months == 0) {
+      _zones.requestFocus(day);
+      return;
+    }
+    _focusAfterTurn = day;
+    if (months.abs() == 1) {
+      _motion.turnPage(_motion.clock.now, months);
+      return;
+    }
+    // A month further away shows at once, as one the wheels pick does.
+    setState(() {
+      _previousMonth = null;
+      _month = DateTime(day.year, day.month);
+    });
+    _keepMonth();
+    _report();
   }
 
   // The day Tab enters the grid at: the picked day when it is shown, else
@@ -483,10 +543,43 @@ class _RawGlassDatePickerState()
     );
   }
 
+  int? _dayIn(DateTime month, DateTime moment) =>
+      moment.year == month.year && moment.month == month.month
+      ? moment.day
+      : null;
+
+  // The days of [month], built again only when what they show changes: a
+  // build that changes none of it, a parent's or a turn's, keeps them.
   Widget _monthGrid(
     BuildContext context,
     DateTime month, {
     required bool live,
+    required int offered,
+  }) {
+    final key = (
+      month: month,
+      picked: _dayIn(month, _shown),
+      today: _dayIn(month, _today),
+      offered: offered,
+      builder: widget.dayBuilder,
+      firstDayOfWeek: widget.firstDayOfWeek,
+    );
+    final kept = live ? _liveGrid : _stillGrid;
+    if (kept != null && kept.key == key) return kept.grid;
+    final grid = _buildGrid(context, month, live: live, offered: offered);
+    if (live) {
+      _liveGrid = (key: key, grid: grid);
+    } else {
+      _stillGrid = (key: key, grid: grid);
+    }
+    return grid;
+  }
+
+  Widget _buildGrid(
+    BuildContext context,
+    DateTime month, {
+    required bool live,
+    required int offered,
   }) {
     final lead = _leadOf(month);
     final days = _daysIn(month);
@@ -515,8 +608,10 @@ class _RawGlassDatePickerState()
                           size: Size(_Metrics.cell, row),
                           selected: _sameDay(at(day), value),
                           today: _sameDay(at(day), today),
-                          enabled: _offers(at(day)),
-                          states: live ? _zones.states(at(day)) : still,
+                          enabled: _offers(offered, day),
+                          statesListenable: live
+                              ? _zones.states(at(day))
+                              : still,
                         ),
                       )
                     else
@@ -551,6 +646,7 @@ class _RawGlassDatePickerState()
       for (var d = 1; d <= _daysIn(month); d++)
         DateTime(month.year, month.month, d),
     ];
+    final offered = _offeredIn(month);
     final loc = GlassLocalizations.of(context);
     return InputZones<DateTime>(
       zones: [
@@ -558,7 +654,7 @@ class _RawGlassDatePickerState()
           InputZone<DateTime>(
             id: day,
             interactions: _pressOf(day),
-            enabled: _offers(day),
+            enabled: _offers(offered, day.day),
             states: {if (_sameDay(day, value)) WidgetState.selected},
             reach: glassTargetReach,
             semantics: SemanticsProperties(
@@ -576,7 +672,7 @@ class _RawGlassDatePickerState()
       current: _entry(),
       focusNode: widget.focusNode,
       onEdge: _edge,
-      child: _monthGrid(context, month, live: true),
+      child: _monthGrid(context, month, live: true, offered: offered),
     );
   }
 
@@ -585,6 +681,10 @@ class _RawGlassDatePickerState()
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      _selectable(_shown),
+      'The picked day ${dateOnly(_shown)} must satisfy selectableDayPredicate.',
+    );
     final rtl = context.isRightToLeft;
     if (rtl != _rtl) {
       _rtl = rtl;
@@ -616,7 +716,7 @@ class _RawGlassDatePickerState()
               next: next,
               pointsRight: next != rtl,
               enabled: enabled,
-              states: states,
+              statesListenable: states,
             ),
           ),
         ),
@@ -628,7 +728,12 @@ class _RawGlassDatePickerState()
         ? null
         : ExcludeSemantics(
             child: IgnorePointer(
-              child: _monthGrid(context, previous, live: false),
+              child: _monthGrid(
+                context,
+                previous,
+                live: false,
+                offered: _offeredIn(previous),
+              ),
             ),
           );
     final monthGrid = _days(context, month);
@@ -670,7 +775,7 @@ class _RawGlassDatePickerState()
                                   text: titleText,
                                   showsYearPicker: years,
                                   chevronAngle: _chevronAngle,
-                                  states: _header.title,
+                                  statesListenable: _header.title,
                                 ),
                               ),
                             ),
@@ -787,8 +892,7 @@ class _RawGlassDatePickerState()
       context,
       GlassDatePickerMonthYear(
         month: month,
-        firstDate: widget._bounds.first,
-        lastDate: widget._bounds.last,
+        bounds: widget._bounds,
         onChanged: _pickMonth,
       ),
     );

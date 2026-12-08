@@ -55,9 +55,9 @@ class const GlassDatePickerTitleLabel({
           rotation: details.chevronAngle,
           child: CustomPaint(
             size: _chevron,
-            painter: _ChevronPainter(
+            painter: GlassChevronPainter.stroke(
               color: accentColor,
-              forward: !rtl,
+              pointsLeft: rtl,
               stroke: _chevronStroke,
             ),
           ),
@@ -73,7 +73,7 @@ class const GlassDatePickerTitleLabel({
 /// 27 draws it, faint where the month it turns to may not be shown.
 ///
 /// Measured on iOS 27: the size and the stroke (date picker passport, "Spec -
-/// calendar"). The faint opacity is not measured.
+/// calendar"). Source not recorded: the faint opacity.
 ///
 /// See also:
 ///
@@ -104,9 +104,9 @@ class const GlassDatePickerArrowChevron({
         opacity: details.enabled ? 1 : _unavailableChevronOpacity,
         child: CustomPaint(
           size: _chevron,
-          painter: _ChevronPainter(
+          painter: GlassChevronPainter.stroke(
             color: color,
-            forward: details.pointsRight,
+            pointsLeft: !details.pointsRight,
             stroke: _stroke,
           ),
         ),
@@ -115,44 +115,166 @@ class const GlassDatePickerArrowChevron({
   );
 }
 
-// A day is a handful of elements: the open frame builds every day of the
-// month at once, and on a slow phone each element of it counts.
-Widget _day(
-  GlassDatePickerDay details, {
-  required GlassDatePickerStyle look,
-  required Color onAccent,
-  required GlassHighlightLook highlights,
-  required GlassTextScale scale,
-  required TextStyle style,
-}) {
-  final selected = details.selected;
-  final today = details.today;
-  final color = switch ((details.enabled, selected, today)) {
-    (false, _, _) => look.unavailableDayTextColor!,
-    (_, true, true) => onAccent,
-    (_, true, false) => look.selectedDayTextColor!,
-    (_, false, true) => look.accentColor!,
-    (_, false, false) => look.labelColor!,
-  };
-  final fill = switch ((details.enabled, selected, today)) {
-    (false, _, _) => null,
-    (_, true, true) => look.accentColor!,
-    (_, true, false) => look.labelColor!,
-    (_, false, true) => look.todayFillColor!,
-    (_, false, false) => null,
-  };
-  return _DayCell(
-    width: details.size.width,
-    disc: math.min(details.size.width, details.size.height),
-    fill: fill,
-    states: details.states,
-    highlights: highlights,
-    child: Text(
-      '${details.date.day}',
-      textScaler: scale.scaler,
-      style: style.copyWith(color: color),
-    ),
-  );
+/// One day of a glass date picker's month, a part of its look a raw date
+/// picker's [RawGlassDatePicker.dayBuilder] may keep: the day's number
+/// centered on a disc as wide as the cell's shorter side, both colored by the
+/// day's state.
+///
+/// The picked day sits on a disc of [color], or of [accentColor] when it is
+/// today, its number in [selectedColor], or [onAccentColor] on the accent, in
+/// [selectedStyle]. Today, not picked, draws its number in [accentColor] on a
+/// disc of [todayFillColor]; any other day its number in [color]. A day that
+/// cannot be picked draws its number in [unavailableColor] and no disc, so
+/// that neither today's nor the picked day's shows on it. Focused from the
+/// keyboard, the cell draws its focus ring inside the disc's edge, and a mouse
+/// over it washes the disc, in [highlights].
+///
+/// From UIKit's code: today's disc and the look of a day that cannot be
+/// picked (calendar passport, "Decorations, multi-date selection and
+/// unselectable days").
+///
+/// See also:
+///
+///  * [RawGlassDatePicker.dayBuilder], which may keep it.
+///  * [GlassDatePicker], the calendar that draws it.
+class const GlassDatePickerDayCell({
+  /// The day, as the raw date picker describes it.
+  required final GlassDatePickerDay details,
+
+  /// The number of a day that is neither picked nor today, and the disc
+  /// behind the picked day when it is not today, resolved.
+  required final Color color,
+
+  /// Today's number, and the disc behind the picked day when it is today,
+  /// resolved.
+  required final Color accentColor,
+
+  /// The picked day's number on a disc of [color], resolved.
+  required final Color selectedColor,
+
+  /// The picked day's number on a disc of [accentColor], resolved.
+  required final Color onAccentColor,
+
+  /// The number of a day that cannot be picked, resolved.
+  required final Color unavailableColor,
+
+  /// The disc behind today when it is not picked, resolved.
+  required final Color todayFillColor,
+
+  /// The number's text style, resolved at [scale].
+  required final TextStyle style,
+
+  /// The picked day's number's text style, resolved at [scale].
+  required final TextStyle selectedStyle,
+
+  /// The scale the number is drawn at, such as [GlassTextScale.fixed] for
+  /// UIKit's day numbers, which keep their size; null for the ambient one.
+  final GlassTextScale? scale,
+
+  /// The focus ring's and the hover's colors, or null for those the ambient
+  /// theme derives from [accentColor].
+  final GlassHighlightLook? highlights,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the day [details] describes.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = details.enabled && details.selected;
+    final (Color number, Color? disc) = switch ((
+      details.enabled,
+      details.selected,
+      details.today,
+    )) {
+      (false, _, _) => (unavailableColor, null),
+      (_, true, true) => (onAccentColor, accentColor),
+      (_, true, false) => (selectedColor, color),
+      (_, false, true) => (accentColor, todayFillColor),
+      (_, false, false) => (color, null),
+    };
+    return _DayCell(
+      width: details.size.width,
+      disc: math.min(details.size.width, details.size.height),
+      fill: disc,
+      states: details.statesListenable,
+      highlights:
+          highlights ?? GlassHighlightLook.of(context, tint: accentColor),
+      child: Text(
+        '${details.date.day}',
+        textScaler: scale?.scaler,
+        style: (picked ? selectedStyle : style).copyWith(color: number),
+      ),
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassDatePickerDay>('details', details),
+    );
+    properties.add(ColorProperty('color', color));
+    properties.add(ColorProperty('accentColor', accentColor));
+    properties.add(ColorProperty('selectedColor', selectedColor));
+    properties.add(ColorProperty('onAccentColor', onAccentColor));
+    properties.add(ColorProperty('unavailableColor', unavailableColor));
+    properties.add(ColorProperty('todayFillColor', todayFillColor));
+    style.debugFillProperties(properties, prefix: 'style.');
+    selectedStyle.debugFillProperties(properties, prefix: 'selectedStyle.');
+    properties.add(
+      DiagnosticsProperty<GlassTextScale>('scale', scale, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassHighlightLook>(
+        'highlights',
+        highlights,
+        defaultValue: null,
+      ),
+    );
+  }
+}
+
+typedef _DayLook = ({
+  Color color,
+  Color accentColor,
+  Color selectedColor,
+  Color onAccentColor,
+  Color unavailableColor,
+  Color todayFillColor,
+  TextStyle style,
+  TextStyle selectedStyle,
+  GlassTextScale scale,
+  GlassHighlightLook highlights,
+});
+
+/// The look a [GlassDatePicker] resolves for its days, read by each day its
+/// calendar builds: a new look that equals the last builds no day again.
+class const _DayLookScope({
+  required final _DayLook look,
+  required super.child,
+}) extends InheritedWidget {
+  static Widget day(BuildContext context, GlassDatePickerDay details) {
+    final look = context
+        .dependOnInheritedWidgetOfExactType<_DayLookScope>()!
+        .look;
+    return GlassDatePickerDayCell(
+      details: details,
+      color: look.color,
+      accentColor: look.accentColor,
+      selectedColor: look.selectedColor,
+      onAccentColor: look.onAccentColor,
+      unavailableColor: look.unavailableColor,
+      todayFillColor: look.todayFillColor,
+      style: look.style,
+      selectedStyle: look.selectedStyle,
+      scale: look.scale,
+      highlights: look.highlights,
+    );
+  }
+
+  @override
+  bool updateShouldNotify(_DayLookScope oldWidget) => look != oldWidget.look;
 }
 
 /// One day of the grid: [width] wide and as tall as its row, a [disc]
@@ -281,38 +403,4 @@ class _RenderDayCell({
           child.hitTest(result, position: transformed),
     );
   }
-}
-
-class const _ChevronPainter({
-  required final Color color,
-  required final bool forward,
-  required final double stroke,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    paint.color = color;
-    paint.style = PaintingStyle.stroke;
-    paint.strokeWidth = stroke;
-    paint.strokeCap = StrokeCap.round;
-    paint.strokeJoin = StrokeJoin.round;
-    final inset = stroke / 2;
-    final path = Path();
-    if (forward) {
-      path.moveTo(inset, inset);
-      path.lineTo(size.width - inset, size.height / 2);
-      path.lineTo(inset, size.height - inset);
-    } else {
-      path.moveTo(size.width - inset, inset);
-      path.lineTo(inset, size.height / 2);
-      path.lineTo(size.width - inset, size.height - inset);
-    }
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_ChevronPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.forward != forward ||
-      oldDelegate.stroke != stroke;
 }
