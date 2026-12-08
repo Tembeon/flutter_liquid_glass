@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/semantics.dart';
+import 'package:apple_liquid_glass/src/raw/section_index.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,34 @@ final _letters = [
   for (var c = 'A'.codeUnitAt(0); c <= 'Z'.codeUnitAt(0); c++)
     String.fromCharCode(c),
 ];
+
+const _safe = EdgeInsets.only(top: 62, bottom: 34);
+
+Widget _scope(
+  Widget child, {
+  EdgeInsets padding = _safe,
+  TextDirection direction = TextDirection.ltr,
+  GlassThemeData theme = const GlassThemeData(),
+}) => MediaQuery(
+  data: MediaQueryData(size: const Size(402, 874), padding: padding),
+  child: Directionality(
+    textDirection: direction,
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      theme: theme,
+      child: child,
+    ),
+  ),
+);
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(402, 874);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Rect _strip(WidgetTester tester) =>
+    tester.getRect(find.byType(InputRegion).last);
 
 Widget _app(List<int> picked) => MediaQuery(
   data: const MediaQueryData(
@@ -167,4 +197,257 @@ void main() {
     expect(node().value, 'A');
     semantics.dispose();
   });
+
+  group('layout', () {
+    var builds = 0;
+    var layouts = 0;
+    setUp(() => builds = layouts = 0);
+
+    Widget counted(List<String> titles) => _scope(
+      RawGlassSectionIndex(
+        titles: titles,
+        titleBuilder: (context, details) {
+          builds += 1;
+          return _CountLayouts(() => layouts += 1, child: Text(details.title));
+        },
+        child: CustomScrollView(
+          slivers: [
+            for (final title in titles)
+              GlassSectionIndexTarget(
+                sliver: SliverList.builder(
+                  itemCount: 8,
+                  itemBuilder: (context, row) =>
+                      SizedBox(height: 44, child: Text('$title$row')),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets('a scrub, the jumps it makes and a scroll of the list build '
+        'and lay out no title; new titles lay out only what is new', (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(counted(_letters));
+      expect((builds, layouts), (26, 26));
+
+      final strip = _strip(tester);
+      final first = strip.center.dy - 13 * 13.56;
+      Offset at(int title) =>
+          Offset(strip.center.dx, first + title * 13.56 + 6);
+      final gesture = await tester.startGesture(at(13));
+      await tester.pump();
+      for (final title in [14, 15, 2]) {
+        await gesture.moveTo(at(title));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('C0'), findsOneWidget);
+      await tester.drag(find.text('C0'), const Offset(0, -300));
+      await tester.pump();
+      expect((builds, layouts), (26, 26));
+
+      tester.view.physicalSize = const Size(402, 700);
+      await tester.pump();
+      expect(layouts, 26);
+
+      await tester.pumpWidget(counted([..._letters, '#']));
+      expect(layouts, 27);
+    });
+
+    testWidgets('a rebuild from above with the same look builds no title', (
+      tester,
+    ) async {
+      _phone(tester);
+      Widget index() =>
+          _scope(GlassSectionIndex(titles: _letters, child: ListView()));
+      await tester.pumpWidget(index());
+      final before = tester.widget<Text>(find.text('M'));
+      await tester.pumpWidget(index());
+      expect(tester.widget<Text>(find.text('M')), same(before));
+    });
+  });
+
+  testWidgets('beside inset grouped cards the strip is 18.33 wide and the '
+      'cards end where it starts', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(
+      _scope(
+        GlassSectionIndex(
+          titles: const ['A', 'B'],
+          layout: GlassListLayout.insetGrouped,
+          child: ListView(
+            children: const [
+              GlassListSection(children: [GlassListRow(title: Text('One'))]),
+            ],
+          ),
+        ),
+      ),
+    );
+    final strip = _strip(tester);
+    expect(strip.left, moreOrLessEquals(383.67));
+    expect(strip.width, moreOrLessEquals(18.33));
+    final card = tester.getRect(find.byType(GlassListRow));
+    expect(card.left, 16);
+    expect(card.width, moreOrLessEquals(367.67));
+    expect(card.right, moreOrLessEquals(strip.left));
+  });
+
+  group('the list sees its trailing padding grown', () {
+    late EdgeInsets seen;
+    Widget index({
+      GlassListLayout layout = GlassListLayout.plain,
+      EdgeInsets padding = _safe,
+      TextDirection direction = TextDirection.ltr,
+      GlassThemeData theme = const GlassThemeData(),
+    }) => _scope(
+      GlassSectionIndex(
+        titles: const ['A', 'B'],
+        layout: layout,
+        child: Builder(
+          builder: (context) {
+            seen = MediaQuery.paddingOf(context);
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+      padding: padding,
+      direction: direction,
+      theme: theme,
+    );
+
+    testWidgets('by the strip beside plain sections, at the end of the '
+        'reading direction', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(index());
+      expect(seen, _safe.copyWith(right: 15));
+      await tester.pumpWidget(index(direction: TextDirection.rtl));
+      expect(seen, _safe.copyWith(left: 15));
+      expect(_strip(tester).left, 0);
+    });
+
+    testWidgets('by what of the strip the inset grouped cards margin leaves', (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(index(layout: GlassListLayout.insetGrouped));
+      expect(seen.right, moreOrLessEquals(18.33 - 16));
+      await tester.pumpWidget(
+        index(
+          layout: GlassListLayout.insetGrouped,
+          theme: const GlassThemeData(
+            styles: [GlassListStyle(sectionMargin: 20)],
+          ),
+        ),
+      );
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(seen.right, 0);
+    });
+
+    testWidgets('past the safe area, inside which the strip stands', (
+      tester,
+    ) async {
+      _phone(tester);
+      const landscape = EdgeInsets.only(top: 62, bottom: 34, right: 47);
+      await tester.pumpWidget(index(padding: landscape));
+      expect(seen, landscape.copyWith(right: 47 + 15));
+      expect(_strip(tester).right, 402 - 47);
+    });
+  });
+
+  testWidgets('the style colors the titles and fills the strip at rest and '
+      'while a finger is on it', (tester) async {
+    _phone(tester);
+    const rest = Color(0xFF0000FF);
+    const tracking = Color(0xFF00FF00);
+    await tester.pumpWidget(
+      _scope(
+        GlassSectionIndex(
+          titles: _letters,
+          style: const GlassSectionIndexStyle(
+            foregroundColor: Color(0xFFFF0000),
+            backgroundColor: WidgetStateMapper<Color?>({
+              WidgetState.pressed: tracking,
+              WidgetState.any: rest,
+            }),
+            textStyle: TextStyle(fontSize: 13),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final style = tester.widget<Text>(find.text('M')).style!;
+    expect(style.color, const Color(0xFFFF0000));
+    expect((style.fontSize, style.fontWeight), (13, FontWeight.w600));
+    Color fill() => tester
+        .widget<ColoredBox>(
+          find.descendant(
+            of: find.byType(InputRegion).last,
+            matching: find.byType(ColoredBox),
+          ),
+        )
+        .color;
+    expect(fill(), rest);
+    expect(
+      tester.getRect(
+        find.descendant(
+          of: find.byType(InputRegion).last,
+          matching: find.byType(ColoredBox),
+        ),
+      ),
+      _strip(tester),
+    );
+    final gesture = await tester.startGesture(_strip(tester).center);
+    await tester.pump();
+    expect(fill(), tracking);
+    await gesture.up();
+    await tester.pump();
+    expect(fill(), rest);
+  });
+
+  testWidgets('a title builder draws each title in its band', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(
+      _scope(
+        RawGlassSectionIndex(
+          titles: const ['A', 'B', 'C'],
+          titleBuilder: (context, details) =>
+              SizedBox.square(dimension: 8, child: Text('${details.index}')),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final strip = _strip(tester);
+    for (var i = 0; i < 3; i++) {
+      expect(
+        tester.getCenter(find.text('$i')),
+        within<Offset>(
+          distance: 1e-6,
+          from: Offset(strip.center.dx, strip.center.dy + (i - 1) * 13.79),
+        ),
+      );
+    }
+  });
+}
+
+class const _CountLayouts(
+  final VoidCallback onLayout, {
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCountLayouts(onLayout);
+}
+
+class _RenderCountLayouts(final VoidCallback onLayout) extends RenderProxyBox {
+  @override
+  void performLayout() {
+    onLayout();
+    super.performLayout();
+  }
 }
