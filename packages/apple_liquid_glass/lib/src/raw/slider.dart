@@ -6,16 +6,19 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Builds a glass slider from [details]; it runs again when the slider's
-/// states, width, stops or direction change, or when a different builder is
-/// passed, never while it moves.
+/// Builds a glass slider from [details].
 ///
-/// A builder that is a new closure on every build of the slider's parent
-/// rebuilds the look on each of them.
+/// {@macro apple_liquid_glass.raw_builder}
+///
+/// A slider's builder runs again when its states, width, stops, direction,
+/// neutral value, thumb or metrics change, or when a different builder is
+/// passed, not when only its value does: a builder that is a new closure on
+/// every build of the slider's parent runs on each of them.
 typedef GlassSliderBuilder = Widget Function(
   BuildContext context,
   GlassSliderDetails details,
@@ -88,7 +91,8 @@ final class const GlassSliderDetails({
 /// the slider is 200 wide (not measured). A dragging finger reaching an end or
 /// a stop plays UIKit's end or detent haptic, approximated by a light impact
 /// and a selection click; a key or an accessibility step plays none, and a
-/// `MotionHapticScope` turns them off.
+/// `MotionHapticScope` turns them off. Under a `GlassTooltip` the slider's
+/// own node carries the tooltip.
 ///
 /// A look of its own: the track and its fill as glass, the fill tinted, and
 /// the thumb as the lens the finger lifts.
@@ -195,7 +199,11 @@ class const RawGlassSlider({
 
   /// Where the slider publishes its states, or null for its own.
   ///
-  /// The slider is its only writer: what else writes to it is written over.
+  /// The slider writes the states it keeps: disabled and the states of its
+  /// touch, pointer and focus. A state another writer puts there, such as
+  /// an app's selected or error, stays, as on Flutter's buttons; one of the
+  /// slider's own that another writer sets is written over at the next
+  /// change.
   final WidgetStatesController? statesController,
 
   /// The slider's focus node, or null for its own.
@@ -237,7 +245,10 @@ class const RawGlassSlider({
 
 class _RawGlassSliderState()
     extends State<RawGlassSlider>
-    with ControlStates<RawGlassSlider>, ControlledValue<RawGlassSlider> {
+    with
+        ControlStates<RawGlassSlider>,
+        ControlledValue<RawGlassSlider>,
+        RawTooltipClaim<RawGlassSlider> {
   late final SliderMotion _motion = _bound(
     SliderMotion(
       width: 0,
@@ -414,11 +425,7 @@ class _RawGlassSliderState()
     _end(value);
   }
 
-  Widget _visualFor(
-    BuildContext context,
-    double width,
-    Set<WidgetState> states,
-  ) {
+  Widget _visualFor(double width, Set<WidgetState> states) {
     final frames = _frames;
     final key = (
       widget.builder,
@@ -436,18 +443,19 @@ class _RawGlassSliderState()
     }
     _visualKey = key;
     _visualStates = states;
-    return _visual = widget.builder(
-      context,
-      GlassSliderDetails(
-        track: frames.track,
-        fill: frames.fill,
-        thumb: frames.thumb,
-        ticks: frames.tickCenters(width, widget.ticks),
-        states: states,
-        statesListenable: widgetStates,
-        showsThumb: widget.showsThumb,
-        metrics: widget.metrics,
-      ),
+    final builder = widget.builder;
+    final details = GlassSliderDetails(
+      track: frames.track,
+      fill: frames.fill,
+      thumb: frames.thumb,
+      ticks: frames.tickCenters(width, widget.ticks),
+      states: states,
+      statesListenable: widgetStates,
+      showsThumb: widget.showsThumb,
+      metrics: widget.metrics,
+    );
+    return _visual = Builder(
+      builder: (context) => builder(context, details),
     );
   }
 
@@ -479,6 +487,7 @@ class _RawGlassSliderState()
         autofocus: widget.autofocus,
         semantics: SemanticsProperties(
           label: widget.semanticLabel,
+          tooltip: tooltip,
           slider: true,
           value: percent(value),
           increasedValue: percent(_stepFrom(value, 1)),
@@ -498,7 +507,7 @@ class _RawGlassSliderState()
                 width: width,
                 height: widget.metrics.height,
                 child: withStates(
-                  (context, states) => _visualFor(context, width, states),
+                  (context, states) => _visualFor(width, states),
                 ),
               ),
             );

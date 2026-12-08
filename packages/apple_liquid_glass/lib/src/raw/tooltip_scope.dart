@@ -46,7 +46,8 @@ final class const RawTooltipScope({
 /// See also:
 ///
 ///  * [RawTooltipScope], whose message it takes.
-///  * `RawGlassButton` and `RawGlassSelector`, which claim it.
+///  * `RawGlassButton`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider`
+///    and `GlassMenuAnchor`, which claim it.
 mixin RawTooltipClaim<T extends StatefulWidget> on State<T> {
   ValueNotifier<int>? _claims;
   String? _tooltip;

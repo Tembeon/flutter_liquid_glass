@@ -280,7 +280,7 @@ class _GlassSliderState() extends State<GlassSlider> {
 
   // One builder per look: the core keeps the look it built until the
   // builder changes, so a style or theme change reaches it through a new
-  // builder; brightness and contrast reach it through [_SliderLook].
+  // builder.
   GlassSliderBuilder _builderFor(GlassSliderStyle look) {
     if (look == _look) return _builder;
     _look = look;

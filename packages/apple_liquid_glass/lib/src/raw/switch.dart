@@ -3,12 +3,17 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Builds a glass switch from [details]; it runs when the switch builds,
-/// such as when its states change, never on a frame of its motion.
+/// Builds a glass switch from [details].
+///
+/// {@macro apple_liquid_glass.raw_builder}
+///
+/// A switch's builder runs again whenever the switch builds, such as when
+/// its states or value change.
 typedef GlassSwitchBuilder = Widget Function(
   BuildContext context,
   GlassSwitchDetails details,
@@ -61,7 +66,8 @@ final class const GlassSwitchDetails({
 /// without lifting, growing or rubber-banding, as UIKit's does, and without
 /// stretching, an approximation. A touch that changes the shown state plays a
 /// light impact, as UIKit does; a key or an accessibility action plays none,
-/// and a `MotionHapticScope` turns it off.
+/// and a `MotionHapticScope` turns it off. Under a `GlassTooltip` the
+/// switch's own node carries the tooltip.
 ///
 /// A look of its own keeps what it likes of the default: this one keeps
 /// iOS's glass knob and draws a flat track of its own.
@@ -115,7 +121,11 @@ class const RawGlassSwitch({
 
   /// Where the switch publishes its states, or null for its own.
   ///
-  /// The switch is its only writer: what else writes to it is written over.
+  /// The switch writes the states it keeps: disabled, the states of its
+  /// touch, pointer and focus, and selected while it is on. A state another
+  /// writer puts there, such as an app's error, stays, as on Flutter's
+  /// buttons; one of the switch's own that another writer sets is written
+  /// over at the next change.
   final WidgetStatesController? statesController,
 
   /// The switch's focus node, or null for its own.
@@ -141,7 +151,10 @@ class const RawGlassSwitch({
 
 class _RawGlassSwitchState()
     extends State<RawGlassSwitch>
-    with ControlStates<RawGlassSwitch>, ControlledValue<RawGlassSwitch> {
+    with
+        ControlStates<RawGlassSwitch>,
+        ControlledValue<RawGlassSwitch>,
+        RawTooltipClaim<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
     metrics: widget.metrics,
@@ -239,6 +252,7 @@ class _RawGlassSwitchState()
           autofocus: widget.autofocus,
           semantics: SemanticsProperties(
             label: widget.semanticLabel,
+            tooltip: tooltip,
             toggled: widget.value,
           ),
           reach: glassTargetReach,
