@@ -591,6 +591,7 @@ RectVelocity
 RectVelocityTransform
 RefreshMotion
 RenderGlassScrollIndicator
+RenderLastPresented
 RenderListenable
 RenderListening
 RenderMotionFollowMixin

@@ -5,9 +5,9 @@ import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/presented.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/transformed.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -222,7 +222,8 @@ class RenderMatched({
   MatchedParticipant? participant,
   var bool _onStage = true,
   var ModalRoute<Object?>? _route,
-}) extends RenderProxyBox with MotionResolveHost, RenderMotionDrawnMixin {
+}) extends RenderProxyBox
+    with MotionResolveHost, RenderMotionDrawnMixin, RenderLastPresented {
   /// Creates the participant [id] in [namespace], taking part as
   /// [participant], or as one that moves its child when it is null.
   this
@@ -354,17 +355,6 @@ class RenderMatched({
 
   MatchMembership? _membership;
 
-  // The nearest repaint boundary at the last paint and the transform from
-  // this box to it: where the box was presented, kept so that a departure
-  // in the next build knows it without a frame of its own; how far the
-  // boundary had scrolled its content then, where it is a scroll view, and
-  // whether the box moved with that scroll between its last two paints, as
-  // one pinned in a header does not.
-  RenderObject? _boundary;
-  Matrix4? _toBoundary;
-  Offset _boundaryScrolled = Offset.zero;
-  bool _followsBoundary = true;
-
   // The transform the child paints under while the identity flies or this
   // participant follows: from the box to the identity's geometry.
   Matrix4? _drawn;
@@ -474,7 +464,7 @@ class RenderMatched({
     }(), 'counts resolves in debug only');
     final membership = _membership;
     if (membership == null || !hasSize) return;
-    _capture();
+    capturePresented();
     membership.decide();
     _place(membership);
   }
@@ -529,95 +519,13 @@ class RenderMatched({
     return true;
   }
 
-  void _capture() {
-    final path = <RenderObject>[this];
-    RenderObject node = this;
-    do {
-      final parent = node.parent;
-      if (parent == null) {
-        _boundary = null;
-        _toBoundary = null;
-        return;
-      }
-      path.add(parent);
-      node = parent;
-    } while (!node.isRepaintBoundary);
-    final transform = Matrix4.identity();
-    for (var i = path.length - 1; i > 0; i--) {
-      // The root's own transform takes logical points to the device's, which
-      // global geometry leaves out, as getTransformTo(null) does.
-      if (path[i].parent == null) continue;
-      path[i].applyPaintTransform(path[i - 1], transform);
-    }
-    final scrolled = _ownScroll(node);
-    final was = _toBoundary;
-    final by = scrolled - _boundaryScrolled;
-    if (identical(node, _boundary) && was != null && by != Offset.zero) {
-      final moved =
-          MatrixUtils.transformPoint(transform, Offset.zero) -
-          MatrixUtils.transformPoint(was, Offset.zero);
-      _followsBoundary = movedWithScroll(moved, by);
-    }
-    _boundary = node;
-    _toBoundary = transform;
-    _boundaryScrolled = scrolled;
-  }
-
-  // How far [boundary] scrolls its content, where it is a scroll view, as
-  // the transform to it from a box it paints holds it.
-  static Offset _ownScroll(RenderObject boundary) =>
-      boundary is RenderViewportBase
-      ? scrollOffsetOf(boundary, ancestor: boundary.parent)
-      : Offset.zero;
-
   /// Where this participant was presented in the last frame painted, in
-  /// global coordinates: from its repaint boundary, which is still in the
-  /// tree, or from that boundary's layer, which still holds the last frame
-  /// when the boundary left with this box.
+  /// global coordinates, kept so that a departure in the next build knows it
+  /// without a frame of its own.
   SourceGeometry? _lastPresented() {
-    final boundary = _boundary;
-    final toBoundary = _toBoundary;
-    if (boundary == null || toBoundary == null || !hasSize) return null;
-    final Matrix4? global;
-    if (boundary.attached) {
-      global = boundary.getTransformTo(null);
-    } else {
-      global = _layerTransform(boundary);
-    }
-    if (global == null) return null;
-    global.multiply(toBoundary);
-    // The boundary's transform is current for the scroll views above it,
-    // but the transform to it holds its own scroll as the box last painted.
-    final scrolled = boundary.attached && _followsBoundary
-        ? _ownScroll(boundary) - _boundaryScrolled
-        : Offset.zero;
-    return SourceGeometry(
-      rect: MatrixUtils.transformRect(
-        global,
-        Offset.zero & size,
-      ).shift(-scrolled),
-      borderRadius: _borderRadius,
-    );
-  }
-
-  Matrix4? _layerTransform(RenderObject boundary) {
-    final layer = boundary.layer;
-    if (layer == null) return null;
-    final pairs = <(ContainerLayer, Layer)>[];
-    Layer child = layer;
-    for (var parent = layer.parent; parent != null; parent = parent.parent) {
-      pairs.add((parent, child));
-      child = parent;
-    }
-    final transform = Matrix4.identity();
-    for (final (parent, child) in pairs.reversed) {
-      if (parent.parent == null) continue;
-      parent.applyTransform(child, transform);
-    }
-    final content = layer.firstChild;
-    if (content == null) return null;
-    layer.applyTransform(content, transform);
-    return transform;
+    final rect = lastPresented();
+    if (rect == null) return null;
+    return SourceGeometry(rect: rect, borderRadius: _borderRadius);
   }
 
   double get _opacity => _membership?.opacity ?? 1;
@@ -627,8 +535,11 @@ class RenderMatched({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    _capture();
-    if (_opacity > 0) super.paint(context, offset);
+    if (_opacity > 0) {
+      super.paint(context, offset);
+    } else {
+      capturePresented();
+    }
   }
 
   @override

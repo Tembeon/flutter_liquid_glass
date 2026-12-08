@@ -27,9 +27,10 @@
 /// `MotionHapticScope`, a control's haptics; `ControlledValue`, the state
 /// of a control whose parent owns its value; `AdjustRange` and the intents
 /// a control's keys send; `MotionFollow` and `RenderMotionFollowMixin`, how
-/// a render object follows motion, and `MotionResolveHost`, where it places
-/// what was just laid out; and `MotionPlatformTraits`, the motion
-/// preferences of the platform that Flutter does not report.
+/// a render object follows motion, `MotionResolveHost`, where it places
+/// what was just laid out, and `RenderLastPresented`, where it was drawn at
+/// its last paint; and `MotionPlatformTraits`, the motion preferences of the
+/// platform that Flutter does not report.
 ///
 /// It promises that `InputRegion` gives an interactive widget touch, mouse,
 /// focus, keyboard activation and the semantics of a press in one place,
@@ -84,6 +85,7 @@ export '../src/kinesis/widgets/motion_numeric_text.dart'
     show MotionNumericText, NumericTextTransition;
 export '../src/kinesis/widgets/motion_symbol.dart' show MotionSymbol;
 export '../src/kinesis/widgets/motion_text.dart' show MotionText;
+export '../src/kinesis/widgets/presented.dart' show RenderLastPresented;
 export '../src/kinesis/widgets/resolve.dart' show MotionResolveHost;
 export '../src/kinesis/widgets/scope.dart'
     show

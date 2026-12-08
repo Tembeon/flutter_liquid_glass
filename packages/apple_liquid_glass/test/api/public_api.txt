@@ -8260,6 +8260,10 @@ class RenderGlassScrollIndicator extends RenderBox
   ValueListenable<double> get viewportFraction
   set viewportFraction(ValueListenable<double> value)
   overrides: attach, computeDryLayout, detach, hitTestSelf, paint, sizedByParent
+mixin RenderLastPresented on RenderBox
+  @protected void capturePresented()
+  Rect? lastPresented()
+  overrides: paint
 abstract interface class RenderListenable implements Listenable
   RenderListenable()
   abstract void addRenderListener(void Function() listener)
@@ -9876,6 +9880,7 @@ class ReadingMirror (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RenderLastPresented (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderListenable (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10115,6 +10120,7 @@ class MotionTransitionLayer (see package:apple_liquid_glass/apple_liquid_glass.d
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RenderLastPresented (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/apple_liquid_glass.dart)
