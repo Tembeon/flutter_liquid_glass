@@ -19,6 +19,11 @@ part of 'menu_anchor.dart';
 /// Escape and Back close it. [previewBuilder] draws the open preview in place
 /// of a copy of [child], fading in as it lifts.
 ///
+/// An open menu closes when the window's size or safe area changes, its
+/// preview landing on [child] where it stands then, and lays itself out again
+/// when the text size or Bold Text changes; a keyboard rising or falling leaves
+/// it open. Its dim follows a switch between light and dark while it shows.
+///
 /// Under Reduce Motion the held view keeps its size and stays in place under
 /// the preview, the menu still grows out of it, and the menu closes at its
 /// size, fading and sliding 23.4 points toward the preview on a critically
@@ -222,6 +227,22 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // source no presentation holds, which keeps the anchor in place.
   final _unheld = MotionSource();
 
+  // The dim's opacity at its full, which follows the appearance while the
+  // menu shows.
+  double _fullDim = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final full = GlassColors.dimmingOpacityOf(
+      GlassTraits.of(context).brightness,
+    );
+    if (full == _fullDim) return;
+    _fullDim = full;
+    // A command makes the motion's selections read again, the dim's too.
+    _contentChanged(animate: true);
+  }
+
   @override
   void dispose() {
     _shownStates.dispose();
@@ -376,6 +397,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     _placePreview(motion, source.shape);
   }
 
+  // The preview of a menu that closes for its room lands on the held view
+  // where it stands; the menu closes where it was placed.
+  @override
+  void _sourceMoved(MenuSource source) => _home = _heldRect = source.shape;
+
   void _placePreview(MenuMotion motion, Rect held) {
     _heldRect = held;
     _home = held;
@@ -446,13 +472,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   @override
-  double Function(MenuMotion motion) _dim(BuildContext context) {
-    final full = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
-    return (motion) =>
-        _compactAt == null && _layerVisible.value ? full * motion.dim : 0;
-  }
+  double Function(MenuMotion motion) get _dim =>
+      (motion) =>
+          _compactAt == null && _layerVisible.value ? _fullDim * motion.dim : 0;
 
   // The preview a page commits out of, while the app takes taps on it.
   Widget _committable(Widget preview) => widget.onPreviewPressed == null

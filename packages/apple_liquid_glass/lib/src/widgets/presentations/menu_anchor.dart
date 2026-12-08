@@ -117,6 +117,16 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   bool _delivering = false;
 
+  // The room the menu was laid out in, and whether it closes because that
+  // room changed: it then follows the source while it closes, and takes no
+  // touch and no opening until it has gone, as it could not lay out again.
+  _MenuRoom? _room;
+  bool _roomLeft = false;
+
+  // The change under the open menu that the next frame answers.
+  _MenuChange? _change;
+  VoidCallback? _cancelChange;
+
   // Only read while there is a motion, whose clock it is.
   double get _now => _motion!.clock.now;
 
@@ -227,6 +237,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     // more.
     _pointer = null;
     _capture?.dispose();
+    _cancelChange?.call();
     _steps?.removeListener(_stepped);
     _content.dispose();
     _menuFocus.dispose();
@@ -315,18 +326,11 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final padding = _paddingFor(overlayBox, source);
     _content.rtl = context.isRightToLeft;
     _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
-    final textScale = GlassTextScale.of(context, role: MenuLook.titleRole);
-    _content.texts = (
-      title: (style: _style.textStyle!, scale: textScale),
-      subtitle: (
-        style: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
-        scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
-      ),
-    );
-    _content.metrics = _style.metrics!.scaled(
-      titleSize: textScale.scaler.scale(_style.textStyle!.fontSize!),
-      availableWidth: overlayBox.size.width - padding.horizontal,
-    );
+    final measured = _measured(overlayBox.size.width - padding.horizontal);
+    _content
+      ..texts = measured.texts
+      ..metrics = measured.metrics;
+    _room = _roomOf(overlayBox);
     _content.beginSession();
     final MenuMotion motion;
     if (current != null) {
@@ -342,6 +346,92 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       setState(() {});
     }
     return motion;
+  }
+
+  /// What the rows are measured in, as the text size and Bold Text stand
+  /// where the source is, in a room [availableWidth] wide.
+  ({({MenuText title, MenuText subtitle}) texts, MenuMetrics metrics})
+  _measured(double availableWidth) {
+    final textScale = GlassTextScale.of(context, role: MenuLook.titleRole);
+    return (
+      texts: (
+        title: (style: _style.textStyle!, scale: textScale),
+        subtitle: (
+          style: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+          scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
+        ),
+      ),
+      metrics: _style.metrics!.scaled(
+        titleSize: textScale.scaler.scale(_style.textStyle!.fontSize!),
+        availableWidth: availableWidth,
+      ),
+    );
+  }
+
+  /// The room of [overlayBox]: its size and the safe area of the overlay's
+  /// `MediaQuery`, read without a dependency. The view's padding, not the
+  /// padding, which the keyboard takes from as it rises.
+  _MenuRoom _roomOf(RenderBox overlayBox) => (
+    size: overlayBox.size,
+    safeArea:
+        _overlay?.context
+            .getInheritedWidgetOfExactType<MediaQuery>()
+            ?.data
+            .viewPadding ??
+        EdgeInsets.zero,
+  );
+
+  /// The one switch for what changes under the open menu, answered in the
+  /// next frame, once the source has its new layout: a change of the room
+  /// it was laid out in closes it, landing on the source where it stands
+  /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
+  /// a change of the text size or Bold Text lays it out again on its
+  /// resize springs. The keyboard is neither: the menu takes the focus from
+  /// a field it was opened from, whose keyboard then leaves.
+  void _onEnvironmentChanged(_MenuChange change) {
+    final motion = _motion;
+    if (motion == null || !motion.isPresented || _roomLeft) return;
+    if (_change != _MenuChange.room) _change = change;
+    final clock = motion.clock;
+    _cancelChange ??= clock.schedule(clock.now, (_) {
+      final change = _change;
+      _change = null;
+      _cancelChange = null;
+      if (!mounted) return;
+      switch (change) {
+        case _MenuChange.room:
+          _leaveRoom();
+        case _MenuChange.text:
+          _measureAgain();
+        case null:
+      }
+    });
+  }
+
+  void _leaveRoom() {
+    final motion = _motion;
+    if (motion == null || !motion.isPresented) return;
+    _roomLeft = true;
+    _followSource();
+    if (motion.isOpen) _close();
+  }
+
+  // The motion keeps the width it opened with while it shows, so text that
+  // widens the menu to its room changes the room it was laid out in.
+  void _measureAgain() {
+    final motion = _motion;
+    final overlayBox = _overlayBox;
+    if (motion == null || overlayBox == null || !motion.isOpen) return;
+    final padding = _paddingFor(overlayBox, motion.source);
+    final measured = _measured(overlayBox.size.width - padding.horizontal);
+    if (measured.metrics.width != motion.menuWidth) {
+      _leaveRoom();
+      return;
+    }
+    _content
+      ..texts = measured.texts
+      ..metrics = measured.metrics;
+    _contentChanged(animate: true);
   }
 
   // Showing is a change of structure: the source says it is expanded.
@@ -373,7 +463,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   void _openFromCode() {
-    if (!mounted || !_enabled || _isOpen) return;
+    if (!mounted || !_enabled || _isOpen || _roomLeft) return;
     final motion = _motion;
     // A second tap while a tap's opening is pending is the menu's early
     // touch (it may choose a row as the menu shows), not another opening.
@@ -409,7 +499,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// takes the touch.
   bool _pointerDown(int pointer, double t, Offset global) {
     final motion = _motion;
-    if (motion == null || _pointer != null) return false;
+    if (motion == null || _pointer != null || _roomLeft) return false;
     _pointer = pointer;
     _early = motion.isOpenPending;
     _finger = global;
@@ -420,7 +510,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   void _openByHold(int pointer, double t) {
     final motion = _motion;
-    if (motion == null) return;
+    if (motion == null || _roomLeft) return;
     _pointer = pointer;
     final local = _local(_finger);
     _command(
@@ -493,7 +583,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final motion = _motion;
     final overlayBox = _overlayBox;
     if (motion == null || overlayBox == null || !mounted) return;
-    if (motion.isPresented && !_followsShownSource) return;
+    if (motion.isPresented && !_followsShownSource && !_roomLeft) return;
     final source = _sourceNow(overlayBox);
     final current = motion.source;
     if (source.body == current.body &&
@@ -503,6 +593,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     }
     if (motion.isPresented) {
       motion.moveSource(_now, source);
+      _sourceMoved(source);
       return;
     }
     _relayout(
@@ -512,6 +603,21 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _paddingFor(overlayBox, source),
     );
     _placeTraits(motion);
+    _room = _roomOf(overlayBox);
+  }
+
+  /// The shown menu took [source] where it stands now.
+  void _sourceMoved(MenuSource source) {}
+
+  // In every frame's resolve phase while the menu shows, after layout: the
+  // room it was laid out in, then the source.
+  void _resolve() {
+    final room = _room;
+    final overlayBox = _overlayBox;
+    if (room != null && overlayBox != null && _roomOf(overlayBox) != room) {
+      _onEnvironmentChanged(_MenuChange.room);
+    }
+    _followSource();
   }
 
   // A view split by a hinge keeps the menu on the source's part. The insets
@@ -564,7 +670,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   )).arm();
 
   /// The opacity of the dim under the open menu, or null for none.
-  double Function(MenuMotion motion)? _dim(BuildContext context) => null;
+  double Function(MenuMotion motion)? get _dim => null;
 
   // The source's content drawn in the menu left its place in the source's
   // layer, which the source draws again now that it shows.
@@ -588,17 +694,34 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         ),
       ),
       source: _heldSource,
-      dim: _dim(context),
+      dim: _dim,
       semanticsLabel:
           _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,
       semanticsRole: ui.SemanticsRole.menu,
       focusNode: _menuFocus,
       onDismissed: (_) {
+        _roomLeft = false;
+        _change = null;
+        _cancelChange?.call();
+        _cancelChange = null;
         _returnMirrored();
         _shown(false);
       },
     ),
     child: child,
   );
+}
+
+/// The room an open menu is laid out in: the overlay's size and the safe
+/// area of its view.
+typedef _MenuRoom = ({Size size, EdgeInsets safeArea});
+
+/// What changed under an open menu.
+enum _MenuChange() {
+  /// The room it was laid out in.
+  room,
+
+  /// The text size or Bold Text where its source stands.
+  text,
 }

@@ -65,6 +65,10 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   late final _hoverInput = _HoverInput(onHover: _hovered);
 
+  // The scale of the rows' titles, Bold Text included, as it stands where
+  // the source is: what the host measured them at.
+  GlassTextScale? _text;
+
   @override
   MenuMotion get motion => _host._motion!;
 
@@ -89,6 +93,16 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _built = _structure();
     _scroll.lock(locked: _built.layouts.length > 1);
     _highlight.refresh();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final text = GlassTextScale.of(context, role: MenuLook.titleRole);
+    if (_text != null && _text != text) {
+      _host._onEnvironmentChanged(_MenuChange.text);
+    }
+    _text = text;
   }
 
   @override
@@ -377,8 +391,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   }
 }
 
-/// Tells the host's motion where the source stands, in every frame's
-/// resolve phase while the menu shows.
+/// Tells the host's motion where the source stands, and the host whether the
+/// room the menu was laid out in still stands, in every frame's resolve
+/// phase while the menu shows.
 class const _SourceFollower({
   required final _MenuHost<StatefulWidget> host,
   super.child,
@@ -401,7 +416,7 @@ class _RenderSourceFollower(var _MenuHost<StatefulWidget> host)
   bool get resolvesEveryFrame => true;
 
   @override
-  void resolve() => host._followSource();
+  void resolve() => host._resolve();
 }
 
 /// The source's content as it is now, drawn where it stands in the source,
