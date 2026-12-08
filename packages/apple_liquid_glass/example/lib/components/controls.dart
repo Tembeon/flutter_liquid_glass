@@ -27,13 +27,6 @@ enum _ButtonKind() {
   tinted,
 }
 
-enum _ButtonSize() {
-  standard,
-  small,
-  medium,
-  large,
-}
-
 class const ButtonPage({super.key}) extends StatefulWidget {
   @override
   State<ButtonPage> createState() => _ButtonPageState();
@@ -43,7 +36,7 @@ class _ButtonPageState() extends State<ButtonPage> {
   var _kind = _ButtonKind.glass;
   var _icon = false;
   var _enabled = true;
-  var _size = _ButtonSize.standard;
+  var _size = GlassControlSize.medium;
   var _loading = false;
   var _rounded = false;
   var _subtitle = false;
@@ -83,12 +76,7 @@ class _ButtonPageState() extends State<ButtonPage> {
         ? const Icon(CupertinoIcons.drop_fill)
         : const Text('Water now');
     final style = GlassButton.styleFrom(
-      controlSize: switch (_size) {
-        _ButtonSize.standard => null,
-        _ButtonSize.small => GlassControlSize.small,
-        _ButtonSize.medium => GlassControlSize.medium,
-        _ButtonSize.large => GlassControlSize.large,
-      },
+      controlSize: _size,
       shape: _rounded ? const LiquidRoundedSuperellipse(radius: 10) : null,
     );
     return ComponentPage(
@@ -152,14 +140,13 @@ class _ButtonPageState() extends State<ButtonPage> {
           value: _icon,
           onChanged: (on) => setState(() => _icon = on),
         ),
-        ChoiceKnob<_ButtonSize>(
+        ChoiceKnob<GlassControlSize>(
           'Size',
           value: _size,
           options: const {
-            _ButtonSize.standard: 'Glass',
-            _ButtonSize.small: 'Small',
-            _ButtonSize.medium: 'Medium',
-            _ButtonSize.large: 'Large',
+            GlassControlSize.small: 'Small',
+            GlassControlSize.medium: 'Medium',
+            GlassControlSize.large: 'Large',
           },
           onChanged: (size) => setState(() => _size = size),
         ),

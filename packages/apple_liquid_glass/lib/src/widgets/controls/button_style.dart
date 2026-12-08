@@ -45,9 +45,9 @@ class const GlassButtonStyle({
   final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The preset size, as UIKit's `buttonSize` and SwiftUI's `controlSize`:
-  /// the text role, the insets and the least size the button takes where
-  /// [textStyle], [padding] and [minimumSize] leave them; null keeps the
-  /// button's own, body text.
+  /// the text role and the insets the button takes where [textStyle] and
+  /// [padding] leave them, and the corner of a flat fill; null is
+  /// [GlassControlSize.medium], UIKit's default.
   final GlassControlSize? controlSize,
 
   /// The space around the label.

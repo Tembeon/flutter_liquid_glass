@@ -984,11 +984,13 @@ class GlassButtonFill extends StatelessWidget
     required Color color,
     double opacity = ...,
     LiquidShape? shape,
+    GlassControlSize controlSize = ...,
     Widget? child,
     Key? key,
   })
   final Widget? child
   final Color color
+  final GlassControlSize controlSize
   final double opacity
   final LiquidShape? shape
   overrides: build
@@ -998,21 +1000,21 @@ class GlassButtonLabel extends StatelessWidget
     required Widget child,
     Color? iconColor,
     TextStyle? textStyle,
-    GlassTextRole textRole = ...,
+    GlassControlSize controlSize = ...,
     double iconSize = ...,
-    EdgeInsetsGeometry padding = ...,
+    EdgeInsetsGeometry? padding,
     Size minimumSize = ...,
     bool loading = ...,
     Key? key,
   })
   final Widget child
+  final GlassControlSize controlSize
   final Color foregroundColor
   final Color? iconColor
   final double iconSize
   final bool loading
   final Size minimumSize
-  final EdgeInsetsGeometry padding
-  final GlassTextRole textRole
+  final EdgeInsetsGeometry? padding
   final TextStyle? textStyle
   overrides: build
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
@@ -1287,6 +1289,9 @@ enum GlassControlSize
   small,
   medium,
   large,
+  final double cornerRadius
+  final EdgeInsets padding
+  final GlassTextRole textRole
 class GlassCountDownPicker extends StatefulWidget
   const GlassCountDownPicker({
     required Duration value,

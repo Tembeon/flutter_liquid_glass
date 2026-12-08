@@ -36,25 +36,45 @@ enum _Drawn() {
 }
 
 /// The preset sizes of a button: its text, insets and corners (UIKit
-/// `UIButton.Configuration.Size`, SwiftUI `controlSize`).
+/// `UIButton.Configuration.Size`, SwiftUI `controlSize`). Medium is the
+/// default, as in UIKit.
 ///
-/// Small is 28 tall with subheadline text, 15 points at the default text
-/// size, 10 in from its sides and 5 from its top and bottom; medium 34.33
-/// with body text, 17 points, 12 and 7 in; large 50.33 with body text 20 and
-/// 15 in. The text grows on its role's curve: 36 and 40 points at the third
+/// The text grows on its role's curve: 36 and 40 points at the third
 /// accessibility size. UIKit's mini is small on an iPhone.
 ///
-/// Measured on the iOS 27.2 simulator for every preset (button passport,
-/// "Sizes").
-enum GlassControlSize() {
+/// Measured on the iOS 27.2 simulator for every preset, glass ones
+/// included (button passport, "Sizes" and "Corner radius").
+enum GlassControlSize(
+  /// The role of the button's text.
+  final GlassTextRole textRole,
+
+  /// The space between the button's edges and its label.
+  final EdgeInsets padding,
+
+  /// The corner of a gray, tinted or filled button's fill, at most half the
+  /// button's height; glass buttons are capsules at every size.
+  final double cornerRadius,
+) {
   /// 28 points tall for one line of 15 point text.
-  small,
+  small(
+    GlassTextRole.subheadline,
+    EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    14,
+  ),
 
   /// 34.33 points tall for one line of 17 point text.
-  medium,
+  medium(
+    GlassTextRole.body,
+    EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    17,
+  ),
 
   /// 50.33 points tall for one line of 17 point text.
-  large,
+  large(
+    GlassTextRole.body,
+    EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+    25,
+  ),
 }
 
 /// An iOS 27 button: a glass capsule around a text or icon label.
@@ -410,23 +430,6 @@ class GlassButton extends StatelessWidget {
     hoverColor: hoverColor,
   );
 
-  static GlassTextRole _textRoleOf(GlassControlSize? size) => switch (size) {
-    GlassControlSize.small => GlassTextRole.subheadline,
-    _ => GlassTextRole.body,
-  };
-
-  static EdgeInsetsGeometry _paddingOf(GlassControlSize size) => switch (size) {
-    GlassControlSize.small => const EdgeInsets.symmetric(
-      horizontal: 10,
-      vertical: 5,
-    ),
-    GlassControlSize.medium => _plainPadding,
-    GlassControlSize.large => const EdgeInsets.symmetric(
-      horizontal: 20,
-      vertical: 15,
-    ),
-  };
-
   static WidgetStateProperty<Color?>? _enabledOrDisabled(
     Color? enabled,
     Color? disabled,
@@ -437,18 +440,11 @@ class GlassButton extends StatelessWidget {
           WidgetState.any: enabled,
         });
 
-  // The glyph size, insets and minimum size are not measured (glass-button
-  // passport). A subtitle's distance under the title (button passport).
+  // A subtitle's distance under the title (button passport).
   static const double _titlePadding = 1;
 
+  // Not measured (glass-button passport).
   static const _iconSize = 22.0;
-  static const _padding = EdgeInsets.symmetric(horizontal: 20, vertical: 11);
-
-  // UIKit's medium plain button (button passport, iOS 27.2 simulator).
-  static const _plainPadding = EdgeInsets.symmetric(
-    horizontal: 12,
-    vertical: 7,
-  );
 
   // A pressed plain button's title alpha, and a pressed gray or filled
   // button's fill and title alpha (button passport).
@@ -487,12 +483,11 @@ class GlassButton extends StatelessWidget {
   /// the theme ([GlassTheme.textStyleOf]).
   GlassButtonStyle defaultStyleOf(BuildContext context) {
     final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
-    final size = _givenOf(context).controlSize;
+    final size = _givenOf(context).controlSize ?? GlassControlSize.medium;
     final text = WidgetStatePropertyAll(
-      GlassTheme.textStyleOf(context, _textRoleOf(size)),
+      GlassTheme.textStyleOf(context, size.textRole),
     );
-    final sized = size == null ? null : _paddingOf(size);
-    final unbounded = size == null ? null : Size.zero;
+    final padding = WidgetStatePropertyAll<EdgeInsetsGeometry?>(size.padding);
     if (_plain) {
       return GlassButtonStyle(
         foregroundColor: WidgetStateMapper<Color?>({
@@ -500,7 +495,7 @@ class GlassButton extends StatelessWidget {
           WidgetState.any: GlassTheme.tintOf(context),
         }),
         textStyle: text,
-        padding: WidgetStatePropertyAll(sized ?? _plainPadding),
+        padding: padding,
         minimumSize: const WidgetStatePropertyAll(Size.zero),
         iconSize: const WidgetStatePropertyAll(_iconSize),
       );
@@ -530,7 +525,7 @@ class GlassButton extends StatelessWidget {
           },
         }),
         textStyle: text,
-        padding: WidgetStatePropertyAll(sized ?? _plainPadding),
+        padding: padding,
         minimumSize: const WidgetStatePropertyAll(Size.zero),
         iconSize: const WidgetStatePropertyAll(_iconSize),
       );
@@ -560,8 +555,8 @@ class GlassButton extends StatelessWidget {
             : content(drawnFill.resolve(states)!),
       ),
       textStyle: text,
-      padding: WidgetStatePropertyAll(sized ?? _padding),
-      minimumSize: WidgetStatePropertyAll(unbounded ?? glassMinimumTarget),
+      padding: padding,
+      minimumSize: const WidgetStatePropertyAll(Size.zero),
       iconSize: const WidgetStatePropertyAll(_iconSize),
     );
   }
@@ -648,16 +643,18 @@ class GlassButton extends StatelessWidget {
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
       base: StateColors(context, states)(look.foregroundColor),
-      child: !_flat
-          ? label
-          : CustomPaint(
-              painter: _FillPainter(
-                StateColors(context, states).maybe(look.backgroundColor),
-                fillDim,
-                look.shape,
-              ),
-              child: label,
-            ),
+      child: switch (StateColors(context, states).maybe(
+        look.backgroundColor,
+      )) {
+        final fill? when _flat => GlassButtonFill(
+          color: fill,
+          opacity: fillDim,
+          shape: look.shape,
+          controlSize: look.controlSize ?? GlassControlSize.medium,
+          child: label,
+        ),
+        _ => label,
+      },
     );
   }
 
@@ -678,7 +675,7 @@ class GlassButton extends StatelessWidget {
     return GlassButtonLabel(
       foregroundColor: foreground,
       iconColor: icon,
-      textRole: _textRoleOf(look.controlSize),
+      controlSize: look.controlSize ?? GlassControlSize.medium,
       textStyle: resolve<TextStyle>(look.textStyle),
       iconSize: resolve<double>(look.iconSize),
       padding: resolve<EdgeInsetsGeometry>(look.padding),
@@ -689,23 +686,14 @@ class GlassButton extends StatelessWidget {
   }
 }
 
-// A gray, tinted or filled button's fill: the style's shape, else UIKit's
-// dynamic corner, 14 on a small button, 17 on a medium one and 25 on a
-// large one, at most half the height (button passport).
 class _FillPainter(
-  final Color? color,
+  final Color color,
   final double dim,
   final LiquidShape? shape,
+  final double corner,
 ) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final color = this.color;
-    if (color == null) return;
-    final corner = size.height < 31
-        ? 14.0
-        : size.height < 42
-        ? 17.0
-        : 25.0;
     (shape ??
             LiquidRoundedSuperellipse(
               radius: math.min(corner, size.height / 2),
@@ -721,22 +709,19 @@ class _FillPainter(
   bool shouldRepaint(_FillPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.dim != dim ||
-      oldDelegate.shape != shape;
+      oldDelegate.shape != shape ||
+      oldDelegate.corner != corner;
 }
 
 /// The label of a glass button, a part of its look a raw button's builder
 /// may keep: [child] centered in [padding], at least [minimumSize], its text
-/// in [textStyle] and [foregroundColor], grown on [textRole]'s curve, its
-/// icons [iconSize] in [iconColor]; while [loading], an activity indicator
-/// before it, in place of an icon.
+/// in [textStyle] over [controlSize]'s role and in [foregroundColor], grown
+/// on that role's curve, its icons [iconSize] in [iconColor]; while
+/// [loading], an activity indicator before it, in place of an icon.
 ///
-/// By default iOS 27's medium glass button: body text, 17 points at the
-/// default text size, and 22 point icons, 20 points of padding at the sides
-/// and 11 above and below, at least 44 by 44.
-///
-/// Measured on the iOS 27.2 simulator: the 17 point text (glass button
-/// passport, "Spec"). The icon size, the padding and the minimum size are not
-/// measured.
+/// By default iOS 27's medium button ([GlassControlSize.medium]): body text,
+/// 17 points at the default text size, 12 points of padding at the sides and
+/// 7 above and below, and 22 point icons, whose size is not measured.
 ///
 /// See also:
 ///
@@ -754,21 +739,22 @@ class const GlassButtonLabel({
   /// The icons' color, resolved, or null for [foregroundColor].
   final Color? iconColor,
 
-  /// The text's style before the text size scales it; null for
-  /// [textRole]'s style from the theme.
+  /// The text's own style, merged over the style of [controlSize]'s role
+  /// from the theme before the text size scales it.
   final TextStyle? textStyle,
 
-  /// The text role whose curve the text grows on.
-  final GlassTextRole textRole = GlassTextRole.body,
+  /// The preset size: the role the text takes and grows on, and the
+  /// padding where [padding] is null.
+  final GlassControlSize controlSize = GlassControlSize.medium,
 
   /// The icons' size.
   final double iconSize = GlassButton._iconSize,
 
-  /// The space around the label.
-  final EdgeInsetsGeometry padding = GlassButton._padding,
+  /// The space around the label, or null for [controlSize]'s.
+  final EdgeInsetsGeometry? padding,
 
   /// The least size of the label with its padding.
-  final Size minimumSize = glassMinimumTarget,
+  final Size minimumSize = Size.zero,
 
   /// Whether an activity indicator stands before the text, in place of an
   /// icon.
@@ -780,15 +766,16 @@ class const GlassButtonLabel({
 
   @override
   Widget build(BuildContext context) {
-    final scale = GlassTextScale.of(context, role: textRole);
-    final style = textStyle ?? GlassTheme.textStyleOf(context, textRole);
+    final role = controlSize.textRole;
+    final scale = GlassTextScale.of(context, role: role);
+    final style = GlassTheme.textStyleOf(context, role).merge(textStyle);
     return ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: minimumSize.width,
         minHeight: minimumSize.height,
       ),
       child: Padding(
-        padding: padding,
+        padding: padding ?? controlSize.padding,
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
@@ -818,9 +805,9 @@ class const GlassButtonLabel({
 
 /// The fill of a gray, tinted or filled glass button, a part of its look a raw
 /// button's builder may keep: [color] at [opacity] in [shape], else in iOS 27's
-/// rounded rectangle whose corner follows the button's height, 14 points under
-/// 31 points tall, 17 under 42 and 25 above, at most half the height; [child]
-/// over it.
+/// rounded rectangle whose corner is [controlSize]'s own radius
+/// ([GlassControlSize.cornerRadius]), at most half the height; [child] over
+/// it.
 ///
 /// Measured on the iOS 27.2 simulator (button passport, "Corner radius").
 ///
@@ -839,6 +826,9 @@ class const GlassButtonFill({
   /// The fill's shape, or null for iOS's rounded rectangle.
   final LiquidShape? shape,
 
+  /// The preset size whose corner the rounded rectangle takes.
+  final GlassControlSize controlSize = GlassControlSize.medium,
+
   /// What stands over the fill, usually a [GlassButtonLabel].
   final Widget? child,
   super.key,
@@ -848,7 +838,7 @@ class const GlassButtonFill({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _FillPainter(color, opacity, shape),
+    painter: _FillPainter(color, opacity, shape, controlSize.cornerRadius),
     child: child,
   );
 }

@@ -1,7 +1,7 @@
 Controls@0         reads 2  passes 6  images 0  backdrop 0
-Controls@500       reads 6  passes 22  images 0  backdrop 0
+Controls@500       reads 6  passes 23  images 0  backdrop 0
 Controls@1000      reads 6  passes 19  images 0  backdrop 0
 Photos@100         reads 3  passes 12  images 0  backdrop 0
 Motion@300         reads 4  passes 21  images 0  backdrop 0
-iPad Controls@500  reads 6  passes 15  images 0  backdrop 0
+iPad Controls@500  reads 6  passes 17  images 0  backdrop 0
 iPad Photos@100    reads 3  passes 12  images 0  backdrop 0

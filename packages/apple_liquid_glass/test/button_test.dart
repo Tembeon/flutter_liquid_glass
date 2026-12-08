@@ -544,7 +544,10 @@ void main() {
       );
       expect(labelColor(tester), isSameColorAs(const Color(0xFF000000)));
       expect(glassOf(tester), const Glass.regular());
-      expect(tester.getSize(find.byType(GlassButton)).height, 44);
+      expect(
+        tester.getSize(find.byType(GlassButton)),
+        tester.getSize(find.text('Go')) + const Offset(24, 14),
+      );
 
       await tester.pumpWidget(
         _app(
@@ -563,6 +566,42 @@ void main() {
       );
       expect(labelColor(tester), isSameColorAs(const Color(0x4C3C3C43)));
       expect(tintOf(tester), isSameColorAs(const Color(0xFFD1D1D6)));
+    });
+
+    testWidgets("a flat fill takes its control size's corner, at any height", (
+      tester,
+    ) async {
+      Future<void> expectCorner(GlassControlSize? size, double corner) async {
+        await tester.pumpWidget(
+          _app(
+            const FlatGlassRenderer(),
+            GlassButton.gray(
+              onPressed: () {},
+              style: GlassButton.styleFrom(controlSize: size),
+              child: const SizedBox(width: 80, height: 37),
+            ),
+          ),
+        );
+        final fill = find
+            .descendant(
+              of: find.byType(GlassButtonFill),
+              matching: find.byType(CustomPaint),
+            )
+            .first;
+        expect(
+          fill,
+          paints..rsuperellipse(
+            rsuperellipse: RSuperellipse.fromRectAndRadius(
+              Offset.zero & tester.getSize(fill),
+              Radius.circular(corner),
+            ),
+          ),
+        );
+      }
+
+      await expectCorner(null, 17);
+      await expectCorner(GlassControlSize.small, 14);
+      await expectCorner(GlassControlSize.large, 25);
     });
 
     testWidgets('a style overrides per state and can build the whole body', (
