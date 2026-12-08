@@ -14,8 +14,7 @@ part of 'bar.dart';
 sealed class const _ItemIdentity() {
   factory _ItemIdentity.of(GlassBarItem item) => switch (item) {
     GlassBarItem(key: final key?) => _Explicit(key),
-    GlassBarButton(:final icon, :final label) ||
-    GlassBarProminentButton(:final icon, :final label) => switch ((
+    GlassBarButton(:final icon, :final label) => switch ((
       icon,
       label,
     )) {

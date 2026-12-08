@@ -351,15 +351,34 @@ class _BandState() extends State<_Band> {
     final menu = action.menu != null;
     input.onPressed = action.onPressed;
     final hold = menu && action.onPressed != null;
+    final selected = item is GlassBarButton && item.selected;
+    input.follow(
+      item is GlassBarButton ? item.statesController : null,
+      _zones,
+      enabled: action.enabled,
+      selected: selected,
+    );
     return InputZone<Object>(
       id: id,
       interactions: menu ? input.menuSource : input.press,
       enabled: action.enabled,
+      states: {if (selected) WidgetState.selected},
+      focusNode: item is GlassBarButton ? item.focusNode : null,
       reach: glassButtonReach,
       semantics: SemanticsProperties(
         label: switch (button.back) {
           final back? => back.labelIn(context),
           null => _labelOf(item!),
+        },
+        value: switch (item) {
+          GlassBarButton(badge: final GlassBadge badge) => badge.semanticsValue(
+            context,
+          ),
+          _ => null,
+        },
+        selected: switch (item) {
+          GlassBarButton(selected: true) => true,
+          _ => null,
         },
         button: true,
         expanded: menu ? bar.menuShows(id) : null,
@@ -371,12 +390,8 @@ class _BandState() extends State<_Band> {
   // An item's title, as UIKit's: what screen readers say and its overflow
   // row shows, the label's text even where the icon is what the bar draws.
   static String? _labelOf(GlassBarItem item) => switch (item) {
-    GlassBarButton(:final semanticLabel, :final label, :final icon) ||
-    GlassBarProminentButton(
-      :final semanticLabel,
-      :final label,
-      :final icon,
-    ) => semanticLabel ?? glassLabelTextOf(label) ?? glassLabelTextOf(icon),
+    GlassBarButton(:final semanticLabel, :final label, :final icon) =>
+      semanticLabel ?? glassLabelTextOf(label) ?? glassLabelTextOf(icon),
     GlassBarCustomItem() => null,
   };
 
@@ -628,7 +643,11 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                     ),
                     glass: Glass.regular(
                       tint: switch (bar.prominent[capsule.id]) {
-                        true => look?.tint,
+                        true => switch (bar.buttons[item]?.item) {
+                          GlassBarButton(:final tint?) =>
+                            GlassDynamicColor.resolve(tint, context),
+                          _ => look?.tint,
+                        },
                         false => look?.disabledTint,
                         null => null,
                       },
@@ -827,24 +846,24 @@ class const _BarItem({
     final look = bar.look?.itemStyle;
     final item = button.item;
     final enabled = _actionOf(button).enabled;
-    final prominent = item is GlassBarProminentButton;
+    final prominent = item is GlassBarButton && item.prominent;
+    final own = item is GlassBarButton ? item.tint : null;
     final styled = prominent
         ? look?.prominentForegroundColor ??
               (enabled
                   ? GlassTheme.contentColorOf(context)(
-                      bar.look?.tint ?? GlassTheme.tintOf(context),
+                      GlassTheme.tintOf(context, color: own ?? bar.look?.tint),
                     )
                   : _disabledIconColor)
         : look?.foregroundColor?.resolve({
             if (!enabled) WidgetState.disabled,
           });
     final selected = item is GlassBarButton && item.selected;
-    final own = item is GlassBarButton ? item.tint : null;
     final tint = GlassTheme.tintOf(context, color: own);
     final color = selected && enabled
         ? GlassTheme.contentColorOf(context)(tint)
         : GlassDynamicColor.resolve(
-            (enabled ? own : null) ??
+            (enabled && !prominent ? own : null) ??
                 styled ??
                 (enabled
                     ? GlassTheme.colorsOf(context).label

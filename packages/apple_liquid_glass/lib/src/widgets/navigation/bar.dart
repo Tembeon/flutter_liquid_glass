@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
@@ -59,11 +60,6 @@ _actionOf(_Button button) {
       menuChildren,
       menuOrder,
     ),
-    GlassBarProminentButton(:final onPressed) => (
-      onPressed,
-      null,
-      GlassMenuOrder.automatic,
-    ),
     GlassBarCustomItem() || null => (null, null, GlassMenuOrder.automatic),
   };
   final action = button.back?.onPressed ?? onPressed;
@@ -78,8 +74,7 @@ _actionOf(_Button button) {
 // What a button item shows: its icon, else its label; custom content and
 // the back button (null) show none.
 Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
-  GlassBarButton(:final icon, :final label) ||
-  GlassBarProminentButton(:final icon, :final label) => icon ?? label,
+  GlassBarButton(:final icon, :final label) => icon ?? label,
   GlassBarCustomItem() || null => null,
 };
 
@@ -919,10 +914,8 @@ final class GlassBarHost {
           _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
               (p.menuChildren == null) == (q.menuChildren == null) &&
               (p.onPressed == null) == (q.onPressed == null) &&
+              p.prominent == q.prominent &&
               p.sharesBackground == q.sharesBackground,
-        (final GlassBarProminentButton p, final GlassBarProminentButton q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              (p.onPressed == null) == (q.onPressed == null),
         (final GlassBarCustomItem p, final GlassBarCustomItem q) =>
           _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
               Widget.canUpdate(p.child, q.child) &&

@@ -1192,7 +1192,6 @@ final List<Entry> registry = [
     covers: const [
       'GlassToolbar',
       'GlassBarSpacer',
-      'GlassBarProminentButton',
     ],
     kind: Kind.pressable,
     focusStops: 2,

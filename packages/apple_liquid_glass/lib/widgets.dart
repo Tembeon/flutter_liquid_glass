@@ -22,8 +22,8 @@
 /// of an app's own (`GlassSafeAreaBar`, `GlassKeyboardBar`), `GlassPageRoute`
 /// with its zoom transition, `GlassPageView`, `GlassSplitView`, a sidebar
 /// beside its content, with its `GlassSplitViewController`, `GlassArrangement`,
-/// and the bar items the bars hold (`GlassBarItem`: `GlassBarButton`,
-/// `GlassBarProminentButton`, `GlassBarCustomItem`; `GlassBarSpacer`).
+/// and the bar items the bars hold (`GlassBarItem`: `GlassBarButton`, plain
+/// or prominent, `GlassBarCustomItem`; `GlassBarSpacer`).
 ///
 /// Presentations: `GlassMenuAnchor`, which grows a menu out of any control,
 /// `GlassPopUpButton` and `GlassContextMenu`, with their entries;
@@ -139,7 +139,6 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarItem,
         GlassBarItemPriority,
         GlassBarItemStyle,
-        GlassBarProminentButton,
         GlassBarSpacer;
 export 'src/widgets/navigation/chrome.dart'
     show

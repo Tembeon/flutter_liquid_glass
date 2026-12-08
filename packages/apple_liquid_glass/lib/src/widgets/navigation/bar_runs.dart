@@ -160,13 +160,14 @@ extension _BarRuns on _Bar {
           final id = n == 0 ? base : GlassBarItemId(base, n);
           final (kind, prominent) = switch (entry) {
             GlassBarCustomItem() => (GlassBarButtonKind.custom, false),
-            GlassBarButton(icon: _?) => (GlassBarButtonKind.icon, false),
-            GlassBarButton() => (GlassBarButtonKind.label, false),
-            GlassBarProminentButton(icon: _?) => (
+            GlassBarButton(icon: _?, :final prominent) => (
               GlassBarButtonKind.icon,
-              true,
+              prominent,
             ),
-            GlassBarProminentButton() => (GlassBarButtonKind.label, true),
+            GlassBarButton(:final prominent) => (
+              GlassBarButtonKind.label,
+              prominent,
+            ),
           };
           if (prominent || !entry.sharesBackground) {
             close();
@@ -218,7 +219,7 @@ extension _BarRuns on _Bar {
             if (page._declaration?.titleMenu case final menu?)
               GlassMenuSection(children: menu),
           for (final id in overflow?.items ?? const <Object>[])
-            if (_overflowEntryOf(buttons[id]?.item) case final entry?) entry,
+            if (_overflowEntryOf(id) case final entry?) entry,
         ],
       ),
       GlassBarButtonKind.icon,
@@ -228,8 +229,10 @@ extension _BarRuns on _Bar {
   // The row of an item in the overflow menu, as UIKit's: its own
   // menuRepresentation; else its title (or semantic label) and icon, its
   // selection as the row's mark, disabled without an action; an item with a
-  // menu a submenu of its action and its menu; a custom item none.
-  static GlassMenuEntry? _overflowEntryOf(GlassBarItem? item) {
+  // menu a submenu of its action and its menu; a custom item none. The
+  // row of its action highlights for its statesController.
+  GlassMenuEntry? _overflowEntryOf(Object id) {
+    final item = buttons[id]?.item;
     if (item == null) return null;
     if (item.menuRepresentation case final entry?) return entry;
     final title = _BandState._labelOf(item) ?? '';
@@ -253,6 +256,7 @@ extension _BarRuns on _Bar {
                     ? GlassMenuItemState.on
                     : GlassMenuItemState.off,
                 onPressed: onPressed,
+                onHighlightChanged: inputOf(id).highlight,
               ),
             ...menuChildren,
           ],
@@ -264,13 +268,8 @@ extension _BarRuns on _Bar {
           enabled: onPressed != null,
           state: selected ? GlassMenuItemState.on : GlassMenuItemState.off,
           onPressed: onPressed,
+          onHighlightChanged: inputOf(id).highlight,
         ),
-      GlassBarProminentButton(:final icon, :final onPressed) => GlassMenuItem(
-        title: title,
-        icon: icon,
-        enabled: onPressed != null,
-        onPressed: onPressed,
-      ),
     };
   }
 

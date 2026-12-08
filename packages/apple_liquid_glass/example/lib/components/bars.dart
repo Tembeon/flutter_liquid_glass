@@ -284,7 +284,19 @@ class _JournalState() extends State<_Journal> {
             GlassBarItem.prominent(
               icon: const Icon(CupertinoIcons.plus),
               semanticLabel: 'Add',
-              onPressed: () {},
+              badge: const GlassBadge.count(3),
+              menuChildren: [
+                GlassMenuItem(
+                  title: 'New entry',
+                  icon: const Icon(CupertinoIcons.square_pencil),
+                  onPressed: () {},
+                ),
+                GlassMenuItem(
+                  title: '3 drafts',
+                  icon: const Icon(CupertinoIcons.doc_on_doc),
+                  onPressed: () {},
+                ),
+              ],
             ),
           ],
         };

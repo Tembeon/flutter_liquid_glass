@@ -563,18 +563,40 @@ final class GlassBarButton extends GlassBarItem
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     bool sharesBackground = ...,
     GlassBarItemPriority visibilityPriority = ...,
     GlassMenuEntry? menuRepresentation,
   })
+  const GlassBarButton.prominent({
+    LocalKey? key,
+    Widget? icon,
+    Widget? label,
+    void Function()? onPressed,
+    String? semanticLabel,
+    List<GlassMenuEntry>? menuChildren,
+    GlassMenuOrder menuOrder = ...,
+    bool selected = ...,
+    Widget? badge,
+    Color? tint,
+    MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    GlassBarItemPriority visibilityPriority = ...,
+    GlassMenuEntry? menuRepresentation,
+  })
   final Widget? badge
+  final FocusNode? focusNode
   final Widget? icon
   final Widget? label
   final List<GlassMenuEntry>? menuChildren
   final GlassMenuOrder menuOrder
   final void Function()? onPressed
+  final bool prominent
   final bool selected
   final String? semanticLabel
+  final WidgetStatesController? statesController
   final Color? tint
   final MotionSource? zoomSource
 enum GlassBarButtonKind
@@ -663,6 +685,8 @@ sealed class GlassBarItem extends GlassBarEntry
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     bool sharesBackground,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
@@ -673,6 +697,14 @@ sealed class GlassBarItem extends GlassBarEntry
     Widget? label,
     void Function()? onPressed,
     String? semanticLabel,
+    List<GlassMenuEntry>? menuChildren,
+    GlassMenuOrder menuOrder,
+    bool selected,
+    Widget? badge,
+    Color? tint,
+    MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
@@ -781,20 +813,6 @@ class GlassBarMetrics
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, hashCode
-final class GlassBarProminentButton extends GlassBarItem
-  const GlassBarProminentButton({
-    LocalKey? key,
-    Widget? icon,
-    Widget? label,
-    void Function()? onPressed,
-    String? semanticLabel,
-    GlassBarItemPriority visibilityPriority = ...,
-    GlassMenuEntry? menuRepresentation,
-  })
-  final Widget? icon
-  final Widget? label
-  final void Function()? onPressed
-  final String? semanticLabel
 enum GlassBarSegment
   leading,
   center,
@@ -11336,7 +11354,6 @@ class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarProminentButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonFill (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -224,19 +224,20 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       :final icon,
       :final label,
       :final semanticLabel,
+      prominent: true,
     ) =>
-      GlassButton(
+      GlassButton.prominent(
         onPressed: onPressed,
         semanticLabel: semanticLabel,
         child: icon ?? label!,
       ),
-    GlassBarProminentButton(
+    GlassBarButton(
       :final onPressed,
       :final icon,
       :final label,
       :final semanticLabel,
     ) =>
-      GlassButton.prominent(
+      GlassButton(
         onPressed: onPressed,
         semanticLabel: semanticLabel,
         child: icon ?? label!,

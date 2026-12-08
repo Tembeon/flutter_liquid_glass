@@ -308,12 +308,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The band that owned [zones] goes: the bar's zones go with it.
   void letGo(InputZonesController<Object> zones) {
     if (identical(this.zones, zones)) this.zones = null;
+    for (final input in _inputs.values) {
+      if (identical(input._zones, zones)) input.detach();
+    }
   }
 
   /// Forgets the input of items the bar no longer builds.
   void keepInputs(Iterable<Object> items) {
     final kept = items.toSet();
-    _inputs.removeWhere((id, _) => !kept.contains(id));
+    _inputs.removeWhere((id, input) {
+      if (kept.contains(id)) return false;
+      input.detach();
+      return true;
+    });
   }
 
   /// The items of [item]'s capsule, [item] included, with their frames in it.
@@ -514,8 +521,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       final tinted = {
         for (final run in runs)
           for (final capsule in run)
-            if (capsule.first case (final id, final button)
-                when button.item is GlassBarProminentButton)
+            if (capsule.first case (
+              final id,
+              final button && _Button(item: GlassBarButton(prominent: true)),
+            ))
               id: _actionOf(button).enabled,
       };
       final alone = {
@@ -768,7 +777,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       for (final capsule in capsules)
         for (final (id, button) in capsule)
           if (button.item case final item?
-              when item is GlassBarProminentButton || !item.sharesBackground)
+              when (item is GlassBarButton && item.prominent) ||
+                  !item.sharesBackground)
             id,
     };
     if (!_navigation) {

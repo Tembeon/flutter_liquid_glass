@@ -96,8 +96,8 @@ enum GlassBarItemPriority(
 ///
 /// Entries describe what the bar shows; they are not widgets, and the bar
 /// builds them. Adjacent [GlassBarItem]s share one glass capsule, as UIKit
-/// groups adjacent bar items; a [GlassBarSpacer] or a
-/// [GlassBarProminentButton] starts a capsule of its own.
+/// groups adjacent bar items; a [GlassBarSpacer] or a prominent
+/// [GlassBarButton] starts a capsule of its own.
 ///
 /// See also:
 ///
@@ -106,8 +106,8 @@ enum GlassBarItemPriority(
 @immutable
 sealed class const GlassBarEntry();
 
-/// An item of a bar: a button ([GlassBarButton]), a prominent button
-/// ([GlassBarProminentButton]) or custom content ([GlassBarCustomItem]).
+/// An item of a bar: a button ([GlassBarButton]), plain or prominent, or
+/// custom content ([GlassBarCustomItem]).
 ///
 /// UIKit: `UIBarButtonItem`. SwiftUI: `Button` in a `ToolbarItem`. Flutter:
 /// an `IconButton` in `AppBar.actions`.
@@ -123,8 +123,7 @@ sealed class const GlassBarEntry();
 ///
 /// See also:
 ///
-///  * [GlassBarButton], [GlassBarProminentButton] and [GlassBarCustomItem], its
-///    kinds.
+///  * [GlassBarButton] and [GlassBarCustomItem], its kinds.
 ///  * [GlassBarItemStyle], the look of the items.
 @immutable
 sealed class const GlassBarItem._({
@@ -165,6 +164,8 @@ sealed class const GlassBarItem._({
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     bool sharesBackground,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
@@ -178,9 +179,17 @@ sealed class const GlassBarItem._({
     Widget? label,
     VoidCallback? onPressed,
     String? semanticLabel,
+    List<GlassMenuEntry>? menuChildren,
+    GlassMenuOrder menuOrder,
+    bool selected,
+    Widget? badge,
+    Color? tint,
+    MotionSource? zoomSource,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
-  }) = GlassBarProminentButton;
+  }) = GlassBarButton.prominent;
 
   /// Creates an item of custom content in the capsule, such as a segmented
   /// control (UIKit `customView`); [child] handles its own input.
@@ -193,29 +202,72 @@ sealed class const GlassBarItem._({
   }) = GlassBarCustomItem;
 }
 
-/// A button of a bar: an icon or a label, an action and maybe a menu; it
-/// shares a glass capsule with the items beside it.
+/// A button of a bar: an icon or a label, an action and maybe a menu. It
+/// shares a glass capsule with the items beside it, or stands in a tinted
+/// capsule of its own ([GlassBarButton.prominent]).
 ///
 /// See also:
 ///
-///  * [GlassBarProminentButton], the tinted button in a capsule of its own.
 ///  * `GlassButton`, a button outside a bar.
 ///  * [GlassBarItemStyle], the look of the items.
-final class const GlassBarButton({
-  super.key,
+final class GlassBarButton extends GlassBarItem {
+  /// Creates a button showing [icon] or [label].
+  const GlassBarButton({
+    super.key,
+    this.icon,
+    this.label,
+    this.onPressed,
+    this.semanticLabel,
+    this.menuChildren,
+    this.menuOrder = GlassMenuOrder.automatic,
+    this.selected = false,
+    this.badge,
+    this.tint,
+    this.zoomSource,
+    this.statesController,
+    this.focusNode,
+    super.sharesBackground,
+    super.visibilityPriority,
+    super.menuRepresentation,
+  }) : prominent = false,
+       assert(icon != null || label != null, 'an icon or a label'),
+       super._();
+
+  /// Creates a button in a capsule of its own, tinted with [tint], else
+  /// [GlassBarItemStyle.prominentColor], its label semibold (UIKit
+  /// `.prominent`).
+  const GlassBarButton.prominent({
+    super.key,
+    this.icon,
+    this.label,
+    this.onPressed,
+    this.semanticLabel,
+    this.menuChildren,
+    this.menuOrder = GlassMenuOrder.automatic,
+    this.selected = false,
+    this.badge,
+    this.tint,
+    this.zoomSource,
+    this.statesController,
+    this.focusNode,
+    super.visibilityPriority,
+    super.menuRepresentation,
+  }) : prominent = true,
+       assert(icon != null || label != null, 'an icon or a label'),
+       super._();
 
   /// The icon, drawn at the bar's icon size and color.
-  final Widget? icon,
+  final Widget? icon;
 
   /// The label, drawn in the bar's text style; shown when there is no
   /// [icon].
-  final Widget? label,
+  final Widget? label;
 
   /// Called on a tap; null disables the button.
-  final VoidCallback? onPressed,
+  final VoidCallback? onPressed;
 
   /// What screen readers announce; the label's text by default.
-  final String? semanticLabel,
+  final String? semanticLabel;
 
   /// The menu of this button: a tap opens it, or a hold when [onPressed] takes
   /// the tap.
@@ -229,79 +281,63 @@ final class const GlassBarButton({
   ///
   /// Measured on an iPhone 16 Pro (menu button passport, "Bar item menu as
   /// primary action").
-  final List<GlassMenuEntry>? menuChildren,
+  final List<GlassMenuEntry>? menuChildren;
 
   /// How [menuChildren] order when the menu opens upward, as from a
   /// toolbar (UIKit `preferredMenuElementOrder`).
-  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder;
 
   /// Whether the button shows selected (UIKit `isSelected`): its glyph in
   /// white, or the color that reads on the tint, on a capsule of the tint 7
-  /// points past the glyph at each side and 35.33 tall.
-  ///
-  /// Screen readers do not hear the selection yet; say it in [semanticLabel]
-  /// where it matters.
+  /// points past the glyph at each side and 35.33 tall. Screen readers hear
+  /// it.
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
-  final bool selected = false,
+  final bool selected;
 
   /// A badge on the button, usually a `GlassBadge` (UIKit
   /// `UIBarButtonItem.badge`): centered 2.83 points past the glyph's trailing
   /// edge and 2.5 above its top, over the capsule's rim.
   ///
+  /// Screen readers hear a `GlassBadge`'s count or text as the button's
+  /// value; another widget says nothing.
+  ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
-  final Widget? badge,
+  final Widget? badge;
 
   /// The color of the button's glyph or label, and of its capsule while
   /// [selected], as UIKit's `tintColor` on an item and SwiftUI's `tint` on a
   /// toolbar button; null for the bar's.
   ///
-  /// A disabled button keeps the disabled color.
-  final Color? tint,
+  /// A [prominent] button's capsule takes it, and its glyph the color that
+  /// reads on it. A disabled button keeps the disabled color.
+  final Color? tint;
 
   /// The source a `GlassPageRoute` zooms out of and back into, shown by
   /// this button as a `GlassZoomSource` around its place in the capsule,
   /// as UIKit's `.zoom(sourceBarButtonItemProvider:)` zooms from a bar
   /// button; null for none.
-  final MotionSource? zoomSource,
-  super.sharesBackground,
-  super.visibilityPriority,
-  super.menuRepresentation,
-}) extends GlassBarItem {
-  /// Creates a button showing [icon] or [label].
-  this : assert(icon != null || label != null, 'an icon or a label'), super._();
-}
+  final MotionSource? zoomSource;
 
-/// A button in a capsule of its own, tinted with the theme's primary color,
-/// its label semibold (UIKit `.prominent`).
-///
-/// See also:
-///
-///  * [GlassBarButton], a button that shares a capsule.
-///  * [GlassBarItemStyle.prominentColor], its tint.
-final class const GlassBarProminentButton({
-  super.key,
+  /// Whether the button stands in a capsule of its own, tinted, its glyph in
+  /// the color that reads on the tint and its label semibold (UIKit
+  /// `.prominent`); [GlassBarButton.prominent] makes one.
+  final bool prominent;
 
-  /// The icon, drawn at the bar's icon size in the prominent foreground
-  /// color.
-  final Widget? icon,
+  /// The button's states as it shows, for the app to follow: pressed while a
+  /// finger holds it, hovered, focused while focus shows, disabled without an
+  /// action or a menu, and selected while [selected]; in a navigation bar's
+  /// overflow menu, pressed while its row is highlighted.
+  ///
+  /// The bar writes it only when they change, and never disposes it.
+  final WidgetStatesController? statesController;
 
-  /// The label, drawn semibold in the bar's text style; shown when there is
-  /// no [icon].
-  final Widget? label,
-
-  /// Called on a tap; null disables the button.
-  final VoidCallback? onPressed,
-
-  /// What screen readers announce; the label's text by default.
-  final String? semanticLabel,
-  super.visibilityPriority,
-  super.menuRepresentation,
-}) extends GlassBarItem {
-  /// Creates a prominent button showing [icon] or [label].
-  this : assert(icon != null || label != null, 'an icon or a label'), super._();
+  /// The node the button takes focus with; null for one of the bar's own.
+  ///
+  /// The bar never disposes it.
+  final FocusNode? focusNode;
 }
 
 /// Custom content in a bar's capsule, such as a segmented control (UIKit
