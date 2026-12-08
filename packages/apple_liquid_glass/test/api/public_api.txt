@@ -319,21 +319,31 @@ class GlassActivityIndicator extends StatefulWidget
   const GlassActivityIndicator({
     bool animating = ...,
     GlassActivityIndicatorSize size = ...,
-    Color? color,
     bool hidesWhenStopped = ...,
+    GlassActivityIndicatorStyle? style,
     String? semanticLabel,
     Widget? label,
     Widget? currentValueLabel,
     Key? key,
   })
   final bool animating
-  final Color? color
   final Widget? currentValueLabel
   final bool hidesWhenStopped
   final Widget? label
   final String? semanticLabel
   final GlassActivityIndicatorSize size
-  overrides: createState
+  final GlassActivityIndicatorStyle? style
+  overrides: createState, debugFillProperties
+typedef GlassActivityIndicatorBuilder = Widget Function(BuildContext, GlassActivityIndicatorDetails)
+final class GlassActivityIndicatorDetails
+  const GlassActivityIndicatorDetails({
+    required ValueListenable<int> image,
+    required GlassActivityIndicatorSize size,
+    required bool shown,
+  })
+  final ValueListenable<int> image
+  final bool shown
+  final GlassActivityIndicatorSize size
 enum GlassActivityIndicatorSize
   small,
   medium,
@@ -342,6 +352,27 @@ enum GlassActivityIndicatorSize
   final double inner
   final double outer
   final double spoke
+class GlassActivityIndicatorSpokes extends LeafRenderObjectWidget
+  const GlassActivityIndicatorSpokes({
+    required GlassActivityIndicatorDetails details,
+    required Color color,
+    Key? key,
+  })
+  final Color color
+  final GlassActivityIndicatorDetails details
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
+class GlassActivityIndicatorStyle extends GlassStyle<GlassActivityIndicatorStyle>
+  const GlassActivityIndicatorStyle({
+    Color? color,
+    Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder,
+  })
+  final Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder
+  final Color? color
+  GlassActivityIndicatorStyle copyWith({
+    Color? color,
+    Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder,
+  })
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassAlertAction
   const GlassAlertAction.cancel({
     required Widget child,
@@ -497,14 +528,20 @@ class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? textStyle,
+    double? indicatorSize,
+    bool? indicatorOnly,
   })
   final Color? backgroundColor
   GlassBadgeStyle copyWith({
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? textStyle,
+    double? indicatorSize,
+    bool? indicatorOnly,
   })
   final Color? foregroundColor
+  final bool? indicatorOnly
+  final double? indicatorSize
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 final class GlassBarButton extends GlassBarItem
@@ -3096,14 +3133,24 @@ typedef GlassPressContent = ({MotionSelection<Offset> offset, MotionSelection<do
 extension GlassPressing on GlassPress
   GlassFrame pressing(GlassFrame base)
   ({MotionSelection<Offset> offset, MotionSelection<double> scaleX, MotionSelection<double> scaleY}) selectContent()
+class GlassProgressBar extends StatelessWidget
+  const GlassProgressBar({
+    required GlassProgressViewDetails details,
+    required Color progressColor,
+    Color? trackColor,
+    Key? key,
+  })
+  final GlassProgressViewDetails details
+  final Color progressColor
+  final Color? trackColor
+  overrides: build, debugFillProperties
 class GlassProgressView extends StatefulWidget
   const GlassProgressView({
     required double value,
     double total = ...,
-    GlassProgressViewStyle style = ...,
+    GlassProgressViewKind kind = ...,
     bool animated = ...,
-    Color? progressColor,
-    Color? trackColor,
+    GlassProgressViewStyle? style,
     String? semanticLabel,
     Widget? label,
     Widget? currentValueLabel,
@@ -3113,9 +3160,8 @@ class GlassProgressView extends StatefulWidget
     required DateTime start,
     required DateTime end,
     bool countsDown = ...,
-    GlassProgressViewStyle style = ...,
-    Color? progressColor,
-    Color? trackColor,
+    GlassProgressViewKind kind = ...,
+    GlassProgressViewStyle? style,
     String? semanticLabel,
     Widget? label,
     Widget? currentValueLabel,
@@ -3125,21 +3171,47 @@ class GlassProgressView extends StatefulWidget
   final bool countsDown
   final Widget? currentValueLabel
   final DateTime? end
+  final GlassProgressViewKind kind
   final Widget? label
-  final Color? progressColor
   final String? semanticLabel
   final DateTime? start
-  final GlassProgressViewStyle style
+  final GlassProgressViewStyle? style
   final double total
   static const GlassDynamicColor track
-  final Color? trackColor
   final double value
-  overrides: createState
-enum GlassProgressViewStyle
+  overrides: createState, debugFillProperties
+typedef GlassProgressViewBuilder = Widget Function(BuildContext, GlassProgressViewDetails)
+final class GlassProgressViewDetails
+  const GlassProgressViewDetails({
+    required ValueListenable<double> fraction,
+    required ValueListenable<double> opacity,
+    required GlassProgressViewKind kind,
+    required TextDirection direction,
+  })
+  final TextDirection direction
+  final ValueListenable<double> fraction
+  final GlassProgressViewKind kind
+  final ValueListenable<double> opacity
+enum GlassProgressViewKind
   standard,
   bar,
   final double height
   final double minimumFill
+class GlassProgressViewStyle extends GlassStyle<GlassProgressViewStyle>
+  const GlassProgressViewStyle({
+    Color? progressColor,
+    Color? trackColor,
+    Widget Function(BuildContext, GlassProgressViewDetails)? builder,
+  })
+  final Widget Function(BuildContext, GlassProgressViewDetails)? builder
+  GlassProgressViewStyle copyWith({
+    Color? progressColor,
+    Color? trackColor,
+    Widget Function(BuildContext, GlassProgressViewDetails)? builder,
+  })
+  final Color? progressColor
+  final Color? trackColor
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
 typedef GlassRefreshCallback = Future<void> Function()
 class GlassRefreshControlStyle extends GlassStyle<GlassRefreshControlStyle>
@@ -10702,7 +10774,11 @@ function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liqui
 
 # package:apple_liquid_glass/widgets.dart
 class GlassActivityIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassActivityIndicatorBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassActivityIndicatorDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassActivityIndicatorSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassActivityIndicatorSpokes (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassActivityIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10783,8 +10859,12 @@ typedef GlassPopUpButtonBuilder (see package:apple_liquid_glass/apple_liquid_gla
 class GlassPopUpButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassProgressBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassProgressViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassProgressViewBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassProgressViewDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassProgressViewKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassProgressViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSafeAreaBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollEdgeEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)

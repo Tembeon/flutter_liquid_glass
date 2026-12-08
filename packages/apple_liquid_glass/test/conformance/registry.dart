@@ -1404,6 +1404,9 @@ const Map<String, String> nonInteractive = {
   'GlassActivityIndicator':
       'spokes that turn while a task runs; activity_indicator_test holds '
       'its sizes, its stop and its reading',
+  'GlassActivityIndicatorSpokes':
+      "a part of an activity indicator's look, drawn from its details; it "
+      'takes no input',
   'GlassAlertTextField':
       "describes a field of an alert; alert_test holds the fields' input "
       'and showGlassAlert runs its checks',
@@ -1534,6 +1537,9 @@ const Map<String, String> nonInteractive = {
   'GlassProgressView':
       'a bar that shows how far a task has come; progress_view_test holds '
       'its sizes, its motion and its reading',
+  'GlassProgressBar':
+      "a part of a progress view's look, drawn from its details; it takes "
+      'no input',
   'GlassRendererScope': 'provides the renderer to its subtree',
   'GlassScope': 'the root widget: theme and renderer',
   'GlassSliverListSection': 'the sliver form of GlassListSection',

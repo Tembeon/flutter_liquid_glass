@@ -797,7 +797,11 @@ class const GlassButtonLabel({
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        GlassActivityIndicator(color: foregroundColor),
+                        GlassActivityIndicator(
+                          style: GlassActivityIndicatorStyle(
+                            color: foregroundColor,
+                          ),
+                        ),
                         if (child is! Icon) scale.apply(child),
                       ],
                     ),

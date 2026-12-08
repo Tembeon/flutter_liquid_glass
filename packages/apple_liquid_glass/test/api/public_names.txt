@@ -44,7 +44,11 @@ FrameCadenceScope
 FullScreenMotion
 Glass
 GlassActivityIndicator
+GlassActivityIndicatorBuilder
+GlassActivityIndicatorDetails
 GlassActivityIndicatorSize
+GlassActivityIndicatorSpokes
+GlassActivityIndicatorStyle
 GlassAlertAction
 GlassAlertStyle
 GlassAlertTextField
@@ -227,7 +231,11 @@ GlassPresentationBoundary
 GlassPress
 GlassPressContent
 GlassPressing
+GlassProgressBar
 GlassProgressView
+GlassProgressViewBuilder
+GlassProgressViewDetails
+GlassProgressViewKind
 GlassProgressViewStyle
 GlassRefreshBuilder
 GlassRefreshCallback

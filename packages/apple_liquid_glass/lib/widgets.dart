@@ -44,7 +44,13 @@
 library;
 
 export 'src/widgets/controls/activity_indicator.dart'
-    show GlassActivityIndicator, GlassActivityIndicatorSize;
+    show
+        GlassActivityIndicator,
+        GlassActivityIndicatorBuilder,
+        GlassActivityIndicatorDetails,
+        GlassActivityIndicatorSize,
+        GlassActivityIndicatorSpokes,
+        GlassActivityIndicatorStyle;
 export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
     show GlassButton, GlassButtonFill, GlassButtonLabel, GlassControlSize;
@@ -79,7 +85,13 @@ export 'src/widgets/controls/page_control.dart'
 export 'src/widgets/controls/picker.dart'
     show GlassPicker, GlassPickerColumn, GlassPickerStyle;
 export 'src/widgets/controls/progress_view.dart'
-    show GlassProgressView, GlassProgressViewStyle;
+    show
+        GlassProgressBar,
+        GlassProgressView,
+        GlassProgressViewBuilder,
+        GlassProgressViewDetails,
+        GlassProgressViewKind,
+        GlassProgressViewStyle;
 export 'src/widgets/controls/refresh_control.dart'
     show GlassRefreshControlStyle, GlassSliverRefreshControl;
 export 'src/widgets/controls/scroll_indicator.dart'

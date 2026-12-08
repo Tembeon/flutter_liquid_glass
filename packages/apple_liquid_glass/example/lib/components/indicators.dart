@@ -28,7 +28,7 @@ class _ActivityIndicatorPageState() extends State<ActivityIndicatorPage> {
       animating: _animating,
       hidesWhenStopped: _hides,
       size: _size,
-      color: _brand.color,
+      style: GlassActivityIndicatorStyle(color: _brand.color),
     ),
     stageHeight: 120,
     knobs: [
@@ -120,10 +120,8 @@ class _ProgressViewPageState() extends State<ProgressViewPage> {
       child: GlassProgressView(
         value: _value,
         animated: _animated,
-        style: _bar
-            ? GlassProgressViewStyle.bar
-            : GlassProgressViewStyle.standard,
-        progressColor: _brand.color,
+        kind: _bar ? GlassProgressViewKind.bar : GlassProgressViewKind.standard,
+        style: GlassProgressViewStyle(progressColor: _brand.color),
         semanticLabel: 'Progress',
       ),
     ),

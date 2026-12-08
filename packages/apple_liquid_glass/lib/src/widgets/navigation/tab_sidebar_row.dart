@@ -363,8 +363,6 @@ enum _RowPart() {
   title,
 }
 
-// A constant: the rows rebuild on each frame the sidebar opens or closes,
-// and each badged one merges this theme then.
 const _railBadges = GlassThemeData(
   styles: [GlassBadgeStyle(indicatorSize: 10, indicatorOnly: true)],
 );

@@ -538,7 +538,9 @@ class const _MenuElement({
           _at(
             check,
             MenuLook.imageSlot,
-            GlassActivityIndicator(color: style.disabledColor),
+            GlassActivityIndicator(
+              style: GlassActivityIndicatorStyle(color: style.disabledColor),
+            ),
           ),
           PositionedDirectional(
             start: element.titleStart,
