@@ -1226,11 +1226,28 @@ final class GlassContainerDrawing
   static const GlassContainerDrawing none
   final List<GlassFrame> unions
 final class GlassContainerVariant
-  GlassContainerVariant get interactive
+  const GlassContainerVariant({
+    required Spring spring,
+    double minHold = ...,
+    double maxHold = ...,
+    double holdFactor = ...,
+    GlassPartnerTuning partner = ...,
+    GlassIslandAppearance appearance = ...,
+    String? debugLabel,
+  })
+  final GlassIslandAppearance appearance
+  final String? debugLabel
+  final double holdFactor
+  MatchPolicy get matchPolicy
+  final double maxHold
+  final double minHold
+  final GlassPartnerTuning partner
   static const GlassContainerVariant search
+  final Spring spring
+  double stagger(Offset offset, Size container)
   static const GlassContainerVariant standard
   static const GlassContainerVariant toolbar
-  overrides: toString
+  overrides: ==, hashCode, toString
 class GlassContentScroll extends StatefulWidget
   const GlassContentScroll({
     required Widget child,
@@ -1843,6 +1860,7 @@ abstract final class GlassIslandLaw
     required MotionTraits traits,
     Iterable<Rect> leaving = ...,
     bool reused = ...,
+    GlassContainerVariant variant = ...,
   })
   static Rect unionRect(LiquidShape shape, Rect bounds)
 final class GlassIslandLeaveMotion extends Motion
@@ -2834,6 +2852,39 @@ class GlassPageView extends StatefulWidget
   final String? semanticLabel
   static const double touchSlop
   overrides: createState
+final class GlassPartnerTuning
+  const GlassPartnerTuning({
+    required double pulseMaxScale,
+    required double pulseMaxPoints,
+    required Spring pulseUp,
+    required Spring pulseHeightDown,
+    required double pulseHeightDownDelay,
+    required Spring pulseWidthDown,
+    required double pulseWidthDownDelay,
+    required double kickFactor,
+    required Spring kickOut,
+    required double kickOutDelay,
+    required Spring kickBack,
+    required double kickBackDelay,
+  })
+  final Spring kickBack
+  final double kickBackDelay
+  final double kickFactor
+  final Spring kickOut
+  final double kickOutDelay
+  final Spring pulseHeightDown
+  final double pulseHeightDownDelay
+  final double pulseMaxPoints
+  final double pulseMaxScale
+  double pulseRoot(double extent)
+  double pulseScale(double extent, double up, double down)
+  final Spring pulseUp
+  final Spring pulseWidthDown
+  final double pulseWidthDownDelay
+  static const GlassPartnerTuning search
+  static const GlassPartnerTuning standard
+  static const GlassPartnerTuning toolbar
+  overrides: ==, hashCode
 class GlassPicker extends StatelessWidget
   const GlassPicker({
     required List<GlassPickerColumn> columns,
@@ -10272,6 +10323,7 @@ class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPartnerTuning (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)

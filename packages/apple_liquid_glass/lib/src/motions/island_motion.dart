@@ -176,25 +176,22 @@ abstract final class GlassContainerTuning() {
     dampingRatio: 0.9,
     reduced: Spring.response(0.25),
   );
-
-  /// The toolbar variant's while UIKit marks its change interactive:
-  /// response 0.2, critically damped.
-  static const toolbarInteractive = Spring.response(0.2);
 }
 
 /// The animation a glass container runs as its islands come, go and
-/// change: the default container an app takes, and the variants iOS 27
-/// runs for glass bars and the search field.
+/// change: the default container an app takes, the variants iOS 27 runs for
+/// glass bars and the search field, or an app's own.
 ///
 /// UIKit: the toolbar and search variants its bars' and search field's
 /// glass containers run. SwiftUI: the default animation of a
 /// `GlassEffectContainer` ([standard]).
 ///
-/// A variant sets the spring the islands move on, critically damped at the
-/// same response under Reduce Motion, how long an island growing out of a
-/// partner holds its appearance, and how the partner swells and is pushed
-/// (islands passport, one API and timing; SwiftUI 27.2 code, the live
-/// values of an iOS 27.0.1 device alike).
+/// A variant sets the spring the islands move on, how long an island
+/// growing out of a partner holds its appearance ([stagger]), how the
+/// partner swells and is pushed ([partner]), and how islands grow,
+/// materialize and fade ([appearance]) (islands passport, one API and
+/// timing; SwiftUI 27.2 code, the live values of an iOS 27.0.1 device
+/// alike).
 ///
 /// ```dart
 /// GlassContainer(
@@ -209,99 +206,112 @@ abstract final class GlassContainerTuning() {
 ///  * `GlassContainer.variant`, the variant a container runs by default.
 ///  * `GlassContainerChange.variant`, the variant one change asks for.
 @immutable
-final class const GlassContainerVariant._(
-  final String _name, {
-  required final Spring _spring,
-  required final double _minDelay,
-  required final double _maxDelay,
-  required final double _delayFactor,
-  required final GlassPartnerTuning _partner,
+final class const GlassContainerVariant({
+  /// The spring the islands move on. The named variants' are critically
+  /// damped at the same response under Reduce Motion ([Spring.reduced]),
+  /// as UIKit's are.
+  required final Spring spring,
+
+  /// The shortest hold of an island growing out of a partner, in seconds
+  /// ([stagger]).
+  final double minHold = 0.1,
+
+  /// The most the island's offset from its partner adds to the hold, in
+  /// seconds ([stagger]).
+  final double maxHold = 0.2,
+
+  /// The hold the island's offset adds for each container diagonal it
+  /// spans, in seconds ([stagger]).
+  final double holdFactor = 0.4,
+
+  /// How the partner of an island that grows out of it or shrinks into it
+  /// swells and is pushed.
+  final GlassPartnerTuning partner = GlassPartnerTuning.standard,
+
+  /// How islands grow out of a partner, materialize and fade.
+  final GlassIslandAppearance appearance = GlassIslandAppearance.standard,
+
+  /// A name for the variant in debug output.
+  final String? debugLabel,
 }) {
+  /// Creates a variant of the container law.
+  this
+    : assert(minHold >= 0 && maxHold >= 0 && holdFactor >= 0, 'Holds wait.');
+
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7, a hold of 0.1 + min(0.2, 0.4 r), r the island's offset
   /// from its partner over the container's diagonal.
-  static const standard = GlassContainerVariant._(
-    'standard',
+  static const standard = GlassContainerVariant(
     spring: GlassContainerTuning.standard,
-    minDelay: 0.1,
-    maxDelay: 0.2,
-    delayFactor: 0.4,
-    partner: GlassPartnerTuning.standard,
+    debugLabel: 'standard',
   );
 
   /// The toolbar's, which glass bars and their items run: response 0.416,
   /// damping 0.75, a hold of 0.083 + min(0.166, 0.33 r), and a quicker
   /// swell and push of the partner.
-  static const toolbar = GlassContainerVariant._(
-    'toolbar',
+  static const toolbar = GlassContainerVariant(
     spring: GlassContainerTuning.toolbar,
-    minDelay: 0.083,
-    maxDelay: 0.166,
-    delayFactor: 0.33,
+    minHold: 0.083,
+    maxHold: 0.166,
+    holdFactor: 0.33,
     partner: GlassPartnerTuning.toolbar,
+    debugLabel: 'toolbar',
   );
 
   /// The search field's: response 0.25, damping 0.9, a swell of at most
   /// 10 points, and the default's hold, assumed: the readings list no hold
   /// of the search variant's own (NEAR).
-  static const search = GlassContainerVariant._(
-    'search',
+  static const search = GlassContainerVariant(
     spring: GlassContainerTuning.search,
-    minDelay: 0.1,
-    maxDelay: 0.2,
-    delayFactor: 0.4,
     partner: GlassPartnerTuning.search,
+    debugLabel: 'search',
   );
 
-  /// This variant for a change UIKit marks interactive: the toolbar's on a
-  /// critically damped spring of response 0.2, the others as they are.
-  GlassContainerVariant get interactive => identical(this, toolbar)
-      ? const GlassContainerVariant._(
-          'toolbar.interactive',
-          spring: GlassContainerTuning.toolbarInteractive,
-          minDelay: 0.083,
-          maxDelay: 0.166,
-          delayFactor: 0.33,
-          partner: GlassPartnerTuning.toolbar,
-        )
-      : this;
-
-  @override
-  String toString() => 'GlassContainerVariant.$_name';
-}
-
-/// Package-internal members of [GlassContainerVariant]: the values of its
-/// law, which an app reaches through `withGlassContainerAnimation`.
-@internal
-extension GlassContainerVariantInternal on GlassContainerVariant {
-  /// The spring the islands move on: critically damped at the same
-  /// response under Reduce Motion.
-  Spring get spring => _spring;
-
   /// How an island's identity flies to its new place under this variant:
-  /// on [spring], critically damped at the same response under Reduce
-  /// Motion.
+  /// on [spring].
   MatchPolicy get matchPolicy =>
-      MatchPolicy(animation: RectAnimation.all(_spring));
+      MatchPolicy(animation: RectAnimation.all(spring));
 
   /// How long an island growing out of a partner under this variant's
   /// animation holds its appearance, in seconds, for its [offset] from the
   /// partner ([GlassIslandLaw.matchOffset]) in a [container] of that size:
-  /// minDelay + min(maxDelay, factor r), r = |offset| / |container|, with
-  /// the values each variant names (islands passport, timing; iOS 27.2
-  /// simulator: 0.185 s at an offset of 110 points, 0.267 s at (200, 300)
-  /// on a 402 x 874 screen, the formula's 0.146 / 0.249 and a frame or two
-  /// of the timer).
+  /// [minHold] + min([maxHold], [holdFactor] r), r = |offset| / |container|
+  /// (islands passport, timing; iOS 27.2 simulator: 0.185 s at an offset
+  /// of 110 points, 0.267 s at (200, 300) on a 402 x 874 screen, the
+  /// formula's 0.146 / 0.249 and a frame or two of the timer).
   double stagger(Offset offset, Size container) {
     final extent = math.sqrt(
       container.width * container.width + container.height * container.height,
     );
     final r = extent <= 0 ? 0.0 : offset.distance / extent;
-    return _minDelay + math.min(_maxDelay, _delayFactor * r);
+    return minHold + math.min(maxHold, holdFactor * r);
   }
 
-  /// How the partner of a match swells and is pushed.
-  GlassPartnerTuning get partner => _partner;
+  @override
+  bool operator ==(Object other) =>
+      other is GlassContainerVariant &&
+      other.spring == spring &&
+      other.minHold == minHold &&
+      other.maxHold == maxHold &&
+      other.holdFactor == holdFactor &&
+      other.partner == partner &&
+      other.appearance == appearance;
+
+  @override
+  int get hashCode => Object.hash(
+    spring,
+    minHold,
+    maxHold,
+    holdFactor,
+    partner,
+    appearance,
+  );
+
+  @override
+  String toString() => debugLabel != null
+      ? 'GlassContainerVariant.$debugLabel'
+      : 'GlassContainerVariant(spring: $spring, minHold: $minHold, '
+            'maxHold: $maxHold, holdFactor: $holdFactor)';
 }
 
 /// How a body growing out of a neighbour stands and moves when it turns to
@@ -400,11 +410,12 @@ abstract final class GlassIslandLaw() {
   /// islands that come in with it, where they come to rest ([joining]),
   /// are never its partner, but it reaches one through them ([partnerOf]).
   ///
-  /// Where the change runs the container's own animation ([staggers]), an
-  /// island that grows out of a partner holds its appearance for as long
-  /// as [variant] has it for its offset from the partner ([matchOffset]) in
-  /// a [container] of that size, unless the partner left in the same change
-  /// (one of [changing]) or Reduce Motion is on.
+  /// An island that grows out of a partner starts as [variant]'s
+  /// appearance has it. Where the change runs the container's own animation
+  /// ([staggers]), it holds its appearance for as long as [variant] has it
+  /// for its offset from the partner ([matchOffset]) in a [container] of
+  /// that size, unless the partner left in the same change (one of
+  /// [changing]) or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -428,6 +439,7 @@ abstract final class GlassIslandLaw() {
       spacing: spacing,
       animates: animates,
       traits: traits,
+      appearance: variant.appearance,
     );
     if (plan is! GlassIslandMatches ||
         !staggers ||
@@ -447,7 +459,8 @@ abstract final class GlassIslandLaw() {
   /// [reused] when another island of the container holds its identity now.
   /// The islands that leave with it, where they were last presented
   /// ([leaving]), are never its partner, but it reaches one through them
-  /// ([partnerOf]).
+  /// ([partnerOf]). One that shrinks into a partner ends as [variant]'s
+  /// appearance has it.
   static GlassIslandPlan removal(
     Rect presented, {
     required GlassIslandTransition transition,
@@ -458,6 +471,7 @@ abstract final class GlassIslandLaw() {
     required MotionTraits traits,
     Iterable<Rect> leaving = const [],
     bool reused = false,
+    GlassContainerVariant variant = GlassContainerVariant.standard,
   }) => reused && !traits.prefersCrossFade
       ? const GlassIslandStays()
       : _plan(
@@ -469,6 +483,7 @@ abstract final class GlassIslandLaw() {
           spacing: spacing,
           animates: animates,
           traits: traits,
+          appearance: variant.appearance,
         );
 
   static GlassIslandPlan _plan(
@@ -480,6 +495,7 @@ abstract final class GlassIslandLaw() {
     required double spacing,
     required bool animates,
     required MotionTraits traits,
+    required GlassIslandAppearance appearance,
   }) {
     if (!animates || transition == GlassIslandTransition.identity) {
       return const GlassIslandCut();
@@ -497,7 +513,7 @@ abstract final class GlassIslandLaw() {
     );
     if (partner == null) return const GlassIslandMaterializes();
     return GlassIslandMatches(
-      GlassIslandAppearance.standard.under(traits).grownFrom(rect, partner),
+      appearance.under(traits).grownFrom(rect, partner),
       partner: partner,
     );
   }
@@ -1451,7 +1467,10 @@ final class GlassMemberLeavesMotion<T extends Object>({
 ///
 /// Springs in SwiftUI's duration / bounce terms, here as response / damping
 /// ratio = 1 - bounce.
-@internal
+///
+/// See also:
+///
+///  * [GlassContainerVariant.partner], the variant that runs it.
 @immutable
 final class const GlassPartnerTuning({
   /// The largest relative swell on an axis.
@@ -1571,6 +1590,38 @@ final class const GlassPartnerTuning({
     final span = s - 1 / s;
     return (1 / s + up * span) * (1 / s + down * span);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassPartnerTuning &&
+      other.pulseMaxScale == pulseMaxScale &&
+      other.pulseMaxPoints == pulseMaxPoints &&
+      other.pulseUp == pulseUp &&
+      other.pulseHeightDown == pulseHeightDown &&
+      other.pulseHeightDownDelay == pulseHeightDownDelay &&
+      other.pulseWidthDown == pulseWidthDown &&
+      other.pulseWidthDownDelay == pulseWidthDownDelay &&
+      other.kickFactor == kickFactor &&
+      other.kickOut == kickOut &&
+      other.kickOutDelay == kickOutDelay &&
+      other.kickBack == kickBack &&
+      other.kickBackDelay == kickBackDelay;
+
+  @override
+  int get hashCode => Object.hash(
+    pulseMaxScale,
+    pulseMaxPoints,
+    pulseUp,
+    pulseHeightDown,
+    pulseHeightDownDelay,
+    pulseWidthDown,
+    pulseWidthDownDelay,
+    kickFactor,
+    kickOut,
+    kickOutDelay,
+    kickBack,
+    kickBackDelay,
+  );
 }
 
 /// The swells and pushes a partner island runs ([GlassPartnerTuning]),

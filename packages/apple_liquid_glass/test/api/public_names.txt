@@ -208,6 +208,7 @@ GlassPageRoute
 GlassPageScaffold
 GlassPageScrollPhysics
 GlassPageView
+GlassPartnerTuning
 GlassPicker
 GlassPickerColumn
 GlassPickerCylinder

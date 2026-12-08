@@ -2,11 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show
-        GlassContainerTuning,
-        GlassContainerVariantInternal,
-        GlassPartnerTuning,
-        GlassUnionMotion;
+    show GlassContainerTuning, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motions/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
@@ -215,7 +211,6 @@ void main() {
       (GlassContainerTuning.standard, 0.5, 0.7),
       (GlassContainerTuning.toolbar, 0.416, 0.75),
       (GlassContainerTuning.search, 0.25, 0.9),
-      (GlassContainerTuning.toolbarInteractive, 0.2, 1.0),
     ]) {
       expect(spring.response, response);
       expect(spring.dampingRatio, damping);
@@ -225,18 +220,14 @@ void main() {
   });
 
   test('the variants of the container law: the default, the toolbar and the '
-      'search field, and the toolbar on Spring(0.2, bounce 0) for a change '
-      'UIKit marks interactive (islands passport, timing and partner pulse '
-      'and kick; SwiftUI 27.2 code)', () {
+      'search field (islands passport, timing and partner pulse and kick; '
+      'SwiftUI 27.2 code)', () {
     const standard = GlassContainerVariant.standard;
     const toolbar = GlassContainerVariant.toolbar;
     const search = GlassContainerVariant.search;
     expect(standard.spring, GlassContainerTuning.standard);
     expect(toolbar.spring, GlassContainerTuning.toolbar);
     expect(search.spring, GlassContainerTuning.search);
-    expect(toolbar.interactive.spring, GlassContainerTuning.toolbarInteractive);
-    expect(standard.interactive, same(standard));
-    expect(search.interactive, same(search));
     const screen = Size(402, 874);
     expect(
       toolbar.stagger(const Offset(110, 0), screen),
@@ -246,7 +237,7 @@ void main() {
       toolbar.stagger(const Offset(900, 0), screen),
       moreOrLessEquals(0.249),
     );
-    expect(toolbar.interactive.stagger(Offset.zero, screen), 0.083);
+    expect(toolbar.stagger(Offset.zero, screen), 0.083);
     expect(search.stagger(Offset.zero, screen), 0.1);
     expect(standard.partner, GlassPartnerTuning.standard);
     final pulses = {
@@ -692,5 +683,83 @@ void main() {
     expect(rest.g, moreOrLessEquals(red.g, epsilon: 1e-6));
     expect(rest.b, moreOrLessEquals(red.b, epsilon: 1e-6));
     expect(rest.a, moreOrLessEquals(1, epsilon: 1e-6));
+  });
+
+  test("an app's own variant is a value: its spring, hold and partner run "
+      'the law, an island grows out of a partner as its appearance has it, '
+      'and two alike are equal', () {
+    const appearance = GlassIslandAppearance(
+      partnerScale: 0.5,
+      growth: 0.1,
+      reach: 0.5,
+      fadesMatches: false,
+      blur: 4,
+    );
+    const variant = GlassContainerVariant(
+      spring: Spring.smooth,
+      minHold: 0.05,
+      maxHold: 0.1,
+      holdFactor: 1,
+      appearance: appearance,
+    );
+    expect(
+      variant,
+      const GlassContainerVariant(
+        spring: Spring.smooth,
+        minHold: 0.05,
+        maxHold: 0.1,
+        holdFactor: 1,
+        appearance: appearance,
+        debugLabel: 'mine',
+      ),
+    );
+    expect(variant, isNot(GlassContainerVariant.standard));
+    expect(
+      variant.matchPolicy.animation,
+      const RectAnimation.all(Spring.smooth),
+    );
+    const screen = Size(402, 874);
+    expect(variant.stagger(Offset.zero, screen), 0.05);
+    expect(
+      variant.stagger(const Offset(900, 0), screen),
+      moreOrLessEquals(0.15),
+    );
+
+    GlassIslandPlan insert(GlassContainerVariant variant) =>
+        GlassIslandLaw.insertion(
+          _rest,
+          transition: GlassIslandTransition.matched,
+          hasId: true,
+          others: const [_neighbour],
+          spacing: 20,
+          animates: true,
+          traits: const MotionTraits(),
+          staggers: true,
+          container: screen,
+          variant: variant,
+        );
+    final own = insert(variant) as GlassIslandMatches;
+    final standard =
+        insert(GlassContainerVariant.standard) as GlassIslandMatches;
+    expect(own.partnerEnd, appearance.grownFrom(_rest, _neighbour));
+    expect(own.partnerEnd, isNot(standard.partnerEnd));
+    expect(
+      own.delay,
+      variant.stagger(GlassIslandLaw.matchOffset(_rest, _neighbour), screen),
+    );
+    final leaves = GlassIslandLaw.removal(
+      _rest,
+      transition: GlassIslandTransition.matched,
+      hasId: true,
+      others: const [_neighbour],
+      spacing: 20,
+      animates: true,
+      traits: const MotionTraits(),
+      variant: variant,
+    );
+    expect(
+      (leaves as GlassIslandMatches).partnerEnd,
+      appearance.grownFrom(_rest, _neighbour),
+    );
   });
 }

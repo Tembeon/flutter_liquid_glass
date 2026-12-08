@@ -74,7 +74,8 @@ export 'src/motions/island_motion.dart'
         GlassIslandMotion,
         GlassIslandPlan,
         GlassIslandStays,
-        GlassIslandTransition;
+        GlassIslandTransition,
+        GlassPartnerTuning;
 export 'src/motions/large_title_snap.dart' show LargeTitleSnap;
 export 'src/motions/lens_motion.dart' show LensMotion;
 export 'src/motions/lens_values.dart' show LensEvent, LensSelected, LensSlot;

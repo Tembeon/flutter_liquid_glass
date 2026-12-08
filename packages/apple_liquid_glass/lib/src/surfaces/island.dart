@@ -6,11 +6,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
-    show
-        GlassContainerMotion,
-        GlassContainerVariantInternal,
-        GlassMemberLeavesMotion,
-        GlassUnionMotion;
+    show GlassContainerMotion, GlassMemberLeavesMotion, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motions/island_pulse_blur.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
@@ -125,7 +121,7 @@ class const GlassContainer({
 
   /// How close islands come before they fuse and how far an island looks
   /// for a neighbour to grow out of, in points; null fuses none and grows
-  /// an island only out of one it touches.
+  /// no island out of a neighbour, so each one materializes.
   final double? spacing,
 
   /// The animation the islands run where a change asks for the container's
@@ -341,11 +337,21 @@ final class const _FrameChange({
   // Seconds from now until the change starts.
   final double wait = 0,
 }) {
-  // The transition an island takes in this change.
-  GlassIslandTransition transitionOf(GlassIslandTransition transition) =>
-      matches || transition != GlassIslandTransition.matched
-      ? transition
-      : GlassIslandTransition.materialize;
+  // What an island does in this change where the law gives it [plan] as it
+  // comes in ([inserted]) or leaves: a change that matches nothing
+  // materializes an island that would grow out of a neighbour or shrink
+  // into one, and one that cuts unmatched inserts shows at once an island
+  // that would materialize in.
+  GlassIslandPlan planOf(GlassIslandPlan plan, {required bool inserted}) {
+    final matched = plan is GlassIslandMatches && !matches
+        ? const GlassIslandMaterializes()
+        : plan;
+    return matched is GlassIslandMaterializes &&
+            inserted &&
+            cutsUnmatchedInserts
+        ? const GlassIslandCut()
+        : matched;
+  }
 }
 
 /// Where one island's glass is drawn as it leaves: a body the container
@@ -949,7 +955,9 @@ class _GlassContainerState() extends State<GlassContainer> {
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
     final wasInUnion = {for (final slot in _unions.values) ...slot.shown.keys};
-    final appearance = GlassIslandAppearance.standard.under(_motions.traits);
+    late final appearance = _change().variant.appearance.under(
+      _motions.traits,
+    );
     final gone = <_UnionKey>[];
     for (final MapEntry(key: key, value: slot) in _unions.entries) {
       final shown = <_GlassIslandState, Rect>{
@@ -1088,24 +1096,13 @@ class _GlassContainerState() extends State<GlassContainer> {
     final first = members.keys.first;
     final global = MatrixUtils.transformRect(toGlobal, bounds);
     final partners = _partnersBeside(members.keys.toSet(), union: slot);
-    final plan = switch (GlassIslandLaw.insertion(
+    final plan = _planInsert(
       global,
-      transition: change.transitionOf(first.widget.transition),
-      hasId: first.widget.id != null,
-      others: partners.sources,
-      joining: partners.joining,
-      changing: partners.gone,
-      spacing: widget.spacing ?? 0,
-      animates: true,
+      first,
+      change: change,
+      partners: partners,
       traits: _motions.traits,
-      staggers: change.byContainer,
-      container: host.hasSize ? host.size : Size.zero,
-      variant: change.variant,
-    )) {
-      GlassIslandMaterializes() when change.cutsUnmatchedInserts =>
-        const GlassIslandCut(),
-      final plan => plan,
-    };
+    );
     if (plan case GlassIslandMatches(:final partner?) when change.byContainer) {
       if (partners.owners[partner] case final owner?) {
         _matched(_Match(owner, partner, global.center, inserted: true));
@@ -1147,6 +1144,42 @@ class _GlassContainerState() extends State<GlassContainer> {
           delay: change.wait + hold,
         );
     }
+  }
+
+  // What [island], or a union born whole with [island] first, does as it
+  // comes in at [rest], in global coordinates, in [change]: the law's plan
+  // for it beside [partners], as the change has it.
+  GlassIslandPlan _planInsert(
+    Rect rest,
+    _GlassIslandState island, {
+    required _FrameChange change,
+    required ({
+      List<Rect> sources,
+      List<Rect> joining,
+      List<Rect> gone,
+      Map<Rect, Object> owners,
+    })
+    partners,
+    required MotionTraits traits,
+  }) {
+    final host = _host;
+    return change.planOf(
+      GlassIslandLaw.insertion(
+        rest,
+        transition: island.widget.transition,
+        hasId: island.widget.id != null,
+        others: partners.sources,
+        joining: partners.joining,
+        changing: partners.gone,
+        spacing: widget.spacing ?? 0,
+        animates: true,
+        traits: traits,
+        staggers: change.byContainer,
+        container: host != null && host.hasSize ? host.size : Size.zero,
+        variant: change.variant,
+      ),
+      inserted: true,
+    );
   }
 
   // [rect] scaled about [center] by [scale] on each axis.
@@ -1191,34 +1224,46 @@ class _GlassContainerState() extends State<GlassContainer> {
     GlassIslandAppearance appearance,
   ) {
     final animation = change.animation;
-    if (animation == null || (!change.matches && change.cutsUnmatchedInserts)) {
-      return;
-    }
-    final now = _clock.now;
+    if (animation == null) return;
     final host = _host;
-    final hold = change.matches && change.byContainer && host != null
-        ? change.variant.stagger(
-            GlassIslandLaw.matchOffset(rest, union),
-            host.size,
-          )
-        : 0.0;
-    final from = change.matches
-        ? appearance.grownFrom(rest, union)
-        : _scaledAbout(
-            rest,
-            rest.center,
-            Size(
-              appearance.materializeScale(rest.width, 0),
-              appearance.materializeScale(rest.height, 0),
-            ),
-          );
+    final grows = GlassIslandMatches(
+      appearance.grownFrom(rest, union),
+      partner: union,
+      delay: change.byContainer && host != null
+          ? change.variant.stagger(
+              GlassIslandLaw.matchOffset(rest, union),
+              host.size,
+            )
+          : 0,
+    );
+    final (from, hold, fades) = switch (change.planOf(grows, inserted: true)) {
+      GlassIslandMatches(:final partnerEnd, :final delay) => (
+        partnerEnd,
+        delay,
+        appearance.fadesMatches,
+      ),
+      GlassIslandMaterializes() => (
+        _scaledAbout(
+          rest,
+          rest.center,
+          Size(
+            appearance.materializeScale(rest.width, 0),
+            appearance.materializeScale(rest.height, 0),
+          ),
+        ),
+        0.0,
+        true,
+      ),
+      _ => (null, 0.0, false),
+    };
+    if (from == null) return;
     island._motion
       ..size = rest.size
       ..showContent(
-        now,
+        _clock.now,
         from: from.shift(-rest.topLeft),
         animation: animation.center,
-        fades: !change.matches || appearance.fadesMatches,
+        fades: fades,
         blur: appearance.blur,
         delay: change.wait + hold,
       );
@@ -1402,7 +1447,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     final now = _clock.now;
     for (final island in returning) {
       if (!island.mounted) continue;
-      final appearance = GlassIslandAppearance.standard.under(
+      final appearance = change.variant.appearance.under(
         island._motion.traits,
       );
       final was = _laidOut[island];
@@ -1427,15 +1472,11 @@ class _GlassContainerState() extends State<GlassContainer> {
     final rest = island._restRect();
     if (rest == null) return;
     final partners = _partnersOf(island);
-    final plan = GlassIslandLaw.insertion(
+    final plan = _planInsert(
       rest,
-      transition: change.transitionOf(island.widget.transition),
-      hasId: island.widget.id != null,
-      others: partners.sources,
-      joining: partners.joining,
-      changing: partners.gone,
-      spacing: widget.spacing ?? 0,
-      animates: true,
+      island,
+      change: change,
+      partners: partners,
       traits: island._motion.traits,
     );
     if (plan case GlassIslandMatches(:final partner?)) {
@@ -1724,26 +1765,30 @@ class _GlassContainerState() extends State<GlassContainer> {
       ]);
       if (bounds != null) survivors[bounds] = slot;
     }
-    final appearance = GlassIslandAppearance.standard.under(_motions.traits);
+    final appearance = change.variant.appearance.under(_motions.traits);
     GlassIslandPlan removal(
       Object leaver,
       Rect presented, {
       required GlassIslandTransition transition,
       required bool hasId,
       bool reused = false,
-    }) => GlassIslandLaw.removal(
-      presented,
-      transition: change.transitionOf(transition),
-      hasId: hasId,
-      others: survivors.keys,
-      leaving: [
-        for (final (other, rect) in leaving)
-          if (!identical(other, leaver)) rect,
-      ],
-      spacing: widget.spacing ?? 0,
-      animates: true,
-      traits: _motions.traits,
-      reused: reused,
+    }) => change.planOf(
+      GlassIslandLaw.removal(
+        presented,
+        transition: transition,
+        hasId: hasId,
+        others: survivors.keys,
+        leaving: [
+          for (final (other, rect) in leaving)
+            if (!identical(other, leaver)) rect,
+        ],
+        spacing: widget.spacing ?? 0,
+        animates: true,
+        traits: _motions.traits,
+        reused: reused,
+        variant: change.variant,
+      ),
+      inserted: false,
     );
     void react(GlassIslandPlan plan, Rect presented) {
       if (plan case GlassIslandMatches(:final partner?)
@@ -2645,23 +2690,16 @@ class _GlassIslandState() extends State<GlassIsland> {
     // body moves to take it in, or comes in with it.
     if (_unionSlot != null) return null;
     final traits = _motion.traits;
-    final appearance = GlassIslandAppearance.standard.under(traits);
     final partners = container._partnersOf(this);
     final host = container._host;
     final change = container._change();
-    final plan = GlassIslandLaw.insertion(
+    final appearance = change.variant.appearance.under(traits);
+    final plan = container._planInsert(
       rest.rect,
-      transition: change.transitionOf(widget.transition),
-      hasId: widget.id != null,
-      others: partners.sources,
-      joining: partners.joining,
-      changing: partners.gone,
-      spacing: container.widget.spacing ?? 0,
-      animates: true,
+      this,
+      change: change,
+      partners: partners,
       traits: traits,
-      staggers: change.byContainer,
-      container: host != null && host.hasSize ? host.size : Size.zero,
-      variant: change.variant,
     );
     final now = _clock.now;
     // The body of this identity still leaving: a match shrinking into a
@@ -2676,7 +2714,6 @@ class _GlassIslandState() extends State<GlassIsland> {
       case GlassIslandStays() || GlassIslandCut():
         return null;
       case GlassIslandMaterializes():
-        if (change.cutsUnmatchedInserts) return null;
         _motion.materialize(
           now,
           animation.center,

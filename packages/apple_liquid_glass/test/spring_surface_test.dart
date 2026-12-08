@@ -24,6 +24,16 @@ const _allowed = {
   // or leave, which its container's resolve hands on.
   'GlassIslandMotion.showContent',
   'GlassIslandMotion.leaveContent',
+  // The app's own variant of the container law: the spring its islands move
+  // on, and the springs of the partner's swell and push.
+  'GlassContainerVariant.GlassContainerVariant',
+  'GlassContainerVariant.spring',
+  'GlassPartnerTuning.GlassPartnerTuning',
+  'GlassPartnerTuning.kickBack',
+  'GlassPartnerTuning.kickOut',
+  'GlassPartnerTuning.pulseHeightDown',
+  'GlassPartnerTuning.pulseUp',
+  'GlassPartnerTuning.pulseWidthDown',
 };
 
 final _classHeader = RegExp(
