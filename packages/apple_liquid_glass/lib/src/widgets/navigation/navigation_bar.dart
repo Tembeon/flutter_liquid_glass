@@ -615,57 +615,63 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     BuildContext context,
   ) {
     final subtitle = widget.subtitle;
-    Widget line(Widget child, GlassTextRole role, TextStyle style) =>
-        GlassDefaultTextStyle(
-          role: role,
-          style: style,
-          maxTextScale: _Metrics.maxTextScale,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: child,
-        );
-
+    final block = subtitle == null
+        ? _line(
+            context,
+            title,
+            GlassTextRole.headline,
+            _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
+          )
+        : _subtitled(title, subtitle, look, color, context);
     final menu = widget.titleMenu;
-    if (menu != null) {
-      final block = subtitle == null
-          ? line(
-              title,
-              GlassTextRole.headline,
-              _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
-            )
-          : _subtitled(title, subtitle, line, look, color, context);
-      return GlassMenuAnchor(
-        menuChildren: menu,
-        builder: (context, controller, _) => RawGlassButton(
-          onPressed: controller.open,
-          builder: (context, details) => details.label,
-          child: _CutTitleMenu(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: block),
-                const SizedBox(width: _TitleMenuGlyph.gap),
-                const _TitleMenuGlyph(),
-              ],
-            ),
+    if (menu == null) return block;
+    return GlassMenuAnchor(
+      menuChildren: menu,
+      builder: (context, controller, _) => RawGlassButton(
+        onPressed: controller.open,
+        builder: (context, details) => details.label,
+        child: _CutTitleMenu(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: block),
+              const SizedBox(width: _TitleMenuGlyph.gap),
+              const _TitleMenuGlyph(),
+            ],
           ),
         ),
-      );
-    }
-    if (subtitle == null) {
-      return line(
-        title,
-        GlassTextRole.headline,
-        _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
-      );
-    }
-    return _subtitled(title, subtitle, line, look, color, context);
+      ),
+    );
+  }
+
+  // A line of the title in [role], which replaces the ambient text style as
+  // the bar's other texts do.
+  static Widget _line(
+    BuildContext context,
+    Widget child,
+    GlassTextRole role,
+    TextStyle style,
+  ) {
+    final scale = GlassTextScale.of(
+      context,
+      max: _Metrics.maxTextScale,
+      role: role,
+    );
+    return scale.apply(
+      DefaultTextStyle(
+        style: scale.resolve(
+          GlassTheme.textStyleOf(context, role).merge(style),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: child,
+      ),
+    );
   }
 
   Widget _subtitled(
     Widget title,
     Widget subtitle,
-    Widget Function(Widget, GlassTextRole, TextStyle) line,
     GlassNavigationBarStyle look,
     Color color,
     BuildContext context,
@@ -673,14 +679,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        line(
+        _line(
+          context,
           title,
           GlassTextRole.subheadline,
           _Metrics.subtitledTitle
               .merge(look.titleTextStyle)
               .copyWith(color: color),
         ),
-        line(
+        _line(
+          context,
           subtitle,
           GlassTextRole.caption1,
           _Metrics.subtitle.copyWith(

@@ -316,6 +316,47 @@ void main() {
     expect(styleOf('Updated just now').fontSize, 12);
   });
 
+  testWidgets('the title and its subtitle take none of the ambient text '
+      'style', (tester) async {
+    await _phone(tester);
+    Future<void> pumpUnder(GlassNavigationBar bar) => tester.pumpWidget(
+      _app(
+        DefaultTextStyle(
+          style: const TextStyle(
+            height: 3,
+            decoration: TextDecoration.underline,
+          ),
+          textAlign: TextAlign.right,
+          child: GlassPageScaffold(
+            navigationBar: bar,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    void expectOwn(String text) {
+      final paragraph = tester.widget<RichText>(
+        find.descendant(of: find.text(text), matching: find.byType(RichText)),
+      );
+      expect(paragraph.text.style!.height, isNot(3), reason: text);
+      expect(paragraph.text.style!.decoration, isNull, reason: text);
+      expect(paragraph.textAlign, TextAlign.start, reason: text);
+    }
+
+    await pumpUnder(const GlassNavigationBar(title: Text('Inbox')));
+    await tester.pump();
+    expectOwn('Inbox');
+    await pumpUnder(
+      const GlassNavigationBar(
+        title: Text('Inbox'),
+        subtitle: Text('Updated just now'),
+      ),
+    );
+    await tester.pump();
+    expectOwn('Inbox');
+    expectOwn('Updated just now');
+  });
+
   testWidgets('on a 440 point phone the large title and the outer items '
       'stand 20 points in', (tester) async {
     tester.view.physicalSize = const Size(440 * 3, 956 * 3);
