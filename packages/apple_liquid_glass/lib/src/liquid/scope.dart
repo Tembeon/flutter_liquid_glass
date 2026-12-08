@@ -118,10 +118,7 @@ class const GlassScope({
                 GlassTraitsCarrier(
                   carry: carryTraitsToLiquidGlass,
                   child: GlassThemeInternal.occlusion(
-                    child: GlassDefaultTextStyle(
-                      role: GlassTextRole.body,
-                      child: GlassAmbientStyle(child: child),
-                    ),
+                    child: GlassPlaceStyle(child: child),
                   ),
                 ),
               ),

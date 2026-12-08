@@ -2917,6 +2917,15 @@ class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   static GlassPopoverStyle? maybeOf(BuildContext context)
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassPresentationBoundary extends StatelessWidget
+  const GlassPresentationBoundary({
+    required GlassInterfaceLevel? level,
+    required Widget child,
+    Key? key,
+  })
+  final Widget child
+  final GlassInterfaceLevel? level
+  overrides: build, debugFillProperties
 final class GlassPress extends Motion implements PointerFollower
   GlassPress({Size size = ..., FlexLaw law = ..., MotionClock? clock})
   GlassPress.search({Size size = ..., MotionClock? clock})
@@ -3026,7 +3035,7 @@ abstract class GlassRenderer
     BuildContext context,
     GlassSurfaceDetails details,
   )
-class GlassRendererScope extends InheritedWidget
+class GlassRendererScope extends InheritedTheme
   const GlassRendererScope({
     required GlassRenderer renderer,
     required Widget child,
@@ -3035,7 +3044,7 @@ class GlassRendererScope extends InheritedWidget
   static GlassRenderer? maybeOf(BuildContext context)
   static GlassRenderer of(BuildContext context)
   final GlassRenderer renderer
-  overrides: updateShouldNotify
+  overrides: updateShouldNotify, wrap
 enum GlassRole
   bar,
   control,
@@ -10270,6 +10279,7 @@ class GlassMagnifierDetails (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMerge (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPresentationBoundary (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

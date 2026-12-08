@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -125,8 +126,10 @@ class _FullScreenRoute<T>({
       height: environment.bounds.height,
       clock: environment.clock,
     ),
-    builder: (context, motion) =>
-        _FullScreenPage(motion: motion, builder: builder),
+    builder: (context, motion) => GlassPresentationBoundary(
+      level: GlassInterfaceLevel.base,
+      child: _FullScreenPage(motion: motion, builder: builder),
+    ),
     dismiss: isDismissible
         ? const DismissPolicy({
             DismissTrigger.back,
@@ -172,18 +175,7 @@ class _FullScreenPageState() extends State<_FullScreenPage> {
     translateY: _drop,
     child: ColoredBox(
       color: GlassDynamicColor.resolve(GlassColors.systemBackground, context),
-      child: DefaultTextStyle(
-        style: GlassTextScale.of(context).resolve(
-          TextStyle(
-            fontSize: 17,
-            color: GlassDynamicColor.resolve(
-              GlassTheme.labelColorOf(context),
-              context,
-            ),
-          ),
-        ),
-        child: GlassOwnBars(child: Builder(builder: widget.builder)),
-      ),
+      child: GlassOwnBars(child: Builder(builder: widget.builder)),
     ),
   );
 }

@@ -567,7 +567,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       motion: (_) => _motion!,
       builder: (context, motion) => MotionVisibility(
         visible: _layerShown,
-        child: _MenuLayer(host: this),
+        child: GlassPresentationBoundary(
+          level: null,
+          child: _MenuLayer(host: this),
+        ),
       ),
       source: _heldSource,
       dim: _dim(context),

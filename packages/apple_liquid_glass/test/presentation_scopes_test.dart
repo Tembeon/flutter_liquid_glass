@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,5 +138,185 @@ void main() {
     expect(seen.glassSliderPosition, 0.6);
     expect(seen.reduceTransparency, isTrue);
     expect(seen.brightness, Brightness.dark);
+  });
+
+  Future<BuildContext> plain(WidgetTester tester, {Widget? home}) async {
+    late BuildContext source;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, page) =>
+            GlassScope(renderer: const FlatGlassRenderer(), child: page!),
+        home:
+            home ??
+            Builder(
+              builder: (context) {
+                source = context;
+                return const SizedBox.expand();
+              },
+            ),
+      ),
+    );
+    return home == null ? source : tester.element(find.byWidget(home));
+  }
+
+  GlassInterfaceLevel levelOf(WidgetTester tester, Finder finder) =>
+      GlassTraits.of(tester.element(finder)).interfaceLevel;
+
+  testWidgets('a sheet, a popover and an alert raise the interface level of '
+      'their content, and a full screen shown from a sheet is back at base', (
+    tester,
+  ) async {
+    final source = await plain(tester);
+    late BuildContext sheet;
+    unawaited(
+      showGlassSheet<void>(
+        source,
+        builder: (context) {
+          sheet = context;
+          return const Text('sheet');
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(levelOf(tester, find.text('sheet')), GlassInterfaceLevel.elevated);
+    expect(
+      tester.widget<Text>(find.text('sheet')).style,
+      isNull,
+      reason: "the default text is the place's",
+    );
+    final sheetText = DefaultTextStyle.of(tester.element(find.text('sheet')));
+    expect(sheetText.style.fontSize, 17);
+    expect(
+      sheetText.style.color,
+      GlassDynamicColor.resolve(GlassColors.label, sheet),
+    );
+
+    unawaited(
+      showGlassFullScreen<void>(
+        sheet,
+        builder: (context) => const Text('full'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(levelOf(tester, find.text('full')), GlassInterfaceLevel.base);
+
+    final page = await plain(tester);
+    unawaited(
+      showGlassPopover<void>(
+        page,
+        anchorRect: const Rect.fromLTWH(100, 100, 40, 40),
+        builder: (context) => const Text('popover'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      levelOf(tester, find.text('popover')),
+      GlassInterfaceLevel.elevated,
+    );
+
+    final alertFrom = await plain(tester);
+    unawaited(showGlassAlert(alertFrom, title: const Text('alert')));
+    await tester.pumpAndSettle();
+    expect(levelOf(tester, find.text('alert')), GlassInterfaceLevel.elevated);
+  });
+
+  testWidgets("a menu opened from a list row's trailing control draws its "
+      "glass from the screen, not from the card's color, and keeps its "
+      "presenter's level", (tester) async {
+    final controller = GlassMenuController();
+    await plain(
+      tester,
+      home: Align(
+        alignment: Alignment.topCenter,
+        child: GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Row'),
+              trailing: GlassMenuAnchor(
+                controller: controller,
+                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+                builder: (context, controller, child) => const Text('More'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final control = tester.element(find.text('More'));
+    expect(GlassSolidBackdrop.colorOf(control), isNotNull);
+    controller.open();
+    await tester.pumpAndSettle();
+    final item = tester.element(find.text('Copy'));
+    expect(GlassSolidBackdrop.colorOf(item), isNull);
+    expect(GlassMaterialContext.of(item).isGlass, isFalse);
+    expect(levelOf(tester, find.text('Copy')), GlassInterfaceLevel.base);
+  });
+
+  testWidgets("a tooltip's text does not take the style around the control "
+      'it names', (tester) async {
+    tester.view.physicalSize = const Size(800, 600) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await plain(
+      tester,
+      home: Center(
+        child: DefaultTextStyle(
+          style: const TextStyle(fontWeight: FontWeight.w700),
+          maxLines: 1,
+          child: GlassTooltip(
+            message: 'New letter',
+            child: Container(
+              key: const Key('named'),
+              width: 44,
+              height: 44,
+              color: const Color(0xFF3478F6),
+            ),
+          ),
+        ),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byKey(const Key('named'))));
+    for (var t = 0; t < 700; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final tip = DefaultTextStyle.of(tester.element(find.text('New letter')));
+    expect(tip.style.fontWeight, isNot(FontWeight.w700));
+    expect(tip.maxLines, isNull);
+  });
+
+  testWidgets('a sheet carries the renderer of where it was shown', (
+    tester,
+  ) async {
+    late BuildContext source;
+    await plain(
+      tester,
+      home: GlassRendererScope(
+        renderer: const LiquidGlassRenderer(),
+        child: Builder(
+          builder: (context) {
+            source = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    GlassRenderer? seen;
+    unawaited(
+      showGlassSheet<void>(
+        source,
+        builder: (context) {
+          seen = GlassRendererScope.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(seen, isA<LiquidGlassRenderer>());
   });
 }

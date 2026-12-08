@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -32,7 +33,8 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_view.dart';
 @immutable
 class const GlassSheetStyle({
   /// The opaque fill of a sheet that fills the screen or sits under another;
-  /// white in light and 0x1C1C1E in dark by default.
+  /// `GlassColors.systemBackground` at the elevated level by default: white
+  /// in light and 0x1C1C1E in dark.
   ///
   /// Measured on the iOS simulator (sheets passport, "Background").
   final Color? backgroundColor,
@@ -391,8 +393,10 @@ PresentationRoute<T> glassSheetRoute<T>(
           height: environment.bounds.height,
           clock: environment.clock,
         ),
-        builder: (context, motion) =>
-            _FormSheetView(motion: motion, spec: spec),
+        builder: (context, motion) => GlassPresentationBoundary(
+          level: GlassInterfaceLevel.elevated,
+          child: _FormSheetView(motion: motion, spec: spec),
+        ),
         dismiss: dismiss,
         dim: (motion) => dimming * motion.opacity,
         onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
@@ -412,7 +416,10 @@ PresentationRoute<T> glassSheetRoute<T>(
         clock: environment.clock,
       ),
       builder: (context, motion) => _SheetPart(
-        child: _SheetView(motion: motion, spec: spec, parent: parent),
+        child: GlassPresentationBoundary(
+          level: GlassInterfaceLevel.elevated,
+          child: _SheetView(motion: motion, spec: spec, parent: parent),
+        ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
@@ -661,10 +668,6 @@ class const _Frame({
 
 /// The colors of a sheet, light and dark (simulator).
 abstract final class _Colors() {
-  static const docked = GlassDynamicColor.withBrightness(
-    color: Color(0xFFFFFFFF),
-    darkColor: Color(0xFF1C1C1E),
-  );
   static const grabber = GlassDynamicColor.withBrightness(
     color: Color(0x4D3C3C43),
     darkColor: Color(0x4DEBEBF5),

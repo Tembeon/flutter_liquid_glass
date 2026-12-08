@@ -624,17 +624,11 @@ class _SheetViewState()
   TextStyle? _style;
 
   Widget _contentFor(BuildContext context) {
-    final text = TextStyle(
-      fontSize: 17,
-      color: GlassTheme.labelColorOf(context),
-    ).merge(_spec.lookOf(context).textStyle);
-    final style = GlassTextScale.of(context).resolve(
-      text.copyWith(color: GlassDynamicColor.resolve(text.color!, context)),
-    );
+    final style = _spec.lookOf(context).textStyle;
     var content = _content;
     if (content == null || style != _style) {
       _style = style;
-      content = _content = DefaultTextStyle(
+      content = _content = GlassLookText(
         style: style,
         child: detents.any((d) => d.isFitted)
             ? Align(
@@ -738,7 +732,7 @@ class _SheetViewState()
     final look = _spec.lookOf(context);
     final detached = _detached;
     final docked = GlassDynamicColor.resolve(
-      look.backgroundColor ?? _Colors.docked,
+      look.backgroundColor ?? GlassColors.systemBackground,
       context,
     );
     final grabber = GlassDynamicColor.resolve(

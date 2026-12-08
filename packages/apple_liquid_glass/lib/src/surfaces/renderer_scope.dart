@@ -11,7 +11,9 @@ import 'package:flutter/widgets.dart';
 /// fills each surface by its role and reads no backdrop.
 ///
 /// A surface depends on the renderer only: changing it rebuilds the
-/// surfaces, which keep their content and its state.
+/// surfaces, which keep their content and its state. A presentation carries
+/// the renderer of where it was shown: the renderer says how glass draws,
+/// not where.
 ///
 /// See also:
 ///
@@ -22,9 +24,13 @@ class const GlassRendererScope({
   required final GlassRenderer renderer,
   required super.child,
   super.key,
-}) extends InheritedWidget {
+}) extends InheritedTheme {
   /// Draws the glass in [child] with [renderer].
   this;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      GlassRendererScope(renderer: renderer, child: child);
 
   /// The renderer at [context], or the flat renderer without a scope above.
   static GlassRenderer of(BuildContext context) =>

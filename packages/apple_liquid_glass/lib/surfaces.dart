@@ -48,6 +48,7 @@ export 'src/surfaces/material_context.dart'
         GlassMaterialScope,
         GlassVibrancy,
         GlassVibrantFill;
+export 'src/surfaces/presentation_boundary.dart' show GlassPresentationBoundary;
 export 'src/surfaces/renderer.dart'
     show
         GlassGroupDetails,

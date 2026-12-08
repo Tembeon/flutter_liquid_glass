@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
@@ -252,14 +253,17 @@ PresentationRoute<T> glassPopoverRoute<T>(
     settings: routeSettings,
     presentation: Presentation<T, PopoverMotion>(
       motion: (environment) => PopoverMotion(clock: environment.clock),
-      builder: (context, motion) => GlassTheme.unoccluded(
-        child: _PopoverView(
-          motion: motion,
-          source: source,
-          permitted: permittedArrowDirections,
-          canOverlapSource: canOverlapAnchor,
-          style: style,
-          builder: builder,
+      builder: (context, motion) => GlassPresentationBoundary(
+        level: GlassInterfaceLevel.elevated,
+        child: GlassTheme.unoccluded(
+          child: _PopoverView(
+            motion: motion,
+            source: source,
+            permitted: permittedArrowDirections,
+            canOverlapSource: canOverlapAnchor,
+            style: style,
+            builder: builder,
+          ),
         ),
       ),
       dismiss: isDismissible
@@ -338,20 +342,9 @@ class _PopoverViewState() extends State<_PopoverView> {
     super.dispose();
   }
 
-  TextStyle _textStyle(Color label, BuildContext context) {
-    final look = (widget.style ?? const GlassPopoverStyle()).merge(
-      GlassPopoverStyle.maybeOf(context),
-    );
-    final text = TextStyle(fontSize: 17, color: label).merge(look.textStyle);
-    return text.copyWith(
-      color: GlassDynamicColor.resolve(text.color!, context),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final window = MediaQuery.sizeOf(context);
-    final label = GlassTheme.labelColorOf(context);
     final look = (widget.style ?? const GlassPopoverStyle()).merge(
       GlassPopoverStyle.maybeOf(context),
     );
@@ -376,9 +369,8 @@ class _PopoverViewState() extends State<_PopoverView> {
         opacity: _opacity,
         child: ClipRSuperellipse(
           borderRadius: BorderRadius.circular(popoverCornerRadius),
-          child: DefaultTextStyle(
-            style: GlassTextScale.of(context)
-                .resolve(_textStyle(label, context)),
+          child: GlassLookText(
+            style: look.textStyle,
             child: NavigationBarWindow(
               size: BarRoom.presentedSizeOf(context),
               child: GlassEnvironmentOverride(

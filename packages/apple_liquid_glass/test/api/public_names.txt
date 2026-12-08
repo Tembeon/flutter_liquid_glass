@@ -215,6 +215,7 @@ GlassPopUpButtonBuilder
 GlassPopUpButtonDetails
 GlassPopUpItem
 GlassPopoverStyle
+GlassPresentationBoundary
 GlassPress
 GlassPressContent
 GlassPressing

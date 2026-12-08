@@ -166,30 +166,25 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       GlassColors.secondaryLabel,
       context,
     );
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: ExcludeFocus(
-          child: CustomSingleChildLayout(
-            delegate: _TipLayout(
-              anchor: anchor,
-              padding: GlassMediaQueryData.overlayPaddingOf(
-                Overlay.of(context).context,
-                anchorPoint: anchor.center,
+    return GlassPresentationBoundary(
+      level: null,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: ExcludeFocus(
+            child: CustomSingleChildLayout(
+              delegate: _TipLayout(
+                anchor: anchor,
+                padding: GlassMediaQueryData.overlayPaddingOf(
+                  Overlay.of(context).context,
+                  anchorPoint: anchor.center,
+                ),
               ),
-            ),
-            child: GlassSurface(
-              shape: const LiquidRoundedSuperellipse(radius: _radius),
-              child: Padding(
-                padding: _padding,
-                child: GlassDefaultTextStyle(
-                  role: GlassTextRole.footnote,
-                  child: DefaultTextStyle.merge(
-                    style: TextStyle(
-                      color: GlassDynamicColor.resolve(
-                        GlassTheme.labelColorOf(context),
-                        context,
-                      ),
-                    ),
+              child: GlassSurface(
+                shape: const LiquidRoundedSuperellipse(radius: _radius),
+                child: Padding(
+                  padding: _padding,
+                  child: GlassDefaultTextStyle(
+                    role: GlassTextRole.footnote,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

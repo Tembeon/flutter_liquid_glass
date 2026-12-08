@@ -191,9 +191,8 @@ class _FormSheetViewState()
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final keyboard = GlassKeyboard.heightOf(context);
-    final size =
-        _spec.lookOf(context).formSize ??
-        SheetPlacement.formSize(_screenOf(context));
+    final look = _spec.lookOf(context);
+    final size = look.formSize ?? SheetPlacement.formSize(_screenOf(context));
     final rect = SheetPlacement.formFrame(
       media.size,
       media.padding,
@@ -205,10 +204,6 @@ class _FormSheetViewState()
       _travel = travel;
       _drop = _dropOf();
     }
-    final text = TextStyle(
-      fontSize: 17,
-      color: GlassTheme.labelColorOf(context),
-    ).merge(_spec.lookOf(context).textStyle);
     double coveredBy(double keyboard, Rect rect) =>
         math.max(0, rect.bottom - (media.size.height - keyboard));
     final covered = coveredBy(keyboard, rect);
@@ -229,17 +224,12 @@ class _FormSheetViewState()
         ),
       ),
       compactWidth: true,
-      child: DefaultTextStyle(
-        style: GlassTextScale.of(context).resolve(
-          text.copyWith(
-            color: GlassDynamicColor.resolve(text.color!, context),
-          ),
-        ),
+      child: GlassLookText(
+        style: look.textStyle,
         child: GlassOwnBars(child: Builder(builder: _spec.builder)),
       ),
     );
-    final radius =
-        _spec.lookOf(context).cornerRadius ?? SheetLayout.detachedRadius;
+    final radius = look.cornerRadius ?? SheetLayout.detachedRadius;
     final shape = LiquidRoundedSuperellipse(radius: radius);
     return _SheetScope(
       state: this,
