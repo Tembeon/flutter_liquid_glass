@@ -2,129 +2,9 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
-import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-
-/// The height a bar that rides on the keyboard stands at over the bottom
-/// of its box, in each frame.
-///
-/// While the keyboard moves as UIKit announces it
-/// ([GlassKeyboardPhase.showing] and [GlassKeyboardPhase.hiding]) the ride
-/// heads where the keyboard comes to rest in the box ([GlassKeyboard.of]),
-/// on the keyboard's own spring as a sheet was measured on it
-/// ([SheetMotionInternal.keyboardSpring]) from where it stands, as UIKit
-/// lays out inside the keyboard's animation, aimed at its end frame, what
-/// follows
-/// the keyboard; at once for a move that takes no time.
-/// Elsewhere it is the keyboard's height in each frame
-/// ([GlassKeyboard.heightOf]): where nothing reports the keyboard, while a
-/// finger drags it and until it rests after the drag
-/// ([GlassKeyboardInternal.followedOf]), and while it rests, where the ride
-/// settles on the spring first if it still moves.
-///
-/// A host [read]s the keyboard where its context reads it, whenever that
-/// changes, and lays out from [value]: the ride tells its listeners in the
-/// frame it changes, from a build that moved it as well as from the motion
-/// clock's frames.
-@internal
-final class KeyboardRide({required final MotionClock _clock})
-    extends ChangeNotifier
-    implements ValueListenable<double> {
-  /// Creates a ride at the bottom, stepped on `clock`.
-  this;
-
-  late final _motion = MotionValue<double>(
-    0,
-    spring: SheetMotionInternal.keyboardSpring,
-    converter: MotionConverter.length,
-    clock: _clock,
-  );
-  bool _springing = false;
-  bool _read = false;
-  bool _held = false;
-  double _still = 0;
-  double _target = 0;
-
-  @override
-  double get value => _springing ? _motion.value : _still;
-
-  /// Where the latest [read] sends the ride.
-  double get target => _target;
-
-  /// Whether the ride stands where it is, taking reads without following
-  /// them; let go, it is at once where the latest [read] sends it.
-  bool get held => _held;
-  set held(bool value) {
-    if (value == _held) return;
-    _held = value;
-    _stand(value ? this.value : _target);
-  }
-
-  /// Takes the keyboard where [context] reads it. With [jump] the ride is
-  /// there at once, for a host whose own motion carries what rides on it,
-  /// as a search field's focus transition carries the field.
-  void read(BuildContext context, {bool jump = false}) {
-    final live = GlassKeyboard.heightOf(context);
-    final keyboard = GlassKeyboard.of(context);
-    final follows = GlassKeyboardInternal.followedOf(context);
-    final first = !_read;
-    _read = true;
-    final aims =
-        !follows &&
-        (keyboard.phase == GlassKeyboardPhase.showing ||
-            keyboard.phase == GlassKeyboardPhase.hiding);
-    _target = aims ? keyboard.restHeight : live;
-    if (_held) return;
-    if (first ||
-        jump ||
-        follows ||
-        (aims ? keyboard.duration == Duration.zero : !_springing)) {
-      _stand(_target);
-    } else {
-      _springTo(_target);
-    }
-  }
-
-  void _stand(double value) {
-    final was = this.value;
-    if (_springing) {
-      _springing = false;
-      _motion.removeListener(_stepped);
-    }
-    _still = value;
-    if (value != was) notifyListeners();
-  }
-
-  void _springTo(double target) {
-    final t = _clock.now;
-    if (!_springing) {
-      if (_still == target) return;
-      _motion.snap(t, _still);
-      _springing = true;
-      _motion.addListener(_stepped);
-    } else if (_motion.target == target) {
-      return;
-    }
-    _motion.retarget(t, target);
-  }
-
-  void _stepped() {
-    if (_motion.restsAt(_clock.now)) {
-      _springing = false;
-      _motion.removeListener(_stepped);
-      _still = _motion.target;
-    }
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    if (_springing) _motion.removeListener(_stepped);
-    super.dispose();
-  }
-}
 
 /// A box's tight constraints that carry how far from the box's edge the
 /// content keeps clear of a bar at that edge, measured in the same layout,
@@ -155,7 +35,7 @@ final class BarRoomConstraints.tight(
 }
 
 /// Seats [bar] at the bottom of its box on the keyboard: [gap] above the
-/// keyboard in the box, where it rides ([KeyboardRide]), and [rest] above
+/// keyboard in the box, where it rides ([GlassKeyboardGuide]), and [rest] above
 /// the box's bottom where that stands higher, as it does with no keyboard.
 ///
 /// With [content] the seat fills its box and lays the content out under
@@ -194,7 +74,7 @@ class const KeyboardSeat({
 }
 
 class _KeyboardSeatState() extends State<KeyboardSeat> {
-  late final _ride = KeyboardRide(clock: MotionClockScope.of(context));
+  late final _ride = GlassKeyboardGuide(clock: MotionClockScope.of(context));
 
   @override
   void didChangeDependencies() {

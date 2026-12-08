@@ -158,6 +158,8 @@ GlassKeyboard
 GlassKeyboardBar
 GlassKeyboardDismissBehavior
 GlassKeyboardDismissRegion
+GlassKeyboardGuide
+GlassKeyboardInsets
 GlassKeyboardPhase
 GlassLens
 GlassLensContent

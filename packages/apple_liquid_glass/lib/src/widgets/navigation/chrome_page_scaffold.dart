@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -337,28 +336,25 @@ class _GlassPageScaffoldState()
               translateY: _lift,
               child: Padding(
                 padding: EdgeInsets.only(bottom: keyboard),
-                child: MediaQuery(
+                child: GlassKeyboardInsets(
                   data: media.copyWith(
                     padding: media.padding.copyWith(top: top, bottom: below),
-                    viewInsets: widget.resizeToAvoidBottomInset
-                        ? media.viewInsets.copyWith(bottom: 0)
-                        : media.viewInsets,
                   ),
-                  child: GlassKeyboardInternal.restingIn(
-                    context,
-                    restHeight: widget.resizeToAvoidBottomInset
-                        ? 0
-                        : GlassKeyboard.of(context).restHeight,
-                    child: Semantics(
-                      container: true,
-                      sortKey: const OrdinalSortKey(1),
-                      child: capsule == null
-                          ? widget.child
-                          : MotionTransition(
-                              translateY: capsule.contentShift,
-                              child: widget.child,
-                            ),
-                    ),
+                  height: widget.resizeToAvoidBottomInset
+                      ? 0
+                      : media.viewInsets.bottom,
+                  restHeight: widget.resizeToAvoidBottomInset
+                      ? 0
+                      : GlassKeyboard.of(context).restHeight,
+                  child: Semantics(
+                    container: true,
+                    sortKey: const OrdinalSortKey(1),
+                    child: capsule == null
+                        ? widget.child
+                        : MotionTransition(
+                            translateY: capsule.contentShift,
+                            child: widget.child,
+                          ),
                   ),
                 ),
               ),

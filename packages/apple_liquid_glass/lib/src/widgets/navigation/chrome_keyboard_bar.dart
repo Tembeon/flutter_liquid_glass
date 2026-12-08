@@ -85,15 +85,11 @@ class const GlassKeyboardBar({
       bar: Semantics(
         container: true,
         sortKey: const OrdinalSortKey(2),
-        child: MediaQuery(
-          data: media
-              .removePadding(removeTop: true, removeBottom: true)
-              .copyWith(viewInsets: clear),
-          child: GlassKeyboardInternal.restingIn(
-            context,
-            restHeight: 0,
-            child: bar,
-          ),
+        child: GlassKeyboardInsets(
+          data: media.removePadding(removeTop: true, removeBottom: true),
+          height: 0,
+          restHeight: 0,
+          child: bar,
         ),
       ),
       content: (context, room) => clearOfBar(
@@ -101,8 +97,8 @@ class const GlassKeyboardBar({
         edge: AxisDirection.down,
         height: room - padding,
         media: media.copyWith(viewInsets: clear),
-        child: GlassKeyboardInternal.restingIn(
-          context,
+        child: GlassKeyboardInsets(
+          height: 0,
           restHeight: 0,
           child: Semantics(
             container: true,

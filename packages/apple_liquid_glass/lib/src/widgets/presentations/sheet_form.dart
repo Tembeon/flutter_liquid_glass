@@ -286,26 +286,24 @@ Widget _sheetMedia(
   Size? size,
   EdgeInsets viewPadding = EdgeInsets.zero,
   bool compactWidth = false,
-}) => MediaQuery(
+}) => GlassKeyboardInsets(
   data: media.copyWith(
     size: size ?? media.size,
     padding: padding,
     viewPadding: viewPadding,
-    viewInsets: EdgeInsets.only(bottom: keyboard),
+    viewInsets: EdgeInsets.zero,
   ),
-  child: GlassKeyboardInternal.restingIn(
-    context,
-    restHeight: restKeyboard,
-    child: NavigationBarWindow(
-      size: BarRoom.presentedSizeOf(context),
-      rowTop: NavigationBarWindow.sheetRowTop,
-      child: GlassEnvironmentOverride(
-        horizontalSizeClass: compactWidth ? GlassSizeClass.compact : null,
-        windowControls: GlassWindowControls.none,
-        barColumn: GlassBarColumn.none,
-        occlusions: const [],
-        child: child,
-      ),
+  height: keyboard,
+  restHeight: restKeyboard,
+  child: NavigationBarWindow(
+    size: BarRoom.presentedSizeOf(context),
+    rowTop: NavigationBarWindow.sheetRowTop,
+    child: GlassEnvironmentOverride(
+      horizontalSizeClass: compactWidth ? GlassSizeClass.compact : null,
+      windowControls: GlassWindowControls.none,
+      barColumn: GlassBarColumn.none,
+      occlusions: const [],
+      child: child,
     ),
   ),
 );

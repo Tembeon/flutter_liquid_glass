@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:flutter/gestures.dart';
@@ -113,23 +115,14 @@ void main() {
     });
   });
 
-  testWidgets('a box a container rewrites the view insets for reads where '
-      'the keyboard comes to rest in its own terms, as it reads where it '
-      'stands; where nothing reports the keyboard, both are the inset', (
-    tester,
-  ) async {
+  testWidgets('a box under keyboard insets reads where the keyboard comes '
+      'to rest in its own terms, as it reads where it stands; where nothing '
+      'reports the keyboard, both are the inset', (tester) async {
     final seen = _Seen();
-    Widget described() => Builder(
-      builder: (context) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(viewInsets: const EdgeInsets.only(bottom: 50)),
-        child: GlassKeyboardInternal.restingIn(
-          context,
-          restHeight: 120,
-          child: seen.widget(),
-        ),
-      ),
+    Widget described() => GlassKeyboardInsets(
+      height: 50,
+      restHeight: 120,
+      child: seen.widget(),
     );
     await _pump(tester, described(), inset: 100);
     expect(seen.height, 50);
@@ -154,6 +147,96 @@ void main() {
         duration: Duration(milliseconds: 250),
       ),
     );
+  });
+
+  testWidgets("keyboard insets given the site's media keep its padding and "
+      'write only the inset', (tester) async {
+    late MediaQueryData read;
+    await _pump(
+      tester,
+      GlassKeyboardInsets(
+        data: const MediaQueryData(
+          padding: EdgeInsets.only(bottom: 34),
+          viewInsets: EdgeInsets.only(bottom: 300),
+        ),
+        height: 80,
+        restHeight: 80,
+        child: Builder(
+          builder: (context) {
+            read = MediaQuery.of(context);
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+      inset: 0,
+    );
+    expect(read.padding.bottom, 34);
+    expect(read.viewPadding.bottom, 0);
+    expect(read.viewInsets.bottom, 80);
+  });
+
+  testWidgets('a guide heads where the keyboard comes to rest while UIKit '
+      'moves it, on the keyboard spring, and is the inset in each frame '
+      'otherwise', (tester) async {
+    final reader = installTrackingReader();
+    late GlassKeyboardGuide guide;
+    await _pump(tester, _Guided(onGuide: (g) => guide = g), inset: 0);
+    expect(guide.value, 0);
+
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pump();
+    expect(guide.target, 336);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(guide.value, inExclusiveRange(0, 336));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(guide.value, 336);
+
+    reader.announce(_open);
+    _engineInset(tester, 200);
+    await tester.pump();
+    expect(guide.target, 200, reason: 'at rest it is the inset');
+    expect(guide.value, 200);
+  });
+
+  testWidgets("an app's panel under keyboard insets rides the keyboard to "
+      "the panel's own rest height, not the screen's", (tester) async {
+    final reader = installTrackingReader();
+    late GlassKeyboardGuide guide;
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => GlassKeyboardInsets(
+          height: math.max(0, GlassKeyboard.heightOf(context) - 100),
+          restHeight: math.max(
+            0,
+            GlassKeyboard.of(context).restHeight - 100,
+          ),
+          child: _Guided(onGuide: (g) => guide = g),
+        ),
+      ),
+      inset: 0,
+    );
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pump();
+    expect(guide.target, 236);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(guide.value, 236);
   });
 
   testWidgets('a move UIKit announces is the view inset, whatever the probe '
@@ -474,4 +557,30 @@ void main() {
       });
     }
   });
+}
+
+class const _Guided({required final ValueChanged<GlassKeyboardGuide> onGuide})
+    extends StatefulWidget {
+  @override
+  State<_Guided> createState() => _GuidedState();
+}
+
+class _GuidedState() extends State<_Guided> {
+  late final _guide = GlassKeyboardGuide(clock: MotionClockScope.of(context));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _guide.read(context);
+    widget.onGuide(_guide);
+  }
+
+  @override
+  void dispose() {
+    _guide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

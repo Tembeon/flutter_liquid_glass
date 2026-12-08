@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -15,8 +14,8 @@ import 'package:flutter/widgets.dart';
 @internal
 abstract mixin class SearchLaw() {
   /// Whether the field rises with the keyboard: the host then rides on the
-  /// keyboard ([KeyboardRide]), and holds the ride from the search's end
-  /// until [returned].
+  /// keyboard ([GlassKeyboardGuide]), and holds the ride from the search's
+  /// end until [returned].
   bool get followsKeyboard => true;
 
   /// Whether the field's losing the focus ends the search, as in a tab bar.
@@ -57,8 +56,8 @@ final class const SearchParts._({
 
   /// How high the keyboard stands for the field's layout: where it comes
   /// to rest while it moves as the platform announces it, reached on the
-  /// field's own motion ([KeyboardRide]); held from the search's end until
-  /// the motion has returned, so nothing follows the keyboard down.
+  /// field's own motion ([GlassKeyboardGuide]); held from the search's end
+  /// until the motion has returned, so nothing follows the keyboard down.
   required final ValueListenable<double> keyboard,
 
   /// Whether [keyboard] is held for a return.
@@ -111,7 +110,7 @@ class const SearchHost({
 class _SearchHostState() extends State<SearchHost> {
   late final MotionClock _clock;
   final _ends = _SearchEndSignal();
-  late final _keyboard = KeyboardRide(clock: _clock);
+  late final _keyboard = GlassKeyboardGuide(clock: _clock);
   final _held = ValueNotifier<bool>(false);
   late final _endAction = _EndSearch(this);
   ValueListenable<bool>? _returned;

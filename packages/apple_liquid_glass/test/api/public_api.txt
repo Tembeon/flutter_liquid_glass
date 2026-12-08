@@ -2091,6 +2091,7 @@ final class GlassKeyboard
   bool get isVisible
   final GlassKeyboardPhase phase
   final double restHeight
+  @internal static const Spring spring
   overrides: ==, hashCode, toString
 class GlassKeyboardBar extends StatelessWidget
   const GlassKeyboardBar({
@@ -2110,6 +2111,26 @@ enum GlassKeyboardDismissBehavior
 class GlassKeyboardDismissRegion extends SingleChildRenderObjectWidget
   const GlassKeyboardDismissRegion({Widget? child, Key? key})
   overrides: createRenderObject, updateRenderObject
+final class GlassKeyboardGuide extends ChangeNotifier implements ValueListenable<double>
+  GlassKeyboardGuide({required MotionClock clock})
+  bool get held
+  set held(bool value)
+  void read(BuildContext context, {bool jump = ...})
+  double get target
+  overrides: dispose, value
+class GlassKeyboardInsets extends StatelessWidget
+  const GlassKeyboardInsets({
+    required double height,
+    required double restHeight,
+    required Widget child,
+    MediaQueryData? data,
+    Key? key,
+  })
+  final Widget child
+  final MediaQueryData? data
+  final double height
+  final double restHeight
+  overrides: build, debugFillProperties
 enum GlassKeyboardPhase
   hidden,
   showing,
@@ -10031,6 +10052,8 @@ enum GlassInterfaceLevel (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassKeyboard (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardDismissBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardDismissRegion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardGuide (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardInsets (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
