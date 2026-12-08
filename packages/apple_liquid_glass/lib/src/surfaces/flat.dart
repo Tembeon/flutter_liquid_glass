@@ -265,6 +265,20 @@ class RenderFlatGlass({
   // The width of the rim, stroked just inside the outline.
   static const double _rimWidth = 0.5;
 
+  // A lifting body's shadow darkens by this much of the lift over the
+  // resting one and blurs this many points more; a body with no resting
+  // shadow starts from the blur and offset below. Not measured.
+  static const double _liftDarkening = 0.1;
+  static const double _liftBlur = 4;
+  static const double _liftBaseBlur = 2;
+  static const Offset _liftBaseOffset = Offset(0, 1.5);
+
+  // The rim of a lifted body: drawn once the lift passes the first value,
+  // stroked at the width given, inset by the last. Not measured.
+  static const double _liftRimFrom = 0.01;
+  static const double _liftRimWidth = 0.75;
+  static const double _liftRimInset = 0.4;
+
   @override
   GlassFrame get bodyFrame => _frame.value;
 
@@ -406,7 +420,7 @@ class RenderFlatGlass({
     final shown = _look.underGlass ? 1 - GlassFrame.glassnessAt(lift) : 1.0;
     if (shown <= 0) return;
     final resting = _look.restingShadow;
-    final darkness = ((resting?.color.a ?? 0) + 0.1 * lift) * shown;
+    final darkness = ((resting?.color.a ?? 0) + _liftDarkening * lift) * shown;
     if (darkness > 0) {
       _drawShadow(
         canvas,
@@ -414,8 +428,8 @@ class RenderFlatGlass({
         (resting?.color ?? const Color(0xFF000000)).withValues(
           alpha: darkness,
         ),
-        sigma: (resting?.blurSigma ?? 2) + 4 * lift,
-        shift: resting?.offset ?? const Offset(0, 1.5),
+        sigma: (resting?.blurSigma ?? _liftBaseBlur) + _liftBlur * lift,
+        shift: resting?.offset ?? _liftBaseOffset,
       );
     }
     final fill = Paint();
@@ -423,12 +437,12 @@ class RenderFlatGlass({
       alpha: color.a * FlatGlassLook.liftedOpacity(lift) * shown,
     );
     body.silhouette.fill(canvas, fill);
-    if (_look.underGlass || lift <= 0.01) return;
+    if (_look.underGlass || lift <= _liftRimFrom) return;
     final rim = Paint();
     rim.style = PaintingStyle.stroke;
-    rim.strokeWidth = 0.75;
+    rim.strokeWidth = _liftRimWidth;
     rim.color = liftRim.withValues(alpha: liftRim.a * lift);
-    canvas.drawPath(_rimPath(body, 0.4), rim);
+    canvas.drawPath(_rimPath(body, _liftRimInset), rim);
   }
 
   void _paintBody(Canvas canvas, GlassBody body, Color color) {

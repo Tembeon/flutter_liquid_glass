@@ -16,12 +16,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// through the same painter ([GlassHighlight.paint], in the colors of a
 /// [GlassHighlightLook]).
 ///
-/// The focus ring is Flutter's Cupertino one (`cupertino_ui` 1.1.4,
-/// `CupertinoButton`'s focus outline in `lib/src/button.dart` and
-/// `CupertinoFocusHalo` in `lib/src/cupertino_focus_halo.dart`, constants
-/// in `lib/src/constants.dart`): a 3.5 point stroke outside the body's
-/// shape in the body's color at 0.8 opacity with its lightness and
-/// saturation set to 0.69 and 0.835; the color of an untinted body, or of
+/// The focus ring is Flutter's Cupertino one (`CupertinoButton`'s focus
+/// outline and `CupertinoFocusHalo`, with Cupertino's focus constants, which
+/// [GlassHighlightLook] keeps): a stroke outside the body's shape in the
+/// body's color at Cupertino's focus opacity, lightness and saturation; the
+/// color of an untinted body, or of
 /// one without a hue (white, a gray, which Cupertino's rule turns red), is
 /// derived from systemBlue, as Cupertino's from `activeBlue`. It is an
 /// approximation of the platform pending a measurement. Under Increase
@@ -356,7 +355,8 @@ final class GlassHighlight({
 
 /// Draws the focus ring and hover response of the glass body [child] that
 /// follows [frame]: the hover over the body, the ring outside it, both where
-/// the frame draws the body and faded with it.
+/// the frame draws the body and faded with it, in the colors of the traits
+/// and theme where it stands.
 ///
 /// Plain painting after the body's own, so it reads nothing behind the glass.
 @internal
@@ -366,43 +366,34 @@ class const GlassHighlightBox({
 
   /// The body's states.
   required final ValueListenable<Set<WidgetState>> states,
-
-  /// The highlights' colors.
-  required final GlassHighlightLook look,
   required super.child,
+
+  /// The focus ring's color, or null for one derived from [base].
+  final Color? focusColor,
+
+  /// The hover's color, or null for the default.
+  final Color? hoverColor,
+
+  /// The body's own color, which the ring is derived from.
+  final Color? base,
   super.key,
 }) extends SingleChildRenderObjectWidget {
   /// Draws the highlights of the body [child].
   this;
 
-  /// Wraps [body] in the highlights [details] asks for, or returns it as
-  /// it is when the surface reports no states.
-  static Widget around(
-    BuildContext context,
-    GlassSurfaceDetails details,
-    Widget body,
-  ) {
-    final states = details.states;
-    if (states == null) return body;
-    return GlassHighlightBox(
-      frame: details.frame,
-      states: states,
-      look: GlassHighlightLook.of(
-        context,
-        focusColor: details.focusColor,
-        hoverColor: details.hoverColor,
-        base: details.glass.tint,
-      ),
-      child: body,
-    );
-  }
+  GlassHighlightLook _lookOf(BuildContext context) => GlassHighlightLook.of(
+    context,
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+    base: base,
+  );
 
   @override
   RenderGlassHighlight createRenderObject(BuildContext context) =>
       RenderGlassHighlight(
         frame: frame,
         highlight: GlassHighlight(
-          look: look,
+          look: _lookOf(context),
           states: states,
           clock: MotionClockScope.of(context),
         ),
@@ -416,7 +407,7 @@ class const GlassHighlightBox({
   ) {
     renderObject.frame = frame;
     renderObject.highlight.states = states;
-    renderObject.highlight.look = look;
+    renderObject.highlight.look = _lookOf(context);
     renderObject.following = followsMotion(context);
   }
 }

@@ -371,15 +371,10 @@ class const GlassThemeData({
   /// chosen day when it is today.
   ///
   /// Null draws white, or black on a fill too light for white, by UIKit's
-  /// rule for a prominent glass button's title: black once the fill's luma
-  /// (the Rec. 709 weights of its gamma-encoded channels, times its alpha)
-  /// passes 195 / 255, or 120 / 255 under Increase Contrast. Content on
-  /// any other fill keeps that rule, and a component's own foreground color
-  /// wins over both.
-  ///
-  /// Measured through `UIButton.Configuration`'s public API with UIKit 27.2
-  /// under Mac Catalyst (glass-button passport, "Prominent title on a light
-  /// tint").
+  /// rule for a prominent glass button's title, measured on the glass-button
+  /// passport: black once the fill's luma passes a threshold, a lower one
+  /// under Increase Contrast. Content on any other fill keeps that rule, and
+  /// a component's own foreground color wins over both.
   final Color? primaryContrastingColor,
 
   /// The font of every label, or null for the system font.

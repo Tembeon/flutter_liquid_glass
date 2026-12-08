@@ -56,7 +56,17 @@ abstract class const GlassRenderer() {
     BuildContext context,
     GlassSurfaceDetails details,
     Widget body,
-  ) => GlassHighlightBox.around(context, details, body);
+  ) => switch (details.states) {
+    null => body,
+    final states => GlassHighlightBox(
+      frame: details.frame,
+      states: states,
+      focusColor: details.focusColor,
+      hoverColor: details.hoverColor,
+      base: details.glass.tint,
+      child: body,
+    ),
+  };
 
   /// Builds a group of surfaces that belong together; by default the
   /// surfaces are drawn on their own.
