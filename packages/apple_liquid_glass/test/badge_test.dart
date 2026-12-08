@@ -61,6 +61,26 @@ void main() {
     expect(find.text('١٢'), findsOneWidget);
   });
 
+  testWidgets('a badge reads its count in the locale or its text, and '
+      'nothing for a dot or a badge that shows nothing', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (built) {
+            context = built;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(const GlassBadge.count(1234).semanticsValue(context), '1,234');
+    expect(const GlassBadge.text('New').semanticsValue(context), 'New');
+    expect(const GlassBadge.indicator().semanticsValue(context), isNull);
+    expect(const GlassBadge.count(0).semanticsValue(context), isNull);
+    expect(const GlassBadge.text('').semanticsValue(context), isNull);
+  });
+
   testWidgets('a long text grows up to 64 points; zero and an empty text '
       'show nothing; the dot is an 18 point circle', (tester) async {
     await tester.pumpWidget(

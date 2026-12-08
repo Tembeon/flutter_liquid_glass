@@ -437,6 +437,20 @@ void main() {
     expect(find.text('12'), findsOneWidget);
   });
 
+  testWidgets("a row reads its badge's count as its value, on the rail "
+      'and open', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final width in [GlassTabLayout.defaultRailWidth, 280.0]) {
+      await _pump(tester, width: width, badge: const GlassBadge.count(12));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('One')).value,
+        '12',
+        reason: 'width $width',
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('rows and a footer laid out by their width stand at the end '
       'too, and scroll with the rest where the sidebar is short', (
     tester,

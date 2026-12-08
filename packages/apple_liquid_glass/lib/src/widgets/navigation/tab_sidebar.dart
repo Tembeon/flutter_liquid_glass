@@ -305,6 +305,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       enabled: widget.onDestinationSelected != null && destination.enabled,
       semantics: SemanticsProperties(
         label: destination.semanticLabel ?? glassLabelTextOf(destination.label),
+        value: switch (destination.badge) {
+          final GlassBadge badge => badge.semanticsValue(context),
+          _ => null,
+        },
         button: true,
         selected: index == widget.selectedIndex,
         inMutuallyExclusiveGroup: true,

@@ -525,6 +525,7 @@ class GlassBadge extends StatelessWidget
   const GlassBadge.indicator({GlassBadgeStyle? style, Key? key})
   const GlassBadge.text(String text, {GlassBadgeStyle? style, Key? key})
   final int? count
+  String? semanticsValue(BuildContext context)
   final GlassBadgeStyle? style
   final String? text
   overrides: build
@@ -5959,6 +5960,7 @@ class InputZone<T extends Object>
     MouseCursor? mouseCursor,
     PressReach reach = ...,
     bool autofocus = ...,
+    FocusNode? focusNode,
     bool focusable = ...,
     SemanticsProperties? semantics,
     ValueListenable<AdjustRange>? adjustRange,
@@ -5966,6 +5968,7 @@ class InputZone<T extends Object>
   final ValueListenable<AdjustRange>? adjustRange
   final bool autofocus
   final bool enabled
+  final FocusNode? focusNode
   final bool focusable
   final T id
   final List<Interaction> interactions

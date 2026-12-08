@@ -129,6 +129,13 @@ class const InputZone<T extends Object>({
   /// Whether the zone takes focus when it first appears.
   final bool autofocus = false,
 
+  /// The focus node the zone takes focus with, or null for one of its own.
+  ///
+  /// The zone writes whether the node can take focus and stops at it in
+  /// traversal, as it would its own, and never disposes it: the node is
+  /// its owner's, as a `TextField`'s given node is.
+  final FocusNode? focusNode,
+
   /// Whether the zone is a focus target of its own.
   ///
   /// A zone that is not takes touch, mouse and accessibility as any other

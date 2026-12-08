@@ -25,6 +25,8 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
     );
 
+void _ignore() {}
+
 /// The centre of [item] where the toy toolbar paints it now.
 Offset _at(ToyMotion motion, String item) => motion.rectOf(item).center;
 
@@ -1378,6 +1380,36 @@ void main() {
     expect(zones.focusedZone, isNull);
     expect(zones.requestFocus('b'), isFalse);
     expect(zones.requestFocus('c'), isTrue);
+  });
+
+  testWidgets('a zone given a focus node takes focus with it and leaves it '
+      'to its owner once the zone goes', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Widget host(List<String> ids) => _app(
+      InputZones<String>(
+        zones: [
+          for (final id in ids)
+            InputZone(
+              id: id,
+              interactions: [PressInteraction()],
+              focusNode: id == 'b' ? node : null,
+            ),
+        ],
+        frameOf: motion.frameOf,
+        frames: motion,
+        controller: zones,
+        child: const SizedBox(width: 200, height: 32),
+      ),
+    );
+    await tester.pumpWidget(host(['a', 'b']));
+    node.requestFocus();
+    await tester.pump();
+    expect(zones.focusedZone, 'b');
+    await tester.pumpWidget(host(['a']));
+    expect(zones.focusedZone, isNull);
+    expect(() => node.addListener(_ignore), returnsNormally);
+    node.removeListener(_ignore);
   });
 
   testWidgets('a touch reads each zone where it lies once, and again after '

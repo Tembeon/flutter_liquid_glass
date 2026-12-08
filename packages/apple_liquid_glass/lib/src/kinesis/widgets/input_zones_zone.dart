@@ -22,7 +22,7 @@ class const _Zone<T extends Object>({
 /// host.
 class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   late final _ZoneTarget<T> target = _ZoneTarget<T>(this);
-  final FocusNode node = FocusNode();
+  FocusNode? _own;
   _RenderZoneAnchor<T>? _anchor;
   Offset _origin = Offset.zero;
   Size _size = Size.zero;
@@ -31,6 +31,11 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   bool _described = false;
 
   InputZone<T> get zone => widget.zone;
+
+  /// The node the zone takes focus with: its [InputZone.focusNode], else
+  /// one of its own.
+  FocusNode get node =>
+      zone.focusNode ?? (_own ??= FocusNode(debugLabel: 'InputZone $id'));
 
   T get id => zone.id;
 
@@ -52,7 +57,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   @override
   void initState() {
     super.initState();
-    node.debugLabel = 'InputZone $id';
     host._zones[id] = this;
     _syncNode();
   }
@@ -74,7 +78,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     if (identical(host._zones[id], this)) host._zones.remove(id);
     _controller._forget(host, id);
     if (target.hasFocus) _controller._focus(host, id, focused: false);
-    node.dispose();
+    _own?.dispose();
     super.dispose();
   }
 

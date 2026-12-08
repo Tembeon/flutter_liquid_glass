@@ -115,13 +115,23 @@ class GlassBadge extends StatelessWidget {
     _ => true,
   };
 
+  /// What a screen reader reads for the badge at [context]: the count in the
+  /// locale's digits, or the text; null for a dot and for a badge that shows
+  /// nothing.
+  ///
+  /// A control that draws the badge inside a node of its own, such as a tab
+  /// sidebar's row, reads it as that node's value.
+  String? semanticsValue(BuildContext context) => !_visible
+      ? null
+      : switch (count) {
+          final count? => GlassLocalizations.of(context).formatDecimal(count),
+          null => text,
+        };
+
   @override
   Widget build(BuildContext context) {
     if (!_visible) return const SizedBox.shrink();
-    final label = switch (count) {
-      final count? => GlassLocalizations.of(context).formatDecimal(count),
-      null => text,
-    };
+    final label = semanticsValue(context);
     final look = GlassTheme.resolveStyle(context, style, _defaults);
     final fill = GlassDynamicColor.resolve(look.backgroundColor!, context);
     if (label == null || look.indicatorOnly!) {
