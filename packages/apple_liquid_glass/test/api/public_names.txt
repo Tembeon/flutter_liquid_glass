@@ -75,6 +75,8 @@ GlassBarCustomItem
 GlassBarEdge
 GlassBarEntry
 GlassBarItem
+GlassBarItemBuilder
+GlassBarItemDetails
 GlassBarItemId
 GlassBarItemLayout
 GlassBarItemPriority

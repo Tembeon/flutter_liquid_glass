@@ -110,6 +110,13 @@ class const GlassToolbar({
   /// The look of this toolbar, over the theme's [GlassToolbarStyle].
   final GlassToolbarStyle? style,
 
+  /// Builds each button's content in place of the glyph or label the bar
+  /// draws; the bar keeps the capsule, the input, the menu and what screen
+  /// readers hear. Null draws the bar's own.
+  ///
+  /// Neither the back button nor a custom item goes through it.
+  final GlassBarItemBuilder? itemBuilder,
+
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
   final String? closeSemanticLabel,
@@ -296,6 +303,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
+      itemBuilder: widget.itemBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,

@@ -273,6 +273,13 @@ class const GlassNavigationBar({
 
   /// The look, over the theme's.
   final GlassNavigationBarStyle? style,
+
+  /// Builds each button's content in place of the glyph or label the bar
+  /// draws; the bar keeps the capsule, the input, the menu and what screen
+  /// readers hear. Null draws the bar's own.
+  ///
+  /// Neither the back button nor a custom item goes through it.
+  final GlassBarItemBuilder? itemBuilder,
   super.key,
 }) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a navigation bar.
@@ -816,6 +823,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
             look.itemStyle,
             metrics,
             glass: look.glass,
+            itemBuilder: widget.itemBuilder,
           ),
         ),
         by: this,

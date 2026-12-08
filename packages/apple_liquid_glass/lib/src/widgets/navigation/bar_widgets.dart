@@ -791,7 +791,7 @@ class const _BarItem({
       return _ItemBox(id: id, child: child);
     }
     final item = button.item;
-    final glyph = ExcludeSemantics(child: _glyphOf(context, button));
+    final glyph = ExcludeSemantics(child: _glyphOf(context, id, button));
     final zoom = item is GlassBarButton ? item.zoomSource : null;
     final content = zoom == null
         ? glyph
@@ -827,7 +827,7 @@ class const _BarItem({
                 for (final MapEntry(key: id, value: button)
                     in bar.buttons.entries)
                   if (button.item is! GlassBarCustomItem)
-                    id: _glyphOf(context, button),
+                    id: _glyphOf(context, id, button),
               },
             ),
             child: _ItemSource(
@@ -841,7 +841,7 @@ class const _BarItem({
     );
   }
 
-  Widget _glyphOf(BuildContext context, _Button button) {
+  Widget _glyphOf(BuildContext context, Object id, _Button button) {
     final look = bar.look?.itemStyle;
     final item = button.item;
     final enabled = _actionOf(button).enabled;
@@ -942,7 +942,40 @@ class const _BarItem({
       ),
     );
     final badge = item is GlassBarButton ? item.badge : null;
-    if (!selected && badge == null) return glyph;
+    final drawn = !selected && badge == null
+        ? glyph
+        : _selectedAndBadged(
+            context,
+            glyph,
+            badge,
+            enabled: enabled,
+            tint: tint,
+            selected: selected,
+          );
+    final builder = bar.look?.itemBuilder;
+    if (builder == null || item is! GlassBarButton) return drawn;
+    return zones.withStates(
+      id,
+      (context, zone) => builder(
+        context,
+        GlassBarItemDetails(
+          item: item,
+          states: _itemStates(zone, enabled: enabled, selected: selected),
+          foregroundColor: color,
+          child: drawn,
+        ),
+      ),
+    );
+  }
+
+  Widget _selectedAndBadged(
+    BuildContext context,
+    Widget glyph,
+    Widget? badge, {
+    required bool enabled,
+    required Color tint,
+    required bool selected,
+  }) {
     return Stack(
       clipBehavior: Clip.none,
       children: [

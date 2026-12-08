@@ -92,16 +92,19 @@ typedef GlassBarLook = ({
   Color disabledTint,
   GlassBarMetrics metrics,
   Glass glass,
+  GlassBarItemBuilder? itemBuilder,
 });
 
 /// The look at [context] of a bar whose items wear [itemStyle], whose
-/// capsules stand at [metrics] and are made of [glass] (regular by default).
+/// capsules stand at [metrics] and are made of [glass] (regular by default),
+/// and whose buttons' content [itemBuilder] builds, when given.
 @internal
 GlassBarLook glassBarLookAt(
   BuildContext context,
   GlassBarItemStyle? itemStyle,
   GlassBarMetrics metrics, {
   Glass? glass,
+  GlassBarItemBuilder? itemBuilder,
 }) => (
   itemStyle: itemStyle,
   tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
@@ -113,6 +116,7 @@ GlassBarLook glassBarLookAt(
     ),
     _ => glass ?? const Glass.regular(),
   },
+  itemBuilder: itemBuilder,
 );
 
 /// What a page declares to its navigator's bar.
@@ -742,7 +746,11 @@ final class GlassBarHost {
             ) &&
             _identicalEntries(previous.leading, declaration.leading) &&
             _identicalEntries(previous.trailing, declaration.trailing) &&
-            previous.look.itemStyle == declaration.look.itemStyle);
+            previous.look.itemStyle == declaration.look.itemStyle &&
+            identical(
+              previous.look.itemBuilder,
+              declaration.look.itemBuilder,
+            ));
     _declared(
       bar,
       link,
@@ -784,7 +792,9 @@ final class GlassBarHost {
       same: same || (previous == null && items == null),
       edited:
           same && !_identicalEntries(previous, items) ||
-          before != null && before.itemStyle != look.itemStyle,
+          before != null &&
+              (before.itemStyle != look.itemStyle ||
+                  !identical(before.itemBuilder, look.itemBuilder)),
       restyled: before != null && _movesGlass(before, look),
     );
     link._declaredToolbar = true;

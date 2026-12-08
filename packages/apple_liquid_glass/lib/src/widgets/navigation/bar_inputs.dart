@@ -72,14 +72,28 @@ final class _ItemInput(final _Bar bar, final Object id) {
   void _write() {
     final controller = _states;
     if (controller == null) return;
-    final states = {
-      for (final state in _zone?.value ?? const <WidgetState>{})
-        if (state != WidgetState.disabled && state != WidgetState.selected)
-          state,
-      if (_highlighted) WidgetState.pressed,
-      if (!_enabled) WidgetState.disabled,
-      if (_selected) WidgetState.selected,
-    };
+    final states = _itemStates(
+      _zone?.value ?? const {},
+      enabled: _enabled,
+      selected: _selected,
+      highlighted: _highlighted,
+    );
     if (!setEquals(controller.value, states)) controller.value = states;
   }
 }
+
+// An item's states: what its zone hears but disabled and selected, pressed
+// while its overflow row is [highlighted], and disabled and selected as the
+// item says.
+Set<WidgetState> _itemStates(
+  Set<WidgetState> zone, {
+  required bool enabled,
+  required bool selected,
+  bool highlighted = false,
+}) => {
+  for (final state in zone)
+    if (state != WidgetState.disabled && state != WidgetState.selected) state,
+  if (highlighted) WidgetState.pressed,
+  if (!enabled) WidgetState.disabled,
+  if (selected) WidgetState.selected,
+};

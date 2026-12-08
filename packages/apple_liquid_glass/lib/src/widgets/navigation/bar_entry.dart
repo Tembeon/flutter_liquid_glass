@@ -229,6 +229,43 @@ sealed class const GlassBarItem._({
   );
 }
 
+/// Builds the content of a bar button from [details]: what the bar draws
+/// in the button's place in its capsule.
+typedef GlassBarItemBuilder = Widget Function(
+  BuildContext context,
+  GlassBarItemDetails details,
+);
+
+/// What a bar's item builder builds a button's content from.
+///
+/// The bar keeps the capsule, the input, the menu and what screen readers
+/// hear; the builder draws what stands in the capsule.
+///
+/// See also:
+///
+///  * `GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder`, which
+///    take the builder.
+///  * [GlassBarItemStyle], the look of the content the bar draws itself.
+@immutable
+final class const GlassBarItemDetails({
+  /// The button.
+  required final GlassBarButton item,
+
+  /// The button's states: pressed, hovered and focused as the bar hears
+  /// them, disabled without an action or a menu, and selected.
+  required final Set<WidgetState> states,
+
+  /// The color the bar draws the button's glyph and label in.
+  required final Color foregroundColor,
+
+  /// The content the bar draws by default: the glyph or label, with the
+  /// selection and the badge.
+  required final Widget child,
+}) {
+  /// Creates the details of [item].
+  this;
+}
+
 /// A button of a bar: an icon or a label, an action and maybe a menu. It
 /// shares a glass capsule with the items beside it, or stands in a tinted
 /// capsule of its own ([GlassBarButton.prominent]).

@@ -726,6 +726,18 @@ sealed class GlassBarItem extends GlassBarEntry
     TextStyle? textStyle,
   })
   final GlassBarItemPriority visibilityPriority
+typedef GlassBarItemBuilder = Widget Function(BuildContext, GlassBarItemDetails)
+final class GlassBarItemDetails
+  const GlassBarItemDetails({
+    required GlassBarButton item,
+    required Set<WidgetState> states,
+    required Color foregroundColor,
+    required Widget child,
+  })
+  final Widget child
+  final Color foregroundColor
+  final GlassBarButton item
+  final Set<WidgetState> states
 class GlassBarItemId
   const GlassBarItemId(Object id, int index)
   final Object id
@@ -2780,12 +2792,14 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     GlassBackButtonDisplayMode backButtonDisplayMode = ...,
     Widget? searchField,
     GlassNavigationBarStyle? style,
+    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Key? key,
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
   static const double height
   static double heightOf(BuildContext context)
+  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
   final Widget? largeSubtitle
   static const double largeSubtitleHeight
@@ -6009,6 +6023,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
     GlassToolbarStyle? style,
+    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     String? closeSemanticLabel,
     Key? key,
   })
@@ -6019,6 +6034,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   static const double fusion
   static const double height
   static double heightOf(BuildContext context)
+  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
   static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
@@ -11398,6 +11414,8 @@ class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart
 enum GlassBarEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassBarItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSearchItem (see package:apple_liquid_glass/apple_liquid_glass.dart)

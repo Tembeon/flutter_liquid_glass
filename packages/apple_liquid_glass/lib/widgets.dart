@@ -137,6 +137,8 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarCustomItem,
         GlassBarEntry,
         GlassBarItem,
+        GlassBarItemBuilder,
+        GlassBarItemDetails,
         GlassBarItemPriority,
         GlassBarItemStyle,
         GlassBarSearchItem,

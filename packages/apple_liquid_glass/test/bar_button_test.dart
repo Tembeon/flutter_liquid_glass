@@ -216,4 +216,110 @@ void main() {
     await _settle(tester);
     expect(() => node.addListener(() {}), returnsNormally);
   });
+
+  testWidgets("an item builder draws a button's content in its place, from "
+      "its states and color, and the bar keeps the button's input, menu and "
+      'what screen readers hear', (tester) async {
+    await _phone(tester);
+    final semantics = tester.ensureSemantics();
+    final heard = <String, Set<WidgetState>>{};
+    var shared = 0;
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            style: GlassToolbar.styleFrom(
+              foregroundColor: const Color(0xFF00AA00),
+            ),
+            itemBuilder: (context, details) {
+              heard[details.item.semanticLabel!] = details.states;
+              return SizedBox.square(
+                key: ValueKey('built ${details.item.semanticLabel}'),
+                dimension: 30,
+                child: ColoredBox(color: details.foregroundColor),
+              );
+            },
+            items: [
+              GlassBarItem(
+                icon: const SizedBox(key: Key('share'), width: 22, height: 22),
+                semanticLabel: 'Share',
+                onPressed: () => shared++,
+              ),
+              GlassBarItem(
+                icon: const SizedBox(width: 22, height: 22),
+                semanticLabel: 'Sort',
+                selected: true,
+                menuChildren: [
+                  GlassMenuItem(title: 'By date', onPressed: () {}),
+                ],
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final share = find.byKey(const ValueKey('built Share'));
+    expect(find.byKey(const Key('share')), findsNothing);
+    expect(tester.getSize(share), const Size(30, 30));
+    expect(
+      tester
+          .widget<ColoredBox>(
+            find.descendant(of: share, matching: find.byType(ColoredBox)),
+          )
+          .color,
+      const Color(0xFF00AA00),
+    );
+    expect(heard['Sort'], {WidgetState.selected});
+    final gesture = await tester.startGesture(tester.getCenter(share));
+    await tester.pump(_frame);
+    expect(heard['Share'], {WidgetState.pressed});
+    await gesture.up();
+    await _settle(tester);
+    expect(shared, 1);
+    expect(heard['Share'], isEmpty);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Share')),
+      isSemantics(label: 'Share', isButton: true),
+    );
+    await tester.tap(find.byKey(const ValueKey('built Sort')));
+    await _settle(tester);
+    expect(find.text('By date'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets("a navigation bar's item builder draws its buttons' content, "
+      'and the bar draws its own once the builder goes', (tester) async {
+    await _phone(tester);
+    Widget page({GlassBarItemBuilder? itemBuilder}) => _app(
+      GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Title'),
+          itemBuilder: itemBuilder,
+          trailing: [
+            GlassBarItem(
+              icon: const SizedBox(key: Key('add'), width: 22, height: 22),
+              semanticLabel: 'Add',
+              onPressed: () {},
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(
+      page(
+        itemBuilder: (context, details) =>
+            const SizedBox.square(key: Key('built'), dimension: 26),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const Key('built')), findsOneWidget);
+    expect(find.byKey(const Key('add')), findsNothing);
+    await tester.pumpWidget(page());
+    await _settle(tester);
+    expect(find.byKey(const Key('built')), findsNothing);
+    expect(find.byKey(const Key('add')), findsOneWidget);
+  });
 }
