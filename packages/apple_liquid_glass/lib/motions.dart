@@ -158,8 +158,6 @@ export 'src/motions/slider_motion.dart'
         SliderMotion;
 export 'src/motions/small_lens.dart' show SmallLens;
 export 'src/motions/split_view_motion.dart' show SplitViewMotion;
-export 'src/motions/spring_loading_motion.dart'
-    show DragLiftMotion, GlassSpringLoadingState, SpringLoadingMotion;
 export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'
     show SwipeActionsMotion, SwipeRelease;

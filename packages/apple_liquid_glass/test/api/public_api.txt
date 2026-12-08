@@ -256,13 +256,6 @@ final class DragInteractionDetails
   final double time
   final Offset translation
   final Offset velocity
-final class DragLiftMotion extends Motion
-  DragLiftMotion({MotionClock? clock})
-  void cancel(double t)
-  void commit(double t)
-  bool get isLifted
-  void lift(double t)
-  double get progress
 class DwellInteraction extends Interaction
   DwellInteraction({
     required double duration,
@@ -3878,12 +3871,6 @@ class GlassSplitViewController extends ChangeNotifier
   void show(GlassSplitViewColumn column)
   bool? get showsPrimary
   set showsPrimary(bool? value)
-typedef GlassSpringLoadingBuilder = Widget Function(BuildContext, ValueListenable<double>)
-enum GlassSpringLoadingState
-  inactive,
-  possible,
-  activating,
-  activated,
 class GlassStepper extends StatelessWidget
   const GlassStepper.custom({
     required void Function()? onIncrement,
@@ -7985,17 +7972,6 @@ class RawGlassSlider extends StatefulWidget
   final int ticks
   final double value
   overrides: createState
-class RawGlassSpringLoading extends StatefulWidget
-  const RawGlassSpringLoading({
-    required void Function()? onActivate,
-    required Widget Function(BuildContext, ValueListenable<double>) builder,
-    bool enabled = ...,
-    Key? key,
-  })
-  final Widget Function(BuildContext, ValueListenable<double>) builder
-  final bool enabled
-  final void Function()? onActivate
-  overrides: createState
 class RawGlassStepper extends StatefulWidget
   const RawGlassStepper.custom({
     required void Function()? onIncrement,
@@ -8968,21 +8944,6 @@ final class Spring extends MotionAnimation
   final Spring? tracking
   Spring get trackingSpring
   overrides: ==, hashCode, isImmediate, reduced, resolve, toString
-final class SpringLoadingMotion extends Motion
-  SpringLoadingMotion({void Function()? onActivate, MotionClock? clock})
-  static const double activatingDuration
-  static const double beginningVelocityThreshold
-  static const double blinkHalfPeriod
-  static const double blinkOpacity
-  static const int blinkRepeatCount
-  void cancel(double t)
-  static const double cancelingVelocityThreshold
-  final void Function()? onActivate
-  double overlayOpacityAt(double t)
-  static const double possibleDuration
-  void sample(double t, Offset position)
-  GlassSpringLoadingState get state
-  static const int warmupSamples
 final class StackedSearchMotion extends Motion
   StackedSearchMotion({
     required MotionValue<double> barFade,
@@ -10198,7 +10159,6 @@ class DatePickerCalendarMotion (see package:apple_liquid_glass/apple_liquid_glas
 class DatePickerLabelMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class DragLiftMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlexLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension FlexLean (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef FlexValues (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10244,7 +10204,6 @@ class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassSpringLoadingState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10322,7 +10281,6 @@ class SliderFelt (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SmallLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SplitViewMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SpringLoadingMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class StackedSearchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwipeActionsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SwipeRelease (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10389,7 +10347,6 @@ class GlassSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSourceContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSourceDescription (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSourceScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassSpringLoadingBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassStepperBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassStepperHalf (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10414,7 +10371,6 @@ class RawGlassReorderHandle (see package:apple_liquid_glass/apple_liquid_glass.d
 class RawGlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSelector (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RawGlassSpringLoading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSwipeActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -68,8 +68,6 @@ export 'src/raw/source.dart'
         GlassSourceContent,
         GlassSourceDescription,
         GlassSourceScope;
-export 'src/raw/spring_loading.dart'
-    show GlassSpringLoadingBuilder, RawGlassSpringLoading;
 export 'src/raw/stepper.dart'
     show
         GlassStepperBuilder,

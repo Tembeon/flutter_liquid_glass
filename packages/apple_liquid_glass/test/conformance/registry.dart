@@ -1279,14 +1279,9 @@ const Map<String, String> nonInteractive = {
   'GlassScrollIndicator':
       'scroll indicator bar painted over a scroll view; '
       'scroll_indicator_motion_test holds its geometry and luma law',
-  'RawGlassSpringLoading':
-      'passive drag-dwell listener that drives spring-loading blink opacity; '
-      'spring_loading_motion_test holds its dwell and blink schedule',
   'RenderGlassScrollIndicator':
       'render object backing GlassScrollIndicator; '
       'not a standalone interactive control',
-  'SpringLoadingMotion':
-      'the measured dwell and blink of spring-loading; no widget',
   'GlassActivityIndicator':
       'spokes that turn while a task runs; activity_indicator_test holds '
       'its sizes, its stop and its reading',

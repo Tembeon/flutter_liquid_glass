@@ -30,7 +30,6 @@ DismissPolicy
 DismissTrigger
 DragInteraction
 DragInteractionDetails
-DragLiftMotion
 DwellInteraction
 FakeGlassRenderer
 FlatGlassRenderer
@@ -284,8 +283,6 @@ GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
-GlassSpringLoadingBuilder
-GlassSpringLoadingState
 GlassStepper
 GlassStepperBuilder
 GlassStepperDetails
@@ -580,7 +577,6 @@ RawGlassReorderHandle
 RawGlassSearchField
 RawGlassSelector
 RawGlassSlider
-RawGlassSpringLoading
 RawGlassStepper
 RawGlassSwipeActions
 RawGlassSwitch
@@ -639,7 +635,6 @@ SourceGeometryTransform
 Sourced
 SplitViewMotion
 Spring
-SpringLoadingMotion
 StackedSearchMotion
 SwipeActionsMotion
 SwipeGroup
