@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/foundation/typography.style.g.dart';
+
 /// Apple's Dynamic Type text styles, each on its own size curve.
 ///
 /// UIKit: `UIFont.TextStyle`. SwiftUI: `Font.TextStyle`.
@@ -199,6 +201,10 @@ enum GlassTextRole(
   double get size => sizes[3];
 
   /// The style at the default setting.
+  ///
+  /// It carries no line height: text lays out to its font's own, as UIKit
+  /// lays out a custom font. A component that keeps the system font's line
+  /// box on Apple platforms whatever the font reads [lineHeightFor].
   TextStyle get style => TextStyle(fontSize: size, fontWeight: weight);
 
   /// The size this role takes where text is scaled by [scaler].
@@ -242,6 +248,9 @@ enum GlassTextRole(
 ///
 /// Flutter: `DefaultTextStyle.merge`.
 ///
+/// The role's style is the theme's ([GlassTheme.textStyleOf]): an app's
+/// override of the role in [GlassThemeData.textTheme] applies.
+///
 /// Text below takes the role's size at the ambient text size setting
 /// instead of Flutter's single linear scale; other sizes below scale by the
 /// same factor. A nested one scales from the ambient setting, not from the
@@ -267,11 +276,12 @@ class const GlassDefaultTextStyle({
 
   @override
   Widget build(BuildContext context) {
-    final ambient = MediaQuery.textScalerOf(context);
-    final base = ambient is _RoleTextScaler ? ambient.base : ambient;
-    final scale = GlassTextScale._at(context, _RoleTextScaler(base, role));
+    final scale = GlassTextScale.of(context, role: role);
     return scale.apply(
-      DefaultTextStyle.merge(style: scale.resolve(role.style), child: child),
+      DefaultTextStyle.merge(
+        style: scale.resolve(GlassTheme.textStyleOf(context, role)),
+        child: child,
+      ),
     );
   }
 }
@@ -339,21 +349,28 @@ final class const GlassTextScale._(
 ) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
+  ///
+  /// With a [role], the scale of that role's text: its sizes grow on the
+  /// role's own curve ([GlassTextRole.sizeFor]), as text under a
+  /// [GlassDefaultTextStyle] of the role does, so a component that
+  /// resolves, measures and draws a role's text at it draws the size it
+  /// measured.
   factory GlassTextScale.of(
     BuildContext context, {
     double? min,
     double? max,
+    GlassTextRole? role,
   }) {
     final ambient = MediaQuery.textScalerOf(context);
-    return GlassTextScale._at(
-      context,
-      min == null && max == null
-          ? ambient
-          : ambient.clamp(
-              minScaleFactor: min ?? 0,
-              maxScaleFactor: max ?? double.infinity,
-            ),
-    );
+    final capped = min == null && max == null
+        ? ambient
+        : ambient.clamp(
+            minScaleFactor: min ?? 0,
+            maxScaleFactor: max ?? double.infinity,
+          );
+    if (role == null) return GlassTextScale._at(context, capped);
+    final base = capped is _RoleTextScaler ? capped.base : capped;
+    return GlassTextScale._at(context, _RoleTextScaler(base, role));
   }
 
   /// Text at its own size whatever the text size setting, as a calendar's
@@ -583,3 +600,89 @@ const List<(double, double)> _tracking = [
   (72, 0.105),
   (80, 0),
 ];
+
+/// The app's overrides of the text styles, one per [GlassTextRole]; a null
+/// role keeps the system's.
+///
+/// Flutter: `TextTheme`, with UIKit's text styles for its slots. An
+/// override is merged over its role's style at the default size, and drawn
+/// on the role's own Dynamic Type curve, as UIKit scales a custom font with
+/// `UIFontMetrics(forTextStyle:).scaledFont(for:)`: a footnote in an app's
+/// font still grows as a footnote. A role's `fontFamily` wins over
+/// [GlassThemeData.fontFamily], which wins over the system font.
+///
+/// A component's own text style (`GlassButtonStyle.textStyle` and the like)
+/// merges over its role's, so it wins over this theme.
+///
+/// See also:
+///
+///  * [GlassTheme.textStyleOf], the style of a role at a place.
+///  * [GlassTextRole], the roles and their sizes.
+@immutable
+class const GlassTextTheme({
+  /// The extra large title, in place of [GlassTextRole.extraLargeTitle]'s.
+  final TextStyle? extraLargeTitle,
+
+  /// The second extra large title.
+  final TextStyle? extraLargeTitle2,
+
+  /// The large title.
+  final TextStyle? largeTitle,
+
+  /// The first level title.
+  final TextStyle? title1,
+
+  /// The second level title.
+  final TextStyle? title2,
+
+  /// The third level title.
+  final TextStyle? title3,
+
+  /// Headings.
+  final TextStyle? headline,
+
+  /// Body text.
+  final TextStyle? body,
+
+  /// Callouts.
+  final TextStyle? callout,
+
+  /// Subheadings.
+  final TextStyle? subheadline,
+
+  /// Footnotes.
+  final TextStyle? footnote,
+
+  /// Standard captions.
+  final TextStyle? caption1,
+
+  /// Small captions.
+  final TextStyle? caption2,
+}) with Diagnosticable, _$GlassTextTheme {
+  /// Creates a text theme; every role defaults to the system's.
+  this;
+
+  /// The text theme between [a] and [b] at [t].
+  static GlassTextTheme? lerp(
+    GlassTextTheme? a,
+    GlassTextTheme? b,
+    double t,
+  ) => _$lerpGlassTextTheme(a, b, t);
+
+  /// The override of [role], or null for the system's.
+  TextStyle? operator [](GlassTextRole role) => switch (role) {
+    GlassTextRole.extraLargeTitle => extraLargeTitle,
+    GlassTextRole.extraLargeTitle2 => extraLargeTitle2,
+    GlassTextRole.largeTitle => largeTitle,
+    GlassTextRole.title1 => title1,
+    GlassTextRole.title2 => title2,
+    GlassTextRole.title3 => title3,
+    GlassTextRole.headline => headline,
+    GlassTextRole.body => body,
+    GlassTextRole.callout => callout,
+    GlassTextRole.subheadline => subheadline,
+    GlassTextRole.footnote => footnote,
+    GlassTextRole.caption1 => caption1,
+    GlassTextRole.caption2 => caption2,
+  };
+}

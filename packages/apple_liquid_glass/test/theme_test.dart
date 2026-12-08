@@ -1153,6 +1153,119 @@ void main() {
       );
     });
 
+    testWidgets("an app's text theme restyles a role, which still grows on "
+        "the role's curve, in the role's font over the theme's", (
+      tester,
+    ) async {
+      const ax5 = TextScaler.linear(53 / 17);
+      await tester.pumpWidget(
+        _app(
+          media: const MediaQueryData(textScaler: ax5),
+          const GlassTheme(
+            data: GlassThemeData(
+              fontFamily: 'App',
+              textTheme: GlassTextTheme(
+                footnote: TextStyle(
+                  fontSize: 15,
+                  fontFamily: 'Notes',
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            child: Column(
+              children: [
+                GlassDefaultTextStyle(
+                  role: GlassTextRole.footnote,
+                  child: Text('footnote'),
+                ),
+                GlassDefaultTextStyle(
+                  role: GlassTextRole.body,
+                  child: Text('body'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final footnote = tester.renderObject<RenderParagraph>(
+        find.text('footnote'),
+      );
+      expect(footnote.text.style!.fontSize, 15);
+      expect(footnote.text.style!.fontFamily, 'Notes');
+      expect(footnote.text.style!.fontWeight, FontWeight.w600);
+      expect(
+        footnote.textScaler.scale(15),
+        closeTo(15 * GlassTextRole.footnote.sizeFor(ax5) / 13, 1e-9),
+      );
+      final body = tester.renderObject<RenderParagraph>(find.text('body'));
+      expect(body.text.style!.fontSize, 17);
+      expect(body.text.style!.fontFamily, 'App');
+    });
+
+    testWidgets("a role's scale with a cap is the same under another role's "
+        'default style', (tester) async {
+      const ax5 = TextScaler.linear(53 / 17);
+      final scales = <double>[];
+      Widget reader() => Builder(
+        builder: (context) {
+          scales.add(
+            GlassTextScale.of(
+              context,
+              max: 1.25,
+              role: GlassTextRole.footnote,
+            ).scaler.scale(13),
+          );
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(
+        _app(
+          media: const MediaQueryData(textScaler: ax5),
+          Column(
+            children: [
+              GlassDefaultTextStyle(
+                role: GlassTextRole.title1,
+                child: reader(),
+              ),
+              reader(),
+            ],
+          ),
+        ),
+      );
+      final capped = GlassTextRole.footnote.sizeFor(
+        const TextScaler.linear(1.25),
+      );
+      expect(scales, [closeTo(capped, 1e-9), closeTo(capped, 1e-9)]);
+    });
+
+    test('text themes merge role by role and lerp', () {
+      const over = GlassThemeData(
+        textTheme: GlassTextTheme(body: TextStyle(fontSize: 18)),
+      );
+      const under = GlassThemeData(
+        textTheme: GlassTextTheme(
+          body: TextStyle(fontWeight: FontWeight.w600),
+          caption1: TextStyle(fontFamily: 'Under'),
+        ),
+      );
+      final merged = over.merge(under).textTheme!;
+      expect(merged.body!.fontSize, 18);
+      expect(merged.body!.fontWeight, FontWeight.w600);
+      expect(merged.caption1!.fontFamily, 'Under');
+      expect(merged[GlassTextRole.caption1], merged.caption1);
+      expect(merged[GlassTextRole.footnote], isNull);
+      final halfway = GlassThemeData.lerp(
+        const GlassThemeData(
+          textTheme: GlassTextTheme(body: TextStyle(fontSize: 16)),
+        ),
+        over,
+        0.5,
+      );
+      expect(halfway.textTheme!.body!.fontSize, 17);
+      expect(over == over.copyWith(), isTrue);
+      expect(over == under, isFalse);
+    });
+
     testWidgets('on iOS the system font gets its optical size and tracking '
         'at the painted size, and each weight two steps heavier under Bold '
         'Text', (
@@ -1222,6 +1335,7 @@ void main() {
       'and not when another does', (tester) async {
     var fonts = 0;
     var schemes = 0;
+    var texts = 0;
     final readers = Column(
       children: [
         Builder(
@@ -1238,12 +1352,19 @@ void main() {
             return const SizedBox();
           },
         ),
+        Builder(
+          builder: (context) {
+            GlassTheme.textStyleOf(context, GlassTextRole.body);
+            texts++;
+            return const SizedBox();
+          },
+        ),
       ],
     );
     Widget app(GlassThemeData data) => GlassTheme(data: data, child: readers);
     await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'A')));
     await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'B')));
-    expect((fonts, schemes), (2, 1));
+    expect((fonts, schemes, texts), (2, 1, 1));
     await tester.pumpWidget(
       app(
         const GlassThemeData(
@@ -1252,7 +1373,17 @@ void main() {
         ),
       ),
     );
-    expect((fonts, schemes), (2, 2));
+    expect((fonts, schemes, texts), (2, 2, 1));
+    await tester.pumpWidget(
+      app(
+        const GlassThemeData(
+          fontFamily: 'B',
+          colorScheme: GlassColorScheme(label: Color(0xFF111111)),
+          textTheme: GlassTextTheme(body: TextStyle(fontSize: 18)),
+        ),
+      ),
+    );
+    expect((fonts, schemes, texts), (2, 2, 2));
   });
 }
 

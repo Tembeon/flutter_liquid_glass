@@ -343,6 +343,7 @@ GlassTextLoupeBuilder
 GlassTextLoupeDetails
 GlassTextRole
 GlassTextScale
+GlassTextTheme
 GlassTextView
 GlassTheme
 GlassThemeData

@@ -85,4 +85,4 @@ export 'src/foundation/traits.dart'
         GlassTraitsOverride,
         GlassTraitsOverrideData;
 export 'src/foundation/typography.dart'
-    show GlassDefaultTextStyle, GlassTextRole, GlassTextScale;
+    show GlassDefaultTextStyle, GlassTextRole, GlassTextScale, GlassTextTheme;

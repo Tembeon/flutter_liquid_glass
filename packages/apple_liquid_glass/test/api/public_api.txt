@@ -4997,7 +4997,12 @@ final class GlassTextScale
     BuildContext context, {
     bool followsBoldText = ...,
   })
-  factory GlassTextScale.of(BuildContext context, {double? min, double? max})
+  factory GlassTextScale.of(
+    BuildContext context, {
+    double? min,
+    double? max,
+    GlassTextRole? role,
+  })
   Widget apply(Widget child)
   bool get isAccessibilitySize
   ({int lines, Size size}) measure(
@@ -5010,6 +5015,54 @@ final class GlassTextScale
   TextStyle resolve(TextStyle style)
   final TextScaler scaler
   overrides: ==, hashCode
+class GlassTextTheme with Diagnosticable
+  const GlassTextTheme({
+    TextStyle? extraLargeTitle,
+    TextStyle? extraLargeTitle2,
+    TextStyle? largeTitle,
+    TextStyle? title1,
+    TextStyle? title2,
+    TextStyle? title3,
+    TextStyle? headline,
+    TextStyle? body,
+    TextStyle? callout,
+    TextStyle? subheadline,
+    TextStyle? footnote,
+    TextStyle? caption1,
+    TextStyle? caption2,
+  })
+  TextStyle? [](GlassTextRole role)
+  final TextStyle? body
+  final TextStyle? callout
+  final TextStyle? caption1
+  final TextStyle? caption2
+  GlassTextTheme copyWith({
+    TextStyle? extraLargeTitle,
+    TextStyle? extraLargeTitle2,
+    TextStyle? largeTitle,
+    TextStyle? title1,
+    TextStyle? title2,
+    TextStyle? title3,
+    TextStyle? headline,
+    TextStyle? body,
+    TextStyle? callout,
+    TextStyle? subheadline,
+    TextStyle? footnote,
+    TextStyle? caption1,
+    TextStyle? caption2,
+  })
+  final TextStyle? extraLargeTitle
+  final TextStyle? extraLargeTitle2
+  final TextStyle? footnote
+  final TextStyle? headline
+  final TextStyle? largeTitle
+  static GlassTextTheme? lerp(GlassTextTheme? a, GlassTextTheme? b, double t)
+  GlassTextTheme merge(GlassTextTheme? other)
+  final TextStyle? subheadline
+  final TextStyle? title1
+  final TextStyle? title2
+  final TextStyle? title3
+  overrides: ==, debugFillProperties, hashCode
 class GlassTextView extends StatefulWidget
   const GlassTextView({
     TextEditingController? controller,
@@ -5065,6 +5118,7 @@ class GlassTheme extends StatefulWidget
     T defaults,
   )
   static T? styleOf<T extends GlassStyle<Object>>(BuildContext context)
+  static TextStyle textStyleOf(BuildContext context, GlassTextRole role)
   static Color tintOf(BuildContext context, [Color? color])
   overrides: createState
 class GlassThemeData with Diagnosticable
@@ -5073,6 +5127,7 @@ class GlassThemeData with Diagnosticable
     Color? primaryColor,
     Color? primaryContrastingColor,
     String? fontFamily,
+    GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>> styles = ...,
   })
@@ -5081,6 +5136,7 @@ class GlassThemeData with Diagnosticable
     Color? primaryColor,
     Color? primaryContrastingColor,
     String? fontFamily,
+    GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
   })
@@ -5090,6 +5146,7 @@ class GlassThemeData with Diagnosticable
   final Color? primaryContrastingColor
   T? style<T extends GlassStyle<Object>>()
   final List<GlassStyle<Object>> styles
+  final GlassTextTheme? textTheme
   overrides: ==, debugFillProperties, hashCode
 class GlassTimePicker extends StatefulWidget
   const GlassTimePicker({
@@ -9568,6 +9625,7 @@ enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTextTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTintAdjustment (see package:apple_liquid_glass/apple_liquid_glass.dart)

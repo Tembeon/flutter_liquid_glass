@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/glass.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -383,6 +384,9 @@ class const GlassThemeData({
   /// The font of every label, or null for the system font.
   final String? fontFamily,
 
+  /// The app's text styles, one per [GlassTextRole].
+  final GlassTextTheme? textTheme,
+
   /// The app's semantic colors.
   final GlassColorScheme? colorScheme,
 
@@ -415,6 +419,7 @@ class const GlassThemeData({
         t,
       ),
       fontFamily: b.fontFamily,
+      textTheme: GlassTextTheme.lerp(a.textTheme, b.textTheme, t),
       colorScheme: GlassColorScheme.lerp(a.colorScheme, b.colorScheme, t),
       styles: [
         for (final type in {...from.keys, ...to.keys})
@@ -445,6 +450,7 @@ class const GlassThemeData({
     Color? primaryColor,
     Color? primaryContrastingColor,
     String? fontFamily,
+    GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
   }) => GlassThemeData(
@@ -452,13 +458,14 @@ class const GlassThemeData({
     primaryContrastingColor:
         primaryContrastingColor ?? this.primaryContrastingColor,
     fontFamily: fontFamily ?? this.fontFamily,
+    textTheme: textTheme ?? this.textTheme,
     colorScheme: colorScheme ?? this.colorScheme,
     styles: styles ?? this.styles,
   );
 
   /// This theme over [other]: what this theme leaves null comes from
-  /// [other], the schemes merge, and each of this theme's styles merges
-  /// over [other]'s of its type.
+  /// [other], the text themes and the schemes merge, and each of this
+  /// theme's styles merges over [other]'s of its type.
   ///
   /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s:
   /// a nested [GlassTheme] lays its data over the enclosing theme's as
@@ -470,6 +477,7 @@ class const GlassThemeData({
       primaryContrastingColor:
           primaryContrastingColor ?? other.primaryContrastingColor,
       fontFamily: fontFamily ?? other.fontFamily,
+      textTheme: textTheme?.merge(other.textTheme) ?? other.textTheme,
       colorScheme: colorScheme?.merge(other.colorScheme) ?? other.colorScheme,
       styles: _mergeStyles(over: styles, under: other.styles),
     );
@@ -499,6 +507,7 @@ class const GlassThemeData({
       other.primaryColor == primaryColor &&
       other.primaryContrastingColor == primaryContrastingColor &&
       other.fontFamily == fontFamily &&
+      other.textTheme == textTheme &&
       other.colorScheme == colorScheme &&
       (identical(other.styles, styles) ||
           mapEquals(_byType(other.styles), _byType(styles)));
@@ -508,6 +517,7 @@ class const GlassThemeData({
     primaryColor,
     primaryContrastingColor,
     fontFamily,
+    textTheme,
     colorScheme,
     Object.hashAllUnordered(_byType(styles).values),
   );
@@ -526,6 +536,13 @@ class const GlassThemeData({
       )
       ..add(StringProperty('fontFamily', fontFamily, defaultValue: null))
       ..add(
+        DiagnosticsProperty<GlassTextTheme>(
+          'textTheme',
+          textTheme,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<GlassColorScheme>(
           'colorScheme',
           colorScheme,
@@ -542,9 +559,9 @@ class const GlassThemeData({
 /// enclosing one instead of replacing it.
 ///
 /// A widget that reads one part of the theme ([primaryColorOf],
-/// [primaryContrastingColorOf], [fontFamilyOf], [colorSchemeOf] or
-/// [colorsOf], or one style with [styleOf]) rebuilds only when that part
-/// changes.
+/// [primaryContrastingColorOf], [fontFamilyOf], [textStyleOf],
+/// [colorSchemeOf] or [colorsOf], or one style with [styleOf]) rebuilds only
+/// when that part changes.
 ///
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
@@ -599,6 +616,18 @@ class const GlassTheme({
   /// The theme's font at [context], or null for the system font.
   static String? fontFamilyOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.fontFamily)?.fontFamily;
+
+  /// The style of [role]'s text at [context], at the default text size:
+  /// the role's own, with the app's override of it
+  /// ([GlassThemeData.textTheme]) merged over it.
+  ///
+  /// Resolve and draw it at the role's scale (`GlassTextScale.of` with the
+  /// role) so it grows on the role's own curve; a [GlassDefaultTextStyle]
+  /// of the role does both.
+  static TextStyle textStyleOf(BuildContext context, GlassTextRole role) =>
+      role.style.merge(
+        _of(context, _GlassThemeAspect.textTheme)?.textTheme?[role],
+      );
 
   /// The color scheme the app set at [context], or null where it set none.
   ///
@@ -747,12 +776,14 @@ enum _GlassThemeAspect(
   primaryColor(_primaryColor),
   primaryContrastingColor(_primaryContrastingColor),
   fontFamily(_fontFamily),
+  textTheme(_textTheme),
   colorScheme(_colorScheme);
 
   static Object? _primaryColor(GlassThemeData data) => data.primaryColor;
   static Object? _primaryContrastingColor(GlassThemeData data) =>
       data.primaryContrastingColor;
   static Object? _fontFamily(GlassThemeData data) => data.fontFamily;
+  static Object? _textTheme(GlassThemeData data) => data.textTheme;
   static Object? _colorScheme(GlassThemeData data) => data.colorScheme;
 }
 
