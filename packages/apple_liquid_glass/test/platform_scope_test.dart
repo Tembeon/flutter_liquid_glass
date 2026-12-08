@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/liquid.dart';
-import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
@@ -110,25 +109,14 @@ final class _FakeReader(GlassPlatformReport report) {
   final _FakeWindow window;
   final settings = _FakeSettings();
   final keyboard = _FakeKeyboard();
+  late final platform = GlassPlatformReader(
+    settings: settings,
+    window: window,
+    keyboard: keyboard,
+  );
 
   bool get listened =>
       window.listened || settings.listened || keyboard.listened;
-}
-
-_FakeReader _install(GlassPlatformReport report) {
-  final reader = _FakeReader(report);
-  var made = 0;
-  debugGlassPlatformReader = () {
-    made++;
-    expect(made, 1, reason: 'one reader for the outermost scope');
-    return GlassPlatformReader(
-      settings: reader.settings,
-      window: reader.window,
-      keyboard: reader.keyboard,
-    );
-  };
-  addTearDown(() => debugGlassPlatformReader = null);
-  return reader;
 }
 
 final class _Probe() {
@@ -182,11 +170,13 @@ Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   GlassBarColumnBehavior? behavior,
+  _FakeReader? reader,
 }) => tester.pumpWidget(
   MediaQuery.fromView(
     view: tester.view,
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: behavior,
+      platformReader: reader?.platform,
       child: child,
     ),
   ),
@@ -277,9 +267,9 @@ void main() {
       tester,
     ) async {
       Poses.iPhoneLandscape.apply(tester);
-      _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final probe = _Probe();
-      await _pump(tester, probe.widget());
+      await _pump(tester, probe.widget(), reader: reader);
 
       expect(
         probe.environment,
@@ -322,7 +312,7 @@ void main() {
     testWidgets("an app's override wins, above the scope too", (
       tester,
     ) async {
-      _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final probe = _Probe();
       await tester.pumpWidget(
         MediaQuery.fromView(
@@ -330,7 +320,10 @@ void main() {
           child: GlassEnvironmentOverride(
             formFactor: GlassFormFactor.tablet,
             barColumn: GlassBarColumn.none,
-            child: GlassPlatformScope(child: probe.widget()),
+            child: GlassPlatformScopeInternal.configured(
+              platformReader: reader.platform,
+              child: probe.widget(),
+            ),
           ),
         ),
       );
@@ -345,9 +338,9 @@ void main() {
 
     testWidgets('reads again when the metrics change, and rebuilds only '
         'when the report does', (tester) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final probe = _Probe();
-      await _pump(tester, probe.widget());
+      await _pump(tester, probe.widget(), reader: reader);
       final reads = reader.window.reads;
       final builds = probe.builds;
 
@@ -368,9 +361,9 @@ void main() {
     testWidgets('reads again when the reader says the hinge moved', (
       tester,
     ) async {
-      final reader = _install(_innerReport(activeDivisions: [_band]));
+      final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
       final features = _Features();
-      await _pump(tester, features.widget());
+      await _pump(tester, features.widget(), reader: reader);
       expect(features.seen, hasLength(1));
 
       reader.window.change(
@@ -383,9 +376,9 @@ void main() {
     testWidgets('adds the fold half open, as one list while it holds', (
       tester,
     ) async {
-      final reader = _install(_innerReport(activeDivisions: [_band]));
+      final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
       final features = _Features();
-      await _pump(tester, features.widget());
+      await _pump(tester, features.widget(), reader: reader);
 
       final folded = features.seen!;
       expect(folded, const [
@@ -408,10 +401,11 @@ void main() {
 
     testWidgets('a scope above the MediaQuery folds it through the scope '
         'below', (tester) async {
-      _install(_innerReport(activeDivisions: [_band]));
+      final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
       final features = _Features();
       await tester.pumpWidget(
-        GlassPlatformScope(
+        GlassPlatformScopeInternal.configured(
+          platformReader: reader.platform,
           child: MediaQuery.fromView(
             view: tester.view,
             child: GlassPlatformScope(child: features.widget()),
@@ -426,7 +420,7 @@ void main() {
     testWidgets('adds no fold where the view already reports one', (
       tester,
     ) async {
-      _install(_innerReport(activeDivisions: [_band]));
+      final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
       const hinge = DisplayFeature(
         bounds: Rect.fromLTWH(400, 0, 0, 669),
         type: DisplayFeatureType.hinge,
@@ -435,7 +429,7 @@ void main() {
       tester.view.displayFeatures = const [hinge];
       addTearDown(tester.view.resetDisplayFeatures);
       final features = _Features();
-      await _pump(tester, features.widget());
+      await _pump(tester, features.widget(), reader: reader);
 
       expect(features.seen, const [hinge]);
     });
@@ -443,7 +437,7 @@ void main() {
     testWidgets('one reads; a scope below hands it its column', (
       tester,
     ) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final probe = _Probe();
       await _pump(
         tester,
@@ -452,6 +446,7 @@ void main() {
           child: probe.widget(),
         ),
         behavior: GlassBarColumnBehavior.disabled,
+        reader: reader,
       );
 
       expect(probe.environment!.horizontalSizeClass, GlassSizeClass.regular);
@@ -461,7 +456,7 @@ void main() {
     testWidgets("a GlassScope's column reaches the scope that reads", (
       tester,
     ) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       await _pump(
         tester,
         const GlassScope(
@@ -469,26 +464,32 @@ void main() {
           barColumnBehavior: GlassBarColumnBehavior.automatic,
           child: SizedBox(),
         ),
+        reader: reader,
       );
       expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
     });
 
     testWidgets('with no scope asking, the column is off', (tester) async {
-      final reader = _install(_innerReport());
-      await _pump(tester, const GlassPlatformScope(child: SizedBox()));
+      final reader = _FakeReader(_innerReport());
+      await _pump(
+        tester,
+        const GlassPlatformScope(child: SizedBox()),
+        reader: reader,
+      );
       expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
     testWidgets('asks for the column after the frame, and again when it '
         'changes', (tester) async {
-      final reader = _install(_innerReport());
-      await _pump(tester, const SizedBox());
+      final reader = _FakeReader(_innerReport());
+      await _pump(tester, const SizedBox(), reader: reader);
       expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
 
       await _pump(
         tester,
         const SizedBox(),
         behavior: GlassBarColumnBehavior.automatic,
+        reader: reader,
       );
       expect(reader.window.behaviors, [
         GlassBarColumnBehavior.disabled,
@@ -497,8 +498,8 @@ void main() {
     });
 
     testWidgets('asks again when a column shows', (tester) async {
-      final reader = _install(_innerReport(barColumnSide: null));
-      await _pump(tester, const SizedBox());
+      final reader = _FakeReader(_innerReport(barColumnSide: null));
+      await _pump(tester, const SizedBox(), reader: reader);
       reader.window.change(_innerReport());
       await tester.pump();
 
@@ -511,16 +512,24 @@ void main() {
     testWidgets('asks again when a scope below changes its column or goes', (
       tester,
     ) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       Widget below(GlassBarColumnBehavior? behavior) =>
           GlassPlatformScopeInternal.configured(
             barColumnBehavior: behavior,
             child: const SizedBox(),
           );
-      await _pump(tester, below(GlassBarColumnBehavior.automatic));
-      await _pump(tester, below(null));
-      await _pump(tester, below(GlassBarColumnBehavior.automatic));
-      await _pump(tester, const SizedBox());
+      await _pump(
+        tester,
+        below(GlassBarColumnBehavior.automatic),
+        reader: reader,
+      );
+      await _pump(tester, below(null), reader: reader);
+      await _pump(
+        tester,
+        below(GlassBarColumnBehavior.automatic),
+        reader: reader,
+      );
+      await _pump(tester, const SizedBox(), reader: reader);
 
       expect(reader.window.behaviors, [
         GlassBarColumnBehavior.automatic,
@@ -531,8 +540,8 @@ void main() {
     });
 
     testWidgets('stops listening when it goes', (tester) async {
-      final reader = _install(_innerReport());
-      await _pump(tester, const SizedBox());
+      final reader = _FakeReader(_innerReport());
+      await _pump(tester, const SizedBox(), reader: reader);
       expect(reader.listened, isTrue);
 
       await tester.pumpWidget(const SizedBox());
@@ -575,7 +584,7 @@ void main() {
 
   group('the settings', () {
     testWidgets('reach GlassTraits', (tester) async {
-      _install(_innerReport()).settings.value = _allOn;
+      final reader = _FakeReader(_innerReport())..settings.value = _allOn;
       final traits = _Traits();
       await _pump(
         tester,
@@ -583,6 +592,7 @@ void main() {
           reduceMotion: true,
           child: traits.widget(),
         ),
+        reader: reader,
       );
 
       final seen = traits.seen!;
@@ -594,7 +604,7 @@ void main() {
     });
 
     testWidgets('give way to a GlassTraitsOverride', (tester) async {
-      _install(_innerReport()).settings.value = _allOn;
+      final reader = _FakeReader(_innerReport())..settings.value = _allOn;
       final traits = _Traits();
       await _pump(
         tester,
@@ -605,6 +615,7 @@ void main() {
           ),
           child: traits.widget(),
         ),
+        reader: reader,
       );
 
       final seen = traits.seen!;
@@ -615,7 +626,7 @@ void main() {
 
     testWidgets('an unreported cross-fade follows Reduce Motion, a reported '
         'one does not', (tester) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final traits = _Traits();
       await _pump(
         tester,
@@ -623,6 +634,7 @@ void main() {
           reduceMotion: true,
           child: traits.widget(),
         ),
+        reader: reader,
       );
       expect(traits.seen!.prefersCrossFade, isTrue);
 
@@ -635,9 +647,9 @@ void main() {
 
     testWidgets('are read again when the accessibility features or the '
         'brightness change, and when the app resumes', (tester) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final traits = _Traits();
-      await _pump(tester, traits.widget());
+      await _pump(tester, traits.widget(), reader: reader);
       expect(traits.seen!.reduceTransparency, isFalse);
 
       reader.settings.value = const GlassPlatformSettings(
@@ -672,7 +684,7 @@ void main() {
     testWidgets("a reported Increase Contrast turns on the MediaQuery's, "
         'through a scope below an app MediaQuery too, and never turns '
         "Flutter's off", (tester) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       reader.settings.value = const GlassPlatformSettings(highContrast: true);
       bool? contrast;
       final probe = Builder(
@@ -682,7 +694,8 @@ void main() {
         },
       );
       await tester.pumpWidget(
-        GlassPlatformScope(
+        GlassPlatformScopeInternal.configured(
+          platformReader: reader.platform,
           child: MediaQuery.fromView(
             view: tester.view,
             child: GlassPlatformScope(child: probe),
@@ -706,7 +719,7 @@ void main() {
 
     testWidgets('a reported Reduce Motion reaches the motions and adds to '
         "Flutter's", (tester) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       bool? reduceMotion;
       await _pump(
         tester,
@@ -716,6 +729,7 @@ void main() {
             return const SizedBox();
           },
         ),
+        reader: reader,
       );
       expect(reduceMotion, isFalse);
 
@@ -736,9 +750,9 @@ void main() {
     testWidgets('a change rebuilds the traits, a read of the same does not', (
       tester,
     ) async {
-      final reader = _install(_innerReport());
+      final reader = _FakeReader(_innerReport());
       final traits = _Traits();
-      await _pump(tester, traits.widget());
+      await _pump(tester, traits.widget(), reader: reader);
       expect(traits.seen!.reduceTransparency, isFalse);
 
       reader.settings.change(_allOn);
@@ -754,7 +768,7 @@ void main() {
 
   testWidgets("the keyboard is what the platform's notifications say, the "
       'rest height known as it starts to move', (tester) async {
-    final reader = _install(GlassPlatformReport.none)
+    final reader = _FakeReader(GlassPlatformReport.none)
       ..keyboard.value = GlassKeyboard.hidden;
     final seen = <GlassKeyboard>[];
     await _pump(
@@ -765,6 +779,7 @@ void main() {
           return const SizedBox();
         },
       ),
+      reader: reader,
     );
     expect(seen.last, GlassKeyboard.hidden);
     const showing = GlassKeyboard(
@@ -787,6 +802,51 @@ void main() {
     );
     await tester.pump();
     expect(seen.length, builds, reason: 'the same report rebuilds nothing');
+  });
+
+  testWidgets('the outermost scope alone reads a keyboard of its own, and '
+      'reads it once', (tester) async {
+    final keyboard = _FakeKeyboard();
+    await tester.pumpWidget(
+      GlassPlatformScope(
+        child: GlassPlatformScopeInternal.configured(
+          keyboardReader: keyboard,
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<AssertionError>().having(
+        (error) => error.message,
+        'message',
+        contains('outermost GlassScope alone reads the keyboard'),
+      ),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      GlassPlatformScopeInternal.configured(
+        keyboardReader: keyboard,
+        child: const SizedBox(),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(keyboard.listened, isTrue, reason: 'the outermost scope reads it');
+    await tester.pumpWidget(
+      GlassPlatformScopeInternal.configured(
+        keyboardReader: _FakeKeyboard(),
+        child: const SizedBox(),
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<AssertionError>().having(
+        (error) => error.message,
+        'message',
+        contains('reads its keyboardReader once'),
+      ),
+    );
   });
 
   testWidgets('without a report the keyboard is the bottom view inset', (

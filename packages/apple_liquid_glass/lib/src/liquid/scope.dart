@@ -110,6 +110,16 @@ class const GlassScope({
   /// controller's class at run time. A runner whose own controller subclass
   /// answers it keeps that answer, and this choice is then ignored.
   final GlassBarColumnBehavior? barColumnBehavior,
+
+  /// Reads the software keyboard in place of the platform's; null reads
+  /// UIKit's notifications, and its frames where it lets the keyboard be
+  /// followed, on iOS.
+  ///
+  /// A test or a preview gives it a keyboard it moves itself, such as
+  /// `GlassTestKeyboard` of `apple_liquid_glass_test`. The outermost
+  /// `GlassScope` alone reads one, and reads it once: give it the same
+  /// reader in every build.
+  final GlassKeyboardReader? keyboardReader,
   super.key,
 }) extends StatelessWidget {
   /// Applies [traits], [theme] and [renderer] to [child].
@@ -119,6 +129,7 @@ class const GlassScope({
   Widget build(BuildContext context) => FrameCadenceScope(
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
+      keyboardReader: keyboardReader,
       child: GlassTraitsOverride(
         data: traits,
         child: GlassThemeSpring(
@@ -155,6 +166,13 @@ class const GlassScope({
         EnumProperty<GlassBarColumnBehavior>(
           'barColumnBehavior',
           barColumnBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassKeyboardReader>(
+          'keyboardReader',
+          keyboardReader,
           defaultValue: null,
         ),
       );

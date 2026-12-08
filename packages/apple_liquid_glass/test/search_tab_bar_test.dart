@@ -1,8 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'support/keyboard.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -58,6 +57,7 @@ Widget _app(
   bool minimizes = false,
   bool accessory = false,
   double textScale = 1,
+  GlassTestKeyboard? keyboardReader,
 }) => MediaQuery(
   data: MediaQueryData(
     size: landscape ? const Size(874, 402) : const Size(402, 874),
@@ -72,6 +72,7 @@ Widget _app(
     textDirection: direction,
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
+      keyboardReader: keyboardReader,
       child: _Shell(
         search,
         tabs: tabs,
@@ -340,10 +341,10 @@ void main() {
     tester,
   ) async {
     await _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     final search = GlassSearchController();
     addTearDown(search.dispose);
-    await tester.pumpWidget(_app(search));
+    await tester.pumpWidget(_app(search, keyboardReader: reader));
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
     for (var i = 0; i < 12; i++) {
@@ -356,7 +357,7 @@ void main() {
         duration: Duration(milliseconds: 250),
       ),
     );
-    await tester.pumpWidget(_app(search, keyboard: 40));
+    await tester.pumpWidget(_app(search, keyboard: 40, keyboardReader: reader));
     await _settle(tester);
     expect(_field(tester).bottom, 874 - 336 - 8);
   });

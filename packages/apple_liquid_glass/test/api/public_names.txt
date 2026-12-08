@@ -164,6 +164,8 @@ GlassKeyboardDismissRegion
 GlassKeyboardGuide
 GlassKeyboardInsets
 GlassKeyboardPhase
+GlassKeyboardReader
+GlassKeyboardReading
 GlassLens
 GlassLensContent
 GlassLensContentLaw
@@ -721,6 +723,7 @@ glassBarTitleShows
 glassButtonReach
 glassCornerRadii
 glassFullScreenRoute
+glassKeyboardDuration
 glassLabelTextOf
 glassMinimumTarget
 glassMinimumTargetExtent

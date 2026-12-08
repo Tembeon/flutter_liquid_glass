@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
-
-import 'support/keyboard.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
@@ -18,6 +17,7 @@ Widget _app({
   Brightness brightness = Brightness.light,
   VoidCallback? onPageTap,
   GlassRenderer renderer = const FlatGlassRenderer(),
+  GlassTestKeyboard? keyboardReader,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -25,6 +25,7 @@ Widget _app({
   builder: (context, child) => GlassScope(
     renderer: renderer,
     traits: GlassTraitsOverrideData(brightness: brightness),
+    keyboardReader: keyboardReader,
     child: child!,
   ),
   home: Builder(
@@ -116,12 +117,14 @@ Future<void> _present(
   GlassSheetController? controller,
   GlassRenderer renderer = const FlatGlassRenderer(),
   bool scalesOnTouch = true,
+  GlassTestKeyboard? keyboardReader,
 }) async {
   await tester.pumpWidget(
     _app(
       brightness: brightness,
       onPageTap: onPageTap,
       renderer: renderer,
+      keyboardReader: keyboardReader,
       onPresent: (context) => unawaited(
         showGlassSheet<String>(
           context,
@@ -2188,7 +2191,7 @@ void main() {
       'announced before the view insets move, at the detent the keyboard '
       'raises the sheet to', (tester) async {
     _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     late GlassKeyboard keyboard;
     late double height;
     Widget reading(BuildContext context) => Builder(
@@ -2205,7 +2208,12 @@ void main() {
     );
     // A medium sheet floats 8 above the bottom at 386 / 402 of its size.
     const floating = 320 * 402 / 386;
-    await _present(tester, reading, detents: const [GlassSheetDetent.medium]);
+    await _present(
+      tester,
+      reading,
+      detents: const [GlassSheetDetent.medium],
+      keyboardReader: reader,
+    );
     await _settle(tester);
     reader.announce(showing);
     await tester.pump();
@@ -2223,7 +2231,7 @@ void main() {
 
     // [medium, large] goes to large, docked, where the keyboard covers all
     // 328 points of it.
-    await _present(tester, reading);
+    await _present(tester, reading, keyboardReader: reader);
     await _settle(tester);
     reader.announce(showing);
     await tester.pump();
@@ -2237,7 +2245,7 @@ void main() {
   testWidgets('a keyboard bar in a sheet stands 8 sheet points above the '
       "keyboard, and the sheet's content keeps clear of it", (tester) async {
     _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     late double padding;
     Widget bar(BuildContext context) => SizedBox.expand(
       key: _contentKey,
@@ -2256,7 +2264,7 @@ void main() {
       (const [GlassSheetDetent.medium], 386 / 402),
       (const [GlassSheetDetent.medium, GlassSheetDetent.large], 1.0),
     ]) {
-      await _present(tester, bar, detents: detents);
+      await _present(tester, bar, detents: detents, keyboardReader: reader);
       await _settle(tester);
       reader.announce(
         const GlassKeyboard(
@@ -2298,7 +2306,7 @@ void main() {
     tester.view.display.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.view.display.reset);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     late GlassKeyboard keyboard;
     late double height;
     await tester.pumpWidget(
@@ -2316,6 +2324,7 @@ void main() {
             sizing: GlassSheetSizing.form,
           ),
         ),
+        keyboardReader: reader,
       ),
     );
     await tester.tap(find.text('present'));
@@ -2344,12 +2353,12 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    final reader = installTrackingReader()
+    final reader = GlassTestKeyboard()
       ..keyboard = const GlassKeyboard(
         phase: GlassKeyboardPhase.shown,
         restHeight: 328,
       )
-      ..frames.first = keyboardReading(328);
+      ..move([const GlassKeyboardReading(height: 328)]);
     late EdgeInsets padding;
     late double viewInsets;
     await _present(
@@ -2362,6 +2371,7 @@ void main() {
         },
       ),
       detents: const [GlassSheetDetent.medium],
+      keyboardReader: reader,
     );
     tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
     await _settle(tester);
@@ -2373,16 +2383,21 @@ void main() {
     expect(padding.bottom, 0);
 
     reader.move([
-      keyboardReading(200, velocity: -600, moving: true, interactive: true),
-      keyboardReading(200, interactive: true),
+      const GlassKeyboardReading(
+        height: 200,
+        velocity: -600,
+        moving: true,
+        interactive: true,
+      ),
+      const GlassKeyboardReading(height: 200, interactive: true),
     ]);
     await _settle(tester);
     expect(viewInsets, moreOrLessEquals(covered(200), epsilon: 1e-6));
     expect(_sheet(tester).top, greaterThan(100.1 + 100));
 
     reader.move([
-      keyboardReading(0, velocity: -3000, moving: true),
-      keyboardReading(0),
+      const GlassKeyboardReading(height: 0, velocity: -3000, moving: true),
+      const GlassKeyboardReading(height: 0),
     ], keyboard: GlassKeyboard.hidden);
     await _settle(tester);
     expect(_sheet(tester).top, closeTo(415.0, 0.5));

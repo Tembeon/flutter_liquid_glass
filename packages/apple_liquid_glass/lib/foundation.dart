@@ -59,14 +59,16 @@ export 'src/foundation/keyboard.dart'
         GlassKeyboardDismissBehavior,
         GlassKeyboardDismissRegion,
         GlassKeyboardInsets,
-        GlassKeyboardPhase;
+        GlassKeyboardPhase,
+        GlassKeyboardReading,
+        glassKeyboardDuration;
 export 'src/foundation/label_text.dart' show glassLabelTextOf;
 export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassMediaQueryData;
 export 'src/foundation/outline.dart' show GlassOutline;
 export 'src/foundation/platform.dart'
-    show GlassBarColumnBehavior, GlassPlatformScope;
+    show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;
 export 'src/foundation/target.dart'
     show
         glassButtonReach,

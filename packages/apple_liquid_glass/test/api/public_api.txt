@@ -2168,6 +2168,26 @@ enum GlassKeyboardPhase
   shown,
   hiding,
   interactive,
+abstract interface class GlassKeyboardReader implements Listenable
+  GlassKeyboardReader()
+  abstract GlassKeyboard? read()
+  abstract GlassKeyboardReading readFrame()
+  abstract void setDismissPoints(List<Offset> points)
+  abstract bool track(void Function() moved)
+final class GlassKeyboardReading
+  const GlassKeyboardReading({
+    required double height,
+    double velocity = ...,
+    double period = ...,
+    bool moving = ...,
+    bool interactive = ...,
+  })
+  final double height
+  final bool interactive
+  final bool moving
+  final double period
+  final double velocity
+  overrides: ==, hashCode, toString
 final class GlassLens
   const GlassLens.knob({BoxShadow? restingShadow})
   const GlassLens.selection({BoxShadow? restingShadow})
@@ -3387,10 +3407,12 @@ class GlassScope extends StatelessWidget
     GlassRenderer renderer = ...,
     Spring themeSpring = ...,
     GlassBarColumnBehavior? barColumnBehavior,
+    GlassKeyboardReader? keyboardReader,
     Key? key,
   })
   final GlassBarColumnBehavior? barColumnBehavior
   final Widget child
+  final GlassKeyboardReader? keyboardReader
   final GlassRenderer renderer
   final GlassThemeData theme
   final Spring themeSpring
@@ -9885,6 +9907,7 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   void Function()? onDismissed,
   RouteSettings? routeSettings,
 })
+const Duration glassKeyboardDuration
 String? glassLabelTextOf(Widget? label)
 const Size glassMinimumTarget
 const double glassMinimumTargetExtent
@@ -10159,6 +10182,8 @@ enum GlassKeyboardDismissBehavior (see package:apple_liquid_glass/apple_liquid_g
 class GlassKeyboardDismissRegion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardInsets (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardReader (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardReading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10184,6 +10209,7 @@ class GlassTraitsOverrideData (see package:apple_liquid_glass/apple_liquid_glass
 class GlassWindowControls (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassButtonReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassCornerRadii (see package:apple_liquid_glass/apple_liquid_glass.dart)
+variable glassKeyboardDuration (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassLabelTextOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassMinimumTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassMinimumTargetExtent (see package:apple_liquid_glass/apple_liquid_glass.dart)

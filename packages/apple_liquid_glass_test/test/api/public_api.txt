@@ -32,8 +32,31 @@ extension GlassFinders on CommonFinders
   Finder glassBarItem(LocalKey key, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassTab(Object tab, {bool skipOffstage = ...})
+extension GlassKeyboardTester on WidgetTester
+  Future<void> dragGlassKeyboard(
+    GlassTestKeyboard keyboard,
+    List<double> heights,
+  )
+  Future<void> lowerGlassKeyboard(
+    GlassTestKeyboard keyboard, {
+    Duration duration = ...,
+  })
+  Future<void> raiseGlassKeyboard(
+    GlassTestKeyboard keyboard, {
+    required double height,
+    Duration duration = ...,
+  })
 extension GlassSemanticsFinders on CommonSemanticsFinders
   FinderBase<SemanticsNode> glassMenuItem(String title, {FlutterView? view})
+final class GlassTestKeyboard extends ChangeNotifier implements GlassKeyboardReader
+  GlassTestKeyboard({bool tracks = ...})
+  void announce(GlassKeyboard keyboard)
+  List<List<Offset>> get armed
+  GlassKeyboard? keyboard
+  void move(List<GlassKeyboardReading> frames, {GlassKeyboard? keyboard})
+  List<GlassKeyboardReading> get reads
+  final bool tracks
+  overrides: read, readFrame, setDismissPoints, track
 class GlassTestScope extends GlassScope
   const GlassTestScope({
     required Widget child,
@@ -41,6 +64,7 @@ class GlassTestScope extends GlassScope
     GlassTraitsOverrideData traits = ...,
     Spring themeSpring = ...,
     GlassBarColumnBehavior? barColumnBehavior,
+    GlassKeyboardReader? keyboardReader,
     Key? key,
   })
 extension GlassTester on WidgetTester

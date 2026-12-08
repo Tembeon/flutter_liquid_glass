@@ -13,6 +13,8 @@
 ///   machine.
 /// - `MotionHapticRecorder`: a haptic player that records what the widgets
 ///   play, given as a `MotionHapticScope`'s player around the app.
+/// - `GlassTestKeyboard` and `GlassKeyboardTester`: a software keyboard a
+///   test raises, drags and lowers, given as `GlassScope.keyboardReader`.
 ///
 /// Add it to `dev_dependencies` beside `flutter_test`. The motion clock is
 /// the process's: reset it before each test, or values still moving and
@@ -53,6 +55,7 @@ export 'src/island_probe.dart'
         GlassContainerBodyKind,
         GlassContainerProbe,
         GlassContainerProbing;
+export 'src/keyboard.dart' show GlassKeyboardTester, GlassTestKeyboard;
 export 'src/motion_clock.dart' show MotionClockTester;
 export 'src/test_scope.dart' show GlassTestScope;
 export 'src/tester.dart' show GlassTester, glassPumpStep;

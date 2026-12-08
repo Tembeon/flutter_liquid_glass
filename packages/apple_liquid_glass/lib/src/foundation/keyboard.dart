@@ -267,18 +267,54 @@ enum GlassKeyboardDismissBehavior() {
   interactive,
 }
 
-/// The keyboard's frame as the platform reads it in the latest display
-/// frame: its height over the bottom of the view, how fast that height
-/// changes in points a second, the display's frame period in seconds,
-/// whether the height changes, and whether a finger drags the keyboard.
-@internal
-typedef GlassKeyboardReading = ({
-  double height,
-  double velocity,
-  double period,
-  bool moving,
-  bool interactive,
-});
+/// How long UIKit's notifications say the keyboard takes to show or hide,
+/// as measured on the iOS 27.2 simulator.
+const Duration glassKeyboardDuration = Duration(microseconds: 383333);
+
+/// The keyboard's frame as the platform reads it in one display frame, off
+/// a probe that rides on the keyboard's top.
+///
+/// The outermost `GlassPlatformScope` reads one in each display frame while
+/// the keyboard moves (`GlassKeyboardReader.readFrame`), and follows a
+/// finger's drag through it, which no notification announces.
+@immutable
+final class const GlassKeyboardReading({
+  /// The keyboard's height over the bottom of the view, in points.
+  required final double height,
+
+  /// How fast [height] changes, in points a second.
+  final double velocity = 0,
+
+  /// The display's frame period, in seconds.
+  final double period = 1 / 60,
+
+  /// Whether [height] changes.
+  final bool moving = false,
+
+  /// Whether a finger drags the keyboard.
+  final bool interactive = false,
+}) {
+  /// A reading of the given values.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassKeyboardReading &&
+      other.height == height &&
+      other.velocity == velocity &&
+      other.period == period &&
+      other.moving == moving &&
+      other.interactive == interactive;
+
+  @override
+  int get hashCode =>
+      Object.hash(height, velocity, period, moving, interactive);
+
+  @override
+  String toString() =>
+      'GlassKeyboardReading(height: $height, velocity: $velocity, '
+      'period: $period, moving: $moving, interactive: $interactive)';
+}
 
 /// Where a finger drags the keyboard, its height in each frame, which the
 /// engine's view insets do not follow, published on the motion clock for
@@ -294,6 +330,7 @@ typedef GlassKeyboardReading = ({
 /// finger lets go, then ease from there. So [height] is null, and the
 /// insets tell the height, until a drag moves the keyboard; from then on it
 /// is the probe's, until the keyboard rests where the insets stand again.
+/// Whether a finger drags it ([interactive]) is the probe's alone too.
 @internal
 final class GlassKeyboardTracking({
   /// The clock the height publishes on.
@@ -313,11 +350,16 @@ final class GlassKeyboardTracking({
   required final void Function(List<Offset> points) arm,
 }) {
   /// Tracks the keyboard on [clock].
-  this : height = MotionSignal<double?>(null, clock: clock);
+  this
+    : height = MotionSignal<double?>(null, clock: clock),
+      interactive = MotionSignal<bool>(false, clock: clock);
 
   /// The keyboard's height in this frame where it differs from the view
   /// insets', or null.
   final MotionSignal<double?> height;
+
+  /// Whether a finger drags the keyboard, as the latest frame read says.
+  final MotionSignal<bool> interactive;
 
   final _armed = <int, Offset>{};
   VoidCallback? _cancel;
@@ -343,6 +385,9 @@ final class GlassKeyboardTracking({
       next = heightAhead(reading, rest());
     }
     if (next != height.value) height.write(now, next);
+    if (reading.interactive != interactive.value) {
+      interactive.write(now, reading.interactive);
+    }
     if (reading.moving && next != null) {
       _cancel = clock.schedule(now + 1e-6, _step);
     }

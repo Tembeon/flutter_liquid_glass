@@ -3,16 +3,20 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
-import 'support/keyboard.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-Widget _app(GlobalKey<NavigatorState> navigator, Widget home) => WidgetsApp(
+Widget _app(
+  GlobalKey<NavigatorState> navigator,
+  Widget home, {
+  GlassTestKeyboard? keyboardReader,
+}) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -21,7 +25,11 @@ Widget _app(GlobalKey<NavigatorState> navigator, Widget home) => WidgetsApp(
     data: MediaQuery.of(
       context,
     ).copyWith(padding: const EdgeInsets.only(top: 62, bottom: 34)),
-    child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      keyboardReader: keyboardReader,
+      child: child!,
+    ),
   ),
   home: home,
 );
@@ -68,7 +76,7 @@ void main() {
     tester,
   ) async {
     await _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     await tester.pumpWidget(
       _app(
         GlobalKey<NavigatorState>(),
@@ -76,6 +84,7 @@ void main() {
           toolbar: GlassToolbar(items: [_icon('edit')]),
           child: const ColoredBox(color: Color(0xFFFFFFFF)),
         ),
+        keyboardReader: reader,
       ),
     );
     await _settle(tester);

@@ -175,14 +175,6 @@ final class _UIKitKeyboardReader._()
   // the probe tells it.
   @override
   GlassKeyboard? read() {
-    final keyboard = _readNotified();
-    if (keyboard == null || _frame == nullptr) return keyboard;
-    return _frame.ref.interactive != 0
-        ? keyboard.inPhase(GlassKeyboardPhase.interactive)
-        : keyboard;
-  }
-
-  GlassKeyboard? _readNotified() {
     if (!_onMainThread) return null;
     if (!_observed) {
       _observed = true;
@@ -226,7 +218,7 @@ final class _UIKitKeyboardReader._()
   @override
   GlassKeyboardReading readFrame() {
     final frame = _frame.ref;
-    return (
+    return GlassKeyboardReading(
       height: frame.height,
       velocity: frame.velocity,
       period: frame.period,

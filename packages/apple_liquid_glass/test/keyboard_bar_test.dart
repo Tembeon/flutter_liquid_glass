@@ -1,9 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'support/keyboard.dart';
 
 const _bar = Key('bar');
 const _frame = Duration(milliseconds: 16);
@@ -43,12 +42,16 @@ void _keyboard(WidgetTester tester, double height) {
     );
 }
 
-Widget _app(Widget child) => Builder(
+Widget _app(Widget child, {GlassTestKeyboard? keyboardReader}) => Builder(
   builder: (context) => MediaQuery.fromView(
     view: View.of(context),
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: GlassScope(renderer: const FlatGlassRenderer(), child: child),
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        keyboardReader: keyboardReader,
+        child: child,
+      ),
     ),
   ),
 );
@@ -113,9 +116,11 @@ void main() {
       'inset, never below the safe area, and the content follows it in '
       'each frame', (tester) async {
     _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     final content = _Content();
-    await tester.pumpWidget(_app(_keyboardBar(content)));
+    await tester.pumpWidget(
+      _app(_keyboardBar(content), keyboardReader: reader),
+    );
     reader.announce(_showing);
     _keyboard(tester, 40);
     await tester.pump();
@@ -154,8 +159,10 @@ void main() {
   testWidgets('a keyboard announced to move in no time puts the bar on it '
       'at once', (tester) async {
     _phone(tester);
-    final reader = installTrackingReader();
-    await tester.pumpWidget(_app(_keyboardBar(_Content())));
+    final reader = GlassTestKeyboard();
+    await tester.pumpWidget(
+      _app(_keyboardBar(_Content()), keyboardReader: reader),
+    );
     reader.announce(
       const GlassKeyboard(phase: GlassKeyboardPhase.showing, restHeight: 336),
     );
@@ -166,20 +173,27 @@ void main() {
   testWidgets('a finger dragging the keyboard down moves the bar frame by '
       'frame, and it follows the keyboard until it rests', (tester) async {
     _phone(tester);
-    final reader = installTrackingReader()
+    final reader = GlassTestKeyboard()
       ..keyboard = const GlassKeyboard(
         phase: GlassKeyboardPhase.shown,
         restHeight: 336,
       )
-      ..frames.first = keyboardReading(336);
+      ..move([const GlassKeyboardReading(height: 336)]);
     _keyboard(tester, 336);
     final content = _Content();
-    await tester.pumpWidget(_app(_keyboardBar(content)));
+    await tester.pumpWidget(
+      _app(_keyboardBar(content), keyboardReader: reader),
+    );
     expect(_barRect(tester).bottom, 874 - 344);
 
     reader.move([
-      keyboardReading(200, velocity: -600, moving: true, interactive: true),
-      keyboardReading(200, interactive: true),
+      const GlassKeyboardReading(
+        height: 200,
+        velocity: -600,
+        moving: true,
+        interactive: true,
+      ),
+      const GlassKeyboardReading(height: 200, interactive: true),
     ]);
     await tester.pump();
     await tester.pump(_frame);
@@ -187,8 +201,8 @@ void main() {
     expect(content.padding.bottom, 208 + 50);
 
     reader.move([
-      keyboardReading(90, velocity: -3000, moving: true),
-      keyboardReading(0),
+      const GlassKeyboardReading(height: 90, velocity: -3000, moving: true),
+      const GlassKeyboardReading(height: 0),
     ], keyboard: GlassKeyboard.hidden);
     await tester.pump();
     expect(
@@ -206,13 +220,14 @@ void main() {
       "stands 8 points above the page's end; in one that does not, it "
       'rides on the keyboard as announced', (tester) async {
     _phone(tester);
-    final reader = installTrackingReader();
+    final reader = GlassTestKeyboard();
     Widget page({required bool resize}) => _app(
       GlassPageScaffold(
         resizeToAvoidBottomInset: resize,
         navigationBar: const GlassNavigationBar(title: Text('Messages')),
         child: _keyboardBar(_Content()),
       ),
+      keyboardReader: reader,
     );
     await tester.pumpWidget(page(resize: true));
     expect(_barRect(tester).bottom, 874 - 34);

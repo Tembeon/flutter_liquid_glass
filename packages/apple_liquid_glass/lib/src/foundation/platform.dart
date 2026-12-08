@@ -66,7 +66,8 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// [GlassKeyboard.of], and puts a keyboard that a finger drags down
 /// ([GlassKeyboardDismissRegion]) into the bottom view inset below it frame
 /// by frame, which Flutter's engine leaves at the open height until the
-/// finger lets go ([GlassKeyboard.heightOf]).
+/// finger lets go ([GlassKeyboard.heightOf]). `GlassScope.keyboardReader`
+/// reads a keyboard of an app's or a test's in their place.
 ///
 /// The outermost scope also plays the controls' haptics through the
 /// platform: UIKit's feedback generators on iOS, readied as a finger lands,
@@ -86,17 +87,23 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 class GlassPlatformScope extends StatefulWidget {
   /// Reads the platform for [child].
   const GlassPlatformScope({required this.child, super.key})
-    : _barColumnBehavior = null;
+    : _barColumnBehavior = null,
+      _keyboardReader = null,
+      _platformReader = null;
 
   const GlassPlatformScope._configured({
     required this.child,
     required this._barColumnBehavior,
+    required this._keyboardReader,
+    required this._platformReader,
   });
 
   /// The subtree.
   final Widget child;
 
   final GlassBarColumnBehavior? _barColumnBehavior;
+  final GlassKeyboardReader? _keyboardReader;
+  final GlassPlatformReader? _platformReader;
 
   @override
   State<GlassPlatformScope> createState() => _GlassPlatformScopeState();
@@ -108,11 +115,20 @@ extension GlassPlatformScopeInternal on GlassPlatformScope {
   /// The platform scope of a `GlassScope`: it reads the platform for
   /// [child], or hands the scope above it [barColumnBehavior]
   /// (`GlassScope.barColumnBehavior`).
+  ///
+  /// [keyboardReader] (`GlassScope.keyboardReader`) reads the keyboard in
+  /// place of the platform's, and [platformReader], this package's tests'
+  /// stand-in for the platform, every part; the outermost scope alone reads
+  /// either.
   static Widget configured({
     required Widget child,
     GlassBarColumnBehavior? barColumnBehavior,
+    GlassKeyboardReader? keyboardReader,
+    GlassPlatformReader? platformReader,
   }) => GlassPlatformScope._configured(
     barColumnBehavior: barColumnBehavior,
+    keyboardReader: keyboardReader,
+    platformReader: platformReader,
     child: child,
   );
 }
@@ -141,10 +157,23 @@ class _GlassPlatformScopeState()
         .getInheritedWidgetOfExactType<_GlassPlatformInherited>()
         ?.scope;
     if (above != null) {
+      assert(
+        widget._keyboardReader == null && widget._platformReader == null,
+        'The outermost GlassScope alone reads the keyboard: a GlassScope '
+        'below another was given a keyboardReader.',
+      );
       _reading = above.._below.add(this);
       return;
     }
-    final reader = (debugGlassPlatformReader ?? createGlassPlatformReader)();
+    final platform = widget._platformReader ?? createGlassPlatformReader();
+    final reader = switch (widget._keyboardReader) {
+      null => platform,
+      final keyboard => GlassPlatformReader(
+        settings: platform.settings,
+        window: platform.window,
+        keyboard: keyboard,
+      ),
+    };
     _reader = reader;
     _report = reader.window?.read() ?? GlassPlatformReport.none;
     _settings = reader.settings?.read() ?? GlassPlatformSettings.none;
@@ -165,7 +194,9 @@ class _GlassPlatformScopeState()
       arm: keyboard.setDismissPoints,
     );
     if (keyboard.track(_keyboardMoved)) {
-      _keyboardTracking = tracking..height.addListener(_keyboardDragged);
+      _keyboardTracking = tracking
+        ..height.addListener(_keyboardDragged)
+        ..interactive.addListener(_keyboardDragged);
     }
   }
 
@@ -173,13 +204,18 @@ class _GlassPlatformScopeState()
 
   void _keyboardMoved() {
     if (!mounted) return;
-    _read();
     _keyboardTracking?.moved();
   }
 
   @override
   void didUpdateWidget(GlassPlatformScope oldWidget) {
     super.didUpdateWidget(oldWidget);
+    assert(
+      identical(oldWidget._keyboardReader, widget._keyboardReader) &&
+          identical(oldWidget._platformReader, widget._platformReader),
+      "A GlassScope reads its keyboardReader once: give it the same reader "
+      'in every build.',
+    );
     if (oldWidget._barColumnBehavior != widget._barColumnBehavior) {
       (_reading ?? this)._applyBarColumnBehavior();
     }
@@ -253,6 +289,7 @@ class _GlassPlatformScopeState()
     }
     _keyboardTracking
       ?..height.removeListener(_keyboardDragged)
+      ..interactive.removeListener(_keyboardDragged)
       ..dispose();
     super.dispose();
   }
@@ -296,7 +333,9 @@ class _GlassPlatformScopeState()
               reduceMotion: settings.reduceMotion ?? false,
               prefersCrossFade: settings.prefersCrossFade,
               child: GlassKeyboardScope(
-                keyboard: _keyboard,
+                keyboard: _keyboardTracking?.interactive.value ?? false
+                    ? _keyboard?.inPhase(GlassKeyboardPhase.interactive)
+                    : _keyboard,
                 tracking: _keyboardTracking,
                 dragged: _keyboardTracking?.height.value != null,
                 child: widget.child,
@@ -662,7 +701,3 @@ abstract interface class GlassKeyboardReader() implements Listenable {
   /// keyboard down, in the view's logical pixels.
   void setDismissPoints(List<Offset> points);
 }
-
-/// Replaces the platform's reader in tests.
-@visibleForTesting
-GlassPlatformReader Function()? debugGlassPlatformReader;

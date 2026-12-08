@@ -3,7 +3,9 @@ GlassContainerBodyKind
 GlassContainerProbe
 GlassContainerProbing
 GlassFinders
+GlassKeyboardTester
 GlassSemanticsFinders
+GlassTestKeyboard
 GlassTestScope
 GlassTester
 ManualMotionClock

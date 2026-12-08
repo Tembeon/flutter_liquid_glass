@@ -1,14 +1,14 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'support/keyboard.dart';
 
 Widget _app(
   Widget child, {
   double keyboard = 0,
   double systemNavigation = 0,
+  GlassTestKeyboard? keyboardReader,
 }) => MediaQuery(
   data: MediaQueryData(
     size: const Size(402, 874),
@@ -26,7 +26,11 @@ Widget _app(
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(renderer: const FlatGlassRenderer(), child: child),
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      keyboardReader: keyboardReader,
+      child: child,
+    ),
   ),
 );
 
@@ -201,8 +205,8 @@ void main() {
   testWidgets('as the platform announces the keyboard and while it moves, '
       'the items stay where they stand', (tester) async {
     await _phone(tester);
-    final reader = installTrackingReader();
-    await tester.pumpWidget(_app(_page()));
+    final reader = GlassTestKeyboard();
+    await tester.pumpWidget(_app(_page(), keyboardReader: reader));
     await tester.pump();
     double item() => tester.getRect(find.byKey(const Key('first'))).center.dy;
     expect(item(), 874 - 28 - 24);
@@ -213,7 +217,9 @@ void main() {
         duration: Duration(milliseconds: 250),
       ),
     );
-    await tester.pumpWidget(_app(_page(), keyboard: 40));
+    await tester.pumpWidget(
+      _app(_page(), keyboard: 40, keyboardReader: reader),
+    );
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       expect(item(), 874 - 28 - 24);
@@ -221,7 +227,9 @@ void main() {
     reader.announce(
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
     );
-    await tester.pumpWidget(_app(_page(), keyboard: 336));
+    await tester.pumpWidget(
+      _app(_page(), keyboard: 336, keyboardReader: reader),
+    );
     await tester.pump();
     expect(item(), 874 - 28 - 24);
   });
@@ -491,6 +499,7 @@ void main() {
       double keyboard = 0,
       FocusNode? focus,
       bool bar = false,
+      GlassTestKeyboard? keyboardReader,
     }) => _app(
       GlassPageScaffold(
         navigationBar: bar
@@ -524,6 +533,7 @@ void main() {
         child: const SizedBox.expand(),
       ),
       keyboard: keyboard,
+      keyboardReader: keyboardReader,
     );
 
     Future<void> settle(WidgetTester tester) async {
@@ -597,12 +607,14 @@ void main() {
         'comes to rest, ahead of the view inset, and returns straight from '
         'there as the keyboard leaves', (tester) async {
       await _phone(tester);
-      final reader = installTrackingReader();
+      final reader = GlassTestKeyboard();
       final controller = TextEditingController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
-      await tester.pumpWidget(search(controller, focus: focus));
+      await tester.pumpWidget(
+        search(controller, focus: focus, keyboardReader: reader),
+      );
       final rest = field(tester);
       const focused = Rect.fromLTRB(
         8,
@@ -632,7 +644,9 @@ void main() {
           duration: Duration(milliseconds: 250),
         ),
       );
-      await tester.pumpWidget(search(controller, focus: focus, keyboard: 40));
+      await tester.pumpWidget(
+        search(controller, focus: focus, keyboard: 40, keyboardReader: reader),
+      );
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         straight();
@@ -647,7 +661,9 @@ void main() {
           duration: Duration(milliseconds: 250),
         ),
       );
-      await tester.pumpWidget(search(controller, focus: focus));
+      await tester.pumpWidget(
+        search(controller, focus: focus, keyboardReader: reader),
+      );
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         straight();

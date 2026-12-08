@@ -18,6 +18,7 @@ class const GlassTestScope({
   super.traits,
   super.themeSpring,
   super.barColumnBehavior,
+  super.keyboardReader,
   super.key,
 }) extends GlassScope {
   /// Puts [child] under a scope that draws its glass flat; every other
