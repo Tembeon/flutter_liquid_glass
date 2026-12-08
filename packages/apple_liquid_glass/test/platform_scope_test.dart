@@ -66,11 +66,15 @@ final class _FakeSettings()
     extends ChangeNotifier
     implements GlassSettingsReader {
   GlassPlatformSettings value = GlassPlatformSettings.none;
+  int reads = 0;
 
   bool get listened => hasListeners;
 
   @override
-  GlassPlatformSettings read() => value;
+  GlassPlatformSettings read() {
+    reads++;
+    return value;
+  }
 
   void change(GlassPlatformSettings next) {
     value = next;
@@ -82,11 +86,15 @@ final class _FakeKeyboard()
     extends ChangeNotifier
     implements GlassKeyboardReader {
   GlassKeyboard? value;
+  int reads = 0;
 
   bool get listened => hasListeners;
 
   @override
-  GlassKeyboard? read() => value;
+  GlassKeyboard? read() {
+    reads++;
+    return value;
+  }
 
   @override
   bool track(VoidCallback moved) => false;
@@ -336,34 +344,138 @@ void main() {
       );
     });
 
-    testWidgets('reads again when the metrics change, and rebuilds only '
-        'when the report does', (tester) async {
+    testWidgets("reads the window again when the view's size, padding, "
+        'pixel ratio or display features change, and its report reaches the '
+        'environment; the settings and the keyboard are not read', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
       final reader = _FakeReader(_innerReport());
       final probe = _Probe();
       await _pump(tester, probe.widget(), reader: reader);
-      final reads = reader.window.reads;
-      final builds = probe.builds;
+      final settings = reader.settings.reads;
+      final keyboard = reader.keyboard.reads;
 
-      tester.platformDispatcher.onMetricsChanged!();
-      await tester.pump();
-      expect(reader.window.reads, reads + 1);
-      expect(probe.builds, builds, reason: 'the report is the same');
+      for (final (change, what) in <(void Function(), String)>[
+        (() => tester.view.physicalSize = const Size(900, 700), 'size'),
+        (
+          () => tester.view.padding = const FakeViewPadding(top: 40),
+          'padding',
+        ),
+        (
+          () => tester.view.viewPadding = const FakeViewPadding(top: 40),
+          'view padding',
+        ),
+        (() => tester.view.devicePixelRatio = 2, 'pixel ratio'),
+        (
+          () => tester.view.displayFeatures = const [
+            DisplayFeature(
+              bounds: Rect.fromLTWH(440, 0, 20, 700),
+              type: DisplayFeatureType.hinge,
+              state: DisplayFeatureState.postureFlat,
+            ),
+          ],
+          'display features',
+        ),
+      ]) {
+        final reads = reader.window.reads;
+        change();
+        await tester.pump();
+        expect(
+          reader.window.reads,
+          what == 'padding' ? reads : reads + 1,
+          reason: what,
+        );
+      }
+      expect(reader.settings.reads, settings);
+      expect(reader.keyboard.reads, keyboard);
 
       reader.window.report = _innerReport(
         barColumnSide: GlassBarColumnSide.left,
       );
-      tester.platformDispatcher.onMetricsChanged!();
+      tester.view.physicalSize = const Size(901, 700);
       await tester.pump();
-      expect(probe.builds, builds + 1);
       expect(probe.environment!.barColumn.side, GlassBarColumnSide.left);
     });
 
-    testWidgets('reads again when the reader says the hinge moved', (
+    testWidgets('ten frames of the keyboard moving the view insets read no '
+        'part of the platform', (tester) async {
+      addTearDown(tester.view.reset);
+      final reader = _FakeReader(_innerReport());
+      await _pump(tester, const SizedBox(), reader: reader);
+      final window = reader.window.reads;
+      final settings = reader.settings.reads;
+      final keyboard = reader.keyboard.reads;
+      for (var i = 1; i <= 10; i++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: i * 90.0);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(reader.window.reads, window);
+      expect(reader.settings.reads, settings);
+      expect(reader.keyboard.reads, keyboard);
+    });
+
+    testWidgets("each part is read on its own triggers: an accessibility "
+        "change reads the settings, a keyboard's notice the keyboard, the "
+        "hinge's notice the window, each once and nothing else", (
       tester,
     ) async {
+      final reader = _FakeReader(_innerReport());
+      await _pump(tester, const SizedBox(), reader: reader);
+      ({int window, int settings, int keyboard}) reads() => (
+        window: reader.window.reads,
+        settings: reader.settings.reads,
+        keyboard: reader.keyboard.reads,
+      );
+
+      var before = reads();
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(reads(), (
+        window: before.window,
+        settings: before.settings + 1,
+        keyboard: before.keyboard,
+      ));
+
+      before = reads();
+      reader.keyboard.move(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.shown,
+          restHeight: 336,
+          duration: Duration(milliseconds: 250),
+        ),
+      );
+      await tester.pump();
+      expect(reads(), (
+        window: before.window,
+        settings: before.settings,
+        keyboard: before.keyboard + 1,
+      ));
+
+      before = reads();
+      reader.window.change(_innerReport(hingeFlat: true));
+      await tester.pump();
+      expect(reads(), (
+        window: before.window + 1,
+        settings: before.settings,
+        keyboard: before.keyboard,
+      ));
+    });
+
+    testWidgets('reads again when the reader says the hinge moved, and '
+        'rebuilds nothing when the report is the same', (tester) async {
       final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
       final features = _Features();
-      await _pump(tester, features.widget(), reader: reader);
+      final probe = _Probe();
+      await _pump(
+        tester,
+        Column(children: [features.widget(), probe.widget()]),
+        reader: reader,
+      );
       expect(features.seen, hasLength(1));
 
       reader.window.change(
@@ -371,6 +483,12 @@ void main() {
       );
       await tester.pump();
       expect(features.seen, isEmpty);
+      final builds = probe.builds;
+      reader.window.change(
+        _innerReport(activeDivisions: [_band], hingeFlat: true),
+      );
+      await tester.pump();
+      expect(probe.builds, builds, reason: 'the same report');
     });
 
     testWidgets('adds the fold half open, as one list while it holds', (
@@ -802,6 +920,17 @@ void main() {
     );
     await tester.pump();
     expect(seen.length, builds, reason: 'the same report rebuilds nothing');
+  });
+
+  testWidgets("the scope's diagnostics say the keyboard follows the view "
+      'insets where its reader cannot track it', (tester) async {
+    final reader = _FakeReader(_innerReport());
+    await _pump(tester, const SizedBox(), reader: reader);
+    final state = tester.state(find.byType(GlassPlatformScope));
+    expect(
+      state.toDiagnosticsNode().toStringDeep(),
+      contains('keyboard follows the view insets'),
+    );
   });
 
   testWidgets('the outermost scope alone reads a keyboard of its own, and '

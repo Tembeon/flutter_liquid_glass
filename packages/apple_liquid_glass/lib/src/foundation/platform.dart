@@ -1,5 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+import 'dart:ui'
+    show
+        DisplayFeature,
+        DisplayFeatureState,
+        DisplayFeatureType,
+        FlutterView,
+        ViewPadding;
 
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
@@ -178,13 +184,15 @@ class _GlassPlatformScopeState()
     _report = reader.window?.read() ?? GlassPlatformReport.none;
     _settings = reader.settings?.read() ?? GlassPlatformSettings.none;
     _keyboard = reader.keyboard?.read();
-    for (final part in reader._parts) {
-      part.addListener(_read);
-    }
+    reader.window?.addListener(_readWindow);
+    reader.settings?.addListener(_readSettings);
+    reader.keyboard?.addListener(_readKeyboard);
     WidgetsBinding.instance.addObserver(this);
     _applyBarColumnBehavior();
     final keyboard = reader.keyboard;
     final view = View.maybeOf(context);
+    _view = view;
+    if (view != null) _metricsRead(view);
     if (keyboard == null || view == null) return;
     final tracking = GlassKeyboardTracking(
       clock: MotionClockScope.of(context),
@@ -241,37 +249,74 @@ class _GlassPlatformScopeState()
     });
   }
 
+  // The view's metrics the window was last read at. A keyboard's move
+  // changes only its insets and the padding Flutter derives from them, so
+  // every frame of one reads no part of the platform.
+  FlutterView? _view;
+  Size _size = Size.zero;
+  double _pixelRatio = 0;
+  ViewPadding _viewPadding = ViewPadding.zero;
+  List<DisplayFeature> _displayFeatures = const [];
+
+  void _metricsRead(FlutterView view) {
+    _size = view.physicalSize;
+    _pixelRatio = view.devicePixelRatio;
+    _viewPadding = view.viewPadding;
+    _displayFeatures = view.displayFeatures;
+  }
+
+  bool _metricsMoved(FlutterView view) =>
+      view.physicalSize != _size ||
+      view.devicePixelRatio != _pixelRatio ||
+      !_samePadding(view.viewPadding, _viewPadding) ||
+      !listEquals(view.displayFeatures, _displayFeatures);
+
+  static bool _samePadding(ViewPadding a, ViewPadding b) =>
+      a.left == b.left &&
+      a.top == b.top &&
+      a.right == b.right &&
+      a.bottom == b.bottom;
+
   @override
   void didChangeMetrics() {
-    _read();
+    final view = _view;
+    if (view == null || _metricsMoved(view)) {
+      if (view != null) _metricsRead(view);
+      _readWindow();
+    }
     _keyboardTracking?.moved();
   }
 
   @override
-  void didChangeAccessibilityFeatures() => _read();
+  void didChangeAccessibilityFeatures() => _readSettings();
 
   @override
-  void didChangePlatformBrightness() => _read();
+  void didChangePlatformBrightness() => _readSettings();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _read();
+    if (state != AppLifecycleState.resumed) return;
+    _readSettings();
+    _readWindow();
   }
 
-  void _read() {
-    final reader = _reader!;
-    final report = reader.window?.read() ?? GlassPlatformReport.none;
-    final settings = reader.settings?.read() ?? GlassPlatformSettings.none;
-    final keyboard = reader.keyboard?.read();
-    if (report == _report && settings == _settings && keyboard == _keyboard) {
-      return;
-    }
+  void _readWindow() {
+    final report = _reader!.window?.read() ?? GlassPlatformReport.none;
+    if (report == _report) return;
     if (report.barColumn != _report.barColumn) _applyBarColumnBehavior();
-    setState(() {
-      _report = report;
-      _settings = settings;
-      _keyboard = keyboard;
-    });
+    setState(() => _report = report);
+  }
+
+  void _readSettings() {
+    final settings = _reader!.settings?.read() ?? GlassPlatformSettings.none;
+    if (settings == _settings) return;
+    setState(() => _settings = settings);
+  }
+
+  void _readKeyboard() {
+    final keyboard = _reader!.keyboard?.read();
+    if (keyboard == _keyboard) return;
+    setState(() => _keyboard = keyboard);
   }
 
   @override
@@ -282,9 +327,9 @@ class _GlassPlatformScopeState()
     }
     final reader = _reader;
     if (reader != null) {
-      for (final part in reader._parts) {
-        part.removeListener(_read);
-      }
+      reader.window?.removeListener(_readWindow);
+      reader.settings?.removeListener(_readSettings);
+      reader.keyboard?.removeListener(_readKeyboard);
       WidgetsBinding.instance.removeObserver(this);
     }
     _keyboardTracking
@@ -312,6 +357,19 @@ class _GlassPlatformScopeState()
     ]);
     _withFold = (ambient: ambient, fold: fold, features: features);
     return features;
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty(
+        'keyboard tracked',
+        value: (_reading ?? this)._keyboardTracking != null,
+        ifTrue: 'keyboard tracked',
+        ifFalse: 'keyboard follows the view insets',
+      ),
+    );
   }
 
   @override
@@ -658,8 +716,6 @@ final class const GlassPlatformReader({
 
   /// Reads nothing, for platforms that have nothing to read.
   static const none = GlassPlatformReader();
-
-  List<Listenable> get _parts => [?settings, ?window, ?keyboard];
 }
 
 /// Reads the accessibility settings a platform reports that Flutter does

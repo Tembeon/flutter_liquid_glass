@@ -201,18 +201,40 @@ final class _UIKitKeyboardReader._()
   @override
   bool track(VoidCallback moved) {
     final controller = _controllerOnMainThread();
-    if (controller == null) return false;
+    if (controller == null) {
+      _untracked('no Flutter view controller on the main thread');
+      return false;
+    }
     final tracked = objc.autoReleasePool(
       () => glass_keyboard_track(
         controller.view.ref.pointer.cast(),
         ObjCBlock_ffiVoid.listener(moved),
       ),
     );
-    if (tracked != GlassNativeKeyboardTrack.GlassNativeKeyboardTrackTracked) {
-      return false;
+    switch (tracked) {
+      case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackTracked:
+        _frame = glass_keyboard_frame();
+        return true;
+      case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackNoInputView:
+        _untracked(
+          "Flutter's text input view (FlutterTextInputView) not found",
+        );
+      case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackAccessoryTaken:
+        _untracked(
+          "Flutter's text input view has an input accessory view of its own",
+        );
     }
-    _frame = glass_keyboard_frame();
-    return true;
+    return false;
+  }
+
+  static bool _untrackedTold = false;
+
+  // Where tracking is expected, its fallback says so once a process, so a
+  // keyboard that follows the view insets is not mistaken for the probe.
+  static void _untracked(String reason) {
+    if (_untrackedTold) return;
+    _untrackedTold = true;
+    debugPrint('GlassScope: the keyboard follows the view insets: $reason.');
   }
 
   @override
