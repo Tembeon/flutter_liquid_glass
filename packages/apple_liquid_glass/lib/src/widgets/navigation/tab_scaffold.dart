@@ -949,7 +949,11 @@ class _GlassTabScaffoldState()
         margin: margin,
         opaque: panel == GlassTabSidebarPanel.flush && beside,
         quiet: quiet,
-        look: widget.style,
+        look: GlassTheme.resolveStyle(
+          context,
+          widget.style,
+          const GlassTabBarStyle(),
+        ),
         semanticLabel: widget.semanticLabel,
         accessory: widget.bottomAccessory,
         action: widget.action,

@@ -612,6 +612,10 @@ class const GlassTheme({
   static Color? primaryColorOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.primaryColor)?.primaryColor;
 
+  // The app's accent, else the system's.
+  static Color _accentOf(BuildContext context) =>
+      primaryColorOf(context) ?? GlassColors.systemBlue;
+
   /// The theme's content on the accent at [context], or null for white or
   /// black by UIKit's rule.
   static Color? primaryContrastingColorOf(BuildContext context) => _of(
@@ -649,7 +653,7 @@ class const GlassTheme({
   /// ([GlassTintAdjustment]).
   static Color tintOf(BuildContext context, [Color? color]) {
     final tint = GlassDynamicColor.resolve(
-      color ?? primaryColorOf(context) ?? GlassColors.systemBlue,
+      color ?? _accentOf(context),
       context,
     );
     return switch (GlassTintAdjustment.of(context)) {
@@ -669,7 +673,7 @@ class const GlassTheme({
   /// window's grey under an alert does not reach it.
   static Color caretColorOf(BuildContext context) {
     final tint = GlassDynamicColor.resolve(
-      primaryColorOf(context) ?? GlassColors.systemBlue,
+      _accentOf(context),
       context,
     );
     const blue = GlassColors.systemBlue;
@@ -713,7 +717,7 @@ class const GlassTheme({
     final accent = contrasting == null
         ? null
         : GlassDynamicColor.resolveWith(
-            primaryColorOf(context) ?? GlassColors.systemBlue,
+            _accentOf(context),
             traits,
           ).toARGB32();
     return (fill) {

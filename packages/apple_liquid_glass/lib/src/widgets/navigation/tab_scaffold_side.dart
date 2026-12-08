@@ -190,26 +190,17 @@ Widget _circle({
   ),
 );
 
-Color _foreground(
-  BuildContext context,
-  GlassTabBarStyle? look, {
-  required bool selected,
-}) => GlassDynamicColor.resolve(
-  look?.foregroundColor?.resolve({if (selected) WidgetState.selected}) ??
-      (selected
-          ? GlassTheme.tintOf(
-              context,
-              GlassTheme.primaryColorOf(context) ?? GlassTabBar.selected,
-            )
-          : GlassTabBar.unselected),
-  context,
-);
+Color _foreground(BuildContext context, GlassTabBarStyle look) =>
+    GlassDynamicColor.resolve(
+      look.foregroundColor?.resolve(const {}) ?? GlassTabBar.unselected,
+      context,
+    );
 
 // The button that shows the sidebar, alone on the glass circle the hidden
 // side morphs from.
 class const _SidebarButton({
   required final VoidCallback onPressed,
-  required final GlassTabBarStyle? look,
+  required final GlassTabBarStyle look,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RawGlassButton(
@@ -218,7 +209,7 @@ class const _SidebarButton({
     builder: (context, details) => Center(child: details.label),
     child: IconTheme.merge(
       data: IconThemeData(
-        color: _foreground(context, look, selected: false),
+        color: _foreground(context, look),
         size: _Regular.glyphSize,
       ),
       child: const GlassSidebarGlyph(),

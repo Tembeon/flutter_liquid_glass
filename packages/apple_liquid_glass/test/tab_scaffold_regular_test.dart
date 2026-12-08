@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +76,7 @@ Future<void> _pump(
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
   Widget? sidebarTopBackground,
   WidgetBuilder? one,
+  GlassThemeData theme = const GlassThemeData(),
 }) async {
   if (pose != null) {
     pose.apply(tester);
@@ -100,6 +102,7 @@ Future<void> _pump(
           textDirection: direction,
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
+            data: theme,
             child: GlassTabScaffold(
               controller: controller,
               layout: layout,
@@ -223,6 +226,29 @@ void main() {
     expect(bar.bottom, _portrait.height - 20);
     expect(bar.center.dx, moreOrLessEquals(_portrait.width / 2));
     expect(_padding['One']!.top, _top);
+  });
+
+  testWidgets("the sidebar button takes the theme's tab bar style", (
+    tester,
+  ) async {
+    const red = Color(0xFFFF0000);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _portrait,
+      layout: _overInPortrait,
+      theme: const GlassThemeData(
+        styles: [
+          GlassTabBarStyle(foregroundColor: WidgetStatePropertyAll(red)),
+        ],
+      ),
+    );
+    expect(
+      IconTheme.of(tester.element(find.byType(GlassSidebarGlyph).first)).color,
+      red,
+    );
   });
 
   testWidgets('the sidebar button shows the sidebar over the content, which '

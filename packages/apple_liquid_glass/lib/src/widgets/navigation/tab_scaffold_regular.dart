@@ -87,7 +87,7 @@ class const _RegularChrome({
   // Whether the side is a flush panel, an opaque fill the glass fades into.
   required final bool opaque,
   required final bool quiet,
-  required final GlassTabBarStyle? look,
+  required final GlassTabBarStyle look,
   required final String? semanticLabel,
   required final Widget? accessory,
   required final GlassTabBarAction? action,
@@ -615,7 +615,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
               role: GlassRole.bar,
               frame: _frame,
               glass: Glass.regular(
-                tint: widget.look?.backgroundColor?.resolve(const {}),
+                tint: widget.look.backgroundColor?.resolve(const {}),
               ),
               child: const SizedBox.expand(),
             ),
