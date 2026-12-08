@@ -45,11 +45,16 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// (Button Shapes on iOS before 26.1), on macOS Reduce Motion and Increase
 /// Contrast, which its embedder does not send, and on iOS Prefer Cross-Fade
 /// Transitions, the Liquid Glass slider of iOS 27 and the system's
-/// preference for reduced resource usage. It reads them again when Flutter
-/// reports a change of the accessibility features or of the brightness,
-/// and when the app resumes. A `GlassTraitsOverride` overrides them. In
-/// `flutter test` it reads nothing, so a test does not depend on the
-/// settings of the machine it runs on.
+/// preference for reduced resource usage. On Windows it reads Reduce Motion
+/// (Animation effects off) and Reduce Transparency (Transparency effects
+/// off) when it is first built, and hears of no change: Flutter's engine
+/// sends the accessibility features on `WM_THEMECHANGED` alone, and its
+/// settings plugin reports only the brightness. It reads them all again
+/// when Flutter reports a change of the accessibility features or of the
+/// brightness, and when the app resumes, which on Windows is how a change
+/// made in Settings arrives: coming back from Settings resumes the app. A
+/// `GlassTraitsOverride` overrides them. In `flutter test` it reads nothing,
+/// so a test does not depend on the settings of the machine it runs on.
 ///
 /// On every platform the outermost scope reports the motion preferences
 /// through a [MotionPlatformTraits], so motions follow Reduce Motion while

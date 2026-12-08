@@ -12,10 +12,11 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   (libraries foundation < motions < surfaces < liquid < raw < widgets on kinesis, held by
   `test/layer_rules_test.dart`); without a `GlassScope` it draws flat glass, and the adaptive
   renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
-  UIKit and AppKit through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in `src/`
-  compiled by `hook/build.dart`): the window on iOS, and the accessibility settings Flutter
-  does not report on iOS and macOS. kinesis, the motion and input engine the widgets build on
-  (springs, one clock, input regions, presentations), is its bottom namespace:
+  UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in
+  `src/` compiled by `hook/build.dart`, Windows' system libraries loaded by name): the window on
+  iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows.
+  kinesis, the motion and input engine the widgets build on (springs, one clock, input
+  regions, presentations), is its bottom namespace:
   `package:apple_liquid_glass/kinesis.dart` and `kinesis/{motion,input,widgets,presentation,testing}.dart`,
   sources in `lib/src/kinesis/`, tests in `test/kinesis/` (their own `flutter_test_config`),
   its catalog `example/lib/kinesis_main.dart`. The layer rules keep it on Flutter alone

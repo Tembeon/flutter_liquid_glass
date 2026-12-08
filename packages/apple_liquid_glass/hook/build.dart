@@ -5,10 +5,26 @@ import 'package:hooks/hooks.dart';
 
 const _assetName = 'apple_liquid_glass.dylib';
 
+/// The system libraries the Windows bindings call, which Windows loads by
+/// name: nothing to build.
+const _windowsLibraries = ['user32.dll', 'advapi32.dll'];
+
 void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
     final code = input.config.code;
+    if (code.targetOS == OS.windows) {
+      for (final library in _windowsLibraries) {
+        output.assets.code.add(
+          CodeAsset(
+            package: input.packageName,
+            name: library,
+            linkMode: DynamicLoadingSystem(Uri.file(library)),
+          ),
+        );
+      }
+      return;
+    }
     final platform = switch (code.targetOS) {
       OS.iOS => _iOS(code),
       OS.macOS => _macOS(code),

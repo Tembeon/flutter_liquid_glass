@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.g.dart';
+import 'package:apple_liquid_glass/src/foundation/platform_windows.dart';
 import 'package:apple_liquid_glass/src/foundation/uikit.g.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -39,7 +40,8 @@ final class const _NativeHapticPlayer() implements MotionHapticPlayer {
 }
 
 /// The reader of the platform the app runs on: UIKit and its settings on
-/// iOS, AppKit's settings on macOS.
+/// iOS, AppKit's settings on macOS, the settings of user32 and advapi32 on
+/// Windows.
 GlassPlatformReader createGlassPlatformReader() {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
     return GlassPlatformReader.none;
@@ -53,6 +55,9 @@ GlassPlatformReader createGlassPlatformReader() {
   }
   if (Platform.isMacOS) {
     return GlassPlatformReader(settings: _NativeSettingsReader.instance);
+  }
+  if (Platform.isWindows) {
+    return const GlassPlatformReader(settings: GlassWindowsSettingsReader());
   }
   return GlassPlatformReader.none;
 }

@@ -34,7 +34,7 @@ enum GlassInterfaceLevel() {
 /// See also:
 ///
 ///  * [GlassTraitsOverride], which sets them for a subtree.
-///  * [GlassPlatformScope], which reads those on iOS and macOS.
+///  * [GlassPlatformScope], which reads those on iOS, macOS and Windows.
 ///  * `MotionTraits`, kinesis's traits of motion.
 @immutable
 final class const GlassTraits({

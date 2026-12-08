@@ -25,6 +25,21 @@ const _members = <String, Set<String>>{
   'UIViewReservedRegionKind': {'occlusionRegionKind', 'divisionRegionKind'},
 };
 
+/// The library hook/build.dart compiles from src/ for iOS and macOS.
+const _appleAsset = 'apple_liquid_glass.dylib';
+
+/// The Win32 functions each system library gives the Windows reader, and the
+/// constants they take.
+const _windows = <String, Set<String>>{
+  'user32': {'SystemParametersInfoW', 'SPI_GETCLIENTAREAANIMATION'},
+  'advapi32': {
+    'RegGetValueW',
+    'RRF_RT_REG_DWORD',
+    'ERROR_SUCCESS',
+    'ERROR_FILE_NOT_FOUND',
+  },
+};
+
 String? _classOf(Object parent) => switch (parent) {
   ObjCInterface(:final name) => name,
   ObjCCategory(:final interface) => interface.name,
@@ -36,13 +51,24 @@ Future<void> main() async {
   Logger.root
     ..level = Level.SEVERE
     ..onRecord.listen((record) => stderr.writeln(record.message));
+  final clang = '${_clangResourceDirectory()}/include';
+  final iOS = [
+    '-isysroot',
+    iosSdkPath,
+    '-isystem',
+    clang,
+    '-target',
+    'arm64-apple-ios13.0',
+  ];
   await _generate(
     root,
     entryPoint: Uri.file(
       '$iosSdkPath/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h',
     ),
+    compilerOptions: iOS,
     bindings: 'lib/src/foundation/uikit.g.dart',
     objectiveCFile: 'src/ios/uikit.g.m',
+    asset: _appleAsset,
     visitor: Visitor(
       objCInterface: (node) {
         node.includeCategories = false;
@@ -69,8 +95,10 @@ Future<void> main() async {
   await _generate(
     root,
     entryPoint: root.resolve('src/glass_platform.h'),
+    compilerOptions: iOS,
     bindings: 'lib/src/foundation/platform.g.dart',
     objectiveCFile: 'src/platform.g.m',
+    asset: _appleAsset,
     visitor: Visitor(
       func: (node) {
         if (node.originalName.startsWith('glass_')) node.isIncluded = true;
@@ -80,6 +108,33 @@ Future<void> main() async {
       },
     ),
   );
+  final mingw = _mingwIncludeDirectory();
+  final windows = [
+    '-nostdinc',
+    '-isystem',
+    clang,
+    '-isystem',
+    mingw,
+    '-target',
+    'x86_64-w64-mingw32',
+  ];
+  for (final MapEntry(key: library, value: names) in _windows.entries) {
+    await _generate(
+      root,
+      entryPoint: Uri.file('$mingw/windows.h'),
+      compilerOptions: windows,
+      bindings: 'lib/src/foundation/$library.g.dart',
+      asset: '$library.dll',
+      visitor: Visitor(
+        func: (node) {
+          if (names.contains(node.originalName)) node.isIncluded = true;
+        },
+        macroConstant: (node) {
+          if (names.contains(node.originalName)) node.isIncluded = true;
+        },
+      ),
+    );
+  }
 }
 
 // The libclang ffigen loads does not find its own headers, such as
@@ -92,33 +147,40 @@ String _clangResourceDirectory() =>
             as String)
         .trim();
 
+// The Windows headers are mingw-w64's (`brew install mingw-w64`). Its x86-64
+// headers serve arm64 Windows too: the bindings keep the C types, which
+// dart:ffi sizes for the ABI it runs on.
+String _mingwIncludeDirectory() {
+  final prefix =
+      (Process.runSync('brew', ['--prefix', 'mingw-w64']).stdout as String)
+          .trim();
+  return '$prefix/toolchain-x86_64/x86_64-w64-mingw32/include';
+}
+
 Future<void> _generate(
   Uri root, {
   required Uri entryPoint,
+  required List<String> compilerOptions,
   required String bindings,
-  required String objectiveCFile,
+  required String asset,
   required Visitor visitor,
+  String? objectiveCFile,
 }) async {
   await FfiGenerator(
     input: Input(
       entryPoints: [entryPoint],
-      compilerOptions: [
-        '-isysroot',
-        iosSdkPath,
-        '-isystem',
-        '${_clangResourceDirectory()}/include',
-        '-target',
-        'arm64-apple-ios13.0',
-      ],
+      compilerOptions: compilerOptions,
     ),
-    objectiveC: const ObjectiveC(),
+    objectiveC: objectiveCFile == null ? null : const ObjectiveC(),
     visitors: [visitor],
     output: Output(
       dart: DartOutput(path: root.resolve(bindings)),
-      objectiveCFile: root.resolve(objectiveCFile),
+      objectiveCFile: objectiveCFile == null
+          ? null
+          : root.resolve(objectiveCFile),
       commentType: const CommentType.none(),
-      style: const NativeExternalBindings(
-        assetId: 'package:apple_liquid_glass/apple_liquid_glass.dylib',
+      style: NativeExternalBindings(
+        assetId: 'package:apple_liquid_glass/$asset',
       ),
     ),
   ).generate(logger: Logger.root);

@@ -674,9 +674,10 @@ What the widgets do today:
   animations) or from kinesis's `MotionTraitsOverride`. A widget that moves
   differently under it says so in its dartdoc.
 - Reduce Transparency: Flutter does not report it. `GlassScope` reads it on
-  iOS and macOS through FFI, along with Show Borders and, on iOS, Prefer
-  Cross-Fade Transitions, the Liquid Glass slider and, from iOS 27, whether
-  the system prefers that apps reduce their resource usage. Elsewhere, or to
+  iOS, macOS and Windows through FFI, along with Show Borders on iOS and
+  macOS and, on iOS, Prefer Cross-Fade Transitions, the Liquid Glass slider
+  and, from iOS 27, whether the system prefers that apps reduce their
+  resource usage. Elsewhere, or to
   override it, pass it in with `GlassTraitsOverride(data:
   GlassTraitsOverrideData(reduceTransparency: true), child: ...)`. The liquid and
   fake renderers then draw glass as iOS 27 does under it: no refraction, a

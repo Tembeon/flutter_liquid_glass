@@ -9,8 +9,10 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    - lib/src/foundation/advapi32.g.dart
     - lib/src/foundation/platform.g.dart
     - lib/src/foundation/uikit.g.dart
+    - lib/src/foundation/user32.g.dart
 include: package:lintervention/analysis_options.yaml
 
 linter:

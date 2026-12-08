@@ -22,8 +22,8 @@
 ///
 /// It promises that the traits report what Flutter reports (contrast, bold
 /// text) and Reduce Motion through kinesis's one channel,
-/// `MotionTraitsOverride`. Flutter reports no Reduce Transparency: on iOS
-/// and macOS a `GlassPlatformScope` reads it, and the other settings
+/// `MotionTraitsOverride`. Flutter reports no Reduce Transparency: on iOS,
+/// macOS and Windows a `GlassPlatformScope` reads it, and the other settings
 /// Flutter does not know, through FFI, and an app overrides them with
 /// `GlassTraitsOverride`. On iOS the scope also reads the kind of device,
 /// the size classes, iPhone Duo's column and crease and what the hardware
