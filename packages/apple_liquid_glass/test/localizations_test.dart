@@ -26,11 +26,14 @@ class const _GermanDelegate()
 Future<GlassLocalizations> _read(
   WidgetTester tester, {
   List<LocalizationsDelegate<Object?>>? delegates,
+  Locale locale = const Locale('en', 'US'),
 }) async {
   late GlassLocalizations strings;
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFF000000),
+      locale: locale,
+      supportedLocales: [locale],
       localizationsDelegates: delegates,
       builder: (context, child) => Builder(
         builder: (context) {
@@ -77,6 +80,51 @@ void main() {
     );
     expect(strings.sheetGrabberLabel, 'Blattgriff');
     expect(strings.sheetDismissLabel, 'Dismiss sheet');
+  });
+
+  testWidgets("the default delegate supports English alone, so an app's "
+      'delegate listed after it loads every other language', (tester) async {
+    expect(
+      DefaultGlassLocalizations.delegate.isSupported(const Locale('en', 'GB')),
+      isTrue,
+    );
+    expect(
+      DefaultGlassLocalizations.delegate.isSupported(const Locale('de')),
+      isFalse,
+    );
+    final strings = await _read(
+      tester,
+      locale: const Locale('de'),
+      delegates: const [
+        DefaultGlassLocalizations.delegate,
+        _GermanDelegate(),
+        DefaultWidgetsLocalizations.delegate,
+      ],
+    );
+    expect(strings.sheetGrabberLabel, 'Blattgriff');
+  });
+
+  testWidgets('a locale with no strings reads English, noted in the log once '
+      'per locale', (tester) async {
+    final printed = <String>[];
+    final saved = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    try {
+      for (final locale in const [
+        Locale('fr'),
+        Locale('fr'),
+        Locale('ja'),
+        Locale('en', 'GB'),
+      ]) {
+        final strings = await _read(tester, locale: locale);
+        expect(strings.sheetGrabberLabel, 'Sheet grabber');
+      }
+    } finally {
+      debugPrint = saved;
+    }
+    expect(printed, hasLength(2));
+    expect(printed.first, contains('fr'));
+    expect(printed.last, contains('ja'));
   });
 
   testWidgets('the default delegate loads English', (tester) async {

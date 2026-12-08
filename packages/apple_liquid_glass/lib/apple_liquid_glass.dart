@@ -29,6 +29,11 @@
 /// `GlassTabScaffold`, and a sheet, an alert or a popover comes from its
 /// `showGlass*` function.
 ///
+/// The words the widgets say to assistive technology are
+/// `GlassLocalizations`, in English unless the app lists a
+/// `LocalizationsDelegate<GlassLocalizations>` of its own in
+/// `localizationsDelegates`, as it lists Flutter's.
+///
 /// ## The libraries
 ///
 /// Lowest first: none depends on one listed after it. A package that builds

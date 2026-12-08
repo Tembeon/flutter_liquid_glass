@@ -656,7 +656,10 @@ What the widgets do today:
   `incrementLabel`, `decrementLabel` and `semanticFormatterCallback`. The
   words the widgets say to assistive technology come from
   `GlassLocalizations`: English (`DefaultGlassLocalizations`) unless the app
-  registers a `LocalizationsDelegate<GlassLocalizations>`.
+  lists a `LocalizationsDelegate<GlassLocalizations>` of its own in
+  `localizationsDelegates`, beside Flutter's. The package's
+  `DefaultGlassLocalizations.delegate` supports English alone, and in debug
+  mode a locale the app loads no strings for is noted in the log once.
 - Keyboard and focus: controls take a `focusNode` and `autofocus`. A button
   is pressed by the app's `ActivateIntent` (Space and Enter under a
   `WidgetsApp`) and by the accessibility tap. A control focused from the

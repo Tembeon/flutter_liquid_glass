@@ -9,10 +9,15 @@ import 'package:flutter/widgets.dart';
 ///
 /// Found with [GlassLocalizations.of] through Flutter's [Localizations]. An
 /// app that registers no delegate gets the English
-/// [DefaultGlassLocalizations]; an app that translates registers its own
-/// `LocalizationsDelegate<GlassLocalizations>` in its
-/// `localizationsDelegates`, usually a subclass of
+/// [DefaultGlassLocalizations], and in debug mode a note in the log, once
+/// per locale, when its locale is not English. An app that translates lists
+/// its own `LocalizationsDelegate<GlassLocalizations>` in its
+/// `localizationsDelegates` beside Flutter's, usually loading a subclass of
 /// [DefaultGlassLocalizations] that overrides what it translates.
+///
+/// Formatting numbers and dates in the user's locale needs a library such as
+/// `intl`, which this package does not depend on, so an app's own
+/// [GlassLocalizations] formats them in its languages.
 ///
 /// See also:
 ///
@@ -25,9 +30,36 @@ abstract class const GlassLocalizations() {
   /// The strings of the closest [Localizations] that loaded a
   /// [GlassLocalizations], or the English [DefaultGlassLocalizations] when
   /// none did.
-  static GlassLocalizations of(BuildContext context) =>
-      Localizations.of<GlassLocalizations>(context, GlassLocalizations) ??
-      const DefaultGlassLocalizations();
+  ///
+  /// In debug mode, falling back for a locale that is not English is noted
+  /// in the log once per locale: Flutter notes a locale only for the
+  /// delegates an app lists, and an app that lists none for these strings
+  /// would otherwise not learn that its glass widgets speak English.
+  static GlassLocalizations of(BuildContext context) {
+    final loaded = Localizations.of<GlassLocalizations>(
+      context,
+      GlassLocalizations,
+    );
+    if (loaded != null) return loaded;
+    if (kDebugMode) _debugNoteFallback(context);
+    return const DefaultGlassLocalizations();
+  }
+
+  static final _debugNoted = <Locale>{};
+
+  static void _debugNoteFallback(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
+    if (locale != null &&
+        locale.languageCode != 'en' &&
+        _debugNoted.add(locale)) {
+      debugPrint(
+        'GlassLocalizations: no delegate loads strings for $locale, so the '
+        'glass widgets speak English there. List a '
+        'LocalizationsDelegate<GlassLocalizations> that supports it in '
+        'localizationsDelegates.',
+      );
+    }
+  }
 
   /// The name of an alert whose title and message are not plain text, as
   /// `CupertinoLocalizations.alertDialogLabel` names one.
@@ -233,8 +265,12 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   /// Creates the English strings.
   this;
 
-  /// A delegate that loads the English strings for every locale, for an
-  /// app that lists its delegates and wants the package's English ones.
+  /// A delegate that loads the English strings for an English locale, for
+  /// an app that lists its delegates.
+  ///
+  /// It supports English alone, as Flutter's
+  /// `DefaultCupertinoLocalizations.delegate` does, so an app's own delegate
+  /// listed after it loads every other language.
   static const LocalizationsDelegate<GlassLocalizations> delegate =
       _DefaultGlassLocalizationsDelegate();
 
@@ -458,7 +494,7 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
 class const _DefaultGlassLocalizationsDelegate()
     extends LocalizationsDelegate<GlassLocalizations> {
   @override
-  bool isSupported(Locale locale) => true;
+  bool isSupported(Locale locale) => locale.languageCode == 'en';
 
   @override
   Future<GlassLocalizations> load(Locale locale) =>
