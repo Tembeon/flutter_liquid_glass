@@ -195,12 +195,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   final _layerVisible = ValueNotifier<bool>(true);
 
   @override
-  void initState() {
-    super.initState();
-    markPreviewSource(_previewSource);
-  }
-
-  @override
   ValueListenable<bool> get _layerShown => _layerVisible;
 
   @override
@@ -463,7 +457,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The preview a page commits out of, while the app takes taps on it.
   Widget _committable(Widget preview) => widget.onPreviewPressed == null
       ? preview
-      : GlassZoomSource(source: _previewSource, child: preview);
+      : GlassZoomSource(source: _previewSource, preview: true, child: preview);
 
   @override
   List<Widget> _backdrop(_MenuLayerState layer) {
@@ -558,6 +552,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                       ? widget.child
                       : GlassZoomSource(
                           source: _showing ? _idleSource : _previewSource,
+                          preview: !_showing,
                           child: widget.child,
                         ),
                 ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +115,71 @@ void main() {
     );
     await _frames(tester, 90);
     expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets("an app's own preview source grows its page as a context "
+      "menu's preview commits, filling the container from the preview's "
+      'centre, and a source that is no preview zooms the page from its top', (
+    tester,
+  ) async {
+    for (final preview in [true, false]) {
+      _phone(tester);
+      final source = MotionSource();
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) =>
+              GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          home: Align(
+            alignment: const Alignment(0, -0.5),
+            child: GlassZoomSource(
+              source: source,
+              preview: preview,
+              child: const SizedBox(
+                key: _held,
+                width: 120,
+                height: 80,
+                child: ColoredBox(color: Color(0xFF3478F6)),
+              ),
+            ),
+          ),
+        ),
+      );
+      final rest = tester.getRect(find.byKey(_held));
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              GlassPageRoute<void>(
+                source: source,
+                builder: (_) => const ColoredBox(
+                  key: _page,
+                  color: Color(0xFFFFFFFF),
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final first = tester.getRect(find.byKey(_page));
+      final off = (first.center.dy - rest.center.dy).abs();
+      if (preview) {
+        expect(first.center.dx, closeTo(rest.center.dx, 6));
+        expect(off, lessThan(6), reason: 'the page fills from the centre');
+      } else {
+        expect(first.top, closeTo(rest.top, 6));
+        expect(off, greaterThan(40), reason: 'the page hangs from the top');
+      }
+      await _frames(tester, 90);
+      expect(
+        tester.getRect(find.byKey(_page)),
+        const Rect.fromLTWH(0, 0, 402, 874),
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a tap on the preview of a menu whose app pushes nothing '

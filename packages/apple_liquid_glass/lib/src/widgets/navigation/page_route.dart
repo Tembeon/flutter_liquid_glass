@@ -362,14 +362,9 @@ class GlassPageRoute<T>({
 // crossfades into the page.
 final _looks = Expando<Widget>('GlassZoomSource.look');
 
-// The sources that are a context menu's preview, which a page commits out
-// of as UIKit commits a tapped preview.
+// Whether each zoom source is a preview, which a page commits out of as
+// UIKit commits a tapped preview.
 final _previewSources = Expando<bool>('GlassZoomSource.preview');
-
-/// Marks [source] as a context menu's preview: a [GlassPageRoute] pushed
-/// with it grows out of it as UIKit commits a tapped preview.
-@internal
-void markPreviewSource(MotionSource source) => _previewSources[source] = true;
 
 /// The widget a [GlassPageRoute] with a [source] grows out of when it is
 /// pushed and lands in when it is popped.
@@ -397,6 +392,14 @@ class const GlassZoomSource({
   /// The radius of the source's corners, which the zoom's corners turn
   /// from into the display's.
   final double borderRadius = 0,
+
+  /// Whether [child] is a context menu's lifted preview, which a page
+  /// pushed with [source] commits out of as UIKit commits a tapped preview:
+  /// the preview fills the growing container and fades out over its first
+  /// 0.14 s while the screen behind gives way to the page's background, in
+  /// place of the zoom's crossfade and dim. `GlassContextMenu` marks its
+  /// own preview; an app's own preview marks it here.
+  final bool preview = false,
   super.key,
 }) extends StatelessWidget {
   /// Marks [child] as the [source] of a page.
@@ -405,6 +408,7 @@ class const GlassZoomSource({
   @override
   Widget build(BuildContext context) {
     _looks[source] = child;
+    _previewSources[source] = preview;
     return MotionSourceBox(
       source: source,
       borderRadius: BorderRadius.all(Radius.circular(borderRadius)),

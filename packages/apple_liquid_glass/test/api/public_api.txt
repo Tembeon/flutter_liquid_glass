@@ -6021,10 +6021,12 @@ class GlassZoomSource extends StatelessWidget
     required MotionSource source,
     required Widget child,
     double borderRadius = ...,
+    bool preview = ...,
     Key? key,
   })
   final double borderRadius
   final Widget child
+  final bool preview
   final MotionSource source
   overrides: build
 final class HoldRepeat
