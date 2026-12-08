@@ -185,9 +185,14 @@ class _AlertViewState() extends State<_AlertView> {
 
   TextStyle _labelStyle(GlassAlertAction action, BuildContext context) {
     final look = _look;
-    final label = GlassTheme.labelColorOf(context);
+    final GlassResolvedColorScheme(
+      :label,
+      :tertiaryLabel,
+    ) = GlassTheme.colorsOf(
+      context,
+    );
     final color = !action.isEnabled
-        ? GlassTheme.tertiaryLabelColorOf(context)
+        ? tertiaryLabel
         : _tinted(action)
         ? look.defaultActionColor ??
               GlassTheme.contentColorOf(context)(
@@ -227,7 +232,7 @@ class _AlertViewState() extends State<_AlertView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _unocclude ??= GlassTheme.occlude(context, _opacity);
+    _unocclude ??= GlassTintAdjustment.occlude(context, _opacity);
     final dismissing = PresentationHandle.of(context).dismissing;
     if (!identical(dismissing, _dismissing)) {
       _dismissing?.removeListener(_dismissingChanged);
@@ -343,7 +348,7 @@ class _AlertViewState() extends State<_AlertView> {
   }
 
   Widget _buildCard(double width, BuildContext context) {
-    final label = GlassTheme.labelColorOf(context);
+    final label = GlassTheme.colorsOf(context).label;
     final title = widget.title;
     final message = widget.message;
     final both = title != null && message != null;
@@ -601,10 +606,7 @@ class const _AlertFieldLook({
     final text = scale.resolve(
       TextStyle(
         fontSize: _AlertLook.textFontSize,
-        color: GlassDynamicColor.resolve(
-          GlassTheme.labelColorOf(context),
-          context,
-        ),
+        color: GlassTheme.colorsOf(context).label,
       ),
     );
     const radius = Radius.circular(GlassTextFieldBorderStyle.filledRadius);

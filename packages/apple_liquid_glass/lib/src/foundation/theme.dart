@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/glass.dart';
-import 'package:apple_liquid_glass/src/foundation/tint_occlusion.dart';
+import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -108,6 +108,42 @@ final class const GlassColorScheme({
       )
       ..add(ColorProperty('label', label, defaultValue: null))
       ..add(ColorProperty('tertiaryLabel', tertiaryLabel, defaultValue: null));
+  }
+}
+
+/// The text colors at a place: a [GlassColorScheme] over the native colors,
+/// every one set and resolved for the traits there.
+///
+/// [GlassTheme.colorsOf] gives it. Backgrounds, fills and separators are not
+/// in it: a component exposes them in its style, as UIKit gives an app no
+/// re-theme of them either.
+@immutable
+final class const GlassResolvedColorScheme({
+  /// Primary text: [GlassColorScheme.label], else [GlassColors.label].
+  required final Color label,
+
+  /// Tertiary text and disabled labels: [GlassColorScheme.tertiaryLabel],
+  /// else [GlassColors.tertiaryLabel].
+  required final Color tertiaryLabel,
+}) with Diagnosticable {
+  /// Creates the colors of a place.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassResolvedColorScheme &&
+      other.label == label &&
+      other.tertiaryLabel == tertiaryLabel;
+
+  @override
+  int get hashCode => Object.hash(label, tertiaryLabel);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('label', label))
+      ..add(ColorProperty('tertiaryLabel', tertiaryLabel));
   }
 }
 
@@ -461,8 +497,9 @@ class const GlassThemeData({
 /// enclosing one instead of replacing it.
 ///
 /// A widget that reads one part of the theme ([primaryColorOf],
-/// [primaryContrastingColorOf], [fontFamilyOf], [colorSchemeOf], or one
-/// style with [styleOf]) rebuilds only when that part changes.
+/// [primaryContrastingColorOf], [fontFamilyOf], [colorSchemeOf] or
+/// [colorsOf], or one style with [styleOf]) rebuilds only when that part
+/// changes.
 ///
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
@@ -500,7 +537,10 @@ class const GlassTheme({
         aspect: aspect,
       )?.data;
 
-  /// The theme's accent at [context], or null for the native one.
+  /// The accent the app set at [context], or null where it set none.
+  ///
+  /// For a component that asks whether the app chose an accent; [tintOf]
+  /// is the color to paint with.
   static Color? primaryColorOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.primaryColor)?.primaryColor;
 
@@ -515,25 +555,27 @@ class const GlassTheme({
   static String? fontFamilyOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.fontFamily)?.fontFamily;
 
-  /// The theme's color scheme at [context], or null without one.
+  /// The color scheme the app set at [context], or null where it set none.
+  ///
+  /// For a component that keeps a measured color of its own unless the app
+  /// sets one, such as a menu's title; [colorsOf] gives the colors to paint
+  /// with.
   static GlassColorScheme? colorSchemeOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.colorScheme)?.colorScheme;
 
   /// The tint at [context]: [color], else the theme's accent, else the
-  /// system blue, resolved, and grey while an alert, an action sheet or a
-  /// popover is up over it ([occlude]): the grey of its luminance, at 0.8
-  /// of its alpha, as iOS dims a window's tint.
-  ///
-  /// Measured on the iOS 27.2 simulator: the grey and its alpha (colors
-  /// passport, "Tint dimming").
+  /// system blue, resolved, and dimmed where the tint adjustment there says
+  /// so, as under an alert, an action sheet or a popover
+  /// ([GlassTintAdjustment]).
   static Color tintOf(BuildContext context, [Color? color]) {
     final tint = GlassDynamicColor.resolve(
       color ?? primaryColorOf(context) ?? GlassColors.systemBlue,
       context,
     );
-    return GlassTintOcclusion.occludedOf(context)
-        ? GlassColorsInternal.dimmedTint(tint)
-        : tint;
+    return switch (GlassTintAdjustment.of(context)) {
+      GlassTintAdjustmentMode.normal => tint,
+      GlassTintAdjustmentMode.dimmed => GlassTintAdjustment.dim(tint),
+    };
   }
 
   /// The caret of a text input at [context] that sets none of its own, as UIKit
@@ -557,25 +599,21 @@ class const GlassTheme({
         : tint;
   }
 
-  /// Registers the [progress], 0 to 1, of an alert, an action sheet or a
-  /// popover over the window of [context], whose tint is grey while it is
-  /// past half its way in; returns the call that forgets it.
+  /// The text colors at [context]: the app's [GlassColorScheme] over the
+  /// native colors, resolved for the traits there.
   ///
-  /// The window is the one under the nearest `GlassScope`; without one
-  /// nothing greys and the returned call does nothing.
-  static VoidCallback occlude(
-    BuildContext context,
-    ValueListenable<double> progress,
-  ) => GlassTintOcclusion.occlude(context, progress);
-
-  /// [child] with the tint undimmed: what a presentation that occludes the
-  /// window draws itself.
-  static Widget unoccluded({required Widget child}) =>
-      GlassTintOcclusion.clear(child: child);
-
-  /// The scheme's label at [context], or [GlassColors.label].
-  static Color labelColorOf(BuildContext context) =>
-      colorSchemeOf(context)?.label ?? GlassColors.label;
+  /// Flutter: `CupertinoTheme.of`, which gives its colors resolved. The
+  /// widget at [context] rebuilds when the scheme or the traits change.
+  static GlassResolvedColorScheme colorsOf(BuildContext context) {
+    final scheme = colorSchemeOf(context);
+    final traits = GlassTraits.of(context);
+    Color resolved(Color? color, Color native) =>
+        GlassDynamicColor.resolveWith(color ?? native, traits);
+    return GlassResolvedColorScheme(
+      label: resolved(scheme?.label, GlassColors.label),
+      tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
+    );
+  }
 
   /// The text and glyphs on a fill at [context], read once for every fill it is
   /// asked about: [GlassThemeData.primaryContrastingColor] on the accent, else
@@ -598,11 +636,6 @@ class const GlassTheme({
       return GlassColorsInternal.legibleOn(drawn, traits);
     };
   }
-
-  /// The scheme's tertiary label at [context], or
-  /// [GlassColors.tertiaryLabel].
-  static Color tertiaryLabelColorOf(BuildContext context) =>
-      colorSchemeOf(context)?.tertiaryLabel ?? GlassColors.tertiaryLabel;
 
   /// The theme's style of type [T] at [context]; null when the theme has
   /// none.
@@ -652,15 +685,6 @@ class _GlassThemeState() extends State<GlassTheme> {
       child: _GlassThemeScope(data: merged, child: widget.child),
     );
   }
-}
-
-/// Package-internal members of [GlassTheme].
-@internal
-extension GlassThemeInternal on GlassTheme {
-  /// The root under which a presentation [occlude]s the tint of the window:
-  /// an app's `GlassScope` puts it over [child].
-  static Widget occlusion({required Widget child}) =>
-      GlassTintOcclusion(child: child);
 }
 
 enum _GlassThemeAspect(

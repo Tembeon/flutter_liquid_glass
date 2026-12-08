@@ -252,15 +252,13 @@ PresentationRoute<T> glassPopoverRoute<T>(
       motion: (environment) => PopoverMotion(clock: environment.clock),
       builder: (context, motion) => GlassPresentationBoundary(
         level: GlassInterfaceLevel.elevated,
-        child: GlassTheme.unoccluded(
-          child: _PopoverView(
-            motion: motion,
-            source: source,
-            permitted: permittedArrowDirections,
-            canOverlapSource: canOverlapAnchor,
-            style: style,
-            builder: builder,
-          ),
+        child: _PopoverView(
+          motion: motion,
+          source: source,
+          permitted: permittedArrowDirections,
+          canOverlapSource: canOverlapAnchor,
+          style: style,
+          builder: builder,
         ),
       ),
       dismiss: isDismissible
@@ -330,7 +328,7 @@ class _PopoverViewState() extends State<_PopoverView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _unocclude ??= GlassTheme.occlude(context, _opacity);
+    _unocclude ??= GlassTintAdjustment.occlude(context, _opacity);
   }
 
   @override

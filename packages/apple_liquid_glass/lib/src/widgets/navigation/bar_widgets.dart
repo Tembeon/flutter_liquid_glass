@@ -644,7 +644,7 @@ class const _BarItem({
             (enabled ? own : null) ??
                 styled ??
                 (enabled
-                    ? GlassTheme.labelColorOf(context)
+                    ? GlassTheme.colorsOf(context).label
                     : _disabledIconColor),
             context,
           );
@@ -852,7 +852,8 @@ class const GlassBackChevron({super.key}) extends StatelessWidget {
     height: _BarItem._chevronHeight,
     child: CustomPaint(
       painter: GlassChevronPainter(
-        color: IconTheme.of(context).color ?? GlassTheme.labelColorOf(context),
+        color:
+            IconTheme.of(context).color ?? GlassTheme.colorsOf(context).label,
         pointsLeft: !context.isRightToLeft,
       ),
     ),

@@ -390,10 +390,7 @@ void main() {
       expect(
         _label(tester),
         isSameColorAs(
-          GlassDynamicColor.resolve(
-            GlassTheme.tertiaryLabelColorOf(context),
-            context,
-          ),
+          GlassTheme.colorsOf(context).tertiaryLabel,
         ),
       );
     });

@@ -745,8 +745,8 @@ GlassListStyle _sectionLook(
   GlassListStyle? style, [
   GlassListLayout layout = GlassListLayout.insetGrouped,
 ]) {
-  final label = GlassTheme.labelColorOf(context);
-  final tertiary = GlassTheme.tertiaryLabelColorOf(context);
+  final GlassResolvedColorScheme(:label, tertiaryLabel: tertiary) =
+      GlassTheme.colorsOf(context);
   return GlassTheme.resolveStyle(
     context,
     style,

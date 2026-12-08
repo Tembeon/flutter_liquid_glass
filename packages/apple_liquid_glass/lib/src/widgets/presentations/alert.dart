@@ -517,19 +517,17 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         : PopoverMotion(clock: environment.clock),
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.elevated,
-      child: GlassTheme.unoccluded(
-        child: _AlertView(
-          motion: motion,
-          title: title,
-          message: message,
-          textFields: textFields,
-          actions: actions,
-          style: style,
-          actionSheet: actionSheet,
-          anchorRect: anchorRect,
-          anchorPoint: anchorPoint,
-          permitted: permitted,
-        ),
+      child: _AlertView(
+        motion: motion,
+        title: title,
+        message: message,
+        textFields: textFields,
+        actions: actions,
+        style: style,
+        actionSheet: actionSheet,
+        anchorRect: anchorRect,
+        anchorPoint: anchorPoint,
+        permitted: permitted,
       ),
     ),
     dismiss: DismissPolicy({

@@ -13,10 +13,7 @@ class const GlassAmbientStyle({required final Widget child, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final label = GlassDynamicColor.resolve(
-      GlassTheme.labelColorOf(context),
-      context,
-    );
+    final label = GlassTheme.colorsOf(context).label;
     return IconTheme.merge(
       data: IconThemeData(color: label),
       child: DefaultTextStyle.merge(

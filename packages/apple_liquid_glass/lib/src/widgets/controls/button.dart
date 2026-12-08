@@ -487,7 +487,7 @@ class GlassButton extends StatelessWidget {
   /// [GlassButtonStyle.builder] is set,
   /// and [GlassButtonStyle.backgroundColor] only on a prominent button.
   GlassButtonStyle defaultStyleOf(BuildContext context) {
-    final disabledLabel = GlassTheme.tertiaryLabelColorOf(context);
+    final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
     if (_plain) {
       return GlassButtonStyle(
         foregroundColor: WidgetStateMapper<Color?>({
@@ -500,7 +500,7 @@ class GlassButton extends StatelessWidget {
         iconSize: const WidgetStatePropertyAll(_iconSize),
       );
     }
-    final label = GlassTheme.labelColorOf(context);
+    final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
       final tint = GlassTheme.tintOf(context);
       final tintedFill = tint.withValues(

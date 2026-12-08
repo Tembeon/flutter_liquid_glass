@@ -189,10 +189,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
-    final glyph = GlassDynamicColor.resolve(
-      GlassTheme.labelColorOf(context),
-      context,
-    );
+    final glyph = GlassTheme.colorsOf(context).label;
     final open = _motion.isOpen;
     final metrics = widget.metrics;
     final bottomInset = BarRoom.bottomOf(context, inset: metrics.bottomInset);

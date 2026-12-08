@@ -354,14 +354,9 @@ class const _StepperLook({
   @override
   Widget build(BuildContext context) {
     final color = StateColors(context, details.states);
-    final foreground = color(
-      look.foregroundColor,
-      GlassTheme.labelColorOf(context),
-    );
-    final limit = GlassDynamicColor.resolve(
-      GlassTheme.tertiaryLabelColorOf(context),
-      context,
-    );
+    final colors = GlassTheme.colorsOf(context);
+    final foreground = color(look.foregroundColor, colors.label);
+    final limit = colors.tertiaryLabel;
     Widget half(GlassStepperHalf side, Widget? icon) {
       final can = side == GlassStepperHalf.decrement
           ? details.canDecrement

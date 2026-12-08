@@ -451,10 +451,7 @@ class const GlassToast({
 
   @override
   Widget build(BuildContext context) {
-    final label = GlassDynamicColor.resolve(
-      GlassTheme.labelColorOf(context),
-      context,
-    );
+    final label = GlassTheme.colorsOf(context).label;
     final secondary = GlassDynamicColor.resolve(
       GlassColors.secondaryLabel,
       context,

@@ -206,7 +206,7 @@ class _GlassSliverRefreshControlState()
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(
-      widget.color ?? GlassTheme.labelColorOf(context),
+      widget.color ?? GlassTheme.colorsOf(context).label,
       context,
     );
     final refreshing = GlassDynamicColor.resolve(
@@ -253,10 +253,7 @@ class _GlassSliverRefreshControlState()
                   child: DefaultTextStyle(
                     style: TextStyle(
                       fontSize: _Metrics.titleSize,
-                      color: GlassDynamicColor.resolve(
-                        GlassTheme.labelColorOf(context),
-                        context,
-                      ),
+                      color: GlassTheme.colorsOf(context).label,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 1,

@@ -69,7 +69,14 @@ export 'src/foundation/target.dart'
         glassMinimumTargetExtent,
         glassTargetReach;
 export 'src/foundation/theme.dart'
-    show GlassColorScheme, GlassStyle, GlassTheme, GlassThemeData;
+    show
+        GlassColorScheme,
+        GlassResolvedColorScheme,
+        GlassStyle,
+        GlassTheme,
+        GlassThemeData;
+export 'src/foundation/tint_adjustment.dart'
+    show GlassTintAdjustment, GlassTintAdjustmentMode;
 export 'src/foundation/touch_glow.dart' show GlassTouchGlow;
 export 'src/foundation/traits.dart'
     show

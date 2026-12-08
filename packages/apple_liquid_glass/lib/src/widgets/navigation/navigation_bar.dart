@@ -678,7 +678,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       const GlassNavigationBarStyle(),
     );
     final color = GlassDynamicColor.resolve(
-      look.foregroundColor ?? GlassTheme.labelColorOf(context),
+      look.foregroundColor ?? GlassTheme.colorsOf(context).label,
       context,
     );
     final inBar = widget.largeTitleInBar ? widget.largeTitle : null;

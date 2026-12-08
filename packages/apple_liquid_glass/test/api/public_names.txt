@@ -223,6 +223,7 @@ GlassProgressViewStyle
 GlassRefreshCallback
 GlassRenderer
 GlassRendererScope
+GlassResolvedColorScheme
 GlassRole
 GlassSafeAreaBar
 GlassScope
@@ -346,6 +347,8 @@ GlassTextView
 GlassTheme
 GlassThemeData
 GlassTimePicker
+GlassTintAdjustment
+GlassTintAdjustmentMode
 GlassToast
 GlassToastBuilder
 GlassToastEntry

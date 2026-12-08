@@ -251,7 +251,7 @@ class const _ActionCircle({
               )(
                 WidgetStateMapper<Color?>({
                   WidgetState.disabled: GlassColors.tertiaryLabel,
-                  WidgetState.any: GlassTheme.labelColorOf(context),
+                  WidgetState.any: GlassTheme.colorsOf(context).label,
                 }),
               ),
         ),
@@ -291,7 +291,7 @@ class const _ProminentCircle({
                 ? GlassDynamicColor.resolve(GlassColors.tertiaryLabel, context)
                 : selected
                 ? GlassTheme.tintOf(context)
-                : GlassTheme.labelColorOf(context),
+                : GlassTheme.colorsOf(context).label,
           ),
           child: Center(
             child: selected

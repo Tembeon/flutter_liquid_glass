@@ -223,10 +223,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
       ),
     );
     if (!GlassTraits.of(context).showBorders) return body;
-    final label = GlassDynamicColor.resolve(
-      GlassTheme.labelColorOf(context),
-      context,
-    );
+    final label = GlassTheme.colorsOf(context).label;
     return CustomPaint(
       foregroundPainter: _Border(
         frame: frame,

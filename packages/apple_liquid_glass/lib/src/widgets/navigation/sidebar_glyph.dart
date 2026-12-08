@@ -21,7 +21,7 @@ class const GlassSidebarGlyph({super.key}) extends StatelessWidget {
       height: size,
       child: CustomPaint(
         painter: _SidebarPainter(
-          theme.color ?? GlassTheme.labelColorOf(context),
+          theme.color ?? GlassTheme.colorsOf(context).label,
           Directionality.of(context),
         ),
       ),

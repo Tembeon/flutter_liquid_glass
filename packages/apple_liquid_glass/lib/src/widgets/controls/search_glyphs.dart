@@ -7,7 +7,7 @@ import 'package:meta/meta.dart';
 Color _glyphColor(BuildContext context, Color? color) {
   if (color != null) return color;
   final theme = IconTheme.of(context);
-  final themed = theme.color ?? GlassTheme.labelColorOf(context);
+  final themed = theme.color ?? GlassTheme.colorsOf(context).label;
   final opacity = theme.opacity;
   return opacity == null
       ? themed

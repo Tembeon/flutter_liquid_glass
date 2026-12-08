@@ -1442,6 +1442,7 @@ const Map<String, String> nonInteractive = {
   'GlassTabScaffold':
       'switches tabs and keeps the stack of each; its tab bar is an entry',
   'GlassTheme': 'provides the theme to its subtree',
+  'GlassTintAdjustment': 'sets how the tint shows in its subtree',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
   'GlassZoomSource': 'marks a child as the source of a zoom transition',
   'LensMotion': 'the lens law; a control runs it, it takes no input',

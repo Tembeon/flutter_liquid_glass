@@ -271,7 +271,7 @@ class const GlassSearchField({
   }
 
   static GlassSearchFieldStyle _defaults(BuildContext context) {
-    final label = GlassTheme.labelColorOf(context);
+    final label = GlassTheme.colorsOf(context).label;
     return GlassSearchFieldStyle(
       backgroundColor: const WidgetStateMapper<Color?>({
         WidgetState.disabled: GlassSearchField.disabledFill,

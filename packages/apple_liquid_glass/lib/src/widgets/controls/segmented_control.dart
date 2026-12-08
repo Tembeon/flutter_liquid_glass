@@ -336,7 +336,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     thumbColor: const WidgetStatePropertyAll(_thumb),
     foregroundColor: WidgetStateMapper<Color?>({
       WidgetState.disabled: _disabledLabel,
-      WidgetState.any: GlassTheme.labelColorOf(context),
+      WidgetState.any: GlassTheme.colorsOf(context).label,
     }),
     textStyle: const WidgetStateMapper<TextStyle?>({
       WidgetState.selected: _selectedLabel,

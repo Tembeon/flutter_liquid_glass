@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show ColorSpace;
 
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -628,17 +627,6 @@ abstract final class GlassColors() {
 /// Package-internal members of [GlassColors].
 @internal
 extension GlassColorsInternal on GlassColors {
-  /// [tint] as a window under an alert, an action sheet or a popover shows
-  /// it: the grey of its luminance, at 0.8 of its alpha.
-  ///
-  /// Measured on the iOS 27.2 simulator (colors passport, "Tint dimming").
-  static Color dimmedTint(Color tint) {
-    final grey = math
-        .pow(tint.withValues(alpha: 1).computeLuminance(), 1 / 2.2)
-        .toDouble();
-    return Color.from(alpha: tint.a * 0.8, red: grey, green: grey, blue: grey);
-  }
-
   /// The luma UIKit weighs a fill by, 0 to 1: the Rec. 709 weights of its
   /// gamma-encoded sRGB channels, times its alpha, as if over black.
   static double lumaOf(Color color) {

@@ -3003,6 +3003,14 @@ class GlassRendererScope extends InheritedTheme
   static GlassRenderer of(BuildContext context)
   final GlassRenderer renderer
   overrides: updateShouldNotify, wrap
+final class GlassResolvedColorScheme with Diagnosticable
+  const GlassResolvedColorScheme({
+    required Color label,
+    required Color tertiaryLabel,
+  })
+  final Color label
+  final Color tertiaryLabel
+  overrides: ==, debugFillProperties, hashCode
 enum GlassRole
   bar,
   control,
@@ -5035,15 +5043,11 @@ class GlassTheme extends StatefulWidget
   static Color caretColorOf(BuildContext context)
   final Widget child
   static GlassColorScheme? colorSchemeOf(BuildContext context)
+  static GlassResolvedColorScheme colorsOf(BuildContext context)
   static Color Function(Color) contentColorOf(BuildContext context)
   final GlassThemeData data
   static String? fontFamilyOf(BuildContext context)
-  static Color labelColorOf(BuildContext context)
   static GlassThemeData? maybeOf(BuildContext context)
-  static void Function() occlude(
-    BuildContext context,
-    ValueListenable<double> progress,
-  )
   static GlassThemeData of(BuildContext context)
   static Color? primaryColorOf(BuildContext context)
   static Color? primaryContrastingColorOf(BuildContext context)
@@ -5053,9 +5057,7 @@ class GlassTheme extends StatefulWidget
     T defaults,
   )
   static T? styleOf<T extends GlassStyle<Object>>(BuildContext context)
-  static Color tertiaryLabelColorOf(BuildContext context)
   static Color tintOf(BuildContext context, [Color? color])
-  static Widget unoccluded({required Widget child})
   overrides: createState
 class GlassThemeData with Diagnosticable
   factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
@@ -5100,6 +5102,24 @@ class GlassTimePicker extends StatefulWidget
   final bool? use24HourFormat
   final DateTime value
   overrides: createState
+class GlassTintAdjustment extends StatelessWidget
+  const GlassTintAdjustment({
+    required GlassTintAdjustmentMode mode,
+    required Widget child,
+    Key? key,
+  })
+  final Widget child
+  static Color dim(Color tint)
+  final GlassTintAdjustmentMode mode
+  static void Function() occlude(
+    BuildContext context,
+    ValueListenable<double> progress,
+  )
+  static GlassTintAdjustmentMode of(BuildContext context)
+  overrides: build, debugFillProperties
+enum GlassTintAdjustmentMode
+  normal,
+  dimmed,
 class GlassToast extends StatelessWidget
   const GlassToast({
     required Widget title,
@@ -9534,6 +9554,7 @@ class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart
 extension GlassMediaQueryData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPlatformScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9541,6 +9562,8 @@ enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTintAdjustment (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassTintAdjustmentMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTouchGlow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)

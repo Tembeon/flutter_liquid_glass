@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:flutter/foundation.dart';
@@ -24,12 +25,13 @@ import 'package:flutter/widgets.dart';
 /// screen ([GlassSolidBackdrop] with no color), whatever lay around the
 /// control it opened from; its default text is the body role in the label
 /// color, with nothing of the text style around it, and its icons take the
-/// label color. The interface level is [level].
+/// label color. The interface level is [level]. The content stands one
+/// presentation deeper than where it was shown: a presentation shown from
+/// it dims its tint, one shown from under it does not, and a
+/// [GlassTintAdjustment] around the control it opened from does not reach it.
 ///
-/// Not reset: the tint adjustment, which greys accents under a presentation
-/// by the order presentations stand in, not by their place; and the window: a
-/// route lays out in the navigator's, and a portal reads its geometry from
-/// the overlay.
+/// Not reset: the window: a route lays out in the navigator's, and a portal
+/// reads its geometry from the overlay.
 ///
 /// See also:
 ///
@@ -53,10 +55,13 @@ class const GlassPresentationBoundary({
 
   @override
   Widget build(BuildContext context) {
-    final placed = GlassSolidBackdrop(
-      color: null,
-      child: GlassMaterialScope.opaque(
-        child: GlassPlaceStyle(replaces: true, child: child),
+    final placed = GlassTintAdjustmentInternal.presented(
+      context,
+      child: GlassSolidBackdrop(
+        color: null,
+        child: GlassMaterialScope.opaque(
+          child: GlassPlaceStyle(replaces: true, child: child),
+        ),
       ),
     );
     final level = this.level;

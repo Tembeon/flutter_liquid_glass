@@ -748,7 +748,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               child: RawGlassReorderHandle(
                 enabled: grip,
                 child: _Grip(
-                  color: GlassTheme.tertiaryLabelColorOf(context),
+                  color: GlassTheme.colorsOf(context).tertiaryLabel,
                 ),
               ),
             ),

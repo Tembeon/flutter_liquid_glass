@@ -156,10 +156,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
       child: details.text(
         style: scale.resolve(
           GlassTextRole.body.style.copyWith(
-            color: GlassDynamicColor.resolve(
-              GlassTheme.labelColorOf(context),
-              context,
-            ),
+            color: GlassTheme.colorsOf(context).label,
           ),
         ),
         cursorColor: cursor,

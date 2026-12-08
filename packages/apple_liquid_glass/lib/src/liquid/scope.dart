@@ -2,7 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
-import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/liquid/adaptive.dart';
 import 'package:apple_liquid_glass/src/liquid/liquid.dart';
@@ -117,7 +117,7 @@ class const GlassScope({
                 context,
                 GlassTraitsCarrier(
                   carry: carryTraitsToLiquidGlass,
-                  child: GlassThemeInternal.occlusion(
+                  child: GlassTintAdjustmentInternal.window(
                     child: GlassPlaceStyle(child: child),
                   ),
                 ),

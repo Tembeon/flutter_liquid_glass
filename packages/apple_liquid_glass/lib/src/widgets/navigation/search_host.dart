@@ -192,7 +192,7 @@ class _SearchHostState() extends State<SearchHost> {
   Widget build(BuildContext context) {
     final active = _active;
     final glyph = GlassDynamicColor.resolve(
-      widget.closeColor ?? GlassTheme.labelColorOf(context),
+      widget.closeColor ?? GlassTheme.colorsOf(context).label,
       context,
     );
     final parts = SearchParts._(

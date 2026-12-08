@@ -493,7 +493,7 @@ class const GlassTextField({
       }),
       borderStyle: border,
       foregroundColor: WidgetStatePropertyAll(
-        GlassTheme.labelColorOf(context),
+        GlassTheme.colorsOf(context).label,
       ),
       placeholderColor: const WidgetStatePropertyAll(
         GlassTextField.placeholderColor,

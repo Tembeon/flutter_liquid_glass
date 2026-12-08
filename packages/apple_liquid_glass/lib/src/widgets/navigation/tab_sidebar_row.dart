@@ -238,7 +238,7 @@ class const GlassTabSidebarRow({
             look.foregroundColor?.resolve(states) ??
                 onFill ??
                 text.color ??
-                GlassTheme.labelColorOf(context),
+                GlassTheme.colorsOf(context).label,
             context,
           ),
         );

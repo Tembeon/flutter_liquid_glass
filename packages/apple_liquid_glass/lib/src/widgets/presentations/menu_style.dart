@@ -90,7 +90,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
         look.secondaryColor ?? GlassColors.secondaryLabel,
       ),
       disabledColor: resolved(
-        look.disabledColor ?? GlassTheme.tertiaryLabelColorOf(context),
+        look.disabledColor ?? GlassTheme.colorsOf(context).tertiaryLabel,
       ),
       separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
       paletteSelectionColor: resolved(
