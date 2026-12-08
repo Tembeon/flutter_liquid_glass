@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -60,24 +61,6 @@ class _Probe() {
     states = details.states;
     return const SizedBox.expand();
   }
-}
-
-List<Object?> _haptics(WidgetTester tester) {
-  final played = <Object?>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
-  return played;
 }
 
 Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
@@ -650,10 +633,11 @@ void main() {
   testWidgets('a touch that toggles plays a light impact; a key, the '
       'accessibility tap and a haptic scope play none', (tester) async {
     final semantics = tester.ensureSemantics();
-    final played = _haptics(tester);
-    Widget sw({bool haptics = true}) => _keyApp(
+    final haptics = MotionHapticRecorder();
+    Widget sw({bool hapticsOn = true}) => _keyApp(
       MotionHapticScope(
-        enabled: haptics,
+        player: haptics,
+        enabled: hapticsOn,
         child: GlassSwitch(
           value: false,
           onChanged: (_) {},
@@ -667,14 +651,14 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     tester.semantics.tap(find.semantics.byLabel('Wi-Fi'));
     await _settle(tester);
-    expect(played, isEmpty);
+    expect(haptics.played, isEmpty);
     await tester.tap(find.byType(GlassSwitch));
     await _settle(tester);
-    expect(played, ['HapticFeedbackType.lightImpact']);
-    await tester.pumpWidget(sw(haptics: false));
+    expect(haptics.played, [MotionHaptic.lightImpact]);
+    await tester.pumpWidget(sw(hapticsOn: false));
     await tester.tap(find.byType(GlassSwitch));
     await _settle(tester);
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
     semantics.dispose();
   });
 

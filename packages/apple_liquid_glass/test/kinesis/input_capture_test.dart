@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,23 +41,9 @@ class _Recorder({super.role}) extends Interaction {
 void main() {
   setUp(MotionClock.debugReset);
 
-  final haptics = <String>[];
+  final haptics = MotionHapticRecorder();
 
-  setUp(() {
-    haptics.clear();
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments as String);
-          }
-          return null;
-        });
-  });
-
-  tearDown(
-    () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
+  setUp(haptics.clear);
 
   // Pumps [child] and returns a context inside it.
   Future<BuildContext> pump(
@@ -74,11 +59,14 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: clock == null
-            ? built
-            : MotionClockScope(clock: clock, child: built),
+      MotionHapticScope(
+        player: haptics,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: clock == null
+              ? built
+              : MotionClockScope(clock: clock, child: built),
+        ),
       ),
     );
     return context;
@@ -242,7 +230,7 @@ void main() {
     addTearDown(capture.dispose);
     capture.arm();
     final gesture = await tester.startGesture(const Offset(10, 10));
-    expect(haptics, isEmpty);
+    expect(haptics.played, isEmpty);
     await gesture.moveTo(
       const Offset(20, 10),
       timeStamp: const Duration(milliseconds: 50),
@@ -252,10 +240,7 @@ void main() {
       timeStamp: const Duration(milliseconds: 100),
     );
     await gesture.up();
-    expect(haptics, [
-      'HapticFeedbackType.selectionClick',
-      'HapticFeedbackType.selectionClick',
-    ]);
+    expect(haptics.played, [MotionHaptic.selection, MotionHaptic.selection]);
   });
 
   testWidgets('disposing cancels the touch it holds and removes the route', (

@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -126,24 +127,11 @@ void main() {
       tester.view.physicalSize = const Size(402, 874);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final haptics = <String>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add('${call.arguments}');
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      final haptics = MotionHapticRecorder();
       final picked = <int>[];
-      await tester.pumpWidget(_app(picked));
+      await tester.pumpWidget(
+        MotionHapticScope(player: haptics, child: _app(picked)),
+      );
       final strip = tester.getRect(find.byType(InputRegion).last);
       final first = strip.center.dy - 13 * 13.56;
       Offset at(double y) => Offset(strip.center.dx, y);
@@ -156,7 +144,7 @@ void main() {
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 100));
       expect(picked, [13, 14, 15]);
-      expect(haptics, List.filled(3, 'HapticFeedbackType.selectionClick'));
+      expect(haptics.played, List.filled(3, MotionHaptic.selection));
     },
   );
 

@@ -10,12 +10,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/stamps.dart';
 
-Widget _app(Widget child) =>
-    Directionality(textDirection: TextDirection.ltr, child: child);
+final _haptics = MotionHapticRecorder();
 
-Widget _widgetsApp(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => Center(child: child),
+Widget _app(Widget child) => MotionHapticScope(
+  player: _haptics,
+  child: Directionality(textDirection: TextDirection.ltr, child: child),
+);
+
+Widget _widgetsApp(Widget child) => MotionHapticScope(
+  player: _haptics,
+  child: WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => Center(child: child),
+  ),
 );
 
 Widget _list(Widget item) => _app(
@@ -29,21 +36,9 @@ Widget _list(Widget item) => _app(
 );
 
 void main() {
-  final haptics = <String>[];
-
   setUp(() {
     MotionClock.debugReset();
-    haptics.clear();
-  });
-
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments as String);
-          }
-          return null;
-        });
+    _haptics.clear();
   });
 
   testWidgets('a press activates on release with its states and haptic', (
@@ -73,7 +68,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(presses, 1);
     expect(states.value, isNot(contains(WidgetState.pressed)));
-    expect(haptics, ['HapticFeedbackType.lightImpact']);
+    expect(_haptics.played, [MotionHaptic.lightImpact]);
   });
 
   testWidgets('a region whose interactions gain a long press, or that is '
@@ -334,7 +329,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       expect(presses, 2);
-      expect(haptics, isEmpty);
+      expect(_haptics.played, isEmpty);
     });
 
     testWidgets('an app remaps the keys with Shortcuts', (tester) async {
@@ -716,20 +711,23 @@ void main() {
       MotionHaptic? haptic,
       ValueListenable<AdjustRange>? range,
       VerticalDirection grows = VerticalDirection.up,
-    }) => WidgetsApp(
-      color: const Color(0xFF000000),
-      builder: (context, _) => Directionality(
-        textDirection: direction,
-        child: Center(
-          child: InputRegion(
-            interactions: [interaction],
-            enabled: enabled,
-            semantics: const SemanticsProperties(label: 'level'),
-            autofocus: true,
-            feedback: (_) => haptic,
-            adjustRange: range,
-            adjustGrows: grows,
-            child: const SizedBox(width: 120, height: 30),
+    }) => MotionHapticScope(
+      player: _haptics,
+      child: WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Directionality(
+          textDirection: direction,
+          child: Center(
+            child: InputRegion(
+              interactions: [interaction],
+              enabled: enabled,
+              semantics: const SemanticsProperties(label: 'level'),
+              autofocus: true,
+              feedback: (_) => haptic,
+              adjustRange: range,
+              adjustGrows: grows,
+              child: const SizedBox(width: 120, height: 30),
+            ),
           ),
         ),
       ),
@@ -771,7 +769,7 @@ void main() {
         (ValueCommand.decrease, InputSource.keyboard),
         (ValueCommand.increase, InputSource.keyboard),
       ]);
-      expect(haptics, isEmpty);
+      expect(_haptics.played, isEmpty);
     });
 
     testWidgets('a value that grows down, as a list does, steps forward on '
@@ -892,7 +890,7 @@ void main() {
         (ValueCommand.increase, InputSource.accessibility),
         (ValueCommand.decrease, InputSource.accessibility),
       ]);
-      expect(haptics, isEmpty);
+      expect(_haptics.played, isEmpty);
       await tester.pumpWidget(value(_Value(), enabled: false));
       await tester.pump();
       expect(
@@ -1158,7 +1156,7 @@ void main() {
       await tester.tap(find.byType(_Pressable));
       await tester.pump();
     }
-    expect(haptics, ['HapticFeedbackType.mediumImpact']);
+    expect(_haptics.played, [MotionHaptic.mediumImpact]);
   });
 
   testWidgets("a press's haptic plays for a touch and not for a key or an "
@@ -1187,7 +1185,7 @@ void main() {
     await tester.pumpWidget(region());
     await tester.tap(find.byType(InputRegion));
     await tester.pump();
-    expect(haptics, ['HapticFeedbackType.heavyImpact']);
+    expect(_haptics.played, [MotionHaptic.heavyImpact]);
     Focus.of(
       tester.element(find.byType(SizedBox).last),
     ).requestFocus();
@@ -1196,14 +1194,14 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('press'));
     await tester.pump();
     expect(taps, 3);
-    expect(haptics, hasLength(1));
+    expect(_haptics.played, hasLength(1));
     MotionHaptic.selection.play(context);
-    expect(haptics, hasLength(2));
+    expect(_haptics.played, hasLength(2));
     await tester.pumpWidget(region(haptics: false));
     await tester.tap(find.byType(InputRegion));
     MotionHaptic.selection.play(context);
     await tester.pump();
-    expect(haptics, hasLength(2));
+    expect(_haptics.played, hasLength(2));
     handle.dispose();
   });
 
@@ -1242,7 +1240,7 @@ void main() {
     );
     await tester.pumpWidget(region(second));
     await gesture.up();
-    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(_haptics.played, [MotionHaptic.selection]);
   });
 
   testWidgets("an interaction's own event reaches the region's feedback for "
@@ -1267,7 +1265,7 @@ void main() {
     expect(heard, isEmpty);
     await tester.pump(const Duration(milliseconds: 200));
     expect(heard, [isA<_Ping>()]);
-    expect(haptics, ['HapticFeedbackType.heavyImpact']);
+    expect(_haptics.played, [MotionHaptic.heavyImpact]);
     Focus.of(
       tester.element(find.byType(SizedBox).last),
     ).requestFocus();
@@ -1281,7 +1279,7 @@ void main() {
       InputSource.keyboard,
     ]);
     expect(heard, hasLength(1));
-    expect(haptics, hasLength(1));
+    expect(_haptics.played, hasLength(1));
   });
 
   testWidgets('a long press answers the accessibility long press on the '
@@ -1318,7 +1316,7 @@ void main() {
     tester.semantics.longPress(find.semantics.byLabel('card'));
     await tester.pump();
     expect(heard, ['start', 'commit']);
-    expect(haptics, isEmpty);
+    expect(_haptics.played, isEmpty);
     handle.dispose();
   });
 

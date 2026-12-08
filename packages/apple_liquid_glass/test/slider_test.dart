@@ -80,24 +80,6 @@ class _Probe() {
   }
 }
 
-List<Object?> _haptics(WidgetTester tester) {
-  final played = <Object?>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
-  return played;
-}
-
 Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
@@ -937,9 +919,13 @@ void main() {
 
   testWidgets('a finger dragged into an end plays a light impact; keys and '
       'a haptic scope play none', (tester) async {
-    final played = _haptics(tester);
-    Widget slider({bool haptics = true}) => _keyApp(
-      MotionHapticScope(enabled: haptics, child: const _Focused()),
+    final haptics = MotionHapticRecorder();
+    Widget slider({bool hapticsOn = true}) => _keyApp(
+      MotionHapticScope(
+        player: haptics,
+        enabled: hapticsOn,
+        child: const _Focused(),
+      ),
     );
     await tester.pumpWidget(slider());
     await tester.pump();
@@ -947,7 +933,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
     await _settle(tester);
-    expect(played, isEmpty);
+    expect(haptics.played, isEmpty);
     Future<void> dragToEnd() async {
       final gesture = await tester.startGesture(_thumbStart(tester));
       for (var i = 1; i <= 20; i++) {
@@ -961,10 +947,10 @@ void main() {
     }
 
     await dragToEnd();
-    expect(played, ['HapticFeedbackType.lightImpact']);
-    await tester.pumpWidget(slider(haptics: false));
+    expect(haptics.played, [MotionHaptic.lightImpact]);
+    await tester.pumpWidget(slider(hapticsOn: false));
     await dragToEnd();
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
   });
 
   testWidgets('Reduce Motion from MotionTraitsOverride keeps the thumb '

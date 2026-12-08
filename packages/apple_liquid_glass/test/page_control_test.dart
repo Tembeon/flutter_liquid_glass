@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -65,24 +66,6 @@ Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
         child: Center(child: child),
       ),
     );
-
-List<Object?> _haptics(WidgetTester tester) {
-  final played = <Object?>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
-  return played;
-}
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -172,24 +155,14 @@ void main() {
 
   testWidgets('a finger that rests 0.15 s scrubs: it follows the nearest dot '
       'and plays a selection haptic per page', (tester) async {
-    final haptics = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          haptics.add(call.arguments as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
+    final haptics = MotionHapticRecorder();
+    final picks = <int>[];
+    await tester.pumpWidget(
+      MotionHapticScope(
+        player: haptics,
+        child: _app(_Pages(picks: picks)),
       ),
     );
-    final picks = <int>[];
-    await tester.pumpWidget(_app(_Pages(picks: picks)));
     final box = tester.getRect(find.byType(GlassPageControl));
     final gesture = await tester.startGesture(box.center);
     await tester.pump(const Duration(milliseconds: 200));
@@ -200,7 +173,7 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(picks, [3, 4]);
-    expect(haptics, hasLength(2));
+    expect(haptics.played, hasLength(2));
   });
 
   testWidgets("a finger resting on another page's dot keeps the page, and a "
@@ -815,10 +788,11 @@ void main() {
   testWidgets('keys and accessibility play no haptic, nor does a scrub '
       'under a haptic scope that turns them off', (tester) async {
     final semantics = tester.ensureSemantics();
-    final played = _haptics(tester);
+    final haptics = MotionHapticRecorder();
     await tester.pumpWidget(
       _keyApp(
         MotionHapticScope(
+          player: haptics,
           enabled: false,
           child: GlassPageControl(
             count: 5,
@@ -841,7 +815,7 @@ void main() {
     }
     await gesture.up();
     await tester.pump();
-    expect(played, isEmpty);
+    expect(haptics.events, isEmpty);
     semantics.dispose();
   });
 
@@ -1001,27 +975,30 @@ void main() {
       const [30, 70, 150],
       const [300],
     ]) {
-      final played = _haptics(tester);
+      final haptics = MotionHapticRecorder();
       final picks = <int>[];
       GlassPageControlPose? pose;
       var page = 2;
       await tester.pumpWidget(
-        _app(
-          StatefulBuilder(
-            builder: (context, setState) => GlassPageControl(
-              count: 5,
-              page: page,
-              onChanged: (next) {
-                picks.add(next);
-                setState(() => page = next);
-              },
-              style: GlassPageControlStyle(
-                builder: (context, details) => ValueListenableBuilder(
-                  valueListenable: details.pose,
-                  builder: (context, value, _) {
-                    pose = value;
-                    return const SizedBox.expand();
-                  },
+        MotionHapticScope(
+          player: haptics,
+          child: _app(
+            StatefulBuilder(
+              builder: (context, setState) => GlassPageControl(
+                count: 5,
+                page: page,
+                onChanged: (next) {
+                  picks.add(next);
+                  setState(() => page = next);
+                },
+                style: GlassPageControlStyle(
+                  builder: (context, details) => ValueListenableBuilder(
+                    valueListenable: details.pose,
+                    builder: (context, value, _) {
+                      pose = value;
+                      return const SizedBox.expand();
+                    },
+                  ),
                 ),
               ),
             ),
@@ -1055,7 +1032,7 @@ void main() {
           [3],
           [3, 4],
         ]);
-        expect(played, hasLength(2));
+        expect(haptics.played, hasLength(2));
       }
       await finger.up(timeStamp: now());
       await tester.pump(const Duration(milliseconds: 500));

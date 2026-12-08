@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,24 +28,6 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
     await tester.pump(_frame);
   }
-}
-
-List<Object?> _haptics(WidgetTester tester) {
-  final played = <Object?>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
-  return played;
 }
 
 const _bigSwitch = GlassSwitchMetrics(
@@ -118,22 +100,25 @@ void main() {
       'box, its knob, and a drag that flips it at twice the distance', (
     tester,
   ) async {
-    final played = _haptics(tester);
+    final haptics = MotionHapticRecorder();
     MotionSelection<GlassFrame>? knob;
     await tester.pumpWidget(
-      _app(
-        _SwitchHost(
-          style: GlassSwitchStyle(
-            builder: (context, details) {
-              knob = details.thumb;
-              return GlassSwitchKnob(details: details);
-            },
+      MotionHapticScope(
+        player: haptics,
+        child: _app(
+          _SwitchHost(
+            style: GlassSwitchStyle(
+              builder: (context, details) {
+                knob = details.thumb;
+                return GlassSwitchKnob(details: details);
+              },
+            ),
           ),
+          theme: const GlassThemeData(
+            styles: [GlassSwitchStyle(metrics: _bigSwitch)],
+          ),
+          width: 126,
         ),
-        theme: const GlassThemeData(
-          styles: [GlassSwitchStyle(metrics: _bigSwitch)],
-        ),
-        width: 126,
       ),
     );
     final box = find.byType(RawGlassSwitch);
@@ -146,12 +131,16 @@ void main() {
       await gesture.moveTo(start + Offset(4.0 * i, 0));
       await tester.pump(_frame);
     }
-    expect(played, isEmpty, reason: '40 points is past 25 but short of 50');
+    expect(
+      haptics.played,
+      isEmpty,
+      reason: '40 points is past 25 but short of 50',
+    );
     for (var i = 11; i <= 14; i++) {
       await gesture.moveTo(start + Offset(4.0 * i, 0));
       await tester.pump(_frame);
     }
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
     await _settle(tester);
     expect(knob!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));

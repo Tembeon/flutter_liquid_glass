@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -7,14 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/toy_toolbar.dart';
 
+final _haptics = MotionHapticRecorder();
+
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      builder: (context, _) => Directionality(
-        textDirection: direction,
-        child: FocusScope(
-          autofocus: true,
-          child: Align(alignment: Alignment.topLeft, child: child),
+    MotionHapticScope(
+      player: _haptics,
+      child: WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Directionality(
+          textDirection: direction,
+          child: FocusScope(
+            autofocus: true,
+            child: Align(alignment: Alignment.topLeft, child: child),
+          ),
         ),
       ),
     );
@@ -257,14 +263,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  final haptics = <String>[];
   late ToyMotion motion;
   late InputZonesController<String> zones;
   late List<String> pressed;
 
   setUp(() {
     MotionClock.debugReset();
-    haptics.clear();
+    _haptics.clear();
     motion = ToyMotion();
     zones = InputZonesController<String>();
     pressed = [];
@@ -273,16 +278,6 @@ void main() {
   tearDown(() {
     motion.dispose();
     zones.dispose();
-  });
-
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments as String);
-          }
-          return null;
-        });
   });
 
   Widget toolbar({
@@ -328,7 +323,7 @@ void main() {
       await tester.pump();
       expect(zones.states('b').value, isNot(contains(WidgetState.pressed)));
       expect(pressed, ['b']);
-      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(_haptics.played, [MotionHaptic.lightImpact]);
     });
 
     testWidgets('a finger that slides moves the press when the host asks', (
@@ -351,10 +346,10 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(pressed, ['c']);
-      expect(haptics, [
-        'HapticFeedbackType.selectionClick',
-        'HapticFeedbackType.selectionClick',
-        'HapticFeedbackType.lightImpact',
+      expect(_haptics.played, [
+        MotionHaptic.selection,
+        MotionHaptic.selection,
+        MotionHaptic.lightImpact,
       ]);
     });
 
@@ -840,7 +835,7 @@ void main() {
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
         expect(pressed, ['b', 'c', 'a', 'a']);
-        expect(haptics, isEmpty);
+        expect(_haptics.played, isEmpty);
       });
 
       testWidgets('assistive technology still reaches every zone', (
@@ -1001,7 +996,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
       expect(pressed, ['b', 'b']);
-      expect(haptics, isEmpty);
+      expect(_haptics.played, isEmpty);
     });
 
     testWidgets('a drag region around the host leaves Space and Enter to '
@@ -1250,7 +1245,7 @@ void main() {
       tester.semantics.tap(find.semantics.byLabel('Item b'));
       await tester.pump();
       expect(pressed, ['b']);
-      expect(haptics, isEmpty);
+      expect(_haptics.played, isEmpty);
       motion.leaving.add('b');
       motion.changed();
       await tester.pump();
@@ -1357,7 +1352,7 @@ void main() {
     );
     await tester.tapAt(_at(motion, 'a'));
     expect(pressed, ['a']);
-    expect(haptics, isEmpty);
+    expect(_haptics.events, isEmpty);
   });
 
   testWidgets('zones that leave the set give up their focus node', (

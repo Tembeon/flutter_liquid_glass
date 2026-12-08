@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -89,22 +90,11 @@ void main() {
 
   testWidgets('crossing into the full swipe commit plays a light impact, '
       'and leaving it a selection tick, as on iOS 27', (tester) async {
-    final played = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final haptics = MotionHapticRecorder();
     final log = <String>[];
-    await tester.pumpWidget(_app(_row('row', log)));
+    await tester.pumpWidget(
+      MotionHapticScope(player: haptics, child: _app(_row('row', log))),
+    );
     final finger = await tester.startGesture(
       tester.getCenter(find.text('row')),
     );
@@ -112,14 +102,14 @@ void main() {
       await finger.moveBy(Offset(step, 0));
       await tester.pump(_frame);
     }
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
     for (var i = 0; i < 3; i++) {
       await finger.moveBy(const Offset(60, 0));
       await tester.pump(_frame);
     }
-    expect(played, [
-      'HapticFeedbackType.lightImpact',
-      'HapticFeedbackType.selectionClick',
+    expect(haptics.played, [
+      MotionHaptic.lightImpact,
+      MotionHaptic.selection,
     ]);
     await finger.up();
     await _settle(tester);
