@@ -134,8 +134,7 @@ abstract final class PopoverTuning() {
   /// The nearest the arrow's center comes to a corner of the content:
   /// `cornerRadius (34) + 15 = 49` pt in Liquid Glass.
   ///
-  /// From UIKit's code (`_UIPopoverShapeLayerChromeView`; popover passport,
-  /// "Placement").
+  /// From UIKit's code (popover passport, "Placement").
   static const double arrowCornerClearance = 49;
 }
 

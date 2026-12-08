@@ -219,15 +219,6 @@ final class const GlassVibrancy({
   /// A shift of [light] levels in light and [dark] in dark.
   this;
 
-  /// UIKit's fixed vibrant shadow 4x5 color matrix (`+_vibrantShadowEffect`;
-  /// vibrancy-glass passport, "Vibrant shadow matrix").
-  static const List<double> shadowMatrix = [
-    0.664, -0.192, -0.037, 0.0, 0.0, //
-    -0.097, 0.570, -0.037, 0.0, 0.0, //
-    -0.098, -0.191, 0.724, 0.0, 0.0, //
-    -0.260, -0.511, -0.099, 1.0, 0.0, //
-  ];
-
   /// The shift in [brightness] as [ColorFilter.matrix] takes it.
   List<double> matrixOf(Brightness brightness) {
     final bias = brightness == Brightness.dark ? dark : light;

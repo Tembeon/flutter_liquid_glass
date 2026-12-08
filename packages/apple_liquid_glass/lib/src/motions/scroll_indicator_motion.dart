@@ -16,8 +16,7 @@ enum GlassScrollIndicatorStyle() {
 }
 
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
-/// indicator (`_UIScrollViewScrollIndicator` and
-/// `_UIScrollViewWolfScrollIndicatorLumaDelegate`).
+/// indicator.
 ///
 /// From UIKit's code (`scroll-indicator` passport): resting thickness `3` pt,
 /// expanded `8` pt during direct manipulation (growing `5` pt inward from the
@@ -184,7 +183,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   };
 
   /// Computes UIKit's continuous luma-reactive indicator color for backdrop
-  /// [luma] in `0.0...1.0` (`_UIScrollViewWolfScrollIndicatorLumaDelegate`).
+  /// [luma] in `0.0...1.0`.
   static Color lumaColor(double luma) {
     final clamped = luma.clamp(0.0, 1.0);
     final white = (0.4 + 0.4 * math.cos(0.8 * math.pi * clamped)).clamp(

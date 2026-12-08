@@ -18,8 +18,7 @@ enum GlassSpringLoadingState() {
   activated,
 }
 
-/// The motion and dwell hysteresis of iOS 27's `UISpringLoadedInteraction`
-/// (`_UISpringLoadedHysteresisBehavior` and `_UISpringLoadedBlinkingEffect`).
+/// The motion and dwell hysteresis of iOS 27's `UISpringLoadedInteraction`.
 ///
 /// From UIKit's code (`drag-and-spring-loading` passport): requires at least
 /// [warmupSamples] (`4`) position samples before checking pointer speed
@@ -147,7 +146,7 @@ final class SpringLoadingMotion({
   }
 }
 
-/// The drag-source lift spring of iOS 27's `_UIDragSourceLiftEffect`.
+/// The drag-source lift spring of iOS 27's drag interaction.
 ///
 /// From UIKit's code (`drag-and-spring-loading` passport):
 /// `UISpringTimingParameters(mass: 1.0, stiffness: 195.0, damping: 19.75)`

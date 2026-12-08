@@ -336,8 +336,8 @@ final class SliderMotion({
 
   /// Minimum hit-target width/height of a glass slider's thumb (`48 x 48` pt).
   ///
-  /// From UIKit's code (`_UISliderGlassVisualElement.thumbHitEdgeInsets`;
-  /// slider passport, "Hit target, intrinsic size & fluid settings").
+  /// From UIKit's code (slider passport, "Hit target, intrinsic size & fluid
+  /// settings").
   static const double minThumbHitSize = 48;
 
   /// Seconds the value keeps the release speed after the release.
