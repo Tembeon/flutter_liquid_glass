@@ -102,7 +102,7 @@ Future<void> _pump(
           textDirection: direction,
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
-            data: theme,
+            theme: theme,
             child: GlassTabScaffold(
               controller: controller,
               layout: layout,

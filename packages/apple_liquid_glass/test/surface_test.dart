@@ -1124,7 +1124,7 @@ void main() {
         },
       );
       Widget scoped(GlassRenderer renderer, GlassThemeData theme) =>
-          GlassScope(renderer: renderer, data: theme, child: reader);
+          GlassScope(renderer: renderer, theme: theme, child: reader);
       await tester.pumpWidget(
         scoped(const LiquidGlassRenderer(), const GlassThemeData()),
       );

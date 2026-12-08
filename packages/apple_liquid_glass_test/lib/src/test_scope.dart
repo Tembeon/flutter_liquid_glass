@@ -14,7 +14,7 @@ import 'package:apple_liquid_glass_test/src/tester.dart';
 ///  * [GlassTester], the actions a test takes on what it draws.
 class const GlassTestScope({
   required super.child,
-  super.data,
+  super.theme,
   super.traits,
   super.themeSpring,
   super.barColumnBehavior,

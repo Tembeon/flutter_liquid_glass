@@ -64,3 +64,6 @@ double sliderProjection() => SliderMotion.tickProjection;
 
 double tabBarHeight({required bool wide}) =>
     wide ? TabBarMetrics.wide.height : TabBarMetrics.compact.height;
+
+Widget themedApp(Widget app) =>
+    GlassScope(data: const GlassThemeData(fontFamily: 'Inter'), child: app);

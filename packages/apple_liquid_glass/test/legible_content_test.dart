@@ -38,7 +38,7 @@ Widget _app(
       highContrast: highContrast,
     ),
     child: GlassScope(
-      data: theme,
+      theme: theme,
       renderer: const FlatGlassRenderer(),
       child: home!,
     ),

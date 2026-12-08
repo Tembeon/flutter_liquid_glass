@@ -17,7 +17,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// Put one above the app's navigator, usually in `WidgetsApp.builder`, so
 /// that alerts, sheets and pages pushed on that navigator sit under it
-/// too. [data] sets the theme: colors, type and the controls' styles;
+/// too. [theme] sets the theme: colors, type and the controls' styles;
 /// [traits] the traits the app sets over the platform's, such as a dark
 /// appearance. [renderer] picks how the glass draws, and an app that lets
 /// its users choose passes their choice here; it switches at any time, and
@@ -46,12 +46,12 @@ import 'package:flutter/widgets.dart';
 ///  * a [GlassPlatformScope], which reads what iOS decides about the window
 ///    and the accessibility settings Flutter does not report;
 ///  * a [GlassTraitsOverride] of [traits];
-///  * a [GlassTheme] of [data], which moves to a new [data] on
+///  * a [GlassTheme] of [theme], which moves to a new [theme] on
 ///    [themeSpring] as [GlassThemeData.lerp] interpolates (Flutter: the
 ///    `AnimatedTheme` of `MaterialApp`), and switches at once under the
 ///    Reduce Motion of the traits above it; while it moves, a widget that
 ///    reads a part of the theme that differs between the two rebuilds
-///    every frame, and at rest the theme is [data] exactly;
+///    every frame, and at rest the theme is [theme] exactly;
 ///  * a [GlassRendererScope] of [renderer];
 ///  * the renderer's own theme (`LiquidGlassTheme`), so that an app's own
 ///    `liquid_glass_renderer` glass draws under the same traits as the
@@ -84,7 +84,7 @@ class const GlassScope({
   required final Widget child,
 
   /// The theme of the controls below.
-  final GlassThemeData data = const GlassThemeData(),
+  final GlassThemeData theme = const GlassThemeData(),
 
   /// The traits the app sets over the platform's, such as a dark
   /// appearance: a [GlassTraitsOverride] over the whole app.
@@ -93,7 +93,7 @@ class const GlassScope({
   /// The renderer that draws the glass below.
   final GlassRenderer renderer = const AdaptiveGlassRenderer(),
 
-  /// The spring the theme moves on when [data] changes.
+  /// The spring the theme moves on when [theme] changes.
   final Spring themeSpring = Spring.smooth,
 
   /// Whether the iPhone Duo shows its side column; null leaves it to the
@@ -111,7 +111,7 @@ class const GlassScope({
   final GlassBarColumnBehavior? barColumnBehavior,
   super.key,
 }) extends StatelessWidget {
-  /// Applies [traits], [data] and [renderer] to [child].
+  /// Applies [traits], [theme] and [renderer] to [child].
   this;
 
   @override
@@ -121,7 +121,7 @@ class const GlassScope({
       child: GlassTraitsOverride(
         data: traits,
         child: GlassThemeSpring(
-          data: data,
+          data: theme,
           spring: themeSpring,
           child: GlassRendererScope(
             renderer: renderer,
@@ -146,7 +146,7 @@ class const GlassScope({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<GlassThemeData>('data', data))
+      ..add(DiagnosticsProperty<GlassThemeData>('theme', theme))
       ..add(DiagnosticsProperty<GlassTraitsOverrideData>('traits', traits))
       ..add(DiagnosticsProperty<GlassRenderer>('renderer', renderer))
       ..add(DiagnosticsProperty<Spring>('themeSpring', themeSpring))

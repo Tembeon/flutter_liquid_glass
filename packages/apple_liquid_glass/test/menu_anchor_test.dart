@@ -171,7 +171,7 @@ void main() {
               GlassPageRoute<T>(builder: builder, settings: settings),
           builder: (context, child) => GlassScope(
             renderer: const FlatGlassRenderer(),
-            data: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
+            theme: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
             child: child!,
           ),
           home: Align(

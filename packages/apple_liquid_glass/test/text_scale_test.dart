@@ -20,7 +20,7 @@ Widget _app(
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => GlassScope(
     renderer: const FlatGlassRenderer(),
-    data: theme,
+    theme: theme,
     child: child!,
   ),
   home: home,

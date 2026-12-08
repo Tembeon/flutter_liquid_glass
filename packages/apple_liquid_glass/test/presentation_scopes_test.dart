@@ -81,7 +81,7 @@ void main() {
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, page) => GlassScope(
         renderer: const FlatGlassRenderer(),
-        data: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
+        theme: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
         child: page!,
       ),
       home: GlassTheme(

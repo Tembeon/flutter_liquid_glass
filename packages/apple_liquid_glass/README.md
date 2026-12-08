@@ -386,7 +386,7 @@ const GlassSurface(
 
 ## Theming
 
-`GlassScope(data: GlassThemeData(...))` themes everything below it, and a
+`GlassScope(theme: GlassThemeData(...))` themes everything below it, and a
 `GlassTheme` themes a subtree. A nested theme merges into the enclosing one.
 When `data` changes, `GlassScope` moves to the new theme on a spring, or at
 once under Reduce Motion.
@@ -428,7 +428,7 @@ const brand = GlassDynamicColor.withBrightness(
 );
 
 Widget themed(Widget app) => GlassScope(
-  data: GlassThemeData(
+  theme: GlassThemeData(
     primaryColor: brand,
     textTheme: const GlassTextTheme(
       body: TextStyle(fontFamily: 'Inter'),

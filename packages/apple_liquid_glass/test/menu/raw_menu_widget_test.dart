@@ -27,7 +27,7 @@ void main() {
           data: MediaQuery.of(context).copyWith(highContrast: highContrast),
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
-            data: GlassThemeData(
+            theme: GlassThemeData(
               styles: [?themeStyle],
             ),
             child: child!,
@@ -144,7 +144,7 @@ void main() {
         data: const MediaQueryData(),
         child: GlassScope(
           renderer: const FlatGlassRenderer(),
-          data: const GlassThemeData(
+          theme: const GlassThemeData(
             colorScheme: GlassColorScheme(
               label: Color(0xFF111111),
               tertiaryLabel: Color(0xFF222222),

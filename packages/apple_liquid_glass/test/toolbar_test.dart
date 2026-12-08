@@ -719,7 +719,7 @@ void main() {
           textDirection: TextDirection.ltr,
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
-            data: const GlassThemeData(
+            theme: const GlassThemeData(
               styles: [style],
             ),
             child: GlassPageScaffold(

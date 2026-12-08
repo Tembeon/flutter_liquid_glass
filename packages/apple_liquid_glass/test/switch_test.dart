@@ -22,7 +22,7 @@ Widget _app(
     textDirection: direction,
     child: GlassScope(
       renderer: renderer,
-      data: theme,
+      theme: theme,
       child: Center(child: child),
     ),
   ),

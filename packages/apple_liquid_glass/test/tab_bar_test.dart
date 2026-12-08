@@ -21,7 +21,7 @@ Widget _app(
     textDirection: direction,
     child: GlassScope(
       renderer: renderer,
-      data: theme,
+      theme: theme,
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: room),

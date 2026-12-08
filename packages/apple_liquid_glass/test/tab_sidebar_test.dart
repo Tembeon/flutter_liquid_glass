@@ -32,7 +32,7 @@ Future<void> _pump(
       color: const Color(0xFFFFFFFF),
       builder: (context, _) => GlassScope(
         renderer: const FlatGlassRenderer(),
-        data: theme,
+        theme: theme,
         child: MediaQuery(
           data:
               MediaQuery.of(

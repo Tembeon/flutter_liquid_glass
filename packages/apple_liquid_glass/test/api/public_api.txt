@@ -3105,7 +3105,7 @@ class GlassSafeAreaBar extends StatefulWidget
 class GlassScope extends StatelessWidget
   const GlassScope({
     required Widget child,
-    GlassThemeData data = ...,
+    GlassThemeData theme = ...,
     GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     Spring themeSpring = ...,
@@ -3114,8 +3114,8 @@ class GlassScope extends StatelessWidget
   })
   final GlassBarColumnBehavior? barColumnBehavior
   final Widget child
-  final GlassThemeData data
   final GlassRenderer renderer
+  final GlassThemeData theme
   final Spring themeSpring
   final GlassTraitsOverrideData traits
   overrides: build, debugFillProperties

@@ -10,7 +10,7 @@ void main() {
     late GlassThemeData theme;
     await tester.pumpWidget(
       GlassScope(
-        data: const GlassThemeData(primaryColor: Color(0xFF00FF00)),
+        theme: const GlassThemeData(primaryColor: Color(0xFF00FF00)),
         child: Builder(
           builder: (context) {
             renderer = GlassRendererScope.of(context);
@@ -48,7 +48,7 @@ void main() {
     Widget scope(Color color) => GlassScope(
       renderer: const FlatGlassRenderer(),
       traits: const GlassTraitsOverrideData(reduceMotion: true),
-      data: GlassThemeData(primaryColor: color),
+      theme: GlassThemeData(primaryColor: color),
       child: Builder(
         builder: (context) {
           seen.add(GlassTheme.of(context).primaryColor);

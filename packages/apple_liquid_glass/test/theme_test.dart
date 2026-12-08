@@ -534,7 +534,7 @@ void main() {
       await tester.pumpWidget(
         GlassScope(
           renderer: const FlatGlassRenderer(),
-          data: GlassThemeData(
+          theme: GlassThemeData(
             fontFamily: 'Outer',
             styles: [
               GlassButton.styleFrom(
@@ -662,7 +662,7 @@ void main() {
         ],
       );
       Widget themed(GlassThemeData data) =>
-          GlassScope(data: data, child: reader);
+          GlassScope(theme: data, child: reader);
       await tester.pumpWidget(themed(from));
       await tester.pumpWidget(themed(to));
       seen.clear();
@@ -730,7 +730,7 @@ void main() {
         ],
       );
       Widget app(GlassThemeData data) =>
-          _app(GlassScope(data: data, child: readers));
+          _app(GlassScope(theme: data, child: readers));
 
       await tester.pumpWidget(app(data(const Color(0xFF000000))));
       await tester.pumpWidget(app(data(const Color(0xFFFFFFFF))));
@@ -756,7 +756,7 @@ void main() {
         Widget themed(Color color) => _app(
           media: const MediaQueryData(disableAnimations: true),
           GlassScope(
-            data: GlassThemeData(primaryColor: color),
+            theme: GlassThemeData(primaryColor: color),
             child: Builder(
               builder: (context) {
                 seen.add(GlassTheme.of(context).primaryColor);
@@ -782,7 +782,7 @@ void main() {
         GlassScope(
           traits: const GlassTraitsOverrideData(reduceMotion: false),
           themeSpring: const Spring(reduced: Spring.immediate),
-          data: GlassThemeData(primaryColor: color),
+          theme: GlassThemeData(primaryColor: color),
           child: Builder(
             builder: (context) {
               seen.add(GlassTheme.of(context).primaryColor);
@@ -1041,7 +1041,7 @@ void main() {
         styles: [GlassSwitch.styleFrom(thumbColor: thumb)],
       );
       Widget themed(GlassThemeData data) =>
-          GlassScope(data: data, child: reader);
+          GlassScope(theme: data, child: reader);
       await tester.pumpWidget(themed(data(const Color(0xFF000000))));
       await tester.pumpWidget(themed(data(const Color(0xFFFFFFFF))));
       reds.clear();

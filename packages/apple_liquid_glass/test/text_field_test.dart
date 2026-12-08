@@ -23,7 +23,7 @@ Widget _app(
     textDirection: direction,
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
-      data: GlassThemeData(styles: [GlassTextFieldStyle(borderStyle: border)]),
+      theme: GlassThemeData(styles: [GlassTextFieldStyle(borderStyle: border)]),
       child: child!,
     ),
   ),
@@ -238,7 +238,7 @@ void main() {
             data: MediaQuery.of(context).copyWith(highContrast: contrast),
             child: GlassScope(
               renderer: const FlatGlassRenderer(),
-              data: GlassThemeData(
+              theme: GlassThemeData(
                 primaryColor: tint,
               ),
               traits: GlassTraitsOverrideData(brightness: brightness),
@@ -318,7 +318,7 @@ void main() {
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) => GlassScope(
         renderer: const FlatGlassRenderer(),
-        data: GlassThemeData(
+        theme: GlassThemeData(
           primaryColor: tint,
         ),
         traits: GlassTraitsOverrideData(brightness: brightness),

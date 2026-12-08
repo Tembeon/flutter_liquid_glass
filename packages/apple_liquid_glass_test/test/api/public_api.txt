@@ -37,7 +37,7 @@ extension GlassSemanticsFinders on CommonSemanticsFinders
 class GlassTestScope extends GlassScope
   const GlassTestScope({
     required Widget child,
-    GlassThemeData data = ...,
+    GlassThemeData theme = ...,
     GlassTraitsOverrideData traits = ...,
     Spring themeSpring = ...,
     GlassBarColumnBehavior? barColumnBehavior,

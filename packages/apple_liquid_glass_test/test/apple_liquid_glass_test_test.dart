@@ -319,7 +319,7 @@ void main() {
     expect(scope.renderer, isA<FlatGlassRenderer>());
     const defaults = GlassTestScope(child: SizedBox());
     expect(defaults.themeSpring, root.themeSpring);
-    expect(defaults.data, root.data);
+    expect(defaults.theme, root.theme);
     expect(defaults.traits, root.traits);
   });
 

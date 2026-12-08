@@ -7,6 +7,17 @@
 # expression, so a const that used the old constant drops its const by hand.
 version: 1
 transforms:
+  - title: "Rename to 'theme'"
+    date: 2026-12-08
+    element:
+      uris: ['liquid.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassScope'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'data'
+        newName: 'theme'
+
   - title: 'Use GlassTextFieldBorderStyle.radius'
     date: 2026-12-02
     element:

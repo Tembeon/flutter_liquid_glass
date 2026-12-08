@@ -43,7 +43,7 @@ class _GalleryAppState() extends State<GalleryApp> {
             GlassPageRoute<T>(builder: builder, settings: routeSettings),
         builder: (context, child) => GlassScope(
           renderer: settings.renderer.renderer,
-          data: GlassThemeData(primaryColor: settings.accent.color),
+          theme: GlassThemeData(primaryColor: settings.accent.color),
           traits: GlassTraitsOverrideData(
             brightness: settings.brightness,
             reduceTransparency: settings.reduceTransparency ? true : null,

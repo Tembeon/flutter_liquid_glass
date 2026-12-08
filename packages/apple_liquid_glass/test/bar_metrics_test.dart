@@ -16,7 +16,7 @@ Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
         textDirection: TextDirection.ltr,
         child: GlassScope(
           renderer: const FlatGlassRenderer(),
-          data: theme,
+          theme: theme,
           child: child,
         ),
       ),

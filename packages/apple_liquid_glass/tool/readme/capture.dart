@@ -645,7 +645,7 @@ class const _Canvas({required final _Scene scene}) extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     builder: (context, _) => GlassScope(
       renderer: const LiquidGlassRenderer(),
-      data: const GlassThemeData(fontFamily: _font),
+      theme: const GlassThemeData(fontFamily: _font),
       traits: const GlassTraitsOverrideData(brightness: Brightness.light),
       child: ColoredBox(
         color: const Color(0xFFF2F2F7),

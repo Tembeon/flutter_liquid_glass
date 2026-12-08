@@ -16,7 +16,7 @@ Widget _app(
     textDirection: TextDirection.ltr,
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
-      data: theme,
+      theme: theme,
       child: Center(
         child: SizedBox(width: width, child: child),
       ),
