@@ -44,6 +44,7 @@ class _RenderSelectorRow({
     if (identical(value, _frames)) return;
     _frames = value;
     _hear();
+    _settle();
     markNeedsPaint();
   }
 
@@ -97,6 +98,7 @@ class _RenderSelectorRow({
     if (identical(value, _lensContent)) return;
     _lensContent = value;
     _hear();
+    _settle();
     markNeedsPaint();
   }
 
@@ -109,6 +111,9 @@ class _RenderSelectorRow({
 
   void _hear() => motionFollow.hear([
     (_frames.lens, markNeedsPaint),
+    (_frames.lens, _settle),
+    (_frames.scaleX, _settle),
+    (_frames.scaleY, _settle),
     (_frames.dim, markNeedsPaint),
     (_frames.items, markNeedsPaint),
     if (_collapse case final collapse?) ...[
@@ -116,11 +121,35 @@ class _RenderSelectorRow({
       if (collapse.press case final press?) (press, markNeedsPaint),
     ],
     (_lensContent, markNeedsPaint),
+    (_lensContent, _settle),
   ]);
+
+  bool _resting = true;
+
+  // The items are repaint boundaries while the selector rests, so that a
+  // selection repaints the items it changes and not every item. While the
+  // chrome swells or a lifted lens bends the copies through its content,
+  // every item paints each frame, and a layer each would only add to the
+  // frame (tab bar passport, "Repaints"). The flip comes from the motion's
+  // listeners, before the frame's compositing bits are worked out.
+  void _settle() {
+    final resting =
+        _frames.scaleX.value == 1 &&
+        _frames.scaleY.value == 1 &&
+        (_frames.lens.value.lift <= GlassFrame.restingLift ||
+            _lensContent.value == null);
+    if (resting == _resting) return;
+    _resting = resting;
+    visitChildren((child) {
+      if (child is _RenderItemLook) child.boundary = resting;
+    });
+    markNeedsPaint();
+  }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
+    _settle();
     _moved = true;
     // Laid out again under the new parents in this frame, even where they
     // pass the same constraints.
@@ -142,6 +171,7 @@ class _RenderSelectorRow({
     if (child.parentData is! _RowParentData) {
       child.parentData = _RowParentData();
     }
+    if (child is _RenderItemLook) child.boundary = _resting;
   }
 
   RenderBox? get _lens => _hasLensChild ? lastChild : null;

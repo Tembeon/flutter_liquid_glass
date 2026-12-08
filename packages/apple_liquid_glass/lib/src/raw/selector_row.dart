@@ -63,6 +63,32 @@ class const _SelectorRow({
   }
 }
 
+/// One look of an item, a repaint boundary while its row says the selector
+/// rests ([_RenderSelectorRow]).
+class const _ItemLook({required super.child, super.key})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderItemLook createRenderObject(BuildContext context) => _RenderItemLook();
+}
+
+// Born no boundary: Flutter takes a render object that is a boundary when it
+// is made for one that has painted as one, and one that stops being a
+// boundary before its first paint would then have no layer to give up. Its
+// row makes it one as it adopts it.
+class _RenderItemLook() extends RenderProxyBox {
+  bool _boundary = false;
+
+  @override
+  bool get isRepaintBoundary => _boundary;
+
+  bool get boundary => _boundary;
+  set boundary(bool value) {
+    if (value == _boundary) return;
+    _boundary = value;
+    markNeedsCompositingBitsUpdate();
+  }
+}
+
 // The selected copies are drawn only inside the lens; like an
 // IndexedStack's hidden children, they are offstage to finders.
 class _SelectorRowElement(_SelectorRow super.widget)

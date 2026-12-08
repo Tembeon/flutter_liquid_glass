@@ -559,11 +559,11 @@ class _RawGlassSelectorState()
   List<Widget> _build(BuildContext context, int index) {
     final key = _keys[index];
     return _built[key] = [
-      RepaintBoundary(
+      _ItemLook(
         key: ValueKey((0, key)),
         child: _item(context, index, selected: false),
       ),
-      RepaintBoundary(
+      _ItemLook(
         key: ValueKey((1, key)),
         child: _item(context, index, selected: true),
       ),

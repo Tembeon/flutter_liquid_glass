@@ -106,6 +106,23 @@ List<(GlassRole, Glass, Rect?)> _glass(WidgetTester tester) => [
     (surface.role, surface.glass, surface.frame?.value.rect),
 ];
 
+// How many of the row's item looks are repaint boundaries.
+int _boundaries(WidgetTester tester) {
+  var count = 0;
+  _row(tester).visitChildren((child) {
+    if (child.isRepaintBoundary) count++;
+  });
+  return count;
+}
+
+class _Counting(final VoidCallback _painted) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => _painted();
+
+  @override
+  bool shouldRepaint(_Counting oldDelegate) => false;
+}
+
 RenderBox _row(WidgetTester tester) {
   RenderObject? node = tester.renderObject(
     find.byKey(const ValueKey('item 0')),
@@ -372,5 +389,92 @@ void main() {
     );
     expect(_row(tester).debugNeedsLayout, isTrue);
     await tester.pump();
+  });
+
+  testWidgets('the item looks are repaint boundaries while the selector '
+      'rests, none while the bar swells under a finger', (tester) async {
+    await tester.pumpWidget(
+      _app(_selector(layout: const TabBarSelectorLayout()), width: 400),
+    );
+    expect(_boundaries(tester), 6);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('item 2')).first),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+    expect(_boundaries(tester), 0);
+    await gesture.up();
+    await _settle(tester);
+    expect(_boundaries(tester), 6);
+  });
+
+  testWidgets('a lifted lens that bends the copies through its content '
+      'takes the boundaries; one with no content leaves them', (tester) async {
+    for (final (renderer, lifted) in [
+      (const LiquidGlassRenderer(), 0),
+      (const FlatGlassRenderer(), 6),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          _selector(
+            selectedIndex: 1,
+            builder: (context, d) => d.items(
+              lens: GlassSurface.live(
+                role: GlassRole.lens,
+                frame: d.lens,
+                lensContent: d.lensContent,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          renderer: renderer,
+        ),
+      );
+      expect(_boundaries(tester), 6);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('item 1')).first),
+      );
+      for (var i = 0; i < 30; i++) {
+        await gesture.moveBy(const Offset(1, 0));
+        await tester.pump(_frame);
+      }
+      expect(_boundaries(tester), lifted, reason: '$renderer');
+      await gesture.up();
+      await _settle(tester);
+      expect(_boundaries(tester), 6, reason: '$renderer');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a selection made from code at rest paints each item look at '
+      'most once as the lens slides', (tester) async {
+    final painted = <String, int>{};
+    Widget app(int selected) => _app(
+      RawGlassSelector(
+        itemCount: 3,
+        selectedIndex: selected,
+        onChanged: (_) {},
+        itemBuilder: (context, item) {
+          final look =
+              '${item.index} ${item.states.contains(WidgetState.selected)}';
+          return CustomPaint(
+            key: ValueKey('item ${item.index}'),
+            size: const Size(40, 20),
+            painter: _Counting(
+              () => painted.update(look, (n) => n + 1, ifAbsent: () => 1),
+            ),
+          );
+        },
+        builder: (context, details) => details.items(),
+      ),
+    );
+    await tester.pumpWidget(app(0));
+    await _settle(tester);
+    painted.clear();
+    await tester.pumpWidget(app(2));
+    await _settle(tester);
+    expect(painted, isNotEmpty);
+    expect(painted.values, everyElement(1));
   });
 }
