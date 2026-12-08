@@ -24,6 +24,16 @@ class const GlassAmbientStyle({required final Widget child, super.key})
   }
 }
 
+/// The color a glyph drawn in place of an `Icon` paints with: [color], or
+/// the color of the icons around it, at their opacity as `Icon` applies it.
+@internal
+Color glyphColorOf(BuildContext context, [Color? color]) {
+  final theme = IconTheme.of(context);
+  final base = color ?? theme.color!;
+  final opacity = theme.opacity ?? 1;
+  return opacity == 1 ? base : base.withValues(alpha: base.a * opacity);
+}
+
 /// [child] with the default text and icons of a place: the body role in the
 /// label color of its traits, merged over the text style around it.
 ///

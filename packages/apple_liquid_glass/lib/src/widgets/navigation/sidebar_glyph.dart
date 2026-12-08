@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
@@ -21,7 +21,7 @@ class const GlassSidebarGlyph({super.key}) extends StatelessWidget {
       height: size,
       child: CustomPaint(
         painter: _SidebarPainter(
-          theme.color ?? GlassTheme.colorsOf(context).label,
+          glyphColorOf(context),
           Directionality.of(context),
         ),
       ),

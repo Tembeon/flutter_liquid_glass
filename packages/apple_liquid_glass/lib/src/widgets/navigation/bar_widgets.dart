@@ -855,8 +855,7 @@ class const GlassBackChevron({super.key}) extends StatelessWidget {
     height: _BarItem._chevronHeight,
     child: CustomPaint(
       painter: GlassChevronPainter(
-        color:
-            IconTheme.of(context).color ?? GlassTheme.colorsOf(context).label,
+        color: glyphColorOf(context),
         pointsLeft: !context.isRightToLeft,
       ),
     ),
@@ -879,7 +878,7 @@ class const _MoreGlyph() extends StatelessWidget {
       width: _width,
       height: icon.size,
       child: CustomPaint(
-        painter: _DotsPainter(icon.color ?? const Color(0xFF000000)),
+        painter: _DotsPainter(glyphColorOf(context)),
       ),
     );
   }

@@ -1,18 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
-
-Color _glyphColor(BuildContext context, Color? color) {
-  if (color != null) return color;
-  final theme = IconTheme.of(context);
-  final themed = theme.color ?? GlassTheme.colorsOf(context).label;
-  final opacity = theme.opacity;
-  return opacity == null
-      ? themed
-      : themed.withValues(alpha: themed.a * opacity);
-}
 
 /// The search magnifier of iOS 27, scaled to its [size].
 ///
@@ -32,8 +22,8 @@ class const GlassSearchIcon({
   /// The box the magnifier fits in.
   final Size size = defaultSize,
 
-  /// The color of the strokes, or null for the icon theme's color (the
-  /// theme's label color without one).
+  /// The color of the strokes, or null for the icon theme's color; drawn at
+  /// the icon theme's opacity, as `Icon` draws.
   final Color? color,
   super.key,
 }) extends StatelessWidget {
@@ -48,7 +38,7 @@ class const GlassSearchIcon({
   Widget build(BuildContext context) => SizedBox.fromSize(
     size: size,
     child: CustomPaint(
-      painter: _MagnifierPainter(_glyphColor(context, color)),
+      painter: _MagnifierPainter(glyphColorOf(context, color)),
     ),
   );
 }
@@ -70,8 +60,8 @@ class const GlassCloseIcon({
   /// a search's close button.
   final Size size = _defaultSize,
 
-  /// The color of the strokes, or null for the icon theme's color (the
-  /// theme's label color without one).
+  /// The color of the strokes, or null for the icon theme's color; drawn at
+  /// the icon theme's opacity, as `Icon` draws.
   final Color? color,
   super.key,
 }) extends StatelessWidget {
@@ -84,7 +74,7 @@ class const GlassCloseIcon({
   @override
   Widget build(BuildContext context) => SizedBox.fromSize(
     size: size,
-    child: CustomPaint(painter: _CrossPainter(_glyphColor(context, color))),
+    child: CustomPaint(painter: _CrossPainter(glyphColorOf(context, color))),
   );
 }
 

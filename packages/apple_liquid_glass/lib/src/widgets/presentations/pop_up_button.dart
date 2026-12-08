@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -174,12 +174,11 @@ class const _PopUpChevrons() extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        IconTheme.of(context).color ??
-        DefaultTextStyle.of(context).style.color ??
-        GlassTheme.colorsOf(context).label;
     return ExcludeSemantics(
-      child: CustomPaint(size: size, painter: _ChevronsPainter(color)),
+      child: CustomPaint(
+        size: size,
+        painter: _ChevronsPainter(glyphColorOf(context)),
+      ),
     );
   }
 }
