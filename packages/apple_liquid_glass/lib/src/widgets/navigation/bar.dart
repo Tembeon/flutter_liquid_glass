@@ -688,7 +688,22 @@ final class GlassBarHost {
         ) &&
         _sameEntries(previous.leading, declaration.leading) &&
         _sameEntries(previous.trailing, declaration.trailing);
-    _declared(bar, link, first: previous == null, same: same);
+    final edited =
+        same &&
+        !(identical(previous.beforeBack, declaration.beforeBack) &&
+            identical(
+              previous.leadingSupplement,
+              declaration.leadingSupplement,
+            ) &&
+            _identicalEntries(previous.leading, declaration.leading) &&
+            _identicalEntries(previous.trailing, declaration.trailing));
+    _declared(
+      bar,
+      link,
+      first: previous == null,
+      same: same,
+      edited: edited,
+    );
     if (previous == null) _slid();
     if (same) return;
     // A title the page above names its back button after.
@@ -717,6 +732,7 @@ final class GlassBarHost {
       link,
       first: previous == null && !link._declaredToolbar,
       same: same || (previous == null && items == null),
+      edited: same && !_identicalEntries(previous, items),
     );
     link._declaredToolbar = true;
   }
@@ -784,9 +800,11 @@ final class GlassBarHost {
     GlassPageBarLink link, {
     required bool first,
     required bool same,
+    bool edited = false,
   }) {
     if (same) {
       bar.rememberButtons(link);
+      if (edited) bar.rebuild();
       return;
     }
     final shown = identical(link, _shown);
@@ -820,6 +838,18 @@ final class GlassBarHost {
     );
   }
 
+  static bool _identicalEntries(
+    List<GlassBarEntry> x,
+    List<GlassBarEntry> y,
+  ) {
+    if (identical(x, y)) return true;
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      if (!identical(x[i], y[i])) return false;
+    }
+    return true;
+  }
+
   static bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
     if (x.length != y.length) return false;
     for (var i = 0; i < x.length; i++) {
@@ -836,7 +866,7 @@ final class GlassBarHost {
               (p.onPressed == null) == (q.onPressed == null),
         (final GlassBarCustomItem p, final GlassBarCustomItem q) =>
           _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              p.child == q.child &&
+              Widget.canUpdate(p.child, q.child) &&
               p.sharesBackground == q.sharesBackground,
         _ => false,
       };
