@@ -4434,6 +4434,7 @@ class GlassSurface extends StatefulWidget
   const GlassSurface.written({
     required ValueListenable<GlassFrame> frame,
     required Widget child,
+    GlassRole role = ...,
     Glass glass = ...,
     Key? key,
   })

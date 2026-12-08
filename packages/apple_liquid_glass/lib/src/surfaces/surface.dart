@@ -102,14 +102,15 @@ class GlassSurface extends StatefulWidget {
 
   /// Creates a body that follows frames its owner writes in the frame's
   /// resolve phase: a bar writes its capsules' frames after its items are
-  /// laid out, from what no selection can read.
+  /// laid out, and an overlay the frames of a platter placed in its layout,
+  /// from what no selection can read.
   const GlassSurface.written({
     required ValueListenable<GlassFrame> this.frame,
     required this.child,
+    this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     super.key,
   }) : _shape = null,
-       role = GlassRole.control,
        lens = const GlassLens.selection(),
        states = null,
        focusColor = null,

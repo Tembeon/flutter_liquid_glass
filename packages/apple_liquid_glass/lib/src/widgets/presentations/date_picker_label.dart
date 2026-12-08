@@ -21,7 +21,6 @@ class _CompactLabelState() extends State<_CompactLabel> {
   late final _motion = DatePickerLabelMotion(
     clock: MotionClockScope.of(context),
   );
-  late final _dim = _motion.select((m) => m.highlight.clamp(0.0, 1.0));
   final _states = WidgetStatesController();
   late final List<Interaction> _press = [
     PressInteraction(
@@ -48,23 +47,23 @@ class _CompactLabelState() extends State<_CompactLabel> {
     );
     final label = widget.semanticLabel;
     final color = widget.open ? look.accentColor! : look.labelColor!;
-    final dim = widget.enabled ? _motion.highlight.clamp(0.0, 1.0) : 1.0;
+    final enabled = widget.enabled;
     final style = scale
         .resolve(look.labelTextStyle!)
-        .copyWith(
-          color: dim >= 1 ? color : color.withValues(alpha: color.a * dim),
-        );
-    Widget text(String text) => _Dimmed(
-      opacity: widget.enabled ? _dim : null,
-      color: color,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textScaler: scale.scaler,
-        style: style,
-      ),
-    );
+        .merge(
+          MediaQuery.boldTextOf(context)
+              ? const TextStyle(fontWeight: FontWeight.bold)
+              : null,
+        )
+        .copyWith(color: color);
+    final live = _motion.select((m) {
+      final dim = enabled ? m.highlight.clamp(0.0, 1.0) : 1.0;
+      return dim >= 1
+          ? style
+          : style.copyWith(color: color.withValues(alpha: color.a * dim));
+    });
+    Widget text(String text) =>
+        _LabelText(text, style: style, live: live, scale: scale);
     return MotionScope(
       motion: _motion,
       child: InputRegion(
@@ -326,68 +325,25 @@ class _RenderLabelRow(var TextDirection _textDirection)
       defaultPaint(context, offset);
 }
 
-/// Sets the alpha of its paragraph's text color to [color]'s times
-/// [opacity] as the opacity changes, without a rebuild or a layer.
-class const _Dimmed({
-  required final MotionSelection<double>? opacity,
-  required final Color color,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
+/// A label's line as a [Text] to finders and tests, drawn by a paragraph
+/// that takes its style from [live] as a touch dims it, without a rebuild:
+/// one line, cut short at its end.
+///
+/// [Text.style] is the style at rest.
+class const _LabelText(
+  super.data, {
+  required TextStyle super.style,
+  required final GlassTextScale scale,
+  required final ValueListenable<TextStyle> live,
+}) extends Text {
+  this : super(maxLines: 1, overflow: TextOverflow.ellipsis);
+
   @override
-  _RenderDimmed createRenderObject(BuildContext context) => _RenderDimmed(
-    opacity: opacity,
-    color: color,
-    following: followsMotion(context),
+  Widget build(BuildContext context) => MotionText(
+    data!,
+    style: live,
+    maxLines: maxLines,
+    overflow: overflow,
+    textScaler: scale.scaler,
   );
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderDimmed renderObject) {
-    renderObject.opacity = opacity;
-    renderObject.color = color;
-    renderObject.following = followsMotion(context);
-  }
-}
-
-class _RenderDimmed({
-  required var MotionSelection<double>? _opacity,
-  required var Color color,
-  required bool following,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
-  this {
-    this.following = following;
-    _hear();
-  }
-
-  MotionSelection<double>? get opacity => _opacity;
-  set opacity(MotionSelection<double>? value) {
-    if (identical(value, _opacity)) return;
-    _opacity = value;
-    _hear();
-    if (attached) _changed();
-  }
-
-  void _hear() => motionFollow.hear([
-    if (_opacity case final opacity?) (opacity, _changed),
-  ]);
-
-  void _changed() {
-    final paragraph = child;
-    if (paragraph is! RenderParagraph) return;
-    final text = paragraph.text;
-    if (text is! TextSpan) return;
-    final opacity = _opacity?.value ?? 1;
-    final next = opacity >= 1
-        ? color
-        : color.withValues(alpha: color.a * opacity);
-    if (text.style?.color == next) return;
-    paragraph.text = TextSpan(
-      text: text.text,
-      children: text.children,
-      style: (text.style ?? const TextStyle()).copyWith(color: next),
-      recognizer: text.recognizer,
-      semanticsLabel: text.semanticsLabel,
-      locale: text.locale,
-      spellOut: text.spellOut,
-    );
-  }
 }

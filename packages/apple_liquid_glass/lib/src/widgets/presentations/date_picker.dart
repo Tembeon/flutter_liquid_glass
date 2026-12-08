@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/input.dart';
@@ -191,11 +192,10 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     _Part.time: GlobalKey(debugLabel: 'time'),
   };
 
-  Rect? _labelRect(_Part part) {
-    final box = _labels[part]!.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
+  GlassAnchor? _anchorOf(_Part part) => switch (_labels[part]!.currentContext) {
+    final label? => GlassAnchor.context(label),
+    null => null,
+  };
 
   void _switched(_Part part) {
     if (mounted) setState(() => _open = part);
@@ -210,12 +210,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   Future<void> _show(_Part part, BuildContext anchor) async {
     if (!_enabled || _open != null) return;
-    final box = anchor.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final rect = MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      Offset.zero & box.size,
-    );
+    final label = GlassAnchor.context(anchor);
+    if (label.locate() == null) return;
     setState(() => _open = part);
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
@@ -236,12 +232,12 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
             level: GlassInterfaceLevel.elevated,
             child: _OverlayView(
               config: _config,
-              labelRect: _labelRect,
+              anchorOf: _anchorOf,
               onSwitched: _switched,
               onChanged: _changed,
               motion: motion,
               part: part,
-              label: rect,
+              anchor: label,
               days: days,
             ),
           ),

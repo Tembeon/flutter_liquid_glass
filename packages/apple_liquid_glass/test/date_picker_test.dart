@@ -54,6 +54,62 @@ Object? _dayCell(WidgetTester tester, String day, String name) {
       .value;
 }
 
+/// The render objects [frame] lays out.
+Future<int> _layoutsOf(Future<void> Function() frame) async {
+  debugProfileLayoutsEnabled = true;
+  FlutterTimeline.debugCollectionEnabled = true;
+  FlutterTimeline.debugReset();
+  try {
+    await frame();
+    return FlutterTimeline.debugCollect().timedBlocks
+        .where((TimedBlock b) => b.name.contains('Render'))
+        .length;
+  } finally {
+    FlutterTimeline.debugCollectionEnabled = false;
+    debugProfileLayoutsEnabled = false;
+  }
+}
+
+/// The overlay's platter as drawn, in global coordinates, and its opacity.
+(Rect, double) _platter(WidgetTester tester) {
+  final glass = find.byWidgetPredicate(
+    (Widget w) => w is GlassSurface && w.role == GlassRole.panel,
+  );
+  final frame = tester.widget<GlassSurface>(glass).frame!.value;
+  final box = tester.renderObject<RenderBox>(glass);
+  final rect = frame.rect;
+  return (
+    rect == null
+        ? MatrixUtils.transformRect(
+            box.getTransformTo(null),
+            Offset.zero & box.size,
+          )
+        : Rect.fromCenter(
+            center: box.localToGlobal(rect.center),
+            width: rect.width * frame.scaleX,
+            height: rect.height * frame.scaleY,
+          ),
+    frame.opacity,
+  );
+}
+
+/// The paragraph [text] draws.
+RenderParagraph _paragraphOf(WidgetTester tester, String text) {
+  RenderParagraph? found;
+  void visit(Element element) {
+    if (found != null) return;
+    final object = element.renderObject;
+    if (element is RenderObjectElement && object is RenderParagraph) {
+      found = object;
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  tester.element(find.text(text)).visitChildren(visit);
+  return found!;
+}
+
 void main() {
   testWidgets("the week starts on the locale's first weekday unless the "
       'picker sets its own', (tester) async {
@@ -278,12 +334,7 @@ void main() {
     ) async {
       await pump(tester, onChanged: (_) {});
       double alpha() {
-        final paragraph = tester.renderObject<RenderParagraph>(
-          find.descendant(
-            of: find.text('Oct 3, 2026'),
-            matching: find.byWidgetPredicate((Widget w) => w is RichText),
-          ),
-        );
+        final paragraph = _paragraphOf(tester, 'Oct 3, 2026');
         return (paragraph.text as TextSpan).style!.color!.a;
       }
 
@@ -319,6 +370,45 @@ void main() {
       expect(alpha(), 1);
     });
 
+    testWidgets('the label dims its text in a selectable region too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _App(
+          home: SelectableRegion(
+            selectionControls: emptyTextSelectionControls,
+            child: Align(
+              alignment: const Alignment(0, -0.4),
+              child: GlassCompactDatePicker(
+                value: DateTime(2026, 10, 3, 9, 41),
+                today: DateTime(2026, 10, 3),
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      double alpha() =>
+          (_paragraphOf(tester, 'Oct 3, 2026').text as TextSpan)
+              .style!
+              .color!
+              .a;
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Oct 3, 2026')),
+      );
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(alpha(), lessThan(0.9));
+      await press.cancel();
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+      expect(alpha(), 1);
+    });
+
     testWidgets('the open lays out the overlay and its days on two frames', (
       tester,
     ) async {
@@ -327,30 +417,15 @@ void main() {
         tester.getCenter(find.text('Oct 3, 2026')),
       );
       await tester.pump(const Duration(milliseconds: 16));
-      Future<int> layoutsOf(Future<void> Function() frame) async {
-        debugProfileLayoutsEnabled = true;
-        FlutterTimeline.debugCollectionEnabled = true;
-        FlutterTimeline.debugReset();
-        try {
-          await frame();
-          return FlutterTimeline.debugCollect().timedBlocks
-              .where((TimedBlock b) => b.name.contains('Render'))
-              .length;
-        } finally {
-          FlutterTimeline.debugCollectionEnabled = false;
-          debugProfileLayoutsEnabled = false;
-        }
-      }
-
       // The overlay and every day of the month mounted on one frame lay
       // out about 400 render objects there.
-      final open = await layoutsOf(() async {
+      final open = await _layoutsOf(() async {
         await press.up();
         await tester.pump(const Duration(milliseconds: 16));
       });
       expect(find.text('October 2026'), findsOneWidget);
       expect(find.text('15'), findsNothing);
-      final days = await layoutsOf(
+      final days = await _layoutsOf(
         () => tester.pump(const Duration(milliseconds: 16)),
       );
       expect(find.text('15'), findsOneWidget);
@@ -375,6 +450,93 @@ void main() {
         const Duration(seconds: 10),
       );
       expect(find.text('October 2026'), findsNothing);
+    });
+
+    testWidgets('a tap beside the growing platter closes it', (tester) async {
+      await pump(tester, onChanged: (_) {});
+      await tester.tap(find.text('Oct 3, 2026'));
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final (drawn, opacity) = _platter(tester);
+      expect(opacity, greaterThan(0.2));
+      expect(drawn.width, lessThan(300));
+      await tester.tapAt(drawn.centerLeft - const Offset(3, 0));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+      expect(find.text('October 2026'), findsNothing);
+    });
+
+    testWidgets('a frame of the open lays nothing out', (tester) async {
+      await pump(tester, onChanged: (_) {});
+      await tester.tap(find.text('Oct 3, 2026'));
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final before = _platter(tester).$1;
+      final layouts = await _layoutsOf(
+        () => tester.pump(const Duration(milliseconds: 16)),
+      );
+      expect(_platter(tester).$1, isNot(before));
+      expect(layouts, 0);
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+    });
+
+    testWidgets('the overlay follows its label in the frame the label moves, '
+        'and stays where it was once the label leaves', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(440, 956));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        _App(
+          home: ListenableBuilder(
+            listenable: Listenable.merge([shift, shown]),
+            builder: (BuildContext context, Widget? _) => Align(
+              alignment: const Alignment(0, -0.4),
+              child: shown.value
+                  ? Transform.translate(
+                      offset: shift.value,
+                      child: GlassCompactDatePicker(
+                        value: DateTime(2026, 10, 3, 9, 41),
+                        today: DateTime(2026, 10, 3),
+                        onChanged: (_) {},
+                      ),
+                    )
+                  : const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Oct 3, 2026'));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+      final before = tester.getRect(find.text('October 2026'));
+      final platter = _platter(tester).$1;
+      shift.value = const Offset(0, 37.25);
+      await tester.pump();
+      final moved = tester.getRect(find.text('October 2026'));
+      expect(moved.top - before.top, closeTo(37.25, 0.01));
+      expect(moved.left, closeTo(before.left, 0.01));
+      expect(_platter(tester).$1.top - platter.top, closeTo(37.25, 0.01));
+      shown.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(find.text('October 2026')), moved);
     });
 
     testWidgets('the overlay hangs below and extends to the leading side', (
@@ -743,17 +905,7 @@ void main() {
       await tester.tap(find.text('Oct 3, 2026'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
-      double opacity() => tester
-          .widgetList<MotionTransition>(
-            find.ancestor(
-              of: find.text('October 2026'),
-              matching: find.byType(MotionTransition),
-            ),
-          )
-          .where((w) => w.opacity != null)
-          .last
-          .opacity!
-          .value;
+      double opacity() => _platter(tester).$2;
       expect(opacity(), 0);
       await tester.pump(const Duration(milliseconds: 100));
       expect(opacity(), greaterThan(0.1));
