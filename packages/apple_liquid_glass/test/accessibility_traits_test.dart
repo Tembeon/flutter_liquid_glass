@@ -17,8 +17,10 @@ Widget _probe({
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
       child: GlassTraitsOverride(
-        prefersCrossFade: prefersCrossFade,
-        showBorders: showBorders,
+        data: GlassTraitsOverrideData(
+          prefersCrossFade: prefersCrossFade,
+          showBorders: showBorders,
+        ),
         child: Builder(
           builder: (context) {
             _seen = GlassTraits.of(context);
@@ -63,11 +65,15 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(),
         child: GlassTraitsOverride(
-          showBorders: true,
-          reduceHighlighting: true,
+          data: const GlassTraitsOverrideData(
+            showBorders: true,
+            reduceHighlighting: true,
+          ),
           child: GlassTraitsOverride(
-            reduceHighlighting: false,
-            glassSliderPosition: 0.4,
+            data: const GlassTraitsOverrideData(
+              reduceHighlighting: false,
+              glassSliderPosition: 0.4,
+            ),
             child: Builder(
               builder: (context) {
                 _seen = GlassTraits.of(context);

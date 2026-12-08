@@ -178,10 +178,10 @@ void main() {
   testWidgets("a theme change fades on its place's clock", (tester) async {
     _screen(tester, const Size(402, 874));
     final clock = ManualMotionClock();
-    final seen = <Brightness?>[];
+    final seen = <Color?>[];
     final home = Builder(
       builder: (context) {
-        seen.add(GlassTheme.of(context).brightness);
+        seen.add(GlassTheme.of(context).primaryColor);
         return const SizedBox.expand();
       },
     );
@@ -191,11 +191,11 @@ void main() {
       _app(
         clock,
         home,
-        data: const GlassThemeData(brightness: Brightness.dark),
+        data: const GlassThemeData(primaryColor: Color(0xFF123456)),
       ),
     );
     await tester.runMotionClock(clock, const Duration(seconds: 2));
     await tester.expectOnMotionClock(clock, 'after the change');
-    expect(seen.last, Brightness.dark);
+    expect(seen.last, const Color(0xFF123456));
   });
 }

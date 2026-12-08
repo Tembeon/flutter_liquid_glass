@@ -3057,6 +3057,7 @@ class GlassScope extends StatefulWidget
   const GlassScope({
     required Widget child,
     GlassThemeData data = ...,
+    GlassTraitsOverrideData? traits,
     GlassRenderer renderer = ...,
     Spring themeSpring = ...,
     Key? key,
@@ -3065,6 +3066,7 @@ class GlassScope extends StatefulWidget
   final GlassThemeData data
   final GlassRenderer renderer
   final Spring themeSpring
+  final GlassTraitsOverrideData? traits
   overrides: createState
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
@@ -5074,7 +5076,6 @@ class GlassTheme extends StatelessWidget
     required Widget child,
     Key? key,
   })
-  static Brightness? brightnessOf(BuildContext context)
   static Color caretColorOf(BuildContext context)
   final Widget child
   static GlassColorScheme? colorSchemeOf(BuildContext context)
@@ -5101,14 +5102,12 @@ class GlassTheme extends StatelessWidget
 class GlassThemeData
   factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
   const GlassThemeData({
-    Brightness? brightness,
     Color? primaryColor,
     Color? primaryContrastingColor,
     String? fontFamily,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>> styles = ...,
   })
-  final Brightness? brightness
   final GlassColorScheme? colorScheme
   final String? fontFamily
   GlassThemeData merge(GlassThemeData? other)
@@ -5272,27 +5271,44 @@ final class GlassTraits
   final bool showBorders
   final double viewPixelRatio
   overrides: ==, hashCode
-class GlassTraitsOverride extends StatelessWidget
+class GlassTraitsOverride extends StatefulWidget
   const GlassTraitsOverride({
+    required GlassTraitsOverrideData data,
     required Widget child,
+    Key? key,
+  })
+  final Widget child
+  final GlassTraitsOverrideData data
+  overrides: createState, debugFillProperties
+final class GlassTraitsOverrideData with Diagnosticable
+  const GlassTraitsOverrideData({
+    Brightness? brightness,
     GlassInterfaceLevel? interfaceLevel,
-    bool? reduceTransparency,
+    bool? highContrast,
+    bool? boldText,
+    bool? onOffSwitchLabels,
+    bool? reduceMotion,
     bool? prefersCrossFade,
+    bool? reduceTransparency,
     bool? showBorders,
     bool? reduceHighlighting,
     double? glassSliderPosition,
     bool? prefersReducedResourceUsage,
-    Key? key,
   })
-  final Widget child
+  final bool? boldText
+  final Brightness? brightness
   final double? glassSliderPosition
+  final bool? highContrast
   final GlassInterfaceLevel? interfaceLevel
+  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other)
+  final bool? onOffSwitchLabels
   final bool? prefersCrossFade
   final bool? prefersReducedResourceUsage
   final bool? reduceHighlighting
+  final bool? reduceMotion
   final bool? reduceTransparency
   final bool? showBorders
-  overrides: build
+  overrides: ==, debugFillProperties, hashCode
 final class GlassVibrancy
   const GlassVibrancy({required double light, required double dark})
   final double dark
@@ -9564,6 +9580,7 @@ class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTouchGlow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTraitsOverrideData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWindowControls (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassButtonReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassCornerRadii (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -29,7 +29,9 @@ void main() {
         home: GlassTheme(
           data: const GlassThemeData(primaryColor: _accent),
           child: GlassTraitsOverride(
-            reduceTransparency: true,
+            data: const GlassTraitsOverrideData(
+              reduceTransparency: true,
+            ),
             child: MotionTraitsOverride(
               reduceMotion: true,
               child: Builder(
@@ -85,5 +87,55 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(seen, expected);
+  });
+
+  testWidgets('a sheet shown from under two nested doors keeps both and '
+      'follows the root as it changes', (tester) async {
+    late BuildContext source;
+    Widget app(double slider) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, page) => GlassScope(
+        renderer: const FlatGlassRenderer(),
+        traits: GlassTraitsOverrideData(glassSliderPosition: slider),
+        child: page!,
+      ),
+      home: GlassTraitsOverride(
+        data: const GlassTraitsOverrideData(reduceTransparency: true),
+        child: GlassTraitsOverride(
+          data: const GlassTraitsOverrideData(brightness: Brightness.dark),
+          child: Builder(
+            builder: (context) {
+              source = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(0.2));
+    late GlassTraits seen;
+    late Brightness media;
+    unawaited(
+      showGlassSheet<void>(
+        source,
+        builder: (context) {
+          seen = GlassTraits.of(context);
+          media = MediaQuery.platformBrightnessOf(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(seen.reduceTransparency, isTrue);
+    expect(seen.brightness, Brightness.dark);
+    expect(media, Brightness.dark);
+    expect(seen.glassSliderPosition, 0.2);
+    await tester.pumpWidget(app(0.6));
+    await tester.pump();
+    expect(seen.glassSliderPosition, 0.6);
+    expect(seen.reduceTransparency, isTrue);
+    expect(seen.brightness, Brightness.dark);
   });
 }

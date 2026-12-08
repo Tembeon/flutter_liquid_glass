@@ -23,7 +23,9 @@ Widget _page(
     child: GlassScope(
       renderer: renderer,
       child: GlassTraitsOverride(
-        reduceTransparency: reduceTransparency,
+        data: GlassTraitsOverrideData(
+          reduceTransparency: reduceTransparency,
+        ),
         child: Align(
           alignment: Alignment.topLeft,
           child: SizedBox(

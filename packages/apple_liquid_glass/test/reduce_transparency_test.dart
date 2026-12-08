@@ -10,7 +10,9 @@ Widget _app(Widget child) => Directionality(
   child: GlassScope(
     renderer: const LiquidGlassRenderer(),
     child: GlassTraitsOverride(
-      reduceTransparency: true,
+      data: const GlassTraitsOverrideData(
+        reduceTransparency: true,
+      ),
       child: Center(child: child),
     ),
   ),

@@ -26,7 +26,9 @@ Widget _page(
     child: GlassScope(
       renderer: const LiquidGlassRenderer(),
       child: GlassTraitsOverride(
-        glassSliderPosition: tint,
+        data: GlassTraitsOverrideData(
+          glassSliderPosition: tint,
+        ),
         child: Align(
           alignment: Alignment.topLeft,
           child: SizedBox(

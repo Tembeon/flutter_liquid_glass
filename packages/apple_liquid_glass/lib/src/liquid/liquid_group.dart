@@ -306,7 +306,7 @@ class _LiquidLensState() extends State<_LiquidLens> {
       _report = details.lensContent;
     }
     final traits = GlassTraits.of(context);
-    _fallback = LiquidGlassTheme.of(context).fallback;
+    _fallback = LiquidGlassTheme.of(context).effectiveFallback;
     _content
       ..devicePixelRatio = traits.viewPixelRatio
       ..reduceTransparency = traits.reduceTransparency;

@@ -30,7 +30,7 @@ typedef _Setting = ({
   double textScale,
   Brightness brightness,
   TextDirection direction,
-  Traits traits,
+  GlassTraitsOverrideData traits,
 });
 
 final _settings = <String, _Setting>{
@@ -39,55 +39,57 @@ final _settings = <String, _Setting>{
       textScale: scale,
       brightness: Brightness.light,
       direction: TextDirection.ltr,
-      traits: const Traits(),
+      traits: const GlassTraitsOverrideData(),
     ),
   'Bold Text': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.ltr,
-    traits: const Traits(boldText: true),
+    traits: const GlassTraitsOverrideData(boldText: true),
   ),
   'Increase Contrast': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.ltr,
-    traits: const Traits(highContrast: true),
+    traits: const GlassTraitsOverrideData(highContrast: true),
   ),
   'Reduce Transparency': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.ltr,
-    traits: const Traits(reduceTransparency: true),
+    traits: const GlassTraitsOverrideData(reduceTransparency: true),
   ),
   'Button Shapes': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.ltr,
-    traits: const Traits(showBorders: true),
+    traits: const GlassTraitsOverrideData(showBorders: true),
   ),
   'elevated': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.ltr,
-    traits: const Traits(level: GlassInterfaceLevel.elevated),
+    traits: const GlassTraitsOverrideData(
+      interfaceLevel: GlassInterfaceLevel.elevated,
+    ),
   ),
   'dark': (
     textScale: 1.0,
     brightness: Brightness.dark,
     direction: TextDirection.ltr,
-    traits: const Traits(),
+    traits: const GlassTraitsOverrideData(),
   ),
   'right to left': (
     textScale: 1.0,
     brightness: Brightness.light,
     direction: TextDirection.rtl,
-    traits: const Traits(),
+    traits: const GlassTraitsOverrideData(),
   ),
   'AX5 bold dark right to left': (
     textScale: 53 / 17,
     brightness: Brightness.dark,
     direction: TextDirection.rtl,
-    traits: const Traits(boldText: true, highContrast: true),
+    traits: const GlassTraitsOverrideData(boldText: true, highContrast: true),
   ),
 };
 

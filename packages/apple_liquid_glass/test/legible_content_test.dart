@@ -24,6 +24,7 @@ final _navigator = GlobalKey<NavigatorState>();
 Widget _app(
   Widget child, {
   GlassThemeData theme = const GlassThemeData(),
+  Brightness brightness = Brightness.light,
   bool highContrast = false,
 }) => WidgetsApp(
   navigatorKey: _navigator,
@@ -33,6 +34,7 @@ Widget _app(
   builder: (context, home) => MediaQuery(
     data: MediaQuery.of(context).copyWith(
       size: const Size(402, 874),
+      platformBrightness: brightness,
       highContrast: highContrast,
     ),
     child: GlassScope(
@@ -143,7 +145,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           _sidebar(),
-          theme: const GlassThemeData(brightness: Brightness.dark),
+          brightness: Brightness.dark,
           highContrast: true,
         ),
       );
@@ -325,8 +327,15 @@ void main() {
       Future<Color?> number({
         required DateTime value,
         GlassThemeData theme = const GlassThemeData(),
+        Brightness brightness = Brightness.light,
         GlassDatePickerStyle? style,
-      }) => _chosenDay(tester, value: value, theme: theme, style: style);
+      }) => _chosenDay(
+        tester,
+        value: value,
+        theme: theme,
+        brightness: brightness,
+        style: style,
+      );
 
       expect(await number(value: _today), _white);
       expect(
@@ -340,7 +349,7 @@ void main() {
       expect(
         await number(
           value: _other,
-          theme: const GlassThemeData(brightness: Brightness.dark),
+          brightness: Brightness.dark,
         ),
         _black,
         reason: 'on a white disc',
@@ -415,7 +424,6 @@ void main() {
         darkColor: ink,
       ),
     );
-    const dark = GlassThemeData(brightness: Brightness.dark);
 
     int? argb(Color? color) => color?.toARGB32();
 
@@ -425,7 +433,9 @@ void main() {
       expect(argb(_textColor(tester, 'Library')), paper.toARGB32());
       expect(argb(_iconColor(tester, const Key('library'))), paper.toARGB32());
 
-      await tester.pumpWidget(_app(_sidebar(), theme: theme.merge(dark)));
+      await tester.pumpWidget(
+        _app(_sidebar(), theme: theme, brightness: Brightness.dark),
+      );
       await _settle(tester);
       expect(argb(_textColor(tester, 'Library')), ink.toARGB32());
     });
@@ -506,7 +516,12 @@ void main() {
       expect(_textColor(tester, '3'), _white);
 
       expect(
-        await _chosenDay(tester, value: _other, theme: theme.merge(dark)),
+        await _chosenDay(
+          tester,
+          value: _other,
+          theme: theme,
+          brightness: Brightness.dark,
+        ),
         _black,
         reason: 'on the white label disc',
       );
@@ -564,6 +579,7 @@ Future<Color?> _chosenDay(
   WidgetTester tester, {
   required DateTime value,
   GlassThemeData theme = const GlassThemeData(),
+  Brightness brightness = Brightness.light,
   GlassDatePickerStyle? style,
 }) async {
   await tester.pumpWidget(
@@ -578,6 +594,7 @@ Future<Color?> _chosenDay(
         ),
       ),
       theme: theme,
+      brightness: brightness,
     ),
   );
   await _settle(tester);

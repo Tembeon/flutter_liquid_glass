@@ -249,7 +249,7 @@ void main() {
   });
 
   group('traits', () {
-    testWidgets('the theme sets the brightness; overrides nest', (
+    testWidgets('overrides nest', (
       tester,
     ) async {
       late GlassTraits traits;
@@ -259,13 +259,17 @@ void main() {
             disableAnimations: true,
             highContrast: true,
           ),
-          GlassTheme(
-            data: const GlassThemeData(brightness: .dark),
+          GlassTraitsOverride(
+            data: const GlassTraitsOverrideData(brightness: .dark),
             child: GlassTraitsOverride(
-              reduceTransparency: true,
-              prefersReducedResourceUsage: true,
+              data: const GlassTraitsOverrideData(
+                reduceTransparency: true,
+                prefersReducedResourceUsage: true,
+              ),
               child: GlassTraitsOverride(
-                interfaceLevel: .elevated,
+                data: const GlassTraitsOverrideData(
+                  interfaceLevel: .elevated,
+                ),
                 child: Builder(
                   builder: (context) {
                     traits = GlassTraits.of(context);
@@ -291,6 +295,78 @@ void main() {
         ),
       );
     });
+    testWidgets('the nearest door that sets a trait wins, field by field, '
+        'over a motion override between them too', (tester) async {
+      late GlassTraits traits;
+      await tester.pumpWidget(
+        _app(
+          GlassTraitsOverride(
+            data: const GlassTraitsOverrideData(
+              brightness: .dark,
+              highContrast: true,
+              reduceMotion: true,
+              reduceTransparency: true,
+              glassSliderPosition: 0.3,
+            ),
+            child: MotionTraitsOverride(
+              prefersCrossFade: false,
+              child: GlassTraitsOverride(
+                data: const GlassTraitsOverrideData(
+                  brightness: .light,
+                  prefersCrossFade: true,
+                  reduceTransparency: false,
+                ),
+                child: Builder(
+                  builder: (context) {
+                    traits = GlassTraits.of(context);
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(traits.brightness, Brightness.light);
+      expect(traits.highContrast, isTrue);
+      expect(traits.reduceMotion, isTrue);
+      expect(traits.prefersCrossFade, isTrue);
+      expect(traits.reduceTransparency, isFalse);
+      expect(traits.glassSliderPosition, 0.3);
+    });
+
+    testWidgets('a subtree forced dark is dark to every reader: Flutter, '
+        "the renderer's glass, dynamic colors and default text", (
+      tester,
+    ) async {
+      late BuildContext inside;
+      await tester.pumpWidget(
+        _app(
+          GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassTraitsOverride(
+              data: const GlassTraitsOverrideData(brightness: .dark),
+              child: Builder(
+                builder: (context) {
+                  inside = context;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      final label = GlassDynamicColor.resolveWith(
+        GlassColors.label,
+        const GlassTraits(brightness: .dark),
+      );
+      expect(MediaQuery.platformBrightnessOf(inside), Brightness.dark);
+      expect(GlassTraits.of(inside).brightness, Brightness.dark);
+      expect(LiquidGlassTheme.of(inside).brightness, Brightness.dark);
+      expect(GlassDynamicColor.resolve(GlassColors.label, inside), label);
+      expect(DefaultTextStyle.of(inside).style.color, label);
+      expect(IconTheme.of(inside).color, label);
+    });
   });
 
   group('theme', () {
@@ -302,11 +378,13 @@ void main() {
         _app(
           media: const MediaQueryData(highContrast: true),
           GlassTraitsOverride(
-            reduceTransparency: true,
-            glassSliderPosition: 0.4,
-            prefersReducedResourceUsage: true,
+            data: const GlassTraitsOverrideData(
+              reduceTransparency: true,
+              glassSliderPosition: 0.4,
+              prefersReducedResourceUsage: true,
+            ),
             child: GlassScope(
-              data: const GlassThemeData(brightness: .dark),
+              traits: const GlassTraitsOverrideData(brightness: .dark),
               child: Builder(
                 builder: (context) {
                   data = LiquidGlassTheme.of(context);
@@ -324,9 +402,10 @@ void main() {
           highContrast: true,
           sliderPosition: 0.4,
           reduceTransparency: true,
-          fallback: LiquidGlassFallback.always,
+          prefersReducedResourceUsage: true,
         ),
       );
+      expect(data.effectiveFallback, LiquidGlassFallback.always);
     });
 
     testWidgets('a nested theme merges into the enclosing one', (
@@ -376,11 +455,11 @@ void main() {
     testWidgets('a part of the theme notifies only its readers', (
       tester,
     ) async {
-      var brightnessReads = 0;
+      var fontReads = 0;
       final reader = Builder(
         builder: (context) {
-          GlassTheme.brightnessOf(context);
-          brightnessReads++;
+          GlassTheme.fontFamilyOf(context);
+          fontReads++;
           return const SizedBox();
         },
       );
@@ -393,14 +472,14 @@ void main() {
           child: reader,
         ),
       );
-      expect(brightnessReads, 1);
+      expect(fontReads, 1);
       await tester.pumpWidget(
         GlassTheme(
-          data: const GlassThemeData(brightness: .dark),
+          data: const GlassThemeData(fontFamily: 'Other'),
           child: reader,
         ),
       );
-      expect(brightnessReads, 2);
+      expect(fontReads, 2);
     });
 
     testWidgets('the content on the accent merges, lerps and notifies only '

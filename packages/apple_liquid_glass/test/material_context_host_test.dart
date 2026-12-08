@@ -33,7 +33,7 @@ Future<void> _present(WidgetTester tester, Brightness brightness) async {
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) => GlassScope(
         renderer: const LiquidGlassRenderer(),
-        data: GlassThemeData(brightness: brightness),
+        traits: GlassTraitsOverrideData(brightness: brightness),
         child: RepaintBoundary(key: _boundary, child: child),
       ),
       home: Builder(

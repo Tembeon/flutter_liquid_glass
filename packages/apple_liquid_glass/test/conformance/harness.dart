@@ -7,36 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// The root every entry is built under. The package's root widget is
 /// changing shape; this is the one place to adapt.
 Widget glassRoot(
-  Brightness brightness,
+  GlassTraitsOverrideData traits,
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
-}) => GlassScope(
-  renderer: renderer,
-  data: GlassThemeData(brightness: brightness),
-  child: child,
-);
-
-/// The accessibility settings an entry is built under, besides the text
-/// size, the brightness and the direction.
-final class const Traits({
-  /// Bold Text.
-  final bool boldText = false,
-
-  /// Increase Contrast.
-  final bool highContrast = false,
-
-  /// Reduce Transparency.
-  final bool reduceTransparency = false,
-
-  /// Button Shapes.
-  final bool showBorders = false,
-
-  /// The interface level, elevated in a presentation.
-  final GlassInterfaceLevel level = GlassInterfaceLevel.base,
-}) {
-  /// The settings as iOS ships them, or as named.
-  this;
-}
+}) => GlassScope(renderer: renderer, traits: traits, child: child);
 
 /// What a registry entry is, which decides the checks that apply to it.
 enum Kind() {
@@ -260,7 +234,7 @@ Widget app(
   double textScale = 1,
   Map<ShortcutActivator, Intent>? shortcuts,
   Size? box,
-  Traits traits = const Traits(),
+  GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
 }) {
   final background = brightness == Brightness.light
@@ -283,22 +257,14 @@ Widget app(
               pageBuilder: (context, animation, secondary) => builder(context),
             ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(textScale),
-          platformBrightness: brightness,
-          boldText: traits.boldText,
-          highContrast: traits.highContrast,
-        ),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
         child: Directionality(
           textDirection: direction,
           child: glassRoot(
-            brightness,
-            GlassTraitsOverride(
-              interfaceLevel: traits.level,
-              reduceTransparency: traits.reduceTransparency,
-              showBorders: traits.showBorders,
-              child: child!,
-            ),
+            GlassTraitsOverrideData(brightness: brightness).merge(traits),
+            child!,
             renderer: renderer,
           ),
         ),
@@ -347,7 +313,7 @@ Future<Probe> pumpEntry(
   TextDirection direction = TextDirection.ltr,
   double textScale = 1,
   Map<ShortcutActivator, Intent>? shortcuts,
-  Traits traits = const Traits(),
+  GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
 }) async {
   usePhone(tester);

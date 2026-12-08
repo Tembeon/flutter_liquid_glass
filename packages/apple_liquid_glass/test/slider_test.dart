@@ -16,6 +16,7 @@ Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
   GlassThemeData theme = const GlassThemeData(),
+  Brightness? brightness,
   TextDirection direction = TextDirection.ltr,
 }) => MediaQuery(
   data: const MediaQueryData(),
@@ -23,6 +24,7 @@ Widget _app(
     textDirection: direction,
     child: GlassScope(
       renderer: renderer,
+      traits: GlassTraitsOverrideData(brightness: brightness),
       child: GlassTheme(
         data: theme,
         child: Center(child: SizedBox(width: 300, child: child)),
@@ -646,7 +648,8 @@ void main() {
         .tint!;
     Widget slider({Color? primary, Brightness? brightness}) => _app(
       GlassSlider(value: 0.5, onChanged: (_) {}),
-      theme: GlassThemeData(primaryColor: primary, brightness: brightness),
+      theme: GlassThemeData(primaryColor: primary),
+      brightness: brightness,
     );
     await tester.pumpWidget(slider());
     expect(fillTint(), isSameColorAs(const Color(0xFF0088FF)));

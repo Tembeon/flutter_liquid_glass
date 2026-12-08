@@ -25,7 +25,9 @@ Widget _app(
     child: GlassScope(
       renderer: renderer,
       child: GlassTraitsOverride(
-        reduceTransparency: reduceTransparency,
+        data: GlassTraitsOverrideData(
+          reduceTransparency: reduceTransparency,
+        ),
         child: child,
       ),
     ),

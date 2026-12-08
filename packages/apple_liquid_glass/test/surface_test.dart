@@ -406,7 +406,9 @@ void main() {
           _app(
             const LiquidGlassRenderer(),
             GlassTraitsOverride(
-              glassSliderPosition: 0.6,
+              data: const GlassTraitsOverrideData(
+                glassSliderPosition: 0.6,
+              ),
               child: GlassSurface(
                 glass: glass,
                 child: const SizedBox(width: 60, height: 30),
@@ -634,7 +636,9 @@ void main() {
         _app(
           const LiquidGlassRenderer(),
           GlassTraitsOverride(
-            reduceHighlighting: true,
+            data: const GlassTraitsOverrideData(
+              reduceHighlighting: true,
+            ),
             child: GlassSurface.live(
               frame: frames.selection,
               child: const SizedBox(width: 100, height: 44),
@@ -1205,7 +1209,9 @@ void main() {
       Widget app({required bool reduced}) => _app(
         const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
         GlassTraitsOverride(
-          prefersReducedResourceUsage: reduced,
+          data: GlassTraitsOverrideData(
+            prefersReducedResourceUsage: reduced,
+          ),
           child: const GlassSurface(child: SizedBox(width: 100, height: 44)),
         ),
       );

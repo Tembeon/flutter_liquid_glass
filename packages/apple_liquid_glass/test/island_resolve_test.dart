@@ -39,7 +39,9 @@ class _SceneState() extends State<_Scene> {
       child: MediaQuery(
         data: MediaQueryData(highContrast: widget.highContrast),
         child: GlassTraitsOverride(
-          reduceTransparency: widget.reduceTransparency,
+          data: GlassTraitsOverrideData(
+            reduceTransparency: widget.reduceTransparency,
+          ),
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
             child: Align(

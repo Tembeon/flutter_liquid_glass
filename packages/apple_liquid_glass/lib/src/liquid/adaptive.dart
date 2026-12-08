@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/liquid/liquid.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -127,9 +126,7 @@ class _ResolveState() extends State<_Resolve> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _policy = GlassTraits.of(context).prefersReducedResourceUsage
-        ? LiquidGlassFallback.always
-        : LiquidGlassTheme.of(context).fallback;
+    _policy = LiquidGlassTheme.of(context).effectiveFallback;
     if (_policy != LiquidGlassFallback.always &&
         liquidGlassSupport.value is LiquidGlassPendingSupport) {
       precacheLiquidGlass().ignore();

@@ -43,31 +43,29 @@ class _GalleryAppState() extends State<GalleryApp> {
             GlassPageRoute<T>(builder: builder, settings: routeSettings),
         builder: (context, child) => GlassScope(
           renderer: settings.renderer.renderer,
-          data: GlassThemeData(
+          data: GlassThemeData(primaryColor: settings.accent.color),
+          traits: GlassTraitsOverrideData(
             brightness: settings.brightness,
-            primaryColor: settings.accent.color,
-          ),
-          child: GlassTraitsOverride(
             reduceTransparency: settings.reduceTransparency ? true : null,
             showBorders: settings.showBorders ? true : null,
             prefersCrossFade: settings.crossFade ? true : null,
             glassSliderPosition: settings.glassTint,
-            child: FrameMeter(
-              shown: settings.frameMeter,
-              child: const bool.fromEnvironment('GLASS_REPORT_OVERLAY')
-                  ? LiquidGlassReportOverlay(
-                      child: _Ambient(
-                        child: GlassToaster(
-                          child: _Posed(pose: settings.pose, child: child!),
-                        ),
-                      ),
-                    )
-                  : _Ambient(
+          ),
+          child: FrameMeter(
+            shown: settings.frameMeter,
+            child: const bool.fromEnvironment('GLASS_REPORT_OVERLAY')
+                ? LiquidGlassReportOverlay(
+                    child: _Ambient(
                       child: GlassToaster(
                         child: _Posed(pose: settings.pose, child: child!),
                       ),
                     ),
-            ),
+                  )
+                : _Ambient(
+                    child: GlassToaster(
+                      child: _Posed(pose: settings.pose, child: child!),
+                    ),
+                  ),
           ),
         ),
         home: widget.home,

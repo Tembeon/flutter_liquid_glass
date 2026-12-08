@@ -199,8 +199,8 @@ class _PhotoPageState() extends State<_PhotoPage> {
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
     value: SystemUiOverlayStyle.light,
-    child: GlassTheme(
-      data: const GlassThemeData(brightness: Brightness.dark),
+    child: GlassTraitsOverride(
+      data: const GlassTraitsOverrideData(brightness: Brightness.dark),
       child: GlassPageScaffold(
         backgroundColor: const Color(0xFF000000),
         navigationBar: GlassNavigationBar(

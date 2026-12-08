@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
-import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// How far forward an interface sits; wrap presented content in a
@@ -21,19 +22,18 @@ enum GlassInterfaceLevel() {
 /// UIKit: `UITraitCollection`. Flutter: the accessibility fields of
 /// `MediaQueryData`.
 ///
-/// [GlassTraits.of] reads the theme's brightness, then the platform's;
-/// contrast and Bold Text from `MediaQuery`; the pixel ratio from the
-/// view; Reduce Motion and Prefer Cross-Fade from kinesis's
-/// `MotionTraitsOverride.of` (the platform, `MediaQuery` disabled
-/// animations, or an override, with the cross-fade setting a
-/// `GlassPlatformScope` or `GlassTraitsOverride` reports); the interface
-/// level and the other settings Flutter does not report from the nearest
-/// `GlassTraitsOverride`, then, for the settings, from what a
-/// `GlassPlatformScope` reads on iOS and macOS.
+/// [GlassTraits.of] reads brightness, contrast, Bold Text and On/Off Labels
+/// from `MediaQuery`; the pixel ratio from the view; Reduce Motion and
+/// Prefer Cross-Fade from kinesis's `MotionTraitsOverride.of` (an override,
+/// else what a `GlassPlatformScope` reports with the platform, and
+/// `MediaQuery` disabled animations); the interface level and the other
+/// settings Flutter does not report from the nearest `GlassTraitsOverride`,
+/// then, for the settings, from what a `GlassPlatformScope` reads. A
+/// `GlassTraitsOverride` writes each trait it sets to that carrier.
 ///
 /// See also:
 ///
-///  * [GlassTraitsOverride], which sets what Flutter does not report.
+///  * [GlassTraitsOverride], which sets them for a subtree.
 ///  * [GlassPlatformScope], which reads those on iOS and macOS.
 ///  * `MotionTraits`, kinesis's traits of motion.
 @immutable
@@ -113,9 +113,7 @@ final class const GlassTraits({
     final motion = MotionTraitsOverride.of(context);
     return GlassTraits(
       brightness:
-          GlassTheme.brightnessOf(context) ??
-          MediaQuery.maybePlatformBrightnessOf(context) ??
-          Brightness.light,
+          MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light,
       interfaceLevel: overrides?.interfaceLevel ?? GlassInterfaceLevel.base,
       highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
       boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
@@ -174,32 +172,40 @@ final class const GlassTraits({
   );
 }
 
-/// Sets the traits Flutter does not report for the subtree below it; a
-/// null field keeps the enclosing value, or the platform's.
+/// The traits a [GlassTraitsOverride] sets for its subtree; a null field
+/// keeps the enclosing value, or the platform's.
 ///
-/// Bold Text, contrast and text size are overridden through `MediaQuery`,
-/// brightness through `GlassThemeData.brightness`, and Reduce Motion
-/// through kinesis's `MotionTraitsOverride` (`MediaQuery.disableAnimations`
-/// can only turn it on). A sheet, an alert or a popover shown from under it
-/// keeps its traits.
+/// Flutter: `IconThemeData`, whose null fields keep the enclosing theme's.
 ///
 /// See also:
 ///
-///  * [GlassTraits], which reads it.
-///  * [MotionTraitsOverride], the same for Reduce Motion.
-///  * `GlassEnvironmentOverride`, the same for the window.
-class const GlassTraitsOverride({
-  /// The subtree the traits apply to.
-  required final Widget child,
+///  * [GlassTraits], the traits it sets.
+///  * [GlassTraitsOverride], which applies it.
+@immutable
+final class const GlassTraitsOverrideData({
+  /// See [GlassTraits.brightness].
+  final Brightness? brightness,
 
   /// See [GlassTraits.interfaceLevel].
   final GlassInterfaceLevel? interfaceLevel,
 
-  /// See [GlassTraits.reduceTransparency].
-  final bool? reduceTransparency,
+  /// See [GlassTraits.highContrast].
+  final bool? highContrast,
+
+  /// See [GlassTraits.boldText].
+  final bool? boldText,
+
+  /// See [GlassTraits.onOffSwitchLabels].
+  final bool? onOffSwitchLabels,
+
+  /// See [GlassTraits.reduceMotion].
+  final bool? reduceMotion,
 
   /// See [GlassTraits.prefersCrossFade]; it applies under Reduce Motion.
   final bool? prefersCrossFade,
+
+  /// See [GlassTraits.reduceTransparency].
+  final bool? reduceTransparency,
 
   /// See [GlassTraits.showBorders].
   final bool? showBorders,
@@ -212,48 +218,315 @@ class const GlassTraitsOverride({
 
   /// See [GlassTraits.prefersReducedResourceUsage].
   final bool? prefersReducedResourceUsage,
-  super.key,
-}) extends StatelessWidget {
-  /// Overrides the given traits for [child].
+}) with Diagnosticable {
+  /// Traits to set; the fields left null keep the enclosing values.
   this;
 
-  @override
-  Widget build(BuildContext context) {
-    final outer = context
-        .dependOnInheritedWidgetOfExactType<_GlassTraitsScope>();
-    return _GlassTraitsScope(
-      interfaceLevel: interfaceLevel ?? outer?.interfaceLevel,
-      settings: (outer?.settings ?? GlassPlatformSettings.none).merge(
-        GlassPlatformSettings(
+  /// These traits with the fields [other] sets wherever these leave one
+  /// unset: this over [other], as `ButtonStyle.merge`.
+  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other) {
+    if (other == null) return this;
+    return GlassTraitsOverrideData(
+      brightness: brightness ?? other.brightness,
+      interfaceLevel: interfaceLevel ?? other.interfaceLevel,
+      highContrast: highContrast ?? other.highContrast,
+      boldText: boldText ?? other.boldText,
+      onOffSwitchLabels: onOffSwitchLabels ?? other.onOffSwitchLabels,
+      reduceMotion: reduceMotion ?? other.reduceMotion,
+      prefersCrossFade: prefersCrossFade ?? other.prefersCrossFade,
+      reduceTransparency: reduceTransparency ?? other.reduceTransparency,
+      showBorders: showBorders ?? other.showBorders,
+      reduceHighlighting: reduceHighlighting ?? other.reduceHighlighting,
+      glassSliderPosition: glassSliderPosition ?? other.glassSliderPosition,
+      prefersReducedResourceUsage:
+          prefersReducedResourceUsage ?? other.prefersReducedResourceUsage,
+    );
+  }
+
+  bool get _setsMediaQuery =>
+      brightness != null ||
+      highContrast != null ||
+      boldText != null ||
+      onOffSwitchLabels != null;
+
+  bool get _setsColors =>
+      brightness != null || highContrast != null || interfaceLevel != null;
+
+  bool get _setsMotion => reduceMotion != null || prefersCrossFade != null;
+
+  GlassPlatformSettings get _settings => GlassPlatformSettings(
+    reduceTransparency: reduceTransparency,
+    showBorders: showBorders,
+    reduceHighlighting: reduceHighlighting,
+    glassSliderPosition: glassSliderPosition,
+    prefersReducedResourceUsage: prefersReducedResourceUsage,
+  );
+
+  // What a presentation shown from under the override carries: all but the
+  // interface level, which the presentation's place decides.
+  GlassTraitsOverrideData get _carried => interfaceLevel == null
+      ? this
+      : GlassTraitsOverrideData(
+          brightness: brightness,
+          highContrast: highContrast,
+          boldText: boldText,
+          onOffSwitchLabels: onOffSwitchLabels,
+          reduceMotion: reduceMotion,
+          prefersCrossFade: prefersCrossFade,
           reduceTransparency: reduceTransparency,
           showBorders: showBorders,
           reduceHighlighting: reduceHighlighting,
           glassSliderPosition: glassSliderPosition,
           prefersReducedResourceUsage: prefersReducedResourceUsage,
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTraitsOverrideData &&
+      other.brightness == brightness &&
+      other.interfaceLevel == interfaceLevel &&
+      other.highContrast == highContrast &&
+      other.boldText == boldText &&
+      other.onOffSwitchLabels == onOffSwitchLabels &&
+      other.reduceMotion == reduceMotion &&
+      other.prefersCrossFade == prefersCrossFade &&
+      other.reduceTransparency == reduceTransparency &&
+      other.showBorders == showBorders &&
+      other.reduceHighlighting == reduceHighlighting &&
+      other.glassSliderPosition == glassSliderPosition &&
+      other.prefersReducedResourceUsage == prefersReducedResourceUsage;
+
+  @override
+  int get hashCode => Object.hash(
+    brightness,
+    interfaceLevel,
+    highContrast,
+    boldText,
+    onOffSwitchLabels,
+    reduceMotion,
+    prefersCrossFade,
+    reduceTransparency,
+    showBorders,
+    reduceHighlighting,
+    glassSliderPosition,
+    prefersReducedResourceUsage,
+  );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty('brightness', brightness, defaultValue: null))
+      ..add(EnumProperty('interfaceLevel', interfaceLevel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty('highContrast', highContrast, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty('boldText', boldText, defaultValue: null))
+      ..add(
+        DiagnosticsProperty(
+          'onOffSwitchLabels',
+          onOffSwitchLabels,
+          defaultValue: null,
         ),
-      ),
-      child: MotionPlatformTraits(
-        prefersCrossFade: prefersCrossFade,
-        child: child,
-      ),
-    );
+      )
+      ..add(
+        DiagnosticsProperty('reduceMotion', reduceMotion, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty(
+          'prefersCrossFade',
+          prefersCrossFade,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty(
+          'reduceTransparency',
+          reduceTransparency,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty('showBorders', showBorders, defaultValue: null))
+      ..add(
+        DiagnosticsProperty(
+          'reduceHighlighting',
+          reduceHighlighting,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'glassSliderPosition',
+          glassSliderPosition,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty(
+          'prefersReducedResourceUsage',
+          prefersReducedResourceUsage,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
+/// Sets traits for the subtree below it ([data]); a null field keeps the
+/// enclosing value, or the platform's.
+///
+/// UIKit: `traitOverrides`. Flutter keeps each trait where its readers read
+/// it, and so does this door: brightness, contrast, Bold Text and On/Off
+/// Labels go to `MediaQuery`, so Flutter's own widgets and an app's
+/// `liquid_glass_renderer` glass follow them; Reduce Motion and Prefer
+/// Cross-Fade go to kinesis's `MotionTraitsOverride`; the Liquid Glass
+/// slider, Reduce Transparency and the system's wish for less resource use
+/// go to the renderer's `LiquidGlassTheme` too, below a `GlassScope`; the
+/// interface level and the settings Flutter does not report stay here. A
+/// subtree forced dark therefore also answers
+/// `MediaQuery.platformBrightnessOf` with dark, as UIKit's
+/// `userInterfaceStyle` does, and its default text takes the label
+/// color of its traits.
+///
+/// Three doors set traits, each over the same carriers: `MediaQuery`
+/// (Flutter's, for its own fields), `MotionTraitsOverride` (kinesis's, for
+/// motion), and this one, for all of them at once. The nearest door that
+/// sets a trait wins.
+///
+/// A sheet, an alert or a popover shown from under it keeps every override
+/// between it and its navigator, and follows the ones above the navigator
+/// as they change; it takes its interface level from its own place.
+///
+/// See also:
+///
+///  * [GlassTraits], which reads them.
+///  * `GlassEnvironmentOverride`, the same for the window.
+class const GlassTraitsOverride({
+  /// The traits to set.
+  required final GlassTraitsOverrideData data,
+
+  /// The subtree the traits apply to.
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Sets the traits [data] gives for [child].
+  this;
+
+  @override
+  State<GlassTraitsOverride> createState() => _GlassTraitsOverrideState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    data.debugFillProperties(properties);
+  }
+}
+
+class _GlassTraitsOverrideState() extends State<GlassTraitsOverride> {
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    var child = widget.child;
+    if (data._setsColors) child = GlassAmbientStyle(child: child);
+    if (context.getInheritedWidgetOfExactType<GlassTraitsCarrier>()
+        case final carrier?) {
+      child = carrier.carry(data, child);
+    }
+    if (data._setsMotion) {
+      child = MotionTraitsOverride(
+        reduceMotion: data.reduceMotion,
+        prefersCrossFade: data.prefersCrossFade,
+        child: child,
+      );
+    }
+    return _traitsAt(context, this, data, child);
+  }
+}
+
+// The door again where a presentation shown from under it builds: only the
+// carriers that do not carry themselves, MediaQuery and the door's scope;
+// MotionTraitsOverride, LiquidGlassTheme and the ambient text and icon
+// themes are captured on their own.
+class const _CarriedTraits({
+  required final GlassTraitsOverrideData data,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_CarriedTraits> createState() => _CarriedTraitsState();
+}
+
+class _CarriedTraitsState() extends State<_CarriedTraits> {
+  @override
+  Widget build(BuildContext context) =>
+      _traitsAt(context, this, widget.data, widget.child);
+}
+
+Widget _traitsAt(
+  BuildContext context,
+  State owner,
+  GlassTraitsOverrideData data,
+  Widget child,
+) {
+  final outer = context.dependOnInheritedWidgetOfExactType<_GlassTraitsScope>();
+  final scoped = _GlassTraitsScope(
+    chain: InheritedThemeChain(
+      owner: owner,
+      value: data._carried,
+      outer: outer?.chain,
+    ),
+    interfaceLevel: data.interfaceLevel ?? outer?.interfaceLevel,
+    settings: (outer?.settings ?? GlassPlatformSettings.none).merge(
+      data._settings,
+    ),
+    child: child,
+  );
+  if (!data._setsMediaQuery) return scoped;
+  final media =
+      MediaQuery.maybeOf(context) ?? MediaQueryData.fromView(View.of(context));
+  return MediaQuery(
+    data: media.copyWith(
+      platformBrightness: data.brightness,
+      highContrast: data.highContrast,
+      boldText: data.boldText,
+      onOffSwitchLabels: data.onOffSwitchLabels,
+    ),
+    child: scoped,
+  );
+}
+
 class const _GlassTraitsScope({
+  required final InheritedThemeChain<GlassTraitsOverrideData> chain,
   required final GlassInterfaceLevel? interfaceLevel,
   required final GlassPlatformSettings settings,
   required super.child,
 }) extends InheritedTheme {
   @override
-  Widget wrap(BuildContext context, Widget child) => _GlassTraitsScope(
-    interfaceLevel: interfaceLevel,
-    settings: settings,
-    child: child,
+  Widget wrap(BuildContext context, Widget child) => chain.wrap(
+    context.getInheritedWidgetOfExactType<_GlassTraitsScope>()?.chain,
+    (data, child) => _CarriedTraits(data: data, child: child),
+    child,
   );
 
   @override
   bool updateShouldNotify(_GlassTraitsScope oldWidget) =>
       interfaceLevel != oldWidget.interfaceLevel ||
-      settings != oldWidget.settings;
+      settings != oldWidget.settings ||
+      chain != oldWidget.chain;
+}
+
+/// What a host adds to every [GlassTraitsOverride] below it: [carry] puts the
+/// traits an override sets where the host's own readers read them, such as
+/// a renderer's theme, which this library cannot name.
+///
+/// `GlassScope` places one for the liquid renderer's glass.
+@internal
+class const GlassTraitsCarrier({
+  /// A child under the traits an override sets, written where the host
+  /// reads them.
+  required final Widget Function(GlassTraitsOverrideData data, Widget child)
+  carry,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(GlassTraitsCarrier oldWidget) => false;
 }

@@ -17,7 +17,9 @@ Widget _fill(GlassRenderer renderer, {bool reduceTransparency = false}) =>
       child: GlassScope(
         renderer: renderer,
         child: GlassTraitsOverride(
-          reduceTransparency: reduceTransparency,
+          data: GlassTraitsOverrideData(
+            reduceTransparency: reduceTransparency,
+          ),
           child: const SizedBox(
             width: 100,
             height: 40,

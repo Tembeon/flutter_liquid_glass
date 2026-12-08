@@ -72,6 +72,10 @@ export 'src/foundation/theme.dart'
     show GlassColorScheme, GlassStyle, GlassTheme, GlassThemeData;
 export 'src/foundation/touch_glow.dart' show GlassTouchGlow;
 export 'src/foundation/traits.dart'
-    show GlassInterfaceLevel, GlassTraits, GlassTraitsOverride;
+    show
+        GlassInterfaceLevel,
+        GlassTraits,
+        GlassTraitsOverride,
+        GlassTraitsOverrideData;
 export 'src/foundation/typography.dart'
     show GlassDefaultTextStyle, GlassTextRole, GlassTextScale;

@@ -497,8 +497,10 @@ void main() {
       await _pump(
         tester,
         GlassTraitsOverride(
-          reduceTransparency: false,
-          glassSliderPosition: 1,
+          data: const GlassTraitsOverrideData(
+            reduceTransparency: false,
+            glassSliderPosition: 1,
+          ),
           child: traits.widget(),
         ),
       );

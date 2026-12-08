@@ -26,10 +26,10 @@ class const _App({
         GlassPageRoute<T>(builder: builder, settings: settings),
     builder: (context, child) => GlassScope(
       renderer: const FlatGlassRenderer(),
-      data: GlassThemeData(
-        brightness: brightness,
+      traits: GlassTraitsOverrideData(brightness: brightness),
+      child: Builder(
+        builder: (context) => builder?.call(context, child) ?? child!,
       ),
-      child: builder?.call(context, child) ?? child!,
     ),
     home: home,
   );

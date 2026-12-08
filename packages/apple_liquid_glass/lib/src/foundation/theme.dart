@@ -207,9 +207,6 @@ final class const _MergedStates<T>(
 ///  * [GlassStyle], the look of one component.
 @immutable
 class const GlassThemeData({
-  /// Light or dark, or null to follow the platform.
-  final Brightness? brightness,
-
   /// The accent, UIKit's `tintColor`; [GlassColors.systemBlue] when null.
   final Color? primaryColor,
 
@@ -245,7 +242,7 @@ class const GlassThemeData({
   this;
 
   /// The theme between [a] and [b] at [t]: colors and styles interpolate;
-  /// brightness and font take [b]'s at once, and a style only one of the
+  /// the font takes [b]'s at once, and a style only one of the
   /// two has switches at the middle.
   factory GlassThemeData.lerp(
     GlassThemeData a,
@@ -257,7 +254,6 @@ class const GlassThemeData({
     final from = {for (final style in a.styles) style.type: style};
     final to = {for (final style in b.styles) style.type: style};
     return GlassThemeData(
-      brightness: b.brightness,
       primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
       primaryContrastingColor: GlassDynamicColor.lerp(
         a.primaryContrastingColor,
@@ -296,7 +292,6 @@ class const GlassThemeData({
   GlassThemeData merge(GlassThemeData? other) {
     if (other == null) return this;
     return GlassThemeData(
-      brightness: other.brightness ?? brightness,
       primaryColor: other.primaryColor ?? primaryColor,
       primaryContrastingColor:
           other.primaryContrastingColor ?? primaryContrastingColor,
@@ -323,7 +318,6 @@ class const GlassThemeData({
   @override
   bool operator ==(Object other) =>
       other is GlassThemeData &&
-      other.brightness == brightness &&
       other.primaryColor == primaryColor &&
       other.primaryContrastingColor == primaryContrastingColor &&
       other.fontFamily == fontFamily &&
@@ -332,7 +326,6 @@ class const GlassThemeData({
 
   @override
   int get hashCode => Object.hash(
-    brightness,
     primaryColor,
     primaryContrastingColor,
     fontFamily,
@@ -346,10 +339,9 @@ class const GlassThemeData({
 /// Flutter: `CupertinoTheme`, except that a nested theme merges into the
 /// enclosing one instead of replacing it.
 ///
-/// A widget that reads one part of the theme ([brightnessOf],
-/// [primaryColorOf], [primaryContrastingColorOf], [fontFamilyOf],
-/// [colorSchemeOf], or one style with
-/// [styleOf]) rebuilds only when that part changes.
+/// A widget that reads one part of the theme ([primaryColorOf],
+/// [primaryContrastingColorOf], [fontFamilyOf], [colorSchemeOf], or one
+/// style with [styleOf]) rebuilds only when that part changes.
 ///
 /// It only provides: an app's root is a `GlassScope`, which also animates
 /// a theme change and sets the renderer and the frame rate; a
@@ -360,7 +352,7 @@ class const GlassThemeData({
 ///
 ///  * [GlassThemeData], what it applies.
 ///  * `GlassScope`, the root that also sets the renderer.
-///  * [GlassTraits], which reads the theme's brightness.
+///  * `GlassTraitsOverride`, which sets light or dark for a subtree.
 class const GlassTheme({
   /// The theme.
   required final GlassThemeData data,
@@ -385,10 +377,6 @@ class const GlassTheme({
         context,
         aspect: aspect,
       )?.data;
-
-  /// The theme's brightness at [context], or null to follow the platform.
-  static Brightness? brightnessOf(BuildContext context) =>
-      _of(context, _GlassThemeAspect.brightness)?.brightness;
 
   /// The theme's accent at [context], or null for the native one.
   static Color? primaryColorOf(BuildContext context) =>
@@ -530,13 +518,11 @@ enum _GlassThemeAspect(
   /// The field of a theme a dependent on this aspect reads.
   final Object? Function(GlassThemeData data) read,
 ) {
-  brightness(_brightness),
   primaryColor(_primaryColor),
   primaryContrastingColor(_primaryContrastingColor),
   fontFamily(_fontFamily),
   colorScheme(_colorScheme);
 
-  static Object? _brightness(GlassThemeData data) => data.brightness;
   static Object? _primaryColor(GlassThemeData data) => data.primaryColor;
   static Object? _primaryContrastingColor(GlassThemeData data) =>
       data.primaryContrastingColor;

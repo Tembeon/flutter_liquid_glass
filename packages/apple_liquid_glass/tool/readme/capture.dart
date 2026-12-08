@@ -645,10 +645,8 @@ class const _Canvas({required final _Scene scene}) extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     builder: (context, _) => GlassScope(
       renderer: const LiquidGlassRenderer(),
-      data: const GlassThemeData(
-        brightness: Brightness.light,
-        fontFamily: _font,
-      ),
+      data: const GlassThemeData(fontFamily: _font),
+      traits: const GlassTraitsOverrideData(brightness: Brightness.light),
       child: ColoredBox(
         color: const Color(0xFFF2F2F7),
         child: Align(
@@ -698,46 +696,49 @@ class const _Cell({
   Widget build(BuildContext context) {
     final dark = brightness == Brightness.dark;
     final body = GlassTheme(
-      data: GlassThemeData(brightness: brightness, fontFamily: _font),
-      child: DefaultTextStyle(
-        style: TextStyle(
-          fontFamily: _font,
-          fontSize: 17,
-          color: dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
-        ),
-        child: scene.screen
-            ? MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  size: scene.cell,
-                  padding: const EdgeInsets.only(top: 12, bottom: 12),
-                  viewPadding: const EdgeInsets.only(top: 12, bottom: 12),
-                ),
-                child: PresentationContext(
-                  child: Navigator(
-                    onGenerateRoute: (settings) => PageRouteBuilder<void>(
-                      settings: settings,
-                      pageBuilder: (context, _, _) => KeyedSubtree(
-                        key: const ValueKey('anchor'),
-                        child: Builder(builder: scene.build),
+      data: const GlassThemeData(fontFamily: _font),
+      child: GlassTraitsOverride(
+        data: GlassTraitsOverrideData(brightness: brightness),
+        child: DefaultTextStyle(
+          style: TextStyle(
+            fontFamily: _font,
+            fontSize: 17,
+            color: dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+          ),
+          child: scene.screen
+              ? MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: scene.cell,
+                    padding: const EdgeInsets.only(top: 12, bottom: 12),
+                    viewPadding: const EdgeInsets.only(top: 12, bottom: 12),
+                  ),
+                  child: PresentationContext(
+                    child: Navigator(
+                      onGenerateRoute: (settings) => PageRouteBuilder<void>(
+                        settings: settings,
+                        pageBuilder: (context, _, _) => KeyedSubtree(
+                          key: const ValueKey('anchor'),
+                          child: Builder(builder: scene.build),
+                        ),
                       ),
                     ),
                   ),
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (scene.plain)
+                      ColoredBox(
+                        color: dark
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFFFFFFFF),
+                      )
+                    else
+                      CustomPaint(painter: _Backdrop(dark: dark)),
+                    Center(child: Builder(builder: scene.build)),
+                  ],
                 ),
-              )
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (scene.plain)
-                    ColoredBox(
-                      color: dark
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFFFFFFF),
-                    )
-                  else
-                    CustomPaint(painter: _Backdrop(dark: dark)),
-                  Center(child: Builder(builder: scene.build)),
-                ],
-              ),
+        ),
       ),
     );
     final radius = BorderRadius.circular(scene.screen ? 34 : 20);

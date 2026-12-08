@@ -166,7 +166,7 @@ void main() {
         tester.widget<EditableText>(find.byType(EditableText));
     Widget dark(Widget field) => GlassScope(
       renderer: const FlatGlassRenderer(),
-      data: const GlassThemeData(brightness: Brightness.dark),
+      traits: const GlassTraitsOverrideData(brightness: Brightness.dark),
       child: field,
     );
     await tester.pumpWidget(_app(dark(const GlassTextField())));
@@ -197,7 +197,7 @@ void main() {
           data: const MediaQueryData(highContrast: true),
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
-            data: GlassThemeData(brightness: brightness),
+            traits: GlassTraitsOverrideData(brightness: brightness),
             child: field,
           ),
         );
@@ -238,7 +238,10 @@ void main() {
             data: MediaQuery.of(context).copyWith(highContrast: contrast),
             child: GlassScope(
               renderer: const FlatGlassRenderer(),
-              data: GlassThemeData(brightness: brightness, primaryColor: tint),
+              data: GlassThemeData(
+                primaryColor: tint,
+              ),
+              traits: GlassTraitsOverrideData(brightness: brightness),
               child: child!,
             ),
           ),
@@ -308,7 +311,10 @@ void main() {
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) => GlassScope(
         renderer: const FlatGlassRenderer(),
-        data: GlassThemeData(brightness: brightness, primaryColor: tint),
+        data: GlassThemeData(
+          primaryColor: tint,
+        ),
+        traits: GlassTraitsOverrideData(brightness: brightness),
         child: child!,
       ),
       home: const Center(child: SizedBox(width: 300, child: GlassTextField())),
@@ -445,7 +451,7 @@ void main() {
           child: _app(
             GlassScope(
               renderer: const FlatGlassRenderer(),
-              data: GlassThemeData(brightness: brightness),
+              traits: GlassTraitsOverrideData(brightness: brightness),
               child: GlassTextField(
                 controller: controller,
                 clearButtonMode: GlassClearButtonMode.always,

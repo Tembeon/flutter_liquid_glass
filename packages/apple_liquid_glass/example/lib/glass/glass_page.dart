@@ -421,8 +421,8 @@ class _LayersState() extends State<_Layers> {
     text:
         'A panel of glass carries controls of glass: each reads what lies '
         'under it, the panel included.',
-    child: GlassTheme(
-      data: const GlassThemeData(brightness: Brightness.dark),
+    child: GlassTraitsOverride(
+      data: const GlassTraitsOverrideData(brightness: Brightness.dark),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -517,8 +517,8 @@ class _RenderersState() extends State<_Renderers> {
               Expanded(
                 child: GlassRendererScope(
                   renderer: renderer,
-                  child: GlassTheme(
-                    data: const GlassThemeData(
+                  child: GlassTraitsOverride(
+                    data: const GlassTraitsOverrideData(
                       brightness: Brightness.dark,
                     ),
                     child: Padding(
@@ -574,8 +574,8 @@ class const _Brightness() extends StatelessWidget {
           children: [
             for (final brightness in Brightness.values.reversed)
               Expanded(
-                child: GlassTheme(
-                  data: GlassThemeData(brightness: brightness),
+                child: GlassTraitsOverride(
+                  data: GlassTraitsOverrideData(brightness: brightness),
                   child: Builder(
                     builder: (context) => Padding(
                       padding: const EdgeInsets.all(16),

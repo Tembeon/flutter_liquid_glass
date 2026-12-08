@@ -19,10 +19,11 @@ import 'package:liquid_glass_renderer/widgets.dart';
 
 part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
 
-/// [child] under the system state the traits at [context] ask of the
-/// renderer's glass (`LiquidGlassTheme`): fake glass everywhere while the
-/// system prefers that the app reduce its resource usage, and [fallback]
-/// otherwise, the theme above's where it is null.
+/// [child] under the glass settings of the traits at [context] that
+/// `MediaQuery` cannot carry to the renderer's glass (`LiquidGlassTheme`):
+/// the Liquid Glass slider, Reduce Transparency and the system's wish for
+/// less resource use, and [fallback], the theme above's where it is null.
+/// The renderer reads brightness and contrast from `MediaQuery` itself.
 Widget themedLiquidGlass(
   BuildContext context,
   Widget child, {
@@ -30,13 +31,26 @@ Widget themedLiquidGlass(
 }) {
   final traits = GlassTraits.of(context);
   return LiquidGlassTheme.merge(
-    brightness: traits.brightness,
-    highContrast: traits.highContrast,
     sliderPosition: traits.glassSliderPosition,
     reduceTransparency: traits.reduceTransparency,
-    fallback: traits.prefersReducedResourceUsage
-        ? LiquidGlassFallback.always
-        : fallback,
+    prefersReducedResourceUsage: traits.prefersReducedResourceUsage,
+    fallback: fallback,
+    child: child,
+  );
+}
+
+/// [child] under the glass settings [data] sets, for the renderer's glass
+/// an app draws itself below a `GlassTraitsOverride`.
+Widget carryTraitsToLiquidGlass(GlassTraitsOverrideData data, Widget child) {
+  if (data.glassSliderPosition == null &&
+      data.reduceTransparency == null &&
+      data.prefersReducedResourceUsage == null) {
+    return child;
+  }
+  return LiquidGlassTheme.merge(
+    sliderPosition: data.glassSliderPosition?.clamp(0.0, 1.0),
+    reduceTransparency: data.reduceTransparency,
+    prefersReducedResourceUsage: data.prefersReducedResourceUsage,
     child: child,
   );
 }
@@ -58,11 +72,11 @@ Widget themedLiquidGlass(
 /// A group draws its regular members on a regular glass layer and its clear
 /// members on a clear one nested in it, each fusing only with its own kind,
 /// as UIKit draws the clear and the regular glass of a container as two
-/// groups; a group of one kind is one layer. The renderer draws them under
-/// the ambient traits ([GlassTraits.brightness],
-/// [GlassTraits.highContrast], [GlassTraits.glassSliderPosition],
-/// [GlassTraits.reduceTransparency]), which it hands the glass once
-/// (`LiquidGlassTheme`).
+/// groups; a group of one kind is one layer. The glass follows the
+/// ambient traits: brightness and contrast through `MediaQuery`,
+/// [GlassTraits.glassSliderPosition], [GlassTraits.reduceTransparency] and
+/// [GlassTraits.prefersReducedResourceUsage] through the `LiquidGlassTheme`
+/// each surface and group writes.
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed

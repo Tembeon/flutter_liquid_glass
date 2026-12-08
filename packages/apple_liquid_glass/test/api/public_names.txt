@@ -358,6 +358,7 @@ GlassTooltip
 GlassTouchGlow
 GlassTraits
 GlassTraitsOverride
+GlassTraitsOverrideData
 GlassVibrancy
 GlassVibrantFill
 GlassWheelRowBuilder

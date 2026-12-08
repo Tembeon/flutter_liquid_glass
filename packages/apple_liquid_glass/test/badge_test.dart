@@ -14,8 +14,8 @@ Widget _app(
   data: const MediaQueryData(textScaler: TextScaler.linear(2)),
   child: Directionality(
     textDirection: direction,
-    child: GlassTheme(
-      data: GlassThemeData(brightness: brightness),
+    child: GlassTraitsOverride(
+      data: GlassTraitsOverrideData(brightness: brightness),
       child: Center(child: child),
     ),
   ),
@@ -96,7 +96,6 @@ void main() {
         textDirection: TextDirection.ltr,
         child: GlassTheme(
           data: const GlassThemeData(
-            brightness: Brightness.light,
             styles: [GlassBadgeStyle(backgroundColor: Color(0xFF00AA00))],
           ),
           child: Center(child: badge),

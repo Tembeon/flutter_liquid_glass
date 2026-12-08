@@ -24,9 +24,7 @@ Widget _app({
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => GlassScope(
     renderer: renderer,
-    data: GlassThemeData(
-      brightness: brightness,
-    ),
+    traits: GlassTraitsOverrideData(brightness: brightness),
     child: child!,
   ),
   home: Builder(

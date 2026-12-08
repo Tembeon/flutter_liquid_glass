@@ -391,9 +391,14 @@ const GlassSurface(
 When `data` changes, `GlassScope` moves to the new theme on a spring, or at
 once under Reduce Motion.
 
-- `GlassThemeData` holds `brightness` (null follows the platform),
-  `primaryColor` (the accent), `fontFamily`, a `GlassColorScheme` (the label
-  colors and the flat fill per role) and `styles`.
+- `GlassThemeData` holds `primaryColor` (the accent), `fontFamily`, a
+  `GlassColorScheme` (the label colors and the flat fill per role) and
+  `styles`.
+- Light and dark are traits, not theme: `GlassScope(traits:
+  GlassTraitsOverrideData(brightness: Brightness.dark))` sets dark for the
+  app and a `GlassTraitsOverride` for a subtree. Flutter's own widgets, the
+  renderer's glass and the default text below follow it, as they follow
+  the platform's appearance.
 - Every control has a `*Style` (`GlassButtonStyle`, `GlassSwitchStyle`,
   `GlassSliderStyle`, and so on) shaped like Flutter's `ButtonStyle`, and a
   static `styleFrom` that builds one from plain values. A control reads a
@@ -672,8 +677,8 @@ What the widgets do today:
   iOS and macOS through FFI, along with Show Borders and, on iOS, Prefer
   Cross-Fade Transitions, the Liquid Glass slider and, from iOS 27, whether
   the system prefers that apps reduce their resource usage. Elsewhere, or to
-  override it, pass it in with
-  `GlassTraitsOverride(reduceTransparency: true, child: ...)`. The liquid and
+  override it, pass it in with `GlassTraitsOverride(data:
+  GlassTraitsOverrideData(reduceTransparency: true), child: ...)`. The liquid and
   fake renderers then draw glass as iOS 27 does under it: no refraction, a
   wide blur and a nearly flat face. A lifted lens keeps its glass but does
   not bend what it shows, and a scroll edge, soft or hard, covers its bar
