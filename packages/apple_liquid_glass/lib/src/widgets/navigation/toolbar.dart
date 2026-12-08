@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:flutter/foundation.dart';
@@ -108,7 +109,7 @@ class const GlassToolbar({
   /// "Close" when null.
   final String? closeSemanticLabel,
   super.key,
-}) extends StatefulWidget implements PreferredSizeWidget {
+}) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a toolbar of [items].
   this;
 
@@ -167,8 +168,25 @@ class const GlassToolbar({
           ? GlassBarMetrics.toolbar
           : GlassBarMetrics.compactToolbar);
 
+  /// The items' height and inset in a window regular in height; a
+  /// [GlassPageScaffold] asks [extentOf], which reads the window's.
   @override
   Size get preferredSize => const Size.fromHeight(height + bottomInset);
+
+  /// The items' height at [context] ([heightOf]) above their inset from the
+  /// screen's bottom ([bottomInsetOf]), or above what the system takes there
+  /// where that is more.
+  @override
+  double extentOf(BuildContext context) =>
+      BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
+      heightOf(context);
+
+  @override
+  GlassBarEdge get edge => GlassBarEdge.floating;
+
+  /// 0: a toolbar scrolls nothing away.
+  @override
+  double scrolledUnderAfterOf(BuildContext context) => 0;
 
   @override
   State<GlassToolbar> createState() => _GlassToolbarState();

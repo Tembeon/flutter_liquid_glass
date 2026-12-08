@@ -136,7 +136,11 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarProminentButton,
         GlassBarSpacer;
 export 'src/widgets/navigation/chrome.dart'
-    show GlassScrollEdgeEffect, GlassScrollEdgeEffects;
+    show
+        GlassBarEdge,
+        GlassScaffoldBar,
+        GlassScrollEdgeEffect,
+        GlassScrollEdgeEffects;
 export 'src/widgets/navigation/chrome_content_scroll.dart'
     show GlassContentScroll;
 export 'src/widgets/navigation/chrome_keyboard_bar.dart' show GlassKeyboardBar;

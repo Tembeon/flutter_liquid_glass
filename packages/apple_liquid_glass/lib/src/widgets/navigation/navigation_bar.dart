@@ -253,7 +253,7 @@ class const GlassNavigationBar({
   /// The look, over the theme's.
   final GlassNavigationBarStyle? style,
   super.key,
-}) extends StatefulWidget implements PreferredSizeWidget {
+}) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a navigation bar.
   this;
 
@@ -350,42 +350,39 @@ class const GlassNavigationBar({
   static const double searchFieldHeight =
       StackedSearchMetrics.fieldHeight + StackedSearchMetrics.bottomGap;
 
-  double get _search => searchField == null ? 0 : searchFieldHeight;
+  // The field the bar stacks at [context]: its own, else the one a
+  // container gives its pages.
+  Widget? _fieldOf(BuildContext context) =>
+      searchField ?? GlassSearchSupplement.fieldOf(context);
 
-  /// The bar's height with an iPhone's or an iPad's row, [height]; a
-  /// [GlassPageScaffold] reads the window's row ([heightOf]).
+  double _scrolledUnderAfter(Widget? field) =>
+      _large + (field == null ? 0 : searchFieldHeight);
+
+  /// The bar's height with an iPhone's or an iPad's row, [height], and its
+  /// own [searchField]; a [GlassPageScaffold] asks [extentOf], which reads
+  /// the window's row and a field the page's container gives.
   @override
-  Size get preferredSize => Size.fromHeight(height + scrolledUnderAfter);
+  Size get preferredSize =>
+      Size.fromHeight(height + _scrolledUnderAfter(searchField));
+
+  /// The window's row ([heightOf]) and what the content scrolls under first
+  /// ([scrolledUnderAfterOf]).
+  @override
+  double extentOf(BuildContext context) =>
+      heightOf(context) + scrolledUnderAfterOf(context);
+
+  @override
+  GlassBarEdge get edge => GlassBarEdge.navigation;
+
+  /// The large title and the search field the bar scrolls away first: its
+  /// [searchField], or the one a container gives the pages under it, such as
+  /// a tab scaffold's search page beside its tab sidebar.
+  @override
+  double scrolledUnderAfterOf(BuildContext context) =>
+      _scrolledUnderAfter(_fieldOf(context));
 
   @override
   State<GlassNavigationBar> createState() => _GlassNavigationBarState();
-}
-
-/// Package-internal members of [GlassNavigationBar].
-@internal
-extension GlassNavigationBarInternal on GlassNavigationBar {
-  /// How far the content scrolls before it passes under the bar: the
-  /// large title and the search field it scrolls away first.
-  double get scrolledUnderAfter => _large + _search;
-
-  /// This bar with [field] stacked under its titles.
-  GlassNavigationBar withSearchField(Widget field) => GlassNavigationBar(
-    leading: leading,
-    title: title,
-    subtitle: subtitle,
-    titleMenu: titleMenu,
-    largeTitle: largeTitle,
-    largeTitleInBar: largeTitleInBar,
-    largeSubtitle: largeSubtitle,
-    trailing: trailing,
-    automaticallyImplyLeading: automaticallyImplyLeading,
-    leadingSupplementsBackButton: leadingSupplementsBackButton,
-    previousPageTitle: previousPageTitle,
-    backButtonDisplayMode: backButtonDisplayMode,
-    searchField: field,
-    style: style,
-    key: key,
-  );
 }
 
 class _GlassNavigationBarState() extends State<GlassNavigationBar> {
@@ -409,6 +406,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   late final _offset = MotionSignal<double>(0, clock: _clock);
   MotionSelection<double>? _away;
   double? _awayDelay;
+  // The field the last build stacked.
+  Widget? _field;
   bool _laidOut = false;
   late final _bar = GlassBarClient(this);
   late final _fade = MotionValue<double>(
@@ -555,7 +554,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         widget.largeTitle == null ||
         (laidOut &&
             metrics.pixels - metrics.minScrollExtent >=
-                widget.scrolledUnderAfter - 0.5);
+                widget._scrolledUnderAfter(_field) - 0.5);
     final appears = !_laidOut;
     _laidOut = laidOut;
     // A jump of the content switches the title at once, as UIKit does.
@@ -701,6 +700,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   @override
   Widget build(BuildContext context) {
+    final field = _field = widget._fieldOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
@@ -851,7 +851,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MotionTransition(translateY: _rowRise, child: fill(row)),
-        if (largeTitle != null || widget.searchField != null)
+        if (largeTitle != null || field != null)
           MotionTransition(
             translateY: lift,
             child: fill(
@@ -868,7 +868,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                       SizedBox(
                         height: widget._large,
                         child: _ScrollAway(
-                          shift: _awayAfter(widget._search),
+                          shift: _awayAfter(
+                            field == null
+                                ? 0
+                                : GlassNavigationBar.searchFieldHeight,
+                          ),
                           opacity: _largeShown,
                           child: Padding(
                             padding: EdgeInsetsDirectional.only(
@@ -908,7 +912,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                           ),
                         ),
                       ),
-                    if (widget.searchField case final field?)
+                    if (field != null)
                       StackedSearch(
                         field: field,
                         offset: _offset,

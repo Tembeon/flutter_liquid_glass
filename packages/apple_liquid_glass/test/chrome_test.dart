@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -59,6 +60,39 @@ Widget _page({
   ),
 );
 
+// An app's own bar: 40 points tall to Flutter's slots, [extent] to a page.
+class const _ScaffoldBar(
+  final GlassBarEdge _edge, {
+  required final double extent,
+  final double after = 0,
+}) extends StatelessWidget implements GlassScaffoldBar {
+  this;
+
+  @override
+  GlassBarEdge get edge => _edge;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(40);
+
+  @override
+  double extentOf(BuildContext context) => extent;
+
+  @override
+  double scrolledUnderAfterOf(BuildContext context) => after;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: extent);
+}
+
+Widget _rows(ScrollController controller) => GlassContentScroll(
+  child: ListView(
+    controller: controller,
+    children: [
+      for (var i = 0; i < 40; i++) SizedBox(height: 50, child: Text('Row $i')),
+    ],
+  ),
+);
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
     await tester.pump(_frame);
@@ -91,6 +125,101 @@ void main() {
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pump();
     expect(tester.getBottomLeft(find.text('Row 39')).dy, 874 - 34 - 48);
+  });
+
+  testWidgets('a scaffold bar of its own pads the page by its extent, not '
+      'its preferred size, and its edge shows once the content scrolls past '
+      'what the bar scrolls away', (tester) async {
+    await phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          navigationBar: const _ScaffoldBar(
+            GlassBarEdge.navigation,
+            extent: 80,
+            after: 30,
+          ),
+          toolbar: const _ScaffoldBar(GlassBarEdge.plain, extent: 50),
+          child: _rows(controller),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Row 0')).dy, 62 + 80);
+    final edges = _edges(tester);
+    final top = edges.firstWhere((edge) => edge.edge == AxisDirection.up);
+    final bottom = edges.firstWhere((edge) => edge.edge == AxisDirection.down);
+    expect(top.hard, isTrue);
+    expect(top.extent, 62 + 80 - 30);
+    expect(bottom.hard, isFalse);
+    expect(bottom.extent, 34 + 50);
+    controller.jumpTo(20);
+    await tester.pump();
+    expect(top.presence.value, 0);
+    controller.jumpTo(60);
+    await tester.pump();
+    expect(top.presence.value, 1);
+  });
+
+  testWidgets("a floating scaffold bar of its own stands at the page's "
+      'bottom edge and pads the page by its own extent', (tester) async {
+    await phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          toolbar: const _ScaffoldBar(
+            GlassBarEdge.floating,
+            extent: 100,
+          ),
+          child: _rows(controller),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getBottomLeft(find.byType(_ScaffoldBar)).dy, 874);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    expect(tester.getBottomLeft(find.text('Row 39')).dy, 874 - 100);
+  });
+
+  testWidgets('the field a container gives its pages stacks under a '
+      'navigation bar with none of its own, and the page starts under it', (
+    tester,
+  ) async {
+    // A guard: its red is the bar not reading the supplement.
+    await phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    const field = SizedBox(key: ValueKey('field'), height: 36);
+    await tester.pumpWidget(
+      _app(
+        GlassSearchSupplement(
+          field: field,
+          child: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Inbox')),
+            child: _rows(controller),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('field')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Row 0')).dy,
+      62 + GlassNavigationBar.height + GlassNavigationBar.searchFieldHeight,
+    );
+    final bar = tester.widget<GlassNavigationBar>(
+      find.byType(GlassNavigationBar),
+    );
+    expect(bar.preferredSize.height, GlassNavigationBar.height);
+    expect(
+      bar.scrolledUnderAfterOf(tester.element(find.byType(GlassNavigationBar))),
+      GlassNavigationBar.searchFieldHeight,
+    );
   });
 
   testWidgets('an edge effect fades in once content lies under its bar and '

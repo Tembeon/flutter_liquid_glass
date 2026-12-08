@@ -647,6 +647,10 @@ final class GlassBarCustomItem extends GlassBarItem
     GlassMenuEntry? menuRepresentation,
   })
   final Widget child
+enum GlassBarEdge
+  navigation,
+  floating,
+  plain,
 sealed class GlassBarEntry
   const GlassBarEntry()
 sealed class GlassBarItem extends GlassBarEntry
@@ -2683,7 +2687,7 @@ class GlassMonthYearPicker extends StatelessWidget
   final GlassDatePickerStyle? style
   final DateTime value
   overrides: build
-class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
+class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   const GlassNavigationBar({
     List<GlassBarEntry> leading = ...,
     Widget? title,
@@ -2727,7 +2731,7 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget
   final Widget? title
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
-  overrides: createState, preferredSize
+  overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
 class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Color? backgroundColor,
@@ -3351,6 +3355,11 @@ class GlassSafeAreaBar extends StatefulWidget
   final Widget child
   final AxisDirection edge
   overrides: createState
+abstract interface class GlassScaffoldBar implements PreferredSizeWidget
+  GlassScaffoldBar()
+  abstract GlassBarEdge get edge
+  abstract double extentOf(BuildContext context)
+  abstract double scrolledUnderAfterOf(BuildContext context)
 class GlassScope extends StatelessWidget
   const GlassScope({
     required Widget child,
@@ -5644,7 +5653,7 @@ class GlassToaster extends StatefulWidget
 class GlassToggleSidebarIntent extends Intent
   const GlassToggleSidebarIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
-class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
+class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
     GlassToolbarStyle? style,
@@ -5662,7 +5671,7 @@ class GlassToolbar extends StatefulWidget implements PreferredSizeWidget
   static GlassBarMetrics metricsOf(BuildContext context)
   static const double sideInset
   final GlassToolbarStyle? style
-  overrides: createState, preferredSize
+  overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     GlassBarItemStyle? itemStyle,
@@ -10915,6 +10924,7 @@ class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadgeStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10996,6 +11006,7 @@ enum GlassProgressViewKind (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassProgressViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSafeAreaBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScaffoldBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollEdgeEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeEffects (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)

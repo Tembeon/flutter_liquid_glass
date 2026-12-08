@@ -548,10 +548,10 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final over = !beside && withSidebar && (!rail || !_sized);
     return GlassChrome(
       edges: ChromeEdges(
-        top: ChromeBar.none,
+        top: null,
         topExtent: top,
         scrolledUnderAfter: 0,
-        bottom: ChromeBar.none,
+        bottom: null,
         bottomExtent: bottom,
         background: widget.background,
       ),

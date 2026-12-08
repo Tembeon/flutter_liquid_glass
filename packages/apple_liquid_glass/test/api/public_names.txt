@@ -73,6 +73,7 @@ GlassBarColumn
 GlassBarColumnBehavior
 GlassBarColumnSide
 GlassBarCustomItem
+GlassBarEdge
 GlassBarEntry
 GlassBarItem
 GlassBarItemFrame
@@ -255,6 +256,7 @@ GlassRendererScope
 GlassResolvedColorScheme
 GlassRole
 GlassSafeAreaBar
+GlassScaffoldBar
 GlassScope
 GlassScrollEdgeDetails
 GlassScrollEdgeEffect

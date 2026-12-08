@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -490,21 +489,6 @@ void main() {
         .style!;
     expect(style.fontSize, 11);
     expect(style.fontWeight, FontWeight.w500);
-  });
-
-  test('the bar a page stacks a search field under keeps every field', () {
-    const subtitle = Text('Updated just now');
-    final leading = [GlassBarItem(icon: const SizedBox(), onPressed: () {})];
-    final bar = GlassNavigationBar(
-      leading: leading,
-      title: const Text('Inbox'),
-      subtitle: subtitle,
-      leadingSupplementsBackButton: true,
-    ).withSearchField(const SizedBox());
-    expect(bar.subtitle, same(subtitle));
-    expect(bar.leading, same(leading));
-    expect(bar.leadingSupplementsBackButton, isTrue);
-    expect(bar.searchField, isNotNull);
   });
 
   testWidgets('the inline title sits on the center when it fits, else from '

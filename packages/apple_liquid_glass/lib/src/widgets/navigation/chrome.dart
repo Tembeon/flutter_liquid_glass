@@ -57,29 +57,60 @@ final class const GlassScrollEdgeEffects({
   int get hashCode => Object.hash(top, bottom);
 }
 
-/// The kind of bar at an edge of a page, which picks the automatic edge
-/// effect.
-@internal
-enum ChromeBar() {
-  /// No bar.
-  none,
-
-  /// A navigation bar.
+/// How a page's scroll edge meets a bar, which picks the edge effect a
+/// [GlassContentScroll] draws there when its effect is
+/// [GlassScrollEdgeEffect.automatic].
+///
+/// See also:
+///
+///  * [GlassScaffoldBar.edge], the edge a bar asks for.
+enum GlassBarEdge() {
+  /// A navigation bar: a hard edge under it.
   navigation,
 
-  /// A floating toolbar or tab bar.
+  /// A bar floating over the content, as a toolbar or a tab bar: no edge,
+  /// the content runs on under the bar's glass to the page's edge.
   floating,
 
-  /// Any other bar.
-  custom,
+  /// Any other bar: a soft edge under it.
+  plain,
+}
+
+/// A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot,
+/// pads its page by and gives an edge effect.
+///
+/// `GlassNavigationBar` and `GlassToolbar` are scaffold bars; an app's own
+/// bar implements it to take part as they do. A bar that is only a
+/// [PreferredSizeWidget] is a [GlassBarEdge.plain] bar its
+/// [PreferredSizeWidget.preferredSize] tall.
+///
+/// [PreferredSizeWidget.preferredSize] stays the bar's size where Flutter's
+/// own slots read it, with what the page around it cannot tell (the window's
+/// row, a field a container gives the bar) left out.
+abstract interface class GlassScaffoldBar() implements PreferredSizeWidget {
+  /// How far the bar reaches into the page at [context], from where the page
+  /// places it: a top bar from the top of its row, under the status bar; a
+  /// [GlassBarEdge.floating] bottom bar from the page's bottom edge; any
+  /// other bottom bar from the top of the system's bottom inset.
+  ///
+  /// The page pads its content by it, and by at least the system's inset.
+  double extentOf(BuildContext context);
+
+  /// How the page's scroll edge meets the bar.
+  GlassBarEdge get edge;
+
+  /// How far the content of a top bar's page at [context] scrolls before it
+  /// passes under the bar: what the bar scrolls away first, such as a large
+  /// title, and 0 for a bar that scrolls nothing away.
+  double scrolledUnderAfterOf(BuildContext context);
 }
 
 /// What a page's chrome tells the scroll views and bars under it.
 @internal
 @immutable
 final class const ChromeEdges({
-  /// The bar at the top.
-  required final ChromeBar top,
+  /// The bar at the top, or null for none.
+  required final GlassBarEdge? top,
 
   /// The distance from the page's top to the top bar's far edge.
   required final double topExtent,
@@ -87,8 +118,8 @@ final class const ChromeEdges({
   /// How far the content scrolls before it passes under the top bar.
   required final double scrolledUnderAfter,
 
-  /// The bar at the bottom.
-  required final ChromeBar bottom,
+  /// The bar at the bottom, or null for none.
+  required final GlassBarEdge? bottom,
 
   /// The distance from the page's bottom to the bottom bar's far edge.
   required final double bottomExtent,
@@ -108,8 +139,9 @@ final class const ChromeEdges({
   /// the edge takes a custom bar's effect unless a navigation bar's is
   /// there.
   ChromeEdges adding(AxisDirection edge, double height) {
-    ChromeBar withBar(ChromeBar bar) =>
-        bar == ChromeBar.navigation ? bar : ChromeBar.custom;
+    GlassBarEdge withBar(GlassBarEdge? bar) => bar == GlassBarEdge.navigation
+        ? GlassBarEdge.navigation
+        : GlassBarEdge.plain;
     final top = edge == AxisDirection.up;
     return ChromeEdges(
       top: top ? withBar(this.top) : this.top,

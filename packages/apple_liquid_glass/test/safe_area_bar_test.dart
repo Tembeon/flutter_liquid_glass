@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -207,7 +206,9 @@ void main() {
     final rest = tester.getTopLeft(find.byKey(_filters)).dy;
     final collapse = tester
         .widget<GlassNavigationBar>(find.byType(GlassNavigationBar))
-        .scrolledUnderAfter;
+        .scrolledUnderAfterOf(
+          tester.element(find.byType(GlassNavigationBar)),
+        );
     expect(collapse, greaterThan(0));
     for (final scrolled in [10.0, collapse - 5, collapse + 30]) {
       controller.jumpTo(scrolled);

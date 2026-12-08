@@ -229,21 +229,21 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   /// how far it reaches past the bar's extent.
   static ({bool hard, double past})? _band(
     GlassScrollEdgeEffect style,
-    ChromeBar bar,
+    GlassBarEdge? bar,
   ) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
-    (GlassScrollEdgeEffect.soft, ChromeBar.floating) => (
+    (GlassScrollEdgeEffect.soft, GlassBarEdge.floating) => (
       hard: false,
       past: _floatingReach,
     ),
     (GlassScrollEdgeEffect.soft, _) => (hard: false, past: 0),
-    (GlassScrollEdgeEffect.hard, ChromeBar.floating) => (
+    (GlassScrollEdgeEffect.hard, GlassBarEdge.floating) => (
       hard: true,
       past: _floatingReach,
     ),
     (GlassScrollEdgeEffect.hard, _) => (hard: true, past: 0),
-    (_, ChromeBar.navigation) => (hard: true, past: 0),
-    (_, ChromeBar.floating) => null,
+    (_, GlassBarEdge.navigation) => (hard: true, past: 0),
+    (_, GlassBarEdge.floating) => null,
     _ => (hard: false, past: 0),
   };
 
@@ -262,11 +262,11 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final edges = _chrome?.edges;
     final top = _band(
       widget.edgeEffects.top,
-      edges?.top ?? ChromeBar.none,
+      edges?.top,
     );
     final bottom = _band(
       widget.edgeEffects.bottom,
-      edges?.bottom ?? ChromeBar.none,
+      edges?.bottom,
     );
     final page =
         edges?.background ??

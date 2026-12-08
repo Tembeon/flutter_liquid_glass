@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -103,17 +102,21 @@ class const GlassPageBackground({
 /// See also:
 ///
 ///  * [GlassNavigationBar] and [GlassToolbar], its bars.
+///  * [GlassScaffoldBar], what it asks of a bar of its own.
 ///  * [GlassContentScroll], which marks the page's scroll view.
 ///  * `GlassTabScaffold`, which holds a page in each tab.
 class const GlassPageScaffold({
   /// The page's content.
   required final Widget child,
 
-  /// The bar at the top, below the status bar.
+  /// The bar at the top, below the status bar, such as a
+  /// [GlassNavigationBar]; the page asks a [GlassScaffoldBar] how far it
+  /// reaches and reads any other bar's preferred size.
   final PreferredSizeWidget? navigationBar,
 
-  /// The bar at the bottom, such as a [GlassToolbar]; a floating one keeps
-  /// its own inset from the screen's bottom edge.
+  /// The bar at the bottom, such as a [GlassToolbar]; a floating
+  /// [GlassScaffoldBar] stands at the page's bottom edge and keeps its own
+  /// inset from it, any other bar stands above the system's bottom inset.
   final PreferredSizeWidget? toolbar,
 
   /// The page's background; by default the one the page's container gives,
@@ -246,53 +249,41 @@ class _GlassPageScaffoldState()
     return result.path.any((entry) => identical(entry.target, box));
   }
 
-  static ChromeBar _kind(PreferredSizeWidget? bar) => switch (bar) {
-    null => ChromeBar.none,
-    GlassNavigationBar() => ChromeBar.navigation,
-    GlassToolbar() => ChromeBar.floating,
-    _ => ChromeBar.custom,
+  static GlassBarEdge? _edge(PreferredSizeWidget? bar) => switch (bar) {
+    null => null,
+    GlassScaffoldBar(:final edge) => edge,
+    _ => GlassBarEdge.plain,
+  };
+
+  double _extent(PreferredSizeWidget bar) => switch (bar) {
+    GlassScaffoldBar() => bar.extentOf(context),
+    _ => bar.preferredSize.height,
   };
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final given = widget.navigationBar;
-    final field = given is GlassNavigationBar && given.searchField == null
-        ? GlassSearchSupplement.fieldOf(context)
-        : null;
-    final navigationBar = given is GlassNavigationBar && field != null
-        ? given.withSearchField(field)
-        : given;
+    final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
-      GlassNavigationBar(:final scrolledUnderAfter) => math.max(
-        media.padding.top,
-        rowTop + GlassNavigationBar.heightOf(context) + scrolledUnderAfter,
-      ),
-      _ => math.max(
-        media.padding.top,
-        rowTop + navigationBar.preferredSize.height,
-      ),
+      _ => math.max(media.padding.top, rowTop + _extent(navigationBar)),
     };
-    final bottomBar = _kind(toolbar);
-    final floating = bottomBar == ChromeBar.floating;
+    final bottomBar = _edge(toolbar);
+    final floating = bottomBar == GlassBarEdge.floating;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
-    final toolbarTop =
-        BarRoom.bottomOf(context, inset: GlassToolbar.bottomInsetOf(context)) +
-        GlassToolbar.heightOf(context);
     final below = switch (toolbar) {
       null => math.max<double>(0, media.padding.bottom - keyboard),
       _ when floating => math.max<double>(
         0,
-        math.max(media.padding.bottom, toolbarTop) - keyboard,
+        math.max(media.padding.bottom, _extent(toolbar)) - keyboard,
       ),
       _ => math.max<double>(
         0,
-        media.padding.bottom + toolbar.preferredSize.height - keyboard,
+        media.padding.bottom + _extent(toolbar) - keyboard,
       ),
     };
     final background = GlassDynamicColor.resolve(
@@ -308,17 +299,17 @@ class _GlassPageScaffoldState()
     // toolbar settles centred in it.
     final capsule = floating ? GlassSheetInternal.capsuleOf(context) : null;
     final edges = ChromeEdges(
-      top: _kind(navigationBar),
+      top: _edge(navigationBar),
       topExtent: top,
       topSystemExtent: media.padding.top,
       scrolledUnderAfter: switch (navigationBar) {
-        GlassNavigationBar(:final scrolledUnderAfter) => scrolledUnderAfter,
+        GlassScaffoldBar() => navigationBar.scrolledUnderAfterOf(context),
         _ => 0,
       },
       bottom: below <= 0
-          ? ChromeBar.none
+          ? null
           : toolbar == null
-          ? outer?.edges.bottom ?? ChromeBar.none
+          ? outer?.edges.bottom
           : bottomBar,
       bottomExtent: below,
       background: background,
