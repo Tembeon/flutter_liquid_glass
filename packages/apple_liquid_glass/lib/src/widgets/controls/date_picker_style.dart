@@ -58,8 +58,8 @@ class const GlassDatePickerStyle({
   /// and unselectable days").
   final Color? unavailableDayTextColor,
 
-  /// The band behind the wheels' selected row; tertiarySystemFill by
-  /// default.
+  /// The band behind the wheels' selected row; quaternarySystemFill by
+  /// default, as a picker's.
   final Color? wheelBandColor,
 
   /// The keyboard focus ring of a part; by default the ring Flutter's
@@ -154,9 +154,10 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
     final weekdayColor =
         resolved(look.weekdayColor) ??
         GlassDynamicColor.plain(colors.secondaryLabel);
-    final fill = system(GlassColors.tertiarySystemFill);
     return GlassDatePickerStyle(
-      labelFillColor: resolved(look.labelFillColor) ?? fill,
+      labelFillColor:
+          resolved(look.labelFillColor) ??
+          system(GlassColors.tertiarySystemFill),
       labelColor: labelColor,
       accentColor: accent,
       weekdayColor: weekdayColor,
@@ -168,7 +169,9 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
           GlassTheme.contentColorOf(context)(labelColor),
       unavailableDayTextColor:
           resolved(look.unavailableDayTextColor) ?? colors.quaternaryLabel,
-      wheelBandColor: resolved(look.wheelBandColor) ?? fill,
+      wheelBandColor:
+          resolved(look.wheelBandColor) ??
+          system(GlassColors.quaternarySystemFill),
       focusColor: resolved(look.focusColor),
       hoverColor: resolved(look.hoverColor),
       titleTextStyle: GlassTheme.textStyleOf(
