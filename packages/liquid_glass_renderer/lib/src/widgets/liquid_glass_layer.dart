@@ -184,9 +184,9 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
   // draws fake glass meanwhile.
   bool get _forcesFake => switch (liquidGlassSupport.value) {
     final LiquidGlassAvailableSupport support =>
-      !_theme!.fallback.drawsFullGlass(support),
+      !_theme!.effectiveFallback.drawsFullGlass(support),
     LiquidGlassPendingSupport() || LiquidGlassUnavailableSupport() =>
-      _theme!.fallback == LiquidGlassFallback.always,
+      _theme!.effectiveFallback == LiquidGlassFallback.always,
   };
 
   void _onSupport() {

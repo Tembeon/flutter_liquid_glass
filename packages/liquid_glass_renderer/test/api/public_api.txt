@@ -508,6 +508,7 @@ class LiquidGlassTheme extends InheritedTheme
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
     Key? key,
   })
@@ -524,6 +525,7 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? highContrast,
     double sliderPosition = ...,
     bool reduceTransparency = ...,
+    bool prefersReducedResourceUsage = ...,
     LiquidGlassFallback fallback = ...,
   })
   final Brightness? brightness
@@ -532,10 +534,13 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
   })
+  LiquidGlassFallback get effectiveFallback
   final LiquidGlassFallback fallback
   final bool? highContrast
+  final bool prefersReducedResourceUsage
   final bool reduceTransparency
   final double sliderPosition
   overrides: ==, debugFillProperties, hashCode

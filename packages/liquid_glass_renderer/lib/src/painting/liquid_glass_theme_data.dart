@@ -38,7 +38,8 @@ enum LiquidGlassFallback {
 
 /// What the system asks of glass, and where it draws fake glass: the one
 /// owner of the appearance, Increase Contrast, the Liquid Glass slider,
-/// Reduce Transparency and the fallback policy. Glass values carry none of
+/// Reduce Transparency, the system's wish for less resource use and the
+/// fallback policy. Glass values carry none of
 /// these, so every shape of a layer draws under one system state.
 ///
 /// `LiquidGlassTheme` puts it in the tree; `LiquidGlassTheme.of` resolves it.
@@ -51,12 +52,14 @@ final class LiquidGlassThemeData with Diagnosticable {
     this.highContrast,
     this.sliderPosition = 0,
     this.reduceTransparency = false,
+    this.prefersReducedResourceUsage = false,
     this.fallback = LiquidGlassFallback.whereWeak,
   });
 
   /// The state [t] of the way from [a] to [b]: the slider position moves
-  /// linearly; the brightness, contrast, Reduce Transparency and fallback
-  /// switch halfway, as the system switches them.
+  /// linearly; the brightness, contrast, Reduce Transparency, the wish for
+  /// less resource use and fallback switch halfway, as the system switches
+  /// them.
   factory LiquidGlassThemeData.lerp(
     LiquidGlassThemeData a,
     LiquidGlassThemeData b,
@@ -69,6 +72,7 @@ final class LiquidGlassThemeData with Diagnosticable {
       highContrast: near.highContrast,
       sliderPosition: lerpDouble(a.sliderPosition, b.sliderPosition, t)!,
       reduceTransparency: near.reduceTransparency,
+      prefersReducedResourceUsage: near.prefersReducedResourceUsage,
       fallback: near.fallback,
     );
   }
@@ -101,8 +105,22 @@ final class LiquidGlassThemeData with Diagnosticable {
   /// Flutter does not report it, so apps pass it.
   final bool reduceTransparency;
 
-  /// Where glass draws fake glass.
+  /// Whether the system prefers that the app scale back resource-intensive
+  /// work, such as live effects: glass draws fake glass everywhere while it
+  /// is on, whatever [fallback] says ([effectiveFallback]).
+  ///
+  /// UIKit: `UITraitCollection.systemPrefersReducedResourceUsage` (iOS 27).
+  /// Flutter does not report it, so apps pass it.
+  final bool prefersReducedResourceUsage;
+
+  /// Where glass draws fake glass, as the app chose it.
   final LiquidGlassFallback fallback;
+
+  /// Where glass draws fake glass now: everywhere while the system prefers
+  /// reduced resource usage, else [fallback].
+  LiquidGlassFallback get effectiveFallback => prefersReducedResourceUsage
+      ? LiquidGlassFallback.always
+      : fallback;
 
   /// A copy with the given values replaced.
   LiquidGlassThemeData copyWith({
@@ -110,12 +128,15 @@ final class LiquidGlassThemeData with Diagnosticable {
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
   }) => LiquidGlassThemeData(
     brightness: brightness ?? this.brightness,
     highContrast: highContrast ?? this.highContrast,
     sliderPosition: sliderPosition ?? this.sliderPosition,
     reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    prefersReducedResourceUsage:
+        prefersReducedResourceUsage ?? this.prefersReducedResourceUsage,
     fallback: fallback ?? this.fallback,
   );
 
@@ -126,6 +147,7 @@ final class LiquidGlassThemeData with Diagnosticable {
       other.highContrast == highContrast &&
       other.sliderPosition == sliderPosition &&
       other.reduceTransparency == reduceTransparency &&
+      other.prefersReducedResourceUsage == prefersReducedResourceUsage &&
       other.fallback == fallback;
 
   @override
@@ -134,6 +156,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     highContrast,
     sliderPosition,
     reduceTransparency,
+    prefersReducedResourceUsage,
     fallback,
   );
 
@@ -151,6 +174,13 @@ final class LiquidGlassThemeData with Diagnosticable {
           'reduceTransparency',
           value: reduceTransparency,
           ifTrue: 'reduce transparency',
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'prefersReducedResourceUsage',
+          value: prefersReducedResourceUsage,
+          ifTrue: 'prefers reduced resource usage',
         ),
       )
       ..add(
