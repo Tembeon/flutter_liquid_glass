@@ -1351,6 +1351,9 @@ const Map<String, String> nonInteractive = {
       'around it and default_look_parts_test its tap and label',
   'GlassTextFieldRow':
       'a list row holding a text field; the field takes the input',
+  'GlassTextLoupe':
+      'the loupe a text field raises over its caret; it draws and takes no '
+      'input, text_loupe_test holds its parts and the fields that raise it',
   'GlassStepperPlatter':
       "a part of a stepper's look, drawn from the raw stepper's details; the "
       'stepper takes the input',

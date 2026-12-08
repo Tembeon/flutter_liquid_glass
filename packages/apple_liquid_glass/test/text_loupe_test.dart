@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

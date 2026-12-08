@@ -5064,6 +5064,11 @@ class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassTextLoupe extends StatelessWidget
+  const GlassTextLoupe({required GlassTextLoupeDetails details, Key? key})
+  static Widget builder(BuildContext context, GlassTextLoupeDetails details)
+  final GlassTextLoupeDetails details
+  overrides: build, debugFillProperties
 typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDetails)
 final class GlassTextLoupeDetails
   final MotionSelection<GlassFrame> frame
@@ -5165,6 +5170,7 @@ class GlassTextView extends StatefulWidget
   const GlassTextView({
     TextEditingController? controller,
     FocusNode? focusNode,
+    ScrollController? scrollController,
     void Function(String)? onChanged,
     TextInputType keyboardType = ...,
     TextCapitalization textCapitalization = ...,
@@ -5173,8 +5179,10 @@ class GlassTextView extends StatefulWidget
     bool enabled = ...,
     bool readOnly = ...,
     bool autofocus = ...,
+    GlassTextViewStyle? style,
     String? semanticLabel,
     String? restorationId,
+    WidgetStatesController? statesController,
     Key? key,
   })
   final bool autocorrect
@@ -5189,10 +5197,28 @@ class GlassTextView extends StatefulWidget
   final void Function(String)? onChanged
   final bool readOnly
   final String? restorationId
+  final ScrollController? scrollController
   final String? semanticLabel
+  final WidgetStatesController? statesController
+  final GlassTextViewStyle? style
   final TextCapitalization textCapitalization
   static const EdgeInsets textInset
   overrides: createState
+class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
+  const GlassTextViewStyle({
+    WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? cursorColor,
+    EdgeInsetsGeometry? padding,
+  })
+  GlassTextViewStyle copyWith({
+    WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? cursorColor,
+    EdgeInsetsGeometry? padding,
+  })
+  final WidgetStateProperty<Color?>? cursorColor
+  final EdgeInsetsGeometry? padding
+  final WidgetStateProperty<TextStyle?>? textStyle
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassTheme extends StatefulWidget
   const GlassTheme({
     required GlassThemeData data,
@@ -10620,7 +10646,9 @@ enum GlassTextFieldBorderStyle (see package:apple_liquid_glass/apple_liquid_glas
 class GlassTextFieldClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTextLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextView (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTextViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTimePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToast (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassToastBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

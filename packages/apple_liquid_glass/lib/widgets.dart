@@ -7,7 +7,8 @@
 /// `GlassActivityIndicator` and `GlassBadge`.
 ///
 /// Text: `GlassTextField`, `GlassTextView` and `GlassSearchField` with its
-/// glyphs `GlassSearchIcon` and `GlassCloseIcon`.
+/// glyphs `GlassSearchIcon` and `GlassCloseIcon`, and the loupe they raise
+/// (`GlassTextLoupe`).
 ///
 /// Lists: `GlassListRow` and its sections, `GlassListBackground`,
 /// `GlassSectionIndex`, `GlassListContextMenu`, `GlassSwipeActions` and
@@ -103,7 +104,9 @@ export 'src/widgets/controls/text_field.dart'
         GlassTextFieldBorderStyle,
         GlassTextFieldClearButton,
         GlassTextFieldStyle;
-export 'src/widgets/controls/text_view.dart' show GlassTextView;
+export 'src/widgets/controls/text_loupe.dart' show GlassTextLoupe;
+export 'src/widgets/controls/text_view.dart'
+    show GlassTextView, GlassTextViewStyle;
 export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;

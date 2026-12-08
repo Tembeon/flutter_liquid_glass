@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/text_view.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,7 +11,7 @@ Widget _app(
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, page) => GlassScope(
     renderer: const FlatGlassRenderer(),
-    data: theme,
+    theme: theme,
     child: page!,
   ),
   home: Center(child: SizedBox(width: 300, height: 100, child: child)),

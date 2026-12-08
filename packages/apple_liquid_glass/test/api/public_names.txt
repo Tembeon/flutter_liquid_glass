@@ -346,12 +346,14 @@ GlassTextFieldClearButton
 GlassTextFieldDetails
 GlassTextFieldRow
 GlassTextFieldStyle
+GlassTextLoupe
 GlassTextLoupeBuilder
 GlassTextLoupeDetails
 GlassTextRole
 GlassTextScale
 GlassTextTheme
 GlassTextView
+GlassTextViewStyle
 GlassTheme
 GlassThemeData
 GlassTimePicker
