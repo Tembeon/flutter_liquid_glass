@@ -40,9 +40,6 @@ class _AlertViewState() extends State<_AlertView> {
   bool _rtl = false;
   Listenable? _enablings;
 
-  // The tint of the window under the alert is grey while it is up.
-  VoidCallback? _unocclude;
-
   @override
   void initState() {
     super.initState();
@@ -62,7 +59,6 @@ class _AlertViewState() extends State<_AlertView> {
 
   @override
   void dispose() {
-    _unocclude?.call();
     _enablings?.removeListener(_enablingChanged);
     _dismissing?.removeListener(_dismissingChanged);
     _zones.dispose();
@@ -234,7 +230,6 @@ class _AlertViewState() extends State<_AlertView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _unocclude ??= GlassTintAdjustment.occlude(context, _opacity);
     final dismissing = PresentationHandle.of(context).dismissing;
     if (!identical(dismissing, _dismissing)) {
       _dismissing?.removeListener(_dismissingChanged);
@@ -300,16 +295,19 @@ class _AlertViewState() extends State<_AlertView> {
     final cancel = widget.actions
         .where((action) => action.isCancel)
         .firstOrNull;
-    return PopScope(
-      canPop: widget.actionSheet || (cancel?.isEnabled ?? true),
-      child: MotionScope(
-        motion: _press,
-        // As in UIKit, a touch anywhere on the alert leaves its text field
-        // focused, where Flutter on a desktop drops the focus of a touch
-        // outside the field.
-        child: _place(
-          TextFieldTapRegion(child: _buildCard(width, context)),
-          context,
+    return GlassTintDimming(
+      progress: _opacity,
+      child: PopScope(
+        canPop: widget.actionSheet || (cancel?.isEnabled ?? true),
+        child: MotionScope(
+          motion: _press,
+          // As in UIKit, a touch anywhere on the alert leaves its text field
+          // focused, where Flutter on a desktop drops the focus of a touch
+          // outside the field.
+          child: _place(
+            TextFieldTapRegion(child: _buildCard(width, context)),
+            context,
+          ),
         ),
       ),
     );

@@ -118,4 +118,60 @@ void main() {
     expect(_seen.showBorders, isTrue);
     expect(plain, findsOneWidget);
   });
+
+  testWidgets("Show Borders draws the native label, not an app's scheme", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _probe(
+        showBorders: true,
+        child: const GlassTheme(
+          data: GlassThemeData(
+            colorScheme: GlassColorScheme(
+              label: GlassDynamicColor.withBrightness(
+                color: Color(0xFFFF0000),
+                darkColor: Color(0xFFFF0000),
+              ),
+            ),
+          ),
+          child: Center(
+            child: GlassSurface(child: SizedBox(width: 100, height: 44)),
+          ),
+        ),
+      ),
+    );
+    final border = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.foregroundPainter != null,
+    );
+    final painter = tester.widget<CustomPaint>(border).foregroundPainter!;
+    final label = GlassColors.label.color;
+    expect(
+      (Canvas canvas) => painter.paint(canvas, tester.getSize(border)),
+      paints..path(color: label.withValues(alpha: label.a * 0.35)),
+    );
+  });
+
+  test('copyWith sets the given fields and keeps the rest, and merge keeps '
+      'its own over the other', () {
+    const base = GlassTraitsOverrideData(
+      brightness: Brightness.dark,
+      boldText: true,
+    );
+    expect(
+      base.copyWith(boldText: false, glassSliderPosition: 0.5),
+      const GlassTraitsOverrideData(
+        brightness: Brightness.dark,
+        boldText: false,
+        glassSliderPosition: 0.5,
+      ),
+    );
+    expect(
+      const GlassTraitsOverrideData(boldText: false).merge(base),
+      const GlassTraitsOverrideData(
+        brightness: Brightness.dark,
+        boldText: false,
+      ),
+    );
+    expect(base.merge(null), same(base));
+  });
 }

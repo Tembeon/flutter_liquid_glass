@@ -39,7 +39,7 @@ class const _TabContent({
         ],
       ),
     );
-    return GlassHighlightPaint(
+    return GlassHighlightPaint.held(
       heldStates: states,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,

@@ -278,7 +278,7 @@ final class const _MergedStates<T>(
 ///  * `GlassScope`, an app's root, which also animates a theme change.
 ///  * [GlassStyle], the look of one component.
 @immutable
-class const GlassThemeData({
+final class const GlassThemeData({
   /// The accent, UIKit's `tintColor`; [GlassColors.systemBlue] when null.
   final Color? primaryColor,
 
@@ -570,13 +570,17 @@ class const GlassTheme({
   static GlassColorScheme? colorSchemeOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.colorScheme)?.colorScheme;
 
-  /// The tint at [context]: [color], else the theme's accent, else the
-  /// system blue, resolved, and dimmed where the tint adjustment there says
+  /// The tint at [context]: [color], else the theme's accent, else
+  /// [fallback], resolved, and dimmed where the tint adjustment there says
   /// so, as under an alert, an action sheet or a popover
   /// ([GlassTintAdjustment]).
-  static Color tintOf(BuildContext context, [Color? color]) {
+  static Color tintOf(
+    BuildContext context, {
+    Color? color,
+    Color fallback = GlassColors.systemBlue,
+  }) {
     final tint = GlassDynamicColor.resolve(
-      color ?? _accentOf(context),
+      color ?? primaryColorOf(context) ?? fallback,
       context,
     );
     return switch (GlassTintAdjustment.of(context)) {
@@ -681,6 +685,14 @@ class const GlassTheme({
 
   @override
   State<GlassTheme> createState() => _GlassThemeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassThemeData>('data', data, showName: false),
+    );
+  }
 }
 
 class _GlassThemeState() extends State<GlassTheme> {
@@ -735,9 +747,9 @@ class const _GlassThemeCapture({
 }) extends InheritedTheme {
   @override
   Widget wrap(BuildContext context, Widget child) => chain.wrap(
-    context.getInheritedWidgetOfExactType<_GlassThemeCapture>()?.chain,
-    (data, child) => GlassTheme(data: data, child: child),
     child,
+    seen: context.getInheritedWidgetOfExactType<_GlassThemeCapture>()?.chain,
+    builder: (data, child) => GlassTheme(data: data, child: child),
   );
 
   @override

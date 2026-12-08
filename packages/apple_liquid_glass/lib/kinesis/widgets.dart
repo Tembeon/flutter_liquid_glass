@@ -29,8 +29,9 @@
 /// a control's keys send; `MotionFollow` and `RenderMotionFollowMixin`, how
 /// a render object follows motion, `MotionResolveHost`, where it places
 /// what was just laid out, and `RenderLastPresented`, where it was drawn at
-/// its last paint; and `MotionPlatformTraits`, the motion preferences of the
-/// platform that Flutter does not report.
+/// its last paint; `MotionPlatformTraits`, the motion preferences of the
+/// platform that Flutter does not report; and `InheritedThemeChain`, which
+/// carries every nested scope of a kind into a presentation.
 ///
 /// It promises that `InputRegion` gives an interactive widget touch, mouse,
 /// focus, keyboard activation and the semantics of a press in one place,

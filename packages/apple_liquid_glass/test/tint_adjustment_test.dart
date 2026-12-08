@@ -154,7 +154,10 @@ void main() {
               ),
               GlassPresentationBoundary(
                 level: null,
-                child: _Occluder(progress: progress),
+                child: GlassTintDimming(
+                  progress: progress,
+                  child: const _Tinted('own'),
+                ),
               ),
             ],
           ),
@@ -174,6 +177,52 @@ void main() {
     expect(_tintOf(tester, 'kept'), isSameColorAs(_blue));
     expect(_tintOf(tester, 'own'), isSameColorAs(_blue));
     progress.value = 0;
+    await tester.pump();
+    expect(_tintOf(tester, 'page'), isSameColorAs(_blue));
+  });
+
+  testWidgets('a dimming follows the progress it is given now, and leaving '
+      'it undims', (tester) async {
+    final first = ValueNotifier<double>(1);
+    final second = ValueNotifier<double>(0);
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    Widget app(ValueListenable<double>? progress) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        child: Column(
+          children: [
+            const _Tinted('page'),
+            GlassPresentationBoundary(
+              level: null,
+              child: progress == null
+                  ? const _Tinted('own')
+                  : GlassTintDimming(
+                      progress: progress,
+                      child: const _Tinted('own'),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(first));
+    await tester.pump();
+    expect(
+      _tintOf(tester, 'page'),
+      isSameColorAs(GlassTintAdjustment.dim(_blue)),
+    );
+    await tester.pumpWidget(app(second));
+    await tester.pump();
+    expect(_tintOf(tester, 'page'), isSameColorAs(_blue));
+    second.value = 1;
+    await tester.pump();
+    expect(
+      _tintOf(tester, 'page'),
+      isSameColorAs(GlassTintAdjustment.dim(_blue)),
+    );
+    await tester.pumpWidget(app(null));
     await tester.pump();
     expect(_tintOf(tester, 'page'), isSameColorAs(_blue));
   });
@@ -219,29 +268,4 @@ void main() {
       ],
     );
   });
-}
-
-class const _Occluder({required final ValueListenable<double> progress})
-    extends StatefulWidget {
-  @override
-  State<_Occluder> createState() => _OccluderState();
-}
-
-class _OccluderState() extends State<_Occluder> {
-  VoidCallback? _forget;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _forget ??= GlassTintAdjustment.occlude(context, widget.progress);
-  }
-
-  @override
-  void dispose() {
-    _forget?.call();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => const _Tinted('own');
 }

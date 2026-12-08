@@ -12,9 +12,9 @@ import 'package:flutter/widgets.dart';
 /// one the presentation sees ([wrap]), and those re-applied scopes merge
 /// with the live one again.
 ///
-/// A scope keeps one chain per build: [owner] is what stays the same while
-/// the scope stays in the tree (its `State`), [value] what it sets, and
-/// [outer] the chain of the nearest enclosing scope of its kind.
+/// A scope keeps one chain per build: [owner] is its `State`, which stays the
+/// same while the scope stays in the tree, [value] what it sets, and [outer]
+/// the chain of the nearest enclosing scope of its kind.
 ///
 /// {@tool snippet}
 ///
@@ -59,9 +59,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///   @override
 ///   Widget wrap(BuildContext context, Widget child) => chain.wrap(
-///     context.getInheritedWidgetOfExactType<_Scope>()?.chain,
-///     (scale, child) => Density(scale: scale, child: child),
 ///     child,
+///     seen: context.getInheritedWidgetOfExactType<_Scope>()?.chain,
+///     builder: (scale, child) => Density(scale: scale, child: child),
 ///   );
 ///
 ///   @override
@@ -72,8 +72,9 @@ import 'package:flutter/widgets.dart';
 /// {@end-tool}
 @immutable
 final class const InheritedThemeChain<T>({
-  /// What stays the same while the scope stays in the tree: its `State`.
-  required final Object owner,
+  /// The scope's state, which stays the same while the scope stays in the
+  /// tree.
+  required final State owner,
 
   /// What the scope sets.
   required final T value,
@@ -85,24 +86,24 @@ final class const InheritedThemeChain<T>({
   /// Links [value], set by [owner], inside [outer].
   this;
 
-  /// [child] under a scope made by [scope] for every link of this chain, from
-  /// the outermost to this one, down to the scope [seen] (the chain the
+  /// [child] under a scope made by [builder] for every link of this chain,
+  /// from the outermost to this one, down to the scope [seen] (the chain the
   /// presentation's context already sees), which stays as it is.
   ///
-  /// Without [seen], or with a chain this one does not pass through, every
+  /// With a null [seen], or a chain this one does not pass through, every
   /// link is re-applied.
   Widget wrap(
-    InheritedThemeChain<T>? seen,
-    Widget Function(T value, Widget child) scope,
-    Widget child,
-  ) {
+    Widget child, {
+    required InheritedThemeChain<T>? seen,
+    required Widget Function(T value, Widget child) builder,
+  }) {
     var wrapped = child;
     for (
       InheritedThemeChain<T>? link = this;
       link != null && !identical(link.owner, seen?.owner);
       link = link.outer
     ) {
-      wrapped = scope(link.value, wrapped);
+      wrapped = builder(link.value, wrapped);
     }
     return wrapped;
   }

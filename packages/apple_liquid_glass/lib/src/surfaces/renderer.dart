@@ -63,7 +63,7 @@ abstract class const GlassRenderer() {
       states: states,
       focusColor: details.focusColor,
       hoverColor: details.hoverColor,
-      base: details.glass.tint,
+      tint: details.glass.tint,
       child: body,
     ),
   };

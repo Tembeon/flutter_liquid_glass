@@ -120,7 +120,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
         context,
         focusColor: focusColor,
         hoverColor: hoverColor,
-        base: accentColor,
+        tint: accentColor,
       );
 
   /// [style] over the theme's style over the measured defaults at
@@ -146,7 +146,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
     Color system(GlassDynamicColor color) =>
         GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
     final accent = GlassDynamicColor.plain(
-      GlassTheme.tintOf(context, look.accentColor),
+      GlassTheme.tintOf(context, color: look.accentColor),
     );
     final colors = GlassTheme.colorsOf(context);
     final labelColor =

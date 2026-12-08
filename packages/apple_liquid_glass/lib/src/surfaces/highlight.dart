@@ -102,7 +102,7 @@ final class const GlassHighlightLook._(
   required final MotionTraits motionTraits,
 }) {
   /// The look at [context]: the ring in [focusColor], or else the ring
-  /// Cupertino derives from [base] (systemBlue by default, and for a base
+  /// Cupertino derives from [tint] (systemBlue by default, and for a tint
   /// without a hue), opaque under Increase Contrast; the hover adds
   /// [hoverColor], by default [GlassHighlights.hoverColor].
   ///
@@ -111,11 +111,11 @@ final class const GlassHighlightLook._(
     BuildContext context, {
     Color? focusColor,
     Color? hoverColor,
-    Color? base,
+    Color? tint,
   }) {
     final traits = GlassTraits.of(context);
     return GlassHighlightLook._(
-      _ringColor(focusColor, base, traits),
+      _ringColor(focusColor, tint, traits),
       GlassDynamicColor.resolveWith(
         hoverColor ?? GlassHighlights.hoverColor,
         traits,
@@ -368,14 +368,14 @@ class const GlassHighlightBox({
   required final ValueListenable<Set<WidgetState>> states,
   required super.child,
 
-  /// The focus ring's color, or null for one derived from [base].
+  /// The focus ring's color, or null for one derived from [tint].
   final Color? focusColor,
 
   /// The hover's color, or null for the default.
   final Color? hoverColor,
 
-  /// The body's own color, which the ring is derived from.
-  final Color? base,
+  /// The body's tint, which the ring is derived from.
+  final Color? tint,
   super.key,
 }) extends SingleChildRenderObjectWidget {
   /// Draws the highlights of the body [child].
@@ -385,7 +385,7 @@ class const GlassHighlightBox({
     context,
     focusColor: focusColor,
     hoverColor: hoverColor,
-    base: base,
+    tint: tint,
   );
 
   @override
@@ -496,7 +496,7 @@ class RenderGlassHighlight({
 /// the press.
 ///
 /// The colors resolve where it stands ([GlassHighlightLook.of]): the ring in
-/// [focusColor], or derived from [base]; the hover in [hoverColor], or else
+/// [focusColor], or derived from [tint]; the hover in [hoverColor], or else
 /// [GlassHighlights.hoverGain] of [pressColor] on a part that is not washed,
 /// or the glass wash.
 ///
@@ -504,50 +504,73 @@ class RenderGlassHighlight({
 ///
 ///  * [GlassHighlights], the rule it draws by.
 ///  * [GlassHighlightLook], the colors it takes.
-class const GlassHighlightPaint({
-  /// The part's states, or null when [heldStates] are them.
-  final ValueListenable<Set<WidgetState>>? states,
+class GlassHighlightPaint extends SingleChildRenderObjectWidget {
+  /// Draws the highlights of the part [child], following its [states].
+  const GlassHighlightPaint({
+    required this.states,
+    this.focusColor,
+    this.hoverColor,
+    this.tint,
+    this.shape = LiquidRoundedSuperellipse.capsule,
+    this.inside = false,
+    this.wash = false,
+    this.pressColor,
+    this.pressed,
+    super.child,
+    super.key,
+  }) : heldStates = const {};
 
-  /// The part's states when its owner builds it again as they change.
-  final Set<WidgetState> heldStates = const {},
+  /// Draws the highlights of the part [child] in [heldStates], for an owner
+  /// that builds it again as its states change.
+  const GlassHighlightPaint.held({
+    required this.heldStates,
+    this.focusColor,
+    this.hoverColor,
+    this.tint,
+    this.shape = LiquidRoundedSuperellipse.capsule,
+    this.inside = false,
+    this.wash = false,
+    this.pressColor,
+    this.pressed,
+    super.child,
+    super.key,
+  }) : states = null;
 
-  /// The ring's color, or null for the one derived from [base].
-  final Color? focusColor,
+  /// The part's states as they change, or null for a part that shows
+  /// neither focus nor hover, and where [heldStates] are its states.
+  final ValueListenable<Set<WidgetState>>? states;
+
+  /// The part's states as its owner built it, where [states] is null.
+  final Set<WidgetState> heldStates;
+
+  /// The ring's color, or null for the one derived from [tint].
+  final Color? focusColor;
 
   /// The hover's color, or null for the default described above.
-  final Color? hoverColor,
+  final Color? hoverColor;
 
-  /// The color the ring derives from when [focusColor] is null; the system
-  /// blue when null.
-  final Color? base,
+  /// The tint of the part, which the ring derives from when [focusColor] is
+  /// null; the system blue when null.
+  final Color? tint;
 
   /// The part's shape in its box.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape;
 
   /// Whether the ring lies inside the part, for a part clipped at its
   /// edge.
-  final bool inside = false,
+  final bool inside;
 
   /// Whether the hover adds to the part's colors over it, as a glass
   /// body's does, rather than filling under it.
-  final bool wash = false,
+  final bool wash;
 
   /// What fills the part's shape under it while it is pressed, or null for
   /// no press fill.
-  final Color? pressColor,
+  final Color? pressColor;
 
   /// How strongly the part shows its press, 0 to 1, or null to follow the
   /// pressed state of its states.
-  final ValueListenable<double>? pressed,
-  super.child,
-  super.key,
-}) extends SingleChildRenderObjectWidget {
-  /// Draws the highlights of the part [child].
-  this
-    : assert(
-        states == null || heldStates.length == 0,
-        'Either the states or the held states.',
-      );
+  final ValueListenable<double>? pressed;
 
   GlassHighlightLook _lookOf(BuildContext context, Color? press) =>
       GlassHighlightLook.of(
@@ -556,7 +579,7 @@ class const GlassHighlightPaint({
         hoverColor:
             hoverColor ??
             (press == null || wash ? null : GlassHighlights.hoverFillOf(press)),
-        base: base,
+        tint: tint,
       );
 
   @override
@@ -591,6 +614,40 @@ class const GlassHighlightPaint({
       ..pressColor = press
       ..pressed = pressed
       ..following = followsMotion(context);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<ValueListenable<Set<WidgetState>>>(
+          'states',
+          states,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<WidgetState>(
+          'heldStates',
+          heldStates,
+          defaultValue: const <WidgetState>{},
+        ),
+      )
+      ..add(ColorProperty('focusColor', focusColor, defaultValue: null))
+      ..add(ColorProperty('hoverColor', hoverColor, defaultValue: null))
+      ..add(ColorProperty('tint', tint, defaultValue: null))
+      ..add(DiagnosticsProperty<LiquidShape>('shape', shape))
+      ..add(FlagProperty('inside', value: inside, ifTrue: 'inside'))
+      ..add(FlagProperty('wash', value: wash, ifTrue: 'wash'))
+      ..add(ColorProperty('pressColor', pressColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'pressed',
+          pressed,
+          defaultValue: null,
+        ),
+      );
   }
 }
 

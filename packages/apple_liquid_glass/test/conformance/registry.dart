@@ -1399,6 +1399,8 @@ const Map<String, String> nonInteractive = {
   'GlassListEditing':
       'puts the rows below into editing; the rows take the input',
   'GlassListSection': 'lays out rows and a header; its rows are entries',
+  'GlassPinnedSection':
+      'pins a header over a section of slivers; the slivers take the input',
   'GlassMenuEntry': 'the sealed base of the menu entries',
   'GlassPageScaffold': 'lays out bars around content; its bars are entries',
   'GlassPopUpButtonDetails':
@@ -1453,6 +1455,9 @@ const Map<String, String> nonInteractive = {
       'switches tabs and keeps the stack of each; its tab bar is an entry',
   'GlassTheme': 'provides the theme to its subtree',
   'GlassTintAdjustment': 'sets how the tint shows in its subtree',
+  'GlassTintDimming':
+      'dims the tint under a presentation while it comes in; its child takes '
+      'the input',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
   'GlassZoomSource': 'marks a child as the source of a zoom transition',
   'LensMotion': 'the lens law; a control runs it, it takes no input',

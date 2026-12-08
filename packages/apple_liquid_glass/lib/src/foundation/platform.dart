@@ -74,39 +74,52 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// intensity; the Force Touch trackpad on macOS, under a finger on it.
 ///
 /// `GlassScope` puts one at the root. The outermost one reads the platform;
-/// any below it hand it their [barColumnBehavior] and lay its fold and
-/// contrast into the [MediaQuery] they find, so an app can put one above its
-/// `WidgetsApp` or below `GlassScope` alike.
+/// any below it hand it the side column `GlassScope.barColumnBehavior` asks
+/// for and lay its fold and contrast into the [MediaQuery] they find, so an
+/// app can put one above its `WidgetsApp` or below `GlassScope` alike.
 ///
 /// See also:
 ///
 ///  * [GlassEnvironment], which reads its report of the window.
 ///  * [GlassTraits], which reads its accessibility settings.
 ///  * [GlassKeyboard], the keyboard it reports.
-class const GlassPlatformScope({
-  /// The subtree.
-  required final Widget child,
-
-  /// Whether the iPhone Duo shows its side column; null leaves it to the other
-  /// scopes.
-  ///
-  /// The deepest scope that names one decides, and with none the column is
-  /// [GlassBarColumnBehavior.disabled]: these widgets lay the Duo out as an
-  /// iPhone, with the status bar at the top. Set once a frame is drawn, since
-  /// UIKit changes the safe area at once.
-  ///
-  /// UIKit asks the root view controller, so once a window shows a column
-  /// the scope adds `preferredVerticalBarBehavior` to the Flutter view
-  /// controller's class at run time. A runner whose own controller subclass
-  /// answers it keeps that answer, and this choice is then ignored.
-  final GlassBarColumnBehavior? barColumnBehavior,
-  super.key,
-}) extends StatefulWidget {
+class GlassPlatformScope extends StatefulWidget {
   /// Reads the platform for [child].
-  this;
+  const GlassPlatformScope({required this.child, super.key})
+    : _barColumnBehavior = null;
+
+  const GlassPlatformScope._configured({
+    required this.child,
+    required this._barColumnBehavior,
+  });
+
+  /// The subtree.
+  final Widget child;
+
+  // The side column the GlassScope above asks for; null leaves it to the
+  // other scopes.
+  final GlassBarColumnBehavior? _barColumnBehavior;
 
   @override
   State<GlassPlatformScope> createState() => _GlassPlatformScopeState();
+}
+
+/// Package-internal members of [GlassPlatformScope].
+@internal
+extension GlassPlatformScopeInternal on GlassPlatformScope {
+  /// The platform scope of a `GlassScope`: it reads the platform for
+  /// [child], or hands the scope above it its choices.
+  ///
+  /// [barColumnBehavior] is whether the iPhone Duo shows its side column;
+  /// null leaves it to the other scopes. The deepest scope that names one
+  /// decides, and with none the column is [GlassBarColumnBehavior.disabled].
+  static Widget configured({
+    required Widget child,
+    GlassBarColumnBehavior? barColumnBehavior,
+  }) => GlassPlatformScope._configured(
+    barColumnBehavior: barColumnBehavior,
+    child: child,
+  );
 }
 
 class _GlassPlatformScopeState()
@@ -172,16 +185,16 @@ class _GlassPlatformScopeState()
   @override
   void didUpdateWidget(GlassPlatformScope oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.barColumnBehavior != widget.barColumnBehavior) {
+    if (oldWidget._barColumnBehavior != widget._barColumnBehavior) {
       (_reading ?? this)._applyBarColumnBehavior();
     }
   }
 
   GlassBarColumnBehavior get _barColumnBehavior {
     for (final scope in _below.reversed) {
-      if (scope.widget.barColumnBehavior case final behavior?) return behavior;
+      if (scope.widget._barColumnBehavior case final behavior?) return behavior;
     }
-    return widget.barColumnBehavior ?? GlassBarColumnBehavior.disabled;
+    return widget._barColumnBehavior ?? GlassBarColumnBehavior.disabled;
   }
 
   void _applyBarColumnBehavior() {
@@ -286,7 +299,7 @@ class _GlassPlatformScopeState()
           child: _GlassPlatformSettingsInherited(
             settings: settings,
             child: MotionPlatformTraits(
-              reduceMotion: settings.reduceMotion,
+              reduceMotion: settings.reduceMotion ?? false,
               prefersCrossFade: settings.prefersCrossFade,
               child: GlassKeyboardScope(
                 keyboard: _keyboard,

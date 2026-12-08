@@ -187,7 +187,6 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(disableAnimations: true),
         child: MotionPlatformTraits(
-          reduceMotion: false,
           child: Builder(
             builder: (context) {
               seen = MotionTraitsOverride.of(context);

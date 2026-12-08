@@ -325,6 +325,24 @@ class const GlassDefaultTextStyle({
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<GlassTextRole>('role', role))
+      ..add(
+        DiagnosticsProperty<TextStyle>('style', style, defaultValue: null),
+      )
+      ..add(DoubleProperty('maxTextScale', maxTextScale, defaultValue: null))
+      ..add(
+        EnumProperty<TextAlign>('textAlign', textAlign, defaultValue: null),
+      )
+      ..add(IntProperty('maxLines', maxLines, defaultValue: null))
+      ..add(
+        EnumProperty<TextOverflow>('overflow', overflow, defaultValue: null),
+      );
+  }
 }
 
 // The scaler of the text size setting under a role's curve.
@@ -660,7 +678,7 @@ const List<(double, double)> _tracking = [
 ///  * [GlassTheme.textStyleOf], the style of a role at a place.
 ///  * [GlassTextRole], the roles and their sizes.
 @immutable
-class const GlassTextTheme({
+final class const GlassTextTheme({
   /// The extra large title, in place of [GlassTextRole.extraLargeTitle]'s.
   final TextStyle? extraLargeTitle,
 

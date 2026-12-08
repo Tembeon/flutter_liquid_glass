@@ -67,17 +67,20 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 ///  * [FlatGlassRenderer], which draws every surface with it.
 ///  * [GlassRenderer.buildHighlights], which adds the focus ring and the
 ///    hover over it.
-class const FlatGlassSurface({
-  /// The surface to draw.
-  required final GlassSurfaceDetails details,
-
-  /// Whether the body is a lens or knob whose liquid glass covers it while
-  /// it is lifted, so it draws only its resting look.
-  final bool underGlass = false,
-  super.key,
-}) extends StatelessWidget {
+class FlatGlassSurface extends StatelessWidget {
   /// Creates the flat body of [details].
-  this;
+  const FlatGlassSurface({required this.details, super.key})
+    : _underGlass = false;
+
+  const FlatGlassSurface._underGlass({required this.details})
+    : _underGlass = true;
+
+  /// The surface to draw.
+  final GlassSurfaceDetails details;
+
+  // Whether the body is a lens or knob whose liquid glass covers it while it
+  // is lifted, so it draws only its resting look.
+  final bool _underGlass;
 
   @override
   Widget build(BuildContext context) => _FlatSurface(
@@ -87,10 +90,28 @@ class const FlatGlassSurface({
       details.glass,
       GlassTraits.of(context),
       lens: details.lens,
-      underGlass: underGlass,
+      underGlass: _underGlass,
     ),
     child: details.child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassSurfaceDetails>('details', details),
+    );
+  }
+}
+
+/// Package-internal members of [FlatGlassSurface].
+@internal
+extension FlatGlassSurfaceInternal on FlatGlassSurface {
+  /// The flat body of the lens or knob [details] describes, under the
+  /// liquid glass that covers it while it is lifted: it draws only its
+  /// resting look.
+  static Widget underGlass(GlassSurfaceDetails details) =>
+      FlatGlassSurface._underGlass(details: details);
 }
 
 /// How the flat renderer paints one surface.

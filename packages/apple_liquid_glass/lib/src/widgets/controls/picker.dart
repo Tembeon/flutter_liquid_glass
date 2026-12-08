@@ -183,7 +183,7 @@ class const GlassPicker({
       context,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
-      base: GlassTheme.tintOf(context),
+      tint: GlassTheme.tintOf(context),
     );
     final cylinder = GlassPickerCylinder.of(height);
     final bandHeight = cylinder.row + 2;

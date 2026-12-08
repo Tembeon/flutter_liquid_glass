@@ -4,8 +4,10 @@
 /// solid backdrop that stands in for glass (`GlassSolidBackdrop`); what the
 /// content at a place sits on, glass or an opaque fill
 /// (`GlassMaterialContext`, `GlassMaterialScope`), and the fill that
-/// follows it (`GlassVibrantFill`); and the renderer seam, `GlassRenderer`,
-/// with the details it builds every surface, group and scroll edge from.
+/// follows it (`GlassVibrantFill`); the boundary a presentation's content
+/// stands in, one level up (`GlassPresentationBoundary`); and the renderer
+/// seam, `GlassRenderer`, with the details it builds every surface, group
+/// and scroll edge from.
 ///
 /// For the app developer who makes glass bodies of their own, such as a
 /// card or a panel, that follow the renderer the app picks, and for the

@@ -260,7 +260,7 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
             fraction: _motion.fraction,
             opacity: _motion.opacity,
             style: style,
-            fill: GlassTheme.tintOf(context, widget.progressColor),
+            fill: GlassTheme.tintOf(context, color: widget.progressColor),
             track: style == GlassProgressViewStyle.bar
                 ? null
                 : GlassDynamicColor.resolve(

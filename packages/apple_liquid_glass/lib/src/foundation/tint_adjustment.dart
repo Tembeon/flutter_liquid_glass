@@ -20,9 +20,9 @@ enum GlassTintAdjustmentMode() {
 /// Sets how the tint shows in [child], whatever is presented over it.
 ///
 /// The tint of a window turns grey while an alert, an action sheet or a
-/// popover is up over it, as iOS dims it: the presentation [occlude]s what
-/// lies under it, and `GlassTheme.tintOf` reads the mode at its place
-/// ([of]). A place without a [GlassTintAdjustment] of its own follows the
+/// popover is up over it, as iOS dims it: the presentation's content stands
+/// in a [GlassTintDimming], and `GlassTheme.tintOf` reads the mode at its
+/// place ([of]). A place without a [GlassTintAdjustment] of its own follows the
 /// presentations: it is dimmed while one shown after it is up. A
 /// presentation's `GlassPresentationBoundary` stands its content one deeper
 /// than where it was shown, so a sheet shown from a popover keeps its accent
@@ -61,25 +61,6 @@ class const GlassTintAdjustment({
         : GlassTintAdjustmentMode.normal;
   }
 
-  /// Registers the [progress], 0 to 1, of a presentation whose content is at
-  /// [context]: what was shown before it shows its tint dimmed while it is
-  /// past half its way in, from the frame it crosses half until every such
-  /// presentation is back under half, a switch each way, as iOS switches
-  /// the color of a label's text. Returns the call that forgets it.
-  ///
-  /// Call it from inside the presentation's `GlassPresentationBoundary`, so
-  /// that its own content keeps its tint. Without a `GlassScope` above
-  /// nothing dims and the returned call does nothing.
-  static VoidCallback occlude(
-    BuildContext context,
-    ValueListenable<double> progress,
-  ) =>
-      context.findAncestorStateOfType<_WindowState>()?._add(
-        progress,
-        context.getInheritedWidgetOfExactType<_Place>()?.depth ?? 0,
-      ) ??
-      () {};
-
   /// [tint] dimmed: the grey of its luminance, at 0.8 of its alpha.
   ///
   /// Measured on the iOS 27.2 simulator (colors passport, "Tint dimming").
@@ -104,11 +85,86 @@ class const GlassTintAdjustment({
   }
 }
 
+/// The content [child] of a presentation that dims the tint of what was
+/// shown before it while its [progress], 0 to 1, is past half its way in.
+///
+/// The dimming lasts from the frame the presentation crosses half until
+/// every such presentation is back under half, a switch each way, as iOS
+/// switches the color of a label's text. What was shown before it reads
+/// [GlassTintAdjustmentMode.dimmed] from [GlassTintAdjustment.of].
+///
+/// Place it inside the presentation's `GlassPresentationBoundary`, so that
+/// the presentation's own content keeps its tint. Without a `GlassScope`
+/// above nothing dims.
+///
+/// UIKit: a presented view controller's `.dimmed` tint adjustment of the
+/// window under it.
+class const GlassTintDimming({
+  /// How far in the presentation is, 0 to 1.
+  required final ValueListenable<double> progress,
+
+  /// The presentation's content.
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  /// Dims the tint under the presentation [child] while [progress] is past
+  /// half.
+  this;
+
+  @override
+  State<GlassTintDimming> createState() => _GlassTintDimmingState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<ValueListenable<double>>('progress', progress),
+    );
+  }
+}
+
+class _GlassTintDimmingState() extends State<GlassTintDimming> {
+  VoidCallback? _forget;
+  int? _depth;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final depth =
+        context.dependOnInheritedWidgetOfExactType<_Place>()?.depth ?? 0;
+    if (depth != _depth) _register(depth);
+  }
+
+  @override
+  void didUpdateWidget(GlassTintDimming oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.progress != widget.progress) _register(_depth!);
+  }
+
+  void _register(int depth) {
+    _forget?.call();
+    _depth = depth;
+    _forget = context.findAncestorStateOfType<_WindowState>()?._add(
+      widget.progress,
+      depth,
+    );
+  }
+
+  @override
+  void dispose() {
+    _forget?.call();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Package-internal members of [GlassTintAdjustment].
 @internal
 extension GlassTintAdjustmentInternal on GlassTintAdjustment {
-  /// The window whose presentations [GlassTintAdjustment.occlude] what lies
-  /// under them: an app's `GlassScope` puts it over [child].
+  /// The window whose presentations dim the tint of what lies under them
+  /// ([GlassTintDimming]): an app's `GlassScope` puts it over [child].
   static Widget window({required Widget child}) => _Window(child: child);
 
   /// [child] as the content of a presentation shown from [context]: one
@@ -130,17 +186,17 @@ class const _Window({required final Widget child}) extends StatefulWidget {
 }
 
 class _WindowState() extends State<_Window> {
-  final List<(ValueListenable<double>, int)> _occluders = [];
+  final List<(ValueListenable<double>, int)> _dimmers = [];
   int _over = 0;
 
   VoidCallback _add(ValueListenable<double> progress, int depth) {
-    final occluder = (progress, depth);
-    _occluders.add(occluder);
+    final dimmer = (progress, depth);
+    _dimmers.add(dimmer);
     progress.addListener(_heard);
     _heard();
     return () {
       progress.removeListener(_heard);
-      _occluders.remove(occluder);
+      _dimmers.remove(dimmer);
       _heard();
     };
   }
@@ -149,7 +205,7 @@ class _WindowState() extends State<_Window> {
   // window builds again in the same frame.
   void _heard() {
     var over = 0;
-    for (final (progress, depth) in _occluders) {
+    for (final (progress, depth) in _dimmers) {
       if (progress.value > 0.5) over = math.max(over, depth);
     }
     if (over == _over || !mounted) return;
@@ -170,7 +226,7 @@ class _WindowState() extends State<_Window> {
 
   @override
   void dispose() {
-    for (final (progress, _) in _occluders) {
+    for (final (progress, _) in _dimmers) {
       progress.removeListener(_heard);
     }
     super.dispose();

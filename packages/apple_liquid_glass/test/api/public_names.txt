@@ -212,6 +212,7 @@ GlassPicker
 GlassPickerColumn
 GlassPickerCylinder
 GlassPickerStyle
+GlassPinnedSection
 GlassPlatformScope
 GlassPopUpButton
 GlassPopUpButtonBuilder
@@ -354,6 +355,7 @@ GlassThemeData
 GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
+GlassTintDimming
 GlassToast
 GlassToastBuilder
 GlassToastEntry

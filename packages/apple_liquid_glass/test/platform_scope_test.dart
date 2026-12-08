@@ -2,8 +2,10 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -182,7 +184,10 @@ Future<void> _pump(
 }) => tester.pumpWidget(
   MediaQuery.fromView(
     view: tester.view,
-    child: GlassPlatformScope(barColumnBehavior: behavior, child: child),
+    child: GlassPlatformScopeInternal.configured(
+      barColumnBehavior: behavior,
+      child: child,
+    ),
   ),
 );
 
@@ -416,7 +421,7 @@ void main() {
       final probe = _Probe();
       await _pump(
         tester,
-        GlassPlatformScope(
+        GlassPlatformScopeInternal.configured(
           barColumnBehavior: GlassBarColumnBehavior.automatic,
           child: probe.widget(),
         ),
@@ -424,6 +429,21 @@ void main() {
       );
 
       expect(probe.environment!.horizontalSizeClass, GlassSizeClass.regular);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
+    });
+
+    testWidgets("a GlassScope's column reaches the scope that reads", (
+      tester,
+    ) async {
+      final reader = _install(_innerReport());
+      await _pump(
+        tester,
+        const GlassScope(
+          renderer: FlatGlassRenderer(),
+          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          child: SizedBox(),
+        ),
+      );
       expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
     });
 
@@ -466,10 +486,11 @@ void main() {
       tester,
     ) async {
       final reader = _install(_innerReport());
-      Widget below(GlassBarColumnBehavior? behavior) => GlassPlatformScope(
-        barColumnBehavior: behavior,
-        child: const SizedBox(),
-      );
+      Widget below(GlassBarColumnBehavior? behavior) =>
+          GlassPlatformScopeInternal.configured(
+            barColumnBehavior: behavior,
+            child: const SizedBox(),
+          );
       await _pump(tester, below(GlassBarColumnBehavior.automatic));
       await _pump(tester, below(null));
       await _pump(tester, below(GlassBarColumnBehavior.automatic));

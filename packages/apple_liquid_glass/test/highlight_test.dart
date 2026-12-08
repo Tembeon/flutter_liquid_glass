@@ -62,7 +62,7 @@ final _ring = _cupertinoRing(GlassColors.systemBlue.color);
 Future<GlassHighlightLook> _look(
   WidgetTester tester, {
   Color? focusColor,
-  Color? base,
+  Color? tint,
   bool highContrast = false,
 }) async {
   late GlassHighlightLook look;
@@ -74,7 +74,7 @@ Future<GlassHighlightLook> _look(
           look = GlassHighlightLook.of(
             context,
             focusColor: focusColor,
-            base: base,
+            tint: tint,
           );
           return const SizedBox();
         },
@@ -167,7 +167,7 @@ void main() {
   testWidgets("the ring's color is Cupertino's", (tester) async {
     final ring = (await _look(
       tester,
-      base: const Color(0xFF007AFF),
+      tint: const Color(0xFF007AFF),
     )).focusColor;
     final hsl = HSLColor.fromColor(ring);
     expect(hsl.alpha, closeTo(0.8, 1e-3));
@@ -201,15 +201,15 @@ void main() {
     expect(look.motionTraits, traits);
   });
 
-  testWidgets('a base without a hue rings in systemBlue, as Cupertino rings '
+  testWidgets('a tint without a hue rings in systemBlue, as Cupertino rings '
       'its default', (tester) async {
-    for (final base in [
+    for (final tint in [
       const Color(0xFFFFFFFF),
       const Color(0xFF8E8E93),
       const Color(0xFF000000),
     ]) {
-      final ring = (await _look(tester, base: base)).focusColor;
-      expect(_near(ring, _ring), isTrue, reason: '$base');
+      final ring = (await _look(tester, tint: tint)).focusColor;
+      expect(_near(ring, _ring), isTrue, reason: '$tint');
     }
   });
 

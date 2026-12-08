@@ -2,12 +2,14 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/liquid/adaptive.dart';
 import 'package:apple_liquid_glass/src/liquid/liquid.dart';
 import 'package:apple_liquid_glass/src/surfaces/theme_spring.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The root of an app's glass: the traits, theme and renderer of every
@@ -94,8 +96,18 @@ class const GlassScope({
   /// The spring the theme moves on when [data] changes.
   final Spring themeSpring = Spring.smooth,
 
-  /// Whether the iPhone Duo shows its side column, as
-  /// [GlassPlatformScope.barColumnBehavior].
+  /// Whether the iPhone Duo shows its side column; null leaves it to the
+  /// other scopes.
+  ///
+  /// The deepest `GlassScope` that names one decides, and with none the
+  /// column is [GlassBarColumnBehavior.disabled]: these widgets lay the Duo
+  /// out as an iPhone, with the status bar at the top. Set once a frame is
+  /// drawn, since UIKit changes the safe area at once.
+  ///
+  /// UIKit asks the root view controller, so once a window shows a column
+  /// the scope adds `preferredVerticalBarBehavior` to the Flutter view
+  /// controller's class at run time. A runner whose own controller subclass
+  /// answers it keeps that answer, and this choice is then ignored.
   final GlassBarColumnBehavior? barColumnBehavior,
   super.key,
 }) extends StatelessWidget {
@@ -104,7 +116,7 @@ class const GlassScope({
 
   @override
   Widget build(BuildContext context) => FrameCadenceScope(
-    child: GlassPlatformScope(
+    child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
       child: GlassTraitsOverride(
         data: traits,
@@ -129,4 +141,21 @@ class const GlassScope({
       ),
     ),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<GlassThemeData>('data', data))
+      ..add(DiagnosticsProperty<GlassTraitsOverrideData>('traits', traits))
+      ..add(DiagnosticsProperty<GlassRenderer>('renderer', renderer))
+      ..add(DiagnosticsProperty<Spring>('themeSpring', themeSpring))
+      ..add(
+        EnumProperty<GlassBarColumnBehavior>(
+          'barColumnBehavior',
+          barColumnBehavior,
+          defaultValue: null,
+        ),
+      );
+  }
 }

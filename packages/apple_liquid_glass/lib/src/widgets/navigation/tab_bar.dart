@@ -600,10 +600,7 @@ class const GlassTabBar({
   ) => GlassTabBarStyle(
     thumbColor: const WidgetStatePropertyAll(thumb),
     foregroundColor: WidgetStateMapper<Color?>({
-      WidgetState.selected: GlassTheme.tintOf(
-        context,
-        GlassTheme.primaryColorOf(context) ?? selected,
-      ),
+      WidgetState.selected: GlassTheme.tintOf(context, fallback: selected),
       WidgetState.any: unselected,
     }),
     textStyle: metrics.titlesBeside

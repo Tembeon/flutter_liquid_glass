@@ -322,21 +322,6 @@ class _PopoverViewState() extends State<_PopoverView> {
     (m) => m.opacity,
   );
 
-  // The tint of the window under the popover is grey while it is up.
-  VoidCallback? _unocclude;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _unocclude ??= GlassTintAdjustment.occlude(context, _opacity);
-  }
-
-  @override
-  void dispose() {
-    _unocclude?.call();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final window = MediaQuery.sizeOf(context);
@@ -346,7 +331,7 @@ class _PopoverViewState() extends State<_PopoverView> {
       const GlassPopoverStyle(),
     );
     final margin = look.margin ?? EdgeInsets.zero;
-    return PopoverLayout(
+    final layout = PopoverLayout(
       source: widget.source,
       permitted: widget.permitted,
       canOverlapSource: widget.canOverlapSource,
@@ -381,6 +366,7 @@ class _PopoverViewState() extends State<_PopoverView> {
         ),
       ),
     );
+    return GlassTintDimming(progress: _opacity, child: layout);
   }
 }
 

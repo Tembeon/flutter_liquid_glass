@@ -191,13 +191,13 @@ class const _TraitsOverrideScope({
 }) extends InheritedTheme {
   @override
   Widget wrap(BuildContext context, Widget child) => chain.wrap(
-    context.getInheritedWidgetOfExactType<_TraitsOverrideScope>()?.chain,
-    (set, child) => MotionTraitsOverride(
+    child,
+    seen: context.getInheritedWidgetOfExactType<_TraitsOverrideScope>()?.chain,
+    builder: (set, child) => MotionTraitsOverride(
       reduceMotion: set.reduceMotion,
       prefersCrossFade: set.prefersCrossFade,
       child: child,
     ),
-    child,
   );
 
   @override
@@ -232,8 +232,8 @@ class const MotionPlatformTraits({
   required final Widget child,
 
   /// Whether the platform has Reduce Motion on where Flutter does not report
-  /// it, or null where the host read nothing.
-  final bool? reduceMotion,
+  /// it; false where the host read nothing.
+  final bool reduceMotion = false,
 
   /// Prefer Cross-Fade Transitions as the platform reports it, or null where
   /// it reported nothing.
@@ -252,10 +252,10 @@ class const MotionPlatformTraits({
     super.debugFillProperties(properties);
     properties
       ..add(
-        DiagnosticsProperty<bool>(
+        FlagProperty(
           'reduceMotion',
-          reduceMotion,
-          defaultValue: null,
+          value: reduceMotion,
+          ifTrue: 'reduceMotion: true',
         ),
       )
       ..add(
@@ -300,8 +300,7 @@ class _MotionPlatformTraitsState()
         : null;
     return _PlatformTraitsScope(
       reduceMotion:
-          (outer?.reduceMotion ?? flutter!.reduceMotion) ||
-          (widget.reduceMotion ?? false),
+          (outer?.reduceMotion ?? flutter!.reduceMotion) || widget.reduceMotion,
       prefersCrossFade:
           widget.prefersCrossFade ??
           outer?.prefersCrossFade ??

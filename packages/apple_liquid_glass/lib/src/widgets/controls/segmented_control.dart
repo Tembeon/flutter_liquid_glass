@@ -461,7 +461,7 @@ class const _SegmentLabel({
         ],
       ),
     );
-    return GlassHighlightPaint(
+    return GlassHighlightPaint.held(
       heldStates: states,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,

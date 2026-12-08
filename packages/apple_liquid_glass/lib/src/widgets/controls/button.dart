@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart'
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -642,7 +643,7 @@ class GlassButton extends StatelessWidget {
       shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
-      base: StateColors(context, states)(look.foregroundColor),
+      tint: StateColors(context, states)(look.foregroundColor),
       child: switch (StateColors(context, states).maybe(
         look.backgroundColor,
       )) {
@@ -800,6 +801,50 @@ class const GlassButtonLabel({
         ),
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('foregroundColor', foregroundColor))
+      ..add(ColorProperty('iconColor', iconColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassControlSize>(
+          'controlSize',
+          controlSize,
+          defaultValue: GlassControlSize.medium,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'iconSize',
+          iconSize,
+          defaultValue: GlassButton._iconSize,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Size>(
+          'minimumSize',
+          minimumSize,
+          defaultValue: Size.zero,
+        ),
+      )
+      ..add(FlagProperty('loading', value: loading, ifTrue: 'loading'));
   }
 }
 

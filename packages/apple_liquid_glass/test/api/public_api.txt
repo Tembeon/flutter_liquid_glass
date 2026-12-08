@@ -279,14 +279,9 @@ final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
   overrides: ==, buildSurface, hashCode
 class FlatGlassSurface extends StatelessWidget
-  const FlatGlassSurface({
-    required GlassSurfaceDetails details,
-    bool underGlass = ...,
-    Key? key,
-  })
+  const FlatGlassSurface({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
-  final bool underGlass
-  overrides: build
+  overrides: build, debugFillProperties
 class FlatMagnifier extends StatelessWidget
   const FlatMagnifier({required GlassMagnifierDetails details, Key? key})
   final GlassMagnifierDetails details
@@ -1016,7 +1011,7 @@ class GlassButtonLabel extends StatelessWidget
   final Size minimumSize
   final EdgeInsetsGeometry? padding
   final TextStyle? textStyle
-  overrides: build
+  overrides: build, debugFillProperties
 class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   const GlassButtonStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -1492,7 +1487,7 @@ class GlassDefaultTextStyle extends StatelessWidget
   final GlassTextRole role
   final TextStyle? style
   final TextAlign? textAlign
-  overrides: build
+  overrides: build, debugFillProperties
 sealed class GlassDimension
   const factory GlassDimension.absolute(double points)
   const factory GlassDimension.fractional(double fraction)
@@ -1716,19 +1711,18 @@ final class GlassHighlightLook
     BuildContext context, {
     Color? focusColor,
     Color? hoverColor,
-    Color? base,
+    Color? tint,
   })
   final Color focusColor
   final Color hoverColor
   final MotionTraits motionTraits
   overrides: ==, hashCode
 class GlassHighlightPaint extends SingleChildRenderObjectWidget
-  const GlassHighlightPaint({
-    ValueListenable<Set<WidgetState>>? states,
-    Set<WidgetState> heldStates = ...,
+  const GlassHighlightPaint.held({
+    required Set<WidgetState> heldStates,
     Color? focusColor,
     Color? hoverColor,
-    Color? base,
+    Color? tint,
     LiquidShape shape = ...,
     bool inside = ...,
     bool wash = ...,
@@ -1737,7 +1731,19 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
     Widget? child,
     Key? key,
   })
-  final Color? base
+  const GlassHighlightPaint({
+    required ValueListenable<Set<WidgetState>>? states,
+    Color? focusColor,
+    Color? hoverColor,
+    Color? tint,
+    LiquidShape shape = ...,
+    bool inside = ...,
+    bool wash = ...,
+    Color? pressColor,
+    ValueListenable<double>? pressed,
+    Widget? child,
+    Key? key,
+  })
   final Color? focusColor
   final Set<WidgetState> heldStates
   final Color? hoverColor
@@ -1746,8 +1752,9 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
   final ValueListenable<double>? pressed
   final LiquidShape shape
   final ValueListenable<Set<WidgetState>>? states
+  final Color? tint
   final bool wash
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 abstract final class GlassHighlights
   GlassHighlights()
   static const Color hoverColor
@@ -2069,7 +2076,7 @@ abstract final class GlassLensShadowLaw
 class GlassLensShadows extends LeafRenderObjectWidget
   const GlassLensShadows({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
-  overrides: createRenderObject, updateRenderObject
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 enum GlassListAccessory
   disclosureIndicator,
   checkmark,
@@ -2894,13 +2901,17 @@ class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   final Color? hoverColor
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassPlatformScope extends StatefulWidget
-  const GlassPlatformScope({
-    required Widget child,
-    GlassBarColumnBehavior? barColumnBehavior,
+class GlassPinnedSection extends StatelessWidget
+  const GlassPinnedSection({
+    required Widget header,
+    required List<Widget> slivers,
     Key? key,
   })
-  final GlassBarColumnBehavior? barColumnBehavior
+  final Widget header
+  final List<Widget> slivers
+  overrides: build
+class GlassPlatformScope extends StatefulWidget
+  const GlassPlatformScope({required Widget child, Key? key})
   final Widget child
   overrides: createState
 class GlassPopUpButton<T> extends StatelessWidget
@@ -3068,7 +3079,7 @@ class GlassRendererScope extends InheritedTheme
   static GlassRenderer? maybeOf(BuildContext context)
   static GlassRenderer of(BuildContext context)
   final GlassRenderer renderer
-  overrides: updateShouldNotify, wrap
+  overrides: debugFillProperties, updateShouldNotify, wrap
 final class GlassResolvedColorScheme with Diagnosticable
   const GlassResolvedColorScheme({
     required Color label,
@@ -3114,7 +3125,7 @@ class GlassScope extends StatelessWidget
   final GlassRenderer renderer
   final Spring themeSpring
   final GlassTraitsOverrideData traits
-  overrides: build
+  overrides: build, debugFillProperties
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
     required AxisDirection edge,
@@ -5082,7 +5093,7 @@ final class GlassTextScale
   TextStyle resolve(TextStyle style)
   final TextScaler scaler
   overrides: ==, hashCode
-class GlassTextTheme with Diagnosticable
+final class GlassTextTheme with Diagnosticable
   const GlassTextTheme({
     TextStyle? extraLargeTitle,
     TextStyle? extraLargeTitle2,
@@ -5186,9 +5197,13 @@ class GlassTheme extends StatefulWidget
   )
   static T? styleOf<T extends GlassStyle<Object>>(BuildContext context)
   static TextStyle textStyleOf(BuildContext context, GlassTextRole role)
-  static Color tintOf(BuildContext context, [Color? color])
-  overrides: createState
-class GlassThemeData with Diagnosticable
+  static Color tintOf(
+    BuildContext context, {
+    Color? color,
+    Color fallback = ...,
+  })
+  overrides: createState, debugFillProperties
+final class GlassThemeData with Diagnosticable
   factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
   const GlassThemeData({
     Color? primaryColor,
@@ -5243,15 +5258,20 @@ class GlassTintAdjustment extends StatelessWidget
   final Widget child
   static Color dim(Color tint)
   final GlassTintAdjustmentMode mode
-  static void Function() occlude(
-    BuildContext context,
-    ValueListenable<double> progress,
-  )
   static GlassTintAdjustmentMode of(BuildContext context)
   overrides: build, debugFillProperties
 enum GlassTintAdjustmentMode
   normal,
   dimmed,
+class GlassTintDimming extends StatefulWidget
+  const GlassTintDimming({
+    required ValueListenable<double> progress,
+    required Widget child,
+    Key? key,
+  })
+  final Widget child
+  final ValueListenable<double> progress
+  overrides: createState, debugFillProperties
 class GlassToast extends StatelessWidget
   const GlassToast({
     required Widget title,
@@ -5413,6 +5433,20 @@ final class GlassTraitsOverrideData with Diagnosticable
   })
   final bool? boldText
   final Brightness? brightness
+  GlassTraitsOverrideData copyWith({
+    Brightness? brightness,
+    GlassInterfaceLevel? interfaceLevel,
+    bool? highContrast,
+    bool? boldText,
+    bool? onOffSwitchLabels,
+    bool? reduceMotion,
+    bool? prefersCrossFade,
+    bool? reduceTransparency,
+    bool? showBorders,
+    bool? reduceHighlighting,
+    double? glassSliderPosition,
+    bool? prefersReducedResourceUsage,
+  })
   final double? glassSliderPosition
   final bool? highContrast
   final GlassInterfaceLevel? interfaceLevel
@@ -5491,18 +5525,18 @@ final class HoldRepeat
   void start(double t)
 final class InheritedThemeChain<T>
   const InheritedThemeChain({
-    required Object owner,
+    required State<StatefulWidget> owner,
     required T value,
     InheritedThemeChain<T>? outer,
   })
   final InheritedThemeChain<T>? outer
-  final Object owner
+  final State<StatefulWidget> owner
   final T value
   Widget wrap(
-    InheritedThemeChain<T>? seen,
-    Widget Function(T, Widget) scope,
-    Widget child,
-  )
+    Widget child, {
+    required InheritedThemeChain<T>? seen,
+    required Widget Function(T, Widget) builder,
+  })
   overrides: ==, hashCode
 final class InputCapture
   InputCapture({
@@ -6830,13 +6864,13 @@ abstract base class MotionPart
 class MotionPlatformTraits extends StatefulWidget
   const MotionPlatformTraits({
     required Widget child,
-    bool? reduceMotion,
+    bool reduceMotion = ...,
     bool? prefersCrossFade,
     Key? key,
   })
   final Widget child
   final bool? prefersCrossFade
-  final bool? reduceMotion
+  final bool reduceMotion
   overrides: createState, debugFillProperties
 final class MotionPose
   const MotionPose({
@@ -9710,6 +9744,7 @@ class GlassTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTintAdjustment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTintAdjustmentMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTintDimming (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTouchGlow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10498,6 +10533,7 @@ class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPinnedSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopUpButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

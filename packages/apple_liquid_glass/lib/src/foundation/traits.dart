@@ -225,26 +225,55 @@ final class const GlassTraitsOverrideData({
   /// Traits to set; the fields left null keep the enclosing values.
   this;
 
+  /// A copy of these traits with the given fields set; the fields left null
+  /// keep these traits' values.
+  GlassTraitsOverrideData copyWith({
+    Brightness? brightness,
+    GlassInterfaceLevel? interfaceLevel,
+    bool? highContrast,
+    bool? boldText,
+    bool? onOffSwitchLabels,
+    bool? reduceMotion,
+    bool? prefersCrossFade,
+    bool? reduceTransparency,
+    bool? showBorders,
+    bool? reduceHighlighting,
+    double? glassSliderPosition,
+    bool? prefersReducedResourceUsage,
+  }) => GlassTraitsOverrideData(
+    brightness: brightness ?? this.brightness,
+    interfaceLevel: interfaceLevel ?? this.interfaceLevel,
+    highContrast: highContrast ?? this.highContrast,
+    boldText: boldText ?? this.boldText,
+    onOffSwitchLabels: onOffSwitchLabels ?? this.onOffSwitchLabels,
+    reduceMotion: reduceMotion ?? this.reduceMotion,
+    prefersCrossFade: prefersCrossFade ?? this.prefersCrossFade,
+    reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    showBorders: showBorders ?? this.showBorders,
+    reduceHighlighting: reduceHighlighting ?? this.reduceHighlighting,
+    glassSliderPosition: glassSliderPosition ?? this.glassSliderPosition,
+    prefersReducedResourceUsage:
+        prefersReducedResourceUsage ?? this.prefersReducedResourceUsage,
+  );
+
   /// These traits with the fields [other] sets wherever these leave one
   /// unset: this over [other], as `ButtonStyle.merge`.
-  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other) {
-    if (other == null) return this;
-    return GlassTraitsOverrideData(
-      brightness: brightness ?? other.brightness,
-      interfaceLevel: interfaceLevel ?? other.interfaceLevel,
-      highContrast: highContrast ?? other.highContrast,
-      boldText: boldText ?? other.boldText,
-      onOffSwitchLabels: onOffSwitchLabels ?? other.onOffSwitchLabels,
-      reduceMotion: reduceMotion ?? other.reduceMotion,
-      prefersCrossFade: prefersCrossFade ?? other.prefersCrossFade,
-      reduceTransparency: reduceTransparency ?? other.reduceTransparency,
-      showBorders: showBorders ?? other.showBorders,
-      reduceHighlighting: reduceHighlighting ?? other.reduceHighlighting,
-      glassSliderPosition: glassSliderPosition ?? other.glassSliderPosition,
-      prefersReducedResourceUsage:
-          prefersReducedResourceUsage ?? other.prefersReducedResourceUsage,
-    );
-  }
+  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other) =>
+      other?.copyWith(
+        brightness: brightness,
+        interfaceLevel: interfaceLevel,
+        highContrast: highContrast,
+        boldText: boldText,
+        onOffSwitchLabels: onOffSwitchLabels,
+        reduceMotion: reduceMotion,
+        prefersCrossFade: prefersCrossFade,
+        reduceTransparency: reduceTransparency,
+        showBorders: showBorders,
+        reduceHighlighting: reduceHighlighting,
+        glassSliderPosition: glassSliderPosition,
+        prefersReducedResourceUsage: prefersReducedResourceUsage,
+      ) ??
+      this;
 
   MediaQueryData? _mediaAt(BuildContext context) {
     if (brightness == null &&
@@ -483,9 +512,9 @@ class const _GlassTraitsScope({
 }) extends InheritedTheme {
   @override
   Widget wrap(BuildContext context, Widget child) => chain.wrap(
-    context.getInheritedWidgetOfExactType<_GlassTraitsScope>()?.chain,
-    (data, child) => _CarriedTraits(data: data, child: child),
     child,
+    seen: context.getInheritedWidgetOfExactType<_GlassTraitsScope>()?.chain,
+    builder: (data, child) => _CarriedTraits(data: data, child: child),
   );
 
   @override

@@ -4,16 +4,20 @@
 /// Colours that resolve against the brightness, contrast and interface
 /// level around them (`GlassDynamicColor`, the palette `GlassColors`); text
 /// roles and their typography (`GlassTextRole`, `GlassDefaultTextStyle`);
-/// the traits of the environment (`GlassTraits`); what the system decides
-/// about the window and takes of it (`GlassEnvironment`: phone, tablet or
-/// desktop, the size classes, a window's buttons, iPhone Duo's bar column)
-/// and the insets a floating layer keeps clear (`GlassMediaQueryData`); the
-/// values that describe
-/// a glass body, which pick no renderer: its material (`Glass`,
-/// `GlassRole`), free outline (`GlassOutline`), touch glow
-/// (`GlassTouchGlow`) and one frame of it (`GlassFrame`), whose shape is
-/// one of the glass renderer's values (`LiquidShape`); and
-/// the theme (`GlassTheme`, `GlassThemeData`, `GlassColorScheme`): a
+/// the traits of the environment (`GlassTraits`) and an app's own over the
+/// platform's (`GlassTraitsOverride`, `GlassTraitsOverrideData`); how the
+/// tint shows under a presentation (`GlassTintAdjustment`, and
+/// `GlassTintDimming`, which a presentation's content stands in); what the
+/// system decides about the window and takes of it (`GlassEnvironment`:
+/// phone, tablet or desktop, the size classes, a window's buttons, iPhone
+/// Duo's bar column) and the insets a floating layer keeps clear
+/// (`GlassMediaQueryData`); the values that describe a glass body, which
+/// pick no renderer: its material (`Glass`, `GlassRole`), free outline
+/// (`GlassOutline`), touch glow (`GlassTouchGlow`) and one frame of it
+/// (`GlassFrame`), whose shape is one of the glass renderer's values
+/// (`LiquidShape`); and the theme (`GlassTheme`, `GlassThemeData`,
+/// `GlassColorScheme` and the colours it resolves to,
+/// `GlassResolvedColorScheme`, and the type of `GlassTextTheme`): a
 /// container of colours, type and a list of component styles
 /// (`GlassStyle`), found by type, that names no component and does
 /// nothing by itself; and the words the widgets say to assistive
@@ -76,7 +80,7 @@ export 'src/foundation/theme.dart'
         GlassTheme,
         GlassThemeData;
 export 'src/foundation/tint_adjustment.dart'
-    show GlassTintAdjustment, GlassTintAdjustmentMode;
+    show GlassTintAdjustment, GlassTintAdjustmentMode, GlassTintDimming;
 export 'src/foundation/touch_glow.dart' show GlassTouchGlow;
 export 'src/foundation/traits.dart'
     show

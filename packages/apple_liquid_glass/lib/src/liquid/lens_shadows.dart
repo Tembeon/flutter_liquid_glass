@@ -148,6 +148,14 @@ class const GlassLensShadows({
       ..brightness = GlassTraits.of(context).brightness
       ..following = followsMotion(context);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassSurfaceDetails>('details', details),
+    );
+  }
 }
 
 /// Paints [GlassLensShadows].

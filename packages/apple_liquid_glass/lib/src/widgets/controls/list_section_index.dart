@@ -159,7 +159,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
-        color: GlassTheme.tintOf(context, widget.color),
+        color: GlassTheme.tintOf(context, color: widget.color),
       ),
     );
     return Stack(

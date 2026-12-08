@@ -326,7 +326,7 @@ class _GlassSliderState() extends State<GlassSlider> {
     Widget label(Widget child) => ExcludeSemantics(
       child: IconTheme.merge(
         data: IconThemeData(
-          color: GlassTheme.tintOf(context, tint),
+          color: GlassTheme.tintOf(context, color: tint),
         ),
         child: dimmedWhenDisabled(states, child),
       ),

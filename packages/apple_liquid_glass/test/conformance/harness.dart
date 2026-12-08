@@ -263,7 +263,7 @@ Widget app(
         child: Directionality(
           textDirection: direction,
           child: glassRoot(
-            GlassTraitsOverrideData(brightness: brightness).merge(traits),
+            traits.copyWith(brightness: brightness),
             child!,
             renderer: renderer,
           ),

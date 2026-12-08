@@ -215,7 +215,7 @@ class const GlassBarView({
     for (final bar in host._bars.values) {
       bar.tint = GlassTheme.tintOf(
         context,
-        bar.itemStyleOf(context)?.prominentColor,
+        color: bar.itemStyleOf(context)?.prominentColor,
       );
       bar.disabledTint = GlassDynamicColor.resolve(
         GlassColors.systemGray4,
@@ -637,7 +637,7 @@ class const _BarItem({
           });
     final selected = item is GlassBarButton && item.selected;
     final own = item is GlassBarButton ? item.tint : null;
-    final tint = GlassTheme.tintOf(context, own);
+    final tint = GlassTheme.tintOf(context, color: own);
     final color = selected && enabled
         ? GlassTheme.contentColorOf(context)(tint)
         : GlassDynamicColor.resolve(

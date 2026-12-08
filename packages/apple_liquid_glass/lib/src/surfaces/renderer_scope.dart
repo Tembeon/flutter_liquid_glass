@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Sets the [GlassRenderer] that draws every glass surface, group and
@@ -44,4 +45,10 @@ class const GlassRendererScope({
   @override
   bool updateShouldNotify(GlassRendererScope oldWidget) =>
       renderer != oldWidget.renderer;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<GlassRenderer>('renderer', renderer));
+  }
 }
