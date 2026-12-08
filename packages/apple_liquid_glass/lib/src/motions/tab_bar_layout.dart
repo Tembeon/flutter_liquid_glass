@@ -157,7 +157,7 @@ final class const GlassTabBarMetrics({
     minimizedSize: 48,
     minimizedInset: 7,
     inlineAccessoryHeight: 48,
-    searchFieldHeight: SearchBarGeometry.fieldHeight,
+    searchFieldHeight: SearchTuning.fieldHeight,
     searchFieldShare: null,
   );
 

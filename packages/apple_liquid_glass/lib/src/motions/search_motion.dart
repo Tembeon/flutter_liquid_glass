@@ -44,6 +44,28 @@ abstract final class SearchTuning() {
   /// Measured (search passport, "Spec - bottom search toolbar").
   static const double focusedSideInset = 8;
 
+  /// The height of the field, the close button and the toolbar's items.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
+  static const double fieldHeight = 48;
+
+  /// The space between the screen's sides and the bar at rest, and between the
+  /// screen's bottom and the bar.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
+  static const double restInset = 28;
+
+  /// The space between the keyboard (or the screen's bottom) and the
+  /// focused bar.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
+  static const double keyboardGap = 10;
+
+  /// The space between the field and its neighbours.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar").
+  static const double gap = 12;
+
   /// The space between the field and the close button of a tab bar's
   /// focused search.
   ///
@@ -51,7 +73,7 @@ abstract final class SearchTuning() {
   static const double tabCloseGap = 8;
 
   /// The space between the keyboard and a tab bar's focused search (8,
-  /// where the toolbar's search keeps [SearchBarGeometry.keyboardGap]).
+  /// where the toolbar's search keeps [SearchTuning.keyboardGap]).
   ///
   /// Measured (search-tab-bar passport, "Spec").
   static const double tabKeyboardGap = 8;
@@ -207,7 +229,7 @@ class const SearchTabGeometry({
 /// group ([SearchTabGeometry.groupIn]) [bottomInset] above the bottom,
 /// [GlassTabBarMetrics.bottomInset] by default; searching, the bar is the
 /// minimized bar's circle at the group's leading end and the field stands
-/// [SearchBarGeometry.gap] after it, level with it, to the group's trailing end
+/// [SearchTuning.gap] after it, level with it, to the group's trailing end
 /// less the circle's inset. A compact bar: bar and circle 21 from the sides
 /// and bottom, the tab circle 28 from the side and bottom, the field to 28
 /// from the side; focused, the field 8 from the side, the close button 8
@@ -275,7 +297,7 @@ SearchTabGeometry searchTabLayout({
     minimizedSearch: minimizedSearch,
     tab: tab,
     field: Rect.fromLTRB(
-      tab.right + SearchBarGeometry.gap,
+      tab.right + SearchTuning.gap,
       tab.top,
       groupRight - inset,
       tab.bottom,
@@ -513,33 +535,11 @@ class const SearchBarGeometry({
 }) {
   /// Creates a geometry.
   this;
-
-  /// The height of the field, the close button and the toolbar's items.
-  ///
-  /// Measured (search passport, "Spec - bottom search toolbar").
-  static const double fieldHeight = 48;
-
-  /// The space between the screen's sides and the bar at rest, and between the
-  /// screen's bottom and the bar.
-  ///
-  /// Measured (search passport, "Spec - bottom search toolbar").
-  static const double restInset = 28;
-
-  /// The space between the keyboard (or the screen's bottom) and the
-  /// focused bar.
-  ///
-  /// Measured (search passport, "Spec - bottom search toolbar").
-  static const double keyboardGap = 10;
-
-  /// The space between the field and its neighbours.
-  ///
-  /// Measured (search passport, "Spec - bottom search toolbar").
-  static const double gap = 12;
 }
 
 /// Lays out a bottom search bar [width] wide whose capsules' bottom edge is at
 /// [bottom]: at rest ([focused] false) the [leading] and [trailing] item widths
-/// around a flexible field, [SearchBarGeometry.restInset] from the sides;
+/// around a flexible field, [SearchTuning.restInset] from the sides;
 /// focused, the field and the close button, [SearchTuning.focusedSideInset]
 /// from the sides.
 ///
@@ -558,11 +558,11 @@ SearchBarGeometry searchBarLayout({
   List<double> trailing = const [],
   bool rtl = false,
 }) {
-  const h = SearchBarGeometry.fieldHeight;
-  const gap = SearchBarGeometry.gap;
+  const h = SearchTuning.fieldHeight;
+  const gap = SearchTuning.gap;
   final inset = focused
       ? SearchTuning.focusedSideInset
-      : SearchBarGeometry.restInset;
+      : SearchTuning.restInset;
   final top = bottom - h;
   final lead = <Rect>[];
   var x = inset;

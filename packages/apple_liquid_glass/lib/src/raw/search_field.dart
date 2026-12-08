@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -228,7 +229,7 @@ class const RawGlassSearchField({
   /// The height of the field when its host sets none, in points.
   ///
   /// Measured on the iOS 27 simulator (search passport, "Spec - field").
-  static const double height = SearchBarGeometry.fieldHeight;
+  static const double height = SearchTuning.fieldHeight;
 
   @override
   State<RawGlassSearchField> createState() => _RawGlassSearchFieldState();

@@ -117,19 +117,19 @@ class const GlassToolbar({
   /// ([heightOf]).
   ///
   /// Measured (bars passport, "Metrics").
-  static const double height = SearchBarGeometry.fieldHeight;
+  static const double height = SearchTuning.fieldHeight;
 
   /// The space between the screen's sides and the outer items.
   ///
   /// Measured (bars passport, "Metrics").
-  static const double sideInset = SearchBarGeometry.restInset;
+  static const double sideInset = SearchTuning.restInset;
 
   /// The space between the screen's bottom and the items, past what the
   /// system takes ([BarRoom.bottomOf]), in a window regular in height
   /// ([bottomInsetOf]).
   ///
   /// Measured (bars passport, "Metrics").
-  static const double bottomInset = SearchBarGeometry.restInset;
+  static const double bottomInset = SearchTuning.restInset;
 
   /// The space between the screen's bottom and the items in a window
   /// compact in height ([bottomInsetOf]).
@@ -495,9 +495,9 @@ class _SearchLayout({
     Size(
       constraints.maxWidth,
       math.max(
-        RawGlassSearchField.height + SearchBarGeometry.restInset,
+        RawGlassSearchField.height + SearchTuning.restInset,
         keyboard.value +
-            SearchBarGeometry.keyboardGap +
+            SearchTuning.keyboardGap +
             RawGlassSearchField.height,
       ),
     ),
@@ -519,7 +519,7 @@ class _SearchLayout({
     final trailWidths = measure(trailing, _SlotKind.trailing);
     final rest = searchBarLayout(
       width: size.width,
-      bottom: size.height - SearchBarGeometry.restInset,
+      bottom: size.height - SearchTuning.restInset,
       focused: false,
       leading: leadWidths,
       trailing: trailWidths,
@@ -527,7 +527,7 @@ class _SearchLayout({
     );
     SearchBarGeometry focusedAbove(double keyboard) => searchBarLayout(
       width: size.width,
-      bottom: size.height - keyboard - SearchBarGeometry.keyboardGap,
+      bottom: size.height - keyboard - SearchTuning.keyboardGap,
       focused: true,
       leading: leadWidths,
       trailing: trailWidths,

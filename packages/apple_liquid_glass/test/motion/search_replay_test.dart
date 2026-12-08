@@ -71,12 +71,12 @@ Rect _rect(Map<String, Object?> r) => Rect.fromCenter(
 void main() {
   final rest = searchBarLayout(
     width: _w,
-    bottom: _h - SearchBarGeometry.restInset,
+    bottom: _h - SearchTuning.restInset,
     focused: false,
   );
   final focused = searchBarLayout(
     width: _w,
-    bottom: _h - _keyboard - SearchBarGeometry.keyboardGap,
+    bottom: _h - _keyboard - SearchTuning.keyboardGap,
     focused: true,
   );
 
@@ -110,12 +110,12 @@ void main() {
       test('focus and cancel on $source: field, close button, one spring', () {
         final rest = searchBarLayout(
           width: size.width,
-          bottom: size.height - SearchBarGeometry.restInset,
+          bottom: size.height - SearchTuning.restInset,
           focused: false,
         );
         final focused = searchBarLayout(
           width: size.width,
-          bottom: size.height - keyboard - SearchBarGeometry.keyboardGap,
+          bottom: size.height - keyboard - SearchTuning.keyboardGap,
           focused: true,
         );
         final rows = _rows('search-toolbar.jsonl', dir: dir);
@@ -225,7 +225,7 @@ void main() {
       );
       final virtual = searchBarLayout(
         width: _w,
-        bottom: _h - SearchBarGeometry.keyboardGap,
+        bottom: _h - SearchTuning.keyboardGap,
         focused: true,
         leading: const [48],
         trailing: const [48],
@@ -240,7 +240,7 @@ void main() {
       ];
       final itemsFocused = searchBarLayout(
         width: _w,
-        bottom: _h - _keyboard - SearchBarGeometry.keyboardGap,
+        bottom: _h - _keyboard - SearchTuning.keyboardGap,
         focused: true,
         leading: const [48],
         trailing: const [48],
@@ -358,12 +358,12 @@ void main() {
     const keyboard = 328.0;
     final rest = searchBarLayout(
       width: size.width,
-      bottom: size.height - SearchBarGeometry.restInset,
+      bottom: size.height - SearchTuning.restInset,
       focused: false,
     );
     final focused = searchBarLayout(
       width: size.width,
-      bottom: size.height - keyboard - SearchBarGeometry.keyboardGap,
+      bottom: size.height - keyboard - SearchTuning.keyboardGap,
       focused: true,
     );
 

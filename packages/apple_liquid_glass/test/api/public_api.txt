@@ -9344,11 +9344,7 @@ class SearchBarGeometry
   })
   final Rect close
   final Rect field
-  static const double fieldHeight
-  static const double gap
-  static const double keyboardGap
   final List<Rect> leading
-  static const double restInset
   final List<Rect> trailing
 final class SearchMotion extends Motion
   SearchMotion({MotionClock? clock})

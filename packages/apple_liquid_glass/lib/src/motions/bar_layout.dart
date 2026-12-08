@@ -252,7 +252,7 @@ class const GlassBarMetrics({
   ///
   /// Measured on an iPhone 16 Pro (bars passport, "Spec - metrics").
   static const toolbar = GlassBarMetrics(
-    capsuleHeight: SearchBarGeometry.fieldHeight,
+    capsuleHeight: SearchTuning.fieldHeight,
     buttonHeight: 38,
     capsulePadding: 5,
     buttonGap: 14,
