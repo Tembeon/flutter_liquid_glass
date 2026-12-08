@@ -16,6 +16,24 @@ enum _Outline() {
   oval,
 }
 
+enum _Law(final GlassContainerVariant variant) {
+  standard(GlassContainerVariant.standard),
+  toolbar(GlassContainerVariant.toolbar),
+  bouncy(
+    GlassContainerVariant(
+      spring: Spring.response(
+        0.8,
+        dampingRatio: 0.45,
+        reduced: Spring.response(0.8),
+      ),
+      minHold: 0.2,
+      maxHold: 0.4,
+      holdFactor: 0.8,
+      debugLabel: 'bouncy',
+    ),
+  ),
+}
+
 class const SurfacePage({super.key}) extends StatefulWidget {
   /// Pages built from surfaces alone, with no control of the package.
   static const toys = <(IconData, Color, String, String, Widget Function())>[
@@ -192,6 +210,9 @@ class _IslandPageState() extends State<IslandPage> {
 
   var _transition = GlassIslandTransition.matched;
   var _spacing = 24.0;
+  var _law = _Law.standard;
+  final _pressed = GlassIslandController();
+  late final _pad = [FollowInteraction(_pressed.press)];
   var _grown = 3;
   var _across = false;
   var _between = false;
@@ -210,6 +231,7 @@ class _IslandPageState() extends State<IslandPage> {
     Size size = const Size.square(48),
     Glass glass = const Glass.regular(),
     Object? union,
+    GlassIslandController? controller,
     Key? key,
   }) => GlassIsland(
     key: key ?? ValueKey(id),
@@ -217,6 +239,7 @@ class _IslandPageState() extends State<IslandPage> {
     union: union,
     glass: glass,
     transition: _transition,
+    controller: controller,
     child: SizedBox.fromSize(
       size: size,
       child: Center(child: child),
@@ -225,10 +248,13 @@ class _IslandPageState() extends State<IslandPage> {
 
   Widget _glyph(IconData icon) => Icon(icon, color: _white, size: 22);
 
-  Widget _container(Widget child) =>
-      GlassContainer(spacing: _spacing.roundToDouble(), child: child);
+  Widget _container(Widget child) => GlassContainer(
+    spacing: _spacing.roundToDouble(),
+    variant: _law.variant,
+    child: child,
+  );
 
-  Widget _law(
+  Widget _idea(
     String title,
     String note, {
     required Wallpaper backdrop,
@@ -292,7 +318,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _flight() => _law(
+  Widget _flight() => _idea(
     'One id, two places',
     'The glass flies and reshapes; the content stays put.',
     backdrop: Wallpaper.dunes,
@@ -336,7 +362,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _tie() => _law(
+  Widget _tie() => _idea(
     'Equal gaps',
     'From spacing 16, the new island takes the leading one.',
     backdrop: Wallpaper.alpine,
@@ -365,7 +391,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _areas() => _law(
+  Widget _areas() => _idea(
     'A neighbour too small',
     'From spacing 22, it skips a drop under a third of it.',
     backdrop: Wallpaper.city,
@@ -420,7 +446,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _pair() => _law(
+  Widget _pair() => _idea(
     'Two leave at once',
     'Both ends leave in one change, into the middle one.',
     backdrop: Wallpaper.bloom,
@@ -464,7 +490,7 @@ class _IslandPageState() extends State<IslandPage> {
     ),
   );
 
-  Widget _tints() => _law(
+  Widget _tints() => _idea(
     'Tint',
     'It ramps in and out, and mixes into the next color.',
     backdrop: Wallpaper.aurora,
@@ -515,7 +541,7 @@ class _IslandPageState() extends State<IslandPage> {
     );
     Widget place(Widget? island) =>
         SizedBox(width: 64, height: 44, child: island);
-    return _law(
+    return _idea(
       'Clear and regular',
       'Watch where the two meet as the third turns clear.',
       backdrop: Wallpaper.coast,
@@ -546,7 +572,7 @@ class _IslandPageState() extends State<IslandPage> {
     );
   }
 
-  Widget _union() => _law(
+  Widget _union() => _idea(
     'A union',
     'One body for all its members, resized with no morph.',
     backdrop: Wallpaper.dunes,
@@ -578,16 +604,63 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
+  Widget _fromOutside() => _idea(
+    'A press from a region of your own',
+    'The island takes no touch itself: its controller lifts it from the '
+        'plain region beside it.',
+    backdrop: Wallpaper.alpine,
+    child: _container(
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 24,
+        children: [
+          _island(
+            #pressed,
+            size: const Size(72, 56),
+            controller: _pressed,
+            child: _glyph(CupertinoIcons.hand_draw_fill),
+          ),
+          InputRegion(
+            interactions: _pad,
+            child: DecoratedBox(
+              key: const ValueKey(#pad),
+              decoration: BoxDecoration(
+                border: Border.all(color: _white.withValues(alpha: 0.7)),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const SizedBox(
+                width: 168,
+                height: 64,
+                child: Center(child: PhotoText('Hold here', size: 13)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ComponentPage(
     name: 'GlassIsland',
     summary:
-        'Glass that morphs by id in a GlassContainer. The transition and the '
-        'spacing below hold for every container on this page.',
+        'Glass that morphs by id in a GlassContainer. The knobs below hold '
+        'for every container on this page; Bouncy is a container variant '
+        "of the app's own, a slower spring that overshoots and a longer hold.",
     backdrop: Wallpaper.coast,
     stageHeight: 250,
     stage: _growth(),
     knobs: [
+      ChoiceKnob<_Law>(
+        'How islands join and leave',
+        value: _law,
+        options: const {
+          _Law.standard: 'Standard',
+          _Law.toolbar: 'Toolbar',
+          _Law.bouncy: 'Bouncy',
+        },
+        onChanged: (law) => setState(() => _law = law),
+      ),
       ChoiceKnob<GlassIslandTransition>(
         'An island that comes or goes alone',
         value: _transition,
@@ -605,6 +678,7 @@ class _IslandPageState() extends State<IslandPage> {
         onChanged: (spacing) => setState(() => _spacing = spacing),
       ),
     ],
+    yours: [_fromOutside()],
     laws: [
       _flight(),
       _tie(),

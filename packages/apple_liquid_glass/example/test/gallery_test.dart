@@ -770,7 +770,7 @@ void galleryTests({bool onDevice = false}) {
       ];
 
       await slide(-400);
-      expect(spacings(), List<double>.filled(8, 0));
+      expect(spacings(), List<double>.filled(9, 0));
       await press(find.widgetWithText(GlassButton, 'Remove'));
       final alone = await appearing(
         find.widgetWithText(GlassButton, 'Add'),
@@ -780,11 +780,49 @@ void galleryTests({bool onDevice = false}) {
       expect(alone.opacity, lessThan(1));
       await _frames(tester, 90);
       await slide(400);
-      expect(spacings(), List<double>.filled(8, 40));
+      expect(spacings(), List<double>.filled(9, 40));
       await press(find.widgetWithText(GlassButton, 'Add'));
       await press(find.widgetWithText(GlassButton, 'Add'));
       await press(knob('Insert between the two'));
       await press(knob('A fourth member'));
+
+      final pad = find.byKey(const ValueKey(#pad));
+      await _bring(tester, pad, page);
+      final pressed = tester.widget<GlassIsland>(island(#pressed));
+      expect(pressed.interactive, isFalse);
+      final controller = pressed.controller!;
+      final box = tester.getRect(island(#pressed));
+      final finger = await tester.startGesture(tester.getCenter(pad));
+      await _frames(tester, 20);
+      final body = controller.bodyRect()!;
+      expect(body.width, greaterThan(box.width));
+      expect(body.height, greaterThan(box.height));
+      await finger.up();
+      await _frames(tester, 90);
+      expect(controller.bodyRect()!.width, moreOrLessEquals(box.width));
+      expect(tester.takeException(), isNull);
+
+      Set<GlassContainerVariant> variants() => {
+        for (final container in tester.widgetList<GlassContainer>(
+          find.byType(GlassContainer, skipOffstage: false),
+        ))
+          container.variant,
+      };
+      expect(variants(), {GlassContainerVariant.standard});
+      await press(choice('Toolbar'));
+      expect(variants(), {GlassContainerVariant.toolbar});
+      await press(choice('Bouncy'));
+      final own = variants().single;
+      expect(own, isNot(GlassContainerVariant.standard));
+      expect(own, isNot(GlassContainerVariant.toolbar));
+      expect(own.minHold, greaterThan(GlassContainerVariant.standard.minHold));
+      await press(find.widgetWithText(GlassButton, 'Remove'));
+      await _frames(tester, 150);
+      await press(find.widgetWithText(GlassButton, 'Add'));
+      await _frames(tester, 150);
+      expect(frameOf((#grown, 5)).rect, isNull);
+      await press(choice('Standard'));
+      expect(variants(), {GlassContainerVariant.standard});
     });
   }
 
