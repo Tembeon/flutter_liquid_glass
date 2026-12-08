@@ -43,7 +43,7 @@ class const GlassSearchFieldStyle({
   /// otherwise, by default.
   final WidgetStateProperty<Color?>? backgroundColor,
 
-  /// The color of the text; [GlassColors.label] by default.
+  /// The color of the text; the label of [GlassTheme.colorsOf] by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of the placeholder; [GlassSearchField.placeholderColors]
@@ -51,7 +51,7 @@ class const GlassSearchFieldStyle({
   final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the magnifier and of the clear button's disc;
-  /// [GlassColors.label] by default.
+  /// the label of [GlassTheme.colorsOf] by default.
   final WidgetStateProperty<Color?>? iconColor,
 
   /// The color of the text cursor; by default the tint's, 66, 107, 242 in light

@@ -207,6 +207,9 @@ enum GlassTextRole(
   /// The size at the default setting, large.
   double get size => sizes[_large];
 
+  /// The height of one line at the default setting, large.
+  double get lineHeight => lineHeights[_large];
+
   /// The style at the default setting.
   ///
   /// It carries no line height: text lays out to its font's own, as UIKit

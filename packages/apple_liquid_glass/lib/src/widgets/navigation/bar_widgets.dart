@@ -669,7 +669,7 @@ class const _BarItem({
             when scale
                     .measure(
                       title,
-                      label,
+                      text,
                       textDirection: Directionality.of(context),
                       maxLines: 1,
                     )

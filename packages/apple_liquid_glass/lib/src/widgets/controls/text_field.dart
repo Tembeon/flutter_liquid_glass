@@ -119,7 +119,7 @@ class const GlassTextFieldStyle({
   /// and [errorColor] with an error.
   final WidgetStateProperty<Color?>? borderColor,
 
-  /// The color of the text; [GlassColors.label] by default.
+  /// The color of the text; the label of [GlassTheme.colorsOf] by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of the placeholder; [GlassTextField.placeholderColor] by

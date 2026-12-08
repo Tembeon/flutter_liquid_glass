@@ -201,10 +201,15 @@ extension GlassDatePickerLabel on GlassDatePickerStyle {
 
 // The weights and line boxes UIKit draws the date picker's text styles in.
 const _title = TextStyle(height: 1.2);
-const _weekday = TextStyle(fontWeight: FontWeight.w600, height: 15.67 / 13);
+final _weekday = TextStyle(
+  fontWeight: FontWeight.w600,
+  height: GlassTextRole.footnote.lineHeight / GlassTextRole.footnote.size,
+);
 const _day = TextStyle(height: 1.2);
 const _daySelected = TextStyle(fontWeight: FontWeight.w600, height: 1.2);
-const _compact = TextStyle(height: 20.33 / 17);
+final _compact = TextStyle(
+  height: GlassTextRole.body.lineHeight / GlassTextRole.body.size,
+);
 
 // Today's disc: the accent at 12 percent (calendar passport).
 const double _todayFillAlpha = 0x1F / 255;

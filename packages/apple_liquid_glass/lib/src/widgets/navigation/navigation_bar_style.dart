@@ -22,7 +22,7 @@ class const GlassNavigationBarStyle({
   /// it through its edge effect.
   final Color? backgroundColor,
 
-  /// The color of the titles; [GlassColors.label] by default.
+  /// The color of the titles; the label of [GlassTheme.colorsOf] by default.
   final Color? foregroundColor,
 
   /// The inline title's style: 17 points semibold by default.

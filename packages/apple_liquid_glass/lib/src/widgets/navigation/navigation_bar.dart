@@ -705,7 +705,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final inBar = widget.largeTitleInBar ? widget.largeTitle : null;
     final title = widget.title ?? widget.largeTitle;
     final largeTitle = inBar == null ? widget.largeTitle : null;
-    final titleScale = GlassTextScale.of(context, max: _Metrics.maxTextScale);
     final largeScale = GlassTextScale.of(context, max: 1);
     final background = look.backgroundColor;
     final link = _bar.target;
@@ -824,14 +823,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     shown: _title.progressListenable,
                     child: MotionTransition(
                       pose: _titleLook,
-                      child: titleScale.apply(
-                        _titleBlock(
-                          title,
-                          look,
-                          color,
-                          context,
-                        ),
-                      ),
+                      child: _titleBlock(title, look, color, context),
                     ),
                   ),
                 ),

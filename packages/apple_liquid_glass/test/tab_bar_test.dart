@@ -749,6 +749,36 @@ void main() {
         ),
     ];
 
+    testWidgets("the titles keep 12 points under an app's caption style", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wide(
+          GlassTheme(
+            data: const GlassThemeData(
+              textTheme: GlassTextTheme(caption1: TextStyle(fontSize: 20)),
+            ),
+            child: GlassTabBar(
+              destinations: tabs(),
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      for (final tab in ['Tab 0', 'Tab 2']) {
+        final text = tester.widget<RichText>(
+          find
+              .descendant(
+                of: find.text(tab).first,
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        expect(text.text.style?.fontSize, 12, reason: tab);
+      }
+    });
+
     testWidgets('the bar is 44 tall and as wide as its tabs, the lens 36, '
         'each title 12 points beside its glyph at the middle of its '
         'button', (tester) async {

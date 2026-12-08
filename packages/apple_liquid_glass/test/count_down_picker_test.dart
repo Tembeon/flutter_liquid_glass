@@ -1,9 +1,13 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(),
+Widget _app(
+  Widget child, {
+  TextScaler textScaler = TextScaler.noScaling,
+}) => MediaQuery(
+  data: MediaQueryData(textScaler: textScaler),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: Center(child: child),
@@ -42,6 +46,20 @@ void main() {
     expect(shown(86399, 5), const Duration(hours: 23, minutes: 55));
     expect(shown(100, 15), const Duration(minutes: 15));
     expect(shown(0, 1), const Duration(minutes: 1));
+  });
+
+  testWidgets('the units keep their size at every text size', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassCountDownPicker(
+          value: const Duration(hours: 1, minutes: 30),
+          onChanged: (_) {},
+        ),
+        textScaler: const TextScaler.linear(3),
+      ),
+    );
+    final unit = tester.renderObject<RenderParagraph>(find.text('hour'));
+    expect(unit.textScaler.scale(17), 17);
   });
 
   testWidgets('the units stand beside the numbers, "hour" for one and '

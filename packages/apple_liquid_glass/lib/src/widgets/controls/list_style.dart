@@ -39,23 +39,25 @@ class const GlassListStyle({
   /// The separators between rows; [GlassColors.separator] by default.
   final WidgetStateProperty<Color?>? separatorColor,
 
-  /// A row's title; [GlassColors.label] by default, and
-  /// [GlassColors.tertiaryLabel] on a disabled row.
+  /// A row's title; the label of [GlassTheme.colorsOf] by default, and its
+  /// tertiary label on a disabled row.
   final WidgetStateProperty<Color?>? foregroundColor,
 
-  /// A row's subtitle and detail, and a section's header and footer;
-  /// [GlassColors.secondaryLabel] by default, and
-  /// [GlassColors.quaternaryLabel] on a disabled row.
+  /// A row's subtitle and detail, and a section's header and footer; the
+  /// secondary label of [GlassTheme.colorsOf] by default, and its quaternary
+  /// label on a disabled row.
   final WidgetStateProperty<Color?>? secondaryColor,
 
   /// A row's leading symbol, checkmark and info button; the theme's primary
   /// color, else [GlassColors.systemBlue], by default.
   ///
-  /// A disabled row's symbol takes [GlassColors.tertiaryLabel]; its checkmark
-  /// and info button keep the enabled color.
+  /// A disabled row's symbol takes the tertiary label of
+  /// [GlassTheme.colorsOf]; its checkmark and info button keep the enabled
+  /// color.
   final WidgetStateProperty<Color?>? iconColor,
 
-  /// The disclosure chevron; [GlassColors.tertiaryLabel] by default.
+  /// The disclosure chevron; the tertiary label of [GlassTheme.colorsOf] by
+  /// default.
   final WidgetStateProperty<Color?>? disclosureColor,
 
   /// The ring inside a row, and around an info button, focused from the

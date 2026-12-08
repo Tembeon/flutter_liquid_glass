@@ -122,7 +122,8 @@ class _CountDownState() extends State<GlassCountDownPicker> {
     final loc = GlassLocalizations.of(context);
     final enabled = widget.onChanged != null;
     const geometry = _MonthYearMetrics.geometry;
-    final unit = GlassTextScale.fixed(context).resolve(
+    final fixed = GlassTextScale.fixed(context);
+    final unit = fixed.resolve(
       GlassTheme.textStyleOf(
         context,
         GlassTextRole.headline,
@@ -161,10 +162,17 @@ class _CountDownState() extends State<GlassCountDownPicker> {
     Widget units(double start, String text) => PositionedDirectional(
       start: start,
       top: _CountDownMetrics.unitTop,
-      child: IgnorePointer(child: Text(text, style: unit, maxLines: 1)),
+      child: IgnorePointer(
+        child: Text(
+          text,
+          style: unit,
+          maxLines: 1,
+          textScaler: fixed.scaler,
+        ),
+      ),
     );
     return DefaultTextStyle(
-      style: look.labelStyle(context, GlassTextScale.fixed(context)),
+      style: look.labelStyle(context, fixed),
       child: SizedBox.fromSize(
         size: GlassCountDownPicker.size,
         child: NotificationListener<ScrollEndNotification>(

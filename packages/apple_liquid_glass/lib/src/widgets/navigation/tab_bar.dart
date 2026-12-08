@@ -147,9 +147,9 @@ class const GlassTabBarStyle({
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a tab's title: 10 points, medium, and semibold inside
-  /// the lens, by default; beside the glyph of a wide bar the theme's
-  /// caption style, 12 points regular, and semibold inside the lens. Both
-  /// keep their size at every text size.
+  /// the lens, by default; beside the glyph of a wide bar 12 points regular,
+  /// and semibold inside the lens. Both keep their size at every text size
+  /// and under an app's text theme, as UIKit draws them in its own font.
   ///
   /// Measured (tab bar passport, "Geometry and look" and "Landscape on the
   /// iPhone").
@@ -541,7 +541,14 @@ class const GlassTabBar({
     fontSize: 10,
     fontWeight: FontWeight.w600,
   );
-  static const _wideSelectedWeight = TextStyle(fontWeight: FontWeight.w600);
+
+  /// A title beside its glyph, in a wide bar: 12 points, no text style's
+  /// size, at every text size (tab bar passport).
+  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideSelectedTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
 
   /// The record a tab bar at [context] lays itself out by: [style]'s
   /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
@@ -600,15 +607,9 @@ class const GlassTabBar({
       WidgetState.any: unselected,
     }),
     textStyle: metrics.titlesBeside
-        ? WidgetStateMapper<TextStyle?>({
-            WidgetState.selected: GlassTheme.textStyleOf(
-              context,
-              GlassTextRole.caption1,
-            ).merge(_wideSelectedWeight),
-            WidgetState.any: GlassTheme.textStyleOf(
-              context,
-              GlassTextRole.caption1,
-            ),
+        ? const WidgetStateMapper<TextStyle?>({
+            WidgetState.selected: _wideSelectedTitle,
+            WidgetState.any: _wideTitle,
           })
         : const WidgetStateMapper<TextStyle?>({
             WidgetState.selected: _selectedTitle,

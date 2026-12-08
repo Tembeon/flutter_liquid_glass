@@ -102,8 +102,9 @@ class const GlassTabSidebarStyle({
   /// ([GlassTabSidebar.quietSelection]); UIKit's gray by default.
   final Color? quietIndicatorColor,
 
-  /// The color of a row's title: [GlassColors.label] by default, and on an
-  /// opaque pill of the selected row the color that reads on it.
+  /// The color of a row's title: the label of [GlassTheme.colorsOf] by
+  /// default, and on an opaque pill of the selected row the color that reads
+  /// on it.
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of a row's glyph: the accent by default, and on an opaque

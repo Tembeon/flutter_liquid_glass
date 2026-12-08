@@ -205,8 +205,8 @@ class _GlassSliverRefreshControlState()
 
   @override
   Widget build(BuildContext context) {
-    final label = GlassDynamicColor.resolve(
-      widget.color ?? GlassTheme.colorsOf(context).label,
+    final pulled = GlassDynamicColor.resolve(
+      widget.color ?? GlassColors.label,
       context,
     );
     final refreshing = GlassDynamicColor.resolve(
@@ -236,7 +236,7 @@ class _GlassSliverRefreshControlState()
               child: CustomPaint(
                 painter: _Ticks(
                   drawn: _drawn,
-                  pulled: label,
+                  pulled: pulled,
                   refreshing: refreshing,
                 ),
               ),
@@ -250,15 +250,17 @@ class _GlassSliverRefreshControlState()
               child: ExcludeSemantics(
                 child: MotionTransition(
                   opacity: _titleOpacity,
-                  child: DefaultTextStyle(
-                    style: TextStyle(
-                      fontSize: _Metrics.titleSize,
-                      color: GlassTheme.colorsOf(context).label,
+                  child: GlassTextScale.fixed(context).apply(
+                    DefaultTextStyle(
+                      style: TextStyle(
+                        fontSize: _Metrics.titleSize,
+                        color: GlassTheme.colorsOf(context).label,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: title,
                     ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    child: title,
                   ),
                 ),
               ),

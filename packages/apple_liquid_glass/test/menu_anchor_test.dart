@@ -735,6 +735,43 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("an open submenu's bold title keeps the menu's own text size", (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          style: const GlassMenuStyle(textStyle: TextStyle(fontSize: 15)),
+          menuChildren: [
+            GlassSubmenu(
+              title: 'More',
+              children: [GlassMenuItem(title: 'Inner', onPressed: () {})],
+            ),
+          ],
+          builder: (context, controller, child) =>
+              const SizedBox(width: 40, height: 40),
+        ),
+      ),
+    );
+    controller.open();
+    await _settle(tester);
+    await tester.tap(find.text('More'));
+    await _settle(tester);
+    final titles = tester.widgetList<Text>(find.text('More')).toList();
+    expect(titles.length, greaterThanOrEqualTo(2));
+    expect(
+      titles.map((title) => title.style?.fontSize),
+      everyElement(15),
+    );
+    expect(
+      titles.map((title) => title.style?.fontWeight),
+      contains(FontWeight.w600),
+    );
+  });
+
   testWidgets('the root list of a menu takes no scroll while a submenu card '
       'covers it', (tester) async {
     _phone(tester);

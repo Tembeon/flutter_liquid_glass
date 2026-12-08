@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,30 +11,39 @@ Widget _app(
   Widget? title,
   MotionHapticPlayer? player,
   double height = 874,
+  TextScaler textScaler = TextScaler.noScaling,
+  GlassColorScheme? colorScheme,
 }) => MediaQuery(
   data: MediaQueryData(
     size: Size(402, height),
     padding: const EdgeInsets.only(top: 62, bottom: 34),
+    textScaler: textScaler,
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: GlassScope(
       renderer: const FlatGlassRenderer(),
-      child: MotionHapticScope(
-        enabled: true,
-        player: player,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          slivers: [
-            GlassSliverRefreshControl(onRefresh: onRefresh, title: title),
-            SliverList.builder(
-              itemCount: 40,
-              itemBuilder: (context, i) =>
-                  SizedBox(key: ValueKey(i), height: 44, child: Text('Row $i')),
+      child: GlassTheme(
+        data: GlassThemeData(colorScheme: colorScheme),
+        child: MotionHapticScope(
+          enabled: true,
+          player: player,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-          ],
+            slivers: [
+              GlassSliverRefreshControl(onRefresh: onRefresh, title: title),
+              SliverList.builder(
+                itemCount: 40,
+                itemBuilder: (context, i) => SizedBox(
+                  key: ValueKey(i),
+                  height: 44,
+                  child: Text('Row $i'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -192,6 +202,48 @@ void main() {
       )
       .opacity!
       .value;
+
+  testWidgets("the pulled ticks draw the system's label under an app's "
+      'label color', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        () async {},
+        colorScheme: const GlassColorScheme(label: Color(0xFFFF0000)),
+      ),
+    );
+    final gesture = await _pull(tester, 60);
+    final ticks = find
+        .descendant(
+          of: find.byType(GlassSliverRefreshControl),
+          matching: find.byType(CustomPaint),
+        )
+        .first;
+    expect(
+      ticks,
+      paints..something((method, arguments) {
+        if (method != #drawRRect) return false;
+        final color = (arguments[1] as Paint).color;
+        return color.r == 0 && color.g == 0 && color.b == 0;
+      }),
+    );
+    await gesture.up();
+    await _settle(tester);
+  });
+
+  testWidgets('the title keeps 12 points at every text size', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        () async {},
+        title: const Text('Updating'),
+        textScaler: const TextScaler.linear(3),
+      ),
+    );
+    final title = tester.renderObject<RenderParagraph>(find.text('Updating'));
+    expect(title.textScaler.scale(12), 12);
+    expect(title.text.style!.fontSize, 12);
+  });
 
   testWidgets('once done the control hides as the content comes within 5 '
       'points of home', (tester) async {

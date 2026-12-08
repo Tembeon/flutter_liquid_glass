@@ -57,14 +57,13 @@ part of 'list.dart';
 /// clips, and a mouse over it fills it with half its overlay color; its
 /// info button does the same around its circle. A row that is not
 /// [enabled] ignores touches and dims its text and leading symbol as
-/// UIKit's content configuration does: the title and the symbol take
-/// [GlassColors.tertiaryLabel], the subtitle and detail
-/// [GlassColors.quaternaryLabel]; its control, accessory and fill keep
-/// their look. A row without [onPressed] is not disabled and keeps its
-/// colors. Inside a section the row draws the
-/// separator below itself, except on the section's last row (a plain
-/// section's last row draws one unless a footer follows). Right-to-left
-/// text mirrors the row and the chevron.
+/// UIKit's content configuration does: the title and the symbol take the
+/// tertiary label of [GlassTheme.colorsOf], the subtitle and detail its
+/// quaternary label; its control, accessory and fill keep their look. A
+/// row without [onPressed] is not disabled and keeps its colors. Inside a
+/// section the row draws the separator below itself, except on the
+/// section's last row (a plain section's last row draws one unless a footer
+/// follows). Right-to-left text mirrors the row and the chevron.
 ///
 /// Below a [GlassListEditing] that is editing, a row with [onDelete],
 /// [onInsert] or, where the editing selects, a [value] shows its edit

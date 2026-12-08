@@ -74,9 +74,9 @@ class const GlassSegmentedStyle({
   /// (segmented control passport, "Recheck").
   final WidgetStateProperty<Color?>? thumbColor,
 
-  /// The color of a segment's label; [GlassColors.label] by default, and a
-  /// disabled gray for a disabled segment, in light, dark and light with
-  /// Increase Contrast.
+  /// The color of a segment's label; the label of [GlassTheme.colorsOf] by
+  /// default, and a disabled gray for a disabled segment, in light, dark and
+  /// light with Increase Contrast.
   ///
   /// An icon in a disabled segment draws in its enabled color at half its
   /// alpha, as UIKit dims a segment's image.

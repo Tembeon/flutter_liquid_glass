@@ -496,6 +496,42 @@ void main() {
     }
   });
 
+  testWidgets('a back title fits in the style it is drawn in', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTheme(
+        data: const GlassThemeData(
+          styles: [
+            GlassNavigationBarStyle(
+              itemStyle: GlassBarItemStyle(textStyle: TextStyle(fontSize: 40)),
+            ),
+          ],
+        ),
+        child: _app(navigator, _page('Home')),
+      ),
+    );
+    final given = List.filled(12, 'W').join();
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Next'),
+              previousPageTitle: given,
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(
+      find.descendant(of: _navigationBar, matching: find.text(given)),
+      findsNothing,
+    );
+  });
+
   testWidgets("a back button's title is drawn in the theme's font, as the "
       "bar's title is", (tester) async {
     await _phone(tester);

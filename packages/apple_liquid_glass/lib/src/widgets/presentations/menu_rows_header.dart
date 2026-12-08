@@ -128,8 +128,8 @@ class const MenuCardHeader({
                     child: _text(
                       context,
                       GlassTextRole.headline,
-                      style.textStyle!.merge(
-                        GlassTheme.textStyleOf(context, GlassTextRole.headline),
+                      style.textStyle!.copyWith(
+                        fontWeight: GlassTextRole.headline.weight,
                       ),
                     ),
                   ),

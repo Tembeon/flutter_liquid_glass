@@ -23,11 +23,15 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Widget _app(Widget page) => MediaQuery(
-  data: const MediaQueryData(
-    size: Size(402, 874),
+Widget _app(
+  Widget page, {
+  TextScaler textScaler = TextScaler.noScaling,
+}) => MediaQuery(
+  data: MediaQueryData(
+    size: const Size(402, 874),
     devicePixelRatio: 3,
-    padding: EdgeInsets.only(top: 62, bottom: 34),
+    padding: const EdgeInsets.only(top: 62, bottom: 34),
+    textScaler: textScaler,
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
@@ -772,6 +776,26 @@ void main() {
       ),
       child: const SizedBox.expand(),
     );
+
+    testWidgets("opens a menu that grows with the text size past the title's "
+        'cap', (tester) async {
+      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          page(leading: 0, trailing: 0),
+          textScaler: const TextScaler.linear(2),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('Ti'));
+      await _settle(tester);
+      final row = tester.renderObject<RenderParagraph>(
+        find.text('Rename').last,
+      );
+      expect(row.textScaler.scale(17), greaterThan(17 * 1.25 + 1));
+    });
 
     testWidgets('keeps its room while the trailing items overflow, where a '
         'plain title gives it up first', (tester) async {

@@ -87,14 +87,11 @@ abstract final class _AlertLook() {
   /// top and its bottom: 724 tall on a 874 point screen with 62 and 34.
   static const double safeAreaInset = 27;
 
-  /// The alert text size in points, from the UIKit layout captures.
-  static const double textFontSize = 17;
-
-  /// The 17-point text line height in the UIKit layout captures.
-  static const double textLineHeight = 20.33;
-
-  /// The line-height multiplier of 17-point alert text.
-  static const double textHeight = textLineHeight / textFontSize;
+  /// The line box of the alert's 17 point text, as a multiple of its size:
+  /// body's and headline's at the default setting, as the UIKit layout
+  /// captures draw it.
+  static double get textHeight =>
+      GlassTextRole.body.lineHeight / GlassTextRole.body.size;
 
   /// The message line-height multiplier from the UIKit layout captures.
   static const double messageHeight = 1.2;
