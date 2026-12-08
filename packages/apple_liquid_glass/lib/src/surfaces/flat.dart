@@ -53,8 +53,8 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
 /// The flat body of a surface, as [FlatGlassRenderer] draws it: a fill, a
 /// hairline and a shadow in the colors of its role and glass, which follow
-/// the traits, under [GlassSurfaceDetails.child]
-/// where [GlassSurfaceDetails.frame] draws the body.
+/// the traits, under [GlassSurfaceDetails.child] where
+/// [GlassSurfaceDetails.frame] draws the body.
 ///
 /// A renderer of an app's own builds it where it draws no glass, as the
 /// package's renderers do for a track and for a body whose outline the glass
@@ -76,8 +76,6 @@ class FlatGlassSurface extends StatelessWidget {
   /// The surface to draw.
   final GlassSurfaceDetails details;
 
-  // Whether the body is a lens or knob whose liquid glass covers it while it
-  // is lifted, so it draws only its resting look.
   final bool _underGlass;
 
   @override
