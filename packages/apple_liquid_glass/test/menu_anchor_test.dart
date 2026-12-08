@@ -811,6 +811,116 @@ void main() {
     expect(offset(), 0);
   });
 
+  testWidgets("an app's anchor scales its control under a finger only with "
+      'scalesOnPress', (tester) async {
+    for (final scales in [true, false]) {
+      _phone(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassMenuAnchor(
+            menuChildren: _entries(<String>[]),
+            scalesOnPress: scales,
+            child: const SizedBox(key: Key('item'), width: 60, height: 44),
+          ),
+        ),
+      );
+      final item = find.byKey(const Key('item'));
+      final rest = tester.getRect(item);
+      final finger = await tester.startGesture(rest.center);
+      await tester.pump(const Duration(milliseconds: 100));
+      final pressed = tester.getRect(item);
+      if (scales) {
+        expect(pressed.width, greaterThan(rest.width + 0.5));
+      } else {
+        expect(pressed, rest);
+      }
+      await finger.cancel();
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets("an app's anchor grows its menu out of the source it names, in "
+      'the look it gives, and hides its held source while the menu shows, '
+      "as a bar item's menu", (tester) async {
+    _phone(tester);
+    final controller = GlassMenuController();
+    final held = MotionSource(debugLabel: 'capsule');
+    const capsule = Rect.fromLTWH(140, 200, 120, 44);
+    const item = Rect.fromLTWH(200, 200, 60, 44);
+    var paints = 0;
+    await tester.pumpWidget(
+      MotionTraitsOverride(
+        reduceMotion: true,
+        child: _app(
+          Stack(
+            children: [
+              Positioned.fromRect(
+                rect: capsule,
+                child: MotionSourceBox(
+                  source: held,
+                  child: CustomPaint(
+                    key: const Key('capsule'),
+                    painter: PaintProbe(() => paints++),
+                  ),
+                ),
+              ),
+              Positioned.fromRect(
+                rect: item,
+                child: GlassMenuAnchor(
+                  controller: controller,
+                  menuChildren: _entries(<String>[]),
+                  sourceOf: (overlay) => MenuCapsuleSource(
+                    capsule: capsule,
+                    item: item,
+                    height: 44,
+                    alone: false,
+                  ),
+                  sourceLook: const SizedBox.expand(key: Key('look')),
+                  heldSource: held,
+                  scalesOnPress: false,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<bool> painted() async {
+      paints = 0;
+      await repaint(tester, find.byKey(const Key('capsule')));
+      return paints > 0;
+    }
+
+    expect(held.isHidden, isFalse);
+    controller.open();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final source = [
+      for (final element in find.byType(GlassSurface).evaluate())
+        if ((element.widget as GlassSurface).role == GlassRole.panel)
+          (element.widget as GlassSurface).frame!.value.rect!,
+    ].first;
+    for (final (drawn, given) in [
+      (source.left, capsule.left),
+      (source.top, capsule.top),
+      (source.right, capsule.right),
+      (source.bottom, capsule.bottom),
+    ]) {
+      expect(drawn, moreOrLessEquals(given, epsilon: 0.5));
+    }
+    expect(find.byKey(const Key('look')), findsOneWidget);
+    await _settle(tester);
+    expect(find.text('Copy'), findsOneWidget);
+    expect(held.isHidden, isTrue);
+    expect(await painted(), isFalse);
+    controller.close();
+    await _settle(tester);
+    expect(find.text('Copy'), findsNothing);
+    expect(held.isHidden, isFalse);
+    expect(await painted(), isTrue);
+  });
+
   testWidgets('under Reduce Motion a first open from code fades the menu in '
       'at its frame while the button fades out on glass of its own, and the '
       'close runs the other way', (tester) async {

@@ -589,7 +589,7 @@ class const _BarItem({
         bar: bar,
         id: id,
         child: ExcludeFocusTraversal(
-          child: GlassMenuAnchorInternal.create(
+          child: GlassMenuAnchor(
             menuChildren: menu,
             order: action.order,
             semanticLabel: _BandState._labelOf(item!),

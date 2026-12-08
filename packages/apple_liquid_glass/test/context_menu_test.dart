@@ -18,6 +18,8 @@ Widget _app({
   GlassMenuOrder order = GlassMenuOrder.automatic,
   VoidCallback? onOpen,
   VoidCallback? onClose,
+  WidgetStatesController? statesController,
+  FocusNode? focusNode,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -33,6 +35,8 @@ Widget _app({
         order: order,
         onOpen: onOpen,
         onClose: onClose,
+        statesController: statesController,
+        focusNode: focusNode,
         menuChildren: [
           for (final title in ['Copy', 'Share', 'Delete'])
             GlassMenuItem(title: title, onPressed: () => log.add(title)),
@@ -431,6 +435,49 @@ void main() {
       expect(tester.getRect(find.text('Copy')).top, greaterThan(held.top));
     });
   }
+
+  testWidgets("an app's states controller keeps the states it sets through a "
+      "hover and a hold, and an app's focus node is the Tab stop where the "
+      'context menu key opens the menu', (tester) async {
+    _phone(tester);
+    final states = WidgetStatesController({WidgetState.selected});
+    final focus = FocusNode(debugLabel: 'app');
+    addTearDown(states.dispose);
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      _app(log: <String>[], statesController: states, focusNode: focus),
+    );
+    Set<WidgetState> shown() => tester
+        .widget<GlassHighlightPaint>(find.byType(GlassHighlightPaint))
+        .states!
+        .value;
+    final center = tester.getCenter(find.byKey(_held));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: center);
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    expect(states.value, {WidgetState.selected, WidgetState.hovered});
+    expect(shown(), {WidgetState.selected, WidgetState.hovered});
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(states.value, {WidgetState.selected});
+
+    final finger = await tester.startGesture(center);
+    await _frames(tester, 20);
+    expect(states.value, contains(WidgetState.selected));
+    expect(shown(), contains(WidgetState.selected));
+    await finger.cancel();
+    await _frames(tester, 30);
+    expect(states.value, {WidgetState.selected});
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, same(focus));
+    expect(states.value, {WidgetState.selected, WidgetState.focused});
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await _frames(tester, 90);
+    expect(find.text('Copy'), findsOneWidget);
+  });
 
   testWidgets('a view with no Tab stop inside is the one stop', (
     tester,

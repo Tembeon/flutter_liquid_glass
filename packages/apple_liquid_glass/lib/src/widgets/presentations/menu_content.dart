@@ -30,6 +30,10 @@ class MenuContent({
   /// The order of the entries relative to the button.
   GlassMenuOrder order = GlassMenuOrder.automatic;
 
+  /// The value the rows stand for and what a choice reports; null for a
+  /// menu of actions.
+  GlassMenuSelection? selection;
+
   /// Whether the menu is laid out right to left.
   bool rtl = false;
 

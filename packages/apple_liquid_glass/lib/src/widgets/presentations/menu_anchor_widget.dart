@@ -97,77 +97,39 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 ///  * `GlassPopUpButton`, a button that shows its chosen item.
 ///  * [GlassMenuController], which opens and closes it from code.
 ///  * `MenuAnchor`, Flutter's menu on a control.
-class GlassMenuAnchor extends StatefulWidget {
-  /// Creates an anchor of [menuChildren] around what [builder] builds, or
-  /// around [child] without one.
-  const GlassMenuAnchor({
-    required this.menuChildren,
-    this.builder,
-    this.child,
-    this.controller,
-    this.onOpen,
-    this.onClose,
-    this.enabled = true,
-    this.semanticLabel,
-    this.order = GlassMenuOrder.automatic,
-    this.style,
-    this.sourceOf,
-    super.key,
-  }) : _sourceLook = null,
-       _heldSource = null,
-       _scalesOnPress = true,
-       assert(builder != null || child != null, 'Give a builder or a child.');
-
-  const GlassMenuAnchor._internal({
-    required this.menuChildren,
-    this.builder,
-    this.child,
-    this.controller,
-    this.onOpen,
-    this.onClose,
-    this.enabled = true,
-    this.semanticLabel,
-    this.order = GlassMenuOrder.automatic,
-    this.style,
-    this.sourceOf,
-    this._sourceLook,
-    this._heldSource,
-    this._scalesOnPress = true,
-    super.key,
-  }) : assert(builder != null || child != null, 'Give a builder or a child.');
-
+class const GlassMenuAnchor({
   /// The menu's entries.
-  final List<GlassMenuEntry> menuChildren;
+  required final List<GlassMenuEntry> menuChildren,
 
   /// Builds the control the menu grows out of; null shows [child].
-  final GlassMenuAnchorChildBuilder? builder;
+  final GlassMenuAnchorChildBuilder? builder,
 
   /// What [builder] is given to place, or the control itself without a
   /// builder.
-  final Widget? child;
+  final Widget? child,
 
   /// Opens and closes the menu from code; null for the anchor's own, which
   /// [builder] is given either way.
-  final GlassMenuController? controller;
+  final GlassMenuController? controller,
 
   /// Called when the menu starts to show.
-  final VoidCallback? onOpen;
+  final VoidCallback? onOpen,
 
   /// Called when the menu has gone.
-  final VoidCallback? onClose;
+  final VoidCallback? onClose,
 
   /// Whether a hold and the controller open the menu.
-  final bool enabled;
+  final bool enabled = true,
 
   /// What accessibility calls the menu; null names it after the control's
   /// [GlassSourceDescription.semanticLabel], or the menu's default name.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// How the rows order in a menu that opens upward.
-  final GlassMenuOrder order;
+  final GlassMenuOrder order = GlassMenuOrder.automatic,
 
   /// The look of the menu's rows, over the theme's.
-  final GlassMenuStyle? style;
+  final GlassMenuStyle? style,
 
   /// What the menu grows out of, in the coordinates of the overlay it is
   /// given, when that is not the control; null, or a call that returns
@@ -176,71 +138,40 @@ class GlassMenuAnchor extends StatefulWidget {
   /// A bar hands the menu of one of its items a [MenuCapsuleSource]: the
   /// whole capsule around the item morphs into the menu, which lands where
   /// the capsule says.
-  final MenuSource? Function(RenderBox overlay)? sourceOf;
-
-  final Widget? _sourceLook;
-
-  final MotionSource? _heldSource;
-
-  final bool _scalesOnPress;
-
-  @override
-  State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
-}
-
-/// Package-internal members of [GlassMenuAnchor].
-@internal
-extension GlassMenuAnchorInternal on GlassMenuAnchor {
-  /// Creates an anchor as [GlassMenuAnchor.new] does, whose menu also
-  /// carries [sourceLook], holds [heldSource] in place of the control and
-  /// scales the control under a finger only with [scalesOnPress].
-  static GlassMenuAnchor create({
-    required List<GlassMenuEntry> menuChildren,
-    GlassMenuAnchorChildBuilder? builder,
-    Widget? child,
-    GlassMenuController? controller,
-    VoidCallback? onOpen,
-    VoidCallback? onClose,
-    bool enabled = true,
-    String? semanticLabel,
-    GlassMenuOrder order = GlassMenuOrder.automatic,
-    GlassMenuStyle? style,
-    MenuSource? Function(RenderBox overlay)? sourceOf,
-    Widget? sourceLook,
-    MotionSource? heldSource,
-    bool scalesOnPress = true,
-    Key? key,
-  }) => GlassMenuAnchor._internal(
-    menuChildren: menuChildren,
-    builder: builder,
-    controller: controller,
-    onOpen: onOpen,
-    onClose: onClose,
-    enabled: enabled,
-    semanticLabel: semanticLabel,
-    order: order,
-    style: style,
-    sourceOf: sourceOf,
-    sourceLook: sourceLook,
-    heldSource: heldSource,
-    scalesOnPress: scalesOnPress,
-    key: key,
-    child: child,
-  );
+  final MenuSource? Function(RenderBox overlay)? sourceOf,
 
   /// A picture of what [sourceOf] grows the menu out of, which the menu's
   /// glass carries as it grows out of it, such as the glyphs of a bar's
   /// capsule; null draws the control live.
-  Widget? get sourceLook => _sourceLook;
+  ///
+  /// Needs a [sourceOf].
+  final Widget? sourceLook,
 
-  /// What the open menu holds in place of the control, which then stays
-  /// in view: whatever shows it hides it, as a bar hides the capsule of
-  /// the item whose zone's source this is; null holds the control.
-  MotionSource? get heldSource => _heldSource;
+  /// What the open menu holds in place of the control, which then stays in
+  /// view: whatever shows it hides it, as a bar hides the capsule of the
+  /// item whose zone's source this is; null holds the control.
+  final MotionSource? heldSource,
 
-  /// Whether the control scales under a finger; false when something
-  /// around it already does.
-  bool get scalesOnPress => _scalesOnPress;
+  /// Whether the control scales under a finger; false when something around
+  /// it already does, as a bar's capsule does.
+  final bool scalesOnPress = true,
+
+  /// The value the menu's rows stand for and what a choice reports, as a
+  /// pop-up button gives its menu; null for a menu of actions.
+  final GlassMenuSelection? selection,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates an anchor of [menuChildren] around what [builder] builds, or
+  /// around [child] without one.
+  this
+    : assert(builder != null || child != null, 'Give a builder or a child.'),
+      assert(
+        sourceLook == null || sourceOf != null,
+        'A sourceLook draws what sourceOf grows the menu out of.',
+      );
+
+  @override
+  State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
 }
 
 class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
@@ -269,6 +200,9 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   GlassMenuOrder get _order => widget.order;
+
+  @override
+  GlassMenuSelection? get _selection => widget.selection;
 
   @override
   GlassMenuController get _controller => widget.controller ?? _ownController;

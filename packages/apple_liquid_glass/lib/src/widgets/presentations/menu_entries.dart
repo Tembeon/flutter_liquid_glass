@@ -298,3 +298,33 @@ class const GlassMenuWidget({
   /// Creates a free-form row.
   this;
 }
+
+/// The value a menu's rows stand for, and what a choice of one reports, as a
+/// pop-up button gives the menu of its anchor.
+///
+/// UIKit: a menu of `.singleSelection` options, whose chosen action is `on`.
+///
+/// See also:
+///
+///  * `GlassMenuAnchor.selection`, where a menu takes it.
+@immutable
+final class const GlassMenuSelection({
+  /// The chosen value.
+  final Object? value,
+
+  /// Called with the value of the row chosen; null leaves the rows
+  /// marked and reports nothing.
+  final ValueChanged<Object?>? onChanged,
+}) {
+  /// A selection of [value].
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassMenuSelection &&
+      other.value == value &&
+      other.onChanged == onChanged;
+
+  @override
+  int get hashCode => Object.hash(value, onChanged);
+}

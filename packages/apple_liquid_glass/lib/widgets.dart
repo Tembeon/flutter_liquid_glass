@@ -233,6 +233,7 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuItemState,
         GlassMenuOrder,
         GlassMenuSection,
+        GlassMenuSelection,
         GlassMenuWidget,
         GlassSubmenu;
 export 'src/widgets/presentations/menu_style.dart' show GlassMenuStyle;

@@ -116,6 +116,21 @@ class const GlassContextMenu({
   /// From UIKit's code, checked on the iOS 27.2 simulator: the preview's commit
   /// (context menu passport, "Preview commit animation").
   final ValueChanged<MotionSource>? onPreviewPressed,
+
+  /// Receives the states of the held view's region: hovered, focused and
+  /// pressed as input sets them, and any an app sets itself, such as
+  /// selected, which input leaves; null for the menu's own.
+  ///
+  /// A given controller is the app's to dispose.
+  final WidgetStatesController? statesController,
+
+  /// The held view's focus: a Tab stop where the context menu key opens the
+  /// menu; null for the menu's own, which steps aside from traversal while
+  /// [child] holds a stop of its own.
+  ///
+  /// A given node keeps its own `skipTraversal`, and is the app's to
+  /// dispose.
+  final FocusNode? focusNode,
   super.key,
 }) extends StatefulWidget {
   /// Creates a context menu of [menuChildren] for [child].
@@ -157,12 +172,17 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     onCommit: _lifted,
     onFail: _drop,
   ).sequenced(_port.forward);
-  final _claimFocus = _AnchorFocusNode();
+  _AnchorFocusNode? _ownFocus;
+  WidgetStatesController? _ownStates;
+
+  FocusNode get _focus =>
+      widget.focusNode ?? (_ownFocus ??= _AnchorFocusNode());
 
   // What the region reports of the keyboard focus and the mouse.
-  final _states = WidgetStatesController();
+  WidgetStatesController get _states =>
+      widget.statesController ?? (_ownStates ??= WidgetStatesController());
 
-  late final _shownStates = _AnchorStates(_states, _claimFocus);
+  late _AnchorStates _shownStates = _AnchorStates(_states, _focus);
 
   late final _secondary = _SecondaryClick(onClick: _click);
 
@@ -211,8 +231,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   void dispose() {
     _shownStates.dispose();
-    _claimFocus.dispose();
-    _states.dispose();
+    _ownFocus?.dispose();
+    _ownStates?.dispose();
     _layerVisible.dispose();
     super.dispose();
   }
@@ -275,6 +295,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       oldController: oldWidget.controller,
       wasEnabled: oldWidget.enabled,
     );
+    if (oldWidget.statesController != widget.statesController ||
+        oldWidget.focusNode != widget.focusNode) {
+      _shownStates.dispose();
+      _shownStates = _AnchorStates(_states, _focus);
+    }
   }
 
   void _click(double t, Offset position) {
@@ -508,7 +533,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         statesController: _states,
         mouseCursor: WidgetStateMouseCursor.adaptiveClickable,
         enabled: enabled,
-        focusNode: _claimFocus,
+        focusNode: _focus,
         semantics: SemanticsProperties(
           customSemanticsActions: enabled ? _actions : null,
         ),
@@ -551,13 +576,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 class _AnchorFocusNode() extends FocusNode {
   this : super(debugLabel: 'GlassContextMenu');
 
-  /// Whether a Tab stop lies inside the anchor.
-  bool get holdsStop =>
-      descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
-
   @override
-  bool get skipTraversal => super.skipTraversal || holdsStop;
+  bool get skipTraversal => super.skipTraversal || _holdsStop(this);
 }
+
+/// Whether a Tab stop lies inside [node].
+bool _holdsStop(FocusNode node) =>
+    node.descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
 
 /// What the ring and the hover wash around a context menu's anchor follow:
 /// its region's states, focused only while the anchor itself has the focus,
@@ -565,7 +590,7 @@ class _AnchorFocusNode() extends FocusNode {
 /// pointer itself.
 class _AnchorStates(
   final ValueListenable<Set<WidgetState>> _states,
-  final _AnchorFocusNode _focus,
+  final FocusNode _focus,
 ) extends ChangeNotifier implements ValueListenable<Set<WidgetState>> {
   this {
     _states.addListener(notifyListeners);
@@ -575,7 +600,7 @@ class _AnchorStates(
   @override
   Set<WidgetState> get value {
     final focused = _focus.hasPrimaryFocus;
-    final hovered = !_focus.holdsStop;
+    final hovered = !_holdsStop(_focus);
     return {
       for (final state in _states.value)
         if ((state != WidgetState.focused || focused) &&

@@ -1346,11 +1346,14 @@ class GlassContextMenu extends StatefulWidget
     GlassMenuOrder order = ...,
     GlassMenuStyle? style,
     void Function(MotionSource)? onPreviewPressed,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     Key? key,
   })
   final Widget child
   final GlassMenuController? controller
   final bool enabled
+  final FocusNode? focusNode
   final List<GlassMenuEntry> menuChildren
   final void Function()? onClose
   final void Function()? onOpen
@@ -1358,6 +1361,7 @@ class GlassContextMenu extends StatefulWidget
   final GlassMenuOrder order
   final Widget Function(BuildContext)? previewBuilder
   final String? semanticLabel
+  final WidgetStatesController? statesController
   final GlassMenuStyle? style
   overrides: createState
 enum GlassControlSize
@@ -2569,17 +2573,25 @@ class GlassMenuAnchor extends StatefulWidget
     GlassMenuOrder order = ...,
     GlassMenuStyle? style,
     MenuSource? Function(RenderBox)? sourceOf,
+    Widget? sourceLook,
+    MotionSource? heldSource,
+    bool scalesOnPress = ...,
+    GlassMenuSelection? selection,
     Key? key,
   })
   final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
   final Widget? child
   final GlassMenuController? controller
   final bool enabled
+  final MotionSource? heldSource
   final List<GlassMenuEntry> menuChildren
   final void Function()? onClose
   final void Function()? onOpen
   final GlassMenuOrder order
+  final bool scalesOnPress
+  final GlassMenuSelection? selection
   final String? semanticLabel
+  final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
   final GlassMenuStyle? style
   overrides: createState
@@ -2666,6 +2678,11 @@ class GlassMenuSection extends GlassMenuEntry
   final bool palette
   final bool singleSelection
   final String? title
+final class GlassMenuSelection
+  const GlassMenuSelection({Object? value, void Function(Object?)? onChanged})
+  final void Function(Object?)? onChanged
+  final Object? value
+  overrides: ==, hashCode
 class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
     TextStyle? textStyle,
@@ -11022,6 +11039,7 @@ class GlassMenuItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuItemState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuOrder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)

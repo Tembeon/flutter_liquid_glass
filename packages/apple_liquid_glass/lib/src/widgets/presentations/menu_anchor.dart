@@ -37,6 +37,9 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.da
 /// Opens and closes the menu of a [GlassMenuAnchor] or a
 /// [GlassContextMenu] from code.
 ///
+/// A controller follows the newest menu that takes it, and a menu lets it go
+/// only if it still holds it, as Flutter's `MenuController` does.
+///
 /// Flutter: `MenuController`.
 ///
 /// See also:
@@ -121,6 +124,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   List<GlassMenuEntry> get _entries;
   GlassMenuOrder get _order;
+  GlassMenuSelection? get _selection => null;
   GlassMenuController? get _controller;
   bool get _enabled;
   String? get _semanticLabel;
@@ -185,8 +189,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void initState() {
     super.initState();
     _controller?._host = this;
-    _content.entries = _entries;
-    _content.order = _order;
+    _content
+      ..entries = _entries
+      ..order = _order
+      ..selection = _selection;
   }
 
   /// Takes a new configuration of the host's widget.
@@ -201,9 +207,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _controller?._host = this;
     }
     final changed =
-        !identical(_entries, _content.entries) || _order != _content.order;
-    _content.entries = _entries;
-    _content.order = _order;
+        !identical(_entries, _content.entries) ||
+        _order != _content.order ||
+        _selection != _content.selection;
+    _content
+      ..entries = _entries
+      ..order = _order
+      ..selection = _selection;
     if (changed) _contentChanged(animate: true);
     if (wasEnabled && !_enabled) _close();
   }

@@ -104,6 +104,7 @@ final List<Entry> registry = [
       'GlassMenuDivider',
       'GlassMenuItem',
       'GlassMenuSection',
+      'GlassMenuSelection',
       'GlassMenuWidget',
       'GlassSubmenu',
     ],

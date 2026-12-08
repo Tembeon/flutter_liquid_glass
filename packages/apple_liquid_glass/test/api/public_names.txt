@@ -201,6 +201,7 @@ GlassMenuItem
 GlassMenuItemState
 GlassMenuOrder
 GlassMenuSection
+GlassMenuSelection
 GlassMenuStyle
 GlassMenuWidget
 GlassMerge
