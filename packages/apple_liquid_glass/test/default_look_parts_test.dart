@@ -168,7 +168,7 @@ void main() {
             ),
             arrowBuilder: (context, arrow) =>
                 GlassDatePickerArrowChevron(details: arrow, color: _ink),
-            weekdayBuilder: (context, label) => Text(label),
+            weekdayBuilder: (context, weekday) => Text(weekday.label),
             monthYearBuilder: (context, details) => const SizedBox.expand(),
           ),
         ),

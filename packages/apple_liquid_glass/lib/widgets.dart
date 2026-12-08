@@ -54,6 +54,7 @@ export 'src/widgets/controls/date_picker.dart'
         GlassCountDownPicker,
         GlassDatePicker,
         GlassDatePickerArrowChevron,
+        GlassDatePickerDayCell,
         GlassDatePickerTitleLabel,
         GlassMonthYearPicker,
         GlassTimePicker;

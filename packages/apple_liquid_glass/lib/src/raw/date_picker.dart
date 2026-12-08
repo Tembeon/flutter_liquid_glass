@@ -99,9 +99,8 @@ class const RawGlassDatePicker({
   /// Builds each month arrow.
   required final GlassDatePickerArrowBuilder arrowBuilder,
 
-  /// Builds the initial of a weekday, given its text.
-  required final Widget Function(BuildContext context, String label)
-  weekdayBuilder,
+  /// Builds the head of each weekday's column.
+  required final GlassDatePickerWeekdayBuilder weekdayBuilder,
 
   /// Builds the month and year wheels.
   required final GlassDatePickerMonthYearBuilder monthYearBuilder,
@@ -832,7 +831,8 @@ class _RawGlassDatePickerState()
                                       width: _Metrics.cell,
                                       child: widget.weekdayBuilder(
                                         context,
-                                        loc.weekdayAbbreviation(
+                                        _weekday(
+                                          loc,
                                           (widget.firstDayOfWeek + i - 1) % 7 +
                                               1,
                                         ),

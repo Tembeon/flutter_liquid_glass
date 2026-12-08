@@ -33,7 +33,9 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerMonthYear,
         GlassDatePickerMonthYearBuilder,
         GlassDatePickerTitle,
-        GlassDatePickerTitleBuilder;
+        GlassDatePickerTitleBuilder,
+        GlassDatePickerWeekday,
+        GlassDatePickerWeekdayBuilder;
 export 'src/raw/list.dart' show RawGlassList, RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;

@@ -41,6 +41,8 @@ class const GlassMonthYearPicker({
   required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest month that can be picked; null for no limit.
+  ///
+  /// Later than [maximumDate], both are ignored, as UIKit ignores them.
   final DateTime? minimumDate,
 
   /// The latest month that can be picked; null for no limit.
@@ -56,31 +58,19 @@ class const GlassMonthYearPicker({
   /// The size of the wheels.
   static const Size size = Size(288, 216);
 
-  DateTime _bounded(int year, int month) {
-    final picked = DateTime(year, month);
-    if (minimumDate case final first?
-        when picked.isBefore(DateTime(first.year, first.month))) {
-      return DateTime(first.year, first.month);
-    }
-    if (maximumDate case final last?
-        when picked.isAfter(DateTime(last.year, last.month))) {
-      return DateTime(last.year, last.month);
-    }
-    return picked;
-  }
-
   @override
   Widget build(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, style);
     final onChanged = this.onChanged;
+    final bounds = GlassDateBounds(minimumDate, maximumDate);
     final wheels = _MonthYearWheels(
       look: look,
       enabled: onChanged != null,
       details: GlassDatePickerMonthYear(
         month: DateTime(value.year, value.month),
-        firstDate: minimumDate,
-        lastDate: maximumDate,
-        onChanged: (year, month) => onChanged?.call(_bounded(year, month)),
+        bounds: bounds,
+        onChanged: (year, month) =>
+            onChanged?.call(bounds.clampMonth(DateTime(year, month))),
       ),
     );
     return DefaultTextStyle(

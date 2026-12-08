@@ -184,9 +184,6 @@ final class const GlassDatePickerTitle({
 }) {
   /// Describes the title.
   this;
-
-  /// The title's states as they change; the same as [statesListenable].
-  ValueListenable<Set<WidgetState>> get states => statesListenable;
 }
 
 /// Builds the month title of a [RawGlassDatePicker], a button that shows
@@ -247,17 +244,13 @@ final class const GlassDatePickerMonthYear({
   /// A clamped month comes back as a new [month], which the default wheels turn
   /// to, as UIKit's roll back.
   required final void Function(int year, int month) onChanged,
-  final GlassDateBounds? _bounds,
-  final DateTime? _firstDate,
-  final DateTime? _lastDate,
-}) {
-  /// Describes the wheels.
-  this;
 
   /// The moments the picker offers; the wheels themselves show every month
   /// of every year, as UIKit's do.
-  GlassDateBounds get bounds =>
-      _bounds ?? GlassDateBounds(_firstDate, _lastDate);
+  required final GlassDateBounds bounds,
+}) {
+  /// Describes the wheels.
+  this;
 }
 
 /// Builds the month and year wheels a [RawGlassDatePicker] shows in place

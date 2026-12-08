@@ -1316,8 +1316,9 @@ final class GlassDateBounds
   factory GlassDateBounds(DateTime? minimum, DateTime? maximum)
   DateTime clamp(DateTime value)
   DateTime clampDay(DateTime value)
-  final DateTime? first
-  final DateTime? last
+  DateTime clampMonth(DateTime month)
+  final DateTime? maximum
+  final DateTime? minimum
   bool offersDay(DateTime day)
   bool offersMonth(DateTime month)
   overrides: ==, hashCode
@@ -1327,22 +1328,28 @@ class GlassDatePicker extends StatelessWidget
     required void Function(DateTime)? onChanged,
     DateTime? minimumDate,
     DateTime? maximumDate,
+    bool Function(DateTime)? selectableDayPredicate,
+    void Function(DateTime)? onDisplayedMonthChanged,
     int? firstDayOfWeek,
     DateTime? today,
     GlassDatePickerStyle? style,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? restorationId,
+    bool defersDays = ...,
     Key? key,
   })
   final bool autofocus
+  final bool defersDays
   final int? firstDayOfWeek
   final FocusNode? focusNode
   static const double maxTextScale
   final DateTime? maximumDate
   final DateTime? minimumDate
   final void Function(DateTime)? onChanged
+  final void Function(DateTime)? onDisplayedMonthChanged
   final String? restorationId
+  final bool Function(DateTime)? selectableDayPredicate
   final GlassDatePickerStyle? style
   final DateTime? today
   final DateTime value
@@ -1352,12 +1359,12 @@ final class GlassDatePickerArrow
     required bool next,
     required bool pointsRight,
     required bool enabled,
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final bool enabled
   final bool next
   final bool pointsRight
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
 typedef GlassDatePickerArrowBuilder = Widget Function(BuildContext, GlassDatePickerArrow)
 class GlassDatePickerArrowChevron extends StatelessWidget
   const GlassDatePickerArrowChevron({
@@ -1375,15 +1382,42 @@ final class GlassDatePickerDay
     required bool selected,
     required bool today,
     required bool enabled,
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final DateTime date
   final bool enabled
   final bool selected
   final Size size
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
   final bool today
 typedef GlassDatePickerDayBuilder = Widget Function(BuildContext, GlassDatePickerDay)
+class GlassDatePickerDayCell extends StatelessWidget
+  const GlassDatePickerDayCell({
+    required GlassDatePickerDay details,
+    required Color color,
+    required Color accentColor,
+    required Color selectedColor,
+    required Color onAccentColor,
+    required Color unavailableColor,
+    required Color todayFillColor,
+    required TextStyle style,
+    required TextStyle selectedStyle,
+    GlassTextScale? scale,
+    GlassHighlightLook? highlights,
+    Key? key,
+  })
+  final Color accentColor
+  final Color color
+  final GlassDatePickerDay details
+  final GlassHighlightLook? highlights
+  final Color onAccentColor
+  final GlassTextScale? scale
+  final Color selectedColor
+  final TextStyle selectedStyle
+  final TextStyle style
+  final Color todayFillColor
+  final Color unavailableColor
+  overrides: build, debugFillProperties
 enum GlassDatePickerMode
   date,
   time,
@@ -1391,12 +1425,10 @@ enum GlassDatePickerMode
 final class GlassDatePickerMonthYear
   const GlassDatePickerMonthYear({
     required DateTime month,
-    required DateTime? firstDate,
-    required DateTime? lastDate,
     required void Function(int, int) onChanged,
+    required GlassDateBounds bounds,
   })
-  final DateTime? firstDate
-  final DateTime? lastDate
+  final GlassDateBounds bounds
   final DateTime month
   final void Function(int, int) onChanged
 typedef GlassDatePickerMonthYearBuilder = Widget Function(BuildContext, GlassDatePickerMonthYear)
@@ -1459,11 +1491,11 @@ final class GlassDatePickerTitle
     required String text,
     required bool showsYearPicker,
     required MotionSelection<double> chevronAngle,
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final MotionSelection<double> chevronAngle
   final bool showsYearPicker
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
   final String text
 typedef GlassDatePickerTitleBuilder = Widget Function(BuildContext, GlassDatePickerTitle)
 class GlassDatePickerTitleLabel extends StatelessWidget
@@ -1479,6 +1511,11 @@ class GlassDatePickerTitleLabel extends StatelessWidget
   final GlassDatePickerTitle details
   final TextStyle style
   overrides: build
+final class GlassDatePickerWeekday
+  const GlassDatePickerWeekday({required String label, required int weekday})
+  final String label
+  final int weekday
+typedef GlassDatePickerWeekdayBuilder = Widget Function(BuildContext, GlassDatePickerWeekday)
 class GlassDefaultTextStyle extends StatelessWidget
   const GlassDefaultTextStyle({
     required GlassTextRole role,
@@ -7853,31 +7890,37 @@ class RawGlassDatePicker extends StatefulWidget
     required Widget Function(BuildContext, GlassDatePickerDay) dayBuilder,
     required Widget Function(BuildContext, GlassDatePickerTitle) titleBuilder,
     required Widget Function(BuildContext, GlassDatePickerArrow) arrowBuilder,
-    required Widget Function(BuildContext, String) weekdayBuilder,
+    required Widget Function(BuildContext, GlassDatePickerWeekday) weekdayBuilder,
     required Widget Function(BuildContext, GlassDatePickerMonthYear) monthYearBuilder,
     DateTime? minimumDate,
     DateTime? maximumDate,
+    bool Function(DateTime)? selectableDayPredicate,
+    void Function(DateTime)? onDisplayedMonthChanged,
     int firstDayOfWeek = ...,
     DateTime? today,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? restorationId,
+    bool defersDays = ...,
     Key? key,
   })
   final Widget Function(BuildContext, GlassDatePickerArrow) arrowBuilder
   final bool autofocus
   final Widget Function(BuildContext, GlassDatePickerDay) dayBuilder
+  final bool defersDays
   final int firstDayOfWeek
   final FocusNode? focusNode
   final DateTime? maximumDate
   final DateTime? minimumDate
   final Widget Function(BuildContext, GlassDatePickerMonthYear) monthYearBuilder
   final void Function(DateTime)? onChanged
+  final void Function(DateTime)? onDisplayedMonthChanged
   final String? restorationId
+  final bool Function(DateTime)? selectableDayPredicate
   final Widget Function(BuildContext, GlassDatePickerTitle) titleBuilder
   final DateTime? today
   final DateTime value
-  final Widget Function(BuildContext, String) weekdayBuilder
+  final Widget Function(BuildContext, GlassDatePickerWeekday) weekdayBuilder
   overrides: createState
 class RawGlassList extends StatefulWidget
   const RawGlassList({
@@ -10458,6 +10501,8 @@ class GlassDatePickerMonthYear (see package:apple_liquid_glass/apple_liquid_glas
 typedef GlassDatePickerMonthYearBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassDatePickerTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerWeekday (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassDatePickerWeekdayBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassListRowBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10588,6 +10633,7 @@ enum GlassControlSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCountDownPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerArrowChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerDayCell (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassDatePickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)

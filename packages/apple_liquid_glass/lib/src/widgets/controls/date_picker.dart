@@ -216,8 +216,8 @@ class const GlassDatePicker({
                 color: look.labelColor!,
               ),
             ),
-            weekdayBuilder: (context, label) => Text(
-              label,
+            weekdayBuilder: (context, details) => Text(
+              details.label,
               textAlign: TextAlign.center,
               textScaler: weekdays.scaler,
               style: weekday,
@@ -229,39 +229,6 @@ class const GlassDatePicker({
       ),
     );
   }
-}
-
-/// Package-internal members of [GlassDatePicker].
-@internal
-extension GlassDatePickerInternal on GlassDatePicker {
-  /// Creates a calendar as [GlassDatePicker.new] does.
-  static GlassDatePicker create({
-    required DateTime value,
-    required ValueChanged<DateTime>? onChanged,
-    DateTime? minimumDate,
-    DateTime? maximumDate,
-    int? firstDayOfWeek,
-    DateTime? today,
-    GlassDatePickerStyle? style,
-    FocusNode? focusNode,
-    bool autofocus = false,
-    String? restorationId,
-    bool defersDays = false,
-    Key? key,
-  }) => GlassDatePicker(
-    value: value,
-    onChanged: onChanged,
-    minimumDate: minimumDate,
-    maximumDate: maximumDate,
-    firstDayOfWeek: firstDayOfWeek,
-    today: today,
-    style: style,
-    focusNode: focusNode,
-    autofocus: autofocus,
-    restorationId: restorationId,
-    defersDays: defersDays,
-    key: key,
-  );
 }
 
 /// The iOS 27 time picker: the hour and minute wheels, with an AM/PM wheel

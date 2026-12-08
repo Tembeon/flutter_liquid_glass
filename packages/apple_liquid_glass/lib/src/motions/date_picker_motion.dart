@@ -105,10 +105,6 @@ abstract final class DatePickerTuning() {
   /// wheels").
   static const double yearPickerDuration = 0.25;
 
-  /// The timing curve of the change between the day grid and the month and
-  /// year wheels: UIKit's ease in and out.
-  static const yearPickerCurve = Curves.easeInOut;
-
   /// The time from the lift of the tap on the month title to the start of
   /// the wheels fading in; UIKit builds the wheels first.
   ///
@@ -674,8 +670,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// [DatePickerTuning.yearPickerHideDelay] later
   /// ([DatePickerTuning.yearPickerHideDelayWhileShowing] when the
   /// wheels still fade in) and runs
-  /// [DatePickerTuning.yearPickerDuration] seconds on
-  /// [DatePickerTuning.yearPickerCurve] from wherever the previous
+  /// [DatePickerTuning.yearPickerDuration] seconds on UIKit's ease in and
+  /// out ([TimingCurve.easeInOut]) from wherever the previous
   /// change stands then, as UIKit restarts its animations from the
   /// presentation value; until then the previous change goes on.
   ///
@@ -695,7 +691,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _years.animate(
       t,
       target,
-      animation: const TimingCurve(
+      animation: const TimingCurve.easeInOut(
         duration: DatePickerTuning.yearPickerDuration,
       ),
       delay: delay,
@@ -704,7 +700,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
       _turns.animate(
         t,
         target,
-        animation: const TimingCurve(
+        animation: const TimingCurve.easeInOut(
           duration: DatePickerTuning.yearPickerDuration,
           additive: true,
         ),

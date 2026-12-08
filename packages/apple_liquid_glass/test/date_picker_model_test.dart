@@ -1,8 +1,6 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart'
-    show GlassDatePickerDayCell;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -61,7 +59,7 @@ RawGlassDatePicker _raw({
   dayBuilder: dayBuilder,
   titleBuilder: (context, title) => Text(title.text),
   arrowBuilder: (context, arrow) => Center(child: Text(arrow.next ? '>' : '<')),
-  weekdayBuilder: (context, label) => Text(label),
+  weekdayBuilder: (context, weekday) => Text(weekday.label),
   monthYearBuilder:
       monthYearBuilder ?? (context, details) => const SizedBox.expand(),
 );

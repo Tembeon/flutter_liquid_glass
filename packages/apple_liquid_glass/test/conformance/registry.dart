@@ -980,6 +980,7 @@ final List<Entry> registry = [
       'GlassDatePickerTitle',
       'GlassDatePickerArrow',
       'GlassDatePickerMonthYear',
+      'GlassDatePickerWeekday',
     ],
     look: Look.builder,
     kind: Kind.grid,
@@ -998,15 +999,15 @@ final List<Entry> registry = [
           child: Center(child: Text('${day.date.day}')),
         ),
         titleBuilder: (context, title) => ListenableBuilder(
-          listenable: title.states,
+          listenable: title.statesListenable,
           builder: (context, _) {
-            probe.states = title.states.value;
+            probe.states = title.statesListenable.value;
             return Text(title.text);
           },
         ),
         arrowBuilder: (context, arrow) =>
             Center(child: Text(arrow.next ? '>' : '<')),
-        weekdayBuilder: (context, label) => Text(label),
+        weekdayBuilder: (context, weekday) => Text(weekday.label),
         monthYearBuilder: (context, details) => const SizedBox.expand(),
       ),
     ),
@@ -1330,6 +1331,9 @@ const Map<String, String> nonInteractive = {
   'GlassDatePickerArrowChevron':
       "a part of a date picker's look, drawn from the raw date picker's "
       'details; the arrow around it takes the input',
+  'GlassDatePickerDayCell':
+      "a part of a date picker's look, drawn from the raw date picker's "
+      "details; the day's zone around it takes the input",
   'GlassDatePickerTitleLabel':
       "a part of a date picker's look, drawn from the raw date picker's "
       'details; the title around it takes the input',

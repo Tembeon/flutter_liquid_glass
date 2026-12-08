@@ -109,6 +109,7 @@ GlassDatePickerArrowBuilder
 GlassDatePickerArrowChevron
 GlassDatePickerDay
 GlassDatePickerDayBuilder
+GlassDatePickerDayCell
 GlassDatePickerMode
 GlassDatePickerMonthYear
 GlassDatePickerMonthYearBuilder
@@ -116,6 +117,8 @@ GlassDatePickerStyle
 GlassDatePickerTitle
 GlassDatePickerTitleBuilder
 GlassDatePickerTitleLabel
+GlassDatePickerWeekday
+GlassDatePickerWeekdayBuilder
 GlassDefaultTextStyle
 GlassDimension
 GlassDimensionRange

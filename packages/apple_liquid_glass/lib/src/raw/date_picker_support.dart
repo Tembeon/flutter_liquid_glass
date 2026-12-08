@@ -23,6 +23,12 @@ typedef _Grid = ({
   Widget grid,
 });
 
+GlassDatePickerWeekday _weekday(GlassLocalizations loc, int weekday) =>
+    GlassDatePickerWeekday(
+      label: loc.weekdayAbbreviation(weekday),
+      weekday: weekday,
+    );
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 

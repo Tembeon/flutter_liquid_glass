@@ -1368,7 +1368,7 @@ void main() {
                 titleBuilder: (context, title) => Text(title.text),
                 arrowBuilder: (context, arrow) =>
                     Center(child: Text(arrow.next ? '>' : '<')),
-                weekdayBuilder: (context, label) => Text(label),
+                weekdayBuilder: (context, weekday) => Text(weekday.label),
                 monthYearBuilder: (context, details) => const SizedBox.expand(),
               ),
             ),

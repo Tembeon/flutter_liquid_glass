@@ -50,4 +50,21 @@ void main() {
     await _turnTwo(tester, wheels.last);
     expect(picked.last, DateTime(2027, 2));
   });
+
+  testWidgets('bounds whose maximum lies before their minimum offer every '
+      'month, as UIKit ignores them', (tester) async {
+    final picked = <DateTime>[];
+    await tester.pumpWidget(
+      _app(
+        GlassMonthYearPicker(
+          value: DateTime(2026, 10),
+          minimumDate: DateTime(2027, 6),
+          maximumDate: DateTime(2026, 3),
+          onChanged: picked.add,
+        ),
+      ),
+    );
+    await _turnTwo(tester, find.byType(ListWheelScrollView).last);
+    expect(picked, [DateTime(2028, 10)]);
+  });
 }
