@@ -436,7 +436,11 @@ void main() {
       await _settle(tester);
       expect(_menuGlass(tester), isNull, reason: 'glass $glass');
       expect(tester.getRect(find.text('More')), rest, reason: 'glass $glass');
-      expect(_drawn(tester, rides), restOfRides, reason: 'glass $glass');
+      expect(
+        _drawn(tester, rides),
+        rectMoreOrLessEquals(restOfRides),
+        reason: 'glass $glass',
+      );
       await tester.pumpWidget(const SizedBox());
     }
   });

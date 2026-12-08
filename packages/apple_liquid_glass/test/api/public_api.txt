@@ -3053,21 +3053,23 @@ class GlassSafeAreaBar extends StatefulWidget
   final Widget child
   final AxisDirection edge
   overrides: createState
-class GlassScope extends StatefulWidget
+class GlassScope extends StatelessWidget
   const GlassScope({
     required Widget child,
     GlassThemeData data = ...,
-    GlassTraitsOverrideData? traits,
+    GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     Spring themeSpring = ...,
+    GlassBarColumnBehavior? barColumnBehavior,
     Key? key,
   })
+  final GlassBarColumnBehavior? barColumnBehavior
   final Widget child
   final GlassThemeData data
   final GlassRenderer renderer
   final Spring themeSpring
-  final GlassTraitsOverrideData? traits
-  overrides: createState
+  final GlassTraitsOverrideData traits
+  overrides: build
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
     required AxisDirection edge,

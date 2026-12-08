@@ -38,12 +38,14 @@ class GlassTestScope extends StatelessWidget
   const GlassTestScope({
     required Widget child,
     GlassThemeData data = ...,
+    GlassTraitsOverrideData traits = ...,
     Spring themeSpring = ...,
     Key? key,
   })
   final Widget child
   final GlassThemeData data
   final Spring themeSpring
+  final GlassTraitsOverrideData traits
   overrides: build
 extension GlassTester on WidgetTester
   Future<void> clearGlassField(Finder field)

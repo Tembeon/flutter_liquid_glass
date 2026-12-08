@@ -20,17 +20,21 @@ class const GlassTestScope({
   /// The theme, as [GlassScope.data].
   final GlassThemeData data = const GlassThemeData(),
 
+  /// The traits set over the platform's, as [GlassScope.traits].
+  final GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+
   /// The spring a change of [data] mixes on, as [GlassScope.themeSpring].
   final Spring themeSpring = Spring.smooth,
   super.key,
 }) extends StatelessWidget {
-  /// Puts [child] under a scope of [data].
+  /// Puts [child] under a scope of [data] and [traits].
   this;
 
   @override
   Widget build(BuildContext context) => GlassScope(
     renderer: const FlatGlassRenderer(),
     data: data,
+    traits: traits,
     themeSpring: themeSpring,
     child: child,
   );

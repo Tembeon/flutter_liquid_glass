@@ -154,19 +154,6 @@ class const _Posed({
 /// The text and icon style of everything the gallery draws itself.
 class const _Ambient({required final Widget child}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => DefaultTextStyle(
-    style: TextStyle(
-      color: GlassDynamicColor.resolve(GlassColors.label, context),
-    ),
-    child: GlassDefaultTextStyle(
-      role: GlassTextRole.body,
-      child: IconTheme(
-        data: IconThemeData(
-          color: GlassDynamicColor.resolve(GlassColors.label, context),
-          size: 22,
-        ),
-        child: child,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      IconTheme.merge(data: const IconThemeData(size: 22), child: child);
 }

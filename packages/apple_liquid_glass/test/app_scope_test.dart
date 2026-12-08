@@ -41,4 +41,53 @@ void main() {
     );
     expect(renderer, const FakeGlassRenderer());
   });
+
+  testWidgets("the scope's own traits reach its theme spring: under their "
+      'Reduce Motion a new theme shows at once', (tester) async {
+    final seen = <Color?>[];
+    Widget scope(Color color) => GlassScope(
+      renderer: const FlatGlassRenderer(),
+      traits: const GlassTraitsOverrideData(reduceMotion: true),
+      data: GlassThemeData(primaryColor: color),
+      child: Builder(
+        builder: (context) {
+          seen.add(GlassTheme.of(context).primaryColor);
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpWidget(scope(const Color(0xFF000000)));
+    await tester.pumpWidget(scope(const Color(0xFFFFFFFF)));
+    expect(seen.last, const Color(0xFFFFFFFF));
+  });
+
+  testWidgets("the scope's default text is the body style in the label "
+      'color of its traits, and follows a root forced dark', (tester) async {
+    late BuildContext inside;
+    Widget scope(Brightness brightness) => MediaQuery(
+      data: const MediaQueryData(),
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        traits: GlassTraitsOverrideData(brightness: brightness),
+        child: Builder(
+          builder: (context) {
+            inside = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    Color label(Brightness brightness) => GlassDynamicColor.resolveWith(
+      GlassColors.label,
+      GlassTraits(brightness: brightness),
+    );
+    await tester.pumpWidget(scope(Brightness.light));
+    final style = DefaultTextStyle.of(inside).style;
+    expect(style.fontSize, GlassTextRole.body.size);
+    expect(style.color, label(Brightness.light));
+    expect(IconTheme.of(inside).color, label(Brightness.light));
+    await tester.pumpWidget(scope(Brightness.dark));
+    expect(DefaultTextStyle.of(inside).style.color, label(Brightness.dark));
+    expect(IconTheme.of(inside).color, label(Brightness.dark));
+  });
 }
