@@ -530,7 +530,6 @@ class const GlassTheme({
   static Color? primaryColorOf(BuildContext context) =>
       _of(context, _GlassThemeAspect.primaryColor)?.primaryColor;
 
-  // The app's accent, else the system's.
   static Color _accentOf(BuildContext context) =>
       primaryColorOf(context) ?? GlassColors.systemBlue;
 

@@ -210,6 +210,10 @@ enum GlassTextRole(
   /// The height of one line at the default setting, large.
   double get lineHeight => lineHeights[_large];
 
+  /// [lineHeight] as a multiple of [size], as [TextStyle.height] takes it:
+  /// the system font's line box for text that keeps it.
+  double get height => lineHeight / size;
+
   /// The style at the default setting.
   ///
   /// It carries no line height: text lays out to its font's own, as UIKit
@@ -308,15 +312,12 @@ class const GlassDefaultTextStyle({
   Widget build(BuildContext context) {
     final scale = GlassTextScale.of(context, max: maxTextScale, role: role);
     final merged = GlassTheme.textStyleOf(context, role).merge(style);
-    final color = merged.color;
     return scale.apply(
       DefaultTextStyle.merge(
         style: scale.resolve(
-          color == null
-              ? merged
-              : merged.copyWith(
-                  color: GlassDynamicColor.resolve(color, context),
-                ),
+          merged.copyWith(
+            color: GlassDynamicColor.maybeResolve(merged.color, context),
+          ),
         ),
         textAlign: textAlign,
         maxLines: maxLines,

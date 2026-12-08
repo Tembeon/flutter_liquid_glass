@@ -81,10 +81,6 @@ class const PinnedHeaderScope({
   /// [collapse] as the content scrolls, and tells [headers] of them.
   this;
 
-  /// Where a header pins with the content scrolled [scrolled] points: at
-  /// the bar's far edge.
-  double lineAt(double scrolled) => top - scrolled.clamp(0.0, collapse);
-
   /// The scope above [context], or null outside a content scroll.
   static PinnedHeaderScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PinnedHeaderScope>();

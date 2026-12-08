@@ -39,7 +39,7 @@ class MenuContent({
   /// The styles and scales row titles and subtitles are measured in when
   /// they may wrap, the ones they draw in; null measures every text as one
   /// line.
-  ({MenuText title, MenuText subtitle})? text;
+  ({MenuText title, MenuText subtitle})? texts;
 
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
@@ -119,7 +119,7 @@ class MenuContent({
     int maxLines, {
     required bool subtitle,
   }) {
-    final texts = this.text;
+    final texts = this.texts;
     if (texts == null) return 1;
     final (:style, :scale) = subtitle ? texts.subtitle : texts.title;
     final lines = scale

@@ -173,14 +173,12 @@ class const _PopUpChevrons() extends StatelessWidget {
   static const Size size = Size(12.33, 14.67);
 
   @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: CustomPaint(
-        size: size,
-        painter: _ChevronsPainter(glyphColorOf(context)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: size,
+      painter: _ChevronsPainter(glyphColorOf(context)),
+    ),
+  );
 }
 
 class _ChevronsPainter(final Color color) extends CustomPainter {

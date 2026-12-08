@@ -27,9 +27,8 @@ import 'package:meta/meta.dart' show protected;
 /// from that boundary's layer, which holds the last frame until the
 /// boundary is disposed.
 ///
-/// A box that is a repaint boundary itself is not painted again when its
-/// parent only moves it, and a box whose [paint] does not call super keeps
-/// nothing: either calls [capturePresented] itself once it knows its place.
+/// A box that a parent can move without painting it, or whose [paint] does
+/// not call super, calls [capturePresented] itself.
 ///
 /// ```dart
 /// class RenderSlide(final ValueChanged<Offset> _moved) extends RenderProxyBox

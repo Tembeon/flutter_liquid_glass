@@ -216,16 +216,12 @@ extension GlassDatePickerLabel on GlassDatePickerStyle {
 const _title = TextStyle(height: 1.2);
 final _weekday = TextStyle(
   fontWeight: FontWeight.w600,
-  height:
-      GlassDatePickerStyleInternal.weekdayRole.lineHeight /
-      GlassDatePickerStyleInternal.weekdayRole.size,
+  height: GlassDatePickerStyleInternal.weekdayRole.height,
 );
 const _day = TextStyle(height: 1.2);
 const _daySelected = TextStyle(fontWeight: FontWeight.w600, height: 1.2);
 final _compact = TextStyle(
-  height:
-      GlassDatePickerStyleInternal.labelRole.lineHeight /
-      GlassDatePickerStyleInternal.labelRole.size,
+  height: GlassDatePickerStyleInternal.labelRole.height,
 );
 
 // Today's disc: the accent at 12 percent (calendar passport).

@@ -49,7 +49,8 @@ import 'package:flutter/widgets.dart';
 ///  * a [GlassTheme] of [theme], which moves to a new [theme] on
 ///    [themeSpring] as [GlassThemeData.lerp] interpolates (Flutter: the
 ///    `AnimatedTheme` of `MaterialApp`), and switches at once under the
-///    Reduce Motion of the traits above it; while it moves, a widget that
+///    Reduce Motion of the traits above it unless [themeSpring] names a
+///    reduced form of its own; while it moves, a widget that
 ///    reads a part of the theme that differs between the two rebuilds
 ///    every frame, and at rest the theme is [theme] exactly;
 ///  * a [GlassRendererScope] of [renderer];

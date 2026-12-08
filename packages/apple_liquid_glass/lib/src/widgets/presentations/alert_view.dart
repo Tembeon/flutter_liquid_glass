@@ -201,7 +201,7 @@ class _AlertViewState() extends State<_AlertView> {
       GlassTheme.textStyleOf(context, GlassTextRole.body)
           .merge(
             TextStyle(
-              height: _AlertLook.textHeight,
+              height: GlassTextRole.body.height,
               fontWeight: action.isDefaultAction
                   ? _AlertLook.preferredWeight
                   : FontWeight.w500,
@@ -374,7 +374,7 @@ class _AlertViewState() extends State<_AlertView> {
         text(
           GlassTextRole.headline,
           TextStyle(
-            height: _AlertLook.textHeight,
+            height: GlassTextRole.headline.height,
             fontWeight: both ? FontWeight.w600 : _AlertLook.singleHeaderWeight,
             color: label,
           ),
@@ -390,7 +390,7 @@ class _AlertViewState() extends State<_AlertView> {
                   height: _AlertLook.messageHeight,
                   color: colors.secondaryLabel,
                 )
-              : TextStyle(height: _AlertLook.textHeight, color: label),
+              : TextStyle(height: GlassTextRole.body.height, color: label),
           _look.messageTextStyle,
           message,
         ),

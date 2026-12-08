@@ -15,7 +15,8 @@ final class ThemeChangeMotion({super.clock}) extends Motion {
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
-  /// Starts a change at time [t] on [spring], from where the progress is.
+  /// Starts a change at time [t] on [spring]: the progress goes back to 0,
+  /// the theme it now leaves, and springs to 1.
   void change(double t, Spring spring) {
     advance(t);
     _progress

@@ -20,12 +20,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// outline and `CupertinoFocusHalo`, with Cupertino's focus constants, which
 /// [GlassHighlightLook] keeps): a stroke outside the body's shape in the
 /// body's color at Cupertino's focus opacity, lightness and saturation; the
-/// color of an untinted body, or of
-/// one without a hue (white, a gray, which Cupertino's rule turns red), is
-/// derived from systemBlue, as Cupertino's from `activeBlue`. It is an
-/// approximation of the platform pending a measurement. Under Increase
-/// Contrast the ring is opaque and its base color takes its increased
-/// contrast value: an approximation, not measured.
+/// color of an untinted body, or of one without a hue (white, a gray, which
+/// Cupertino's rule turns red), is derived from systemBlue, as Cupertino's
+/// from `activeBlue`. It is an approximation of the platform pending a
+/// measurement. Under Increase Contrast the ring is opaque and the tint takes
+/// its increased contrast value: an approximation, not measured.
 ///
 /// The hover response is a pressed body's wash at [hoverGain] of its
 /// strength: the touch glow's wash offset added to every color channel
@@ -140,19 +139,19 @@ final class const GlassHighlightLook._(
 
   static const double _hueless = 0.05;
 
-  static Color _ringColor(Color? given, Color? base, GlassTraits traits) {
+  static Color _ringColor(Color? given, Color? tint, GlassTraits traits) {
     final Color color;
     if (given != null) {
       color = GlassDynamicColor.resolveWith(given, traits);
     } else {
-      var tint = GlassDynamicColor.resolveWith(
-        base ?? GlassColors.systemBlue,
+      var base = GlassDynamicColor.resolveWith(
+        tint ?? GlassColors.systemBlue,
         traits,
       );
-      if (HSLColor.fromColor(tint).saturation < _hueless) {
-        tint = GlassDynamicColor.resolveWith(GlassColors.systemBlue, traits);
+      if (HSLColor.fromColor(base).saturation < _hueless) {
+        base = GlassDynamicColor.resolveWith(GlassColors.systemBlue, traits);
       }
-      color = HSLColor.fromColor(tint.withValues(alpha: _ringOpacity))
+      color = HSLColor.fromColor(base.withValues(alpha: _ringOpacity))
           .withLightness(_ringLightness)
           .withSaturation(_ringSaturation)
           .toColor();

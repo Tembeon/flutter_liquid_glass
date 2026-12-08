@@ -77,11 +77,10 @@ class const GlassLookText({
   Widget build(BuildContext context) {
     final style = this.style;
     if (style == null) return child;
-    final color = style.color;
     return DefaultTextStyle.merge(
-      style: color == null
-          ? style
-          : style.copyWith(color: GlassDynamicColor.resolve(color, context)),
+      style: style.copyWith(
+        color: GlassDynamicColor.maybeResolve(style.color, context),
+      ),
       child: child,
     );
   }

@@ -306,7 +306,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _content.rtl = context.isRightToLeft;
     _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
     final textScale = GlassTextScale.of(context, role: MenuLook.titleRole);
-    _content.text = (
+    _content.texts = (
       title: (style: _style.textStyle!, scale: textScale),
       subtitle: (
         style: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),

@@ -17,7 +17,7 @@
 /// (`GlassFrame`), whose shape is one of the glass renderer's values
 /// (`LiquidShape`); and the theme (`GlassTheme`, `GlassThemeData`,
 /// `GlassColorScheme` and the colours it resolves to,
-/// `GlassResolvedColorScheme`, and the type of `GlassTextTheme`): a
+/// `GlassResolvedColorScheme`, and its type, `GlassTextTheme`): a
 /// container of colours, type and a list of component styles
 /// (`GlassStyle`), found by type, that names no component and does
 /// nothing by itself; and the words the widgets say to assistive

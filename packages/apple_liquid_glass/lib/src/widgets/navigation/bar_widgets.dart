@@ -648,10 +648,9 @@ class const _BarItem({
                     : _disabledIconColor),
             context,
           );
-    final label = barLabelStyleOf(context);
     final scale = GlassTextScale.of(context, role: GlassTextRole.body);
     final text = scale.resolve(
-      label
+      barLabelStyleOf(context)
           .copyWith(fontWeight: prominent ? FontWeight.w600 : null)
           .merge(look?.textStyle)
           .copyWith(
@@ -872,16 +871,11 @@ class const _MoreGlyph() extends StatelessWidget {
   static const double _pitch = 6.67;
 
   @override
-  Widget build(BuildContext context) {
-    final icon = IconTheme.of(context);
-    return SizedBox(
-      width: _width,
-      height: icon.size,
-      child: CustomPaint(
-        painter: _DotsPainter(glyphColorOf(context)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: _width,
+    height: IconTheme.of(context).size,
+    child: CustomPaint(painter: _DotsPainter(glyphColorOf(context))),
+  );
 }
 
 class const _DotsPainter(final Color color) extends CustomPainter {

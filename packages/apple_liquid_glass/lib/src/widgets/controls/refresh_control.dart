@@ -53,33 +53,20 @@ class const GlassRefreshControlStyle({
 /// )
 /// ```
 ///
-/// It stands first in a `CustomScrollView` that scrolls past its top, as
-/// iOS's scroll views do (`BouncingScrollPhysics`), and keeps the content
-/// clear of what covers the top (`MediaQuery.paddingOf(context).top`, the
-/// bars), as UIKit's adjusted content inset does, so the slivers after it
-/// need no top padding of their own. Its control stands right under that,
-/// [height] points tall, pinned to the top of what shows; what the pull
-/// reveals of it shows, and the content covers the rest.
+/// It stands first in a `CustomScrollView`, and its pull, hold and end are
+/// [RawGlassSliverRefreshControl]'s: it keeps the content clear of the bars,
+/// so the slivers after it need no top padding of their own, and the control
+/// is [height] points tall, [titledHeight] with a [title].
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as the
-/// content moves down. A pull of half the scroll view, at most 173.1 points in
-/// the 874 point window ([RefreshMotion.triggerPullFor]), the finger still
-/// down, starts the refresh with a light impact: [onRefresh] runs, the ticks
-/// settle into a tail and spin, a step of 45 degrees every 0.125 s over a
-/// wind-up of half a turn, and the control keeps its height of the content's
-/// inset, so the content comes to rest under it once the finger lifts
-/// ([RefreshMotion]). When the future completes, or [controller] ends the
-/// refresh, the spin stops, the ticks turn on to the next half turn, and the
-/// content scrolls back over the control in 0.33 s, ease in and out; with the
-/// finger still down it gives the control's height back at once. Either way
-/// the control hides once 4 points of it or less still show, as UIKit's does.
-/// A [controller] also starts a refresh from code, as UIKit's
-/// `beginRefreshing()` does: the control spins above what shows until the user
-/// scrolls up to it. The ticks are the label's color while pulled and the
+/// content moves down; a pull of half the scroll view, at most 173.1 points in
+/// the 874 point window, starts the refresh. Refreshing, the ticks settle into
+/// a tail and spin, a step of 45 degrees every 0.125 s over a wind-up of half
+/// a turn ([RefreshMotion]); when the refresh ends, the spin stops and the
+/// ticks turn on to the next half turn. A [controller] starts and ends a
+/// refresh from code. The ticks are the label's color while pulled and the
 /// secondary label's once refreshing, unless the [style] or the theme's says
-/// otherwise. A [title] stands under the ticks in 12 point text, one line, and
-/// the control is [titledHeight] tall. Its pull, hold and end are
-/// [RawGlassSliverRefreshControl]'s.
+/// otherwise. A [title] stands under the ticks in 12 point text, one line.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator with real drags: the pull, the
 /// tail, the spin and the end (refresh control passport, "The pull" and
@@ -132,7 +119,6 @@ class const GlassSliverRefreshControl({
   @override
   Widget build(BuildContext context) {
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
-    final title = this.title;
     return RawGlassSliverRefreshControl(
       onRefresh: onRefresh,
       controller: controller,
@@ -234,7 +220,6 @@ abstract final class _Metrics() {
   static const double ticksBox = 60;
   static const double titledTicksTop = 40.67 - 30;
 
-  // The title: 10 in from each side, its top 59.17 down.
   static const double titleInset = 10;
   static const double titleTop = 59.17;
 }

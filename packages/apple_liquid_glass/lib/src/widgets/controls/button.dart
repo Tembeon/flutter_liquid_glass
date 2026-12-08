@@ -122,8 +122,8 @@ enum GlassControlSize(
 /// "Disabled"). From UIKit's code: a prominent label's white or black, as
 /// `UIButton.Configuration` gives it under Mac Catalyst (glass button passport,
 /// "Prominent title on a light tint"). Measured on the iOS 27.2 simulator: the
-/// label's 17 point text, UIKit's title style (button passport, "Sizes"). The
-/// icon size, the padding and the minimum size are not measured.
+/// label's text and insets at each [GlassControlSize] (button passport,
+/// "Sizes"). The icon size is not measured.
 ///
 /// See also:
 ///
@@ -480,30 +480,32 @@ class GlassButton extends StatelessWidget {
   /// size's corner, and [GlassButtonStyle.builder] is set, and
   /// [GlassButtonStyle.backgroundColor] only on a prominent or flat button.
   ///
-  /// The text, the padding and the least size follow the control size the
-  /// button's style or the theme's sets; the text is its role's style from
-  /// the theme ([GlassTheme.textStyleOf]).
+  /// [GlassButtonStyle.focusColor] and [GlassButtonStyle.hoverColor] stay
+  /// unset too, so the ring and the hover wash derive from the fill. The text
+  /// and the padding follow the control size the button's style or the
+  /// theme's sets; the text is its role's style from the theme
+  /// ([GlassTheme.textStyleOf]).
   GlassButtonStyle defaultStyleOf(BuildContext context) =>
       _defaultsOf(context, GlassTheme.givenStyle(context, style));
 
   GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
     final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
     final size = given?.controlSize ?? GlassControlSize.medium;
-    final text = WidgetStatePropertyAll(
-      GlassTheme.textStyleOf(context, size.textRole),
+    final sized = GlassButtonStyle(
+      textStyle: WidgetStatePropertyAll(
+        GlassTheme.textStyleOf(context, size.textRole),
+      ),
+      padding: WidgetStatePropertyAll(size.padding),
+      minimumSize: const WidgetStatePropertyAll(Size.zero),
+      iconSize: const WidgetStatePropertyAll(_iconSize),
+      controlSize: size,
     );
-    final padding = WidgetStatePropertyAll<EdgeInsetsGeometry?>(size.padding);
     if (_plain) {
-      return GlassButtonStyle(
+      return sized.copyWith(
         foregroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: disabledLabel,
           WidgetState.any: GlassTheme.tintOf(context),
         }),
-        textStyle: text,
-        padding: padding,
-        minimumSize: const WidgetStatePropertyAll(Size.zero),
-        iconSize: const WidgetStatePropertyAll(_iconSize),
-        controlSize: size,
       );
     }
     final label = GlassTheme.colorsOf(context).label;
@@ -513,7 +515,7 @@ class GlassButton extends StatelessWidget {
         alpha: GlassDynamicColor.resolve(_tintedAlpha, context).a * tint.a,
       );
       final content = GlassTheme.contentColorOf(context);
-      return GlassButtonStyle(
+      return sized.copyWith(
         backgroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: _disabledFill,
           WidgetState.any: switch (_variant) {
@@ -530,11 +532,6 @@ class GlassButton extends StatelessWidget {
             _ => label,
           },
         }),
-        textStyle: text,
-        padding: padding,
-        minimumSize: const WidgetStatePropertyAll(Size.zero),
-        iconSize: const WidgetStatePropertyAll(_iconSize),
-        controlSize: size,
       );
     }
     // Prominent clear glass lays a grey over the clear glass, under a title
@@ -552,7 +549,7 @@ class GlassButton extends StatelessWidget {
         ? null
         : GlassStyle.mergeStates(given?.backgroundColor, fill);
     final content = GlassTheme.contentColorOf(context);
-    return GlassButtonStyle(
+    return sized.copyWith(
       backgroundColor: fill,
       foregroundColor: WidgetStateProperty.resolveWith<Color?>(
         (states) => states.contains(WidgetState.disabled)
@@ -561,11 +558,6 @@ class GlassButton extends StatelessWidget {
             ? label
             : content(drawnFill.resolve(states)!),
       ),
-      textStyle: text,
-      padding: padding,
-      minimumSize: const WidgetStatePropertyAll(Size.zero),
-      iconSize: const WidgetStatePropertyAll(_iconSize),
-      controlSize: size,
     );
   }
 
@@ -653,23 +645,22 @@ class GlassButton extends StatelessWidget {
         ? dimTo(_pressedTintedFill)
         : dim;
     final label = _label(context, look, states, details.label, dim: dim);
+    final colors = StateColors(context, states);
     return GlassHighlightPaint(
       states: details.statesListenable,
       shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
-      tint: StateColors(context, states)(look.foregroundColor),
-      child: switch (StateColors(context, states).maybe(
-        look.backgroundColor,
-      )) {
-        final fill? when _flat => GlassButtonFill(
+      tint: colors(look.foregroundColor),
+      child: switch (_flat ? colors.maybe(look.backgroundColor) : null) {
+        final fill? => GlassButtonFill(
           color: fill,
           opacity: fillDim,
           shape: look.shape,
           controlSize: look.controlSize!,
           child: label,
         ),
-        _ => label,
+        null => label,
       },
     );
   }
@@ -735,9 +726,8 @@ class _FillPainter(
 /// on that role's curve, its icons [iconSize] in [iconColor]; while
 /// [loading], an activity indicator before it, in place of an icon.
 ///
-/// By default iOS 27's medium button ([GlassControlSize.medium]): body text,
-/// 17 points at the default text size, 12 points of padding at the sides and
-/// 7 above and below, and 22 point icons, whose size is not measured.
+/// By default the medium preset ([GlassControlSize.medium]), with 22 point
+/// icons, whose size is not measured.
 ///
 /// See also:
 ///

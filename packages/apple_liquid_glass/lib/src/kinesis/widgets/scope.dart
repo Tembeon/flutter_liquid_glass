@@ -255,7 +255,7 @@ class const MotionPlatformTraits({
         FlagProperty(
           'reduceMotion',
           value: reduceMotion,
-          ifTrue: 'reduceMotion: true',
+          ifTrue: 'reduce motion',
         ),
       )
       ..add(

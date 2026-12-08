@@ -893,5 +893,4 @@ class const _ClearGlyph({
       oldDelegate.cross != cross;
 }
 
-// The text role of the typed text, read by its style and its scale.
 const _textRole = GlassTextRole.body;

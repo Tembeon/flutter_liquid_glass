@@ -14,8 +14,7 @@ class const GlassSidebarGlyph({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = IconTheme.of(context);
-    final size = theme.size ?? 22;
+    final size = IconTheme.of(context).size ?? 22;
     return SizedBox(
       width: size * 25 / 22,
       height: size,

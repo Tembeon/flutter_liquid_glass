@@ -512,6 +512,5 @@ class const _ClearPainter({
       oldDelegate.fill != fill || oldDelegate.cross != cross;
 }
 
-// The text role of the typed text and the placeholder, read by their
-// style and their scale.
+// The role of the typed text and the placeholder alike.
 const _textRole = GlassTextRole.body;

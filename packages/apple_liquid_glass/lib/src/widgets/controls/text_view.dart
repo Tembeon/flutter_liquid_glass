@@ -247,5 +247,4 @@ class _GlassTextViewState() extends State<GlassTextView> {
   }
 }
 
-// The text role of the typed text, read by its style and its scale.
 const _textRole = GlassTextRole.body;

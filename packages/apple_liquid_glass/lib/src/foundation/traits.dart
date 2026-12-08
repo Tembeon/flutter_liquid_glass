@@ -27,9 +27,9 @@ enum GlassInterfaceLevel() {
 /// [GlassTraits.of] reads brightness, contrast, Bold Text and On/Off Labels
 /// from `MediaQuery`; the pixel ratio from the view; Reduce Motion and
 /// Prefer Cross-Fade from kinesis's `MotionTraitsOverride.of`; the interface
-/// level and the other
-/// settings Flutter does not report from the nearest `GlassTraitsOverride`,
-/// then, for the settings, from what a `GlassPlatformScope` reads. A
+/// level and the other settings Flutter does not report from the nearest
+/// `GlassTraitsOverride`, then, for the settings, from what a
+/// `GlassPlatformScope` reads. A
 /// `GlassTraitsOverride` writes each trait it sets to that carrier.
 ///
 /// See also:

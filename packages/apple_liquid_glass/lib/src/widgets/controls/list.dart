@@ -843,19 +843,41 @@ abstract final class _Metrics() {
   /// text after it starts at 60, 62.33, 64.33 and 67.67 points from the
   /// card's edge from Large to the largest size before the accessibility
   /// ones, which keep the largest (iOS 27.2 simulator).
-  static double leadingWidthAt(double body) => body >= 22.5
-      ? 31.67
-      : body >= 20.5
-      ? 28.33
-      : body >= 18.5
-      ? 26.33
-      : leadingWidth;
+  static double leadingWidthAt(double body) =>
+      _leadingWidths[_stepAt(body, _largestStandardStep)];
+
+  static const List<double> _leadingWidths = [
+    leadingWidth,
+    26.33,
+    28.33,
+    31.67,
+  ];
 
   /// The leading symbol's point size where body text is [body] points: it
   /// grows with the text, as a system symbol does, up to the largest size
   /// before the accessibility ones.
   static double leadingIconSizeAt(double body) =>
-      leadingIconSize * (body.clamp(17, 23) / 17);
+      leadingIconSize *
+      (body.clamp(_fromLarge.first, _fromLarge[_largestStandardStep]) /
+          _fromLarge.first);
+
+  // Body text's sizes from the default setting, Large, up.
+  static final List<double> _fromLarge = GlassTextRole.body.sizes.sublist(
+    GlassTextRole.body.sizes.indexOf(GlassTextRole.body.size),
+  );
+
+  // The settings from Large to the largest before the accessibility ones.
+  static const int _largestStandardStep = 3;
+
+  // How many settings past Large body text of [body] points is, at most
+  // [last]: the largest whose size it reaches within half a point.
+  static int _stepAt(double body, int last) {
+    var step = 0;
+    while (step < last && body + 0.5 >= _fromLarge[step + 1]) {
+      step++;
+    }
+    return step;
+  }
 
   /// The thickness of a separator.
   static const double separatorThickness = 1;
@@ -948,12 +970,7 @@ abstract final class _Metrics() {
   /// The chevron's and the checkmark's boxes where body text is [body]
   /// points: those of the largest text size at or under it.
   static ({Size chevron, Size checkmark}) marksAt(double body) {
-    final sizes = GlassTextRole.body.sizes;
-    final large = sizes.indexOf(GlassTextRole.body.size);
-    var marks = _marks.first;
-    for (var i = 0; i < _marks.length; i++) {
-      if (body + 0.5 >= sizes[large + i]) marks = _marks[i];
-    }
+    final marks = _marks[_stepAt(body, _marks.length - 1)];
     return (chevron: marks.$1, checkmark: marks.$2);
   }
 

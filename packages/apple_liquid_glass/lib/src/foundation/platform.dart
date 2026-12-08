@@ -96,8 +96,6 @@ class GlassPlatformScope extends StatefulWidget {
   /// The subtree.
   final Widget child;
 
-  // The side column the GlassScope above asks for; null leaves it to the
-  // other scopes.
   final GlassBarColumnBehavior? _barColumnBehavior;
 
   @override
@@ -108,11 +106,8 @@ class GlassPlatformScope extends StatefulWidget {
 @internal
 extension GlassPlatformScopeInternal on GlassPlatformScope {
   /// The platform scope of a `GlassScope`: it reads the platform for
-  /// [child], or hands the scope above it its choices.
-  ///
-  /// [barColumnBehavior] is whether the iPhone Duo shows its side column;
-  /// null leaves it to the other scopes. The deepest scope that names one
-  /// decides, and with none the column is [GlassBarColumnBehavior.disabled].
+  /// [child], or hands the scope above it [barColumnBehavior]
+  /// (`GlassScope.barColumnBehavior`).
   static Widget configured({
     required Widget child,
     GlassBarColumnBehavior? barColumnBehavior,

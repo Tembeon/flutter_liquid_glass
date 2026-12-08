@@ -5,8 +5,8 @@ import 'package:apple_liquid_glass/src/motions/theme_change_motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
-/// [child] under [data], which moves to a new theme on [spring] and lands
-/// at once under Reduce Motion where [spring] names no reduced form.
+/// [child] under [data], which moves to a new theme by a
+/// [ThemeChangeMotion] on [spring].
 @internal
 class const GlassThemeSpring({
   required final GlassThemeData data,

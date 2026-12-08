@@ -5087,6 +5087,7 @@ enum GlassTextRole
   footnote,
   caption1,
   caption2,
+  double get height
   double get lineHeight
   double lineHeightFor(TextScaler scaler)
   final List<double> lineHeights

@@ -190,12 +190,6 @@ Widget _circle({
   ),
 );
 
-Color _foreground(BuildContext context, GlassTabBarStyle look) =>
-    GlassDynamicColor.resolve(
-      look.foregroundColor?.resolve(const {}) ?? GlassTabBar.unselected,
-      context,
-    );
-
 // The button that shows the sidebar, alone on the glass circle the hidden
 // side morphs from.
 class const _SidebarButton({
@@ -209,7 +203,10 @@ class const _SidebarButton({
     builder: (context, details) => Center(child: details.label),
     child: IconTheme.merge(
       data: IconThemeData(
-        color: _foreground(context, look),
+        color: GlassDynamicColor.resolve(
+          look.foregroundColor?.resolve(const {}) ?? GlassTabBar.unselected,
+          context,
+        ),
         size: _Regular.glyphSize,
       ),
       child: const GlassSidebarGlyph(),

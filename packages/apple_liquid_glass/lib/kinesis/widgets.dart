@@ -71,6 +71,7 @@ export '../src/kinesis/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
 export '../src/kinesis/widgets/input_zones.dart'
     show InputZones, InputZonesController;
+export '../src/kinesis/widgets/last_presented.dart' show RenderLastPresented;
 export '../src/kinesis/widgets/layout.dart'
     show MotionLayout, MotionLayoutBuilder;
 export '../src/kinesis/widgets/matched.dart' show Matched, MatchedParticipant;
@@ -86,7 +87,6 @@ export '../src/kinesis/widgets/motion_numeric_text.dart'
     show MotionNumericText, NumericTextTransition;
 export '../src/kinesis/widgets/motion_symbol.dart' show MotionSymbol;
 export '../src/kinesis/widgets/motion_text.dart' show MotionText;
-export '../src/kinesis/widgets/presented.dart' show RenderLastPresented;
 export '../src/kinesis/widgets/resolve.dart' show MotionResolveHost;
 export '../src/kinesis/widgets/scope.dart'
     show
