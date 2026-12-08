@@ -491,6 +491,10 @@ final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
   // that comes back turns it around.
   bool leaving = false;
 
+  // When its last members left, and their identities: one taken elsewhere
+  // in that frame takes the body with it.
+  ({double at, Set<(MotionNamespace, Object)> identities})? left;
+
   // From the screen into the body's box as its bounds stand now, and the
   // box's size.
   (Matrix4, Size)? _place() {
@@ -580,6 +584,10 @@ class _GlassContainerState() extends State<GlassContainer> {
   final _departures = <_Departure>[];
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motions = GlassContainerMotion(clock: _clock);
+  // Changes in each frame any glass of the container moves in.
+  late final MotionSelection<double> _stepped = _motions.select(
+    (motions) => motions.now,
+  );
   _RenderIslandHost? _host;
   bool _settled = false;
   // The two layers of bodies: the unions' and the content of members that
@@ -1149,7 +1157,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       final shown = <_GlassIslandState, Rect>{
         for (final member in slot.members)
           if (_islands.contains(member))
-            if (member._restRect() case final rect?) member: local(rect),
+            if (member._shownRect() case final rect?) member: local(rect),
       };
       final previous = slot.shown;
       slot.shown = shown;
@@ -1270,7 +1278,9 @@ class _GlassContainerState() extends State<GlassContainer> {
     final members = slot.shown;
     final whole =
         _settled &&
-        members.keys.every((member) => !_before.containsKey(member));
+        members.keys.every(
+          (member) => !_before.containsKey(member) && !member._motion.flies,
+        );
     final change = whole ? _change() : null;
     final animation = change?.animation;
     final toGlobal = host.getTransformTo(null);
@@ -1868,15 +1878,27 @@ class _GlassContainerState() extends State<GlassContainer> {
   }
 
   // A participant elsewhere, such as a bar's capsule, took the identity of
-  // an island that left in this frame: the glass flies there, so the
-  // container draws none of it leaving, whichever of the two resolved first.
-  // A body of the same identity from an earlier frame keeps leaving.
+  // an island that left in this frame or leaves still built: the glass
+  // flies there, so the container draws none of it leaving, whichever of
+  // the two resolved first. A body of the same identity from an earlier
+  // frame keeps leaving.
   void _taken((MotionNamespace, Object) identity) {
+    final now = _clock.now;
     _departures.removeWhere((departure) => departure.identity == identity);
+    for (final island in _liveLeaving) {
+      if (island._identity == identity) island._motion.vanish();
+    }
     _gone.remove(identity);
     for (final slot in _slots) {
-      if (slot.identity == identity && slot.startedAt == _clock.now) {
+      if (slot.identity == identity && slot.startedAt == now) {
         slot.motion.stop();
+      }
+    }
+    for (final union in _unions.values) {
+      if (union.left case (:final at, :final identities)
+          when at == now && identities.contains(identity)) {
+        _gone.remove((_namespace, union));
+        union.motion.vanish();
       }
     }
   }
@@ -1911,14 +1933,26 @@ class _GlassContainerState() extends State<GlassContainer> {
       return;
     }
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
+    // An island of the container that holds the identity now takes the
+    // glass over, unless Prefer Cross-Fade refuses the match: then the one
+    // that left still leaves.
     bool reused(_Departure departure) =>
+        !_motions.traits.prefersCrossFade &&
         _islands.any((island) => island._identity == departure.identity);
     final islands = <_Departure>[];
     final members = <_Departure>[];
     final wholes = <_UnionSlot, List<_Departure>>{};
+    // A participant elsewhere took the identity from an island that still
+    // showed it, as a page's island takes a bar's capsule before the bar
+    // lets the capsule go: the glass flew there, unless Prefer Cross-Fade
+    // refused the match.
+    bool flownAway(_Departure departure) =>
+        !_motions.traits.prefersCrossFade &&
+        (departure.live?._participant.membership?.hidden ?? false) &&
+        !_islands.any((island) => island._identity == departure.identity);
     for (final departure in departures) {
       final union = departure.union;
-      if (departure.animation == null) {
+      if (departure.animation == null || flownAway(departure)) {
         departure.live?._motion.vanish();
       } else if (union == null) {
         islands.add(departure);
@@ -2115,6 +2149,10 @@ class _GlassContainerState() extends State<GlassContainer> {
       final bounds = local(body);
       union
         ..leaving = true
+        ..left = (
+          at: now,
+          identities: {for (final departure in own) departure.identity},
+        )
         ..motion.leave(
           now,
           plan: localPlan,
@@ -2268,12 +2306,28 @@ class const _IslandHost({
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderIslandHost(state);
+      _RenderIslandHost(state)..following = followsMotion(context);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderIslandHost renderObject,
+  ) {
+    renderObject.following = followsMotion(context);
+  }
 }
 
 class _RenderIslandHost(final _GlassContainerState _state)
     extends RenderProxyBox
-    with MotionResolveHost {
+    with MotionResolveHost, RenderMotionFollowMixin {
+  this {
+    motionFollow.hear([(_state._stepped, _resolveInFrame)]);
+  }
+
+  // A union's body that its motion alone moves, as a press lifts it, is
+  // placed by the resolve of the frame it moves in, on any clock.
+  void _resolveInFrame() => owner?.requestVisualUpdate();
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -2877,6 +2931,18 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   Rect? _restRect() => _rectIn(null);
 
+  // Where the island's glass stands in global coordinates: where its
+  // identity's flight draws it, or its box as laid out.
+  Rect? _shownRect() {
+    if (_participant.membership?.hidden ?? false) return null;
+    final flown = _motion.flies ? _motion.placed : null;
+    final box = context.findRenderObject();
+    if (flown == null || box is! RenderBox || !box.attached) {
+      return _restRect();
+    }
+    return MatrixUtils.transformRect(box.getTransformTo(null), flown);
+  }
+
   // Where the island's box is laid out in [host]'s coordinates as the scroll
   // views between them have it at their start: a scroll inside the
   // container moves no island.
@@ -3126,9 +3192,26 @@ final class _IslandParticipant(final _GlassIslandState _island)
     null => super.flightAnimation(),
   };
 
+  // A member of a union moves the union's body, which its container places
+  // in its resolve.
   @override
-  void presentedChanged(SourceGeometry? local) =>
-      _island._motion.place(local?.rect);
+  void presentedChanged(SourceGeometry? local) {
+    _island._motion.place(local?.rect);
+    if (_island._unionSlot != null) {
+      _island._container?._host?.scheduleResolve();
+    }
+  }
+
+  // A member of a union that took or lost its identity joins or leaves the
+  // union's body in the frame's next round: the container resolved before
+  // the identity's owner was decided.
+  @override
+  void ownerChanged() {
+    super.ownerChanged();
+    if (_island._unionSlot != null) {
+      _island._container?._host?.scheduleResolve();
+    }
+  }
 
   @override
   SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>

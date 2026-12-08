@@ -1648,13 +1648,25 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
   }) {
     _box = box;
     final start = t + delay;
-    MotionValue<double> progress(double value) => own(
-      MotionValue<double>(value, converter: MotionConverter.opacity),
+    // A progress rests within a tenth of a point of the swell it drives on
+    // an axis of [extent], not within an opacity's step: a bouncy return
+    // would keep the clock awake for a quarter second of swing no one sees.
+    double restOn(double extent) {
+      final s = tuning.pulseRoot(extent);
+      return MotionRest.scale(extent * (s * s - 1));
+    }
+
+    MotionValue<double> progress(double value, double rest) => own(
+      MotionValue<double>(
+        value,
+        converter: MotionConverter.opacity,
+        restDistance: () => rest,
+      ),
     );
     final pulse = _PartnerPulse(
-      up: progress(0),
-      width: progress(1),
-      height: progress(1),
+      up: progress(0, math.min(restOn(box.width), restOn(box.height))),
+      width: progress(1, restOn(box.width)),
+      height: progress(1, restOn(box.height)),
       anchor: anchor,
       tuning: tuning,
       settlesFrom:
@@ -1920,6 +1932,14 @@ final class GlassUnionMotion({super.clock}) extends Motion {
           delay: delay,
         );
     }
+    changed();
+  }
+
+  /// Hides a body that leaves at once: the identity of its last member flew
+  /// elsewhere, and its glass with it.
+  void vanish() {
+    if (!_leaving) return;
+    _presence.snap(now, 0);
     changed();
   }
 

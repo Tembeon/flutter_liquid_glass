@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
@@ -487,6 +489,38 @@ void main() {
     motion.advance(3);
     expect(motion.frame, const GlassFrame());
     expect(motion.isSettled, isTrue);
+  });
+
+  test('a partner comes to rest once its swell moves it by less than a '
+      'tenth of a point, not when the swell has an opacity step left', () {
+    for (final extent in [44.0, 80.0, 200.0]) {
+      final motion = GlassIslandMotion(
+        shape: LiquidRoundedSuperellipse.capsule,
+      );
+      final box = Size(extent, 44);
+      motion.react(0, box: box, anchor: const Offset(0, 0.5));
+      var lastMoved = 0.0;
+      double? restedAt;
+      for (var frame = 1; frame < 180 && restedAt == null; frame++) {
+        final t = frame / 60;
+        motion.advance(t);
+        final drawn = motion.frame;
+        final off = math.max(
+          (drawn.scaleX - 1).abs() * box.width,
+          (drawn.scaleY - 1).abs() * box.height,
+        );
+        if (off >= MotionRest.length / 2) lastMoved = t;
+        if (motion.isSettled) restedAt = t;
+      }
+      expect(restedAt, isNotNull, reason: 'extent $extent');
+      expect(
+        restedAt! - lastMoved,
+        lessThanOrEqualTo(0.1),
+        reason:
+            'extent $extent: rests ${restedAt - lastMoved} s after its '
+            'last move of a twentieth of a point',
+      );
+    }
   });
 
   test('a partner is pushed by its kick after 0.06 s and back after 0.18 s, '
