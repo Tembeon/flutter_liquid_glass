@@ -816,6 +816,7 @@ final class GlassBarMotion extends Motion
   bool get isDrifting
   GlassBarItemFrame? itemFrame(Object id)
   List<GlassBarItemFrame> get items
+  @internal Rect leaning(Object item, Rect rest)
   GlassPress? get press
   void pressDown(GlassPress press, double t, Offset position)
   void setDrift(List<GlassBarCapsuleLayout>? toward, double amount)

@@ -638,7 +638,9 @@ final class GlassBarHost {
   void swipeEnded(GlassPageBarLink link) {
     if (!identical(_swiped, link)) return;
     _unswipe();
-    _bars[GlassBarKind.navigation]!.motion.endDrift(_now);
+    final bar = _bars[GlassBarKind.navigation]!;
+    bar.motion.endDrift(_now);
+    bar._leaned(follows: false);
   }
 
   void _unswipe() {
@@ -649,10 +651,12 @@ final class GlassBarHost {
   void _drift() {
     final presence = _swiped?._presence;
     if (presence == null) return;
-    _bars[GlassBarKind.navigation]!.motion.setDrift(
+    final bar = _bars[GlassBarKind.navigation]!;
+    bar.motion.setDrift(
       _swiped?._below?._layouts[GlassBarKind.navigation],
       glassBarDrift * (1 - presence.value).clamp(0.0, 1.0),
     );
+    bar._leaned(follows: true);
   }
 
   // --- the page's declarations --------------------------------------------

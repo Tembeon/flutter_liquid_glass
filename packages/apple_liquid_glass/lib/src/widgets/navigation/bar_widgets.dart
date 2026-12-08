@@ -616,22 +616,26 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
               LayoutId(
                 key: ValueKey(id),
                 id: id,
-                child: GlassIsland(
-                  id: identity,
-                  namespace: namespace,
-                  union: (
-                    bar.islandsEpoch,
-                    bar.motion.capsuleOf(item)?.id ?? capsule.id,
+                child: _Lean(
+                  bar: bar,
+                  item: item,
+                  child: GlassIsland(
+                    id: identity,
+                    namespace: namespace,
+                    union: (
+                      bar.islandsEpoch,
+                      bar.motion.capsuleOf(item)?.id ?? capsule.id,
+                    ),
+                    glass: Glass.regular(
+                      tint: switch (bar.prominent[capsule.id]) {
+                        true => tint,
+                        false => disabledTint,
+                        null => null,
+                      },
+                    ),
+                    controller: bar.inputOf(item).island,
+                    child: const SizedBox.expand(),
                   ),
-                  glass: Glass.regular(
-                    tint: switch (bar.prominent[capsule.id]) {
-                      true => tint,
-                      false => disabledTint,
-                      null => null,
-                    },
-                  ),
-                  controller: bar.inputOf(item).island,
-                  child: const SizedBox.expand(),
                 ),
               ),
           ],
@@ -663,6 +667,78 @@ List<(Object, Rect)> _slicesOf(GlassBarCapsuleLayout capsule) {
         ),
       ),
   ];
+}
+
+// Leans an island with its capsule while a finger drags its page
+// ([_Bar.leanOf]): by its paint transform alone, so a frame of the drag
+// builds and lays out nothing.
+class const _Lean({
+  required final _Bar bar,
+  required final Object item,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderLean createRenderObject(BuildContext context) =>
+      _RenderLean(bar, item);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLean renderObject) =>
+      renderObject
+        ..bar = bar
+        ..item = item;
+}
+
+final class _RenderLean(var _Bar _bar, var Object _item)
+    extends RenderProxyBox {
+  _Bar get bar => _bar;
+  set bar(_Bar value) {
+    if (identical(value, _bar)) return;
+    if (attached) _bar._leans.remove(this);
+    _bar = value;
+    if (attached) _bar._leans.add(this);
+    markNeedsPaint();
+  }
+
+  Object get item => _item;
+  set item(Object value) {
+    if (value == _item) return;
+    _item = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar._leans.add(this);
+  }
+
+  @override
+  void detach() {
+    _bar._leans.remove(this);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final lean = _bar.leanOf(_item);
+    if (lean == null) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      lean,
+      super.paint,
+      oldLayer: layer is TransformLayer ? layer! as TransformLayer : null,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_bar.leanOf(_item) case final lean?) transform.multiply(lean);
+  }
 }
 
 // Lays each island at its slice.

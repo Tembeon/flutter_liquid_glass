@@ -82,6 +82,20 @@ List<double> _barBodies(WidgetTester tester) => [
       if (frame.rect != Rect.zero) frame.opacity * _fadeAbove(element),
 ];
 
+// Where each union body of the navigation bar's islands stands now, in
+// global coordinates.
+List<Rect> _barUnions(WidgetTester tester) => [
+  for (final element
+      in find
+          .descendant(of: _navigationBar, matching: find.byType(GlassContainer))
+          .evaluate())
+    for (final frame in GlassContainer.debugDrawn(element).unions)
+      if (frame.rect case final rect? when frame.opacity > 0)
+        rect.shift(
+          (element.renderObject! as RenderBox).localToGlobal(Offset.zero),
+        ),
+];
+
 double _fadeAbove(Element element) {
   var fade = 1.0;
   element.visitAncestorElements((ancestor) {
@@ -926,6 +940,75 @@ void main() {
     await _settle(tester);
     expect(find.text('Next'), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
+  });
+
+  testWidgets("a swipe leans the glass of a capsule with its items, in the "
+      'frame the finger moves, and builds and lays out none of it', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(navigator, _page('Home', trailing: [_icon('plus')])),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => _page('Next', trailing: [_icon('a'), _icon('b')]),
+        ),
+      ),
+    );
+    await _settle(tester);
+    // The trailing capsule: the union body that holds both items.
+    Rect capsule() => _barUnions(tester).singleWhere(
+      (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
+    );
+    double items() =>
+        (tester.getCenter(find.byKey(const Key('a'))).dx +
+            tester.getCenter(find.byKey(const Key('b'))).dx) /
+        2;
+    final rest = capsule();
+    final offset = rest.center.dx - items();
+    final gesture = await tester.createGesture();
+    await gesture.down(const Offset(10, 400));
+    // The elements of the bar's glass, from under the scope of its motion
+    // down: none builds again in a frame of the drag.
+    final container = tester.element(
+      find.descendant(
+        of: _navigationBar,
+        matching: find.byType(GlassContainer),
+      ),
+    );
+    final glass = <Element>{container};
+    container.visitAncestorElements((ancestor) {
+      if (ancestor.widget is MotionScope) return false;
+      glass.add(ancestor);
+      return true;
+    });
+    void below(Element element) {
+      glass.add(element);
+      element.visitChildElements(below);
+    }
+
+    container.visitChildElements(below);
+    final rebuilt = <Element>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (glass.contains(element)) rebuilt.add(element);
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(15, 0));
+      await tester.pump(_frame);
+      expect(rebuilt, isEmpty, reason: 'frame $i');
+      expect(
+        capsule().center.dx - items(),
+        moreOrLessEquals(offset, epsilon: 0.01),
+        reason: 'frame $i: the glass leans with its items',
+      );
+    }
+    expect(capsule().center.dx, isNot(moreOrLessEquals(rest.center.dx)));
+    await gesture.up();
+    await _settle(tester);
   });
 
   testWidgets('a page put in place of the top one morphs the bar from it, '

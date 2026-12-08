@@ -602,6 +602,46 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// stands, in the bar's coordinates.
   Map<Object, Rect> islandSlices = const {};
 
+  final Set<_RenderLean> _leans = {};
+
+  /// How [item]'s island leans with its capsule toward the page below while
+  /// a finger drags its page, in the island's coordinates: null while the
+  /// capsule stands where it is laid out.
+  Matrix4? leanOf(Object item) {
+    final slice = islandSlices[item];
+    if (slice == null) return null;
+    for (final capsule in islandLayout) {
+      if (!capsule.items.any((each) => each.id == item)) continue;
+      final from = capsule.rect;
+      final to = motion.leaning(item, from);
+      if (to == from || from.isEmpty) return null;
+      final sx = to.width / from.width;
+      final sy = to.height / from.height;
+      return Matrix4.translationValues(
+        to.left + (slice.left - from.left) * sx - slice.left,
+        to.top + (slice.top - from.top) * sy - slice.top,
+        0,
+      )..scaleByDouble(sx, sy, 1, 1);
+    }
+    return null;
+  }
+
+  // The capsules lean further, or go home as the finger lifts: each island
+  // paints where it leans, and its container, which reads where its
+  // islands are painted every frame, cuts a lean that follows the finger
+  // and slides the islands home on its spring, unless the change the lift
+  // commits asks for its own.
+  void _leaned({required bool follows}) {
+    if (follows) {
+      islands.cut();
+    } else {
+      islands.animate();
+    }
+    for (final lean in _leans) {
+      lean.markNeedsPaint();
+    }
+  }
+
   /// The islands' generation: a change in place gives the bar new islands,
   /// so every island goes and every one comes, the ones of items both
   /// layouts have included, and no glass moves between them.

@@ -350,6 +350,18 @@ final class GlassBarMotion({
   /// Whether capsules lean toward a [setDrift] layout.
   bool get isDrifting => _drift != 0 && _driftTo.isNotEmpty;
 
+  /// The box [rest] of the capsule [item] stands in leans to under
+  /// [setDrift]: [rest] itself while that capsule does not lean.
+  @internal
+  Rect leaning(Object item, Rect rest) {
+    final c = _capsuleOf[item];
+    final toward = _driftTo[c];
+    if (c == null || toward == null || _capsules.isLeaving(c) || _drift == 0) {
+      return rest;
+    }
+    return Rect.lerp(rest, toward, _drift)!;
+  }
+
   /// Ends a [setDrift] lean at time [t] without a jump: the capsules spring
   /// home from where they lean, on the spring they last moved on.
   void endDrift(double t) {
