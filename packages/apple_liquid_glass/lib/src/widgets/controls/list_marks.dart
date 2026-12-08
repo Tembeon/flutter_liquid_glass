@@ -381,7 +381,7 @@ class GlassListRowMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glyphs = _Metrics.marksAt(
-      GlassTextScale.of(context).scaler.scale(17),
+      GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
     );
     return switch (_kind) {
       _MarkKind.chevron => _Chevron(color: color, size: glyphs.chevron),

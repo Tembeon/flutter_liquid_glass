@@ -573,6 +573,7 @@ final List<Entry> registry = [
             style: const TextStyle(fontSize: 17, color: Color(0xFF000000)),
             cursorColor: const Color(0xFF0000FF),
             backgroundCursorColor: const Color(0xFF808080),
+            scale: GlassTextScale.of(context),
           );
         },
       ),

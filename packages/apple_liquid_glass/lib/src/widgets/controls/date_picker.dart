@@ -153,17 +153,17 @@ class GlassDatePicker extends StatelessWidget {
     final text = GlassTextScale.of(
       context,
       max: maxTextScale,
-      role: GlassTextRole.body,
+      role: GlassDatePickerStyleInternal.labelRole,
     );
     final heading = GlassTextScale.of(
       context,
       max: maxTextScale,
-      role: GlassTextRole.headline,
+      role: GlassDatePickerStyleInternal.titleRole,
     );
     final weekdays = GlassTextScale.of(
       context,
       max: maxTextScale,
-      role: GlassTextRole.footnote,
+      role: GlassDatePickerStyleInternal.weekdayRole,
     );
     final days = GlassTextScale.fixed(context);
     final title = heading.resolve(look.titleTextStyle!);

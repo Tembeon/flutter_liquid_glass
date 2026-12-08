@@ -100,6 +100,19 @@ class const GlassDatePickerStyle({
 /// Package-internal members of [GlassDatePickerStyle].
 @internal
 extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
+  /// The text role of the calendar's month title.
+  static const titleRole = GlassTextRole.headline;
+
+  /// The text role of the weekday initials.
+  static const weekdayRole = GlassTextRole.footnote;
+
+  /// The text role of the day numbers.
+  static const dayRole = GlassTextRole.title3;
+
+  /// The text role of the pickers' other text: the labels and the wheels'
+  /// surroundings.
+  static const labelRole = GlassTextRole.body;
+
   /// The colors a resolved look's parts show the keyboard focus and the
   /// pointer over them in at [context].
   GlassHighlightLook highlightsAt(BuildContext context) =>
@@ -160,23 +173,23 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
       hoverColor: resolved(look.hoverColor),
       titleTextStyle: GlassTheme.textStyleOf(
         context,
-        GlassTextRole.headline,
+        titleRole,
       ).merge(_title).merge(look.titleTextStyle),
-      weekdayTextStyle: GlassTheme.textStyleOf(context, GlassTextRole.footnote)
+      weekdayTextStyle: GlassTheme.textStyleOf(context, weekdayRole)
           .merge(_weekday)
           .copyWith(color: weekdayColor)
           .merge(look.weekdayTextStyle),
       dayTextStyle: GlassTheme.textStyleOf(
         context,
-        GlassTextRole.title3,
+        dayRole,
       ).merge(_day).merge(look.dayTextStyle),
       selectedDayTextStyle: GlassTheme.textStyleOf(
         context,
-        GlassTextRole.title3,
+        dayRole,
       ).merge(_daySelected).merge(look.selectedDayTextStyle),
       labelTextStyle: GlassTheme.textStyleOf(
         context,
-        GlassTextRole.body,
+        labelRole,
       ).merge(_compact).merge(look.labelTextStyle),
       wheelTextStyle: TextStyle(
         fontSize: WheelLook.titleSize,
@@ -194,7 +207,7 @@ extension GlassDatePickerLabel on GlassDatePickerStyle {
       scale.resolve(
         GlassTheme.textStyleOf(
           context,
-          GlassTextRole.body,
+          GlassDatePickerStyleInternal.labelRole,
         ).merge(TextStyle(color: labelColor)),
       );
 }
@@ -203,12 +216,16 @@ extension GlassDatePickerLabel on GlassDatePickerStyle {
 const _title = TextStyle(height: 1.2);
 final _weekday = TextStyle(
   fontWeight: FontWeight.w600,
-  height: GlassTextRole.footnote.lineHeight / GlassTextRole.footnote.size,
+  height:
+      GlassDatePickerStyleInternal.weekdayRole.lineHeight /
+      GlassDatePickerStyleInternal.weekdayRole.size,
 );
 const _day = TextStyle(height: 1.2);
 const _daySelected = TextStyle(fontWeight: FontWeight.w600, height: 1.2);
 final _compact = TextStyle(
-  height: GlassTextRole.body.lineHeight / GlassTextRole.body.size,
+  height:
+      GlassDatePickerStyleInternal.labelRole.lineHeight /
+      GlassDatePickerStyleInternal.labelRole.size,
 );
 
 // Today's disc: the accent at 12 percent (calendar passport).

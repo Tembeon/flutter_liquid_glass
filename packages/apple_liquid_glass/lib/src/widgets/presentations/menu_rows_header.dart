@@ -118,7 +118,7 @@ class const MenuCardHeader({
                     (_) => Opacity(opacity: 1 - values().bold),
                     child: _text(
                       context,
-                      GlassTextRole.body,
+                      MenuLook.titleRole,
                       style.textStyle!,
                     ),
                   ),

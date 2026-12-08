@@ -50,7 +50,7 @@ class MenuLayerCards(
       child: DefaultTextStyle(
         style: GlassTextScale.of(
           _layer.context,
-          role: GlassTextRole.body,
+          role: MenuLook.titleRole,
         ).resolve(style.textStyle!),
         child: MenuRows(
           layout: layout,
@@ -224,7 +224,7 @@ class MenuLayerCards(
                           child: DefaultTextStyle(
                             style: GlassTextScale.of(
                               _layer.context,
-                              role: GlassTextRole.body,
+                              role: MenuLook.titleRole,
                             ).resolve(style.textStyle!),
                             child: Stack(
                               clipBehavior: Clip.none,

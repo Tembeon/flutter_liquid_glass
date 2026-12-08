@@ -3204,6 +3204,7 @@ class GlassSearchField extends StatelessWidget
   final FocusNode? focusNode
   static const double glyphInset
   final List<TextInputFormatter>? inputFormatters
+  static const double maxTextScale
   final void Function(String)? onChanged
   final void Function(String)? onSubmitted
   final Widget? placeholder
@@ -3226,6 +3227,7 @@ final class GlassSearchFieldDetails
     required TextStyle style,
     required Color cursorColor,
     required Color backgroundCursorColor,
+    required GlassTextScale scale,
     Widget Function(BuildContext, GlassTextLoupeDetails)? loupeBuilder,
   })
 class GlassSearchFieldHost extends InheritedWidget
@@ -7853,7 +7855,6 @@ class RawGlassSearchField extends StatefulWidget
   final FocusNode? focusNode
   static const double height
   final List<TextInputFormatter>? inputFormatters
-  static const double maxTextScale
   final void Function(String)? onChanged
   final void Function(String)? onSubmitted
   final String? restorationId

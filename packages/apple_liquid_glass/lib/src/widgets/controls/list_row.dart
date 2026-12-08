@@ -402,7 +402,9 @@ class _GlassListRowState() extends State<GlassListRow> {
           : (chevron
                     ? _Metrics.accessoryInset +
                           _Metrics.marksAt(
-                            GlassTextScale.of(context).scaler.scale(17),
+                            GlassTextRole.body.sizeFor(
+                              GlassTextScale.of(context).scaler,
+                            ),
                           ).chevron.width +
                           _Metrics.gap
                     : _Metrics.infoInset) +
@@ -521,7 +523,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       _enabledLook(states),
     )(look.iconColor);
     final scale = GlassTextScale.of(context);
-    final glyphs = _Metrics.marksAt(scale.scaler.scale(17));
+    final glyphs = _Metrics.marksAt(GlassTextRole.body.sizeFor(scale.scaler));
     final titleRole = widget.header ? _Metrics.header : _Metrics.body;
     final titleScale = GlassTextScale.of(context, role: titleRole);
     final bodyScale = GlassTextScale.of(context, role: _Metrics.body);
@@ -627,10 +629,14 @@ class _GlassListRowState() extends State<GlassListRow> {
             MotionMeasure(
               onSize: _measureLeading,
               child: _LeadingSlot(
-                width: _Metrics.leadingWidthAt(scale.scaler.scale(17)),
+                width: _Metrics.leadingWidthAt(
+                  GlassTextRole.body.sizeFor(scale.scaler),
+                ),
                 child: IconTheme.merge(
                   data: IconThemeData(
-                    size: _Metrics.leadingIconSizeAt(scale.scaler.scale(17)),
+                    size: _Metrics.leadingIconSizeAt(
+                      GlassTextRole.body.sizeFor(scale.scaler),
+                    ),
                     color: icon,
                   ),
                   child: leading,

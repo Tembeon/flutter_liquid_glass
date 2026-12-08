@@ -1,22 +1,26 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
-    MediaQuery(
-      data: const MediaQueryData(),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
-          data: theme,
-          child: Center(child: SizedBox(width: 340, child: child)),
-        ),
-      ),
-    );
+Widget _app(
+  Widget child, {
+  GlassThemeData theme = const GlassThemeData(),
+  TextScaler textScaler = TextScaler.noScaling,
+}) => MediaQuery(
+  data: MediaQueryData(textScaler: textScaler),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: GlassScope(
+      renderer: const FlatGlassRenderer(),
+      data: theme,
+      child: Center(child: SizedBox(width: 340, child: child)),
+    ),
+  ),
+);
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
@@ -167,6 +171,38 @@ void main() {
     expect(placeholder(), isSameColorAs(const Color(0x993C3C43)));
   });
 
+  testWidgets('a raw field draws its text at the scale its look gives', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        RawGlassSearchField(
+          builder: (context, details) => details.text(
+            style: const TextStyle(fontSize: 17),
+            cursorColor: const Color(0xFF0000FF),
+            backgroundCursorColor: const Color(0xFF808080),
+            scale: GlassTextScale.fixed(context),
+          ),
+        ),
+        textScaler: const TextScaler.linear(2),
+      ),
+    );
+    double drawn() => tester.allRenderObjects
+        .whereType<RenderEditable>()
+        .single
+        .textScaler
+        .scale(17);
+    expect(drawn(), 17);
+
+    await tester.pumpWidget(
+      _app(
+        const GlassSearchField(),
+        textScaler: const TextScaler.linear(2),
+      ),
+    );
+    expect(drawn(), 17 * GlassSearchField.maxTextScale);
+  });
+
   testWidgets('a raw field types through its look and clears on request', (
     tester,
   ) async {
@@ -187,6 +223,7 @@ void main() {
               style: const TextStyle(fontSize: 17),
               cursorColor: const Color(0xFF0000FF),
               backgroundCursorColor: const Color(0xFF808080),
+              scale: GlassTextScale.of(context),
             );
           },
         ),

@@ -246,7 +246,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final text = GlassTextScale.of(
       context,
       max: _overlayMaxTextScale,
-      role: GlassTextRole.body,
+      role: GlassDatePickerStyleInternal.labelRole,
     );
     Widget overlayFor({required bool below}) => text.apply(
       DefaultTextStyle(

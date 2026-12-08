@@ -498,7 +498,7 @@ class const GlassTextField({
       ),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: WidgetStatePropertyAll(
-        GlassTheme.textStyleOf(context, GlassTextRole.body),
+        GlassTheme.textStyleOf(context, _textRole),
       ),
       errorColor: red,
     );
@@ -520,8 +520,7 @@ class const _TextFieldLook({
   Widget build(BuildContext context) {
     final states = details.states;
     final resolve = StateColors(context, states);
-    const role = GlassTextRole.body;
-    final scale = GlassTextScale.of(context, role: role);
+    final scale = GlassTextScale.of(context, role: _textRole);
     final foreground = resolve(
       style.foregroundColor,
       const Color(0xFF000000),
@@ -572,7 +571,7 @@ class const _TextFieldLook({
       constraints: BoxConstraints(
         minHeight: math.max(
           border.height,
-          GlassTextRole.body.lineHeightFor(scale.scaler) + border.lineRoom,
+          _textRole.lineHeightFor(scale.scaler) + border.lineRoom,
         ),
       ),
       child: _withClearButton(text, scale, (clear) {
@@ -718,7 +717,7 @@ class const _TextFieldLook({
     final controller = details.controller;
     final button = GlassTextFieldClearButton(
       onPressed: clear,
-      fontSize: scale.scaler.scale(text.fontSize ?? GlassTextRole.body.size),
+      fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
     );
     return ListenableBuilder(
       listenable: controller,
@@ -893,3 +892,6 @@ class const _ClearGlyph({
       oldDelegate.disc != disc ||
       oldDelegate.cross != cross;
 }
+
+// The text role of the typed text, read by its style and its scale.
+const _textRole = GlassTextRole.body;

@@ -931,29 +931,31 @@ abstract final class _Metrics() {
   static const Size checkmarkSize = Size(19, 17.33);
 
   /// The chevron's and the checkmark's boxes at each text size from Large
-  /// to the fifth accessibility size, by the body text's size there; below
-  /// Large they keep Large's. The checkmark draws a scale smaller from the
-  /// third accessibility size on (iOS 27.2 simulator).
-  static const List<(double, Size, Size)> _marks = [
-    (17, chevronSize, checkmarkSize),
-    (19, Size(12, 16), Size(21.67, 19.67)),
-    (21, Size(12.67, 17.67), Size(24, 21.33)),
-    (23, Size(14, 19.67), Size(26.33, 24)),
-    (28, Size(17.33, 23.67), Size(31.33, 28.67)),
-    (33, Size(20.33, 28), Size(37.33, 34.33)),
-    (40, Size(24.33, 33.67), Size(36, 32.67)),
-    (47, Size(28.33, 39.67), Size(42.33, 38.67)),
-    (53, Size(32, 44.67), Size(48, 43.33)),
+  /// to the fifth accessibility size; below Large they keep Large's. The
+  /// checkmark draws a scale smaller from the third accessibility size on
+  /// (iOS 27.2 simulator).
+  static const List<(Size, Size)> _marks = [
+    (chevronSize, checkmarkSize),
+    (Size(12, 16), Size(21.67, 19.67)),
+    (Size(12.67, 17.67), Size(24, 21.33)),
+    (Size(14, 19.67), Size(26.33, 24)),
+    (Size(17.33, 23.67), Size(31.33, 28.67)),
+    (Size(20.33, 28), Size(37.33, 34.33)),
+    (Size(24.33, 33.67), Size(36, 32.67)),
+    (Size(28.33, 39.67), Size(42.33, 38.67)),
+    (Size(32, 44.67), Size(48, 43.33)),
   ];
 
   /// The chevron's and the checkmark's boxes where body text is [body]
   /// points: those of the largest text size at or under it.
   static ({Size chevron, Size checkmark}) marksAt(double body) {
+    final sizes = GlassTextRole.body.sizes;
+    final large = sizes.indexOf(GlassTextRole.body.size);
     var marks = _marks.first;
-    for (final entry in _marks) {
-      if (body + 0.5 >= entry.$1) marks = entry;
+    for (var i = 0; i < _marks.length; i++) {
+      if (body + 0.5 >= sizes[large + i]) marks = _marks[i];
     }
-    return (chevron: marks.$2, checkmark: marks.$3);
+    return (chevron: marks.$1, checkmark: marks.$2);
   }
 
   /// The diameter of an info button's circle.

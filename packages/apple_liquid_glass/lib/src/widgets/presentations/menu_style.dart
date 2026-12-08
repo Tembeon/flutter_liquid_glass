@@ -77,7 +77,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       style,
       const GlassMenuStyle(),
     );
-    final text = GlassTheme.textStyleOf(context, GlassTextRole.body)
+    final text = GlassTheme.textStyleOf(context, MenuLook.titleRole)
         .merge(
           TextStyle(
             color:
@@ -112,6 +112,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
 /// otherwise (menu API passport, "Measured").
 @internal
 abstract final class MenuLook() {
+  /// The text role of a row's title: body, 17 points at the default text
+  /// size.
+  static const titleRole = GlassTextRole.body;
+
   /// The text role of a row's subtitle and of a section header: footnote,
   /// 13 points at the default text size.
   static const subtitleRole = GlassTextRole.footnote;

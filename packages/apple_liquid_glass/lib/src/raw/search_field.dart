@@ -28,6 +28,7 @@ final class const GlassSearchFieldDetails._(
     TextStyle style,
     Color cursor,
     Color backgroundCursor,
+    GlassTextScale scale,
     GlassTextLoupeBuilder? loupe,
   )
   _text, {
@@ -52,9 +53,10 @@ final class const GlassSearchFieldDetails._(
   /// response (and a focus ring, unless the look turns it off).
   final ValueListenable<Set<WidgetState>>? statesListenable,
 }) {
-  /// The editable text with its gestures and semantics, drawn in [style] with a
-  /// [cursorColor] cursor; [backgroundCursorColor] colors the cursor's resting
-  /// ghost while a force press moves it (`EditableText.backgroundCursorColor`).
+  /// The editable text with its gestures and semantics, drawn in [style] at
+  /// [scale] with a [cursorColor] cursor; [backgroundCursorColor] colors the
+  /// cursor's resting ghost while a force press moves it
+  /// (`EditableText.backgroundCursorColor`).
   ///
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
   /// the caret, or none when it is null.
@@ -62,8 +64,9 @@ final class const GlassSearchFieldDetails._(
     required TextStyle style,
     required Color cursorColor,
     required Color backgroundCursorColor,
+    required GlassTextScale scale,
     GlassTextLoupeBuilder? loupeBuilder,
-  }) => _text(style, cursorColor, backgroundCursorColor, loupeBuilder);
+  }) => _text(style, cursorColor, backgroundCursorColor, scale, loupeBuilder);
 }
 
 /// A search field with the measured lift of iOS 27's `UISearchTextField`
@@ -74,8 +77,8 @@ final class const GlassSearchFieldDetails._(
 /// `CupertinoSearchTextField`.
 ///
 /// It is [height] tall. A touch lifts it [GlassPress.searchDelay] seconds later
-/// on the glass button's lift, without stretching, and a tap focuses it. Text
-/// follows the text scale up to [maxTextScale]. The keyboard offers no
+/// on the glass button's lift, without stretching, and a tap focuses it. Its
+/// text follows the scale the builder draws it at. The keyboard offers no
 /// suggestions, as UIKit's search field does not. On iOS a long press shows the
 /// system edit menu; other platforms show none.
 ///
@@ -146,9 +149,6 @@ class const RawGlassSearchField({
   ///
   /// Measured on the iOS 27 simulator (search passport, "Spec - field").
   static const double height = SearchBarGeometry.fieldHeight;
-
-  /// The largest text scale the text follows, not measured.
-  static const double maxTextScale = 1.5;
 
   @override
   State<RawGlassSearchField> createState() => _RawGlassSearchFieldState();
@@ -281,14 +281,11 @@ class _RawGlassSearchFieldState()
     TextStyle style,
     Color cursor,
     Color backgroundCursor,
+    GlassTextScale scale,
     GlassTextLoupeBuilder? loupe,
   ) => editableText(
     style: style,
-    textScale: GlassTextScale.of(
-      context,
-      max: RawGlassSearchField.maxTextScale,
-      role: GlassTextRole.body,
-    ),
+    textScale: scale,
     cursorColor: cursor,
     backgroundCursorColor: backgroundCursor,
     semanticLabel:

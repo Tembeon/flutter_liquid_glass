@@ -701,6 +701,56 @@ void main() {
     }
   });
 
+  testWidgets("a row under another role's scale reads the text size setting", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          devicePixelRatio: 3,
+          textScaler: TextScaler.linear(21 / 17),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: Builder(
+              builder: (context) =>
+                  GlassTextScale.of(
+                    context,
+                    role: GlassTextRole.caption2,
+                  ).apply(
+                    const Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: 402,
+                        child: GlassListSection(
+                          children: [
+                            GlassListRow(
+                              leading: Icon(IconData(0x41)),
+                              title: Text('Wi-Fi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final card = tester.getRect(find.byType(GlassListRow));
+    expect(
+      tester.getRect(find.text('Wi-Fi')).left - card.left,
+      closeTo(64.33, 0.01),
+    );
+    expect(
+      tester.widget<IconTheme>(find.byType(IconTheme).last).data.size,
+      closeTo(22 * 21 / 17, 1e-9),
+    );
+  });
+
   testWidgets('a tap presses the row and its highlight fades after it', (
     tester,
   ) async {

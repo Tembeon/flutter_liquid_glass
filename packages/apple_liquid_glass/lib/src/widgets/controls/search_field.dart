@@ -206,6 +206,9 @@ class const GlassSearchField({
   /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double textInset = 40.67;
 
+  /// The largest text scale the field's text follows, not measured.
+  static const double maxTextScale = 1.5;
+
   /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
   /// percent in dark.
   ///
@@ -280,7 +283,7 @@ class const GlassSearchField({
       textStyle: WidgetStatePropertyAll(
         GlassTheme.textStyleOf(
           context,
-          GlassTextRole.body,
+          _textRole,
         ).merge(GlassSearchField._ownText),
       ),
     );
@@ -331,8 +334,8 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final placeholderColor = color(look.placeholderColor);
     final scale = GlassTextScale.of(
       context,
-      max: RawGlassSearchField.maxTextScale,
-      role: GlassTextRole.body,
+      max: GlassSearchField.maxTextScale,
+      role: _textRole,
     );
     final text = scale.resolve(
       look.textStyle!
@@ -433,6 +436,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
                   style: text,
                   cursorColor: color(look.cursorColor),
                   backgroundCursorColor: placeholderColor,
+                  scale: scale,
                   loupeBuilder: glassTextLoupe,
                 ),
               ],
@@ -507,3 +511,7 @@ class const _ClearPainter({
   bool shouldRepaint(_ClearPainter oldDelegate) =>
       oldDelegate.fill != fill || oldDelegate.cross != cross;
 }
+
+// The text role of the typed text and the placeholder, read by their
+// style and their scale.
+const _textRole = GlassTextRole.body;

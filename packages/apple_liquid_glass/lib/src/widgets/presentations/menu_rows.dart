@@ -324,7 +324,7 @@ class const _MenuElement({
                 _text(
                   context,
                   title,
-                  GlassTextRole.body,
+                  MenuLook.titleRole,
                   style.textStyle!,
                   color,
                   maxLines: element.maxLines,
@@ -440,8 +440,8 @@ class const _MenuElement({
           child: _text(
             context,
             title,
-            GlassTextRole.body,
-            GlassTheme.textStyleOf(context, GlassTextRole.body),
+            MenuLook.titleRole,
+            GlassTheme.textStyleOf(context, MenuLook.titleRole),
             color,
           ),
         ),
@@ -550,7 +550,7 @@ class const _MenuElement({
               child: _text(
                 context,
                 element.title ?? '',
-                GlassTextRole.body,
+                MenuLook.titleRole,
                 style.textStyle!,
                 style.disabledColor!,
               ),

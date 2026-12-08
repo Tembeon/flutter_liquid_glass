@@ -1,9 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+
+/// The style a menu text is drawn in and the scale it is drawn at.
+@internal
+typedef MenuText = ({TextStyle style, GlassTextScale scale});
 
 /// The entries of an open menu and everything that is not in them: the
 /// answers of deferred groups, the measured heights of free-form rows;
@@ -33,17 +36,10 @@ class MenuContent({
   /// The title of a loading row whose group gives none.
   String loadingLabel = '';
 
-  /// The style row titles are measured in when they may wrap.
-  TextStyle titleStyle = GlassTextRole.body.style;
-
-  /// The text scale row titles are measured at, the scale they draw at.
-  GlassTextScale? textScale;
-
-  /// The style row subtitles are measured in when they may wrap.
-  TextStyle subtitleStyle = MenuLook.subtitleRole.style;
-
-  /// The text scale row subtitles are measured at, the scale they draw at.
-  GlassTextScale? subtitleScale;
+  /// The styles and scales row titles and subtitles are measured in when
+  /// they may wrap, the ones they draw in; null measures every text as one
+  /// line.
+  ({MenuText title, MenuText subtitle})? text;
 
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
@@ -123,12 +119,13 @@ class MenuContent({
     int maxLines, {
     required bool subtitle,
   }) {
-    final scale = subtitle ? subtitleScale : textScale;
-    if (scale == null) return 1;
+    final texts = this.text;
+    if (texts == null) return 1;
+    final (:style, :scale) = subtitle ? texts.subtitle : texts.title;
     final lines = scale
         .measure(
           text,
-          subtitle ? subtitleStyle : titleStyle,
+          style,
           textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
           maxLines: maxLines,
           maxWidth: width,
