@@ -15,7 +15,8 @@ What it gives a test, by group (the API docs list every member):
 
 - `GlassTester`, actions on the package's widgets as a user takes them:
   controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
-  bars and pages (`tapGlassBarItem`, `selectGlassTab`, `scrollGlassContent`, ...) and
+  bars and pages (`tapGlassBarItem`, `selectGlassTab`, `popGlassPage`, `swipeGlassPageBack`,
+  `openGlassSearch`, `closeGlassSearch`, `scrollGlassContent`, ...) and
   presentations (`pickGlassMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`, ...).
   `select` chooses a value among stops, `set` a continuous one, and `pick` performs an entry.
 - `settleMotion()`, the wait every action ends in: it pumps real frames until nothing has asked

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget home) => WidgetsApp(
+Widget _app(Widget home, {GlobalKey<NavigatorState>? navigator}) => WidgetsApp(
+  navigatorKey: navigator,
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
@@ -42,6 +45,15 @@ List<GlassTab> _tabs({bool list = false}) => [
     builder: (context) => _page('Sent'),
   ),
 ];
+
+bool _searchFocused(WidgetTester tester) => tester
+    .widgetList<EditableText>(
+      find.descendant(
+        of: find.byType(GlassSearchField),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .any((field) => field.focusNode.hasFocus);
 
 // The tab sidebar over the content, hidden into its button, and a list
 // tab's column beside its pages, whatever the window.
@@ -326,5 +338,170 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tester.scrollGlassContent(find.byType(ListView), -120);
     expect(scroll.offset, moreOrLessEquals(180, epsilon: 0.5));
+  });
+
+  group('page actions', () {
+    Future<GlobalKey<NavigatorState>> pushed(WidgetTester tester) async {
+      _window(tester, const Size(402, 874), top: 62);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(_page('Home'), navigator: navigator));
+      await tester.settleMotion();
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (context) => _page('Next')),
+        ),
+      );
+      await tester.settleMotion();
+      return navigator;
+    }
+
+    testWidgets('popGlassPage taps the back button and waits for the page '
+        'to go', (tester) async {
+      final navigator = await pushed(tester);
+      await tester.popGlassPage();
+      expect(navigator.currentState!.canPop(), isFalse);
+      expect(find.text('Next page'), findsNothing);
+      expect(find.text('Home page'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await expectLater(tester.popGlassPage(), throwsFlutterError);
+    });
+
+    testWidgets('swipeGlassPageBack pops the page from its leading edge', (
+      tester,
+    ) async {
+      final navigator = await pushed(tester);
+      await tester.swipeGlassPageBack();
+      expect(navigator.currentState!.canPop(), isFalse);
+      expect(find.text('Next page'), findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('startGlassPageBackSwipe holds the page where it has come, '
+        'and a release short of half returns it', (tester) async {
+      final navigator = await pushed(tester);
+      final rest = tester.getTopLeft(find.text('Next page'));
+      final gesture = await tester.startGlassPageBackSwipe(0.3);
+      expect(
+        tester.getTopLeft(find.text('Next page')).dx - rest.dx,
+        moreOrLessEquals(402 * 0.3, epsilon: 0.5),
+      );
+      await gesture.up();
+      await tester.settleMotion();
+      expect(navigator.currentState!.canPop(), isTrue);
+      expect(tester.getTopLeft(find.text('Next page')), rest);
+    });
+  });
+
+  group('search actions', () {
+    late GlassSearchController search;
+
+    setUp(() => search = GlassSearchController());
+    tearDown(() => search.dispose());
+
+    // A stacked search does not follow a controller: its field's focus
+    // alone says it is open.
+    Future<void> openTypeAndClose(
+      WidgetTester tester, {
+      bool controlled = true,
+    }) async {
+      await tester.openGlassSearch();
+      expect(search.isOpen, controlled);
+      expect(_searchFocused(tester), isTrue);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(GlassSearchField),
+          matching: find.byType(EditableText),
+        ),
+        'fern',
+      );
+      await tester.settleMotion();
+      await tester.closeGlassSearch();
+      expect(search.isOpen, isFalse);
+      expect(search.text, isEmpty);
+      expect(_searchFocused(tester), isFalse);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    }
+
+    testWidgets("a toolbar's search item", (tester) async {
+      _window(tester, const Size(402, 874), top: 62);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Mail')),
+            toolbar: GlassToolbar(
+              items: [GlassBarItem.search(controller: search)],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await openTypeAndClose(tester);
+    });
+
+    testWidgets("a navigation bar's stacked search", (tester) async {
+      _window(tester, const Size(402, 874), top: 62);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              largeTitle: const Text('Notes'),
+              searchField: GlassSearchField(controller: search),
+            ),
+            child: GlassContentScroll(
+              child: ListView(children: const [Text('Notes page')]),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await openTypeAndClose(tester, controlled: false);
+    });
+
+    testWidgets("a tab bar's search tab", (tester) async {
+      _window(tester, const Size(402, 874), top: 62);
+      await tester.pumpWidget(
+        _app(
+          GlassTabScaffold(
+            tabs: _tabs(),
+            searchController: search,
+            searchBuilder: (context) => _page('Search'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await openTypeAndClose(tester);
+      expect(find.text('Inbox page'), findsOneWidget);
+    });
+
+    testWidgets('of several searches, the one its finder finds', (
+      tester,
+    ) async {
+      _window(tester, const Size(402, 874), top: 62);
+      final stacked = GlassSearchController();
+      addTearDown(stacked.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              largeTitle: const Text('Notes'),
+              searchField: GlassSearchField(controller: stacked),
+            ),
+            toolbar: GlassToolbar(
+              items: [GlassBarItem.search(controller: search)],
+            ),
+            child: GlassContentScroll(
+              child: ListView(children: const [Text('Notes page')]),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await expectLater(tester.openGlassSearch(), throwsFlutterError);
+      await tester.openGlassSearch(find.byType(GlassToolbar));
+      expect(search.isOpen, isTrue);
+      expect(stacked.isOpen, isFalse);
+    });
   });
 }

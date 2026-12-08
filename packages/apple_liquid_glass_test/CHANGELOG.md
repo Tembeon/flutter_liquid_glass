@@ -3,10 +3,12 @@
 - `GlassTester` on `WidgetTester`: `settleMotion`, `toggleGlassSwitch`, `stepGlassStepper`,
   `setGlassSlider`, `selectGlassSegment`, `selectGlassPage`, `selectGlassWheelRow`,
   `selectGlassDate`, `enterGlassText`, `clearGlassField`, `swipeGlassRow`,
-  `pickGlassSwipeAction`, `tapGlassBarItem`, `selectGlassTab`, `toggleGlassSidebar`,
-  `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`, `openGlassContextMenu`,
-  `pickGlassContextMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`,
-  `dismissGlassToast`, `selectGlassSheetDetent`; `glassPumpStep`, the step of its pumps.
+  `pickGlassSwipeAction`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
+  `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
+  `toggleGlassSidebar`, `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`,
+  `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,
+  `dismissGlassPresentation`, `dismissGlassToast`, `selectGlassSheetDetent`; `glassPumpStep`, the
+  step of its pumps.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.

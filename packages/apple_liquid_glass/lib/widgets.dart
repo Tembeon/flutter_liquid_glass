@@ -129,7 +129,7 @@ export 'src/widgets/controls/text_view.dart'
     show GlassTextView, GlassTextViewStyle;
 export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
-    show GlassBackChevron, debugIsGlassBarItem;
+    show GlassBackChevron, debugIsGlassBackButton, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'
     show
         GlassBackButtonDisplayMode,

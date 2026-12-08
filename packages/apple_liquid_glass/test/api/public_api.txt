@@ -10304,6 +10304,7 @@ final class ZoomPageMotion extends PageMotion with Sourced
   void stay(double t)
   bool get takesDrag
   overrides: awaitsStart, didAdvance, hidesSource, holds, isShown, leave, open, presence, progress, recede, showInPlace, sourceMoved, start
+bool debugIsGlassBackButton(Widget widget)
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
 bool followsMotion(BuildContext context)
 PresentationRoute<GlassAlertAction> glassActionSheetRoute(
@@ -11588,6 +11589,7 @@ class GlassTooltipStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderGlassScrollIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function debugIsGlassBackButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

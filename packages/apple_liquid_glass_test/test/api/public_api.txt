@@ -69,10 +69,12 @@ class GlassTestScope extends GlassScope
   })
 extension GlassTester on WidgetTester
   Future<void> clearGlassField(Finder field)
+  Future<void> closeGlassSearch()
   Future<void> dismissGlassPresentation()
   Future<void> dismissGlassToast(Finder toast)
   Future<void> enterGlassText(Finder field, String text)
   Future<void> openGlassContextMenu(Finder target)
+  Future<void> openGlassSearch([Finder? search])
   Future<void> pickGlassAlertAction(String title)
   Future<void> pickGlassContextMenuItem(
     Finder target,
@@ -89,6 +91,7 @@ extension GlassTester on WidgetTester
     String title, {
     bool leading = ...,
   })
+  Future<void> popGlassPage()
   Future<void> pullGlassRefresh(Finder scrollView, {Duration timeout = ...})
   Future<void> scrollGlassContent(Finder scrollView, double by)
   Future<void> selectGlassDate(Finder calendar, DateTime day)
@@ -103,7 +106,9 @@ extension GlassTester on WidgetTester
     Duration quiet = ...,
     Duration timeout = ...,
   })
+  Future<TestGesture> startGlassPageBackSwipe(double progress)
   Future<void> stepGlassStepper(Finder stepper, {bool up = ...})
+  Future<void> swipeGlassPageBack()
   Future<void> swipeGlassRow(Finder row, {bool leading = ...})
   Future<void> tapGlassBarItem(LocalKey key)
   Future<void> toggleGlassSidebar([Finder? shell])

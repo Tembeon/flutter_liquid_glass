@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
@@ -562,6 +564,71 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
+  /// Taps the back button of the navigation bar on screen and waits for the
+  /// page under it to come to rest, as flutter_test's `pageBack` does with
+  /// Flutter's back buttons.
+  ///
+  /// It fails unless exactly one navigation bar shows a back button.
+  Future<void> popGlassPage() async {
+    final back = find.byWidgetPredicate(
+      debugIsGlassBackButton,
+      description: 'the back button of a navigation bar',
+    );
+    final shown = back.evaluate().length;
+    if (shown != 1) {
+      throw FlutterError(
+        shown == 0
+            ? 'No navigation bar shows a back button.'
+            : '$shown navigation bars show a back button: popGlassPage taps '
+                  'one.',
+      );
+    }
+    await tapAt(getCenter(back));
+    await settleMotion();
+  }
+
+  /// Swipes the topmost page back from its leading edge, as a finger pops a
+  /// `GlassPageRoute`, and waits for the page under it to come to rest.
+  ///
+  /// The finger crosses the whole page as [startGlassPageBackSwipe] drags it
+  /// and holds still before it lifts, so the page pops for where it was let
+  /// go, not for its speed.
+  Future<void> swipeGlassPageBack() async {
+    final gesture = await startGlassPageBackSwipe(1);
+    await gesture.up();
+    await settleMotion();
+  }
+
+  /// Starts a swipe back on the topmost page and holds it once the page has
+  /// come [progress] of its width, returning the finger: the test moves it
+  /// on, or lifts it (`TestGesture.up`) and waits with [settleMotion].
+  ///
+  /// The page is the topmost of the innermost navigator on screen, a
+  /// column's in a split view. The finger touches 4 points in from its
+  /// leading edge, halfway down, and jumps past the swipe's slop
+  /// (`NavigationPopMotion.edgeHysteresis`) in one move, so the page follows
+  /// it from where it touched, then slides on in small steps and holds
+  /// still.
+  Future<TestGesture> startGlassPageBackSwipe(double progress) async {
+    final navigator = find.byType(Navigator).last;
+    final page = getRect(navigator);
+    final rtl = Directionality.of(element(navigator)) == TextDirection.rtl;
+    final inward = rtl ? -1.0 : 1.0;
+    final touch = Offset(rtl ? page.right - 4 : page.left + 4, page.center.dy);
+    final travel = progress * page.width;
+    final jump = math.min(travel, NavigationPopMotion.edgeHysteresis + 1);
+    final gesture = await startGesture(touch);
+    await pump(glassPumpStep);
+    await gesture.moveBy(Offset(inward * jump, 0));
+    await pump(glassPumpStep);
+    await _slide(
+      gesture,
+      touch + Offset(inward * jump, 0),
+      Offset(inward * (travel - jump), 0),
+    );
+    return gesture;
+  }
+
   /// Focuses the field [field] finds, a text or search field, replaces its
   /// text with [text] as flutter_test's `enterText` does, and waits.
   Future<void> enterGlassText(Finder field, String text) async {
@@ -605,6 +672,87 @@ extension GlassTester on WidgetTester {
     } finally {
       semantics.dispose();
     }
+  }
+
+  /// Opens a search as a finger does and waits: taps its field, or the
+  /// search tab of a `GlassTabBar`, which shows no field until it opens.
+  ///
+  /// Each placement starts its search on the field's focus: the navigation
+  /// bar's stacked search, a toolbar's search item (`GlassBarItem.search`)
+  /// and the tab bar's search tab, which focuses its field once it has
+  /// turned into it. Where several searches show, [search] finds the one to
+  /// open: its field, or a widget around its field or its search tab, such as
+  /// its bar; a field of the app's own, given to `GlassBarItem.search`, is
+  /// found through [search] alone. The search tab is the last magnifier
+  /// (`GlassSearchIcon`) its bar shows, as it stands after every tab.
+  Future<void> openGlassSearch([Finder? search]) async {
+    final fields = find
+        .descendant(
+          of: search ?? find.byType(GlassSearchField),
+          matching: find.byType(EditableText),
+        )
+        .hitTestable();
+    final shown = fields.evaluate().length;
+    if (shown > 1) {
+      throw FlutterError(
+        '$shown search fields show: openGlassSearch opens the one its '
+        'search finds.',
+      );
+    }
+    if (shown == 1) {
+      await tapAt(getCenter(fields));
+      await settleMotion();
+      return;
+    }
+    final tab = find
+        .descendant(
+          of: search ?? find.byType(GlassTabBar),
+          matching: find.byType(GlassSearchIcon),
+        )
+        .hitTestable();
+    if (tab.evaluate().isEmpty) {
+      throw FlutterError('No search field or search tab shows.');
+    }
+    await tapAt(getCenter(tab.last));
+    await settleMotion();
+  }
+
+  /// Ends the open search as a finger does and waits for its field to turn
+  /// back and its query to clear, as `GlassSearchController.closeView` ends
+  /// it.
+  ///
+  /// It taps the search's close button, the glass button that shows a
+  /// `GlassCloseIcon`, which takes touches only while its search is open;
+  /// where several show, the last. A tab bar's close button only ends the
+  /// typing, as on iOS, so a tab bar's search then goes on to the selected
+  /// tab, which its circle beside the field shows.
+  Future<void> closeGlassSearch() async {
+    final close = find
+        .ancestor(
+          of: find.byType(GlassCloseIcon),
+          matching: find.byType(GlassButton),
+        )
+        .hitTestable();
+    final typing = close.evaluate().isNotEmpty;
+    if (typing) {
+      await tapAt(getCenter(close.last));
+      await settleMotion();
+    }
+    final searching = find.byWidgetPredicate(
+      (widget) =>
+          widget is GlassTabBar && (widget.searchController?.isOpen ?? false),
+    );
+    if (searching.evaluate().isEmpty) {
+      if (!typing) throw FlutterError('No search is open.');
+      return;
+    }
+    final bar = widget<GlassTabBar>(searching.first);
+    final tab = find.descendant(
+      of: searching.first,
+      matching: find.byWidget(bar.destinations[bar.selectedIndex].label),
+    );
+    await tapAt(getCenter(tab.first));
+    await settleMotion();
   }
 
   /// Drags the content of the scroll view [scrollView] finds by [by]

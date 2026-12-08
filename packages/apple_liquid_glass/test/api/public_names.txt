@@ -728,6 +728,7 @@ ValueCommand
 WiggleSymbolEffect
 ZoomPageMotion
 debugDrawnClocks
+debugIsGlassBackButton
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports
 followsMotion

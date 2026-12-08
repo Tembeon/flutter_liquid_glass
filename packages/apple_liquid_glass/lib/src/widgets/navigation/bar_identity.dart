@@ -118,6 +118,14 @@ bool debugIsGlassBarItem(Widget widget, LocalKey key) {
   return identity is _Explicit && identity.key == key;
 }
 
+/// Whether [widget] is what a navigation bar draws its back button with: how
+/// a test finds the back button, as `popGlassPage` of
+/// `apple_liquid_glass_test` does.
+///
+/// False in release builds, as [debugIsGlassBarItem] is.
+bool debugIsGlassBackButton(Widget widget) =>
+    !kReleaseMode && widget is _BarItem && widget.button.back != null;
+
 // The key an item carries, when the app gave it one.
 LocalKey? _explicitKeyOf(Object id) {
   final identity = id is _PageId ? id.identity : id;
