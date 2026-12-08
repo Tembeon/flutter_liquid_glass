@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -457,6 +459,51 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(fill(), rest);
+  });
+
+  testWidgets("a mouse over the strip draws no hover by default, as UIKit's "
+      "index draws nothing behind its titles, and the style's hover color "
+      'when it has one', (tester) async {
+    _phone(tester);
+    const hover = Color(0x3300FF00);
+    var fills = 0;
+    Future<void> hovered(GlassSectionIndexStyle? style) async {
+      await tester.pumpWidget(
+        _scope(
+          GlassSectionIndex(
+            titles: _letters,
+            style: style,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: _strip(tester).center);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      fills = 0;
+      expect(
+        find.byType(InputRegion).last,
+        paints..everything((method, arguments) {
+          if (method == #drawPath || method == #drawRRect) {
+            final paint = arguments[1] as Paint;
+            if (paint.style == PaintingStyle.fill && paint.color.a > 0) {
+              expect(paint.color.toARGB32(), hover.toARGB32());
+              fills += 1;
+            }
+          }
+          return true;
+        }),
+      );
+      await mouse.removePointer();
+    }
+
+    await hovered(null);
+    expect(fills, 0);
+    await hovered(const GlassSectionIndexStyle(hoverColor: hover));
+    expect(fills, greaterThan(0));
   });
 
   testWidgets('a title builder draws each title in its band', (tester) async {

@@ -41,6 +41,8 @@ GlassSearchField pressed 3 1 3 2 1
 GlassSearchField rest 3 1 3 2 1
 GlassSearchField.clear pressed 3 1 0 0 1
 GlassSearchField.clear rest 3 1 1 2 1
+GlassSectionIndex pressed 0 0 0 0 0
+GlassSectionIndex rest 0 0 0 0 0
 GlassSegmentedControl pressed 1 1 1 0 6
 GlassSegmentedControl rest 0 0 0 0 0
 GlassSlider pressed 3 1 3 0 2
@@ -85,6 +87,8 @@ RawGlassPageControl pressed 0 0 0 0 0
 RawGlassPageControl rest 0 0 0 0 0
 RawGlassSearchField pressed 0 0 0 0 0
 RawGlassSearchField rest 0 0 0 0 0
+RawGlassSectionIndex pressed 0 0 0 0 0
+RawGlassSectionIndex rest 0 0 0 0 0
 RawGlassSelector pressed 0 0 0 0 0
 RawGlassSelector rest 0 0 0 0 0
 RawGlassSlider pressed 3 1 3 2 1

@@ -41,8 +41,8 @@ class const GlassSectionIndexStyle({
   /// from [foregroundColor], and a transparent color draws none.
   final Color? focusColor,
 
-  /// What a mouse over the strip fills it with; null for the default hover
-  /// fill, and a transparent color shows none.
+  /// What a mouse over the strip fills it with; null for none, as UIKit's
+  /// index draws nothing behind its titles by default.
   final Color? hoverColor,
 }) extends GlassStyle<GlassSectionIndexStyle> with _$GlassSectionIndexStyle {
   /// Creates a style.
@@ -253,7 +253,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       _background = (context, details) => GlassHighlightPaint.held(
         heldStates: details.states,
         focusColor: focusColor,
-        hoverColor: hoverColor,
+        hoverColor: hoverColor ?? const Color(0x00000000),
         tint: tint,
         inside: true,
         child: switch (fill?.resolve(details.states)) {
