@@ -269,29 +269,32 @@ typedef _Drawn = ({
   Color? tint,
 });
 
-/// The glass bodies the bar [view] draws now: the toolbar's, the bodies its
-/// container draws (a union per capsule, and the ones leaving), with the
-/// tint a frame gives in place of the glass's, as the record has no toolbar
-/// tinted by its glass; the navigation bar's, the frames of its capsules'
-/// `GlassSurface`s, without the ones it keeps out of sight.
+/// The glass bodies the bar [view] draws now: the bodies its container draws
+/// (a union per capsule, and the ones leaving), under the fade of the bar's
+/// band, with the tint a frame gives in place of the glass's.
 List<_Drawn> _drawnGlass(Finder view) {
-  final container = find.descendant(
-    of: view,
-    matching: find.byType(GlassContainer),
-  );
-  if (container.evaluate().isEmpty) return _drawnSurfaces(view);
-  final element = container.evaluate().single;
+  final element = find
+      .descendant(of: view, matching: find.byType(GlassContainer))
+      .evaluate()
+      .single;
   final drawing = GlassContainer.debugDrawn(element);
   expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+  var fade = 1.0;
+  element.visitAncestorElements((ancestor) {
+    if (ancestor.widget case MotionTransition(:final opacity?)) {
+      fade *= opacity.value;
+    }
+    return ancestor.widget is! GlassBarView;
+  });
   return [
     for (final frame in [...drawing.unions, ...drawing.leaving])
-      if (frame.drawnOpacity > 0)
+      if (frame.drawnOpacity * fade > 0)
         (
           box: element.renderObject! as RenderBox,
           rect: frame.rect!,
           scaleX: frame.scaleX,
           scaleY: frame.scaleY,
-          opacity: frame.drawnOpacity,
+          opacity: frame.drawnOpacity * fade,
           tint: switch (frame.tint) {
             final tint? => tint.withValues(
               alpha: tint.a * frame.drawnTintAmount,
@@ -301,29 +304,6 @@ List<_Drawn> _drawnGlass(Finder view) {
         ),
   ];
 }
-
-List<_Drawn> _drawnSurfaces(Finder view) => [
-  for (final element
-      in find
-          .descendant(of: view, matching: find.byType(GlassSurface))
-          .evaluate())
-    if ((element.widget as GlassSurface).frame?.value case final frame?
-        when frame.drawnOpacity > 0)
-      (
-        box: element.renderObject! as RenderBox,
-        rect: frame.rect ?? Offset.zero & element.size!,
-        scaleX: frame.scaleX,
-        scaleY: frame.scaleY,
-        opacity: frame.drawnOpacity,
-        tint: switch (frame.tint) {
-          final tint? => tint.withValues(alpha: tint.a * frame.drawnTintAmount),
-          null => GlassDynamicColor.maybeResolve(
-            (element.widget as GlassSurface).glass.tint,
-            element,
-          ),
-        },
-      ),
-];
 
 /// A body as the record holds it: its rect in global coordinates, its scale,
 /// its opacity and its tint's alpha, red, green and blue (all 0 untinted).

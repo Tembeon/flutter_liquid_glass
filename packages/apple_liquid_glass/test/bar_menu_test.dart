@@ -110,18 +110,18 @@ class _PageState() extends State<_Page> {
 bool _inMenu(Element element) =>
     element.findAncestorWidgetOfExactType<GlassMenuAnchor>() != null;
 
+// The opacity of each capsule body the bars draw, leaving ones included.
 List<double> _capsules(WidgetTester tester) => [
   for (final element
       in find
           .descendant(
             of: find.byType(GlassBarView),
-            matching: find.byType(GlassSurface),
+            matching: find.byType(GlassContainer),
           )
           .evaluate())
-    if (!_inMenu(element))
-      if ((element.widget as GlassSurface).frame!.value case final frame
-          when frame.rect != Rect.zero)
-        frame.opacity,
+    if (GlassContainer.debugDrawn(element) case final drawing)
+      for (final frame in [...drawing.unions, ...drawing.leaving])
+        if (frame.rect != Rect.zero) frame.opacity,
 ];
 
 void main() {
@@ -307,7 +307,7 @@ void main() {
 
     await _settle(tester);
     expect(find.text('Off'), findsOneWidget);
-    expect(_capsules(tester), [0]);
+    expect(_capsules(tester), isEmpty);
     _paintsInBar = 0;
     probe.markNeedsPaint();
     await tester.pump();
@@ -370,7 +370,7 @@ void main() {
     expect(menu!.right, closeTo(capsule!.right, 1e-6));
     expect(menu.top, closeTo(capsule.top, 1e-6));
     expect(opacity, closeTo(1, 0.01));
-    expect(_capsules(tester), [0]);
+    expect(_capsules(tester), isEmpty);
   });
 
   testWidgets("the capsule's glyphs ride the growing blob unstretched", (
@@ -432,7 +432,7 @@ void main() {
       await tester.pump(_barMenuOpens);
       await _settle(tester);
       expect(find.text('Off'), findsOneWidget);
-      expect(_capsules(tester), [0]);
+      expect(_capsules(tester), isEmpty);
     }
 
     testWidgets('as the page drops it, the capsule of its neighbour shows', (

@@ -67,6 +67,32 @@ final _navigationBar = find.byWidgetPredicate(
   (widget) => widget is GlassBarView && widget.kind != GlassBarKind.toolbar,
 );
 
+// The opacity of each glass body the navigation bar's islands draw now,
+// leaving ones included, under the fade of the bar's band.
+List<double> _barBodies(WidgetTester tester) => [
+  for (final element
+      in find
+          .descendant(of: _navigationBar, matching: find.byType(GlassContainer))
+          .evaluate())
+    for (final frame in [
+      ...GlassContainer.debugDrawn(element).islands.values,
+      ...GlassContainer.debugDrawn(element).unions,
+      ...GlassContainer.debugDrawn(element).leaving,
+    ])
+      if (frame.rect != Rect.zero) frame.opacity * _fadeAbove(element),
+];
+
+double _fadeAbove(Element element) {
+  var fade = 1.0;
+  element.visitAncestorElements((ancestor) {
+    if (ancestor.widget case MotionTransition(:final opacity?)) {
+      fade *= opacity.value;
+    }
+    return ancestor.widget is! GlassBarView;
+  });
+  return fade;
+}
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -749,20 +775,7 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await tester.pump(_frame);
       }
-      final apart = find.descendant(
-        of: find.descendant(
-          of: _navigationBar,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is GlassGroup && widget.merge == const GlassMerge.none(),
-          ),
-        ),
-        matching: find.byType(GlassSurface),
-      );
-      final shown = tester
-          .widgetList<GlassSurface>(apart)
-          .where((surface) => surface.frame!.value.opacity > 0)
-          .length;
+      final shown = _barBodies(tester).where((opacity) => opacity > 0).length;
       await _settle(tester);
       await tester.pumpWidget(const SizedBox());
       return shown;
@@ -1201,15 +1214,7 @@ void main() {
         )
         .opacity!
         .value;
-    double glass() => tester
-        .widgetList<GlassSurface>(
-          find.descendant(
-            of: _navigationBar,
-            matching: find.byType(GlassSurface),
-          ),
-        )
-        .map((surface) => surface.frame?.value.opacity ?? 0)
-        .reduce(math.max);
+    double glass() => _barBodies(tester).reduce(math.max);
     expect(tester.getCenter(plus).dy, 62 + 22);
     expect(glyphs(), 1);
     expect(glass(), 1);

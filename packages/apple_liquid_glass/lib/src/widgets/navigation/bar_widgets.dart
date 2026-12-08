@@ -1,5 +1,22 @@
 part of 'bar.dart';
 
+// Keeps an island that leaves built while it leaves, on the bar's own
+// transitions and not the frame's. One that arrives stands where it is laid
+// out at once: the container shows its glass, and a fade of its own would
+// keep the bar moving after it is built.
+final class const _BarIslandsPlanner() extends LayoutPlanner {
+  static const _flip = LayoutPlanner.flip();
+
+  @override
+  MotionAnimation get animation => GlassContainerVariant.toolbar.spring;
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) => {
+    for (final MapEntry(:key, :value) in _flip.plan(change).entries)
+      key: change.entries[key] is LayoutEntering ? const LayoutPlan() : value,
+  };
+}
+
 class const _LinkScope({
   required final GlassPageBarLink? link,
   required super.child,
@@ -377,7 +394,6 @@ class _BandState() extends State<_Band> {
       bar.moreLabel = GlassLocalizations.of(context).moreLabel;
       final roster = bar.roster();
       bar.keepInputs(roster.keys);
-      bar.grow(roster.length + 2);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
         // which also keeps a hidden zone's stale semantics out of a bar
@@ -407,28 +423,18 @@ class _BandState() extends State<_Band> {
           ],
         ),
       );
+      final band = Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [_islands, items],
+      );
       return MotionScope(
         motion: bar.motion,
         child: RepaintBoundary(
-          child: Stack(
-            clipBehavior: Clip.none,
-            fit: StackFit.expand,
-            children: [
-              if (bar.kind == GlassBarKind.toolbar)
-                _islands
-              else ...[
-                _Surfaces(
-                  frames: bar.container,
-                  merge: const GlassMerge.spacing(GlassToolbar.fusion),
-                ),
-                _Surfaces(frames: bar.apart, merge: const GlassMerge.none()),
-              ],
-              if (bar.fade case final fade?)
-                MotionTransition(opacity: fade, child: items)
-              else
-                items,
-            ],
-          ),
+          child: switch (bar.fade) {
+            final fade? => MotionTransition(opacity: fade, child: band),
+            null => band,
+          },
         ),
       );
     },
@@ -583,33 +589,36 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
           for (final (item, slice) in _slicesOf(capsule))
-            if (!bar.inMenuCapsule(item) && !bar.capsuleTaken(item))
-              (capsule, (bar.islandsEpoch, capsule.segment, item), item, slice),
+            if (!bar.inMenuCapsule(item))
+              (
+                capsule,
+                (bar.islandsEpoch, capsule.segment, item),
+                item,
+                slice,
+                bar.islandIdentityOf(capsule, item),
+              ),
     ];
     return IgnorePointer(
       child: GlassContainer(
         spacing: GlassToolbar.fusion,
         variant: GlassContainerVariant.toolbar,
         controller: bar.islands,
-        // Keeps an island that leaves built while it leaves, on the bar's
-        // own transitions and not the frame's.
         child: MotionLayout(
-          planner: LayoutPlanner.flip(
-            animation: GlassContainerVariant.toolbar.spring,
-          ),
+          planner: const _BarIslandsPlanner(),
           layoutBuilder: (context, children) => CustomMultiChildLayout(
             delegate: _SliceLayout({
-              for (final (_, id, _, slice) in placed) id: slice,
+              for (final (_, id, _, slice, _) in placed) id: slice,
             }),
             children: children,
           ),
           children: [
-            for (final (capsule, id, item, _) in placed)
+            for (final (capsule, id, item, _, (identity, namespace)) in placed)
               LayoutId(
                 key: ValueKey(id),
                 id: id,
                 child: GlassIsland(
-                  id: id,
+                  id: identity,
+                  namespace: namespace,
                   union: (
                     bar.islandsEpoch,
                     bar.motion.capsuleOf(item)?.id ?? capsule.id,
@@ -670,29 +679,6 @@ final class _SliceLayout(final Map<Object, Rect> _slices)
   @override
   bool shouldRelayout(_SliceLayout oldDelegate) =>
       !mapEquals(oldDelegate._slices, _slices);
-}
-
-class const _Surfaces({
-  required final List<ValueNotifier<GlassFrame>> frames,
-  required final GlassMerge merge,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: GlassGroup(
-      merge: merge,
-      child: Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.expand,
-        children: [
-          for (final frame in frames)
-            GlassSurface.written(
-              frame: frame,
-              child: const SizedBox.expand(),
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 class const _BarItem({

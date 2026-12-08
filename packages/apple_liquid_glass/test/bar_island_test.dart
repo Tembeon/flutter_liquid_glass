@@ -1,11 +1,13 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _card = Key('card');
+const _container = Key('container');
 const _island = Rect.fromLTWH(40, 300, 120, 60);
 
 const _neighbour = Rect.fromLTWH(170, 300, 60, 60);
@@ -59,7 +61,11 @@ class _PageState() extends State<_Page> {
       ],
     );
     if (!widget.contained) return card;
-    Widget contained = GlassContainer(spacing: 12, child: card);
+    Widget contained = GlassContainer(
+      key: _container,
+      spacing: 12,
+      child: card,
+    );
     for (var i = 0; widget.deep && i < 300; i++) {
       contained = Padding(padding: EdgeInsets.zero, child: contained);
     }
@@ -84,39 +90,44 @@ class _PageState() extends State<_Page> {
   );
 }
 
-// The glass a container draws of islands that left, in global coordinates.
-List<Rect> _ghosts(WidgetTester tester) => [
-  for (final surface in tester.widgetList<GlassSurface>(
-    find.descendant(
-      of: find.byType(GlassContainer),
-      matching: find.byType(GlassSurface),
-    ),
-  ))
-    if (surface.frame?.value case final frame?
-        when frame.opacity > 0 &&
-            frame.rect != null &&
-            !frame.rect!.isEmpty &&
-            find
-                .ancestor(
-                  of: find.byWidget(surface),
-                  matching: find.byType(GlassIsland),
-                )
-                .evaluate()
-                .isEmpty)
-      frame.rect!.shift(tester.getTopLeft(find.byWidget(surface))),
+// What the containers [containers] find draw now, in global coordinates:
+// each island's own body, each union's and each body leaving, or with
+// [onlyLeaving] the leaving ones alone.
+List<Rect> _drawn(
+  WidgetTester tester,
+  Finder containers, {
+  bool onlyLeaving = false,
+}) => [
+  for (final element in containers.evaluate())
+    if (GlassContainer.debugDrawn(element) case final drawing)
+      for (final (frame, box) in [
+        if (!onlyLeaving)
+          for (final MapEntry(key: island, value: frame)
+              in drawing.islands.entries)
+            (frame, island.findRenderObject()! as RenderBox),
+        for (final frame in [
+          if (!onlyLeaving) ...drawing.unions,
+          ...drawing.leaving,
+        ])
+          (frame, element.findRenderObject()! as RenderBox),
+      ])
+        if (frame.rect ?? Offset.zero & box.size case final rect
+            when frame.opacity > 0 && !rect.isEmpty)
+          rect.shift(box.localToGlobal(Offset.zero)),
 ];
 
-// The bar's glass bodies drawn now, in global coordinates.
-List<Rect> _barGlass(WidgetTester tester) => [
-  for (final surface in tester.widgetList<GlassSurface>(
-    find.byType(GlassSurface),
-  ))
-    if (surface.frame?.value case final frame?
-        when frame.opacity > 0 && frame.rect != null && !frame.rect!.isEmpty)
-      frame.rect!.shift(
-        tester.getTopLeft(find.byWidget(surface)),
-      ),
-];
+// The glass the page's container draws of islands that left.
+List<Rect> _ghosts(WidgetTester tester) =>
+    _drawn(tester, find.byKey(_container), onlyLeaving: true);
+
+// The bar's glass bodies drawn now.
+List<Rect> _barGlass(WidgetTester tester) => _drawn(
+  tester,
+  find.descendant(
+    of: find.byType(GlassBarView),
+    matching: find.byType(GlassContainer),
+  ),
+);
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -187,26 +198,35 @@ void main() {
     expect(rest.every((rect) => rect.center.dy < 60), isTrue, reason: '$rest');
   });
 
-  testWidgets("under Reduce Motion a page's island cuts into the bar's "
-      'capsule of its key', (tester) async {
+  testWidgets("under Reduce Motion a page's island flies into the bar's "
+      'capsule of its key critically damped', (tester) async {
     final page = await pump(
       tester,
       traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
     );
     page.move(true);
     await tester.pump();
-    for (var i = 0; i < 3; i++) {
+    final path = <double>[];
+    for (var i = 0; i < 90; i++) {
       await tester.pump(_frame);
       final glass = _barGlass(tester);
+      expect(glass, hasLength(1), reason: 'frame $i: $glass');
+      path.add(glass.single.center.dy);
+    }
+    final rest = path.last;
+    expect(rest, lessThan(60));
+    expect(path.first, greaterThan(rest + 100), reason: 'from the island');
+    for (var i = 1; i < path.length; i++) {
       expect(
-        glass.every((rect) => rect.center.dy < 60),
-        isTrue,
-        reason: 'frame $i: $glass',
+        path[i],
+        inInclusiveRange(rest - 0.01, path[i - 1] + 0.01),
+        reason: 'frame $i: no swell past the capsule, $path',
       );
     }
   });
 
-  testWidgets("a capsule's identity flies out into the page's island", (
+  testWidgets("a capsule's identity flies out into the page's island, and "
+      'the bar draws none of it', (
     tester,
   ) async {
     final page = await pump(tester);
@@ -222,6 +242,11 @@ void main() {
     );
     expect(island.debugPresented, isNull, reason: 'it reports, not moves');
     for (var i = 0; i < 4; i++) {
+      expect(
+        _barGlass(tester),
+        isEmpty,
+        reason: 'frame $i: the glass flew out; the bar draws none of it',
+      );
       await tester.pump(_frame);
     }
     final body = tester
@@ -240,16 +265,12 @@ void main() {
       lessThan(_island.center.dy - 40),
       reason: "the island's glass comes down from the capsule: $body",
     );
-    expect(
-      _barGlass(tester).where((rect) => rect.overlaps(_island)),
-      isEmpty,
-      reason: "the bar's leaving capsule does not draw over the island",
-    );
+    expect(_barGlass(tester), isEmpty);
     for (var i = 0; i < 120; i++) {
       await tester.pump(_frame);
     }
     expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it lands');
-    expect(_barGlass(tester).where((rect) => rect.overlaps(_island)), isEmpty);
+    expect(_barGlass(tester), isEmpty);
   });
 
   testWidgets(

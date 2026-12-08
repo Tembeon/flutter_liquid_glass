@@ -83,8 +83,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     equals: (_, _) => false,
   );
   final List<_Change> changes = [];
-  final List<ValueNotifier<GlassFrame>> container = [];
-  final List<ValueNotifier<GlassFrame>> apart = [];
   final Map<Object, GlassBarItemFrame> itemFrames = {};
   final Map<Object, double> widths = {};
   final Map<String, double> _backTitleWidths = {};
@@ -124,12 +122,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _items = items;
   }
 
-  // A finger on a button lifts the button's whole capsule on the glass
-  // button's motion (bars passport): the capsule's identity and where the
-  // touched button's box sits in the capsule.
-  Object? pressed;
-  Offset _pressOrigin = Offset.zero;
-
   bool get _navigation => kind == GlassBarKind.navigation;
 
   // Whether the bar stood on a sliding page's layout at its last layout.
@@ -145,79 +137,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   final Map<GlassPageBarLink, _Overflow> _overflows = {};
 
   GlassBarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
-
-  // The capsules of keyed items alone in them, as participants of their
-  // keys' identities; where the identity flies to a capsule, its glass in
-  // the bar's coordinates; the capsules another participant took the
-  // identity from; and where each capsule was drawn last.
-  final Map<LocalKey, _CapsuleParticipant> _participants = {};
-  final Map<Object, Rect> _flown = {};
-  final Set<Object> _taken = {};
-  final Map<Object, Rect> drawnCapsules = {};
-
-  /// Whether the identity flies to one of the bar's capsules now.
-  bool get capsuleFlies =>
-      _participants.values.any((participant) => participant.membership.flies);
-
-  /// Whether another participant took the identity of [item]'s capsule.
-  bool capsuleTaken(Object item) =>
-      _taken.isNotEmpty && _taken.contains(_capsuleOf(item)?.id);
-
-  // In the resolve phase: the keyed capsules join, decide and draw where
-  // their identity is presented.
-  void _matchCapsules() {
-    final items = this.items;
-    final owner = items?.owner;
-    final solo = <LocalKey, GlassBarCapsuleFrame>{};
-    if (items != null && owner != null && items.hasSize) {
-      final counts = <Object, int>{};
-      for (final frame in motion.items) {
-        final capsule = _capsuleOf(frame.id);
-        if (capsule != null) counts[capsule.id] = (counts[capsule.id] ?? 0) + 1;
-      }
-      for (final frame in motion.items) {
-        final key = _explicitKeyOf(frame.id);
-        final capsule = _capsuleOf(frame.id);
-        if (key == null || capsule == null || counts[capsule.id] != 1) continue;
-        solo[key] = capsule;
-      }
-    }
-    for (final key in [..._participants.keys]) {
-      if (!solo.containsKey(key)) _participants.remove(key)!.membership.leave();
-    }
-    final flown = <Object, Rect>{};
-    final taken = <Object>{};
-    for (final MapEntry(:key, value: capsule) in solo.entries) {
-      var participant = _participants[key];
-      if (participant == null) {
-        participant = _participants[key] = _CapsuleParticipant(
-          this,
-          key,
-          capsule,
-        );
-        participant.membership = MatchMembership.join(owner!, participant);
-      }
-      participant
-        ..capsule = capsule
-        ..membership.decide();
-      if (participant.membership.hidden) taken.add(capsule.id);
-      final shown = participant.membership.presented;
-      final inverse = Matrix4.tryInvert(items!.getTransformTo(null));
-      if (shown != null && inverse != null) {
-        flown[capsule.id] = MatrixUtils.transformRect(inverse, shown.rect);
-      }
-    }
-    if (mapEquals(flown, _flown) && setEquals(taken, _taken)) return;
-    if (!_navigation && !setEquals(taken, _taken)) _islandsCut();
-    _flown
-      ..clear()
-      ..addAll(flown);
-    _taken
-      ..clear()
-      ..addAll(taken);
-    publish();
-    items?.markNeedsPaint();
-  }
 
   // The capsules a menu has taken over: those of the items whose zone's
   // source the open menu holds.
@@ -239,8 +158,41 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (setEquals(held, _menuCapsules)) return;
     _menuCapsules = held;
     if (items != null) publish();
-    if (!_navigation) _islandsCut();
+    _islandsCut();
   }
+
+  // The key of [item] where it stands alone in its capsule of the islands'
+  // layout: its island takes the key's identity in the host's namespace.
+  LocalKey? _loneKeyOf(Object item) {
+    final key = _explicitKeyOf(item);
+    if (key == null) return null;
+    for (final capsule in islandLayout) {
+      if (capsule.items.any((each) => each.id == item)) {
+        return capsule.items.length == 1 ? key : null;
+      }
+    }
+    return null;
+  }
+
+  /// The identity [item]'s island in [capsule] morphs by, and its namespace:
+  /// a keyed item alone in its capsule takes its key's in the host's
+  /// namespace, so glass of a page under the same id flies into it and out
+  /// of it; any other takes one of the bar's own, new with each
+  /// [islandsEpoch], in its container's.
+  (Object, MotionNamespace?) islandIdentityOf(
+    GlassBarCapsuleLayout capsule,
+    Object item,
+  ) => switch (_loneKeyOf(item)) {
+    final ValueKey<Object?> key => (key.value ?? key, host.namespace),
+    final key? => (key, host.namespace),
+    null => ((islandsEpoch, capsule.segment, item), null),
+  };
+
+  /// Whether [item]'s identity draws elsewhere: glass of a page holds the
+  /// key of an item alone in its capsule, whose island draws none, and its
+  /// glyph hides with it.
+  bool identityElsewhere(Object item) =>
+      _loneKeyOf(item) != null && _inputs[item]?.island.bodyRect() == null;
 
   /// Whether a menu has taken over the capsule [item] stands in.
   bool inMenuCapsule(Object item) =>
@@ -326,25 +278,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   _ItemInput inputOf(Object item) =>
       _inputs.putIfAbsent(item, () => _ItemInput(this, item));
 
-  /// Grows the pools of capsule frames to [count] each.
-  void grow(int count) {
-    for (final pool in [container, apart]) {
-      while (pool.length < count) {
-        pool.add(ValueNotifier(const GlassFrame(rect: Rect.zero, opacity: 0)));
-      }
-    }
-  }
-
-  /// The band that owned [zones] goes: the bar's zones and capsule frames
-  /// go with it.
+  /// The band that owned [zones] goes: the bar's zones go with it.
   void letGo(InputZonesController<Object> zones) {
-    if (!identical(this.zones, zones)) return;
-    this.zones = null;
-    for (final frame in [...container, ...apart]) {
-      frame.dispose();
-    }
-    container.clear();
-    apart.clear();
+    if (identical(this.zones, zones)) this.zones = null;
   }
 
   /// Forgets the input of items the bar no longer builds.
@@ -374,51 +310,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The size of [item]'s capsule.
   Size? capsuleSize(Object item) => _capsuleOf(item)?.rect.size;
 
-  /// Lifts [item]'s capsule under a finger that touches the item's zone at
-  /// [position], in the zone's coordinates, at time [t].
-  void pressDown(Object item, double t, Offset position) {
-    final zone = zoneRectOf(item);
-    final capsule = _capsuleOf(item);
-    if (zone == null || capsule == null) return;
-    final lift = pressed == capsule.id ? motion.press : null;
-    final press = lift ?? GlassPress(size: capsule.rect.size);
-    press.size = capsule.rect.size;
-    pressed = capsule.id;
-    _pressOrigin = zone.topLeft - capsule.rect.topLeft;
-    motion.pressDown(press, t, _pressOrigin + position);
-  }
-
-  void pressMove(double t, Offset position) =>
-      motion.press?.pointerMove(t, _pressOrigin + position);
-
-  void pressUp(double t, Offset position) =>
-      motion.press?.pointerUp(t, _pressOrigin + position);
-
-  void pressCancel(double t) => motion.press?.pointerCancel(t);
-
   /// How the pressed capsule moves [item] with it, in the bar's
   /// coordinates, or null when [item] is not in it: as the capsule's pressed
   /// body carries what lies on it.
   Matrix4? liftOf(Object item) {
-    if (!_navigation) {
-      final lift = _inputs[item]?.island.lift.value;
-      final slice = islandSlices[item];
-      if (lift == null || slice == null) return null;
-      return Matrix4.translationValues(slice.left, slice.top, 0)
-        ..multiply(lift)
-        ..translateByDouble(-slice.left, -slice.top, 0, 1);
-    }
-    final press = motion.press;
-    if (press == null || press.isAtRest) return null;
-    final capsule = _capsuleOf(item);
-    if (capsule == null || capsule.id != pressed) return null;
-    final rect = capsule.rect;
-    final body = GlassBody.of(
-      press.pressing(GlassFrame(rect: rect)),
-      rect.size,
-    );
-    return (body.toBox ?? Matrix4.identity())
-      ..translateByDouble(-rect.left, -rect.top, 0, 1);
+    final lift = _inputs[item]?.island.lift.value;
+    final slice = islandSlices[item];
+    if (lift == null || slice == null) return null;
+    return Matrix4.translationValues(slice.left, slice.top, 0)
+      ..multiply(lift)
+      ..translateByDouble(-slice.left, -slice.top, 0, 1);
   }
 
   /// The bar's capsules and buttons, as the bar's view last measured them
@@ -500,7 +401,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void resolve() {
     host._drainWithdrawals();
     giveRooms();
-    _matchCapsules();
     if (_islandsDirty) {
       _islandsDirty = false;
       islandsView?.markNeedsBuild();
@@ -616,11 +516,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       // A sliding bar stands on the layout of the page that has one, and
       // on the shown page's once it stops.
       _slid = slide != null;
-      motion.setLayout(
-        host._now,
-        (slide?.shows ?? host._shown)?._layouts[kind] ?? const [],
-        animated: false,
-      );
+      final layout = (slide?.shows ?? host._shown)?._layouts[kind] ?? const [];
+      motion.setLayout(host._now, layout, animated: false);
+      _islandsHeadTo(layout, null, host._now);
       publish();
       return;
     }
@@ -636,18 +534,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         animated: change.spec != null,
         transition: change.spec,
       );
-      if (!_navigation) {
-        _islandsHeadTo(
-          target,
-          change.fromEmpty ? null : change.spec,
-          change.time,
-        );
-      }
+      _islandsHeadTo(
+        target,
+        change.fromEmpty ? null : change.spec,
+        change.time,
+      );
     }
     if (pending.isEmpty && resized) {
       final layout = host._shown?._layouts[kind] ?? const [];
       motion.setLayout(host._now, layout, animated: false);
-      if (!_navigation) _islandsHeadTo(layout, null, host._now);
+      _islandsHeadTo(layout, null, host._now);
     }
     if (_navigation && host._swiped != null) host._drift();
     publish();
@@ -944,57 +840,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   void publish() {
     _menuCapsules = _menuCapsulesNow();
-    final fade = this.fade?.value ?? 1;
-    final press = motion.press;
-    if (press == null) pressed = null;
-    final joined = <GlassBarCapsuleFrame>[];
-    final apartFrames = <GlassBarCapsuleFrame>[];
-    for (final capsule in motion.capsules) {
-      (capsule.apart ? apartFrames : joined).add(capsule);
-    }
-    void write(
-      List<ValueNotifier<GlassFrame>> pool,
-      List<GlassBarCapsuleFrame> frames,
-    ) {
-      for (var i = 0; i < pool.length; i++) {
-        if (i >= frames.length) {
-          pool[i].value = const GlassFrame(rect: Rect.zero, opacity: 0);
-          continue;
-        }
-        final frame = frames[i];
-        final placed = GlassFrame(rect: frame.rect);
-        final lifted = frame.id == pressed
-            ? press?.pressing(placed) ?? placed
-            : placed;
-        final flown = _flown[frame.id];
-        final rect = flown ?? lifted.rect!;
-        drawnCapsules[frame.id] = rect;
-        pool[i].value = GlassFrame(
-          rect: rect,
-          restingSize: frame.rect.size,
-          scaleX: lifted.scaleX,
-          scaleY: lifted.scaleY,
-          glow: lifted.glow,
-          opacity:
-              _menuCapsules.contains(frame.id) ||
-                  bare.contains(frame.id) ||
-                  _taken.contains(frame.id)
-              ? 0
-              : flown != null
-              ? fade
-              : frame.opacity * fade,
-          tint: switch (prominent[frame.id]) {
-            true => tint,
-            false => disabledTint,
-            null => null,
-          },
-        );
-      }
-    }
-
-    drawnCapsules.clear();
-    write(container, joined);
-    write(apart, apartFrames);
     itemFrames.clear();
     for (final frame in motion.items) {
       itemFrames[frame.id] = frame;
@@ -1003,9 +848,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     frames.notify();
     final ids = {for (final f in motion.items) f.id};
     // A new item joins the roster; one that has left drops from it.
-    if (joined.length > container.length ||
-        apartFrames.length > apart.length ||
-        !built.containsAll(ids) ||
+    if (!built.containsAll(ids) ||
         built.difference(ids).difference(measuredIds).isNotEmpty) {
       rebuild();
     }

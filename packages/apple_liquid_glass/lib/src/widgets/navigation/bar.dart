@@ -6,8 +6,6 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
-import 'package:apple_liquid_glass/src/motions/bar_motion.dart'
-    show glassBarMatchPolicy;
 import 'package:apple_liquid_glass/src/motions/bar_transition_spec.dart'
     show GlassBarTransitionSpecInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';

@@ -188,9 +188,6 @@ class _RenderBarItems(
   void resolve() => bar.resolve();
 
   @override
-  bool get resolvesEveryFrame => bar.capsuleFlies;
-
-  @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     final frame = bar.itemFrames[_idOf(child)];
     if (frame == null) return;
@@ -267,7 +264,7 @@ class _RenderBarItems(
           frame.presence <= 0 ||
           frame.scale <= 0 ||
           bar.inMenuCapsule(id) ||
-          bar.capsuleTaken(id)) {
+          bar.identityElsewhere(id)) {
         handle.layer = null;
         child = childAfter(child);
         continue;

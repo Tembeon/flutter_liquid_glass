@@ -135,21 +135,18 @@ void main() {
     });
 
     // The width the capsule shows, its swell included.
-    double capsule(MenuStage s) {
-      final widths = [
-        for (final element
-            in find
-                .descendant(
-                  of: find.byType(GlassBarView),
-                  matching: find.byType(GlassSurface),
-                )
-                .evaluate())
-          if ((element.widget as GlassSurface).frame!.value case final frame
-              when frame.rect != null && frame.rect != Rect.zero)
-            frame.rect!.width * frame.scaleX,
-      ];
-      return widths.single;
-    }
+    double capsule(MenuStage s) => [
+      for (final element
+          in find
+              .descendant(
+                of: find.byType(GlassBarView),
+                matching: find.byType(GlassContainer),
+              )
+              .evaluate())
+        for (final frame in GlassContainer.debugDrawn(element).unions)
+          if (frame.rect case final rect? when rect != Rect.zero)
+            rect.width * frame.scaleX,
+    ].single;
 
     testWidgets('a finger held on the item swells the capsule, opens the '
         'menu at the hold while down, slides onto a row and chooses it on '
