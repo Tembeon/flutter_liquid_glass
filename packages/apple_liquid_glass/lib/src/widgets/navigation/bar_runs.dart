@@ -159,7 +159,10 @@ extension _BarRuns on _Bar {
               : _PageId(page, identity);
           final id = n == 0 ? base : GlassBarItemId(base, n);
           final (kind, prominent) = switch (entry) {
-            GlassBarCustomItem() => (GlassBarButtonKind.custom, false),
+            GlassBarCustomItem() || GlassBarSearchItem() => (
+              GlassBarButtonKind.custom,
+              false,
+            ),
             GlassBarButton(icon: _?, :final prominent) => (
               GlassBarButtonKind.icon,
               prominent,
@@ -237,7 +240,7 @@ extension _BarRuns on _Bar {
     if (item.menuRepresentation case final entry?) return entry;
     final title = _BandState._labelOf(item) ?? '';
     return switch (item) {
-      GlassBarCustomItem() => null,
+      GlassBarCustomItem() || GlassBarSearchItem() => null,
       GlassBarButton(
         :final icon,
         :final onPressed,

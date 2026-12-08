@@ -708,6 +708,11 @@ sealed class GlassBarItem extends GlassBarEntry
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
+  const factory GlassBarItem.search({
+    required GlassSearchController controller,
+    Widget? field,
+    LocalKey? key,
+  })
   final LocalKey? key
   final GlassMenuEntry? menuRepresentation
   final bool sharesBackground
@@ -813,6 +818,14 @@ class GlassBarMetrics
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, hashCode
+final class GlassBarSearchItem extends GlassBarItem
+  const GlassBarSearchItem({
+    required GlassSearchController controller,
+    Widget? field,
+    LocalKey? key,
+  })
+  final GlassSearchController controller
+  final Widget? field
 enum GlassBarSegment
   leading,
   center,
@@ -11354,6 +11367,7 @@ class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarSearchItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonFill (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -1465,6 +1465,9 @@ const Map<String, String> nonInteractive = {
   'GlassBarCustomItem':
       'a bar entry holding custom content, which takes its own input',
   'GlassBarEntry': 'the sealed base of GlassBarItem and GlassBarSpacer',
+  'GlassBarSearchItem':
+      "a toolbar's search entry; its GlassSearchField and close GlassButton "
+      'take the input',
   'GlassClip': 'clips its child to a glass shape',
   'GlassSearchScope':
       'gives the widgets below a search controller; draws nothing',

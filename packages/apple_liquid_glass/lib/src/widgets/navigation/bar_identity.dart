@@ -23,6 +23,7 @@ sealed class const _ItemIdentity() {
       _ => const _Place(),
     },
     GlassBarCustomItem(:final child) => _CustomView(child.runtimeType),
+    GlassBarSearchItem() => const _CustomView(GlassBarSearchItem),
   };
 
   /// Whether the identity matches items of another page.

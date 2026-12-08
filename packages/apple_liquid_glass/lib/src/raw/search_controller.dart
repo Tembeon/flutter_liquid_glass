@@ -8,8 +8,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// A `GlassTabBar` given one shows a search tab beside its tabs: opening
 /// the search turns the bar into its search field, and closing it turns
-/// the field back and clears the query. Listeners hear both the query and
-/// the open state change.
+/// the field back and clears the query. A `GlassToolbar`'s search item
+/// (`GlassBarItem.search`) takes one too: opening it starts the search
+/// without focusing the field, closing it ends the search as its close
+/// button does, and the field's focus and close button open and close it.
+/// Listeners hear both the query and the open state change.
 ///
 /// See also:
 ///

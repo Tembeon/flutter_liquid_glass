@@ -60,7 +60,11 @@ _actionOf(_Button button) {
       menuChildren,
       menuOrder,
     ),
-    GlassBarCustomItem() || null => (null, null, GlassMenuOrder.automatic),
+    GlassBarCustomItem() || GlassBarSearchItem() || null => (
+      null,
+      null,
+      GlassMenuOrder.automatic,
+    ),
   };
   final action = button.back?.onPressed ?? onPressed;
   return (
@@ -71,11 +75,11 @@ _actionOf(_Button button) {
   );
 }
 
-// What a button item shows: its icon, else its label; custom content and
-// the back button (null) show none.
+// What a button item shows: its icon, else its label; custom content, a
+// search field and the back button (null) show none.
 Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
   GlassBarButton(:final icon, :final label) => icon ?? label,
-  GlassBarCustomItem() || null => null,
+  GlassBarCustomItem() || GlassBarSearchItem() || null => null,
 };
 
 /// What a page's bar wears: the bar widget's style over the theme's,

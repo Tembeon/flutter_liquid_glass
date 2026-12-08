@@ -495,7 +495,7 @@ void main() {
 
   group('a search field in the toolbar', () {
     Widget search(
-      TextEditingController controller, {
+      GlassSearchController controller, {
       double keyboard = 0,
       FocusNode? focus,
       bool bar = false,
@@ -514,8 +514,9 @@ void main() {
                 child: const SizedBox.square(dimension: 24),
               ),
             ),
-            GlassBarItem.custom(
-              child: GlassSearchField(
+            GlassBarItem.search(
+              controller: controller,
+              field: GlassSearchField(
                 key: const Key('field'),
                 controller: controller,
                 focusNode: focus,
@@ -547,7 +548,7 @@ void main() {
 
     testWidgets('fills the room between the items at rest', (tester) async {
       await _phone(tester);
-      final controller = TextEditingController();
+      final controller = GlassSearchController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(search(controller));
       final first = tester.getRect(find.byKey(const Key('first')));
@@ -569,7 +570,7 @@ void main() {
     testWidgets('focused, it widens and rises above the keyboard; the close '
         'button ends the search', (tester) async {
       await _phone(tester);
-      final controller = TextEditingController(text: 'glass');
+      final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
@@ -608,7 +609,7 @@ void main() {
         'there as the keyboard leaves', (tester) async {
       await _phone(tester);
       final reader = GlassTestKeyboard();
-      final controller = TextEditingController(text: 'glass');
+      final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
@@ -675,7 +676,7 @@ void main() {
     testWidgets('focused, it has the navigation bar rise out of the way with '
         'the page; a cancel stands the bar back at once', (tester) async {
       await _phone(tester);
-      final controller = TextEditingController();
+      final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
@@ -699,7 +700,7 @@ void main() {
       tester,
     ) async {
       await _phone(tester);
-      final controller = TextEditingController();
+      final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
@@ -709,6 +710,53 @@ void main() {
       await settle(tester);
       expect(field(tester).left, 8);
       expect(field(tester).bottom, 874 - 10);
+    });
+
+    testWidgets('its controller opens the search without the focus, and '
+        'closing it ends the search and clears the query', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController(text: 'glass');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(search(controller, focus: focus));
+      final rest = field(tester);
+      expect(find.bySemanticsLabel('Close').hitTestable(), findsNothing);
+      controller.openView();
+      await tester.pump();
+      await settle(tester);
+      expect(focus.hasFocus, isFalse);
+      expect(field(tester).left, 8);
+      expect(field(tester).bottom, 874 - 10);
+      expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
+      controller.closeView();
+      await tester.pump();
+      await settle(tester);
+      expect(controller.isOpen, isFalse);
+      expect(controller.text, isEmpty);
+      expect(field(tester), rest);
+      expect(find.bySemanticsLabel('Close').hitTestable(), findsNothing);
+    });
+
+    testWidgets('its controller hears a focus open the search and the close '
+        'button end it', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(search(controller, focus: focus));
+      expect(controller.isOpen, isFalse);
+      focus.requestFocus();
+      await tester.pump();
+      expect(controller.isOpen, isTrue);
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pump();
+      expect(controller.isOpen, isFalse);
+      expect(focus.hasFocus, isFalse);
+      await settle(tester);
+      expect(controller.isOpen, isFalse);
     });
   });
 

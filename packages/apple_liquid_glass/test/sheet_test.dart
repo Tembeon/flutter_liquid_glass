@@ -1276,17 +1276,25 @@ void main() {
       'keyboard gone, the sheet is back at medium', (tester) async {
     _phone(tester);
     final changes = <GlassSheetDetent>[];
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
     await _present(
       tester,
-      (context) => const GlassPageScaffold(
+      (context) => GlassPageScaffold(
         key: _contentKey,
-        navigationBar: GlassNavigationBar(title: Text('title')),
+        navigationBar: const GlassNavigationBar(title: Text('title')),
         toolbar: GlassToolbar(
           items: [
-            GlassBarItem.custom(child: GlassSearchField(key: Key('field'))),
+            GlassBarItem.search(
+              controller: search,
+              field: GlassSearchField(
+                key: const Key('field'),
+                controller: search,
+              ),
+            ),
           ],
         ),
-        child: SizedBox.expand(),
+        child: const SizedBox.expand(),
       ),
       onDetentChanged: changes.add,
     );

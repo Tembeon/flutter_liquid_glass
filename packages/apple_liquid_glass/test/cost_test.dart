@@ -383,7 +383,7 @@ void main() {
   testWidgets("a toolbar's search costs what test/cost.txt says at rest and "
       'as it takes the focus over the keyboard', (tester) async {
     final worst = _Worst()..listen();
-    final text = TextEditingController();
+    final text = GlassSearchController();
     final focus = FocusNode();
     addTearDown(text.dispose);
     addTearDown(focus.dispose);
@@ -394,8 +394,9 @@ void main() {
           GlobalKey<NavigatorState>(),
           _toolbarPage([
             _barItem('filter'),
-            GlassBarItem.custom(
-              child: GlassSearchField(controller: text, focusNode: focus),
+            GlassBarItem.search(
+              controller: text,
+              field: GlassSearchField(controller: text, focusNode: focus),
             ),
             _barItem('compose'),
           ]),

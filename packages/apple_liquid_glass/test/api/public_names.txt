@@ -80,6 +80,7 @@ GlassBarItemLayout
 GlassBarItemPriority
 GlassBarItemStyle
 GlassBarMetrics
+GlassBarSearchItem
 GlassBarSegment
 GlassBarSpacer
 GlassBarTitleKind

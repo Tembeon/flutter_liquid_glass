@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -191,6 +192,14 @@ sealed class const GlassBarItem._({
     GlassMenuEntry? menuRepresentation,
   }) = GlassBarButton.prominent;
 
+  /// Creates a toolbar's search field, iOS 27's bottom search bar, whose
+  /// query and open state are [controller]'s; see [GlassBarSearchItem].
+  const factory GlassBarItem.search({
+    required GlassSearchController controller,
+    Widget? field,
+    LocalKey? key,
+  }) = GlassBarSearchItem;
+
   /// Creates an item of custom content in the capsule, such as a segmented
   /// control (UIKit `customView`); [child] handles its own input.
   const factory GlassBarItem.custom({
@@ -356,6 +365,38 @@ final class const GlassBarCustomItem({
   super.menuRepresentation,
 }) extends GlassBarItem {
   /// Creates an item showing [child]; [child] handles its own input.
+  this : super._();
+}
+
+/// A toolbar's search field: iOS 27's bottom search bar, the field filling
+/// the room between the items before and after it.
+///
+/// UIKit: a `UISearchController` in the toolbar
+/// (`navigationItem.searchBarPlacementBarButtonItem`). SwiftUI: `searchable`
+/// with the toolbar placement.
+///
+/// Focusing the field opens the search ([GlassSearchController.isOpen]);
+/// its close button, Escape and [GlassSearchController.closeView] end it,
+/// clearing the query. [GlassSearchController.openView] opens it without
+/// the focus. `GlassToolbar` describes the motion.
+///
+/// A navigation bar takes no search item: its search is
+/// `GlassNavigationBar.searchField`.
+///
+/// See also:
+///
+///  * [GlassSearchController], the query and the open state.
+///  * `GlassSearchField`, the field.
+final class const GlassBarSearchItem({
+  /// The search's query and open state.
+  required final GlassSearchController controller,
+
+  /// The field; null for a `GlassSearchField` of [controller]. A
+  /// `GlassSearchField` given here takes [controller] as its own.
+  final Widget? field,
+  super.key,
+}) extends GlassBarItem {
+  /// Creates a search field item of [controller].
   this : super._();
 }
 

@@ -746,6 +746,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final link = _bar.target;
     final around = GlassBarSupplement.maybeOf(context);
     final supplement = (_bar.link?.hasPageBelow ?? false) ? null : around;
+    assert(
+      ![...widget.leading, ...widget.trailing].any(
+        (entry) => entry is GlassBarSearchItem,
+      ),
+      "A navigation bar takes no search item: its search is searchField.",
+    );
     if (GlassTabShown.of(context)) {
       link.host.declare(
         link,

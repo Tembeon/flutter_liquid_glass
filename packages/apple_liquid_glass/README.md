@@ -337,7 +337,7 @@ library can also be imported alone.
 | `GlassColumnDivider` | The edge of a column that a hand drags to resize it. |
 | `GlassToggleSidebarIntent`, `GlassSelectTabIntent` | Show or hide the sidebar (control-command-S) and select a tab from the keyboard. |
 | `GlassTabBar` | A tab bar of `GlassTabDestination`s, with an optional search tab and bottom accessory; `GlassTabBar.metricsOf` says whether it lays out compact or wide. |
-| `GlassBarItem` | An item of a bar: a button (`GlassBarButton`), plain or prominent (`GlassBarButton.prominent`), or custom content (`GlassBarCustomItem`). |
+| `GlassBarItem` | An item of a bar: a button (`GlassBarButton`), plain or prominent (`GlassBarButton.prominent`), a toolbar's search field (`GlassBarSearchItem`), or custom content (`GlassBarCustomItem`). |
 | `GlassBarSpacer` | A break between capsules in a bar. |
 | `GlassContentScroll` | Marks the scroll view the bars follow and draws its edge effects. |
 | `GlassSafeAreaBar` | A bar of the app's own under the navigation bar or above the toolbar: the content keeps clear of it and the edge effect lies under it, as SwiftUI's `safeAreaBar`. |

@@ -70,7 +70,10 @@ final class const SearchParts._({
 ///
 /// It hears the field's focus and starts the search on it, ends the search
 /// from its close button and from Escape (the field clears its text and
-/// lets the focus go), and rides on the keyboard without building:
+/// lets the focus go), and rides on the keyboard without building. With a
+/// [controller] it opens and closes the search as the controller asks, and
+/// tells it when a focus opens the search and when the close button, Escape
+/// or a blur that ends it closes it:
 /// [builder] runs when the search starts or ends, never on a frame of the
 /// motion or of the keyboard. What differs between the bars is [law] and
 /// the layout [builder] makes of the [SearchParts]: where the field sits
@@ -99,6 +102,11 @@ class const SearchHost({
 
   /// How present the field's glass is when the bar draws a fill under it.
   final MotionValue<double>? fieldGlass,
+
+  /// The search's query and open state, or null: `openView` starts the
+  /// search without focusing the field, `closeView` ends it as the close
+  /// button does.
+  final GlassSearchController? controller,
   super.key,
 }) extends StatefulWidget {
   /// Hosts [field]'s search under [law].
@@ -123,16 +131,22 @@ class _SearchHostState() extends State<SearchHost> {
     super.initState();
     _clock = MotionClockScope.of(context);
     _follow();
+    widget.controller?.addListener(_controlled);
   }
 
   @override
   void didUpdateWidget(SearchHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.law.returned, widget.law.returned)) _follow();
+    if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller?.removeListener(_controlled);
+      widget.controller?.addListener(_controlled);
+    }
   }
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_controlled);
     _returned?.removeListener(_release);
     _ends.dispose();
     _keyboard.dispose();
@@ -162,14 +176,30 @@ class _SearchHostState() extends State<SearchHost> {
 
   void _focusChanged(bool focused) {
     if (focused && !_active) {
-      setState(() => _active = true);
-      _endAction.changed();
-      _held.value = false;
-      _keyboard.held = false;
-      widget.law.begin(_clock.now, keyboard: _inset);
+      _begin();
     } else if (!focused && _active && widget.law.blurEnds) {
       _finish();
     }
+  }
+
+  // The controller opened or closed the search.
+  void _controlled() {
+    final open = widget.controller!.isOpen;
+    if (open && !_active) {
+      _begin();
+    } else if (!open && _active) {
+      _finish();
+      _ends.end();
+    }
+  }
+
+  void _begin() {
+    setState(() => _active = true);
+    _endAction.changed();
+    _held.value = false;
+    _keyboard.held = false;
+    widget.law.begin(_clock.now, keyboard: _inset);
+    widget.controller?.openView();
   }
 
   void _finish() {
@@ -181,6 +211,7 @@ class _SearchHostState() extends State<SearchHost> {
     }
     widget.law.end(_clock.now);
     _release();
+    widget.controller?.closeView();
   }
 
   void _end() {

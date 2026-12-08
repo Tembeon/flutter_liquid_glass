@@ -392,7 +392,7 @@ class _BandState() extends State<_Band> {
   static String? _labelOf(GlassBarItem item) => switch (item) {
     GlassBarButton(:final semanticLabel, :final label, :final icon) =>
       semanticLabel ?? glassLabelTextOf(label) ?? glassLabelTextOf(icon),
-    GlassBarCustomItem() => null,
+    GlassBarCustomItem() || GlassBarSearchItem() => null,
   };
 
   @override

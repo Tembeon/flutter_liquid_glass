@@ -64,10 +64,12 @@ class const GlassToolbarStyle({
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
 /// changes them.
 ///
-/// A [GlassBarItem.custom] holding a [GlassSearchField] makes it iOS 27's
-/// bottom search bar (`UISearchController` in the toolbar), drawn with its
-/// page: the field fills the room between the items before and after it, 12
-/// points from each, every item 48 points tall. Focusing the field starts the
+/// A [GlassBarItem.search] makes it iOS 27's bottom search bar
+/// (`UISearchController` in the toolbar), drawn with its page: the field
+/// fills the room between the items before and after it, 12 points from
+/// each, every item 48 points tall. Its [GlassSearchController] opens and
+/// closes the search, and hears when the field's focus or close button
+/// does. Focusing the field starts the
 /// search as the keyboard starts to rise: on one spring (0.25 s, bounce 0.1)
 /// the field widens to 8 points from the sides and rises to 10 points above the
 /// keyboard, the other items swell to 1.2 and fade where they stand, and a
@@ -217,8 +219,19 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     super.dispose();
   }
 
+  static Widget _fieldOf(GlassBarSearchItem item) {
+    final field = item.field;
+    assert(
+      field is! GlassSearchField ||
+          identical(field.controller, item.controller),
+      "A search item's GlassSearchField takes the item's controller.",
+    );
+    return field ?? GlassSearchField(controller: item.controller);
+  }
+
   static Widget _button(GlassBarItem item) => switch (item) {
     GlassBarCustomItem(:final child) => child,
+    GlassBarSearchItem() => const SizedBox.shrink(),
     GlassBarButton(
       :final onPressed,
       :final icon,
@@ -251,9 +264,19 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     final style = widget._lookAt(context);
     final metrics = style.metrics!;
     final look = glassBarLookAt(context, style.itemStyle, metrics);
-    final search = items.indexWhere(
-      (entry) => entry is GlassBarCustomItem && entry.child is GlassSearchField,
+    assert(
+      items.whereType<GlassBarSearchItem>().length <= 1,
+      'A toolbar holds one search item.',
     );
+    assert(
+      !items.any(
+        (entry) =>
+            entry is GlassBarCustomItem && entry.child is GlassSearchField,
+      ),
+      'A search field in a toolbar is a GlassBarItem.search, which gives it '
+      "the search's motion.",
+    );
+    final search = items.indexWhere((entry) => entry is GlassBarSearchItem);
     final shown = GlassTabShown.of(context);
     if (!shown) _bar.withdraw();
     if (search >= 0) {
@@ -264,7 +287,8 @@ class _GlassToolbarState() extends State<GlassToolbar> {
           for (final entry in items.take(search))
             if (entry is GlassBarItem) _button(entry),
         ],
-        field: (items[search] as GlassBarCustomItem).child,
+        field: _fieldOf(items[search] as GlassBarSearchItem),
+        controller: (items[search] as GlassBarSearchItem).controller,
         trailing: [
           for (final entry in items.skip(search + 1))
             if (entry is GlassBarItem) _button(entry),
@@ -300,6 +324,7 @@ class const _SearchBar({
   required final GlassBarItemStyle? itemStyle,
   required final List<Widget> leading,
   required final Widget field,
+  required final GlassSearchController controller,
   required final List<Widget> trailing,
   required final String closeSemanticLabel,
 }) extends StatefulWidget {
@@ -399,6 +424,7 @@ class _SearchBarState() extends State<_SearchBar> with SearchLaw {
       child: SearchHost(
         law: this,
         field: widget.field,
+        controller: widget.controller,
         closeLabel: widget.closeSemanticLabel,
         closeColor: itemStyle?.foregroundColor?.resolve(const {}),
         builder: (context, parts) => Padding(

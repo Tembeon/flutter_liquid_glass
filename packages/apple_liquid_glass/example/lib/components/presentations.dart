@@ -189,10 +189,12 @@ class _SheetPageState() extends State<SheetPage> {
   var _scales = true;
   var _open = false;
   final _sheet = GlassSheetController();
+  final _plantSearch = GlassSearchController();
 
   @override
   void dispose() {
     _sheet.dispose();
+    _plantSearch.dispose();
     super.dispose();
   }
 
@@ -234,15 +236,19 @@ class _SheetPageState() extends State<SheetPage> {
     ),
     builder: (context) => switch ((_detents, _search)) {
       (_Detents.fitted, _) => const _Note(),
-      (_, true) => const GlassPageScaffold(
+      (_, true) => GlassPageScaffold(
         toolbar: GlassToolbar(
           items: [
-            GlassBarItem.custom(
-              child: GlassSearchField(placeholder: 'Search plants'),
+            GlassBarItem.search(
+              controller: _plantSearch,
+              field: GlassSearchField(
+                controller: _plantSearch,
+                placeholder: 'Search plants',
+              ),
             ),
           ],
         ),
-        child: _Plants(),
+        child: const _Plants(),
       ),
       _ => const _Plants(),
     },
