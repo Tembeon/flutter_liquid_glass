@@ -701,8 +701,16 @@ void main() {
   }
 
   for (final MapEntry(key: name, value: scene) in _scenes.entries) {
-    testWidgets("$name draws the bars' glass as recorded", (tester) async {
+    testWidgets("$name draws the bars' glass as recorded, live", (
+      tester,
+    ) async {
+      final images = GlassIsland.debugSnapshots;
       final now = _rounded(await _run(tester, scene))! as List<Object?>;
+      expect(
+        GlassIsland.debugSnapshots,
+        images,
+        reason: '$name: an island left on an image of its glass',
+      );
       final was = recorded[name] as List<Object?>?;
       if (_update) {
         written[name] = now;

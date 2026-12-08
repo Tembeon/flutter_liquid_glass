@@ -1622,6 +1622,14 @@ class _GlassContainerState() extends State<GlassContainer> {
     _host?.scheduleResolve();
   }
 
+  // [island] moved with a global key and came back in the same build: what
+  // its identity heard as a departure when it was taken out is none.
+  void _moved(_GlassIslandState island) {
+    final count = _departures.length;
+    _departures.removeWhere((departure) => identical(departure.island, island));
+    if (_departures.length != count) _gone.remove(island._identity);
+  }
+
   void _admit(_GlassIslandState island) {
     if (_islands.add(island)) _recordAfterFrame();
   }
@@ -2899,6 +2907,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   @override
   void activate() {
     super.activate();
+    _container?._moved(this);
     if (!_leaving) _container?._admit(this);
   }
 
