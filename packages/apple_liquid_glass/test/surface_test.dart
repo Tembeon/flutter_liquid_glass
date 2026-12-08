@@ -657,6 +657,54 @@ void main() {
       );
     });
 
+    testWidgets("a member that blurs fuses with none on its group's layer "
+        'and blurs its content alone; a lone surface leaves the blur of its '
+        'glass and content to its layer', (tester) async {
+      final frames = _Frames(const GlassFrame(blur: 6, contentBlur: 8));
+      Widget member() => GlassSurface.live(
+        frame: frames.selection,
+        child: const SizedBox(width: 100, height: 44),
+      );
+      List<ui.ImageFilter?> filters() => [
+        for (final layer in tester.layers.whereType<ImageFilterLayer>())
+          layer.imageFilter,
+      ];
+
+      await tester.pumpWidget(
+        _app(
+          const LiquidGlassRenderer(),
+          GlassGroup(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const GlassSurface(child: SizedBox(width: 44, height: 44)),
+                member(),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LiquidGlassLayer), findsOneWidget);
+      expect(find.byType(LiquidGlassBlendGroup), findsOneWidget);
+      expect(filters(), [_decalBlur(10)]);
+
+      frames.value = const GlassFrame();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LiquidGlassBlendGroup), findsNothing);
+      expect(filters(), isEmpty);
+
+      frames.value = const GlassFrame(blur: 6);
+      await tester.pumpWidget(_app(const LiquidGlassRenderer(), member()));
+      await tester.pump();
+      final layer = tester.widget<LiquidGlassLayer>(
+        find.byType(LiquidGlassLayer),
+      );
+      expect(layer.frame!.value.blur, 6);
+      expect(filters(), isNot(contains(_decalBlur(6))));
+    });
+
     testWidgets('a touch lights its own shape, in the layer of its group', (
       tester,
     ) async {

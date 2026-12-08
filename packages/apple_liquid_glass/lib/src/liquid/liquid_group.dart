@@ -106,8 +106,8 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
   ///
   /// A member placed [_Placement.alone] fuses with none of the others and
   /// reads what they read, in a blend group of its own on its kind's layer.
-  /// One that blurs ([_Placement.blurred]), with its blur, and one of a kind
-  /// the group has not built a layer for yet, draws on a layer of its own.
+  /// One of a kind the group has not built a layer for yet draws on a layer
+  /// of its own.
   Widget place(
     GlassSurfaceDetails details,
     Widget member, {
@@ -115,9 +115,6 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
   }) {
     final glass = details.glass;
     if (!_grouped) return member;
-    if (placement == _Placement.blurred) {
-      return _LiquidGroup(glass: glass, body: details.frame, child: member);
-    }
     final placed = placement == _Placement.alone
         ? LiquidGlassBlendGroup(child: member)
         : member;

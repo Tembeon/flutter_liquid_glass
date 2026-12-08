@@ -231,6 +231,28 @@ void main() {
     }
   });
 
+  testWidgets("a toolbar's two capsules cost what test/cost.txt says as "
+      'their items swap and hide', (tester) async {
+    final worst = _Worst()..listen();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(const _Capsules());
+      await settle(tester);
+      worst.take();
+      final capsules = tester.state<_CapsulesState>(find.byType(_Capsules));
+      capsules.show(const [3, 4, 5]);
+      await settle(tester);
+      _measured['scene.islands capsules swap'] = worst.take();
+      capsules.show(const []);
+      await settle(tester);
+      _measured['scene.islands capsules hide'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   testWidgets("a page's island costs what test/cost.txt says as it flies "
       "into the bar's capsule and back", (tester) async {
     final worst = _Worst()..listen();
@@ -662,6 +684,56 @@ Widget _islandScene({required bool islands, bool empty = false}) {
           child: islands || empty
               ? GlassContainer(spacing: 12, child: row)
               : GlassGroup(merge: const GlassMerge.spacing(12), child: row),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A toolbar's two capsules 12 points apart: items 0 and 1 in one, 2 in the
+/// other, each item an island of its capsule's union.
+class const _Capsules() extends StatefulWidget {
+  @override
+  State<_Capsules> createState() => _CapsulesState();
+}
+
+class _CapsulesState() extends State<_Capsules> {
+  var _ids = const [0, 1, 2];
+
+  void show(List<int> ids) => withGlassContainerAnimation(
+    () => setState(() => _ids = ids),
+    change: const GlassContainerChange(
+      variant: GlassContainerVariant.toolbar,
+      matches: false,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => GlassScope(
+      renderer: const LiquidGlassRenderer(),
+      child: ColoredBox(
+        color: const Color(0xFF3366CC),
+        child: Center(
+          child: GlassContainer(
+            variant: GlassContainerVariant.toolbar,
+            spacing: 12,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final id in _ids) ...[
+                  if (id % 3 == 2) const SizedBox(width: 12),
+                  GlassIsland(
+                    key: ValueKey(id),
+                    id: id,
+                    union: (id ~/ 3, id % 3 == 2),
+                    child: const SizedBox(width: 44, height: 44),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     ),

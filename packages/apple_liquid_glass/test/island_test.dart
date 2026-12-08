@@ -146,6 +146,17 @@ List<GlassFrame> _ghosts(WidgetTester tester) => [
 GlassFrame _ghost(WidgetTester tester) => _ghosts(tester).single;
 
 // The liquid glass shape drawn first under [finder].
+/// The blend groups that gather the glass of the island [id]: an island that
+/// fuses with none of its neighbours shares none of theirs.
+Set<RenderLiquidGlassBlendGroup> _gathering(WidgetTester tester, String id) {
+  final shape = _shapeIn(tester, find.byKey(ValueKey(id)));
+  return {
+    for (final blend
+        in tester.allRenderObjects.whereType<RenderLiquidGlassBlendGroup>())
+      if (blend.gatheredShapes.contains(shape)) blend,
+  };
+}
+
 RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
   RenderLiquidGlass? found;
   void visit(RenderObject node) {
@@ -516,8 +527,8 @@ void main() {
   });
 
   testWidgets('an island materializing out draws apart from its first '
-      "frame: a blend group of its own gathers its body on the group's layer, "
-      'and the next frame lifts it onto a layer of its own', (tester) async {
+      "frame to its last: a blend group of its own gathers its body on the "
+      "group's layer, and its content blurs", (tester) async {
     int layers() => find.byType(LiquidGlassLayer).evaluate().length;
     await tester.pumpWidget(
       const _Bar(
@@ -545,8 +556,12 @@ void main() {
     };
     expect(gathering, hasLength(1));
     expect(gathering.single.gatheredShapes, isNot(contains(kept)));
-    await tester.pump(_frame);
-    expect(layers(), 2);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(_frame);
+      expect(layers(), 1);
+      expect(gathering.single.gatheredShapes, contains(ghost));
+      expect(gathering.single.gatheredShapes, isNot(contains(kept)));
+    }
   });
 
   testWidgets('a Reduce Motion override between a container and one of its '
@@ -630,10 +645,10 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a materializing island draws as a group of its own until it '
-      'is fully there, then fuses with its neighbours; one materializing out '
-      'draws apart as it leaves, and one growing out of a neighbour fuses '
-      'with it throughout', (tester) async {
+  testWidgets('a materializing island draws as a group of its own on its '
+      "neighbours' layer until it is fully there, then fuses with them; one "
+      'materializing out draws apart as it leaves, and one growing out of a '
+      'neighbour fuses with it throughout', (tester) async {
     int layers() => find.byType(LiquidGlassLayer).evaluate().length;
     RenderObject content() => tester.renderObject(
       find.descendant(
@@ -653,17 +668,19 @@ void main() {
     final bar = tester.state<_BarState>(find.byType(_Bar));
     bar.change(['ab', 'cdef']);
     await tester.pump();
-    // Its first frame shows nothing, so it bends no neighbour on the
-    // group's layer before it moves onto one of its own.
     expect(_frameOf(tester, 'cdef').apart, isTrue);
     expect(_frameOf(tester, 'cdef').opacity, 0);
     await tester.pump(_frame);
-    expect(layers(), 2);
+    expect(layers(), 1);
     final kept = content();
     var frames = 0;
     while (_frameOf(tester, 'cdef').opacity < 1) {
-      expect(layers(), 2);
+      expect(layers(), 1);
       expect(_frameOf(tester, 'cdef').apart, isTrue);
+      expect(
+        _gathering(tester, 'cdef').intersection(_gathering(tester, 'ab')),
+        isEmpty,
+      );
       await tester.pump(_frame);
       expect(++frames, lessThan(60));
     }
@@ -679,7 +696,7 @@ void main() {
     await tester.pump();
     expect(_ghost(tester).apart, isTrue);
     await tester.pump(_frame);
-    expect(layers(), 2);
+    expect(layers(), 1);
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
     expect(layers(), 1);

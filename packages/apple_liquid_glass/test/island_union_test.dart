@@ -337,7 +337,7 @@ void main() {
 
   testWidgets('a union materializing out draws apart from the first frame '
       "of its leave: a blend group of its own gathers its body on the group's "
-      'layer, and the next frame lifts it onto a layer of its own', (
+      'layer to its last frame, and its content blurs', (
     tester,
   ) async {
     int layers() => find.byType(LiquidGlassLayer).evaluate().length;
@@ -369,8 +369,12 @@ void main() {
     };
     expect(gathering, hasLength(1));
     expect(gathering.single.gatheredShapes, isNot(contains(kept)));
-    await tester.pump(_frame);
-    expect(layers(), 2);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(_frame);
+      expect(layers(), 1);
+      expect(gathering.single.gatheredShapes, contains(shape));
+      expect(gathering.single.gatheredShapes, isNot(contains(kept)));
+    }
   });
 
   testWidgets("under its container's Reduce Motion a union born whole and "

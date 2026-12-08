@@ -89,8 +89,10 @@ final class const GlassFrame({
 
   /// The sigma, in logical pixels, of a Gaussian blur over the body and its
   /// content together, 0 for none: a body appearing or leaving in place
-  /// blurs as it fades. A body that blurs draws apart from its group, as
-  /// one blur covers one group's glass.
+  /// blurs as it fades. A body that blurs fuses with none of its group. In
+  /// a group on liquid glass the blur falls on its content alone: its glass
+  /// fades sharp on the group's layer, as a blur over one member's glass
+  /// would cost that member a backdrop read of its own.
   final double blur = 0,
 
   /// The sigma, in logical pixels, of a Gaussian blur over the body's

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -227,11 +228,9 @@ enum _Placement() {
   joined,
 
   /// On its kind's layer, fused with none of the others
-  /// ([GlassFrame.apart]): one read serves it and them.
+  /// ([GlassFrame.apart]), or blurring ([GlassFrame.blur]): one read serves
+  /// it and them.
   alone,
-
-  /// On a layer of its own, which its blur covers ([GlassFrame.blur]).
-  blurred,
 }
 
 class const _LiquidSurface({required final GlassSurfaceDetails details})
@@ -302,11 +301,8 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
   // Where the body draws in its group, as it last built.
   _Placement _placement = _Placement.joined;
 
-  static _Placement _placementIn(GlassFrame frame) => frame.blur > 0
-      ? _Placement.blurred
-      : frame.apart
-      ? _Placement.alone
-      : _Placement.joined;
+  static _Placement _placementIn(GlassFrame frame) =>
+      frame.apart || frame.blur > 0 ? _Placement.alone : _Placement.joined;
 
   void _onFrame() {
     _shape.value = _shapeFrame;
@@ -335,7 +331,11 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
         key: _glassKey,
         frame: _shape,
         child: _LiquidGroupScope.outside(
-          child: _ContentBlur(frame: _source, child: widget.details.child),
+          child: _ContentBlur(
+            frame: _source,
+            takesBodyBlur: group._grouped,
+            child: widget.details.child,
+          ),
         ),
       ),
     );
@@ -344,26 +344,43 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
 
 /// Blurs a surface's content by its frame's content blur, inside its glass,
 /// and composites nothing while there is none.
+///
+/// A member of a group blurs its content by its body's blur too: its glass
+/// stays sharp on the group's layer, where a blur of its own would cost a
+/// backdrop read of its own (a lone surface's layer blurs its glass and
+/// content together).
 class const _ContentBlur({
   required final ValueListenable<GlassFrame> frame,
+  required final bool takesBodyBlur,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderContentBlur(frame);
+      _RenderContentBlur(frame, takesBodyBlur: takesBodyBlur);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderContentBlur renderObject,
   ) {
-    renderObject.frame = frame;
+    renderObject
+      ..frame = frame
+      ..takesBodyBlur = takesBodyBlur;
   }
 }
 
-class _RenderContentBlur(var ValueListenable<GlassFrame> _frame)
-    extends RenderProxyBox {
-  this : _sigma = _frame.value.contentBlur;
+class _RenderContentBlur(
+  var ValueListenable<GlassFrame> _frame, {
+  required var bool _takesBodyBlur,
+}) extends RenderProxyBox {
+  this : _sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur);
+
+  static double _sigmaOf(GlassFrame frame, {required bool takesBodyBlur}) =>
+      takesBodyBlur
+      ? math.sqrt(
+          frame.blur * frame.blur + frame.contentBlur * frame.contentBlur,
+        )
+      : frame.contentBlur;
 
   ValueListenable<GlassFrame> get frame => _frame;
   set frame(ValueListenable<GlassFrame> value) {
@@ -376,11 +393,18 @@ class _RenderContentBlur(var ValueListenable<GlassFrame> _frame)
     _onFrame();
   }
 
+  bool get takesBodyBlur => _takesBodyBlur;
+  set takesBodyBlur(bool value) {
+    if (value == _takesBodyBlur) return;
+    _takesBodyBlur = value;
+    _onFrame();
+  }
+
   double _sigma;
   final _blur = LayerHandle<ImageFilterLayer>();
 
   void _onFrame() {
-    final sigma = _frame.value.contentBlur;
+    final sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur);
     if (sigma == _sigma) return;
     final composites = (sigma > 0) != (_sigma > 0);
     _sigma = sigma;
