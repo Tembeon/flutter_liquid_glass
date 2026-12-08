@@ -44,6 +44,18 @@ void _screen(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
+// The content's box: the second child of the popover core's render object,
+// which clips it to the popover's body.
+Rect _card(WidgetTester tester) {
+  final popover = tester.renderObject(find.byType(RawGlassPopover));
+  late RenderBox card;
+  popover.visitChildren((child) => card = child as RenderBox);
+  return MatrixUtils.transformRect(
+    card.getTransformTo(null),
+    Offset.zero & card.size,
+  );
+}
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
     await tester.pump(_frame);
@@ -65,7 +77,7 @@ void main() {
           unawaited(
             showGlassPopover<void>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               modal: false,
               builder: (context) => const SizedBox(
                 width: 200,
@@ -99,7 +111,7 @@ void main() {
         onPresent: (context) => unawaited(
           showGlassPopover<void>(
             context,
-            anchor: context,
+            anchor: GlassAnchor.context(context),
             style: const GlassPopoverStyle(margin: EdgeInsets.only(left: 40)),
             builder: (context) => const SizedBox(
               key: Key('card'),
@@ -128,7 +140,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               builder: (context) => KeyedSubtree(
                 key: const Key('card'),
                 child: content,
@@ -175,8 +187,8 @@ void main() {
         onPresent: (context) => unawaited(
           showGlassPopover<void>(
             context,
-            anchor: context,
-            adaptsToSheet: false,
+            anchor: GlassAnchor.context(context),
+            adaptation: GlassPopoverAdaptation.none,
             builder: (context) => const SizedBox(
               key: Key('card'),
               width: 500,
@@ -203,8 +215,8 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
               context,
-              anchorRect: const Rect.fromLTWH(179, 428, 44, 44),
-              adaptsToSheet: false,
+              anchor: const GlassAnchor.rect(Rect.fromLTWH(179, 428, 44, 44)),
+              adaptation: GlassPopoverAdaptation.none,
               canOverlapAnchor: overlap,
               builder: (context) => const SizedBox(
                 key: Key('card'),
@@ -245,7 +257,7 @@ void main() {
             showGlassActionSheet(
               context,
               title: const Text('Share'),
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               onDismissed: () => log.add('dismissed'),
               actions: [
                 GlassAlertAction(
@@ -283,7 +295,7 @@ void main() {
             showGlassActionSheet(
               context,
               title: const Text('Share'),
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               actions: const [
                 cancel,
                 GlassAlertAction(child: Text('Copy')),
@@ -301,12 +313,7 @@ void main() {
       final mail = tester.getRect(find.text('Mail'));
       expect(mail.bottom, lessThan(source.top));
       expect(copy.top, lessThan(mail.top));
-      final card = tester.getRect(
-        find.ancestor(
-          of: find.text('Copy'),
-          matching: find.byType(ClipRSuperellipse),
-        ),
-      );
+      final card = _card(tester);
       expect(card.width, 240);
       expect(card.center.dx, closeTo(source.center.dx, 0.5));
       expect(source.top - card.bottom, closeTo(13, 0.5));
@@ -325,7 +332,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassActionSheet(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               actions: const [
                 GlassAlertAction(child: Text('Copy')),
                 GlassAlertAction(child: Text('Mail')),
@@ -369,7 +376,7 @@ void main() {
       expect(
         () => showGlassActionSheet(
           navigator.currentContext!,
-          anchor: stale,
+          anchor: GlassAnchor.context(stale),
           actions: const [GlassAlertAction(child: Text('Copy'))],
         ),
         throwsFlutterError,
@@ -388,7 +395,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<String>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               builder: (context) => const SizedBox(
                 width: 300,
                 height: 200,
@@ -401,12 +408,7 @@ void main() {
       await tester.tap(find.byKey(_source));
       await _settle(tester);
       final source = tester.getRect(find.byKey(_source));
-      final content = tester.getRect(
-        find.ancestor(
-          of: find.text('Details'),
-          matching: find.byType(ClipRSuperellipse),
-        ),
-      );
+      final content = _card(tester);
       expect(content.size, const Size(300, 200));
       expect(content.top - source.bottom, closeTo(13, 0.5));
       expect(content.center.dx, closeTo(source.center.dx, 0.5));
@@ -446,7 +448,7 @@ void main() {
                           onTap: () => unawaited(
                             showGlassPopover<void>(
                               context,
-                              anchor: context,
+                              anchor: GlassAnchor.context(context),
                               level: PresentationLevel.page,
                               builder: (context) => const SizedBox(
                                 width: 300,
@@ -469,12 +471,7 @@ void main() {
       await tester.tap(find.byKey(_source));
       await tester.pump();
       final source = tester.getRect(find.byKey(_source));
-      Rect content() => tester.getRect(
-        find.ancestor(
-          of: find.text('Details'),
-          matching: find.byType(ClipRSuperellipse),
-        ),
-      );
+      Rect content() => _card(tester);
       final first = content();
       await _settle(tester);
       final settled = content();
@@ -496,8 +493,10 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
               context,
-              anchor: context,
-              adaptsToSheet: adapts,
+              anchor: GlassAnchor.context(context),
+              adaptation: adapts
+                  ? const GlassPopoverAdaptation()
+                  : GlassPopoverAdaptation.none,
               builder: (context) =>
                   const SizedBox(width: 200, height: 100, child: Text('Hi')),
             ),
@@ -534,7 +533,7 @@ void main() {
               onPresent: (context) => unawaited(
                 showGlassPopover<void>(
                   context,
-                  anchor: context,
+                  anchor: GlassAnchor.context(context),
                   builder: (context) => const SizedBox(
                     width: 200,
                     height: 100,
@@ -576,7 +575,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<String>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               isDismissible: false,
               onDismissAttempt: () => attempts++,
               onDismissed: () => dismissed++,
@@ -631,7 +630,7 @@ void main() {
                           onTap: () => unawaited(
                             showGlassPopover<void>(
                               context,
-                              anchor: context,
+                              anchor: GlassAnchor.context(context),
                               modal: false,
                               isDismissible: dismissible,
                               onDismissAttempt: () => attempts++,
@@ -675,7 +674,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               isDismissible: false,
               onDismissAttempt: () => attempts++,
               onDismissed: () => dismissed++,
@@ -706,7 +705,7 @@ void main() {
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
               context,
-              anchor: context,
+              anchor: GlassAnchor.context(context),
               builder: (context) => const SizedBox(width: 300, height: 200),
             ),
           ),

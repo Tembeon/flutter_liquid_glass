@@ -381,18 +381,17 @@ PresentationRoute<GlassAlertAction> glassAlertRoute(
 /// `confirmationDialog`. Flutter: `showCupertinoModalPopup` with a
 /// `CupertinoActionSheet`.
 ///
-/// With a source, [anchor] (a context inside the control that summoned
-/// it, laid out) or [anchorRect] (in global coordinates), the action sheet
-/// is a glass popover 240 points wide next to the source, as iOS 27
-/// presents one on an iPhone: it grows out of its arrow's tip and shrinks
-/// back into it (see [showGlassPopover]), does not lift under a finger and
-/// leaves the cancel action out, which a tap outside chooses. Without a
-/// source an action sheet is an alert whose actions stand in a column with
-/// the cancel action last; a tap outside chooses the cancel action, or
-/// closes it without one, and screen readers find the dimming as
+/// With an [anchor], usually the control that summoned it, the action sheet
+/// is a glass popover 240 points wide pointing at it, as iOS 27 presents one
+/// on an iPhone: it grows out of its arrow's tip and shrinks back into it,
+/// follows the anchor as [showGlassPopover] does, does not lift under a
+/// finger and leaves the cancel action out, which a tap outside chooses.
+/// Without an anchor an action sheet is an alert whose actions stand in a
+/// column with the cancel action last; a tap outside chooses the cancel
+/// action, or closes it without one, and screen readers find the dimming as
 /// [GlassLocalizations.actionSheetDismissLabel]. The keys and screen
 /// readers reach its buttons as an alert's. On a view that a hinge or fold
-/// splits, it stands on the part of its source, or without one, of
+/// splits, it stands on the part of its anchor, or without one, of
 /// [anchorPoint] as [showGlassAlert] places an alert. `routeSettings` names
 /// its route, as `showDialog`'s does.
 /// `onDismissed` runs once it has gone, after the chosen action's
@@ -412,8 +411,7 @@ Future<GlassAlertAction?> showGlassActionSheet(
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = const [],
-  BuildContext? anchor,
-  Rect? anchorRect,
+  GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections =
@@ -429,7 +427,6 @@ Future<GlassAlertAction?> showGlassActionSheet(
     message: message,
     actions: actions,
     anchor: anchor,
-    anchorRect: anchorRect,
     style: style,
     anchorPoint: anchorPoint,
     permittedArrowDirections: permittedArrowDirections,
@@ -446,9 +443,9 @@ Future<GlassAlertAction?> showGlassActionSheet(
 ///
 /// Its parameters are [showGlassActionSheet]'s, and the action sheet is
 /// presented from the navigator it is pushed on. The static builder has only
-/// the navigator's context, so a restored action sheet with a source points
-/// at an [anchorRect] passed in its arguments rather than at an [anchor], as
-/// [glassPopoverRoute] shows.
+/// the navigator's context, so a restored action sheet with an anchor points
+/// at a `GlassAnchor.rect` passed in its arguments, as [glassPopoverRoute]
+/// shows.
 ///
 /// See also:
 ///
@@ -459,38 +456,36 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = const [],
-  BuildContext? anchor,
-  Rect? anchorRect,
+  GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
-}) => PresentationRoute(
-  settings: routeSettings,
-  presentation: _alert(
-    title: title,
-    message: message,
-    actions: actions,
-    style: style,
-    actionSheet: true,
-    strings: GlassLocalizations.of(context),
-    dimming: GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
+}) {
+  if (anchor != null) {
+    checkAnchorLaidOut(anchor, caller: 'showGlassActionSheet');
+  }
+  return PresentationRoute(
+    settings: routeSettings,
+    presentation: _alert(
+      title: title,
+      message: message,
+      actions: actions,
+      style: style,
+      actionSheet: true,
+      strings: GlassLocalizations.of(context),
+      dimming: GlassColors.dimmingOpacityOf(
+        GlassTraits.of(context).brightness,
+      ),
+      anchor: anchor,
+      anchorPoint: anchorPoint,
+      permitted: permittedArrowDirections,
+      onDismissed: onDismissed,
     ),
-    anchorRect: anchor == null && anchorRect == null
-        ? null
-        : popoverSource(
-            anchor: anchor,
-            anchorRect: anchorRect,
-            caller: 'showGlassActionSheet',
-          ),
-    anchorPoint: anchorPoint,
-    permitted: permittedArrowDirections,
-    onDismissed: onDismissed,
-  ),
-);
+  );
+}
 
 Presentation<GlassAlertAction, PresentedProgress> _alert({
   required Widget? title,
@@ -501,7 +496,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   required GlassLocalizations strings,
   required double dimming,
   List<GlassAlertTextField> textFields = const [],
-  Rect? anchorRect,
+  GlassAnchor? anchor,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
   VoidCallback? onDismissed,
@@ -513,7 +508,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   // a screen reader's dismiss, with its cancel action or none.
   final closable = actionSheet || cancel != null;
   return Presentation(
-    motion: (environment) => anchorRect == null
+    motion: (environment) => anchor == null
         ? AlertMotion(clock: environment.clock)
         : PopoverMotion(clock: environment.clock),
     builder: (context, motion) => GlassPresentationBoundary(
@@ -526,7 +521,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         actions: actions,
         style: style,
         actionSheet: actionSheet,
-        anchorRect: anchorRect,
+        anchor: anchor,
         anchorPoint: anchorPoint,
         permitted: permitted,
       ),
@@ -537,7 +532,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
           ? DismissPolicy.allButOutside.triggers
           : {DismissTrigger.interaction},
     }),
-    dim: anchorRect == null
+    dim: anchor == null
         ? (motion) => dimming * (motion as AlertMotion).dimming
         : null,
     dismissResult: cancel,
@@ -591,7 +586,7 @@ class const _AlertView({
   required final List<GlassAlertAction> actions,
   required final GlassAlertStyle? style,
   required final bool actionSheet,
-  required final Rect? anchorRect,
+  required final GlassAnchor? anchor,
   required final Offset? anchorPoint,
   final Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
 }) extends StatefulWidget {

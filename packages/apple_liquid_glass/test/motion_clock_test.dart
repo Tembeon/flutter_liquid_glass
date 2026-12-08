@@ -64,7 +64,7 @@ void main() {
                 onPressed: () => unawaited(
                   showGlassPopover<void>(
                     context,
-                    anchor: context,
+                    anchor: GlassAnchor.context(context),
                     builder: (context) =>
                         const SizedBox(width: 300, height: 200),
                   ),

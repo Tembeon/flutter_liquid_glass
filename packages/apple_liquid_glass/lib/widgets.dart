@@ -239,7 +239,12 @@ export 'src/widgets/presentations/pop_up_button.dart'
         GlassPopUpButtonDetails,
         GlassPopUpItem;
 export 'src/widgets/presentations/popover.dart'
-    show GlassPopoverStyle, glassPopoverRoute, showGlassPopover;
+    show
+        GlassPopoverAdaptation,
+        GlassPopoverAdaptsTo,
+        GlassPopoverStyle,
+        glassPopoverRoute,
+        showGlassPopover;
 export 'src/widgets/presentations/sheet.dart'
     show
         GlassSheet,

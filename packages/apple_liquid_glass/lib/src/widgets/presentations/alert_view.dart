@@ -20,12 +20,9 @@ class _AlertViewState() extends State<_AlertView> {
   final List<GlassHighlight> _highlights = [];
   late GlassHighlightLook _highlightLook;
   late final _opacity = widget.motion.select((m) => m.opacity);
+  // An alert's scale: a popover's is its core's.
   late final _scale = widget.motion.select(
-    (m) => switch (m) {
-      AlertMotion() => m.pose.scale,
-      PopoverMotion() => m.pose.scale,
-      _ => 1.0,
-    },
+    (m) => (m as AlertMotion).pose.scale,
   );
   ValueListenable<bool>? _dismissing;
   late final _frame = widget.motion.select(
@@ -271,7 +268,7 @@ class _AlertViewState() extends State<_AlertView> {
     _shown = _ordered(widget.actions, row: _row, popover: _inPopover);
   }
 
-  bool get _inPopover => widget.anchorRect != null;
+  bool get _inPopover => widget.anchor != null;
 
   double _cardWidth(BuildContext context) => math.min(
     _inPopover ? _AlertLook.popoverWidth : AlertMotion.width,
@@ -314,21 +311,16 @@ class _AlertViewState() extends State<_AlertView> {
   }
 
   Widget _place(Widget card, BuildContext context) {
-    final popover = widget.anchorRect;
-    if (popover != null) {
-      return PopoverLayout(
-        source: popover,
-        permitted: widget.permitted,
-        canOverlapSource: true,
-        scale: _scale,
-        opacity: _opacity,
+    if (widget.anchor case final anchor?) {
+      return RawGlassPopover(
+        anchor: anchor,
+        motion: widget.motion as PopoverMotion,
+        permittedArrowDirections: widget.permitted,
+        canOverlapAnchor: true,
         maxWidth: _AlertLook.popoverWidth,
-        padding: GlassMediaQueryData.overlayPaddingOf(
-          context,
-          anchorPoint: popover.center,
-        ),
-        direction: Directionality.of(context),
-        card: card,
+        defaultContentSize: null,
+        glass: (context, details) => PopoverGlass(details: details),
+        child: card,
       );
     }
     return Padding(
@@ -513,53 +505,58 @@ class _AlertViewState() extends State<_AlertView> {
     );
   }
 
-  Widget _measured(double width, Widget content) => MotionMeasure(
-    onSize: (t, size) => _layouts.value++,
-    child: SizedBox(
-      key: _card,
-      width: width,
-      child: Stack(
-        children: [
-          if (!_inPopover)
-            Positioned.fill(
-              child: GlassSurface.live(
-                role: GlassRole.panel,
-                frame: _frame,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          MotionTransition(
-            opacity: _opacity,
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(
-                _inPopover ? popoverCornerRadius : _AlertLook.cornerRadius,
-              ),
-              child: Stack(
+  Widget _measured(double width, Widget content) {
+    final scrolled = Stack(
+      children: [
+        ListView(
+          controller: _scroll,
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const ClampingScrollPhysics(),
+          children: [content],
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: _AlertLook.scrollEdgeHeight,
+          child: IgnorePointer(
+            child: CustomPaint(painter: _ScrollEdge(_scroll)),
+          ),
+        ),
+      ],
+    );
+    return MotionMeasure(
+      onSize: (t, size) => _layouts.value++,
+      child: SizedBox(
+        key: _card,
+        width: width,
+        // A popover clips its content to its body.
+        child: _inPopover
+            ? MotionTransition(opacity: _opacity, child: scrolled)
+            : Stack(
                 children: [
-                  ListView(
-                    controller: _scroll,
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    physics: const ClampingScrollPhysics(),
-                    children: [content],
+                  Positioned.fill(
+                    child: GlassSurface.live(
+                      role: GlassRole.panel,
+                      frame: _frame,
+                      child: const SizedBox.expand(),
+                    ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: _AlertLook.scrollEdgeHeight,
-                    child: IgnorePointer(
-                      child: CustomPaint(painter: _ScrollEdge(_scroll)),
+                  MotionTransition(
+                    opacity: _opacity,
+                    child: ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(
+                        _AlertLook.cornerRadius,
+                      ),
+                      child: scrolled,
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// An alert's text fields: one group of 48 point rows, each on its own fill,

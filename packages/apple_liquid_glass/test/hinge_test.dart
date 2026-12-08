@@ -190,7 +190,7 @@ void main() {
                 builder: (context) => GlassButton(
                   onPressed: () => showGlassPopover<void>(
                     context,
-                    anchor: context,
+                    anchor: GlassAnchor.context(context),
                     builder: (context) => const SizedBox(
                       key: Key('content'),
                       width: 300,

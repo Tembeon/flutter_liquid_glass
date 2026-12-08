@@ -6,8 +6,10 @@
 /// `RawGlassSliverRefreshControl` with its `GlassRefreshController` and
 /// `RawGlassSectionIndex` with the `GlassSectionIndexTarget`s it jumps to, with
 /// the details each gives its builder, and those of the loupe a text field
-/// raises (`GlassTextLoupeDetails`); and `GlassSource`, through which a
-/// control describes its body to a presentation that grows out of it.
+/// raises (`GlassTextLoupeDetails`); `RawGlassPopover`, the popover's layout
+/// and motion around the glass its builder draws, and the `GlassAnchor` it
+/// points at; and `GlassSource`, through which a control describes its body
+/// to a presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
 /// of their own. A core runs the measured motion of its control and takes
@@ -21,6 +23,7 @@
 /// A core has no look of its own.
 library;
 
+export 'src/raw/anchor.dart' show GlassAnchor;
 export 'src/raw/button.dart'
     show GlassButtonBuilder, GlassButtonDetails, RawGlassButton;
 export 'src/raw/date_picker.dart' show RawGlassDatePicker;
@@ -48,6 +51,8 @@ export 'src/raw/page_control.dart'
         GlassPageControlPose,
         GlassPageControlTimer,
         RawGlassPageControl;
+export 'src/raw/popover.dart'
+    show GlassPopoverDetails, GlassPopoverGlassBuilder, RawGlassPopover;
 export 'src/raw/refresh_control.dart'
     show
         GlassRefreshBuilder,

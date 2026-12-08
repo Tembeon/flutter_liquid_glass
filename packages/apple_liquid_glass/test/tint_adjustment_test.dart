@@ -64,7 +64,7 @@ void main() {
         onPresent: (context) => unawaited(
           showGlassPopover<void>(
             context,
-            anchor: context,
+            anchor: GlassAnchor.context(context),
             builder: (context) => GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => unawaited(

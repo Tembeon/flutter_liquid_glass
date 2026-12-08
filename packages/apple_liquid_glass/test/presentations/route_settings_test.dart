@@ -75,7 +75,7 @@ void main() {
     await show(
       () => showGlassPopover<void>(
         page,
-        anchorRect: const Rect.fromLTWH(10, 100, 44, 44),
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(10, 100, 44, 44)),
         routeSettings: const RouteSettings(name: 'popover'),
         builder: (_) => const SizedBox(),
       ),

@@ -588,8 +588,8 @@ class _PresentPageState() extends State<PresentPage> {
   Future<void> _popover(BuildContext anchor) async {
     await showGlassPopover<void>(
       context,
-      anchor: anchor,
-      adaptsToSheet: false,
+      anchor: GlassAnchor.context(anchor),
+      adaptation: GlassPopoverAdaptation.none,
       builder: (context) => Padding(
         padding: const EdgeInsets.all(20),
         child: SizedBox(

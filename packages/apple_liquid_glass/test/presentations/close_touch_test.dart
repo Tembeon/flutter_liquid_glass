@@ -72,8 +72,8 @@ final _cases = [
     unawaited(
       showGlassPopover<void>(
         context,
-        anchorRect: const Rect.fromLTWH(180, 400, 40, 40),
-        adaptsToSheet: false,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 400, 40, 40)),
+        adaptation: GlassPopoverAdaptation.none,
         builder: (context) => const Text('Content'),
       ),
     );

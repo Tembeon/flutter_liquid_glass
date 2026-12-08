@@ -462,6 +462,11 @@ class GlassAlertTextField
   final String? semanticLabel
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
+sealed class GlassAnchor
+  const factory GlassAnchor.context(BuildContext context, {Rect? rect})
+  const factory GlassAnchor.rect(Rect rect)
+  const factory GlassAnchor.source(MotionSource source)
+  abstract Rect? locate()
 class GlassArrangement extends StatelessWidget
   const GlassArrangement({
     required Widget primary,
@@ -3100,6 +3105,27 @@ class GlassPopUpItem<T>
   final Widget? icon
   final String title
   final T value
+final class GlassPopoverAdaptation
+  const GlassPopoverAdaptation({
+    GlassPopoverAdaptsTo compactWidth = ...,
+    GlassPopoverAdaptsTo compactHeight = ...,
+  })
+  GlassPopoverAdaptsTo adaptsTo(GlassEnvironment environment)
+  final GlassPopoverAdaptsTo compactHeight
+  final GlassPopoverAdaptsTo compactWidth
+  static const GlassPopoverAdaptation none
+  overrides: ==, hashCode, toString
+enum GlassPopoverAdaptsTo
+  popover,
+  sheet,
+final class GlassPopoverDetails
+  const GlassPopoverDetails({
+    required PopoverShape shape,
+    required MotionSelection<double> opacity,
+  })
+  final MotionSelection<double> opacity
+  final PopoverShape shape
+typedef GlassPopoverGlassBuilder = Widget Function(BuildContext, GlassPopoverDetails)
 class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
@@ -7746,7 +7772,7 @@ class PopoverPlacement
   final Rect content
   overrides: ==, hashCode, toString
 class PopoverShape
-  PopoverShape({
+  const PopoverShape({
     required Rect content,
     required PopoverArrowDirection direction,
     required double arrowCenter,
@@ -7758,8 +7784,9 @@ class PopoverShape
   final double cornerRadius
   final PopoverArrowDirection direction
   static const double fieldStep
-  late final GlassOutline outline
+  GlassOutline get outline
   Path get path
+  overrides: ==, hashCode
 base mixin PredictiveBack on Presented
   abstract void backEnded(
     double t, {
@@ -8163,6 +8190,29 @@ class RawGlassPageControl extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassPageControlTimer? timer
+  overrides: createState
+class RawGlassPopover extends StatefulWidget
+  const RawGlassPopover({
+    required GlassAnchor anchor,
+    required PopoverMotion motion,
+    required Widget Function(BuildContext, GlassPopoverDetails) glass,
+    required Widget child,
+    Set<PopoverArrowDirection> permittedArrowDirections = ...,
+    bool canOverlapAnchor = ...,
+    double? maxWidth,
+    Size? defaultContentSize = ...,
+    EdgeInsets margin = ...,
+    Key? key,
+  })
+  final GlassAnchor anchor
+  final bool canOverlapAnchor
+  final Widget child
+  final Size? defaultContentSize
+  final Widget Function(BuildContext, GlassPopoverDetails) glass
+  final EdgeInsets margin
+  final double? maxWidth
+  final PopoverMotion motion
+  final Set<PopoverArrowDirection> permittedArrowDirections
   overrides: createState
 class RawGlassReorderHandle extends StatefulWidget
   const RawGlassReorderHandle({
@@ -9745,8 +9795,7 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute(
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = ...,
-  BuildContext? anchor,
-  Rect? anchorRect,
+  GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
@@ -9782,9 +9831,8 @@ const double glassMinimumTargetExtent
 PresentationRoute<T> glassPopoverRoute<T>(
   BuildContext context, {
   required Widget Function(BuildContext) builder,
-  BuildContext? anchor,
-  Rect? anchorRect,
-  bool adaptsToSheet = ...,
+  required GlassAnchor anchor,
+  GlassPopoverAdaptation adaptation = ...,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
@@ -9902,8 +9950,7 @@ Future<GlassAlertAction?> showGlassActionSheet(
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = ...,
-  BuildContext? anchor,
-  Rect? anchorRect,
+  GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
@@ -9936,9 +9983,8 @@ Future<T?> showGlassFullScreen<T>(
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required Widget Function(BuildContext) builder,
-  BuildContext? anchor,
-  Rect? anchorRect,
-  bool adaptsToSheet = ...,
+  required GlassAnchor anchor,
+  GlassPopoverAdaptation adaptation = ...,
   Set<PopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
@@ -10701,6 +10747,7 @@ function searchTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart
 function tabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/raw.dart
+class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDateBounds (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10721,6 +10768,8 @@ typedef GlassPageControlBuilder (see package:apple_liquid_glass/apple_liquid_gla
 class GlassPageControlDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPopoverGlassBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshCallback (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10768,6 +10817,7 @@ class RawGlassDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart
 class RawGlassList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassPopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassReorderHandle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10905,6 +10955,8 @@ class GlassPopUpButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopUpButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopUpItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPopoverAdaptation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassPopoverAdaptsTo (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)

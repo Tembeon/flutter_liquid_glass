@@ -12,8 +12,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 const _key = ValueKey('page');
 const _width = 300;
 
-final _shape = PopoverShape(
-  content: const Rect.fromLTWH(0, 0, 240, 120),
+const _shape = PopoverShape(
+  content: Rect.fromLTWH(0, 0, 240, 120),
   direction: PopoverArrowDirection.down,
   arrowCenter: 120,
   cornerRadius: 34,

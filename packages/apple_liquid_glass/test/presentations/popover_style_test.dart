@@ -20,8 +20,8 @@ void main() {
     unawaited(
       showGlassPopover<void>(
         navigator.currentContext!,
-        anchorRect: const Rect.fromLTWH(180, 600, 40, 40),
-        adaptsToSheet: false,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 600, 40, 40)),
+        adaptation: GlassPopoverAdaptation.none,
         style: const GlassPopoverStyle(backgroundColor: Color(0x80FF0000)),
         builder: (context) => const SizedBox(width: 200, height: 80),
       ),

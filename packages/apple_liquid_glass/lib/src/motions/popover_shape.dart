@@ -36,7 +36,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 ///  * [PopoverArrowDirection], the edge the arrow sits on.
 ///  * `placePopover`, where the popover stands.
-class PopoverShape({
+@immutable
+class const PopoverShape({
   /// The content box, without the arrow.
   required final Rect content,
 
@@ -69,7 +70,11 @@ class PopoverShape({
   /// The box of the content and the arrow.
   Rect get bounds => content.expandToInclude(_trace.arrowBox);
 
-  late final _Trace _trace = _Trace.of(this);
+  // What a shape works out once, kept beside it: a shape is a value.
+  static final _traces = Expando<_Trace>('PopoverShape trace');
+  static final _outlines = Expando<GlassOutline>('PopoverShape outline');
+
+  _Trace get _trace => _traces[this] ??= _Trace.of(this);
 
   /// The edge of the shape.
   Path get path => _trace.path;
@@ -79,11 +84,11 @@ class PopoverShape({
   ///
   /// The last two shapes keep their outline, so a popover shown again where
   /// it was neither samples nor uploads its field again.
-  late final GlassOutline outline = _outline();
+  GlassOutline get outline => _outlines[this] ??= _outline();
 
   GlassOutline _outline() {
     for (final (shape, outline) in _recent) {
-      if (shape._sameAs(this)) return outline;
+      if (shape == this) return outline;
     }
     final outline = GlassOutline(path, field: _trace.field);
     _recent.insert(0, (this, outline));
@@ -93,11 +98,17 @@ class PopoverShape({
 
   static final List<(PopoverShape, GlassOutline)> _recent = [];
 
-  bool _sameAs(PopoverShape other) =>
+  @override
+  bool operator ==(Object other) =>
+      other is PopoverShape &&
       other.content == content &&
       other.direction == direction &&
       other.arrowCenter == arrowCenter &&
       other.cornerRadius == cornerRadius;
+
+  @override
+  int get hashCode =>
+      Object.hash(content, direction, arrowCenter, cornerRadius);
 }
 
 // Apple's continuous corner, in multiples of its radius: how far along each

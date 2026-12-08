@@ -459,8 +459,10 @@ class _PopoverPageState() extends State<PopoverPage> {
 
   Future<void> _show(BuildContext anchor) => showGlassPopover<void>(
     context,
-    anchor: anchor,
-    adaptsToSheet: _adapts,
+    anchor: GlassAnchor.context(anchor),
+    adaptation: _adapts
+        ? const GlassPopoverAdaptation()
+        : GlassPopoverAdaptation.none,
     modal: !_live,
     style: GlassPopoverStyle(
       backgroundColor: _tinted

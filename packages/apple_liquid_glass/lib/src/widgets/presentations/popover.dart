@@ -1,26 +1,20 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/motions/popover_motion.dart'
+    show PopoverTuning;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
-
-/// The corner radius of a popover's content.
-///
-/// From UIKit's code, and measured on an action sheet presented from a source
-/// view on iOS 27 (popover passport, "Shape").
-@internal
-const double popoverCornerRadius = 34;
 
 /// The look of popovers; a null field leaves it to the theme's style, then the
 /// default.
@@ -64,8 +58,9 @@ class const GlassPopoverStyle({
 /// UIKit: a view controller presented with `.popover`. SwiftUI: `popover`.
 /// Flutter: none.
 ///
-/// The source is [anchor], a context inside the widget the popover points at,
-/// which must be laid out, or [anchorRect] in global coordinates. The content
+/// It points at [anchor] and follows it in the frame it moves, as the
+/// anchor's widget reflows or slides with a page; an anchor whose widget
+/// leaves keeps the popover where it pointed. The content
 /// takes its own size, at most 1024 points and the screen less 10 points a
 /// side; along a side where it takes all the room it is offered, however much,
 /// as a list does, it has no size of its own and takes UIKit's default instead,
@@ -99,19 +94,28 @@ class const GlassPopoverStyle({
 /// sides. A popover that adapts to a sheet takes neither: the sheet is
 /// modal and spans the screen.
 ///
-/// Where the window is compact across ([GlassEnvironment.horizontalSizeClass]:
-/// a phone in portrait, a narrow window on a tablet) the popover presents as
-/// a sheet at its large detent, as UIKit adapts one in a horizontally compact
-/// environment, unless [adaptsToSheet] is false; the sheet takes the
-/// popover's dismissal options. A window regular across keeps the popover,
-/// a phone's in landscape included where it is regular across (the Plus and
-/// Pro Max). `routeSettings` names the route, the sheet's too, as
-/// `showDialog`'s does. [glassPopoverRoute] is the route it pushes.
+/// Where the window is compact, [adaptation] decides per axis what the
+/// popover presents as ([GlassPopoverAdaptation]): by default a sheet at its
+/// large detent where the window is compact across
+/// ([GlassEnvironment.horizontalSizeClass]: a phone in portrait, a narrow
+/// window on a tablet), as UIKit adapts one in a horizontally compact
+/// environment, and the popover where it is compact only in height (the Plus
+/// and Pro Max in landscape). The sheet takes the popover's dismissal
+/// options. The choice is made when the popover shows: a window whose size
+/// class changes meanwhile keeps it. `routeSettings` names the route, the
+/// sheet's too, as `showDialog`'s does. [glassPopoverRoute] is the route it
+/// pushes.
+///
+/// The content reads no safe area and no keyboard in its `MediaQuery`: the
+/// popover keeps clear of both.
 ///
 /// The size class is the one at [context], the presenter's, as UIKit adapts
 /// a popover by its presenter's traits: shown from a split view's column
 /// narrower than [GlassEnvironment.regularWidthFrom], or from a form sheet,
 /// whose content is compact across, the popover adapts too.
+///
+/// The popover is [RawGlassPopover] with the popover's glass and the
+/// content's look; build on that core for a popover of another look.
 ///
 /// Fidelity. From UIKit's code: the default size, the 1024 point cap and the 10
 /// point margins (popover passport, "Sizes"); at runtime UIKit takes its larger
@@ -128,13 +132,13 @@ class const GlassPopoverStyle({
 ///
 ///  * [glassPopoverRoute], the route it pushes.
 ///  * [showGlassSheet], what it adapts to in a compact window.
+///  * [RawGlassPopover], its core.
 ///  * `GlassMenuAnchor`, a menu on a control.
 Future<T?> showGlassPopover<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  BuildContext? anchor,
-  Rect? anchorRect,
-  bool adaptsToSheet = true,
+  required GlassAnchor anchor,
+  GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
   bool canOverlapAnchor = false,
@@ -152,8 +156,7 @@ Future<T?> showGlassPopover<T>(
     context,
     builder: builder,
     anchor: anchor,
-    anchorRect: anchorRect,
-    adaptsToSheet: adaptsToSheet,
+    adaptation: adaptation,
     permittedArrowDirections: permittedArrowDirections,
     canOverlapAnchor: canOverlapAnchor,
     style: style,
@@ -178,7 +181,7 @@ Future<T?> showGlassPopover<T>(
 ///       .cast<double>();
 ///   return glassPopoverRoute<void>(
 ///     context,
-///     anchorRect: Rect.fromLTWH(left, top, width, height),
+///     anchor: GlassAnchor.rect(Rect.fromLTWH(left, top, width, height)),
 ///     builder: (context) => const Info(),
 ///   );
 /// }
@@ -194,11 +197,11 @@ Future<T?> showGlassPopover<T>(
 ///
 /// Its parameters are [showGlassPopover]'s, and the popover is presented
 /// from the navigator it is pushed on. The static builder has only the
-/// navigator's context, so a restored popover points at an [anchorRect]
-/// passed in its arguments rather than at an [anchor], and it adapts to a
-/// sheet by the size class at [context]. Pushed by `Navigator.restorablePush`
-/// it does not close on a scroll of what it was shown from, which only
-/// [showPresentation] tells a route.
+/// navigator's context, so a restored popover points at a `GlassAnchor.rect`
+/// passed in its arguments, as the widget it pointed at is gone, and it
+/// adapts by the size classes at [context]. Pushed by
+/// `Navigator.restorablePush` it does not close on a scroll of what it was
+/// shown from, which only [showPresentation] tells a route.
 ///
 /// See also:
 ///
@@ -207,9 +210,8 @@ Future<T?> showGlassPopover<T>(
 PresentationRoute<T> glassPopoverRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  BuildContext? anchor,
-  Rect? anchorRect,
-  bool adaptsToSheet = true,
+  required GlassAnchor anchor,
+  GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
   Set<PopoverArrowDirection> permittedArrowDirections =
       PopoverArrowDirection.any,
   bool canOverlapAnchor = false,
@@ -221,7 +223,8 @@ PresentationRoute<T> glassPopoverRoute<T>(
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
 }) {
-  if (adaptsToSheet && !GlassEnvironment.of(context).isRegularWidth) {
+  if (adaptation.adaptsTo(GlassEnvironment.of(context)) ==
+      GlassPopoverAdaptsTo.sheet) {
     final look = GlassTheme.resolveStyle(
       context,
       style,
@@ -241,11 +244,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
       routeSettings: routeSettings,
     );
   }
-  final source = popoverSource(
-    anchor: anchor,
-    anchorRect: anchorRect,
-    caller: 'showGlassPopover',
-  );
+  checkAnchorLaidOut(anchor, caller: 'showGlassPopover');
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, PopoverMotion>(
@@ -254,7 +253,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
         level: GlassInterfaceLevel.elevated,
         child: _PopoverView(
           motion: motion,
-          source: source,
+          anchor: anchor,
           permitted: permittedArrowDirections,
           canOverlapSource: canOverlapAnchor,
           style: style,
@@ -278,33 +277,89 @@ PresentationRoute<T> glassPopoverRoute<T>(
   );
 }
 
-/// The rect in global coordinates of [anchor], or [anchorRect] when given.
+/// Throws where [anchor] is not laid out when [caller] shows what points at
+/// it: its widget is gone or has no size yet.
 @internal
-Rect popoverSource({
-  required BuildContext? anchor,
-  required Rect? anchorRect,
-  required String caller,
+void checkAnchorLaidOut(GlassAnchor anchor, {required String caller}) {
+  if (anchor.locate() == null) {
+    throw FlutterError(
+      'The anchor of $caller is not laid out: $anchor is gone or has no '
+      'size yet.',
+    );
+  }
+}
+
+/// What a popover presents as where its presenter's window is compact.
+///
+/// See also:
+///
+///  * [GlassPopoverAdaptation], which picks one per axis.
+enum GlassPopoverAdaptsTo() {
+  /// The popover itself.
+  popover,
+
+  /// A sheet at its large detent, with the popover's content and dismissal
+  /// options.
+  sheet,
+}
+
+/// How a popover adapts where its presenter's window is compact, per axis.
+///
+/// UIKit: the presentation controller's `adaptivePresentationStyle(for:)`.
+/// SwiftUI: `presentationCompactAdaptation(horizontal:vertical:)`.
+///
+/// Where the window is compact across ([GlassEnvironment.isRegularWidth]
+/// false) [compactWidth] decides, and where it is compact in height
+/// ([GlassEnvironment.isRegularHeight] false) [compactHeight] does; where
+/// both are compact the popover presents as a sheet if either asks for one,
+/// and where neither is it stays a popover.
+@immutable
+final class const GlassPopoverAdaptation({
+  /// What the popover presents as where the window is compact across: a
+  /// sheet by default, as UIKit adapts a popover on a phone in portrait.
+  final GlassPopoverAdaptsTo compactWidth = GlassPopoverAdaptsTo.sheet,
+
+  /// What the popover presents as where the window is compact in height: the
+  /// popover by default, as UIKit keeps it on a phone in landscape that is
+  /// regular across.
+  final GlassPopoverAdaptsTo compactHeight = GlassPopoverAdaptsTo.popover,
 }) {
-  if (anchorRect != null) return anchorRect;
-  if (anchor == null) {
-    throw FlutterError('$caller needs an anchor or an anchorRect.');
-  }
-  if (!anchor.mounted) {
-    throw FlutterError('The anchor of $caller is no longer mounted.');
-  }
-  final box = anchor.findRenderObject();
-  if (box is! RenderBox || !box.attached || !box.hasSize) {
-    throw FlutterError('The anchor of $caller must be laid out.');
-  }
-  return MatrixUtils.transformRect(
-    box.getTransformTo(null),
-    Offset.zero & box.size,
+  /// Adapts to [compactWidth] and [compactHeight].
+  this;
+
+  /// Adapts to nothing: the popover presents as itself in every window.
+  static const none = GlassPopoverAdaptation(
+    compactWidth: GlassPopoverAdaptsTo.popover,
   );
+
+  /// What a popover presents as in [environment].
+  GlassPopoverAdaptsTo adaptsTo(GlassEnvironment environment) {
+    final width = environment.isRegularWidth ? null : compactWidth;
+    final height = environment.isRegularHeight ? null : compactHeight;
+    return width == GlassPopoverAdaptsTo.sheet ||
+            height == GlassPopoverAdaptsTo.sheet
+        ? GlassPopoverAdaptsTo.sheet
+        : GlassPopoverAdaptsTo.popover;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassPopoverAdaptation &&
+      other.compactWidth == compactWidth &&
+      other.compactHeight == compactHeight;
+
+  @override
+  int get hashCode => Object.hash(compactWidth, compactHeight);
+
+  @override
+  String toString() =>
+      'GlassPopoverAdaptation(compactWidth: ${compactWidth.name}, '
+      'compactHeight: ${compactHeight.name})';
 }
 
 class const _PopoverView({
   required final PopoverMotion motion,
-  required final Rect source,
+  required final GlassAnchor anchor,
   required final Set<PopoverArrowDirection> permitted,
   required final bool canOverlapSource,
   required final GlassPopoverStyle? style,
@@ -315,44 +370,39 @@ class const _PopoverView({
 }
 
 class _PopoverViewState() extends State<_PopoverView> {
-  late final MotionSelection<double> _scale = widget.motion.select(
-    (m) => m.pose.scale,
-  );
   late final MotionSelection<double> _opacity = widget.motion.select(
     (m) => m.opacity,
   );
 
   @override
   Widget build(BuildContext context) {
-    final window = MediaQuery.sizeOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
       const GlassPopoverStyle(),
     );
-    final margin = look.margin ?? EdgeInsets.zero;
-    final layout = PopoverLayout(
-      source: widget.source,
-      permitted: widget.permitted,
-      canOverlapSource: widget.canOverlapSource,
-      tint: look.backgroundColor,
-      scale: _scale,
-      opacity: _opacity,
-      maxWidth: window.width - 2 * PopoverMotion.margin - margin.horizontal,
-      defaultContentSize: PopoverMotion.defaultContentSize,
-      padding:
-          GlassMediaQueryData.overlayPaddingOf(
-            context,
-            anchorPoint: widget.source.center,
-          ) +
-          margin,
-      direction: Directionality.of(context),
-      card: MotionTransition(
+    final media = MediaQuery.of(context);
+    final popover = RawGlassPopover(
+      anchor: widget.anchor,
+      motion: widget.motion,
+      permittedArrowDirections: widget.permitted,
+      canOverlapAnchor: widget.canOverlapSource,
+      margin: look.margin ?? EdgeInsets.zero,
+      glass: (context, details) =>
+          PopoverGlass(details: details, tint: look.backgroundColor),
+      child: MotionTransition(
         opacity: _opacity,
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(popoverCornerRadius),
-          child: GlassLookText(
-            style: look.textStyle,
+        child: GlassLookText(
+          style: look.textStyle,
+          child: GlassKeyboardInsets(
+            data: media.removePadding(
+              removeLeft: true,
+              removeTop: true,
+              removeRight: true,
+              removeBottom: true,
+            ),
+            height: 0,
+            restHeight: 0,
             child: NavigationBarWindow(
               size: BarRoom.presentedSizeOf(context),
               child: GlassEnvironmentOverride(
@@ -366,131 +416,51 @@ class _PopoverViewState() extends State<_PopoverView> {
         ),
       ),
     );
-    return GlassTintDimming(progress: _opacity, child: layout);
+    return GlassTintDimming(progress: _opacity, child: popover);
   }
 }
 
-/// Lays out a popover: its card at its own size within [maxWidth], or at
-/// [defaultContentSize] along a side where it has none, the placement from
-/// it ([placePopover]) next to [source], the card again at the placement's
-/// size where that squeezes it, and the glass at the placement's shape;
-/// both paint scaled by [scale] about the arrow's tip, and nothing paints
-/// or takes touches while [opacity] is 0.
+/// The glass of a popover: its content box and arrow as one outline, tinted
+/// [tint].
 @internal
-class PopoverLayout({
-  /// The rect the popover points at, in global coordinates.
-  required final Rect source,
+class const PopoverGlass({
+  /// The popover's shape and presence.
+  required final GlassPopoverDetails details,
 
-  /// The popover's scale about its arrow's tip.
-  required final ValueListenable<double> scale,
-
-  /// The opacity the popover's glass paints at; at 0 the popover neither
-  /// paints nor takes touches.
-  required final MotionSelection<double> opacity,
-
-  /// The widest the card may be.
-  required final double maxWidth,
-
-  /// The insets the popover stays inside: the safe area and the keyboard.
-  required final EdgeInsets padding,
-
-  /// The direction that orders the sides the popover tries.
-  required final TextDirection direction,
-  required Widget card,
-
-  /// The size of a card along a side where it takes all the room it is
-  /// offered, however much; a card of its own size there keeps it, at most
-  /// [PopoverMotion.maxContentExtent]. Null lays the card out within the
-  /// room alone.
-  final Size? defaultContentSize,
-
-  /// The sides of its source the popover may sit on.
-  final Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
-
-  /// Whether a popover no side holds keeps its size over its source rather
-  /// than being squeezed beside or below it.
-  final bool canOverlapSource = false,
-  Color? tint,
+  /// The tint of the glass, or null for clear glass.
+  final Color? tint,
   super.key,
-}) extends MultiChildRenderObjectWidget {
-  /// Creates the layout of a popover pointing at [source], in global
-  /// coordinates.
-  this
-    : super(
-        children: [
-          LayoutBuilder(
-            builder: (context, box) => _PopoverGlass(
-              shape: (box as _PopoverConstraints).shape,
-              opacity: opacity,
-              tint: tint,
-            ),
-          ),
-          card,
-        ],
-      );
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderPopover(
-    source: source,
-    scale: scale,
-    opacity: opacity,
-    maxWidth: maxWidth,
-    defaultContentSize: defaultContentSize,
-    padding: padding,
-    direction: direction,
-    permitted: permitted,
-    canOverlapSource: canOverlapSource,
-    following: followsMotion(context),
-  );
-
-  @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderPopover)
-      ..update(
-        source: source,
-        maxWidth: maxWidth,
-        defaultContentSize: defaultContentSize,
-        padding: padding,
-        direction: direction,
-        permitted: permitted,
-        canOverlapSource: canOverlapSource,
-      )
-      ..following = followsMotion(context);
-  }
-}
-
-/// The glass of a popover: its content box and arrow as one outline.
-class const _PopoverGlass({
-  required final PopoverShape shape,
-  required final MotionSelection<double> opacity,
-  required final Color? tint,
 }) extends StatefulWidget {
+  /// The glass of the popover [details] describes.
+  this;
+
   @override
-  State<_PopoverGlass> createState() => _PopoverGlassState();
+  State<PopoverGlass> createState() => _PopoverGlassState();
 }
 
-class _PopoverGlassState() extends State<_PopoverGlass> {
+class _PopoverGlassState() extends State<PopoverGlass> {
   late MotionSelection<GlassFrame> _frame = _frameNow();
 
   @override
-  void didUpdateWidget(_PopoverGlass oldWidget) {
+  void didUpdateWidget(PopoverGlass oldWidget) {
     super.didUpdateWidget(oldWidget);
     // A selection hears only the motions it reads, never a new shape: a new
     // selection is what makes the glass take the shape in this frame. The
     // old one, which the glass stops following, tracks nothing and needs no
     // dispose.
-    if (oldWidget.shape != widget.shape) {
+    if (oldWidget.details.shape != widget.details.shape ||
+        !identical(oldWidget.details.opacity, widget.details.opacity)) {
       _frame = _frameNow();
     }
   }
 
   MotionSelection<GlassFrame> _frameNow() {
-    final opacity = widget.opacity;
-    final outline = widget.shape.outline;
+    final opacity = widget.details.opacity;
+    final outline = widget.details.shape.outline;
     return MotionSelection(
       () => GlassFrame(
         shape: const LiquidRoundedSuperellipse(
-          radius: popoverCornerRadius,
+          radius: PopoverTuning.cornerRadius,
         ),
         opacity: opacity.value,
         outline: outline,
@@ -511,246 +481,4 @@ class _PopoverGlassState() extends State<_PopoverGlass> {
     frame: _frame,
     child: const SizedBox.expand(),
   );
-}
-
-class _PopoverConstraints(final PopoverShape shape) extends BoxConstraints {
-  this : super.tight(shape.bounds.size);
-
-  @override
-  bool operator ==(Object other) =>
-      other is _PopoverConstraints &&
-      other.shape.content == shape.content &&
-      other.shape.direction == shape.direction &&
-      other.shape.arrowCenter == shape.arrowCenter;
-
-  @override
-  int get hashCode =>
-      Object.hash(shape.content, shape.direction, shape.arrowCenter);
-}
-
-class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderPopover({
-  required var Rect _source,
-  // The view's own selections, which live as long as the view.
-  required final ValueListenable<double> scale,
-  required final ValueListenable<double> opacity,
-  required var double _maxWidth,
-  required var Size? _defaultContentSize,
-  required var EdgeInsets _padding,
-  required var TextDirection _direction,
-  required var Set<PopoverArrowDirection> _permitted,
-  required var bool _canOverlapSource,
-  required bool following,
-}) extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _PopoverParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _PopoverParentData>,
-        MotionResolveHost,
-        RenderMotionFollowMixin {
-  this {
-    this.following = following;
-    motionFollow.hear([(scale, markNeedsPaint), (opacity, markNeedsPaint)]);
-  }
-
-  void update({
-    required Rect source,
-    required double maxWidth,
-    required Size? defaultContentSize,
-    required EdgeInsets padding,
-    required TextDirection direction,
-    required Set<PopoverArrowDirection> permitted,
-    required bool canOverlapSource,
-  }) {
-    if (source == _source &&
-        maxWidth == _maxWidth &&
-        defaultContentSize == _defaultContentSize &&
-        padding == _padding &&
-        direction == _direction &&
-        setEquals(permitted, _permitted) &&
-        canOverlapSource == _canOverlapSource) {
-      return;
-    }
-    _source = source;
-    _maxWidth = maxWidth;
-    _defaultContentSize = defaultContentSize;
-    _padding = padding;
-    _direction = direction;
-    _permitted = permitted;
-    _canOverlapSource = canOverlapSource;
-    markNeedsLayout();
-  }
-
-  PopoverPlacement? _placement;
-
-  // Where the frame's resolve phase found the popover's box, which layout
-  // places the popover by: no box's position can be read during layout.
-  Offset _seen = Offset.zero;
-  Offset _laidOutAt = Offset.zero;
-  final _glassLayer = LayerHandle<TransformLayer>();
-  final _cardLayer = LayerHandle<TransformLayer>();
-
-  RenderBox get _glass => firstChild!;
-  RenderBox get _card => lastChild!;
-
-  bool get _shown => opacity.value > 0 && _placement != null;
-
-  // Every frame of the motion repaints the popover alone.
-  @override
-  bool get isRepaintBoundary => true;
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _PopoverParentData) {
-      child.parentData = _PopoverParentData();
-    }
-  }
-
-  @override
-  void dispose() {
-    _glassLayer.layer = null;
-    _cardLayer.layer = null;
-    super.dispose();
-  }
-
-  @override
-  void performLayout() {
-    size = constraints.biggest;
-    final room = Size(
-      math.max(0, _maxWidth),
-      math.max(0, size.height - _padding.vertical),
-    );
-    if (_defaultContentSize case final fallback?) {
-      // Offered twice the cap, content that takes all of it along a side
-      // has no size of its own there.
-      const offer = 2 * PopoverMotion.maxContentExtent;
-      _card.layout(
-        BoxConstraints.loose(const Size.square(offer)),
-        parentUsesSize: true,
-      );
-      final own = _card.size;
-      double fit(double own, double room, double fallback) =>
-          own >= offer - precisionErrorTolerance
-          ? math.min(fallback, room)
-          : math.min(room, PopoverMotion.maxContentExtent);
-      _card.layout(
-        BoxConstraints.loose(
-          Size(
-            fit(own.width, room.width, fallback.width),
-            fit(own.height, room.height, fallback.height),
-          ),
-        ),
-        parentUsesSize: true,
-      );
-    } else {
-      _card.layout(BoxConstraints.loose(room), parentUsesSize: true);
-    }
-    _laidOutAt = _seen;
-    final placement = _placement = placePopover(
-      size: _card.size,
-      source: _source.shift(-_laidOutAt),
-      screen: size,
-      padding: _padding,
-      textDirection: _direction,
-      permitted: _permitted,
-      canOverlapSource: _canOverlapSource,
-    );
-    if (placement.content.size != _card.size) {
-      _card.layout(BoxConstraints.tight(placement.content.size));
-    }
-    final bounds = placement.bounds;
-    final vertical =
-        placement.arrowDirection == PopoverArrowDirection.down ||
-        placement.arrowDirection == PopoverArrowDirection.up;
-    _glass.layout(
-      _PopoverConstraints(
-        PopoverShape(
-          content: placement.content.shift(-bounds.topLeft),
-          direction: placement.arrowDirection,
-          arrowCenter:
-              placement.arrowCenter - (vertical ? bounds.left : bounds.top),
-          cornerRadius: popoverCornerRadius,
-        ),
-      ),
-    );
-  }
-
-  Matrix4 _around(Offset at) {
-    final anchor = _placement!.anchor;
-    final s = scale.value;
-    final m = Matrix4.translationValues(anchor.dx, anchor.dy, 0);
-    m.multiply(Matrix4.diagonal3Values(s, s, 1));
-    m.multiply(
-      Matrix4.translationValues(at.dx - anchor.dx, at.dy - anchor.dy, 0),
-    );
-    return m;
-  }
-
-  Matrix4 _transformOf(RenderBox child) => _around(
-    identical(child, _glass)
-        ? _placement!.bounds.topLeft
-        : _placement!.content.topLeft,
-  );
-
-  // The box can move without laying the popover out: an overlay moved, a
-  // nested navigator's page sliding.
-  @override
-  bool get resolvesEveryFrame => true;
-
-  // Laid out for another position of its box, the popover lays out again
-  // in the same frame, before it paints.
-  @override
-  void resolve() {
-    final seen = localToGlobal(Offset.zero);
-    if (seen == _laidOutAt) return;
-    _seen = seen;
-    markNeedsLayout();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (!_shown) {
-      _glassLayer.layer = null;
-      _cardLayer.layer = null;
-      return;
-    }
-    _glassLayer.layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      _transformOf(_glass),
-      (context, offset) => context.paintChild(_glass, offset),
-      oldLayer: _glassLayer.layer,
-    );
-    _cardLayer.layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      _transformOf(_card),
-      (context, offset) => context.paintChild(_card, offset),
-      oldLayer: _cardLayer.layer,
-    );
-  }
-
-  // The popover takes taps across its frame, the arrow's strip included,
-  // as UIKit's popover view does; the card takes its own first.
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (!_shown) return false;
-    final hit = result.addWithPaintTransform(
-      transform: _transformOf(_card),
-      position: position,
-      hitTest: (result, position) => _card.hitTest(result, position: position),
-    );
-    if (hit) return true;
-    final toGlass = Matrix4.tryInvert(_transformOf(_glass));
-    if (toGlass == null) return false;
-    return (Offset.zero & _glass.size).contains(
-      MatrixUtils.transformPoint(toGlass, position),
-    );
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (_placement == null) return;
-    transform.multiply(_transformOf(child));
-  }
 }

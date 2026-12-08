@@ -104,10 +104,26 @@ extension GlassMediaQueryDataInternal on MediaQueryData {
     BuildContext context,
     EdgeInsets insets, {
     Offset? anchorPoint,
+  }) => onSubScreenIn(
+    insets,
+    size: MediaQuery.sizeOf(context),
+    displayFeatures: MediaQuery.displayFeaturesOf(context),
+    anchorPoint: anchorPoint,
+  );
+
+  /// [onSubScreenOf] for a box of [size] at the view's origin, on a view
+  /// with [displayFeatures]: what a render object that learns its anchor
+  /// in layout picks from.
+  static EdgeInsets onSubScreenIn(
+    EdgeInsets insets, {
+    required Size size,
+    required List<DisplayFeature> displayFeatures,
+    Offset? anchorPoint,
   }) {
-    final whole = Offset.zero & MediaQuery.sizeOf(context);
+    if (displayFeatures.isEmpty) return insets;
+    final whole = Offset.zero & size;
     final avoided = DisplayFeatureSubScreen.avoidBounds(
-      MediaQueryData(displayFeatures: MediaQuery.displayFeaturesOf(context)),
+      MediaQueryData(displayFeatures: displayFeatures),
     );
     if (avoided.isEmpty) return insets;
     final anchor =

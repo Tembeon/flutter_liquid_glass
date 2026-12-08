@@ -52,6 +52,7 @@ GlassActivityIndicatorStyle
 GlassAlertAction
 GlassAlertStyle
 GlassAlertTextField
+GlassAnchor
 GlassArrangement
 GlassArrangementFrames
 GlassArrangementLayout
@@ -228,6 +229,10 @@ GlassPopUpButton
 GlassPopUpButtonBuilder
 GlassPopUpButtonDetails
 GlassPopUpItem
+GlassPopoverAdaptation
+GlassPopoverAdaptsTo
+GlassPopoverDetails
+GlassPopoverGlassBuilder
 GlassPopoverStyle
 GlassPresentationBoundary
 GlassPress
@@ -605,6 +610,7 @@ RawGlassDatePicker
 RawGlassList
 RawGlassListRow
 RawGlassPageControl
+RawGlassPopover
 RawGlassReorderHandle
 RawGlassSearchField
 RawGlassSectionIndex

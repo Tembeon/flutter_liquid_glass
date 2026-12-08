@@ -116,8 +116,8 @@ void main() {
       _down(240, h, 120),
       _down(240, h, 48),
       _down(240, 80, 120),
-      PopoverShape(
-        content: const Rect.fromLTWH(13, 0, 240, h),
+      const PopoverShape(
+        content: Rect.fromLTWH(13, 0, 240, h),
         direction: PopoverArrowDirection.left,
         arrowCenter: 132.17,
         cornerRadius: 34,

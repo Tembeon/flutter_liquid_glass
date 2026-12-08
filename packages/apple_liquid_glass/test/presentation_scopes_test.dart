@@ -122,8 +122,8 @@ void main() {
     unawaited(
       showGlassPopover<void>(
         source,
-        anchorRect: const Rect.fromLTWH(100, 100, 40, 40),
-        adaptsToSheet: false,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(100, 100, 40, 40)),
+        adaptation: GlassPopoverAdaptation.none,
         builder: (context) {
           seen = _seen(context);
           return const SizedBox(width: 100, height: 100);
@@ -251,7 +251,7 @@ void main() {
     unawaited(
       showGlassPopover<void>(
         page,
-        anchorRect: const Rect.fromLTWH(100, 100, 40, 40),
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(100, 100, 40, 40)),
         builder: (context) => const Text('popover'),
       ),
     );

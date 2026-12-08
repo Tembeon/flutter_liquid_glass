@@ -3,8 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
-/// Shared safe-area clamping and vertical flip helpers for anchored overlays
-/// (menus, popovers, compact date pickers, tooltips).
+/// The safe area, vertical flip and horizontal clamp of an overlay that
+/// stands above or below its anchor: the compact date picker's, and the rule
+/// a tooltip follows.
+///
+/// A popover and a menu place themselves by their own measured laws
+/// (`placePopover`, the menu's motion), not by these.
 @internal
 abstract final class AnchoredPlacement() {
   /// The safe rectangle inside `bounds` less `padding`, `horizontalMargin`

@@ -2484,7 +2484,7 @@ void main() {
           popover
               ? showGlassPopover<void>(
                   context,
-                  anchorRect: const Rect.fromLTWH(0, 0, 10, 10),
+                  anchor: const GlassAnchor.rect(Rect.fromLTWH(0, 0, 10, 10)),
                   builder: _content,
                   style: const GlassPopoverStyle(
                     textStyle: TextStyle(color: Color(0xFF0000AA)),

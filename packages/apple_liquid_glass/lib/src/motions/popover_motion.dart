@@ -131,6 +131,13 @@ abstract final class PopoverTuning() {
   /// A corner that would reach closer is drawn smaller, as UIKit draws it.
   static const double arrowCornerGap = arrowBase / 2 + 3;
 
+  /// The corner radius of a popover's content, where the popover is large
+  /// enough to hold it (`PopoverShape`).
+  ///
+  /// From UIKit's code, and measured on an action sheet presented from a
+  /// source view on iOS 27 (popover passport, "Shape").
+  static const double cornerRadius = 34;
+
   /// The nearest the arrow's center comes to a corner of the content:
   /// `cornerRadius (34) + 15 = 49` pt in Liquid Glass.
   ///

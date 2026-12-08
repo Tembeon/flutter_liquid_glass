@@ -484,8 +484,8 @@ void main() {
                 builder: (context) => GlassButton(
                   onPressed: () => showGlassPopover<void>(
                     context,
-                    anchor: context,
-                    adaptsToSheet: false,
+                    anchor: GlassAnchor.context(context),
+                    adaptation: GlassPopoverAdaptation.none,
                     builder: (context) => const SizedBox(
                       key: Key('popover'),
                       width: 300,

@@ -50,7 +50,7 @@ Route<Object?> _alert(BuildContext context, Object? arguments) =>
 Route<Object?> _actionSheet(BuildContext context, Object? arguments) =>
     glassActionSheetRoute(
       context,
-      anchorRect: _sourceOf(arguments),
+      anchor: GlassAnchor.rect(_sourceOf(arguments)),
       actions: const [GlassAlertAction(child: Text('Copy the note'))],
     );
 
@@ -58,7 +58,7 @@ Route<Object?> _actionSheet(BuildContext context, Object? arguments) =>
 Route<Object?> _popover(BuildContext context, Object? arguments) =>
     glassPopoverRoute<void>(
       context,
-      anchorRect: _sourceOf(arguments),
+      anchor: GlassAnchor.rect(_sourceOf(arguments)),
       builder: (context) =>
           const SizedBox(width: 200, height: 100, child: Text('Note info')),
     );

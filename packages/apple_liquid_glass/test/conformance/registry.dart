@@ -1383,7 +1383,7 @@ final List<Entry> registry = [
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassPopover<void>(
         context,
-        anchor: context,
+        anchor: GlassAnchor.context(context),
         semanticLabel: 'Popover',
         builder: (context) => _content(probe),
       ),
@@ -1391,15 +1391,15 @@ final List<Entry> registry = [
   ),
   Entry(
     'showGlassPopover.popover',
-    covers: const [],
+    covers: const ['RawGlassPopover'],
     kind: Kind.overlay,
     marker: find.text(overlayText),
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassPopover<void>(
         context,
-        anchorRect: const Rect.fromLTWH(181, 60, 40, 40),
-        adaptsToSheet: false,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(181, 60, 40, 40)),
+        adaptation: GlassPopoverAdaptation.none,
         semanticLabel: 'Popover',
         builder: (context) => _content(probe),
       ),

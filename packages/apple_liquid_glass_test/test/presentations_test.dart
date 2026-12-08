@@ -106,7 +106,7 @@ void main() {
     unawaited(
       showGlassActionSheet(
         _context,
-        anchor: source.currentContext,
+        anchor: GlassAnchor.context(source.currentContext!),
         actions: const [
           GlassAlertAction(child: Text('Mail')),
           cancel,
@@ -132,7 +132,7 @@ void main() {
     unawaited(
       showGlassPopover<void>(
         _context,
-        anchor: source.currentContext,
+        anchor: GlassAnchor.context(source.currentContext!),
         builder: (context) => const Text('Details'),
       ).then((_) => closed = true),
     );
