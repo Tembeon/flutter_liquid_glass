@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/transaction.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/layout.dart'
+    show MotionLayout;
 import 'package:apple_liquid_glass/src/kinesis/widgets/scroll.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -152,9 +154,10 @@ abstract class MatchParticipant() {
   /// from one that does.
   bool get shows => isLaidOut;
 
-  /// Whether it leaves with a route that is popping, so the identity flies
-  /// from it as from one that left.
-  bool get leavesWithRoute => false;
+  /// Whether it leaves while still built: with a route that is popping, or
+  /// with a [MotionLayout] item that goes, so the identity flies from it as
+  /// from one that left.
+  bool get leaves => false;
 
   /// Whether it shows in a route that is coming in or going: under Prefer
   /// Cross-Fade Transitions the route's own transition then carries a
@@ -191,8 +194,10 @@ abstract class MatchParticipant() {
   /// presented and the animation the change would fly on.
   void departed(SourceGeometry presented, RectAnimation? animation) {}
 
-  /// Hears, after it left owning the identity, that another participant took it
-  /// in the same frame: what [departed] was told flies on there.
+  /// Hears, after it left owning the identity or as it [leaves] while still
+  /// built, that another participant took it in the same frame: the
+  /// identity flies on from what [departed] was told or from where this one
+  /// shows as it goes.
   ///
   /// Under the new owner's Prefer Cross-Fade Transitions the match is refused
   /// and this is not called: what [departed] was told leaves.
@@ -270,7 +275,7 @@ final class MatchMembership._(
   ///
   /// Call it when an answer that picks the owner changes: whether the
   /// participant [MatchParticipant.shows] or
-  /// [MatchParticipant.leavesWithRoute], its [MatchParticipant.role], or
+  /// [MatchParticipant.leaves], its [MatchParticipant.role], or
   /// where it rests without a layout of its own, as a change of its
   /// corners moves it.
   void stir() => _entry.stir();
@@ -404,7 +409,9 @@ final class MatchEntry(
   /// Whether [participant] paints nothing, takes no touch and is not read:
   /// an owner displaced by another.
   bool hides(MatchParticipant participant) =>
-      participant.role != MatchRole.follower && !identical(participant, owner);
+      participant.role != MatchRole.follower &&
+      owner != null &&
+      !identical(participant, owner);
 
   /// Whether the identity flies to [participant] now.
   bool fliesTo(MatchParticipant participant) =>
@@ -519,9 +526,7 @@ final class MatchEntry(
       final handedOver =
           previous != null &&
           ((group != null && identical(group, next?.handOverGroup)) ||
-              (!_away.contains(previous) &&
-                  !previous.leavesWithRoute &&
-                  !arrived));
+              (!_away.contains(previous) && !previous.leaves && !arrived));
       final t = _timeFor(next ?? previous!);
       final from = handedOver ? null : _presentedOf(previous, t) ?? departed;
       departed = null;
@@ -539,7 +544,7 @@ final class MatchEntry(
           next.traits.prefersCrossFade;
       if (next != null &&
           previous != null &&
-          _away.contains(previous) &&
+          (_away.contains(previous) || previous.leaves) &&
           !refuses) {
         previous.taken();
       }
@@ -605,9 +610,7 @@ final class MatchEntry(
     final stays =
         !_away.contains(previous) && previous.isLaidOut && previous.fades;
     // A page that comes or goes carries both views on its own transition.
-    if (next.changesWithRoute ||
-        previous.changesWithRoute ||
-        previous.leavesWithRoute) {
+    if (next.changesWithRoute || previous.changesWithRoute || previous.leaves) {
       _outgoing = stays ? previous : null;
       return;
     }

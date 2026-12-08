@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/last_presented.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/layout.dart'
+    show MotionLayout;
+import 'package:apple_liquid_glass/src/kinesis/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched_identity.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
@@ -118,6 +121,7 @@ class const Matched({
           borderRadius: borderRadius,
           participant: participant,
           onStage: _onStage(context),
+          itemLeaving: LayoutItemScope.leavingOf(context),
           route: ModalRoute.of(context),
           traits: MotionTraitsOverride.of(context),
           clock: MotionClockScope.of(context),
@@ -139,6 +143,7 @@ class const Matched({
       ..borderRadius = borderRadius
       ..participant = participant
       ..onStage = _onStage(context)
+      ..itemLeaving = LayoutItemScope.leavingOf(context)
       ..route = ModalRoute.of(context)
       ..traits = MotionTraitsOverride.of(context)
       ..clock = MotionClockScope.of(context)
@@ -221,6 +226,7 @@ class RenderMatched({
   required var MotionClock clock,
   MatchedParticipant? participant,
   var bool _onStage = true,
+  var bool _itemLeaving = false,
   var ModalRoute<Object?>? _route,
 }) extends RenderProxyBox
     with MotionResolveHost, RenderMotionDrawnMixin, RenderLastPresented {
@@ -282,6 +288,16 @@ class RenderMatched({
 
   bool _routeLeaving = false;
 
+  /// Whether the layout item the participant is in leaves its
+  /// [MotionLayout], kept built while it goes: the identity flies from it
+  /// to a participant that comes, as from one whose route pops.
+  bool get itemLeaving => _itemLeaving;
+  set itemLeaving(bool value) {
+    if (value == _itemLeaving) return;
+    _itemLeaving = value;
+    _membership?.stir();
+  }
+
   /// The route the participant shows in: while it pops, the participant is
   /// off stage, and the identity flies from it to the participant the pop
   /// uncovers, as it would from a participant that left.
@@ -316,7 +332,9 @@ class RenderMatched({
   // not popping, and laid out where it paints, which a list's kept-alive
   // child is not.
   bool get _shows {
-    if (!_onStage || _routeLeaving || !attached || !hasSize) return false;
+    if (!_onStage || _routeLeaving || _itemLeaving || !attached || !hasSize) {
+      return false;
+    }
     return Matrix4.tryInvert(getTransformTo(null)) != null;
   }
 
@@ -551,6 +569,7 @@ class RenderMatched({
       ..add(DiagnosticsProperty<Object>('id', _identity.$2))
       ..add(EnumProperty<MatchRole>('role', _role))
       ..add(FlagProperty('onStage', value: _onStage, ifFalse: 'off stage'))
+      ..add(FlagProperty('itemLeaving', value: _itemLeaving, ifTrue: 'leaving'))
       ..add(
         FlagProperty(
           'flies',
@@ -686,7 +705,8 @@ base class MatchedParticipant() extends MatchParticipant {
 
   @nonVirtual
   @override
-  bool get leavesWithRoute => _box?._routeLeaving ?? false;
+  bool get leaves =>
+      (_box?._routeLeaving ?? false) || (_box?._itemLeaving ?? false);
 
   @nonVirtual
   @override
@@ -704,7 +724,9 @@ base class MatchedParticipant() extends MatchParticipant {
   @override
   SourceGeometry? lastPresented() => _box?._lastPresented();
 
-  @nonVirtual
+  /// Repaints the box; one that draws the identity elsewhere too hears it
+  /// here, after calling this.
+  @mustCallSuper
   @override
   void ownerChanged() => _box
     ?..markNeedsPaint()

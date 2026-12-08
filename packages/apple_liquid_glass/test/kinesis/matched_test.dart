@@ -388,6 +388,52 @@ void main() {
     expect(next.velocity, before.velocity);
   });
 
+  testWidgets('one that leaves still built, as its layout item goes, hears '
+      'that another took its identity; under Prefer Cross-Fade it does not', (
+    tester,
+  ) async {
+    for (final prefersCrossFade in [false, true]) {
+      final draws = _Draws();
+      Widget stage(int step) => Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            child: MotionLayout(
+              layoutBuilder: (context, children) =>
+                  Column(mainAxisSize: MainAxisSize.min, children: children),
+              children: [
+                if (step == 0)
+                  Matched(
+                    key: const ValueKey('item'),
+                    id: #going,
+                    participant: draws,
+                    child: _box(_a, 40),
+                  ),
+              ],
+            ),
+          ),
+          if (step == 1) _at(_at200, Matched(id: #going, child: _box(_b, 40))),
+        ],
+      );
+      await tester.pumpWidget(
+        _Swap(
+          builder: stage,
+          traits: MotionTraits(reduceMotion: prefersCrossFade),
+        ),
+      );
+      withSpring(
+        Spring.smooth,
+        () => tester.state<_SwapState>(find.byType(_Swap)).go(1),
+      );
+      await tester.pump();
+      expect(find.byKey(_a), findsOneWidget, reason: 'it leaves still built');
+      expect(draws.takes, prefersCrossFade ? 0 : 1);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a participant kept across builds keeps its flight; another '
       'one takes it from where it flies', (tester) async {
     final first = _Draws();
@@ -557,6 +603,15 @@ void main() {
     expect(() => participant.id, throwsFlutterError);
     expect(participant.restGeometry, throwsFlutterError);
     expect(participant.membership, isNull);
+  });
+
+  test('a participant of an identity nobody holds yet is not hidden: no '
+      'owner displaced it', () {
+    final owner = PipelineOwner();
+    addTearDown(owner.dispose);
+    final membership = MatchMembership.join(owner, _Bare());
+    addTearDown(membership.leave);
+    expect(membership.hidden, isFalse);
   });
 
   test("a participant that names no traits follows the platform's", () {

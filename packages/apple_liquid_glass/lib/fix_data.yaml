@@ -7,6 +7,26 @@
 # expression, so a const that used the old constant drops its const by hand.
 version: 1
 transforms:
+  - title: "Rename to 'leaves'"
+    date: 2026-12-08
+    element:
+      uris: ['kinesis/widgets.dart', 'kinesis.dart']
+      getter: 'leavesWithRoute'
+      inClass: 'MatchParticipant'
+    changes:
+      - kind: 'rename'
+        newName: 'leaves'
+
+  - title: "Rename to 'leaves'"
+    date: 2026-12-08
+    element:
+      uris: ['kinesis/widgets.dart', 'kinesis.dart']
+      getter: 'leavesWithRoute'
+      inClass: 'MatchedParticipant'
+    changes:
+      - kind: 'rename'
+        newName: 'leaves'
+
   - title: "Rename to 'theme'"
     date: 2026-12-08
     element:

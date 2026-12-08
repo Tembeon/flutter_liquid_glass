@@ -6827,7 +6827,7 @@ abstract class MatchParticipant
   abstract Object get id
   abstract bool get isLaidOut
   abstract SourceGeometry? lastPresented()
-  bool get leavesWithRoute
+  bool get leaves
   abstract MotionNamespace get namespace
   abstract void ownerChanged()
   MatchPolicy get policy
@@ -6872,7 +6872,7 @@ base class MatchedParticipant extends MatchParticipant
   bool get drawsFlight
   MatchMembership? get membership
   void presentedChanged(SourceGeometry? local)
-  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leavesWithRoute, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
+  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
 final class MenuActivated extends MenuEvent
   const MenuActivated(
     double time,
