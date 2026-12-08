@@ -1636,6 +1636,9 @@ const Map<String, String> nonInteractive = {
   'GlassToast':
       'the look of a toast; its action is a button, and toast_test holds '
       'its swipe and its dismissal',
+  'GlassToastAction':
+      "marks a toast's action, the app's own widget, so the toast stays "
+      'while a screen reader navigates; toast_test holds it',
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',

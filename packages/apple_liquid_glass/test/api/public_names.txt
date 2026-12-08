@@ -400,8 +400,11 @@ GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
 GlassToast
+GlassToastAction
 GlassToastBuilder
 GlassToastEntry
+GlassToastMetrics
+GlassToastStyle
 GlassToaster
 GlassToggleSidebarIntent
 GlassToolbar

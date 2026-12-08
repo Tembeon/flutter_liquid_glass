@@ -4,3 +4,5 @@ import 'package:flutter/widgets.dart';
 BorderRadius fieldCorners() => BorderRadius.circular(GlassTextFieldBorderStyle.radius);
 
 double fieldHeight() => GlassTextFieldBorderStyle.roundedRect.height;
+
+Widget toaster(Widget app) => GlassToaster(maxShown: 2, child: app);

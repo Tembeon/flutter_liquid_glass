@@ -2,20 +2,24 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _page = Key('page');
+const _metrics = GlassToastMetrics();
 
-Widget _app({Widget? home, List<String>? log}) => WidgetsApp(
+Widget _app({Widget? home, List<String>? log, int? maxShown}) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => GlassScope(
     renderer: const FlatGlassRenderer(),
-    child: GlassToaster(child: child!),
+    child: maxShown == null
+        ? GlassToaster(child: child!)
+        : GlassToaster(maxShown: maxShown, child: child!),
   ),
   home:
       home ??
@@ -71,9 +75,9 @@ void main() {
     final toast = _toast(_context(tester), 'Copied');
     await _settle(tester);
     final rect = _rect(tester, 'Copied');
-    expect(rect.top, 50 + GlassToaster.margin);
+    expect(rect.top, 50 + _metrics.margin);
     expect(rect.center.dx, 200);
-    expect(rect.height, GlassToast.radius * 2);
+    expect(rect.height, _metrics.radius * 2);
     await tester.pump(GlassToaster.duration);
     expect(toast.isShown, isFalse);
     await _settle(tester);
@@ -132,25 +136,90 @@ void main() {
     final second = _toast(context, 'Two');
     final third = _toast(context, 'Three');
     await _settle(tester);
-    expect(_rect(tester, 'Three').top, 50 + GlassToaster.margin);
+    expect(_rect(tester, 'Three').top, 50 + _metrics.margin);
     expect(
       _rect(tester, 'Two').top,
-      _rect(tester, 'Three').bottom + GlassToaster.gap,
+      _rect(tester, 'Three').bottom + _metrics.gap,
     );
     expect(
       _rect(tester, 'One').top,
-      _rect(tester, 'Two').bottom + GlassToaster.gap,
+      _rect(tester, 'Two').bottom + _metrics.gap,
     );
     _toast(context, 'Four');
     expect(first.isShown, isFalse);
     expect([second.isShown, third.isShown], [isTrue, isTrue]);
     await _settle(tester);
     expect(find.text('One'), findsNothing);
-    expect(_rect(tester, 'Four').top, 50 + GlassToaster.margin);
+    expect(_rect(tester, 'Four').top, 50 + _metrics.margin);
     expect(
       _rect(tester, 'Two').top,
-      _rect(tester, 'Three').bottom + GlassToaster.gap,
+      _rect(tester, 'Three').bottom + _metrics.gap,
     );
+  });
+
+  testWidgets('a toast shown from a build shows after the frame, and a '
+      'fourth shown there dismisses the oldest', (tester) async {
+    _screen(tester);
+    await tester.pumpWidget(_app());
+    final context = _context(tester);
+    final first = _toast(context, 'One');
+    _toast(context, 'Two');
+    _toast(context, 'Three');
+    await _settle(tester);
+    GlassToastEntry? shown;
+    await tester.pumpWidget(
+      _app(
+        home: _ShowsInBuild(
+          key: _page,
+          show: (context) => shown = _toast(context, 'Four'),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(shown?.isShown, isTrue);
+    expect(first.isShown, isFalse);
+    await _settle(tester);
+    expect(find.text('Four'), findsOneWidget);
+    expect(find.text('One'), findsNothing);
+    expect(_rect(tester, 'Four').top, 50 + _metrics.margin);
+  });
+
+  testWidgets("a toast shown from the app's first build, outside a frame, "
+      'shows', (tester) async {
+    _screen(tester);
+    GlassToastEntry? shown;
+    final binding = tester.binding;
+    binding.attachRootWidget(
+      binding.wrapWithDefaultView(
+        _app(
+          home: _ShowsInBuild(
+            key: _page,
+            show: (context) => shown = _toast(context, 'Welcome'),
+          ),
+        ),
+      ),
+    );
+    expect(binding.schedulerPhase, SchedulerPhase.idle);
+    binding.buildOwner!.buildScope(binding.rootElement!);
+    expect(tester.takeException(), isNull);
+    expect(shown?.isShown, isTrue);
+    await _settle(tester);
+    expect(_rect(tester, 'Welcome').top, 50 + _metrics.margin);
+  });
+
+  testWidgets('a toaster of two shows two, and a third dismisses the '
+      'oldest', (tester) async {
+    _screen(tester);
+    await tester.pumpWidget(_app(maxShown: 2));
+    final context = _context(tester);
+    final first = _toast(context, 'One');
+    final second = _toast(context, 'Two');
+    _toast(context, 'Three');
+    expect([first.isShown, second.isShown], [isFalse, isTrue]);
+    await _settle(tester);
+    expect(find.text('One'), findsNothing);
+    expect(find.text('Two'), findsOneWidget);
+    expect(find.text('Three'), findsOneWidget);
   });
 
   testWidgets('a newer toast dismisses the oldest timed one before one '
@@ -183,7 +252,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(_rect(tester, 'Moved to Archive').height, GlassToast.radius * 2);
+    expect(_rect(tester, 'Moved to Archive').height, _metrics.radius * 2);
     await tester.tap(find.text('Undo'));
     await tester.pump();
     expect(log, ['undo']);
@@ -336,6 +405,43 @@ void main() {
     expect(notice.isShown, isFalse);
   });
 
+  testWidgets("an app's own toast body with a marked action stays while a "
+      'screen reader navigates; one without leaves', (tester) async {
+    _screen(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(_app());
+    final context = _context(tester);
+    Widget body(String title, Widget? action) => GlassSurface(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(title), ?action],
+      ),
+    );
+    final undo = showGlassToast(
+      context: context,
+      builder: (context, toast) => body(
+        'Moved to Archive',
+        GlassToastAction(
+          child: GlassButton.plain(
+            onPressed: toast.dismiss,
+            child: const Text('Undo'),
+          ),
+        ),
+      ),
+    );
+    final notice = showGlassToast(
+      context: context,
+      builder: (context, toast) => body('Copied', null),
+    );
+    await _settle(tester);
+    expect([undo.hasAction, notice.hasAction], [isTrue, isFalse]);
+    await tester.pump(GlassToaster.duration * 2);
+    expect(undo.isShown, isTrue);
+    expect(notice.isShown, isFalse);
+  });
+
   testWidgets('a toast whose action goes before it times out leaves under a '
       'screen reader', (tester) async {
     _screen(tester);
@@ -399,6 +505,27 @@ void main() {
       throwsA(isA<FlutterError>()),
     );
   });
+}
+
+class const _ShowsInBuild({
+  required final void Function(BuildContext context) show,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_ShowsInBuild> createState() => _ShowsInBuildState();
+}
+
+class _ShowsInBuildState() extends State<_ShowsInBuild> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_shown) {
+      _shown = true;
+      widget.show(context);
+    }
+    return const SizedBox.expand();
+  }
 }
 
 class const _Dismisser({

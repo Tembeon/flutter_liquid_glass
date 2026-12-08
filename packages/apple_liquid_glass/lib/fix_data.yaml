@@ -18,6 +18,17 @@ transforms:
         oldName: 'data'
         newName: 'theme'
 
+  - title: "Rename to 'maxShown'"
+    date: 2026-12-08
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassToaster'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maxShownCount'
+        newName: 'maxShown'
+
   - title: 'Use GlassTextFieldBorderStyle.radius'
     date: 2026-12-02
     element:

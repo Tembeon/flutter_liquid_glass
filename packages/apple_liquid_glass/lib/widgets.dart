@@ -265,8 +265,11 @@ export 'src/widgets/presentations/sheet.dart'
 export 'src/widgets/presentations/toast.dart'
     show
         GlassToast,
+        GlassToastAction,
         GlassToastBuilder,
         GlassToastEntry,
+        GlassToastMetrics,
+        GlassToastStyle,
         GlassToaster,
         showGlassToast;
 export 'src/widgets/presentations/tooltip.dart' show GlassTooltip;
