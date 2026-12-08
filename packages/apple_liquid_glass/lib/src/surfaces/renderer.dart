@@ -218,8 +218,7 @@ final class const GlassScrollEdgeDetails({
   required final bool hard,
 
   /// The distance from the scroll view's edge to the band's far edge: the
-  /// bar's, or 10 points past a floating bar's for a hard band at the
-  /// bottom.
+  /// bar's, or 10 points past a floating bar's at the bottom.
   ///
   /// Measured on the iOS 27.2 simulator: the 10 points past a floating bar
   /// (bars passport, "Edge effect recheck").

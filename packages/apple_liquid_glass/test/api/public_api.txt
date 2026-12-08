@@ -1298,13 +1298,17 @@ class GlassContentScroll extends StatefulWidget
     bool Function(ScrollNotification) notificationPredicate = ...,
     void Function()? onScrollToTop,
     GlassKeyboardDismissBehavior keyboardDismissBehavior = ...,
+    bool showsIndicators = ...,
+    Object? indicatorsFlashTrigger,
     Key? key,
   })
   final Widget child
   final GlassScrollEdgeEffects edgeEffects
+  final Object? indicatorsFlashTrigger
   final GlassKeyboardDismissBehavior keyboardDismissBehavior
   final bool Function(ScrollNotification) notificationPredicate
   final void Function()? onScrollToTop
+  final bool showsIndicators
   overrides: createState
 class GlassContextMenu extends StatefulWidget
   const GlassContextMenu({
@@ -3395,25 +3399,27 @@ final class GlassScrollEdgeEffects
   final GlassScrollEdgeEffect bottom
   final GlassScrollEdgeEffect top
   overrides: ==, hashCode
-class GlassScrollIndicator extends LeafRenderObjectWidget
+class GlassScrollIndicator extends StatefulWidget
   const GlassScrollIndicator({
-    required ScrollIndicatorMotion motion,
-    required ValueListenable<double> fraction,
-    required ValueListenable<double> viewportFraction,
+    required ScrollController controller,
+    required Widget child,
     Axis axis = ...,
+    EdgeInsets insets = ...,
+    BorderRadius displayCorners = ...,
     GlassScrollIndicatorStyle style = ...,
     ValueListenable<double>? luma,
-    double margin = ...,
+    ValueListenable<Object?>? flashTrigger,
     Key? key,
   })
   final Axis axis
-  final ValueListenable<double> fraction
+  final Widget child
+  final ScrollController controller
+  final BorderRadius displayCorners
+  final ValueListenable<Object?>? flashTrigger
+  final EdgeInsets insets
   final ValueListenable<double>? luma
-  final double margin
-  final ScrollIndicatorMotion motion
   final GlassScrollIndicatorStyle style
-  final ValueListenable<double> viewportFraction
-  overrides: createRenderObject, updateRenderObject
+  overrides: createState
 enum GlassScrollIndicatorStyle
   automatic,
   black,
@@ -8653,37 +8659,45 @@ final class RefreshMotion extends Motion
   static double triggerPullFor(double height, {double title = ...})
   static const double turn
   static const double windUpTurns
-class RenderGlassScrollIndicator extends RenderBox
+class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowMixin
   RenderGlassScrollIndicator({
+    required ScrollController controller,
     required ScrollIndicatorMotion motion,
-    required ValueListenable<double> fraction,
-    required ValueListenable<double> viewportFraction,
     required Axis axis,
+    required EdgeInsets insets,
+    required BorderRadius displayCorners,
     required GlassScrollIndicatorStyle style,
     required Brightness brightness,
     required TextDirection textDirection,
     required ValueListenable<double>? luma,
-    required double margin,
+    required ValueListenable<Object?>? flashTrigger,
+    required bool following,
   })
   Axis get axis
   set axis(Axis value)
   Brightness get brightness
   set brightness(Brightness value)
-  ValueListenable<double> get fraction
-  set fraction(ValueListenable<double> value)
+  ScrollController get controller
+  set controller(ScrollController value)
+  BorderRadius get displayCorners
+  set displayCorners(BorderRadius value)
+  ValueListenable<Object?>? get flashTrigger
+  set flashTrigger(ValueListenable<Object?>? value)
+  bool grabbableAt(Offset point)
+  EdgeInsets get insets
+  set insets(EdgeInsets value)
   ValueListenable<double>? get luma
   set luma(ValueListenable<double>? value)
-  double get margin
-  set margin(double value)
   ScrollIndicatorMotion get motion
   set motion(ScrollIndicatorMotion value)
+  ScrollPosition? get position
+  double get scrubRatio
   GlassScrollIndicatorStyle get style
   set style(GlassScrollIndicatorStyle value)
   TextDirection get textDirection
   set textDirection(TextDirection value)
-  ValueListenable<double> get viewportFraction
-  set viewportFraction(ValueListenable<double> value)
-  overrides: attach, computeDryLayout, detach, hitTestSelf, paint, sizedByParent
+  Rect? get thumb
+  overrides: paint
 mixin RenderLastPresented on RenderBox
   @protected void capturePresented()
   Rect? lastPresented()
@@ -8809,31 +8823,46 @@ final class ScrollIndicatorMotion extends Motion
     Brightness brightness,
   )
   double get cornerRadius
+  static const double crossStop
   static const double expandedThickness
   double get expansion
   static const double fadeDuration
   void flash(double t)
   static const double flashHold
+  static const double grabDelay
+  bool grabbableAt(double t)
   void hide(double t, {bool animated = ...})
   static const double hitHorizontalOutset
   static const double hitVerticalOutset
   bool get isExpanded
   static Color lumaColor(double luma)
+  static const double margin
   static const double minLength
   static const double minOverscrollLength
   double get opacity
   static const double restingThickness
+  static double scrubRatio({
+    required Size box,
+    required Axis axis,
+    required double range,
+    EdgeInsets insets = ...,
+    BorderRadius corners = ...,
+    bool rtl = ...,
+  })
   void setExpanded(double t, {required bool expanded, bool animated = ...})
   void show(double t, {bool animated = ...})
   double get thickness
   static Rect? thumbRect({
     required Size box,
-    required bool vertical,
-    required double fraction,
-    required double viewportFraction,
+    required Axis axis,
+    required double offset,
+    required double range,
     required double thickness,
-    required double margin,
+    EdgeInsets insets = ...,
+    BorderRadius corners = ...,
+    bool reversed = ...,
     bool rtl = ...,
+    bool crossShown = ...,
   })
 final class ScrollStep
   const ScrollStep({

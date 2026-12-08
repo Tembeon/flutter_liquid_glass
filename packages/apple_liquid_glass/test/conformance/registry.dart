@@ -1412,8 +1412,10 @@ final List<Entry> registry = [
 const Map<String, String> nonInteractive = {
   'ContextHold': 'the measured growth of a held context menu view; no widget',
   'GlassScrollIndicator':
-      'scroll indicator bar painted over a scroll view; '
-      'scroll_indicator_motion_test holds its geometry and luma law',
+      'a bar over a scroll view that a held finger scrubs, which keys and '
+      "screen readers do not reach, as UIKit's indicator; "
+      'scroll_indicator_test holds its grab and scroll_indicator_motion_test '
+      'its geometry',
   'RenderGlassScrollIndicator':
       'render object backing GlassScrollIndicator; '
       'not a standalone interactive control',
