@@ -148,9 +148,8 @@ class const GlassToolbar({
     metrics: metrics,
   );
 
-  // Measured (bars passport, "Metrics").
-  static const double _sideInset = SearchTuning.restInset;
-  static const double _bottomInset = SearchTuning.restInset;
+  // Measured (bars passport, "Metrics"), the bottom search's rest inset.
+  static const double _inset = SearchTuning.restInset;
 
   // Measured (toolbar passport, "Which height when").
   static const double _compactBottomInset = 24;
@@ -169,14 +168,14 @@ class const GlassToolbar({
   /// when").
   static double bottomInsetOf(BuildContext context) =>
       GlassEnvironment.of(context).isRegularHeight
-      ? _bottomInset
+      ? _inset
       : _compactBottomInset;
 
   /// The space between the screen's sides and the outer items of a toolbar
   /// at [context]: 28 in every window.
   ///
   /// Measured (bars passport, "Metrics").
-  static double sideInsetOf(BuildContext context) => _sideInset;
+  static double sideInsetOf(BuildContext context) => _inset;
 
   /// How close glass items come before they fuse: the spacing of the glass
   /// container a bar's capsules share, constant through item changes.
@@ -198,7 +197,6 @@ class const GlassToolbar({
       ? GlassBarMetrics.toolbar
       : GlassBarMetrics.compactToolbar;
 
-  // This toolbar's style over the theme's, at iOS's metrics for the window.
   GlassToolbarStyle _lookAt(BuildContext context) => GlassTheme.resolveStyle(
     context,
     style,
@@ -210,7 +208,7 @@ class const GlassToolbar({
   /// the window's.
   @override
   Size get preferredSize =>
-      Size.fromHeight(GlassBarMetrics.toolbar.capsuleHeight + _bottomInset);
+      Size.fromHeight(GlassBarMetrics.toolbar.capsuleHeight + _inset);
 
   /// The height of the items at [context], their [style]'s metrics over the
   /// theme's ([heightOf] without a style), above their inset from the

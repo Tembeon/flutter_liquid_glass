@@ -236,7 +236,7 @@ class _JournalState() extends State<_Journal> {
   final _query = TextEditingController();
   final _write = MotionSource();
 
-  List<GlassMenuEntry> _titleMenu() => [
+  List<GlassMenuEntry> _titleMenuEntries() => [
     GlassMenuItem(
       title: 'Rename',
       icon: const Icon(CupertinoIcons.pencil),
@@ -392,10 +392,12 @@ class _JournalState() extends State<_Journal> {
       titleItem: widget.titleItem
           ? GlassBarItem(
               label: const Text('Journal'),
-              menuChildren: _titleMenu(),
+              menuChildren: _titleMenuEntries(),
             )
           : null,
-      titleMenu: widget.titleMenu && !widget.titleItem ? _titleMenu() : null,
+      titleMenu: widget.titleMenu && !widget.titleItem
+          ? _titleMenuEntries()
+          : null,
       previousPageTitle: 'Bar',
       backButtonDisplayMode: widget.back,
       leading: widget.beside

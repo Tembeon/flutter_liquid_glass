@@ -424,11 +424,10 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   bool rtl = false,
 }) {
   final runs = [leading, ...center, trailing];
-  final flexible = [
-    for (final run in runs)
-      for (final capsule in run)
-        if (capsule.flexible) capsule,
-  ].length;
+  final flexible = runs
+      .expand((run) => run)
+      .where((capsule) => capsule.flexible)
+      .length;
   var grow = 0.0;
   if (flexible > 0) {
     final shown = [
@@ -584,20 +583,12 @@ enum GlassBarTitleKind() {
 /// [title] points wide (0 for none), and the [trailing] capsules. Where
 /// they do not fit, one part after another narrows by as much as the bar
 /// still lacks, or whole where that saves no more or the part goes only
-/// whole, and room a part frees is not handed to another. A plain title
-/// ([titleKind] [GlassBarTitleKind.text]) truncates, to
-/// [glassBarTitleMinWidth] for a wider one, then goes; the trailing side
-/// overflows, down to [more] alone; then the leading capsules go into the
-/// menu, all of them at once. A title with a menu
-/// ([GlassBarTitleKind.menu]) keeps its width until the trailing side is
-/// down to [more] alone, and then gives it up before the leading capsules
-/// go; in a [regularWidth] bar a wider one truncates to
-/// [glassBarTitleMinWidth] first. A title item ([GlassBarTitleKind.item],
-/// [title] its [GlassBarMetrics.titleItemMinWidth]) keeps its width until
-/// the trailing side is down to [more] alone and the leading capsules have
-/// gone, and only then narrows by what the bar still lacks, never whole;
-/// beside a lone trailing button and no leading capsules it narrows and the
-/// button stays (NEAR: not captured).
+/// whole, and room a part frees is not handed to another. The trailing
+/// side overflows, down to [more] alone; then the leading capsules go into
+/// the menu, all of them at once; the title gives up its room among them as
+/// its [titleKind] says. In a [regularWidth] bar a title with a menu wider
+/// than [glassBarTitleMinWidth] truncates to it first. A title item's
+/// [title] is its [GlassBarMetrics.titleItemMinWidth].
 ///
 /// When a side overflows, or a title with a menu has no room left, [more]
 /// takes its place at the trailing end first and the bar is resolved again

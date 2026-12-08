@@ -140,6 +140,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return _lookOf(slide?.shows ?? host._shown) ?? _worn;
   }
 
+  /// The tint of [item]'s capsule when it is prominent: its own, adjusted
+  /// as `GlassTheme.tintOf` adjusts the theme's, else the [look]'s.
+  Color? prominentTintOf(BuildContext context, GlassBarItem? item) =>
+      switch (item) {
+        GlassBarButton(:final tint?) => GlassTheme.tintOf(context, color: tint),
+        _ => look?.tint,
+      };
+
   // The frames follow the motion while the bar's items are on screen.
   _RenderBarItems? get items => _items;
   _RenderBarItems? _items;
@@ -303,7 +311,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The input of [item], kept across builds by its identity.
   _ItemInput inputOf(Object item) =>
-      _inputs.putIfAbsent(item, () => _ItemInput(this, item));
+      _inputs.putIfAbsent(item, () => _ItemInput(item));
 
   /// The band that owned [zones] goes: the bar's zones go with it.
   void letGo(InputZonesController<Object> zones) {

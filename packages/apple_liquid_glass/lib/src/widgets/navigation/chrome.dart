@@ -136,8 +136,8 @@ final class const ChromeEdges({
 
   /// These edges with a bar [height] tall added at [edge] past the page's
   /// bars, as a [GlassSafeAreaBar] adds it: the extent grows by it, and
-  /// the edge takes a custom bar's effect unless a navigation bar's is
-  /// there.
+  /// the edge takes a plain bar's effect ([GlassBarEdge.plain]) unless a
+  /// navigation bar's is there.
   ChromeEdges adding(AxisDirection edge, double height) {
     GlassBarEdge withBar(GlassBarEdge? bar) => bar == GlassBarEdge.navigation
         ? GlassBarEdge.navigation

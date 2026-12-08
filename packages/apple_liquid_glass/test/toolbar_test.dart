@@ -449,6 +449,41 @@ void main() {
     expect(tints(), isNot(contains(0xFFD1D1D6)));
   });
 
+  testWidgets("a prominent button's own tint dims on its capsule as the "
+      "theme's does", (tester) async {
+    await _phone(tester);
+    const red = Color(0xFFFF2D55);
+    await tester.pumpWidget(
+      _app(
+        GlassTintAdjustment(
+          mode: GlassTintAdjustmentMode.dimmed,
+          child: GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                const GlassBarSpacer.flexible(),
+                GlassBarItem.prominent(
+                  label: const Text('Done'),
+                  tint: red,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final tints = [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        surface.frame?.value.tint?.toARGB32(),
+    ];
+    expect(tints, contains(GlassTintAdjustment.dim(red).toARGB32()));
+    expect(tints, isNot(contains(red.toARGB32())));
+  });
+
   testWidgets('a hard edge effect over the toolbar reaches 10 points past '
       'its glass and blurs as its height says', (tester) async {
     await _phone(tester);

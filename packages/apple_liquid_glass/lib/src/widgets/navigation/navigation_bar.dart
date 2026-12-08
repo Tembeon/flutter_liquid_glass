@@ -416,8 +416,8 @@ class const GlassNavigationBar({
   double _scrolledUnderAfter(Widget? field) =>
       _large + (field == null ? 0 : searchFieldHeight);
 
-  /// The bar's height with an iPhone's or an iPad's row, 54, and its
-  /// own [searchField]; a [GlassPageScaffold] asks [extentOf], which reads
+  /// The bar's height with an iPhone's or an iPad's row and its own
+  /// [searchField]; a [GlassPageScaffold] asks [extentOf], which reads
   /// the window's row and a field the page's container gives.
   @override
   Size get preferredSize =>

@@ -208,5 +208,3 @@ class const BarTransition._({
   double pulseScaleFor(double length) =>
       length <= 0 ? 1 : math.min(pulseMaxScale, 1 + pulseMaxPoints / length);
 }
-
-/// Package-internal members of [BarTransition].

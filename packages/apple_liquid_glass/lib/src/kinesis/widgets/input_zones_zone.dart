@@ -32,8 +32,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
 
   InputZone<T> get zone => widget.zone;
 
-  /// The node the zone takes focus with: its [InputZone.focusNode], else
-  /// one of its own.
   FocusNode get node =>
       zone.focusNode ?? (_own ??= FocusNode(debugLabel: 'InputZone $id'));
 

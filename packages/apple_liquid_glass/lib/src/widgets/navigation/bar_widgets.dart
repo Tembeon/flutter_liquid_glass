@@ -323,7 +323,7 @@ class _BandState() extends State<_Band> {
     _islands = _islandsOf(bar);
   }
 
-  // The toolbar's islands, the same widget while the bar is: the band's
+  // The bar's islands, the same widget while the bar is: the band's
   // builds leave them as they are, and the bar builds them again itself
   // once it has measured, once a frame ([_Bar.islandsView]).
   late Widget _islands = _islandsOf(bar);
@@ -641,11 +641,9 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                     ),
                     glass: switch (bar.prominent[capsule.id]) {
-                      true => glass.withTint(switch (bar.buttons[item]?.item) {
-                        GlassBarButton(:final tint?) =>
-                          GlassDynamicColor.resolve(tint, context),
-                        _ => look?.tint,
-                      }),
+                      true => glass.withTint(
+                        bar.prominentTintOf(context, bar.buttons[item]?.item),
+                      ),
                       false => glass.withTint(look?.disabledTint),
                       null => glass,
                     },
@@ -757,7 +755,6 @@ final class _RenderLean(var _Bar _bar, var Object _item)
   }
 }
 
-// Lays each island at its slice.
 final class _SliceLayout(final Map<Object, Rect> _slices)
     extends MultiChildLayoutDelegate {
   @override
@@ -844,18 +841,19 @@ class const _BarItem({
     final item = button.item;
     final enabled = _actionOf(button).enabled;
     final prominent = item is GlassBarButton && item.prominent;
-    final own = item is GlassBarButton ? item.tint : null;
     final styled = prominent
         ? look?.prominentForegroundColor ??
               (enabled
                   ? GlassTheme.contentColorOf(context)(
-                      GlassTheme.tintOf(context, color: own ?? bar.look?.tint),
+                      bar.prominentTintOf(context, item) ??
+                          GlassTheme.tintOf(context),
                     )
                   : _disabledIconColor)
         : look?.foregroundColor?.resolve({
             if (!enabled) WidgetState.disabled,
           });
     final selected = item is GlassBarButton && item.selected;
+    final own = item is GlassBarButton ? item.tint : null;
     final tint = GlassTheme.tintOf(context, color: own);
     final color = selected && enabled
         ? GlassTheme.contentColorOf(context)(tint)

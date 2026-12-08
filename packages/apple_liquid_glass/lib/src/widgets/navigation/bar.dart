@@ -927,14 +927,7 @@ final class GlassBarHost {
   static bool _identicalEntries(
     List<GlassBarEntry> x,
     List<GlassBarEntry> y,
-  ) {
-    if (identical(x, y)) return true;
-    if (x.length != y.length) return false;
-    for (var i = 0; i < x.length; i++) {
-      if (!identical(x[i], y[i])) return false;
-    }
-    return true;
-  }
+  ) => x.length == y.length && _BarRuns._identicalAll(x, y);
 
   static bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
     if (x.length != y.length) return false;
