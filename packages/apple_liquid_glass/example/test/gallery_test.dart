@@ -595,6 +595,12 @@ void galleryTests({bool onDevice = false}) {
       await _launch(tester, renderer: renderer);
       await _open(tester, 'Island');
       final page = _scrollOf(ComponentPage).first;
+      // The page's own containers: the bars over it hold theirs.
+      final containers = find.descendant(
+        of: page,
+        matching: find.byType(GlassContainer, skipOffstage: false),
+        skipOffstage: false,
+      );
 
       Finder island(Object id) => find.byWidgetPredicate(
         (widget) => widget is GlassIsland && widget.id == id,
@@ -764,7 +770,7 @@ void galleryTests({bool onDevice = false}) {
 
       List<double?> spacings() => [
         for (final container in tester.widgetList<GlassContainer>(
-          find.byType(GlassContainer, skipOffstage: false),
+          containers,
         ))
           container.spacing,
       ];
@@ -804,7 +810,7 @@ void galleryTests({bool onDevice = false}) {
 
       Set<GlassContainerVariant> variants() => {
         for (final container in tester.widgetList<GlassContainer>(
-          find.byType(GlassContainer, skipOffstage: false),
+          containers,
         ))
           container.variant,
       };

@@ -208,6 +208,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
     }
     if (mapEquals(flown, _flown) && setEquals(taken, _taken)) return;
+    if (!_navigation && !setEquals(taken, _taken)) _islandsCut();
     _flown
       ..clear()
       ..addAll(flown);
@@ -238,6 +239,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (setEquals(held, _menuCapsules)) return;
     _menuCapsules = held;
     if (items != null) publish();
+    if (!_navigation) _islandsCut();
   }
 
   /// Whether a menu has taken over the capsule [item] stands in.
@@ -398,6 +400,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// coordinates, or null when [item] is not in it: as the capsule's pressed
   /// body carries what lies on it.
   Matrix4? liftOf(Object item) {
+    if (!_navigation) {
+      final lift = _inputs[item]?.island.lift.value;
+      final slice = islandSlices[item];
+      if (lift == null || slice == null) return null;
+      return Matrix4.translationValues(slice.left, slice.top, 0)
+        ..multiply(lift)
+        ..translateByDouble(-slice.left, -slice.top, 0, 1);
+    }
     final press = motion.press;
     if (press == null || press.isAtRest) return null;
     final capsule = _capsuleOf(item);
@@ -491,6 +501,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     host._drainWithdrawals();
     giveRooms();
     _matchCapsules();
+    if (_islandsDirty) {
+      _islandsDirty = false;
+      islandsView?.markNeedsBuild();
+    }
     if (!_rebuildInResolve) return;
     _rebuildInResolve = false;
     final view = this.view;
@@ -622,16 +636,127 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         animated: change.spec != null,
         transition: change.spec,
       );
+      if (!_navigation) {
+        _islandsHeadTo(
+          target,
+          change.fromEmpty ? null : change.spec,
+          change.time,
+        );
+      }
     }
     if (pending.isEmpty && resized) {
-      motion.setLayout(
-        host._now,
-        host._shown?._layouts[kind] ?? const [],
-        animated: false,
-      );
+      final layout = host._shown?._layouts[kind] ?? const [];
+      motion.setLayout(host._now, layout, animated: false);
+      if (!_navigation) _islandsHeadTo(layout, null, host._now);
     }
     if (_navigation && host._swiped != null) host._drift();
     publish();
+  }
+
+  /// Runs the changes of the bar's islands on the bar's transitions, and
+  /// nothing else of the frame on them.
+  final islands = GlassContainerController();
+
+  /// The builder of the bar's islands, which the bar marks once it has
+  /// measured and moved them.
+  Element? islandsView;
+
+  // Whether the islands build again in the items' resolve phase.
+  bool _islandsDirty = false;
+
+  // The tints the islands last took: a change of the theme's colors cuts
+  // them, as it did the bar's capsules.
+  (Color, Color)? _islandTints;
+
+  /// The prominent and disabled tints of the islands at [context].
+  (Color, Color) islandTintsAt(BuildContext context) {
+    final tints = (tintAt(context), disabledTintAt(context));
+    if (_islandTints != null && _islandTints != tints) islands.cut();
+    _islandTints = tints;
+    return tints;
+  }
+
+  /// The tint of a prominent item at [context].
+  Color tintAt(BuildContext context) =>
+      GlassTheme.tintOf(context, color: itemStyleOf(context)?.prominentColor);
+
+  /// The tint of a disabled prominent item at [context].
+  static Color disabledTintAt(BuildContext context) =>
+      GlassDynamicColor.resolve(GlassColors.systemGray4, context);
+
+  // Builds the islands again in this frame, as [rebuild] builds the view:
+  // in the items' resolve phase while the framework builds or lays out.
+  void _rebuildIslands() {
+    final items = _items;
+    if (items != null &&
+        items.attached &&
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks) {
+      _islandsDirty = true;
+      items.scheduleResolve();
+      return;
+    }
+    islandsView?.markNeedsBuild();
+  }
+
+  /// The capsules the bar's islands stand at.
+  List<GlassBarCapsuleLayout> islandLayout = const [];
+
+  /// Each item's slice of its capsule in [islandLayout], where its island
+  /// stands, in the bar's coordinates.
+  Map<Object, Rect> islandSlices = const {};
+
+  /// The islands' generation: a change in place gives the bar new islands,
+  /// so every island goes and every one comes, the ones of items both
+  /// layouts have included, and no glass moves between them.
+  int islandsEpoch = 0;
+
+  // The islands head to [layout] on the change [spec] times from [time],
+  // or at once with none. A change that moves no island cuts what it does
+  // change, a capsule's tint as its button turns on or off, as the bar's
+  // capsules did. One that no item survives starts when a group that comes
+  // or goes in place does, the others when a capsule's frame moves (bars
+  // passport, "Spec - per-segment transitions").
+  void _islandsHeadTo(
+    List<GlassBarCapsuleLayout> layout,
+    GlassBarTransitionSpec? spec,
+    double time,
+  ) {
+    final slices = {
+      for (final capsule in layout)
+        for (final (item, slice) in _slicesOf(capsule)) item: slice,
+    };
+    final moves =
+        !mapEquals(slices, islandSlices) ||
+        !listEquals(
+          [for (final capsule in layout) capsule.id],
+          [for (final capsule in islandLayout) capsule.id],
+        );
+    final survives = islandSlices.keys.any(slices.containsKey);
+    islandLayout = layout;
+    islandSlices = slices;
+    if (spec == null || !moves && !spec.inPlace) {
+      _islandsCut();
+      return;
+    }
+    if (spec.inPlace) islandsEpoch++;
+    islands.animate(
+      change: GlassContainerChange(
+        matches: !spec.inPlace,
+        cutsUnmatchedInserts: spec.appearsAtOnce,
+        delay: math.max(
+          0,
+          time + (survives ? spec.frameDelay : spec.segmentDelay) - host._now,
+        ),
+      ),
+      animation: spec.inPlace ? spec.frameAnimation : null,
+    );
+    _rebuildIslands();
+  }
+
+  void _islandsCut() {
+    islands.cut();
+    _rebuildIslands();
   }
 
   // A page's capsules and what its overflow menu holds, from the bar's

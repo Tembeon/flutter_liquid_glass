@@ -213,14 +213,8 @@ class const GlassBarView({
   @override
   Widget build(BuildContext context) {
     for (final bar in host._bars.values) {
-      bar.tint = GlassTheme.tintOf(
-        context,
-        color: bar.itemStyleOf(context)?.prominentColor,
-      );
-      bar.disabledTint = GlassDynamicColor.resolve(
-        GlassColors.systemGray4,
-        context,
-      );
+      bar.tint = bar.tintAt(context);
+      bar.disabledTint = _Bar.disabledTintAt(context);
     }
     final only = this.only;
     if (only != null) {
@@ -318,7 +312,20 @@ class _BandState() extends State<_Band> {
     if (identical(oldWidget.bar, bar)) return;
     oldWidget.bar.letGo(_zones);
     bar.zones = _zones;
+    _islands = _islandsOf(bar);
   }
+
+  // The toolbar's islands, the same widget while the bar is: the band's
+  // builds leave them as they are, and the bar builds them again itself
+  // once it has measured, once a frame ([_Bar.islandsView]).
+  late Widget _islands = _islandsOf(bar);
+
+  static Widget _islandsOf(_Bar bar) => _MarkedBuilder(
+    build: (context) {
+      bar.islandsView = context as Element;
+      return _BarIslands(bar: bar);
+    },
+  );
 
   @override
   void dispose() {
@@ -407,11 +414,15 @@ class _BandState() extends State<_Band> {
             clipBehavior: Clip.none,
             fit: StackFit.expand,
             children: [
-              _Surfaces(
-                frames: bar.container,
-                merge: const GlassMerge.spacing(GlassToolbar.fusion),
-              ),
-              _Surfaces(frames: bar.apart, merge: const GlassMerge.none()),
+              if (bar.kind == GlassBarKind.toolbar)
+                _islands
+              else ...[
+                _Surfaces(
+                  frames: bar.container,
+                  merge: const GlassMerge.spacing(GlassToolbar.fusion),
+                ),
+                _Surfaces(frames: bar.apart, merge: const GlassMerge.none()),
+              ],
               if (bar.fade case final fade?)
                 MotionTransition(opacity: fade, child: items)
               else
@@ -422,6 +433,37 @@ class _BandState() extends State<_Band> {
       );
     },
   );
+}
+
+// Builds its child in layout as a [LayoutBuilder] does, though only when
+// marked: a new size alone builds nothing, so past the frame it comes in,
+// the bar, which marks it in its items' resolve phase, builds it at most
+// once a frame.
+class const _MarkedBuilder({
+  required final Widget Function(BuildContext context) build,
+}) extends AbstractLayoutBuilder<void> {
+  @override
+  Widget Function(BuildContext context, void _) get builder =>
+      (context, _) => build(context);
+
+  @override
+  _RenderMarkedBuilder createRenderObject(BuildContext context) =>
+      _RenderMarkedBuilder();
+}
+
+class _RenderMarkedBuilder()
+    extends RenderProxyBox
+    with
+        RenderObjectWithLayoutCallbackMixin,
+        RenderAbstractLayoutBuilderMixin<void, RenderBox> {
+  @override
+  void get layoutInfo {}
+
+  @override
+  void performLayout() {
+    runLayoutCallback();
+    super.performLayout();
+  }
 }
 
 // The navigation bar a width aside by [slide] while a page that hides it
@@ -527,6 +569,107 @@ class _RenderAside(
     layer.offset = offset + shift;
     context.pushLayer(layer, super.paint, Offset.zero);
   }
+}
+
+/// The bar's glass as an app draws it: one container of the toolbar
+/// variant over the bar's box, an island per item that draws glass at its
+/// slice of its capsule, and a union per capsule. The items draw above, on
+/// the bar's own layer, carried by each island's lift.
+class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final (tint, disabledTint) = bar.islandTintsAt(context);
+    final placed = [
+      for (final capsule in bar.islandLayout)
+        if (!bar.bare.contains(capsule.id))
+          for (final (item, slice) in _slicesOf(capsule))
+            if (!bar.inMenuCapsule(item) && !bar.capsuleTaken(item))
+              (capsule, (bar.islandsEpoch, capsule.segment, item), item, slice),
+    ];
+    return IgnorePointer(
+      child: GlassContainer(
+        spacing: GlassToolbar.fusion,
+        variant: GlassContainerVariant.toolbar,
+        controller: bar.islands,
+        // Keeps an island that leaves built while it leaves, on the bar's
+        // own transitions and not the frame's.
+        child: MotionLayout(
+          planner: LayoutPlanner.flip(
+            animation: GlassContainerVariant.toolbar.spring,
+          ),
+          layoutBuilder: (context, children) => CustomMultiChildLayout(
+            delegate: _SliceLayout({
+              for (final (_, id, _, slice) in placed) id: slice,
+            }),
+            children: children,
+          ),
+          children: [
+            for (final (capsule, id, item, _) in placed)
+              LayoutId(
+                key: ValueKey(id),
+                id: id,
+                child: GlassIsland(
+                  id: id,
+                  union: (
+                    bar.islandsEpoch,
+                    bar.motion.capsuleOf(item)?.id ?? capsule.id,
+                  ),
+                  glass: Glass.regular(
+                    tint: switch (bar.prominent[capsule.id]) {
+                      true => tint,
+                      false => disabledTint,
+                      null => null,
+                    },
+                  ),
+                  controller: bar.inputOf(item).island,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Each item's box in [capsule]: the capsule cut halfway between its items,
+/// so the boxes together are the capsule.
+List<(Object, Rect)> _slicesOf(GlassBarCapsuleLayout capsule) {
+  final items = [...capsule.items]
+    ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
+  final rect = capsule.rect;
+  return [
+    for (var k = 0; k < items.length; k++)
+      (
+        items[k].id,
+        Rect.fromLTRB(
+          k == 0
+              ? rect.left
+              : (items[k - 1].rect.right + items[k].rect.left) / 2,
+          rect.top,
+          k == items.length - 1
+              ? rect.right
+              : (items[k].rect.right + items[k + 1].rect.left) / 2,
+          rect.bottom,
+        ),
+      ),
+  ];
+}
+
+// Lays each island at its slice.
+final class _SliceLayout(final Map<Object, Rect> _slices)
+    extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    for (final MapEntry(key: id, value: slice) in _slices.entries) {
+      layoutChild(id, BoxConstraints.tight(slice.size));
+      positionChild(id, slice.topLeft);
+    }
+  }
+
+  @override
+  bool shouldRelayout(_SliceLayout oldDelegate) =>
+      !mapEquals(oldDelegate._slices, _slices);
 }
 
 class const _Surfaces({

@@ -1121,13 +1121,21 @@ void main() {
     final toolbar = find.byWidgetPredicate(
       (widget) => widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
     );
-    List<GlassFrame> capsules() => [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.descendant(of: toolbar, matching: find.byType(GlassSurface)),
-      ))
-        if (surface.frame?.value case final frame? when frame.opacity > 0)
-          frame,
-    ];
+    // The capsules the toolbar's container draws, each the union of its
+    // items' islands.
+    List<GlassFrame> capsules() {
+      final drawing = GlassContainer.debugDrawn(
+        tester.element(
+          find.descendant(of: toolbar, matching: find.byType(GlassContainer)),
+        ),
+      );
+      expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+      return [
+        for (final frame in [...drawing.unions, ...drawing.leaving])
+          if (frame.opacity > 0) frame,
+      ];
+    }
+
     final resting = [for (final frame in capsules()) frame.rect!];
     expect(resting, hasLength(2));
     unawaited(
@@ -1146,7 +1154,7 @@ void main() {
       final at = resting.firstWhere(
         (rect) => (rect.center - frame.rect!.center).distance < 1,
       );
-      expect(frame.rect!.width, greaterThan(at.width));
+      expect(frame.rect!.width * frame.scaleX, greaterThan(at.width));
     }
     await _settle(tester);
     expect(capsules(), isEmpty);
@@ -1157,7 +1165,7 @@ void main() {
     final back = capsules();
     expect([for (final frame in back) frame.rect], resting);
     for (final frame in back) {
-      expect(frame.opacity, 1);
+      expect((frame.opacity, frame.scaleX, frame.scaleY), (1, 1, 1));
     }
   });
 

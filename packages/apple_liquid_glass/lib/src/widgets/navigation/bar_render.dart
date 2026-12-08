@@ -99,8 +99,13 @@ class _RenderBarItems(
   final Map<RenderBox, LayerHandle<ContainerLayer>> _layers = {};
   final Map<Object, GlassHighlight> _shown = {};
 
+  // The items' highlights, and the lifts of their islands' bodies, which
+  // carry them.
   void _hearHighlights() => motionFollow.hear([
-    for (final highlight in _shown.values) (highlight, markNeedsPaint),
+    for (final MapEntry(key: id, value: highlight) in _shown.entries) ...[
+      (highlight, markNeedsPaint),
+      (bar.inputOf(id).island.lift, markNeedsPaint),
+    ],
   ]);
 
   GlassHighlight _highlightOf(Object id) {

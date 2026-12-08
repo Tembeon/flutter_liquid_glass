@@ -12,14 +12,20 @@ final class _ItemInput(final _Bar bar, final Object id)
   /// Opens the item's menu from the keyboard and assistive technology.
   final menu = GlassMenuController();
 
+  /// Drives the item's island: a touch on the item lifts its capsule's body.
+  final island = GlassIslandController();
+
+  PointerFollower get _follower =>
+      bar.kind == GlassBarKind.toolbar ? island.press : this;
+
   late final List<Interaction> press = [
     PressInteraction(onTap: (_) => onPressed?.call()),
-    FollowInteraction(this),
+    FollowInteraction(_follower),
   ];
 
   late final List<Interaction> menuSource = [
     CommandInteraction(onActivate: (_) => (onPressed ?? menu.open)()),
-    FollowInteraction(this),
+    FollowInteraction(_follower),
   ];
 
   @override

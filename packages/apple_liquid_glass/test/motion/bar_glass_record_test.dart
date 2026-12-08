@@ -269,12 +269,40 @@ typedef _Drawn = ({
   Color? tint,
 });
 
-/// The glass bodies the bar [view] draws now: the frames of its capsules'
+/// The glass bodies the bar [view] draws now: the toolbar's, the bodies its
+/// container draws (a union per capsule, and the ones leaving), with the
+/// tint a frame gives in place of the glass's, as the record has no toolbar
+/// tinted by its glass; the navigation bar's, the frames of its capsules'
 /// `GlassSurface`s, without the ones it keeps out of sight.
-///
-/// The one reader of the bars' glass: once the bars draw islands (B5-U8),
-/// its body reads `GlassContainer.debugDrawn` of the bar's container.
-List<_Drawn> _drawnGlass(Finder view) => [
+List<_Drawn> _drawnGlass(Finder view) {
+  final container = find.descendant(
+    of: view,
+    matching: find.byType(GlassContainer),
+  );
+  if (container.evaluate().isEmpty) return _drawnSurfaces(view);
+  final element = container.evaluate().single;
+  final drawing = GlassContainer.debugDrawn(element);
+  expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+  return [
+    for (final frame in [...drawing.unions, ...drawing.leaving])
+      if (frame.drawnOpacity > 0)
+        (
+          box: element.renderObject! as RenderBox,
+          rect: frame.rect!,
+          scaleX: frame.scaleX,
+          scaleY: frame.scaleY,
+          opacity: frame.drawnOpacity,
+          tint: switch (frame.tint) {
+            final tint? => tint.withValues(
+              alpha: tint.a * frame.drawnTintAmount,
+            ),
+            null => null,
+          },
+        ),
+  ];
+}
+
+List<_Drawn> _drawnSurfaces(Finder view) => [
   for (final element
       in find
           .descendant(of: view, matching: find.byType(GlassSurface))

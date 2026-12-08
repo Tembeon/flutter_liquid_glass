@@ -80,33 +80,58 @@ final _toolbar = find.byWidgetPredicate(
   (widget) => widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
 );
 
-/// The toolbar's capsules that show, of the group that merges as [merge].
-List<GlassFrame> _capsules(WidgetTester tester, GlassMerge merge) => [
-  for (final surface in tester.widgetList<GlassSurface>(
-    find.descendant(
-      of: find.descendant(
-        of: _toolbar,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is GlassGroup && widget.merge == merge,
-        ),
-      ),
-      matching: find.byType(GlassSurface),
+/// The toolbar's capsules that show, each the union of its items' islands,
+/// in the toolbar's own space: the ones it fuses and, apart from them, the
+/// ones that fuse with none.
+({List<GlassFrame> fused, List<GlassFrame> apart}) _capsules(
+  WidgetTester tester,
+) {
+  final drawing = GlassContainer.debugDrawn(
+    tester.element(
+      find.descendant(of: _toolbar, matching: find.byType(GlassContainer)),
     ),
-  ))
-    if (surface.frame?.value case final frame? when frame.opacity > 0) frame,
-];
+  );
+  expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+  final shown = [
+    for (final frame in [...drawing.unions, ...drawing.leaving])
+      if (frame.opacity > 0) frame,
+  ];
+  return (
+    fused: [
+      for (final frame in shown)
+        if (!frame.apart) frame,
+    ],
+    apart: [
+      for (final frame in shown)
+        if (frame.apart) frame,
+    ],
+  );
+}
 
-List<GlassFrame> _fused(WidgetTester tester) =>
-    _capsules(tester, const GlassMerge.spacing(GlassToolbar.fusion));
+List<GlassFrame> _fused(WidgetTester tester) => _capsules(tester).fused;
 
-List<GlassFrame> _apart(WidgetTester tester) =>
-    _capsules(tester, const GlassMerge.none());
+List<GlassFrame> _apart(WidgetTester tester) => _capsules(tester).apart;
 
-/// The layers the toolbar's items that show are drawn in.
+/// The layers the toolbar's items that show are drawn in, not the ones of
+/// the islands under them.
 List<MotionTransitionLayer> _glyphs(WidgetTester tester) {
+  final islands = {
+    for (final box in tester.renderObjectList(
+      find.descendant(
+        of: find.descendant(
+          of: _toolbar,
+          matching: find.byType(GlassContainer),
+        ),
+        matching: find.byWidgetPredicate((_) => true),
+      ),
+    ))
+      box.debugLayer,
+  };
   final out = <MotionTransitionLayer>[];
   void visit(Layer layer) {
-    if (layer is MotionTransitionLayer) out.add(layer);
+    if (layer is MotionTransitionLayer && !islands.contains(layer)) {
+      out.add(layer);
+    }
     if (layer is ContainerLayer) {
       for (var c = layer.firstChild; c != null; c = c.nextSibling) {
         visit(c);
@@ -121,8 +146,13 @@ List<MotionTransitionLayer> _glyphs(WidgetTester tester) {
   return out;
 }
 
-/// Fails unless every item that shows is drawn sharp and at full size.
-void _expectPlainGlyphs(WidgetTester tester, String reason) {
+/// Fails unless every item and capsule that shows is drawn sharp and at
+/// full size.
+void _expectPlain(WidgetTester tester, String reason) {
+  for (final capsule in [..._fused(tester), ..._apart(tester)]) {
+    expect(capsule.blur, 0, reason: reason);
+    expect((capsule.scaleX, capsule.scaleY), (1, 1), reason: reason);
+  }
   for (final glyph in _glyphs(tester)) {
     expect(glyph.blur, 0, reason: reason);
     expect(glyph.total.getMaxScaleOnAxis(), 1, reason: reason);
@@ -183,7 +213,7 @@ void main() {
         expect(c.opacity, inInclusiveRange(faded, 1), reason: reason);
         faded = c.opacity;
       }
-      _expectPlainGlyphs(tester, reason);
+      _expectPlain(tester, reason);
       if (i == 10) {
         expect(born, inExclusiveRange(_reply, _compose));
         expect(faded, inExclusiveRange(0, 1));
@@ -239,7 +269,7 @@ void main() {
         everyElement(glyphs.first.alpha),
         reason: reason,
       );
-      _expectPlainGlyphs(tester, reason);
+      _expectPlain(tester, reason);
     }
     await tester.pumpAndSettle();
     _expectResting(tester);
