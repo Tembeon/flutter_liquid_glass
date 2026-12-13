@@ -182,7 +182,7 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
                 color: GlassColors.systemGray,
               ),
               title: const Text('A film'),
-              accessory: GlassListAccessory.disclosureIndicator,
+              accessories: const [GlassListAccessory.disclosureIndicator()],
               onPressed: () => _open(context, const VideoPage()),
             ),
           ],
@@ -788,9 +788,10 @@ class _MailState() extends State<_Mail> {
                   GlassListRow(
                     leading: Icon(icon),
                     title: Text(name),
-                    accessory: name == _mailbox
-                        ? GlassListAccessory.checkmark
-                        : null,
+                    accessories: [
+                      if (name == _mailbox)
+                        const GlassListAccessory.checkmark(),
+                    ],
                     onPressed: () => _choose(name),
                   ),
               ],
@@ -821,7 +822,7 @@ class const _Letters({required final String mailbox}) extends StatelessWidget {
                 GlassListRow(
                   title: Text('Letter $i'),
                   subtitle: Text('In $mailbox'),
-                  accessory: GlassListAccessory.disclosureIndicator,
+                  accessories: const [GlassListAccessory.disclosureIndicator()],
                   onPressed: () => Navigator.of(context).push(
                     GlassPageRoute<void>(
                       builder: (context) => GlassPageScaffold(

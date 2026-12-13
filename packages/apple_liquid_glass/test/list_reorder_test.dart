@@ -39,8 +39,11 @@ class _ListState() extends State<_List> {
       title: Text(ids[i]),
       detail: const Text('94'),
       value: ids[i],
-      onDelete: widget.deletes ? () => deleted.add(ids[i]) : null,
-      showsReorderControl: widget.grips,
+      accessories: [
+        if (widget.deletes)
+          GlassListAccessory.delete(onPressed: () => deleted.add(ids[i])),
+        GlassListAccessory.reorder(hidden: !widget.grips),
+      ],
     );
     Widget list = GlassListEditing(
       editing: widget.editing,

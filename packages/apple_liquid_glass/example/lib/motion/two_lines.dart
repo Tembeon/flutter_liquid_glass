@@ -81,10 +81,14 @@ class _TwoLinesState() extends State<TwoLines> {
       ),
       GlassListRow(
         title: const Text('Reduce Motion'),
-        trailing: GlassSwitch(
-          value: widget.reduceMotion,
-          onChanged: widget.onReduceMotion,
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassSwitch(
+              value: widget.reduceMotion,
+              onChanged: widget.onReduceMotion,
+            ),
+          ),
+        ],
       ),
     ],
   );

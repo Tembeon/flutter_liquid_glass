@@ -8,9 +8,9 @@ part of 'list.dart';
 /// `CupertinoListTile`.
 ///
 /// Pass a [title], or a [child] that fills the text area instead. Add a
-/// [subtitle], a [leading] symbol, a [detail] value, a [trailing] control
-/// such as a `GlassSwitch`, and an [accessory] such as the disclosure
-/// chevron. With [onPressed] the row is a button; [enabled] false turns it
+/// [subtitle], a [leading] symbol, a [detail] value, and [accessories]: a
+/// control such as a `GlassSwitch`, the disclosure chevron, the edit
+/// controls. With [onPressed] the row is a button; [enabled] false turns it
 /// off. Put rows in a [GlassListSection], which draws the card and the
 /// separators.
 ///
@@ -19,7 +19,7 @@ part of 'list.dart';
 ///   leading: const Icon(CupertinoIcons.bell),
 ///   title: const Text('Notifications'),
 ///   subtitle: const Text('Sounds, badges'),
-///   accessory: GlassListAccessory.disclosureIndicator,
+///   accessories: const [GlassListAccessory.disclosureIndicator()],
 ///   onPressed: () => debugPrint('open notifications'),
 /// )
 /// ```
@@ -109,18 +109,13 @@ class const GlassListRow({
   /// It keeps its own size.
   final Widget? leading,
 
-  /// A control at the trailing edge, such as a switch.
-  final Widget? trailing,
-
-  /// The standard accessory at the trailing edge, after [trailing]; null
-  /// shows none.
-  final GlassListAccessory? accessory,
-
-  /// Called when the info button of a [GlassListAccessory.detailButton] or
-  /// [GlassListAccessory.detailDisclosureButton] is pressed (UIKit
-  /// `accessoryButtonTappedForRowWith`), or the button of a
-  /// [GlassListAccessory.outlineDisclosure].
-  final VoidCallback? onAccessoryPressed,
+  /// The row's accessories: its trailing glyphs and the app's own widgets
+  /// in the order it lists them, and the edit controls it shows while its
+  /// list edits. A row in a list that reorders shows the reorder grip, and a
+  /// row with a [value] in a list that edits and selects the selection
+  /// circle, unless it lists that accessory itself; at most one info button
+  /// or outline chevron, and not a delete and an insert control together.
+  final List<GlassListAccessory> accessories = const [],
 
   /// Content that fills the text area instead of [title] and [subtitle].
   final Widget? child,
@@ -160,36 +155,11 @@ class const GlassListRow({
   /// Whether the row takes focus when it first appears.
   final bool autofocus = false,
 
-  /// What accessibility reads for the info button; the localized
-  /// [GlassLocalizations.moreInfoLabel] when null.
-  final String? accessorySemanticLabel,
-
-  /// Deletes the row in editing ([GlassListEditing]): a red minus stands at
-  /// its leading side, and a tap on it reveals a trailing Delete action, as
-  /// a swipe does, whose tap calls this, as UIKit's delete editing style.
-  final VoidCallback? onDelete,
-
-  /// Inserts after the row in editing: a green plus at its leading side
-  /// calls this, as UIKit's insert editing style.
-  final VoidCallback? onInsert,
-
   /// What identifies the row in a [GlassListEditing.selection]: in editing
   /// that selects, a row with a value shows a ring at its leading side,
   /// filled with a check while selected, and a tap on the row selects or
   /// deselects it.
   final Object? value,
-
-  /// Whether the row shows UIKit's reorder control at its trailing edge in
-  /// editing, inside a `GlassSliverListSection` whose rows reorder
-  /// (`onReorderItem`): three lines 27 points wide whose touch lifts the row
-  /// and moves it with the finger.
-  ///
-  /// Its content then ends 55 points from the card's edge, 8 before the
-  /// control.
-  ///
-  /// Measured on the iOS 27.2 simulator (list API passport, "Editing on the
-  /// three table styles").
-  final bool showsReorderControl = true,
 
   /// Whether an outline row shows its children: its
   /// [GlassListAccessory.outlineDisclosure] chevron points down, turning there
@@ -326,34 +296,71 @@ class _GlassListRowState() extends State<GlassListRow> {
 
   void _measureLeading(double t, Size size) => _leadingWidth.value = size.width;
 
+  GlassListAccessory? _listed(_AccessoryKind kind) => widget.accessories
+      .where((accessory) => accessory._kind == kind)
+      .firstOrNull;
+
+  // How far the trailing glyphs [after] one and the end inset of the [last]
+  // one stand from the row's end: UIKit's end inset of the glyph that ends
+  // the row, and the gaps and widths of those after.
+  static double _trailingInset(
+    List<GlassListAccessory> after, {
+    required GlassListAccessory last,
+    required ({Size chevron, Size checkmark}) glyphs,
+    required bool accessibility,
+  }) {
+    final end = switch (last._kind) {
+      _AccessoryKind.outlineDisclosure => _Metrics.outlineEndInset,
+      _AccessoryKind.checkmark =>
+        accessibility ? _Metrics.accessoryInset : _Metrics.checkmarkInset,
+      _AccessoryKind.detail => _Metrics.infoInset,
+      _ => _Metrics.accessoryInset,
+    };
+    var inset = end;
+    for (final accessory in after) {
+      inset +=
+          _Metrics.gap +
+          switch (accessory._kind) {
+            _AccessoryKind.checkmark => glyphs.checkmark.width,
+            _AccessoryKind.detail => _Metrics.infoSize,
+            _AccessoryKind.outlineDisclosure => _Metrics.outlineSize,
+            _AccessoryKind.custom => 0,
+            _ => glyphs.chevron.width,
+          };
+    }
+    return inset;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final outlined = _listed(_AccessoryKind.outlineDisclosure) != null;
     RawGlassList.setOutlineLevel(
       context,
       widget.header
           ? -1
-          : widget.accessory._outline || widget.indentationLevel > 0
+          : outlined || widget.indentationLevel > 0
           ? widget.indentationLevel
           : null,
     );
     final place = _RowPlace.maybeOf(context);
     final section = place?.look ?? _sectionLook(context, null);
     final look = widget.style?.merge(section) ?? section;
-    final kind = widget.accessory;
-    final chevron = kind._chevron;
-    final info = kind._info;
-    final check = kind._check;
-    final outline = kind._outline;
-    final turn = outline ? _outlineTurn : null;
     final editing = GlassListEditing.maybeOf(context);
     final value = widget.value;
+    bool shows(_AccessoryKind kind) => !(_listed(kind)?.hidden ?? false);
+    final delete = _listed(_AccessoryKind.delete);
+    final insert = _listed(_AccessoryKind.insert);
+    assert(
+      delete == null || insert == null,
+      'A row deletes or inserts, not both.',
+    );
     final edit = editing == null || !editing.editing
         ? null
-        : editing.selects && value != null
+        : editing.selects && value != null && shows(_AccessoryKind.multiselect)
         ? _EditKind.select
-        : widget.onDelete != null
+        : delete != null && !delete.hidden
         ? _EditKind.delete
-        : widget.onInsert != null
+        : insert != null && !insert.hidden
         ? _EditKind.insert
         : null;
     final picked =
@@ -361,9 +368,37 @@ class _GlassListRowState() extends State<GlassListRow> {
     final grip =
         editing != null &&
         editing.editing &&
-        widget.showsReorderControl &&
+        shows(_AccessoryKind.reorder) &&
         RawGlassList.reordersOf(context);
     final edits = edit != null || grip;
+    final shown = [
+      for (final accessory in widget.accessories)
+        if (!accessory._kind.edits && accessory._showsWhile(edits: edits))
+          accessory,
+    ];
+    final buttons = shown.where(
+      (a) =>
+          a._kind == _AccessoryKind.detail ||
+          a._kind == _AccessoryKind.outlineDisclosure,
+    );
+    assert(
+      buttons.length <= 1,
+      'A row shows one info button or outline chevron.',
+    );
+    final button = buttons.firstOrNull;
+    assert(
+      button == null ||
+          !shown
+              .skip(shown.indexOf(button))
+              .any((a) => a._kind == _AccessoryKind.custom),
+      "An app's accessory stands before the info button or outline chevron.",
+    );
+    final outline = button?._kind == _AccessoryKind.outlineDisclosure;
+    final check = shown.any((a) => a._kind == _AccessoryKind.checkmark);
+    final glyphs = _Metrics.marksAt(
+      GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
+    );
+    final turn = outline ? _outlineTurn : null;
     _syncEdit(edit: edit, grip: grip);
     final menus = value == null ? null : GlassListContextMenu.maybeOf(context);
     final primary = menus?.onPrimaryAction;
@@ -385,27 +420,26 @@ class _GlassListRowState() extends State<GlassListRow> {
       statesController: widget.statesController,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
-      onInfoPressed: widget.onAccessoryPressed,
+      onInfoPressed: button?.onPressed,
       infoSemanticLabel:
-          widget.accessorySemanticLabel ??
+          button?.semanticLabel ??
           (outline
               ? (widget.expanded
                     ? GlassLocalizations.of(context).collapseLabel
                     : GlassLocalizations.of(context).expandLabel)
               : null),
-      infoCenterInset: outline
-          ? _Metrics.outlineEndInset + _Metrics.outlineSize / 2
-          : (chevron
-                    ? _Metrics.accessoryInset +
-                          _Metrics.marksAt(
-                            GlassTextRole.body.sizeFor(
-                              GlassTextScale.of(context).scaler,
-                            ),
-                          ).chevron.width +
-                          _Metrics.gap
-                    : _Metrics.infoInset) +
-                _Metrics.infoSize / 2,
-      infoBuilder: turn != null && !edits
+      infoCenterInset: button == null
+          ? 0
+          : _trailingInset(
+                  shown.sublist(shown.indexOf(button) + 1),
+                  last: shown.last,
+                  glyphs: glyphs,
+                  accessibility: GlassTextScale.of(
+                    context,
+                  ).isAccessibilitySize,
+                ) +
+                (outline ? _Metrics.outlineSize : _Metrics.infoSize) / 2,
+      infoBuilder: turn != null
           ? (context, details) => GlassHighlightPaint(
               states: details.statesListenable,
               focusColor: look.focusColor,
@@ -418,7 +452,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 ),
               ),
             )
-          : info
+          : button != null
           ? (context, details) => GlassHighlightPaint(
               states: details.statesListenable,
               focusColor: look.focusColor,
@@ -436,7 +470,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         details,
         look: look,
         place: place,
-        marks: edits ? null : kind,
+        shown: shown,
         edit: edit,
         grip: grip,
         picked: picked,
@@ -453,7 +487,8 @@ class _GlassListRowState() extends State<GlassListRow> {
         GlassSwipeAction(
           title: GlassLocalizations.of(context).deleteLabel,
           destructive: true,
-          onPressed: widget.onDelete!,
+          onPressed: delete!.onPressed!,
+          confirm: delete.confirm,
         ),
       ],
       child: held,
@@ -501,15 +536,11 @@ class _GlassListRowState() extends State<GlassListRow> {
     GlassListRowDetails details, {
     required GlassListStyle look,
     required _RowPlace? place,
-    required GlassListAccessory? marks,
+    required List<GlassListAccessory> shown,
     required _EditKind? edit,
     required bool grip,
     required bool picked,
   }) {
-    final chevron = marks._chevron;
-    final info = marks._info;
-    final check = marks._check;
-    final outline = marks._outline;
     final states = details.states;
     final color = StateColors(context, states);
     final secondary = color(look.secondaryColor);
@@ -568,20 +599,14 @@ class _GlassListRowState() extends State<GlassListRow> {
     final leading = widget.leading;
     final subtitle = widget.subtitle;
     final detail = widget.detail;
-    final trailing = edit == null && !grip ? widget.trailing : null;
-    final mark = chevron || info || check || outline;
-    final accessory = trailing != null || mark;
-    final restEnd = outline
-        ? _Metrics.outlineEndInset
-        : check
-        ? (scale.isAccessibilitySize
-              ? _Metrics.accessoryInset
-              : _Metrics.checkmarkInset)
-        : info && !chevron
-        ? _Metrics.infoInset
-        : accessory
-        ? _Metrics.accessoryInset
-        : end;
+    final restEnd = shown.isEmpty
+        ? end
+        : _trailingInset(
+            const [],
+            last: shown.last,
+            glyphs: glyphs,
+            accessibility: scale.isAccessibilitySize,
+          );
     final editStart = _shownEdit != null
         ? _Metrics.editingInset + indent
         : start;
@@ -670,19 +695,29 @@ class _GlassListRowState() extends State<GlassListRow> {
         child: Row(
           children: [
             Expanded(child: text),
-            if (accessory) const SizedBox(width: _Metrics.gap),
-            if (trailing != null)
-              GlassSolidBackdrop(color: card, child: trailing),
-            if (trailing != null && mark) const SizedBox(width: _Metrics.gap),
-            if (check) _Glyph.checkmark(markColor, size: glyphs.checkmark),
-            if (info) const SizedBox.square(dimension: _Metrics.infoSize),
-            if (info && chevron) const SizedBox(width: _Metrics.gap),
-            if (chevron)
-              _Chevron(
-                color: color(look.disclosureColor),
-                size: glyphs.chevron,
-              ),
-            if (outline) const SizedBox.square(dimension: _Metrics.outlineSize),
+            for (final accessory in shown) ...[
+              const SizedBox(width: _Metrics.gap),
+              switch (accessory._kind) {
+                _AccessoryKind.custom => GlassSolidBackdrop(
+                  color: card,
+                  child: accessory.child!,
+                ),
+                _AccessoryKind.checkmark => _Glyph.checkmark(
+                  markColor,
+                  size: glyphs.checkmark,
+                ),
+                _AccessoryKind.detail => const SizedBox.square(
+                  dimension: _Metrics.infoSize,
+                ),
+                _AccessoryKind.outlineDisclosure => const SizedBox.square(
+                  dimension: _Metrics.outlineSize,
+                ),
+                _ => _Chevron(
+                  color: color(look.disclosureColor),
+                  size: glyphs.chevron,
+                ),
+              },
+            ],
           ],
         ),
       ),
@@ -733,7 +768,9 @@ class _GlassListRowState() extends State<GlassListRow> {
                   picked: picked,
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
-                    _EditKind.insert => widget.onInsert,
+                    _EditKind.insert => _listed(
+                      _AccessoryKind.insert,
+                    )?.onPressed,
                     _EditKind.select || null => null,
                   },
                 ),
@@ -876,19 +913,4 @@ class _SectionLabel extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The marks an accessory draws at a row's trailing end, or none for null.
-extension on GlassListAccessory? {
-  bool get _chevron =>
-      this == GlassListAccessory.disclosureIndicator ||
-      this == GlassListAccessory.detailDisclosureButton;
-
-  bool get _info =>
-      this == GlassListAccessory.detailButton ||
-      this == GlassListAccessory.detailDisclosureButton;
-
-  bool get _check => this == GlassListAccessory.checkmark;
-
-  bool get _outline => this == GlassListAccessory.outlineDisclosure;
 }

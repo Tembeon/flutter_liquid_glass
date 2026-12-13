@@ -197,7 +197,9 @@ class const SearchPage({
                         ),
                         title: Text(title),
                         subtitle: Text(subtitle),
-                        accessory: GlassListAccessory.disclosureIndicator,
+                        accessories: const [
+                          GlassListAccessory.disclosureIndicator(),
+                        ],
                         onPressed: () => onOpen(tab),
                       ),
                   ],

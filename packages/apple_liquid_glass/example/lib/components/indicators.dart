@@ -71,7 +71,11 @@ class _ActivityIndicatorPageState() extends State<ActivityIndicatorPage> {
                 color: GlassColors.systemBlue,
               ),
               title: const Text('Backup'),
-              trailing: GlassActivityIndicator(animating: _animating),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassActivityIndicator(animating: _animating),
+                ),
+              ],
             ),
           ],
         ),

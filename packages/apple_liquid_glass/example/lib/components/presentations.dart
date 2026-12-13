@@ -405,7 +405,7 @@ class const _Plants({final bool inSheet = true}) extends StatelessWidget {
               leading: SettingsIcon(icon: icon, color: GlassColors.systemGreen),
               title: Text(name),
               subtitle: Text(room),
-              accessory: GlassListAccessory.disclosureIndicator,
+              accessories: const [GlassListAccessory.disclosureIndicator()],
               onPressed: () {},
             ),
         ],

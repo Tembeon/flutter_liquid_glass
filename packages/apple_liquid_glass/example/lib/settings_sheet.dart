@@ -82,17 +82,22 @@ class const _SettingsSheet() extends StatelessWidget {
             ),
             GlassListRow(
               title: const Text('Accent'),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final accent in GalleryAccent.values)
-                    _Swatch(
-                      accent: accent,
-                      selected: accent == settings.accent,
-                      onTap: () => update((s) => s.copyWith(accent: accent)),
-                    ),
-                ],
-              ),
+              accessories: [
+                GlassListAccessory.custom(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final accent in GalleryAccent.values)
+                        _Swatch(
+                          accent: accent,
+                          selected: accent == settings.accent,
+                          onTap: () =>
+                              update((s) => s.copyWith(accent: accent)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -154,9 +159,12 @@ class const _SettingsSheet() extends StatelessWidget {
             for (final pose in GalleryPose.values)
               GlassListRow(
                 title: Text(pose.title),
-                trailing: pose == settings.pose
-                    ? const Icon(CupertinoIcons.checkmark)
-                    : null,
+                accessories: [
+                  if (pose == settings.pose)
+                    const GlassListAccessory.custom(
+                      Icon(CupertinoIcons.checkmark),
+                    ),
+                ],
                 onPressed: () => update((s) => s.copyWith(pose: pose)),
               ),
           ],
@@ -231,7 +239,11 @@ class const _Toggle({
   Widget build(BuildContext context) => GlassListRow(
     leading: SettingsIcon(icon: icon, color: color),
     title: Text(title),
-    trailing: GlassSwitch(value: value, onChanged: onChanged),
+    accessories: [
+      GlassListAccessory.custom(
+        GlassSwitch(value: value, onChanged: onChanged),
+      ),
+    ],
     onPressed: () => onChanged(!value),
   );
 }

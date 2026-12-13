@@ -174,10 +174,14 @@ class _ControlsPageState() extends State<ControlsPage> {
           color: GlassColors.systemOrange,
         ),
         title: const Text('Airplane Mode'),
-        trailing: GlassSwitch(
-          value: _airplane,
-          onChanged: (on) => setState(() => _airplane = on),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassSwitch(
+              value: _airplane,
+              onChanged: (on) => setState(() => _airplane = on),
+            ),
+          ),
+        ],
       ),
       GlassListRow(
         leading: const SettingsIcon(
@@ -185,10 +189,14 @@ class _ControlsPageState() extends State<ControlsPage> {
           color: GlassColors.systemBlue,
         ),
         title: const Text('Wi-Fi'),
-        trailing: GlassSwitch(
-          value: _wifi,
-          onChanged: (on) => setState(() => _wifi = on),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassSwitch(
+              value: _wifi,
+              onChanged: (on) => setState(() => _wifi = on),
+            ),
+          ),
+        ],
       ),
       GlassListRow(
         leading: const SettingsIcon(
@@ -200,10 +208,14 @@ class _ControlsPageState() extends State<ControlsPage> {
         ),
         title: const Text('Focus'),
         subtitle: Text(_focus ? 'Do Not Disturb' : 'Off'),
-        trailing: GlassSwitch(
-          value: _focus,
-          onChanged: (on) => setState(() => _focus = on),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassSwitch(
+              value: _focus,
+              onChanged: (on) => setState(() => _focus = on),
+            ),
+          ),
+        ],
       ),
     ],
   );
@@ -257,22 +269,30 @@ class _ControlsPageState() extends State<ControlsPage> {
       GlassListRow(
         title: const Text('Guests'),
         detail: Text('${_guests.round()}'),
-        trailing: GlassStepper(
-          value: _guests,
-          min: 1,
-          max: 12,
-          onChanged: (value) => setState(() => _guests = value),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassStepper(
+              value: _guests,
+              min: 1,
+              max: 12,
+              onChanged: (value) => setState(() => _guests = value),
+            ),
+          ),
+        ],
       ),
       GlassListRow(
         title: const Text('Tip'),
         detail: Text('${_tip.round()}%'),
-        trailing: GlassStepper(
-          value: _tip,
-          max: 30,
-          step: 5,
-          onChanged: (value) => setState(() => _tip = value),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassStepper(
+              value: _tip,
+              max: 30,
+              step: 5,
+              onChanged: (value) => setState(() => _tip = value),
+            ),
+          ),
+        ],
       ),
     ],
   );
@@ -489,27 +509,39 @@ class _ControlsPageState() extends State<ControlsPage> {
     children: [
       GlassListRow(
         title: const Text('Dinner'),
-        trailing: GlassCompactDatePicker(
-          value: _date,
-          mode: GlassDatePickerMode.dateAndTime,
-          minuteInterval: 5,
-          onChanged: (date) => setState(() => _date = date),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassCompactDatePicker(
+              value: _date,
+              mode: GlassDatePickerMode.dateAndTime,
+              minuteInterval: 5,
+              onChanged: (date) => setState(() => _date = date),
+            ),
+          ),
+        ],
       ),
       GlassListRow(
         title: const Text('Trip'),
-        trailing: GlassCompactDatePicker(
-          value: _trip,
-          onChanged: (date) => setState(() => _trip = date),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassCompactDatePicker(
+              value: _trip,
+              onChanged: (date) => setState(() => _trip = date),
+            ),
+          ),
+        ],
       ),
       GlassListRow(
         title: const Text('Alarm'),
-        trailing: GlassCompactDatePicker(
-          value: _alarm,
-          mode: GlassDatePickerMode.time,
-          onChanged: (date) => setState(() => _alarm = date),
-        ),
+        accessories: [
+          GlassListAccessory.custom(
+            GlassCompactDatePicker(
+              value: _alarm,
+              mode: GlassDatePickerMode.time,
+              onChanged: (date) => setState(() => _alarm = date),
+            ),
+          ),
+        ],
       ),
     ],
   );
@@ -525,20 +557,24 @@ class _ControlsPageState() extends State<ControlsPage> {
         ),
         title: const Text('Account'),
         subtitle: const Text('Apple ID, iCloud, Media'),
-        accessory: GlassListAccessory.disclosureIndicator,
+        accessories: const [GlassListAccessory.disclosureIndicator()],
         onPressed: () {},
       ),
       for (final (index, name) in const ['Small', 'Medium', 'Large'].indexed)
         GlassListRow(
           title: Text(name),
-          accessory: _checked == index ? GlassListAccessory.checkmark : null,
+          accessories: [
+            if (_checked == index) const GlassListAccessory.checkmark(),
+          ],
           onPressed: () => setState(() => _checked = index),
         ),
       GlassListRow(
         title: const Text('Storage'),
         detail: const Text('42 GB'),
-        accessory: GlassListAccessory.detailDisclosureButton,
-        onAccessoryPressed: () {},
+        accessories: [
+          GlassListAccessory.detail(onPressed: () {}),
+          const GlassListAccessory.disclosureIndicator(),
+        ],
         onPressed: () {},
       ),
       const GlassListRow(title: Text('Unavailable'), enabled: false),

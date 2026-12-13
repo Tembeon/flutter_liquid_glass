@@ -18,7 +18,7 @@ List<Widget> engineSlivers() => [
                 leading: const Icon(CupertinoIcons.waveform_path),
                 title: Text(demo.title),
                 subtitle: Text(demo.summary),
-                accessory: GlassListAccessory.disclosureIndicator,
+                accessories: const [GlassListAccessory.disclosureIndicator()],
                 onPressed: () => Navigator.of(
                   context,
                   rootNavigator: true,

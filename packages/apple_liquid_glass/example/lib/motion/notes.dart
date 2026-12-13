@@ -73,7 +73,9 @@ class _NotesSectionState() extends State<NotesSection> {
       child: GlassListRow(
         title: Text(note.title),
         subtitle: open ? Text(note.body) : null,
-        accessory: open ? null : GlassListAccessory.disclosureIndicator,
+        accessories: [
+          if (!open) const GlassListAccessory.disclosureIndicator(),
+        ],
         onPressed: () => _expand(note),
       ),
     );

@@ -794,7 +794,7 @@ final List<Entry> registry = [
         children: [
           GlassListRow(
             title: const Text('General'),
-            accessory: GlassListAccessory.disclosureIndicator,
+            accessories: const [GlassListAccessory.disclosureIndicator()],
             enabled: enabled,
             onPressed: () => probe.add('pressed'),
           ),
@@ -816,9 +816,10 @@ final List<Entry> registry = [
         children: [
           GlassListRow(
             title: const Text('Network'),
-            accessory: GlassListAccessory.detailButton,
+            accessories: [
+              GlassListAccessory.detail(onPressed: () => probe.add('pressed')),
+            ],
             enabled: enabled,
-            onAccessoryPressed: () => probe.add('pressed'),
           ),
         ],
       ),
@@ -947,11 +948,15 @@ final List<Entry> registry = [
           title: const Text('Wi-Fi'),
           enabled: enabled,
           onPressed: () {},
-          trailing: GlassSwitch(
-            value: value,
-            semanticLabel: 'Wi-Fi',
-            onChanged: enabled ? set : null,
-          ),
+          accessories: [
+            GlassListAccessory.custom(
+              GlassSwitch(
+                value: value,
+                semanticLabel: 'Wi-Fi',
+                onChanged: enabled ? set : null,
+              ),
+            ),
+          ],
         ),
       ),
     ),

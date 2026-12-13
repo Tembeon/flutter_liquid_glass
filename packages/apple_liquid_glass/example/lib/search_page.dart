@@ -70,7 +70,9 @@ class const GallerySearchPage({
                           leading: SettingsIcon(icon: icon, color: color),
                           title: Text(title),
                           subtitle: Text(subtitle),
-                          accessory: GlassListAccessory.disclosureIndicator,
+                          accessories: const [
+                            GlassListAccessory.disclosureIndicator(),
+                          ],
                           onPressed: open,
                         ),
                     ],

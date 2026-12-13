@@ -513,15 +513,15 @@ void main() {
           children: [
             GlassListRow(
               title: Text('Check'),
-              accessory: GlassListAccessory.checkmark,
+              accessories: [GlassListAccessory.checkmark()],
             ),
             GlassListRow(
               title: Text('Info'),
-              accessory: GlassListAccessory.detailButton,
+              accessories: [GlassListAccessory.detail()],
             ),
             GlassListRow(
               title: Text('More'),
-              accessory: GlassListAccessory.disclosureIndicator,
+              accessories: [GlassListAccessory.disclosureIndicator()],
             ),
           ],
         ),
@@ -613,11 +613,11 @@ void main() {
                     children: [
                       GlassListRow(
                         title: Text('Check'),
-                        accessory: GlassListAccessory.checkmark,
+                        accessories: [GlassListAccessory.checkmark()],
                       ),
                       GlassListRow(
                         title: Text('More'),
-                        accessory: GlassListAccessory.disclosureIndicator,
+                        accessories: [GlassListAccessory.disclosureIndicator()],
                       ),
                     ],
                   ),
@@ -961,13 +961,15 @@ void main() {
           children: [
             GlassListRow(
               title: const Text('Info'),
-              accessory: GlassListAccessory.detailDisclosureButton,
+              accessories: [
+                GlassListAccessory.detail(onPressed: () => info++),
+                const GlassListAccessory.disclosureIndicator(),
+              ],
               onPressed: () => row++,
-              onAccessoryPressed: () => info++,
             ),
             const GlassListRow(
               title: Text('Chosen'),
-              accessory: GlassListAccessory.checkmark,
+              accessories: [GlassListAccessory.checkmark()],
             ),
           ],
         ),
@@ -997,9 +999,11 @@ void main() {
         children: [
           GlassListRow(
             title: const Text('Wi-Fi'),
-            accessory: GlassListAccessory.detailDisclosureButton,
+            accessories: [
+              GlassListAccessory.detail(onPressed: () => info++),
+              const GlassListAccessory.disclosureIndicator(),
+            ],
             onPressed: () => row++,
-            onAccessoryPressed: () => info++,
           ),
         ],
       ),
@@ -1048,8 +1052,7 @@ void main() {
           children: [
             GlassListRow(
               title: const Text('Network'),
-              accessory: GlassListAccessory.detailButton,
-              onAccessoryPressed: () => info++,
+              accessories: [GlassListAccessory.detail(onPressed: () => info++)],
             ),
           ],
         ),
@@ -1092,8 +1095,7 @@ void main() {
           children: [
             GlassListRow(
               title: const Text('Network'),
-              accessory: GlassListAccessory.detailButton,
-              onAccessoryPressed: () => info++,
+              accessories: [GlassListAccessory.detail(onPressed: () => info++)],
             ),
           ],
         ),
@@ -1133,10 +1135,9 @@ void main() {
           children: [
             GlassListRow(
               title: const Text('Network'),
-              accessory: GlassListAccessory.detailButton,
+              accessories: [GlassListAccessory.detail(onPressed: () => info++)],
               enabled: false,
               onPressed: () {},
-              onAccessoryPressed: () => info++,
             ),
           ],
         ),

@@ -46,9 +46,11 @@ Widget _button() => GlassButton(
 );
 
 Widget _row({required bool reads}) => GlassListRow(
-  trailing: reads
-      ? GlassSolidBackdrop(color: null, child: _button())
-      : _button(),
+  accessories: [
+    GlassListAccessory.custom(
+      reads ? GlassSolidBackdrop(color: null, child: _button()) : _button(),
+    ),
+  ],
   child: const SizedBox(),
 );
 
@@ -63,7 +65,7 @@ Widget _photo() => SizedBox(
 
 Widget _highlightingRow() => GlassListRow(
   onPressed: () {},
-  trailing: _button(),
+  accessories: [GlassListAccessory.custom(_button())],
   child: const SizedBox(),
 );
 

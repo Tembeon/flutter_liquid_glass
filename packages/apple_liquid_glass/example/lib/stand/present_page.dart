@@ -495,7 +495,7 @@ class _PresentPageState() extends State<PresentPage> {
   ) => GlassListRow(
     leading: SettingsIcon(icon: icon, color: color),
     title: Text(title),
-    accessory: GlassListAccessory.disclosureIndicator,
+    accessories: const [GlassListAccessory.disclosureIndicator()],
     onPressed: () => unawaited(onPressed()),
   );
 
@@ -658,7 +658,7 @@ class const _PlacesSheet() extends StatelessWidget {
               leading: SettingsIcon(icon: icon, color: GlassColors.systemBlue),
               title: Text(name),
               subtitle: Text(kind),
-              accessory: GlassListAccessory.disclosureIndicator,
+              accessories: const [GlassListAccessory.disclosureIndicator()],
               onPressed: () {},
             ),
         ],

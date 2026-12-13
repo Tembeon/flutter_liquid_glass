@@ -191,11 +191,15 @@ class const ToggleKnob(
   @override
   Widget build(BuildContext context) => GlassListRow(
     title: Text(label),
-    trailing: GlassSwitch(
-      value: value,
-      semanticLabel: label,
-      onChanged: onChanged,
-    ),
+    accessories: [
+      GlassListAccessory.custom(
+        GlassSwitch(
+          value: value,
+          semanticLabel: label,
+          onChanged: onChanged,
+        ),
+      ),
+    ],
     onPressed: () => onChanged(!value),
   );
 }

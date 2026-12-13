@@ -354,7 +354,7 @@ class const _ReorderItem({
 /// See also:
 ///
 ///  * [RawGlassList], the list whose rows it drags.
-///  * `GlassListRow.showsReorderControl`, the iOS reorder control.
+///  * `GlassListAccessory.reorder`, the iOS reorder control.
 ///  * [ListReorder], the motion of the drag.
 class const RawGlassReorderHandle({
   /// What shows the handle, such as the three lines of UIKit's grip.

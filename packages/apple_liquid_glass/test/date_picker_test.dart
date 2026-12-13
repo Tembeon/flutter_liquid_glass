@@ -1704,7 +1704,10 @@ void main() {
           alignment: Alignment.topCenter,
           child: GlassListSection(
             children: [
-              GlassListRow(title: const Text('Starts'), trailing: picker()),
+              GlassListRow(
+                title: const Text('Starts'),
+                accessories: [GlassListAccessory.custom(picker())],
+              ),
             ],
           ),
         ),

@@ -2283,12 +2283,53 @@ class GlassLensShadows extends LeafRenderObjectWidget
   const GlassLensShadows({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
   overrides: createRenderObject, debugFillProperties, updateRenderObject
-enum GlassListAccessory
-  disclosureIndicator,
-  checkmark,
-  detailButton,
-  detailDisclosureButton,
-  outlineDisclosure,
+class GlassListAccessory
+  const GlassListAccessory.checkmark({
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.custom(
+    Widget child, {
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.delete({
+    required void Function() onPressed,
+    Future<bool> Function()? confirm,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.detail({
+    void Function()? onPressed,
+    String? semanticLabel,
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.disclosureIndicator({
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.insert({
+    required void Function() onPressed,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.multiselect({bool hidden = ...})
+  const GlassListAccessory.outlineDisclosure({
+    void Function()? onPressed,
+    String? semanticLabel,
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
+  const GlassListAccessory.reorder({bool hidden = ...})
+  final Widget? child
+  final Future<bool> Function()? confirm
+  final GlassListAccessoryDisplay displayed
+  final bool hidden
+  final void Function()? onPressed
+  final String? semanticLabel
+enum GlassListAccessoryDisplay
+  always,
+  whenEditing,
+  whenNotEditing,
 class GlassListBackground extends StatelessWidget
   const GlassListBackground({Color color = ..., Widget? child, Key? key})
   final Widget? child
@@ -2330,9 +2371,7 @@ class GlassListRow extends StatefulWidget
     Widget? subtitle,
     Widget? detail,
     Widget? leading,
-    Widget? trailing,
-    GlassListAccessory? accessory,
-    void Function()? onAccessoryPressed,
+    List<GlassListAccessory> accessories = ...,
     Widget? child,
     void Function()? onPressed,
     void Function()? onLongPress,
@@ -2343,18 +2382,13 @@ class GlassListRow extends StatefulWidget
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
-    String? accessorySemanticLabel,
-    void Function()? onDelete,
-    void Function()? onInsert,
     Object? value,
-    bool showsReorderControl = ...,
     bool expanded = ...,
     int indentationLevel = ...,
     bool header = ...,
     Key? key,
   })
-  final GlassListAccessory? accessory
-  final String? accessorySemanticLabel
+  final List<GlassListAccessory> accessories
   final bool autofocus
   final Widget? child
   final Widget? detail
@@ -2364,19 +2398,14 @@ class GlassListRow extends StatefulWidget
   final bool header
   final int indentationLevel
   final Widget? leading
-  final void Function()? onAccessoryPressed
-  final void Function()? onDelete
-  final void Function()? onInsert
   final void Function()? onLongPress
   final void Function()? onPressed
   final bool selected
-  final bool showsReorderControl
   final bool? showsSeparator
   final WidgetStatesController? statesController
   final GlassListStyle? style
   final Widget? subtitle
   final Widget? title
-  final Widget? trailing
   final Object? value
   overrides: createState
 enum GlassListRowAnimation
@@ -11548,7 +11577,8 @@ class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFloatingTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardGuide (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -185,18 +185,26 @@ class _ListPageState() extends State<ListPage> {
                     title: Text(name),
                     subtitle: _subtitle ? Text(kind) : null,
                     detail: _detail ? const Text('Today') : null,
-                    accessory: switch (_accessory) {
-                      _Accessory.none => null,
-                      _Accessory.disclosure =>
-                        GlassListAccessory.disclosureIndicator,
-                      _Accessory.checkmark => GlassListAccessory.checkmark,
-                      _Accessory.detail =>
-                        GlassListAccessory.detailDisclosureButton,
-                    },
-                    onAccessoryPressed: () {},
+                    accessories: [
+                      ...switch (_accessory) {
+                        _Accessory.none => const <GlassListAccessory>[],
+                        _Accessory.disclosure => const [
+                          GlassListAccessory.disclosureIndicator(),
+                        ],
+                        _Accessory.checkmark => const [
+                          GlassListAccessory.checkmark(),
+                        ],
+                        _Accessory.detail => [
+                          GlassListAccessory.detail(onPressed: () {}),
+                          const GlassListAccessory.disclosureIndicator(),
+                        ],
+                      },
+                      if (_edit == _Edit.delete)
+                        GlassListAccessory.delete(onPressed: () {}),
+                      if (_edit == _Edit.insert)
+                        GlassListAccessory.insert(onPressed: () {}),
+                    ],
                     onPressed: () {},
-                    onDelete: _edit == _Edit.delete ? () {} : null,
-                    onInsert: _edit == _Edit.insert ? () {} : null,
                     value: name,
                   ),
               ],
@@ -214,9 +222,12 @@ class _ListPageState() extends State<ListPage> {
               GlassListRow(
                 title: const Text('Shelves'),
                 header: true,
-                accessory: GlassListAccessory.outlineDisclosure,
+                accessories: [
+                  GlassListAccessory.outlineDisclosure(
+                    onPressed: () => _change(() => _open = !_open),
+                  ),
+                ],
                 expanded: _open,
-                onAccessoryPressed: () => _change(() => _open = !_open),
               ),
               if (_open) ...const [
                 GlassListRow(title: Text('Top shelf'), indentationLevel: 1),
@@ -239,9 +250,9 @@ class _ListPageState() extends State<ListPage> {
               ].indexed)
                 GlassListRow(
                   title: Text(name),
-                  accessory: _size == index
-                      ? GlassListAccessory.checkmark
-                      : null,
+                  accessories: [
+                    if (_size == index) const GlassListAccessory.checkmark(),
+                  ],
                   onPressed: () => setState(() => _size = index),
                 ),
             ],
@@ -278,7 +289,7 @@ class _ListPageState() extends State<ListPage> {
                     color: GlassColors.systemBlue,
                   ),
                   title: const Text('Add a task'),
-                  showsReorderControl: false,
+                  accessories: const [GlassListAccessory.reorder(hidden: true)],
                   onPressed: () => _change(() {
                     final round = _next ~/ _more.length;
                     final name = _more[_next++ % _more.length];
@@ -291,7 +302,11 @@ class _ListPageState() extends State<ListPage> {
                 return GlassListRow(
                   title: Text(task),
                   value: task,
-                  onDelete: () => _change(() => _tasks.remove(task)),
+                  accessories: [
+                    GlassListAccessory.delete(
+                      onPressed: () => _change(() => _tasks.remove(task)),
+                    ),
+                  ],
                 );
               }
               return GlassSwipeActions(

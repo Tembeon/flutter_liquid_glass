@@ -295,7 +295,9 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                     leading: SettingsIcon(icon: icon, color: color),
                     title: Text(title),
                     subtitle: Text(classes),
-                    accessory: GlassListAccessory.disclosureIndicator,
+                    accessories: const [
+                      GlassListAccessory.disclosureIndicator(),
+                    ],
                     onPressed: () =>
                         GlassTabStack.of(context).push(page(), title: title),
                   ),

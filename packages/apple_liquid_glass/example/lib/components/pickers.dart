@@ -125,18 +125,26 @@ class _DatePickerPageState() extends State<DatePickerPage> {
             children: [
               GlassListRow(
                 title: const Text('Repot'),
-                trailing: GlassCompactDatePicker(
-                  value: _repot,
-                  onChanged: (date) => setState(() => _repot = date),
-                ),
+                accessories: [
+                  GlassListAccessory.custom(
+                    GlassCompactDatePicker(
+                      value: _repot,
+                      onChanged: (date) => setState(() => _repot = date),
+                    ),
+                  ),
+                ],
               ),
               GlassListRow(
                 title: const Text('Morning mist'),
-                trailing: GlassCompactDatePicker(
-                  value: _alarm,
-                  mode: GlassDatePickerMode.time,
-                  onChanged: (date) => setState(() => _alarm = date),
-                ),
+                accessories: [
+                  GlassListAccessory.custom(
+                    GlassCompactDatePicker(
+                      value: _alarm,
+                      mode: GlassDatePickerMode.time,
+                      onChanged: (date) => setState(() => _alarm = date),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

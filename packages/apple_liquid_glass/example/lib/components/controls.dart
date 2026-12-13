@@ -435,11 +435,15 @@ class _SwitchPageState() extends State<SwitchPage> {
                   color: GlassColors.systemBlue,
                 ),
                 title: Text(title),
-                trailing: GlassSwitch(
-                  value: on,
-                  semanticLabel: title,
-                  onChanged: (on) => setState(() => _rows[title] = on),
-                ),
+                accessories: [
+                  GlassListAccessory.custom(
+                    GlassSwitch(
+                      value: on,
+                      semanticLabel: title,
+                      onChanged: (on) => setState(() => _rows[title] = on),
+                    ),
+                  ),
+                ],
                 onPressed: () => setState(() => _rows[title] = !on),
               ),
           ],
@@ -848,32 +852,46 @@ class _StepperPageState() extends State<StepperPage> {
             GlassListRow(
               title: const Text('Days between watering'),
               detail: Text('${_days.round()}'),
-              trailing: GlassStepper(
-                value: _days,
-                min: 1,
-                max: 30,
-                onChanged: (value) => setState(() => _days = value),
-              ),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassStepper(
+                    value: _days,
+                    min: 1,
+                    max: 30,
+                    onChanged: (value) => setState(() => _days = value),
+                  ),
+                ),
+              ],
             ),
             GlassListRow(
               title: const Text('Pots'),
               detail: Text('${_pots.round()}'),
-              trailing: GlassStepper(
-                value: _pots,
-                max: 12,
-                onChanged: (value) => setState(() => _pots = value),
-              ),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassStepper(
+                    value: _pots,
+                    max: 12,
+                    onChanged: (value) => setState(() => _pots = value),
+                  ),
+                ),
+              ],
             ),
             GlassListRow(
               title: const Text('Pot size'),
               detail: Text(_potSizes[_pot]),
-              trailing: GlassStepper.custom(
-                semanticLabel: 'Pot size',
-                onDecrement: _pot == 0 ? null : () => setState(() => _pot--),
-                onIncrement: _pot == _potSizes.length - 1
-                    ? null
-                    : () => setState(() => _pot++),
-              ),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassStepper.custom(
+                    semanticLabel: 'Pot size',
+                    onDecrement: _pot == 0
+                        ? null
+                        : () => setState(() => _pot--),
+                    onIncrement: _pot == _potSizes.length - 1
+                        ? null
+                        : () => setState(() => _pot++),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -212,43 +212,49 @@ class _OwnControlSectionState() extends State<OwnControlSection> {
       ),
       GlassListRow(
         title: const Text('Night'),
-        trailing: RawGlassSwitch(
-          value: _night,
-          semanticLabel: 'Night',
-          onChanged: (on) => setState(() => _night = on),
-          builder: (context, details) => Stack(
-            fit: StackFit.expand,
-            children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: GlassDynamicColor.resolve(
-                    GlassColors.systemGray4,
-                    context,
+        accessories: [
+          GlassListAccessory.custom(
+            RawGlassSwitch(
+              value: _night,
+              semanticLabel: 'Night',
+              onChanged: (on) => setState(() => _night = on),
+              builder: (context, details) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: GlassDynamicColor.resolve(
+                        GlassColors.systemGray4,
+                        context,
+                      ),
+                      shape: const StadiumBorder(),
+                    ),
                   ),
-                  shape: const StadiumBorder(),
-                ),
-              ),
-              MotionTransition(
-                opacity: details.progress,
-                child: const DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: Color(0xFF3A3A8C),
-                    shape: StadiumBorder(),
+                  MotionTransition(
+                    opacity: details.progress,
+                    child: const DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: Color(0xFF3A3A8C),
+                        shape: StadiumBorder(),
+                      ),
+                    ),
                   ),
-                ),
+                  GlassSurface.live(
+                    frame: details.thumb,
+                    glass: const Glass.regular(tint: _orange),
+                    child: Icon(
+                      _night
+                          ? CupertinoIcons.moon_fill
+                          : CupertinoIcons.sun_max,
+                      size: 16,
+                      color: const Color(0xFFFFFFFF),
+                    ),
+                  ),
+                ],
               ),
-              GlassSurface.live(
-                frame: details.thumb,
-                glass: const Glass.regular(tint: _orange),
-                child: Icon(
-                  _night ? CupertinoIcons.moon_fill : CupertinoIcons.sun_max,
-                  size: 16,
-                  color: const Color(0xFFFFFFFF),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
       Padding(
         padding: const EdgeInsets.all(14),

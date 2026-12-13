@@ -68,6 +68,8 @@ export 'src/widgets/controls/date_picker.dart'
 export 'src/widgets/controls/date_picker_style.dart' show GlassDatePickerStyle;
 export 'src/widgets/controls/list.dart'
     show
+        GlassListAccessory,
+        GlassListAccessoryDisplay,
         GlassListBackground,
         GlassListContextMenu,
         GlassListEditing,
@@ -77,7 +79,6 @@ export 'src/widgets/controls/list.dart'
         GlassListSection,
         GlassSliverListSection,
         GlassTextFieldRow;
-export 'src/widgets/controls/list_accessory.dart' show GlassListAccessory;
 export 'src/widgets/controls/list_section_index.dart'
     show GlassSectionIndex, GlassSectionIndexStyle;
 export 'src/widgets/controls/list_style.dart' show GlassListStyle;

@@ -178,7 +178,7 @@ class _SurfacePageState() extends State<SurfacePage> {
                 leading: SettingsIcon(icon: icon, color: color),
                 title: Text(title),
                 subtitle: Text(note),
-                accessory: GlassListAccessory.disclosureIndicator,
+                accessories: const [GlassListAccessory.disclosureIndicator()],
                 onPressed: () =>
                     GlassTabStack.of(context).push(page(), title: title),
               ),

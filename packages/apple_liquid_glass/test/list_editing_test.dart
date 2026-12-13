@@ -57,11 +57,18 @@ void main() {
               children: [
                 GlassListRow(
                   title: const Text('One'),
-                  accessory: GlassListAccessory.disclosureIndicator,
-                  trailing: const SizedBox(key: Key('switch'), width: 51),
-                  onDelete: () {},
+                  accessories: [
+                    const GlassListAccessory.custom(
+                      SizedBox(key: Key('switch'), width: 51),
+                    ),
+                    const GlassListAccessory.disclosureIndicator(),
+                    GlassListAccessory.delete(onPressed: () {}),
+                  ],
                 ),
-                GlassListRow(title: const Text('Two'), onDelete: () {}),
+                GlassListRow(
+                  title: const Text('Two'),
+                  accessories: [GlassListAccessory.delete(onPressed: () {})],
+                ),
               ],
             ),
           ),
@@ -100,7 +107,7 @@ void main() {
               GlassListRow(
                 leading: const Icon(IconData(0x41)),
                 title: const Text('One'),
-                onDelete: () {},
+                accessories: [GlassListAccessory.delete(onPressed: () {})],
               ),
             ],
           ),
@@ -123,7 +130,11 @@ void main() {
               GlassListRow(
                 title: const Text('One'),
                 onPressed: () => log.add('pressed'),
-                onDelete: () => log.add('deleted'),
+                accessories: [
+                  GlassListAccessory.delete(
+                    onPressed: () => log.add('deleted'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -156,7 +167,9 @@ void main() {
             GlassListRow(
               title: const Text('One'),
               onPressed: () => log.add('pressed'),
-              onInsert: () => log.add('inserted'),
+              accessories: [
+                GlassListAccessory.insert(onPressed: () => log.add('inserted')),
+              ],
             ),
           ],
         ),
@@ -184,8 +197,14 @@ void main() {
           editing: true,
           child: GlassListSection(
             children: [
-              GlassListRow(title: const Text('One'), onDelete: () {}),
-              GlassListRow(title: const Text('Two'), onInsert: () {}),
+              GlassListRow(
+                title: const Text('One'),
+                accessories: [GlassListAccessory.delete(onPressed: () {})],
+              ),
+              GlassListRow(
+                title: const Text('Two'),
+                accessories: [GlassListAccessory.insert(onPressed: () {})],
+              ),
             ],
           ),
         ),
@@ -217,7 +236,7 @@ void main() {
                   GlassListRow(
                     title: const Text('A'),
                     value: 'a',
-                    onDelete: () {},
+                    accessories: [GlassListAccessory.delete(onPressed: () {})],
                   ),
                   const GlassListRow(title: Text('B'), value: 'b'),
                 ],
@@ -275,7 +294,12 @@ void main() {
       GlassListEditing(
         editing: editing,
         child: GlassListSection(
-          children: [GlassListRow(title: const Text('One'), onDelete: () {})],
+          children: [
+            GlassListRow(
+              title: const Text('One'),
+              accessories: [GlassListAccessory.delete(onPressed: () {})],
+            ),
+          ],
         ),
       ),
     );

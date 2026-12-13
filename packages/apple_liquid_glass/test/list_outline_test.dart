@@ -31,9 +31,12 @@ class _OutlineState() extends State<_Outline> {
     children: [
       GlassListRow(
         title: const Text('Plants'),
-        accessory: GlassListAccessory.outlineDisclosure,
+        accessories: [
+          GlassListAccessory.outlineDisclosure(
+            onPressed: () => setState(() => expanded = !expanded),
+          ),
+        ],
         expanded: expanded,
-        onAccessoryPressed: () => setState(() => expanded = !expanded),
       ),
       if (expanded) ...[
         const GlassListRow(title: Text('Fern'), indentationLevel: 1),
@@ -68,11 +71,11 @@ class _GardenState() extends State<_Garden> {
       GlassListRow(
         key: const ValueKey('Plants'),
         title: const Text('Plants'),
-        accessory: widget.discloses
-            ? GlassListAccessory.outlineDisclosure
-            : null,
+        accessories: [
+          if (widget.discloses)
+            GlassListAccessory.outlineDisclosure(onPressed: toggle),
+        ],
         expanded: expanded,
-        onAccessoryPressed: toggle,
       ),
       if (expanded)
         for (final plant in plants)

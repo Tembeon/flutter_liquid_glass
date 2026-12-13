@@ -279,11 +279,17 @@ void main() {
           children: [
             GlassListRow(
               title: const Text('Row'),
-              trailing: GlassMenuAnchor(
-                controller: controller,
-                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
-                builder: (context, controller, child) => const Text('More'),
-              ),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassMenuAnchor(
+                    controller: controller,
+                    menuChildren: [
+                      GlassMenuItem(title: 'Copy', onPressed: () {}),
+                    ],
+                    builder: (context, controller, child) => const Text('More'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

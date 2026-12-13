@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/kinesis/motion.dart'
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/list_accessory.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
@@ -21,6 +20,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+part 'package:apple_liquid_glass/src/widgets/controls/list_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_field_row.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_marks.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_render.dart';
@@ -365,7 +365,7 @@ Widget _card(
 ///       leading: const Icon(CupertinoIcons.wifi),
 ///       title: const Text('Wi-Fi'),
 ///       detail: const Text('Home'),
-///       accessory: GlassListAccessory.disclosureIndicator,
+///       accessories: const [GlassListAccessory.disclosureIndicator()],
 ///       onPressed: () => debugPrint('open Wi-Fi'),
 ///     ),
 ///   ],
