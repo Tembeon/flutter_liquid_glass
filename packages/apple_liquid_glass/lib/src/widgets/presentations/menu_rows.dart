@@ -63,8 +63,8 @@ class const MenuClip(
 /// The element widgets are made once per layout, style and content, so
 /// building the rows again with the same three rebuilds none of them. A
 /// row, a cell or a section header is [style]'s builder or its default
-/// part, inside the row's semantics; whether the highlight shows on a row
-/// reaches it as a listenable ([menuRowHighlighted]).
+/// part, inside the row's semantics; whether the card's [highlight] shows on
+/// a row reaches it as a listenable.
 @internal
 class const MenuRows({
   /// The card's layout.
@@ -75,6 +75,9 @@ class const MenuRows({
 
   /// The target of the submenu row a card grows out of, or null.
   required final int? hidden,
+
+  /// The card's highlight, which its rows hear.
+  required final MenuCardHighlight highlight,
 
   /// The menu's entries and their state.
   required final MenuContent content,
@@ -96,7 +99,8 @@ class _MenuRowsState() extends State<MenuRows> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.layout, widget.layout) ||
         !identical(oldWidget.style, widget.style) ||
-        !identical(oldWidget.content, widget.content)) {
+        !identical(oldWidget.content, widget.content) ||
+        !identical(oldWidget.highlight, widget.highlight)) {
       _children = null;
     } else if (oldWidget.hidden != widget.hidden) {
       _rehide(oldWidget.hidden, widget.hidden);
@@ -131,7 +135,7 @@ class _MenuRowsState() extends State<MenuRows> {
       style: widget.style,
       width: layout.width,
       content: widget.content,
-      highlighted: menuRowHighlighted(layout, element.target),
+      highlighted: widget.highlight.litOf(element.target),
       hidden:
           element.kind == MenuPlacedKind.row &&
           element.entry is GlassSubmenu &&

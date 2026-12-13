@@ -326,7 +326,8 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     MenuSource source,
     Size bounds,
     EdgeInsets padding,
-  ) => MenuMotion(
+  ) => MenuMotionInternal.create(
+    tuning: _style.tuning(context: false),
     source: source,
     layout: _content.root,
     bounds: bounds,
@@ -371,14 +372,26 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // Until the hold opens the menu the control's claims do not hold the
   // touch, so its release still taps. A finger that leaves the source's
   // reach before the hold never opens the menu by holding.
-  late final _hold = _SourceHold(
+  late Interaction _hold = _holdFor(_holdDuration);
+  double _holdDuration = MenuMotion.holdDuration;
+
+  Interaction _holdFor(double duration) => _SourceHold(
     this,
-    duration: MenuMotion.holdDuration,
+    duration: duration,
     allowableMovement: TravelLimit.reach,
     onStart: (t) {
       if (_held case final held?) _openByHold(held, t);
     },
   ).sequenced(_port.forward);
+
+  // The hold takes the delay of the style it is built with; a touch held as
+  // the delay changes keeps the hold it went down on.
+  void _holdBy(GlassMenuStyle style) {
+    final duration = style.tuning(context: false).holdDuration;
+    if (duration == _holdDuration || _held != null) return;
+    _holdDuration = duration;
+    _hold = _holdFor(duration);
+  }
 
   // A touch on the source while the menu waits to open after a tap is the
   // menu's early touch: its hold opens nothing, but hands it on to the menu
@@ -410,6 +423,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   @override
   Widget build(BuildContext context) {
     _style = GlassMenuStyleInternal.resolve(context, widget.style);
+    _holdBy(_style);
     final enabled = widget.enabled;
     final control =
         widget.builder?.call(context, _controller, widget.child) ??

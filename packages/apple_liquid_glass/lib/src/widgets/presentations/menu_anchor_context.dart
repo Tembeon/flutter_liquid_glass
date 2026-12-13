@@ -350,7 +350,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     EdgeInsets padding,
   ) {
     final attachment = _attach(source.shape, bounds, padding);
-    final motion = MenuMotion.context(
+    final motion = MenuMotionInternal.create(
+      tuning: _style.tuning(context: true),
       source: source,
       layout: _content.root,
       bounds: bounds,

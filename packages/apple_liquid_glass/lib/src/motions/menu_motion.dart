@@ -216,8 +216,9 @@ final class MenuMotion._({
          clock: clock,
        );
 
-  /// Seconds a held finger needs to open the menu without a release: the
-  /// host's hold recognizes it after this and calls [holdOpen].
+  /// Seconds a held finger needs to open the menu without a release, as
+  /// measured: the host's hold recognizes it after this, or after the hold
+  /// delay its style sets, and calls [holdOpen].
   static double get holdDuration => MenuTuning.standard.holdDuration;
 
   // UIKit's link for the open and the close asks for 48 - 120 Hz and the
@@ -818,18 +819,15 @@ final class MenuMotion._({
   /// [MenuTuning.fusionRadius], so a reversal never makes it jump.
   double get fusionRadius => _fusions.radiusAt(now);
 
-  /// The silhouette of [rootBlob] and [buttonBlob] fused at [fusionRadius], in
-  /// the motion's coordinates.
+  /// The silhouette of [rootBlob] and [buttonBlob] fused at [fusionRadius]
+  /// ([MenuFusion.silhouette]), in the motion's coordinates.
   ///
   /// Below 1 pixel it is the exact plain union of the two; null only while
   /// idle. Its field is computed when a renderer first reads it.
   GlassOutline? get silhouette {
     if (_phase == _Phase.idle) return null;
     if (!drawsSource) return unionOutline([rootBlob.rrect]);
-    final radius = fusionRadius;
-    return radius < MenuFusion.minimumRadius
-        ? unionOutline([rootBlob.rrect, buttonBlob.rrect])
-        : _fusion.outline(rootBlob.rrect, buttonBlob.rrect, radius)!;
+    return _fusion.silhouette(rootBlob.rrect, buttonBlob.rrect, fusionRadius);
   }
 
   /// Whether the menu and its source draw as one [silhouette] this frame:
