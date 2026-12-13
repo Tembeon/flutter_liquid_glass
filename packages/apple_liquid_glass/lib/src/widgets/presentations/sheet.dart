@@ -371,10 +371,20 @@ PresentationRoute<T> glassSheetRoute<T>(
 
   // A sheet shown from inside another stacks on it: the page keeps the
   // first one's dim, and the second dims the first's area instead.
-  // A form sheet's card stays as it is under a sheet shown from it; no
-  // measurement says it recedes or hides as a page sheet below one does.
+  // A form sheet's card takes no part in it, as host or as guest: it stays
+  // drawn under a sheet shown from it, and a page sheet stays drawn under
+  // a card shown from it, the card dimming it as a first sheet; no
+  // measurement says either recedes or hides as a page sheet below one does.
   final host = context.getInheritedWidgetOfExactType<_SheetScope>()?.state;
-  final parent = host != null && !host._placement.form ? host : null;
+  final card =
+      host != null &&
+      _placementAt(
+        context,
+        sizing: sizing,
+        placement: placement,
+        detented: detents.any((detent) => !detent.isLarge),
+      ).form;
+  final parent = host != null && !host._placement.form && !card ? host : null;
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
