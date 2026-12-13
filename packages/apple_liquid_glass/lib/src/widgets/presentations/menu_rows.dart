@@ -1,11 +1,11 @@
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -61,7 +61,10 @@ class const MenuClip(
 /// The elements of one card, each at its frame in the card's content.
 ///
 /// The element widgets are made once per layout, style and content, so
-/// building the rows again with the same three rebuilds none of them.
+/// building the rows again with the same three rebuilds none of them. A
+/// row, a cell or a section header is [style]'s builder or its default
+/// part, inside the row's semantics; whether the highlight shows on a row
+/// reaches it as a listenable ([menuRowHighlighted]).
 @internal
 class const MenuRows({
   /// The card's layout.
@@ -128,6 +131,7 @@ class _MenuRowsState() extends State<MenuRows> {
       style: widget.style,
       width: layout.width,
       content: widget.content,
+      highlighted: menuRowHighlighted(layout, element.target),
       hidden:
           element.kind == MenuPlacedKind.row &&
           element.entry is GlassSubmenu &&
@@ -161,17 +165,10 @@ class const _MenuElement({
   required final GlassMenuStyle style,
   required final double width,
   required final MenuContent content,
+  required final ValueListenable<bool> highlighted,
   final bool hidden = false,
   super.key,
 }) extends StatelessWidget {
-  Color get _title => style.textStyle!.color!;
-
-  Color _colorOf({required bool enabled, required bool destructive}) => !enabled
-      ? style.disabledColor!
-      : destructive
-      ? style.destructiveColor!
-      : _title;
-
   // A row that is a target is described by its zone in the menu's layer;
   // one that is not (a disabled row, a header, a loading row) describes
   // itself, as the zone would.
@@ -192,26 +189,6 @@ class const _MenuElement({
         child: Center(child: child),
       );
 
-  Widget _text(
-    BuildContext context,
-    String text,
-    GlassTextRole role,
-    TextStyle base,
-    Color color, {
-    int maxLines = 1,
-    TextAlign? align,
-  }) {
-    final scale = GlassTextScale.of(context, role: role);
-    return Text(
-      text,
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
-      textAlign: align,
-      textScaler: scale.scaler,
-      style: scale.resolve(base).copyWith(color: color),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final element = this.element;
@@ -223,14 +200,14 @@ class const _MenuElement({
           opacity: 0,
           child: _row(context),
         ),
-        MenuPlacedKind.row => _row(context),
+        MenuPlacedKind.row ||
+        MenuPlacedKind.palette ||
+        MenuPlacedKind.small ||
+        MenuPlacedKind.medium => _row(context),
         MenuPlacedKind.header => _header(context),
         MenuPlacedKind.separator => ColoredBox(
           color: style.separatorColor!,
         ),
-        MenuPlacedKind.palette ||
-        MenuPlacedKind.small ||
-        MenuPlacedKind.medium => _cell(context),
         MenuPlacedKind.loading => _loading(context),
         MenuPlacedKind.widget => _widget(),
         MenuPlacedKind.cardHeader => const SizedBox.shrink(),
@@ -238,270 +215,50 @@ class const _MenuElement({
     );
   }
 
-  Widget _row(BuildContext context) {
-    final entry = element.entry;
-    final String title;
-    final String? subtitle;
-    final Widget? icon;
-    final bool enabled;
-    final bool destructive;
-    var state = GlassMenuItemState.off;
-    var submenu = false;
-    Color? iconColor;
-    switch (entry) {
-      case GlassMenuItem():
-        title = entry.title;
-        subtitle = entry.subtitle;
-        state = entry.state;
-        icon = entry.iconVisibility == GlassMenuIconVisibility.hidden
-            ? null
-            : state != GlassMenuItemState.off && entry.selectedIcon != null
-            ? entry.selectedIcon
-            : entry.icon;
-        enabled = entry.enabled;
-        destructive = entry.destructive;
-        iconColor = entry.iconColor;
-      case GlassSubmenu():
-        title = entry.title;
-        subtitle = entry.subtitle;
-        icon = entry.icon;
-        enabled = entry.enabled;
-        destructive = entry.destructive;
-        submenu = true;
-      default:
-        return const SizedBox.shrink();
-    }
-    final color = _colorOf(enabled: enabled, destructive: destructive);
-    final check = element.checkCenter;
-    final image = element.imageCenter;
-    return _described(
-      Stack(
-        children: [
-          if (check != null && state != GlassMenuItemState.off)
-            _at(
-              check,
-              MenuLook.markSlot,
-              CustomPaint(
-                size: state == GlassMenuItemState.on
-                    ? MenuLook.checkSize
-                    : MenuLook.mixedSize,
-                painter: MenuMarkPainter(
-                  color: color,
-                  mixed: state == GlassMenuItemState.mixed,
-                ),
-              ),
-            ),
-          if (image != null && icon != null)
-            _at(
-              image,
-              MenuLook.imageSlot,
-              IconTheme.merge(
-                data: IconThemeData(
-                  size: MenuLook.rowIconSize,
-                  color: iconColor ?? color,
-                ),
-                child: icon,
-              ),
-            ),
-          PositionedDirectional(
-            start: element.titleStart,
-            end: width - element.titleEnd,
-            top: 0,
-            bottom: 0,
-            child: Column(
-              mainAxisAlignment: .center,
-              crossAxisAlignment: .start,
-              children: [
-                _text(
-                  context,
-                  title,
-                  MenuLook.titleRole,
-                  style.textStyle!,
-                  color,
-                  maxLines: element.maxLines,
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: MenuLook.subtitleGap),
-                  _text(
-                    context,
-                    subtitle,
-                    MenuLook.subtitleRole,
-                    GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
-                    style.secondaryColor!,
-                    maxLines: element.maxLines,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (submenu)
-            _at(
-              _metrics.chevronCenter,
-              MenuLook.markSlot,
-              Transform.flip(
-                flipX: content.rtl,
-                child: CustomPaint(
-                  size: MenuLook.chevronSize,
-                  painter: SubmenuChevronPainter(color: color),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   MenuMetrics get _metrics => content.metrics;
 
-  Widget _header(BuildContext context) {
-    return _described(
-      Stack(
-        children: [
-          PositionedDirectional(
-            start: element.titleStart,
-            end: width - element.titleEnd,
-            top: _metrics.headerLabelTop,
-            child: _text(
-              context,
-              element.title ?? '',
-              MenuLook.subtitleRole,
-              GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
-              style.secondaryColor!,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  TextDirection get _direction =>
+      content.rtl ? TextDirection.rtl : TextDirection.ltr;
 
-  Widget _cell(BuildContext context) {
-    final entry = element.entry;
-    final String title;
-    final Widget? icon;
+  // A row or a cell of an item or a submenu.
+  Widget _row(BuildContext context) {
+    final GlassMenuEntry entry;
     final bool enabled;
-    final bool destructive;
-    var selected = false;
-    var glyphless = false;
-    Color? iconColor;
-    switch (entry) {
-      case GlassMenuItem():
-        title = entry.title;
-        selected = entry.state != GlassMenuItemState.off;
-        glyphless = entry.iconVisibility == GlassMenuIconVisibility.hidden;
-        icon = glyphless
-            ? null
-            : selected && entry.selectedIcon != null
-            ? entry.selectedIcon
-            : entry.icon;
-        enabled = entry.enabled;
-        destructive = entry.destructive;
-        iconColor = entry.iconColor;
-      case GlassSubmenu():
-        title = entry.title;
-        icon = entry.icon;
-        enabled = entry.enabled;
-        destructive = entry.destructive;
+    switch (element.entry) {
+      case final GlassMenuItem item:
+        entry = item;
+        enabled = item.enabled;
+      case final GlassSubmenu submenu:
+        entry = submenu;
+        enabled = submenu.enabled;
       default:
         return const SizedBox.shrink();
     }
-    final color = _colorOf(enabled: enabled, destructive: destructive);
-    final kind = element.kind;
-    final Widget body;
-    if (glyphless && kind == MenuPlacedKind.medium) {
-      body = Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: _text(
-            context,
-            title,
-            GlassTextRole.caption1,
-            GlassTheme.textStyleOf(context, GlassTextRole.caption1),
-            color,
-            align: TextAlign.center,
-          ),
-        ),
-      );
-    } else if (glyphless && kind == MenuPlacedKind.small) {
-      body = Center(
-        child: SizedBox(
-          width: MenuLook.smallTitleWidth,
-          child: _text(
-            context,
-            title,
-            MenuLook.titleRole,
-            GlassTheme.textStyleOf(context, MenuLook.titleRole),
-            color,
-          ),
-        ),
-      );
-    } else if (kind == MenuPlacedKind.medium) {
-      body = Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: _metrics.mediumLabelTop,
-            child: Center(
-              child: icon == null
-                  ? null
-                  : IconTheme.merge(
-                      data: IconThemeData(
-                        size: MenuLook.rowIconSize,
-                        color: iconColor ?? color,
-                      ),
-                      child: icon,
-                    ),
-            ),
-          ),
-          Positioned(
-            left: 2,
-            right: 2,
-            top: _metrics.mediumLabelTop,
-            child: _text(
-              context,
-              title,
-              GlassTextRole.caption1,
-              GlassTheme.textStyleOf(
-                context,
-                GlassTextRole.caption1,
-              ).merge(const TextStyle(fontWeight: FontWeight.w500)),
-              color,
-              maxLines: 2,
-              align: TextAlign.center,
-            ),
-          ),
-        ],
-      );
-    } else {
-      final palette = kind == MenuPlacedKind.palette;
-      body = Stack(
-        alignment: Alignment.center,
-        children: [
-          if (palette && selected)
-            SizedBox.square(
-              dimension: _metrics.palettePlatter,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: style.paletteSelectionColor,
-                  borderRadius: .circular(_metrics.palettePlatterRadius),
-                ),
-              ),
-            ),
-          if (icon != null)
-            IconTheme.merge(
-              data: IconThemeData(
-                size: palette
-                    ? _metrics.paletteImageSize
-                    : MenuLook.rowIconSize,
-                color: iconColor ?? color,
-              ),
-              child: icon,
-            ),
-        ],
-      );
-    }
-    return _described(body);
+    final details = GlassMenuRowDetails(
+      entry: entry,
+      element: element,
+      enabled: enabled,
+      highlighted: highlighted,
+      metrics: _metrics,
+      textDirection: _direction,
+    );
+    return _described(
+      style.rowBuilder?.call(context, details) ??
+          GlassMenuRow(details: details, style: style),
+    );
+  }
+
+  Widget _header(BuildContext context) {
+    final details = GlassMenuHeaderDetails(
+      title: element.title ?? '',
+      element: element,
+      metrics: _metrics,
+      textDirection: _direction,
+    );
+    return _described(
+      style.headerBuilder?.call(context, details) ??
+          GlassMenuSectionHeader(details: details, style: style),
+    );
   }
 
   Widget _loading(BuildContext context) {
@@ -523,7 +280,7 @@ class const _MenuElement({
             bottom: 0,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _text(
+              child: menuText(
                 context,
                 element.title ?? '',
                 MenuLook.titleRole,

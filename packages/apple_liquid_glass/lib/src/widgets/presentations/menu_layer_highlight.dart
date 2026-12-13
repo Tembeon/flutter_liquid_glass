@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_zone_ids.dart';
 import 'package:flutter/foundation.dart';
@@ -34,21 +35,23 @@ class MenuLayerHighlight(
   /// or the focus change, never from paint.
   void refresh() {
     final layouts = _layer.built.layouts;
-    _slides.removeWhere((card, _) => card >= layouts.length);
+    _slides.removeWhere((card, slide) {
+      final gone = card >= layouts.length;
+      if (gone) slide.drop();
+      return gone;
+    });
     final spring = _layer.motion.tuning.highlightSpring;
     for (var card = 0; card < layouts.length; card++) {
-      final slide = _slides[card] ??= _HighlightSlide(_layer.motion.clock);
+      final slide = _slideOf(card, layouts[card]);
       slide.aim(rrectOf(card, layouts[card]), lit(card), spring);
     }
   }
 
-  /// Where the highlight of [card] shows now, or null for none.
-  RRect? shownOf(int card) => _slides[card]?.now;
-
-  /// The values the highlight of [card] moves on, to repaint on.
-  Listenable slidingOf(int card) => Listenable.merge(
-    (_slides[card] ??= _HighlightSlide(_layer.motion.clock)).values,
-  );
+  _HighlightSlide _slideOf(int card, MenuLayout layout) {
+    final slide = _slides[card] ??= _HighlightSlide(_layer.motion.clock);
+    _menuHighlights[layout] = slide;
+    return slide;
+  }
 
   /// The target of [card] the highlight shows on now: the focused row of
   /// the top card while the keyboard or the mouse is in use, else the row
@@ -75,19 +78,18 @@ class MenuLayerHighlight(
     };
   }
 
-  /// The highlight of [card], painted from the motion and the focus as they
-  /// move: a row changing hands repaints it and rebuilds nothing.
-  Widget of(MenuLayout layout, GlassMenuStyle style, int card) =>
-      Positioned.fill(
-        child: CustomPaint(
-          painter: _HighlightPainter(
-            highlight: this,
-            card: card,
-            layout: layout,
-            color: style.highlightColor!,
-          ),
-        ),
-      );
+  /// The highlight of [card], laid out as [layout], filling the card's
+  /// content: [style]'s builder, or [GlassMenuHighlight], given where the
+  /// highlight shows as it moves, so a row changing hands rebuilds nothing.
+  Widget of(MenuLayout layout, GlassMenuStyle style, int card) {
+    final details = GlassMenuHighlightDetails(rrect: _slideOf(card, layout));
+    final builder = style.highlightBuilder;
+    return Positioned.fill(
+      child: builder == null
+          ? GlassMenuHighlight(details: details, style: style)
+          : Builder(builder: (context) => builder(context, details)),
+    );
+  }
 
   /// Where the highlight of [card] shows in its content, with its corner
   /// radius, or null for none.
@@ -123,41 +125,22 @@ class MenuLayerHighlight(
   }
 }
 
-/// Paints the highlight of one card where the layer says it is now.
-class _HighlightPainter({
-  required final MenuLayerHighlight highlight,
-  required final int card,
-  required final MenuLayout layout,
-  required final Color color,
-}) extends CustomPainter {
-  this
-    : super(
-        repaint: Listenable.merge([
-          highlight._layer.frames,
-          highlight.zones,
-          highlight.slidingOf(card),
-        ]),
-      );
+/// Whether the highlight of the card laid out as [layout] shows on its
+/// target [target], as it moves; never for a layout no open menu shows.
+@internal
+ValueListenable<bool> menuRowHighlighted(MenuLayout layout, int target) =>
+    _menuHighlights[layout]?.litOf(target) ?? _never;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!highlight._layer.mounted) return;
-    final rrect = highlight.shownOf(card);
-    if (rrect == null) return;
-    final paint = Paint();
-    paint.color = color;
-    canvas.drawRRect(rrect, paint);
-  }
+const _never = AlwaysStoppedAnimation<bool>(false);
 
-  @override
-  bool shouldRepaint(_HighlightPainter oldDelegate) =>
-      !identical(oldDelegate.layout, layout) ||
-      oldDelegate.card != card ||
-      oldDelegate.color != color;
-}
+// The highlight of each card an open menu shows, by the card's layout.
+final _menuHighlights = Expando<_HighlightSlide>('menu highlight');
 
-// The highlight of one card on its way between rows.
-final class _HighlightSlide(final MotionClock _clock) {
+// The highlight of one card on its way between rows: where it shows, heard
+// as it slides and as it moves to another row or goes, and which row it
+// shows on.
+final class _HighlightSlide(final MotionClock _clock)
+    implements ValueListenable<RRect?> {
   this
     : _left = MotionValue<double>(0, clock: _clock),
       _top = MotionValue<double>(0, clock: _clock),
@@ -168,27 +151,49 @@ final class _HighlightSlide(final MotionClock _clock) {
   final MotionValue<double> _top;
   final MotionValue<double> _right;
   final MotionValue<double> _bottom;
+  final _listeners = <VoidCallback>[];
+  final _lit = <int, _RowLit>{};
   RRect? _target;
   int? _row;
 
-  List<MotionValue<double>> get values => [_left, _top, _right, _bottom];
+  List<MotionValue<double>> get _values => [_left, _top, _right, _bottom];
+
+  ValueListenable<bool> litOf(int target) =>
+      _lit[target] ??= _RowLit(this, target);
 
   void aim(RRect? target, int? row, Spring spring) {
     if (target == _target && row == _row) return;
     final slides = _target != null && target != null && row != _row;
+    final from = _row;
     _target = target;
     _row = row;
-    if (target == null) return;
-    final t = _clock.now;
-    void place(MotionValue<double> value, double to) =>
-        slides ? value.retarget(t, to, spring: spring) : value.snap(t, to);
-    place(_left, target.left);
-    place(_top, target.top);
-    place(_right, target.right);
-    place(_bottom, target.bottom);
+    if (target != null) {
+      final t = _clock.now;
+      void place(MotionValue<double> value, double to) =>
+          slides ? value.retarget(t, to, spring: spring) : value.snap(t, to);
+      place(_left, target.left);
+      place(_top, target.top);
+      place(_right, target.right);
+      place(_bottom, target.bottom);
+    }
+    _notify();
+    if (from != row) {
+      _lit[from]?._notify();
+      _lit[row]?._notify();
+    }
   }
 
-  RRect? get now {
+  // The card is gone: it shows on no row.
+  void drop() {
+    final from = _row;
+    _target = null;
+    _row = null;
+    _notify();
+    _lit[from]?._notify();
+  }
+
+  @override
+  RRect? get value {
     final target = _target;
     if (target == null) return null;
     return RRect.fromLTRBR(
@@ -199,4 +204,52 @@ final class _HighlightSlide(final MotionClock _clock) {
       target.tlRadius,
     );
   }
+
+  void _notify() {
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) {
+    if (_listeners.isEmpty) {
+      for (final value in _values) {
+        value.addListener(_notify);
+      }
+    }
+    _listeners.add(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    _listeners.remove(listener);
+    if (_listeners.isEmpty) {
+      for (final value in _values) {
+        value.removeListener(_notify);
+      }
+    }
+  }
+}
+
+// Whether a card's highlight shows on one of its rows, heard as it moves to
+// the row or away from it.
+final class _RowLit(final _HighlightSlide _slide, final int _target)
+    implements ValueListenable<bool> {
+  final _listeners = <VoidCallback>[];
+
+  @override
+  bool get value => _slide._row == _target;
+
+  void _notify() {
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _listeners.remove(listener);
 }

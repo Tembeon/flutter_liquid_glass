@@ -245,6 +245,18 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuWidget,
         GlassPopUpItem,
         GlassSubmenu;
+export 'src/widgets/presentations/menu_parts.dart'
+    show
+        GlassMenuCheckmark,
+        GlassMenuHeaderBuilder,
+        GlassMenuHeaderDetails,
+        GlassMenuHighlight,
+        GlassMenuHighlightBuilder,
+        GlassMenuHighlightDetails,
+        GlassMenuRow,
+        GlassMenuRowBuilder,
+        GlassMenuRowDetails,
+        GlassMenuSectionHeader;
 export 'src/widgets/presentations/menu_style.dart' show GlassMenuStyle;
 export 'src/widgets/presentations/pop_up_button.dart'
     show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;

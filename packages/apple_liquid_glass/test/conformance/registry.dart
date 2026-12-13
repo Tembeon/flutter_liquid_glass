@@ -1435,6 +1435,18 @@ final List<Entry> registry = [
 
 /// Public widgets that take no input, each with the reason.
 const Map<String, String> nonInteractive = {
+  'GlassMenuRow':
+      "a part of a menu's look, drawn from its details inside the row's "
+      'semantics and zone; it takes no input',
+  'GlassMenuSectionHeader':
+      "a part of a menu's look, drawn from its details inside the row's "
+      'semantics and zone; it takes no input',
+  'GlassMenuHighlight':
+      "a part of a menu's look, painted from its details; it takes no input",
+  'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
+  'GlassMenuRowDetails':
+      "what a menu's row builder takes; the menu entries' entries check the "
+      'rows',
   'GlassSwipeActionButton':
       "an action's look inside a swiped row, whose zone takes its input; "
       'GlassSwipeActions covers it',

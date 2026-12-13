@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -7,6 +8,13 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 
 /// The look of a glass menu's rows; a null field leaves it to the theme's
 /// style, then the default, which follows the brightness.
+///
+/// The builders draw a menu's rows, headers and highlight in place of the
+/// default parts ([GlassMenuRow], [GlassMenuSectionHeader],
+/// [GlassMenuHighlight]). The menu keeps what each part stands for around
+/// whatever a builder draws: its place, its semantics, its touch and key
+/// target. A builder runs when the menu builds its rows, not as the menu
+/// moves: what moves reaches it as a listenable in its details.
 ///
 /// Fidelity. Measured on an iPhone 16 Pro, iOS 27: the defaults (menu API
 /// passport, "Measured").
@@ -49,6 +57,24 @@ class const GlassMenuStyle({
   /// ([MenuMetrics.scaled]). UIKit gives an app no say over these, so a menu
   /// laid out by other metrics no longer matches iOS's.
   final MenuMetrics? metrics,
+
+  /// Builds a row or a cell of an item or a submenu in place of
+  /// [GlassMenuRow].
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuRow].
+  final GlassMenuRowBuilder? rowBuilder,
+
+  /// Builds a section's header or a submenu card's header in place of the
+  /// default one ([GlassMenuSectionHeader] for a section).
+  ///
+  /// Null leaves it to the theme's builder, then the default header.
+  final GlassMenuHeaderBuilder? headerBuilder,
+
+  /// Builds the highlight under the highlighted row in place of
+  /// [GlassMenuHighlight].
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuHighlight].
+  final GlassMenuHighlightBuilder? highlightBuilder,
 }) extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// Creates a style.
   this;
@@ -69,41 +95,48 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   /// on, so [textStyle] is the whole style of its titles: it replaces the
   /// overlay's ambient text style instead of merging into it.
   static GlassMenuStyle resolve(BuildContext context, GlassMenuStyle? style) {
+    if (style != null && (_resolved[style] ?? false)) return style;
     Color resolved(Color color) =>
         GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
     final colors = GlassTheme.colorsOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       style,
-      const GlassMenuStyle(),
-    );
-    final text = GlassTheme.textStyleOf(context, MenuLook.titleRole)
-        .merge(
+      GlassMenuStyle(
+        textStyle: GlassTheme.textStyleOf(context, MenuLook.titleRole).merge(
           TextStyle(
             color:
                 GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
           ),
-        )
-        .merge(look.textStyle);
-    return GlassMenuStyle(
-      textStyle: text.copyWith(color: resolved(text.color!)),
-      destructiveColor: resolved(
-        look.destructiveColor ?? GlassColors.systemRed,
+        ),
+        destructiveColor: GlassColors.systemRed,
+        highlightColor: MenuLook.highlightColor,
+        secondaryColor: colors.secondaryLabel,
+        disabledColor: colors.tertiaryLabel,
+        separatorColor: MenuLook.separatorColor,
+        paletteSelectionColor: MenuLook.paletteSelectionColor,
+        metrics: MenuMetrics.standard,
       ),
-      highlightColor: resolved(look.highlightColor ?? MenuLook.highlightColor),
-      secondaryColor: resolved(
-        look.secondaryColor ?? colors.secondaryLabel,
-      ),
-      disabledColor: resolved(
-        look.disabledColor ?? colors.tertiaryLabel,
-      ),
-      separatorColor: resolved(look.separatorColor ?? MenuLook.separatorColor),
-      paletteSelectionColor: resolved(
-        look.paletteSelectionColor ?? MenuLook.paletteSelectionColor,
-      ),
-      metrics: look.metrics ?? MenuMetrics.standard,
     );
+    final text = look.textStyle!;
+    final result = GlassMenuStyle(
+      textStyle: text.copyWith(color: resolved(text.color!)),
+      destructiveColor: resolved(look.destructiveColor!),
+      highlightColor: resolved(look.highlightColor!),
+      secondaryColor: resolved(look.secondaryColor!),
+      disabledColor: resolved(look.disabledColor!),
+      separatorColor: resolved(look.separatorColor!),
+      paletteSelectionColor: resolved(look.paletteSelectionColor!),
+      metrics: look.metrics,
+      rowBuilder: look.rowBuilder,
+      headerBuilder: look.headerBuilder,
+      highlightBuilder: look.highlightBuilder,
+    );
+    _resolved[result] = true;
+    return result;
   }
+
+  static final _resolved = Expando<bool>('resolved menu style');
 }
 
 /// The measured look of a glass menu's rows.

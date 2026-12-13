@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
@@ -17,11 +19,12 @@ typedef MenuHeaderValues = ({double bold, double turn, double separator});
 
 /// The header of a submenu card: the row it grew out of, its title
 /// turning bold and its chevron turning down as the card opens, each read
-/// again on every frame of [frames].
+/// again on every frame of [frames]; or [style]'s header builder, given how
+/// far the title has turned bold as a listenable.
 @internal
 class const MenuCardHeader({
   /// The frames on which the header reads [placed] and [values] again.
-  required final ValueListenable<Object?> frames,
+  required final MotionSelection<Object?> frames,
 
   /// The header as the card's layout places it.
   required final MenuPlaced header,
@@ -47,16 +50,8 @@ class const MenuCardHeader({
 
   Color get _title => style.textStyle!.color!;
 
-  Widget _text(BuildContext context, GlassTextRole role, TextStyle base) {
-    final scale = GlassTextScale.of(context, role: role);
-    return Text(
-      header.title ?? '',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textScaler: scale.scaler,
-      style: scale.resolve(base).copyWith(color: _title),
-    );
-  }
+  Widget _text(BuildContext context, GlassTextRole role, TextStyle base) =>
+      menuText(context, header.title ?? '', role, base, _title);
 
   Rect _span(double start, double extent, double height, bool rtl) =>
       Rect.fromLTWH(rtl ? width - start - extent : start, 0, extent, height);
@@ -69,107 +64,123 @@ class const MenuCardHeader({
     final rtl = content.rtl;
     final metrics = content.metrics;
     final height = header.rect.height;
+    final builder = style.headerBuilder;
     return Positioned.fromRect(
       rect: header.rect,
       // The header is the back target, described by its zone.
       child: ExcludeSemantics(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (header.imageCenter != null && icon != null)
-              menuDriven(
-                frames,
-                (_) => menuPlacement(
-                  _span(
-                    placed().imageCenter! - MenuLook.imageSlot / 2,
-                    MenuLook.imageSlot,
-                    height,
-                    rtl,
-                  ),
+        child: builder != null
+            ? builder(
+                context,
+                GlassMenuHeaderDetails(
+                  title: header.title ?? '',
+                  element: header,
+                  metrics: metrics,
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  submenu: entry is GlassSubmenu ? entry : null,
+                  opened: MotionSelection(() {
+                    frames.value;
+                    return values().bold;
+                  }, clock: frames.clock),
                 ),
-                child: Center(
-                  child: IconTheme.merge(
-                    data: IconThemeData(
-                      size: MenuLook.rowIconSize,
-                      color: _title,
-                    ),
-                    child: icon,
-                  ),
-                ),
-              ),
-            menuDriven(
-              frames,
-              (_) {
-                final now = placed();
-                return menuPlacement(
-                  _span(
-                    now.titleStart,
-                    now.titleEnd - now.titleStart,
-                    height,
-                    rtl,
-                  ),
-                );
-              },
-              child: Stack(
-                alignment: AlignmentDirectional.centerStart,
+              )
+            : Stack(
+                fit: StackFit.expand,
                 children: [
+                  if (header.imageCenter != null && icon != null)
+                    menuDriven(
+                      frames,
+                      (_) => menuPlacement(
+                        _span(
+                          placed().imageCenter! - MenuLook.imageSlot / 2,
+                          MenuLook.imageSlot,
+                          height,
+                          rtl,
+                        ),
+                      ),
+                      child: Center(
+                        child: IconTheme.merge(
+                          data: IconThemeData(
+                            size: MenuLook.rowIconSize,
+                            color: _title,
+                          ),
+                          child: icon,
+                        ),
+                      ),
+                    ),
                   menuDriven(
                     frames,
-                    (_) => Opacity(opacity: 1 - values().bold),
-                    child: _text(
-                      context,
-                      MenuLook.titleRole,
-                      style.textStyle!,
+                    (_) {
+                      final now = placed();
+                      return menuPlacement(
+                        _span(
+                          now.titleStart,
+                          now.titleEnd - now.titleStart,
+                          height,
+                          rtl,
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      alignment: AlignmentDirectional.centerStart,
+                      children: [
+                        menuDriven(
+                          frames,
+                          (_) => Opacity(opacity: 1 - values().bold),
+                          child: _text(
+                            context,
+                            MenuLook.titleRole,
+                            style.textStyle!,
+                          ),
+                        ),
+                        menuDriven(
+                          frames,
+                          (_) => Opacity(opacity: values().bold),
+                          child: _text(
+                            context,
+                            GlassTextRole.headline,
+                            style.textStyle!.copyWith(
+                              fontWeight: GlassTextRole.headline.weight,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  menuDriven(
-                    frames,
-                    (_) => Opacity(opacity: values().bold),
-                    child: _text(
-                      context,
-                      GlassTextRole.headline,
-                      style.textStyle!.copyWith(
-                        fontWeight: GlassTextRole.headline.weight,
+                  PositionedDirectional(
+                    start: metrics.chevronCenter - MenuLook.markSlot / 2,
+                    width: MenuLook.markSlot,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Transform.flip(
+                        flipX: rtl,
+                        child: menuDriven(
+                          frames,
+                          (_) => Transform.rotate(
+                            angle: values().turn * math.pi / 2,
+                          ),
+                          child: CustomPaint(
+                            size: MenuLook.chevronSize,
+                            painter: SubmenuChevronPainter(color: _title),
+                          ),
+                        ),
                       ),
+                    ),
+                  ),
+                  Positioned(
+                    left: metrics.separatorInset,
+                    right: metrics.separatorInset,
+                    bottom: 0,
+                    height: 1,
+                    child: menuDriven(
+                      frames,
+                      (_) => Opacity(opacity: values().separator),
+                      child: ColoredBox(color: style.separatorColor!),
                     ),
                   ),
                 ],
               ),
-            ),
-            PositionedDirectional(
-              start: metrics.chevronCenter - MenuLook.markSlot / 2,
-              width: MenuLook.markSlot,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Transform.flip(
-                  flipX: rtl,
-                  child: menuDriven(
-                    frames,
-                    (_) => Transform.rotate(
-                      angle: values().turn * math.pi / 2,
-                    ),
-                    child: CustomPaint(
-                      size: MenuLook.chevronSize,
-                      painter: SubmenuChevronPainter(color: _title),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: metrics.separatorInset,
-              right: metrics.separatorInset,
-              bottom: 0,
-              height: 1,
-              child: menuDriven(
-                frames,
-                (_) => Opacity(opacity: values().separator),
-                child: ColoredBox(color: style.separatorColor!),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
