@@ -11,6 +11,7 @@ extension _SheetGeometry on SheetMotion {
     return docked > 0 ? _heights[docked - 1] : _heights[docked];
   }
 
+  // Against the sheet's rest at [index], as a card's lift heads there.
   double _keyboardOverAt(
     int index,
     double keyboard, {
@@ -18,7 +19,7 @@ extension _SheetGeometry on SheetMotion {
   }) {
     final dock = _docksAt(index) ? 1.0 : 0.0;
     final inset = capsule ? SheetMotion.capsuleInset : _inset;
-    final gap = inset * (1 - dock) + _lift;
+    final gap = inset * (1 - dock) + _bottomLift.target;
     return math.max(0, (keyboard - gap) / _scaleFor(dock, inset));
   }
 

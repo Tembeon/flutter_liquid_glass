@@ -190,7 +190,23 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   // Whether the sheet hangs from the container's bottom edge, and the
   // bottom safe area a sheet that does not stands on.
   bool _attached = true;
-  double _lift = 0;
+  // How far above the container's bottom a sheet that is not edge-attached
+  // rests: the bottom safe area, or below a form sheet's card. A keyboard
+  // UIKit announces moves a card's on the keyboard spring.
+  late final MotionValue<double> _bottomLift = own(
+    MotionValue<double>(
+      0,
+      spring: keyboardSpring,
+      converter: MotionConverter.length,
+    ),
+  );
+
+  // A finger on a form sheet's card moves nothing: the drag only measures
+  // how far it went, and its release dismisses the card or leaves it
+  // ([SheetLayout.formReleaseDismisses]). The back gesture moves it.
+  bool get _holdsCard => (_layout?.form ?? false) && !_backing;
+  bool _backing = false;
+  double _cardTravel = 0;
 
   final double _restingHeight;
   final double _restingFill;
@@ -327,7 +343,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     final d = _docksAt(_index) ? 1.0 : 0.0;
     final inset = _capsules[_index] ? capsuleInset : _inset;
     final s = _scaleFor(d, inset);
-    return h * s + h * (1 - s) / 2 - _shiftFor(h, d, inset) + _lift;
+    return h * s +
+        h * (1 - s) / 2 -
+        _shiftFor(h, d, inset) +
+        _bottomLift.valueAt(now);
   }
 
   /// Whether the sheet is dismissed and still: its offset swings less
@@ -585,7 +604,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _layout = layout;
     _fullScreen = layout.fullScreen;
     _attached = layout.edgeAttached;
-    _lift = _attached ? 0 : layout.padding.bottom;
+    final lift = _attached ? 0.0 : layout.padding.bottom;
+    if (keyboardSprings && layout.keyboard != last?.keyboard) {
+      _bottomLift.retarget(t, lift);
+    } else {
+      _bottomLift.snap(t, lift);
+    }
     final raised = layout.keyboardOverSheet > 0 && !layout.fullScreen;
     final resolved = layout.resolve();
     final heights = resolved.heights;
@@ -728,6 +752,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     dismissible = true;
     _backRange = math.max(1, _top - _heights.first + hiddenOffset);
     dragStart(t, 0);
+    _backing = true;
   }
 
   /// The back gesture stands at [progress], 0 where it started and 1 with
@@ -814,7 +839,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   void press(double t) {
     advance(t);
     _flex.holdsStill = traits.reduceMotion;
-    if (!scalesOnTouch || _flex.holdsStill || _dockAt(t) >= 1) return;
+    if (!scalesOnTouch ||
+        _flex.holdsStill ||
+        _dockAt(t) >= 1 ||
+        (_layout?.form ?? false)) {
+      return;
+    }
     _press.retarget(t, 1, spring: _flexAt(t).trackingSpring);
   }
 
@@ -843,8 +873,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// A finger started dragging the sheet at screen position [y].
   void dragStart(double t, double y) {
     advance(t);
+    _backing = false;
+    _cardTravel = 0;
     _flex.holdsStill = traits.reduceMotion;
-    if (scalesOnTouch && _dockAt(t) < 1) {
+    if (scalesOnTouch && _dockAt(t) < 1 && !(_layout?.form ?? false)) {
       _flexDrag = (travel: 0, trail: 0);
       _previousCentre = _centreAt(t);
       _filter.reset(_previousCentre!);
@@ -872,6 +904,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     advance(t);
     final from = _dragFrom;
     if (from == null) return;
+    if (_holdsCard) {
+      _cardTravel = y - from;
+      return;
+    }
     final raw = _dragTop - (y - from);
     final largest = _heights.last;
     final top = RubberBand(
@@ -929,7 +965,26 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     advance(t);
     if (_dragFrom == null) return;
     _letGo(t);
+    if (_holdsCard) {
+      _releaseCard(velocity);
+      return;
+    }
     _settle(t, velocity);
+  }
+
+  void _releaseCard(double velocity) {
+    _dragFrom = null;
+    changed();
+    if (!SheetLayout.formReleaseDismisses(
+      travel: _cardTravel,
+      velocity: velocity,
+    )) {
+      return;
+    }
+    // The presentation closes the card from rest speed, as its close does.
+    _events.add(
+      dismissible ? const SheetDismissed() : const SheetDismissRefused(),
+    );
   }
 
   void _settle(double t, double velocity) {
@@ -999,7 +1054,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     final s = _scaleAt(t);
     final bottom =
         containerHeight -
-        _lift +
+        _bottomLift.valueAt(t) +
         (s - 1) * h / 2 +
         _shiftAt(t) +
         _offset.valueAt(t);

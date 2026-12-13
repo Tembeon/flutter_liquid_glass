@@ -409,7 +409,8 @@ final class const SheetPlacement._(
   /// compact in either size class turns into the page sizing.
   ///
   /// [screen] is the screen's longer side and [keyboard] the keyboard's height
-  /// over the window's bottom, in points, which place a form sheet.
+  /// over the window's bottom, in points, which place a form sheet;
+  /// [cardSize] sizes its card in place of UIKit's [formSize].
   ///
   /// A form sheet floats at [formFrame]; else a window compact in height
   /// shows the sheet full screen; else a tablet window regular in width
@@ -425,10 +426,16 @@ final class const SheetPlacement._(
     bool form = false,
     double screen = 0,
     double keyboard = 0,
+    Size? cardSize,
   }) {
     if (form && !phone && regularWidth && regularHeight) {
       return SheetPlacement.form(
-        formFrame(window, padding, formSize(screen), keyboard: keyboard),
+        formFrame(
+          window,
+          padding,
+          cardSize ?? formSize(screen),
+          keyboard: keyboard,
+        ),
       );
     }
     if (!regularHeight) return const SheetPlacement.fullScreen();

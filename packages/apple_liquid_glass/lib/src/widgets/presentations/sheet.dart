@@ -379,29 +379,6 @@ PresentationRoute<T> glassSheetRoute<T>(
   final barrierLabel = isDismissible
       ? GlassLocalizations.of(context).sheetDismissLabel
       : null;
-  final detented = detents.any((detent) => !detent.isLarge);
-  if (_placementAt(context, sizing: sizing, detented: detented).form) {
-    return PresentationRoute(
-      settings: routeSettings,
-      presentation: Presentation<T, FullScreenMotion>(
-        motion: (environment) => FullScreenMotion(
-          height: environment.bounds.height,
-          clock: environment.clock,
-        ),
-        builder: (context, motion) => GlassPresentationBoundary(
-          level: GlassInterfaceLevel.elevated,
-          child: _FormSheetView(motion: motion, spec: spec),
-        ),
-        dismiss: dismiss,
-        dim: (motion) => dimming * motion.opacity,
-        onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
-        onDismissed: onDismissed == null ? null : (_) => onDismissed(),
-        semanticsLabel: semanticLabel,
-        semanticsRole: SemanticsRole.dialog,
-        barrierLabel: barrierLabel,
-      ),
-    );
-  }
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, SheetMotion>(

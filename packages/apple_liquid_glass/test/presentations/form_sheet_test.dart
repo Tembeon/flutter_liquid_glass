@@ -251,17 +251,14 @@ Future<void> _drag(
 Future<void> _flick(WidgetTester tester, double speed) =>
     _drag(tester, speed * 6 * _frame.inMicroseconds / 1e6, speed: speed);
 
-// The radius of each corner of the clip nearest above the content.
+// The radius of each corner of the clip the card's content draws in: the
+// clip layer as wide as the card.
 List<double> _corners(WidgetTester tester) {
-  RenderObject? at = tester.renderObject(find.byKey(_contentKey));
-  while (at is! RenderClipRSuperellipse) {
-    at = at!.parent;
-  }
-  final clip =
-      at.clipper?.getClip(at.size) ??
-      at.borderRadius
-          .resolve(TextDirection.ltr)
-          .toRSuperellipse(Offset.zero & at.size);
+  final width = _sheet(tester).width;
+  final clip = tester.layers
+      .whereType<ClipRSuperellipseLayer>()
+      .map((layer) => layer.clipRSuperellipse!)
+      .singleWhere((clip) => (clip.width - width).abs() < 0.01);
   return [clip.tlRadiusX, clip.trRadiusX, clip.blRadiusX, clip.brRadiusX];
 }
 
@@ -366,6 +363,7 @@ const _phoneClose = <List<double>>[
 // The card's open, a row a frame: top, dim.
 const _cardOpen = <List<double>>[
   [1210.00, 0.0000],
+  [1174.56, 0.0076],
   [1093.34, 0.0250],
   [992.82, 0.0465],
   [888.70, 0.0687],
@@ -403,7 +401,6 @@ const _cardOpen = <List<double>>[
   [275.20, 0.2000],
   [275.15, 0.2000],
   [275.11, 0.2000],
-  [275.08, 0.2000],
 ];
 
 // Its close after Navigator.pop, after a release that dismisses, and under
@@ -442,59 +439,41 @@ const _cardClose = <List<double>>[
   [1208.97, 0.0002],
   [1209.22, 0.0002],
   [1209.41, 0.0001],
-  [1209.55, 0.0001],
-  [1209.66, 0.0001],
-  [1209.74, 0.0001],
-  [1209.80, 0.0000],
-  [1209.85, 0.0000],
-  [1209.89, 0.0000],
-  [1209.92, 0.0000],
 ];
 
 // After predictive back commits at a progress of 0.5.
 const _backCommit = <List<double>>[
-  [742.50, 0.1000],
-  [760.22, 0.0962],
-  [800.83, 0.0875],
-  [851.09, 0.0768],
-  [903.15, 0.0656],
-  [952.60, 0.0551],
-  [997.22, 0.0455],
-  [1036.15, 0.0372],
-  [1069.30, 0.0301],
-  [1097.02, 0.0242],
-  [1119.88, 0.0193],
-  [1138.52, 0.0153],
-  [1153.59, 0.0121],
-  [1165.67, 0.0095],
-  [1175.29, 0.0074],
-  [1182.92, 0.0058],
-  [1188.93, 0.0045],
-  [1193.65, 0.0035],
-  [1197.35, 0.0027],
-  [1200.23, 0.0021],
-  [1202.47, 0.0016],
-  [1204.21, 0.0012],
-  [1205.55, 0.0010],
-  [1206.59, 0.0007],
-  [1207.39, 0.0006],
-  [1208.00, 0.0004],
-  [1208.47, 0.0003],
-  [1208.84, 0.0002],
-  [1209.11, 0.0002],
-  [1209.33, 0.0001],
-  [1209.49, 0.0001],
-  [1209.61, 0.0001],
-  [1209.70, 0.0001],
-  [1209.78, 0.0000],
-  [1209.83, 0.0000],
-  [1209.87, 0.0000],
-  [1209.90, 0.0000],
+  [932.64, 0.0593],
+  [1055.18, 0.0331],
+  [1132.51, 0.0166],
+  [1179.92, 0.0064],
+  [1207.79, 0.0005],
+  [1223.10, 0.0000],
+  [1230.53, 0.0000],
+  [1233.16, 0.0000],
+  [1232.99, 0.0000],
+  [1231.32, 0.0000],
+  [1228.94, 0.0000],
+  [1226.35, 0.0000],
+  [1223.81, 0.0000],
+  [1221.48, 0.0000],
+  [1219.42, 0.0000],
+  [1217.65, 0.0000],
+  [1216.16, 0.0000],
+  [1214.93, 0.0000],
+  [1213.91, 0.0000],
+  [1213.10, 0.0000],
+  [1212.44, 0.0000],
+  [1211.91, 0.0000],
+  [1211.49, 0.0000],
+  [1211.16, 0.0000],
+  [1210.90, 0.0000],
+  [1210.70, 0.0000],
+  [1210.54, 0.0000],
 ];
 
 // After it cancels there.
 const _backCancel = <List<double>>[
-  [742.50, 0.1000],
   [724.78, 0.1038],
   [684.17, 0.1125],
   [633.91, 0.1232],
@@ -644,7 +623,14 @@ void main() {
         done: () => !_shown,
         each: () => _cardInPlace(tester),
       );
-      _expectFrames(frames, _cardClose, decimals: [2, 4], reason: name);
+      // The release starts the close in its own frame: the close's frames
+      // from the first that moves.
+      _expectFrames(
+        frames,
+        _cardClose.skip(1).toList(),
+        decimals: [2, 4],
+        reason: name,
+      );
       await tester.pump();
       expect(result, isNull, reason: name);
     }

@@ -241,11 +241,13 @@ class _SheetViewState()
     _toolbarInset = GlassToolbar.bottomInsetOf(context);
     final padding = MediaQuery.paddingOf(context);
     final window = MediaQuery.sizeOf(context);
+    _guide.read(context, jump: true);
     final placement = _placementAt(
       context,
       sizing: _spec.sizing,
       placement: _spec.placement,
-      detented: true,
+      detented: _spec.detents.any((detent) => !detent.isLarge),
+      keyboard: _guide.target,
       formSize: _spec.lookOf(context).formSize,
     );
     _placement = placement;
@@ -275,7 +277,6 @@ class _SheetViewState()
     );
     _coverOpacity = SheetLayout.stackCover * dim;
     _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
-    _guide.read(context, jump: true);
     _keyboard = _guide.target;
     _liveKeyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
@@ -408,9 +409,10 @@ class _SheetViewState()
         padding: _padding,
         keyboard: _keyboard,
         fittedHeight: _fitted,
-        detents: detents,
-        selected: detent,
-        largestUndimmed: _spec.largestUndimmedDetent,
+        // A form sheet's card has the one detent, its frame.
+        detents: _placement.form ? const [GlassSheetDetent.large] : detents,
+        selected: _placement.form ? GlassSheetDetent.large : detent,
+        largestUndimmed: _placement.form ? null : _spec.largestUndimmedDetent,
         placement: _placement,
         topOffset: _topOffset,
       ),
@@ -753,7 +755,11 @@ class _SheetViewState()
     final inner = _sheetMedia(
       context,
       media,
-      size: detached == null ? null : Size(detached.width, media.size.height),
+      size: switch (detached) {
+        null => null,
+        final frame when _placement.form => frame.size,
+        final frame => Size(frame.width, media.size.height),
+      },
       padding: detached != null
           ? EdgeInsets.zero
           : media.padding.copyWith(
@@ -768,6 +774,7 @@ class _SheetViewState()
           : media.viewPadding.copyWith(top: 0),
       keyboard: keyboard,
       restKeyboard: widget.motion.keyboardOverAtRest(_restKeyboard),
+      compactWidth: _placement.form,
       child: content,
     );
     final sheet = LayoutBuilder(
@@ -828,6 +835,7 @@ class _SheetViewState()
                         else
                           inner,
                         if (!_fullScreen &&
+                            !_placement.form &&
                             (_spec.showDragHandle || detents.length > 1))
                           _grabber(context, grabber),
                       ],

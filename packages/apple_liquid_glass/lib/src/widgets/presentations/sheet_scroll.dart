@@ -30,6 +30,12 @@ class _SheetScrollPosition({
 
   @override
   void applyUserOffset(double delta) {
+    // A form sheet's card does not follow a finger, through its content
+    // either: the content scrolls and bounces as in any page.
+    if (sheet._placement.form && !_owns) {
+      super.applyUserOffset(delta);
+      return;
+    }
     if (_owns && delta < 0 && !sheet._canExpand) {
       _owns = false;
       sheet._release(sheet._stamp, 0);
