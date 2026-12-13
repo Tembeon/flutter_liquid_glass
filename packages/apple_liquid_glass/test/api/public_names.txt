@@ -665,7 +665,6 @@ ScrollIndicatorMotion
 ScrollStep
 ScrollToTopCurve
 ScrubChangeEvent
-SearchBarGeometry
 SearchMotion
 SearchTabGeometry
 SearchTabMotion
@@ -754,7 +753,6 @@ placePopover
 precacheGlass
 resolveGlassArrangement
 scrollOffsetOf
-searchBarLayout
 searchTabLayout
 showGlassActionSheet
 showGlassAlert

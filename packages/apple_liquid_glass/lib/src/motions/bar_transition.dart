@@ -119,6 +119,15 @@ class const BarTransition._({
   /// Whether a group that appears in place shows at once at its full size,
   /// as a toolbar's items do when a pop brings them back.
   final bool appearsAtOnce = false,
+
+  /// Whether a group born beside a survivor of its side grows out of it and
+  /// one that goes shrinks into it; false: every group that comes or goes
+  /// does so in place, while the groups both layouts have still travel.
+  final bool grows = true,
+
+  /// The variant whose animation the bar's glass runs the change on, or
+  /// null for the bar's own.
+  final GlassContainerVariant? glassVariant,
 }) {
   /// iOS 27's values for a toolbar whose items are replaced.
   static const standard = BarTransition._();
@@ -180,6 +189,26 @@ class const BarTransition._({
     inPlace: true,
   );
 
+  /// iOS 27's values for a toolbar's search as it starts or ends, from the
+  /// moment its transition starts (its focus, or the keyboard, already
+  /// waited for): everything on the search variant of the glass container,
+  /// at once; the items that come or go do so in place, swelling to 1.2
+  /// while they fade, the field travelling between its two places.
+  ///
+  /// Measured (search passport, "Spec - bottom search toolbar"): the scale
+  /// and the place items come and go at. From UIKit's code: the spring.
+  static const search = BarTransition._(
+    frameAnimation: GlassContainerTuning.search,
+    frameDelay: 0,
+    contentAnimation: GlassContainerTuning.search,
+    contentDelay: 0,
+    appearScale: 1.2,
+    pulseMaxPoints: double.infinity,
+    segmentDelay: 0,
+    grows: false,
+    glassVariant: GlassContainerVariant.search,
+  );
+
   /// This spec under Reduce Motion: items appear at full size, unblurred,
   /// with no swell; its animations move on their own reduced forms.
   BarTransition get reduced => BarTransition._(
@@ -202,6 +231,8 @@ class const BarTransition._({
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
     appearsAtOnce: appearsAtOnce,
+    grows: grows,
+    glassVariant: glassVariant,
   );
 
   /// The swell of a capsule [length] long, as a factor.

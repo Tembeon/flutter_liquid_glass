@@ -240,9 +240,11 @@ class const RawGlassSearchField({
 ///
 /// A navigation bar that stacks a field under its large title sets the
 /// field's [height] and how present its glass is ([glass]), so the field
-/// draws over the plain fill the bar puts under it; a toolbar that hosts
-/// a field and its close button sets [ends], which the fields below hear
-/// when the search ends outside them. A field reads the values it needs
+/// draws over the plain fill the bar puts under it; a toolbar draws its
+/// field on a capsule of its own, so it sets [glass] to nothing and lifts
+/// that capsule under a touch ([press]). A host whose close button ends the
+/// search sets [ends], which the fields below hear when the search ends
+/// outside them. A field reads the values it needs
 /// and ignores the rest; without a host it is [RawGlassSearchField.height]
 /// tall and draws its own glass.
 ///
@@ -264,6 +266,10 @@ class const GlassSearchFieldHost({
   /// Notifies when a search ends outside the fields, such as at the tap on
   /// the host's close button, or null.
   final Listenable? ends,
+
+  /// What a touch on a field lifts in place of the field's own glass, as a
+  /// bar lifts the capsule it draws a field on; null for the field's own.
+  final PointerFollower? press,
   super.key,
 }) extends InheritedWidget {
   /// Tells the search fields below the values of the bar that hosts them.
@@ -277,7 +283,8 @@ class const GlassSearchFieldHost({
   bool updateShouldNotify(GlassSearchFieldHost oldWidget) =>
       height != oldWidget.height ||
       glass != oldWidget.glass ||
-      ends != oldWidget.ends;
+      ends != oldWidget.ends ||
+      press != oldWidget.press;
 }
 
 class _RawGlassSearchFieldState()
@@ -453,6 +460,10 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
     onTap: (t) => _owner.focusNode.requestFocus(),
   );
 
+  // What the touch lifts: the host's capsule where it gives one, else the
+  // field's own glass. Read at the touch's start, so one touch feeds one.
+  late PointerFollower _lifted = _owner._press;
+
   @override
   bool get pressed => _touching;
 
@@ -465,19 +476,22 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
     switch (input) {
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _lifted =
+            GlassSearchFieldHost.maybeOf(_owner.context)?.press ??
+            _owner._press;
         _unclaimingTap.handle(input);
-        _owner._press.down(input);
+        _lifted.down(input);
       case PointerMoveInput() when _touching:
         _unclaimingTap.handle(input);
-        _owner._press.move(input);
+        _lifted.move(input);
       case PointerUpInput() when _touching:
         _touching = false;
-        _owner._press.up(input);
+        _lifted.up(input);
         _unclaimingTap.handle(input);
       case PointerCancelInput() when _touching:
         _touching = false;
         _unclaimingTap.handle(input);
-        _owner._press.cancel(input);
+        _lifted.cancel(input);
       default:
     }
     return InteractionUpdate.none;

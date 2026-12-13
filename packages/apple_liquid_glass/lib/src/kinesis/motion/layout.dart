@@ -145,6 +145,20 @@ final class LayoutMotion({
     changed();
   }
 
+  /// Moves [id] by [offset] at [t], where layout put it and its whole course
+  /// with it ([MotionRect.shift]), keeping its velocity and the time its
+  /// motion has left: for an item whose place follows something that moves
+  /// frame after frame, as a field kept above the keyboard.
+  void shiftItem(double t, Object id, Offset offset) {
+    advance(t);
+    final slot = _slots[id];
+    if (slot == null || slot.leaving || offset == Offset.zero) return;
+    final at = slot.frame.valueAt(t);
+    slot.frame.shift(at, at.shift(offset));
+    slot.model = slot.model?.shift(offset);
+    changed();
+  }
+
   /// Draws [id] at [rect] from [t] until [releaseItem], whatever the layouts in
   /// between do: they move where it belongs, not where it is drawn, as a row
   /// held under a finger while the rows around it make room.

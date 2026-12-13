@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/motions/bar_layout.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
@@ -68,13 +69,63 @@ Rect _rect(Map<String, Object?> r) => Rect.fromCenter(
   return (best, bestErr);
 }
 
+/// The bottom search as a toolbar lays it out, its capsules [bottom] high:
+/// the field between the items around it at rest; focused, the field and
+/// its close button alone, the items where they would stand. The close
+/// button stands where it would focused, at the configuration's insets.
+({Rect field, Rect close, List<Rect> leading, List<Rect> trailing}) _bar({
+  required double width,
+  required double bottom,
+  required bool focused,
+  List<double> leading = const [],
+  List<double> trailing = const [],
+}) {
+  const m = GlassBarMetrics.toolbar;
+  final inset = focused
+      ? SearchTuning.focusedSideInset
+      : SearchTuning.restInset;
+  GlassBarCapsuleSpec item(String id, double w) => GlassBarCapsuleSpec([
+    GlassBarButtonSpec(id, w - 2 * m.capsulePadding, GlassBarButtonKind.custom),
+  ]);
+  final field = GlassBarCapsuleSpec(flexible: true, [
+    GlassBarButtonSpec('field', m.titleItemMinWidth, GlassBarButtonKind.field),
+  ]);
+  final close = GlassBarCapsuleSpec([
+    GlassBarButtonSpec('close', m.iconSize, GlassBarButtonKind.icon),
+  ]);
+  Map<Object, Rect> lay(List<GlassBarCapsuleSpec> run) => {
+    for (final capsule in layoutGlassBar(
+      leading: run,
+      trailing: const [],
+      width: width,
+      top: bottom - m.capsuleHeight,
+      leadingInset: inset,
+      trailingInset: inset,
+      metrics: m,
+    ))
+      for (final i in capsule.items) i.id: capsule.rect,
+  };
+  final items = lay([
+    for (var i = 0; i < leading.length; i++) item('lead$i', leading[i]),
+    field,
+    for (var i = 0; i < trailing.length; i++) item('trail$i', trailing[i]),
+  ]);
+  final alone = lay([field, close]);
+  return (
+    field: (focused ? alone : items)['field']!,
+    close: alone['close']!,
+    leading: [for (var i = 0; i < leading.length; i++) items['lead$i']!],
+    trailing: [for (var i = 0; i < trailing.length; i++) items['trail$i']!],
+  );
+}
+
 void main() {
-  final rest = searchBarLayout(
+  final rest = _bar(
     width: _w,
     bottom: _h - SearchTuning.restInset,
     focused: false,
   );
-  final focused = searchBarLayout(
+  final focused = _bar(
     width: _w,
     bottom: _h - _keyboard - SearchTuning.keyboardGap,
     focused: true,
@@ -85,7 +136,7 @@ void main() {
       expect(rest.field, const Rect.fromLTWH(28, 880, 384, 48));
       expect(focused.field, const Rect.fromLTWH(8, 551, 364, 48));
       expect(focused.close, const Rect.fromLTWH(384, 551, 48, 48));
-      final items = searchBarLayout(
+      final items = _bar(
         width: _w,
         bottom: _h - 28,
         focused: false,
@@ -108,12 +159,12 @@ void main() {
       ),
     ]) {
       test('focus and cancel on $source: field, close button, one spring', () {
-        final rest = searchBarLayout(
+        final rest = _bar(
           width: size.width,
           bottom: size.height - SearchTuning.restInset,
           focused: false,
         );
-        final focused = searchBarLayout(
+        final focused = _bar(
           width: size.width,
           bottom: size.height - keyboard - SearchTuning.keyboardGap,
           focused: true,
@@ -216,14 +267,14 @@ void main() {
       final rows = _rows('search-toolbar-items.jsonl');
       final focusCall = _script(rows, 'focus');
       final cancelCall = _script(rows, 'cancel');
-      final items = searchBarLayout(
+      final items = _bar(
         width: _w,
         bottom: _h - 28,
         focused: false,
         leading: const [48],
         trailing: const [48],
       );
-      final virtual = searchBarLayout(
+      final virtual = _bar(
         width: _w,
         bottom: _h - SearchTuning.keyboardGap,
         focused: true,
@@ -238,7 +289,7 @@ void main() {
         for (final r in rows)
           if (r['k'] == 'V' && r['cls'] == 'glassItem' && _d(r, 'bw') > 200) r,
       ];
-      final itemsFocused = searchBarLayout(
+      final itemsFocused = _bar(
         width: _w,
         bottom: _h - _keyboard - SearchTuning.keyboardGap,
         focused: true,
@@ -356,12 +407,12 @@ void main() {
     const dir = 'test/fixtures/ios27-device/search';
     const size = Size(402, 874);
     const keyboard = 328.0;
-    final rest = searchBarLayout(
+    final rest = _bar(
       width: size.width,
       bottom: size.height - SearchTuning.restInset,
       focused: false,
     );
-    final focused = searchBarLayout(
+    final focused = _bar(
       width: size.width,
       bottom: size.height - keyboard - SearchTuning.keyboardGap,
       focused: true,

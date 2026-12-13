@@ -222,6 +222,10 @@ class const GlassBarView({
 
   /// The one bar to draw in its place on the screen, or null for both.
   final GlassBarKind? kind,
+
+  /// The space between a toolbar drawn alone ([only]) and the bottom of its
+  /// box.
+  final double bottom = 0,
   super.key,
 }) extends StatelessWidget {
   /// Creates the view of [host].
@@ -239,7 +243,7 @@ class const GlassBarView({
           left: sides.left - inset,
           right: sides.right - inset,
         ),
-        child: _Band(bar: bar),
+        child: _Band(bar: bar, bottom: this.bottom),
       );
     }
     final navigation = host._bars[GlassBarKind.navigation]!;
@@ -267,14 +271,12 @@ class const GlassBarView({
             bottom: 0,
             left: bottom.left - toolbar.sideInset,
             right: bottom.right - toolbar.sideInset,
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: BarRoom.bottomOf(
-                  context,
-                  inset: GlassToolbar.bottomInsetOf(context),
-                ),
+            child: _Band(
+              bar: toolbar,
+              bottom: BarRoom.bottomOf(
+                context,
+                inset: GlassToolbar.bottomInsetOf(context),
               ),
-              child: _Band(bar: toolbar),
             ),
           ),
       ],
@@ -297,8 +299,10 @@ class const BelowTop() extends CustomClipper<Rect> {
 }
 
 // One bar's row: its glass and its buttons, rebuilt during its layout. It
-// owns the zones of the bar's items while it shows them.
-class const _Band({required final _Bar bar}) extends StatefulWidget {
+// owns the zones of the bar's items while it shows them. A toolbar's stands
+// [bottom] above the bottom of its box.
+class const _Band({required final _Bar bar, final double bottom = 0})
+    extends StatefulWidget {
   @override
   State<_Band> createState() => _BandState();
 }
@@ -397,17 +401,20 @@ class _BandState() extends State<_Band> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       bar.view = context as Element;
-      bar.moreLabel = GlassLocalizations.of(context).moreLabel;
+      final localizations = GlassLocalizations.of(context);
+      bar.moreLabel = localizations.moreLabel;
+      bar.closeLabel = localizations.closeButtonLabel;
       final roster = bar.roster();
       bar.keepInputs(roster.keys);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
         // which also keeps a hidden zone's stale semantics out of a bar
-        // that moves to another route's overlay.
+        // that moves to another route's overlay. Custom content and a
+        // search field take their own input.
         zones: [
           for (final MapEntry(key: id, value: button) in roster.entries)
-            if (button.item is! GlassBarCustomItem &&
-                bar.measuredIds.contains(id))
+            if (button.item case GlassBarButton() || null
+                when bar.measuredIds.contains(id))
               _zoneOf(context, id, button),
         ],
         frameOf: bar.zoneFrameOf,
@@ -417,6 +424,7 @@ class _BandState() extends State<_Band> {
         child: _BarItems(
           bar: bar,
           zones: _zones,
+          bottomInset: widget.bottom,
           children: [
             for (final MapEntry(key: id, value: button) in roster.entries)
               _BarItem(
@@ -434,20 +442,31 @@ class _BandState() extends State<_Band> {
         fit: StackFit.expand,
         children: [_islands, items],
       );
-      return SizedBox(
-        // A toolbar's band is as tall as the capsules of the look it wears,
-        // which a page's new look changes with no build of the view.
-        height: bar.kind == GlassBarKind.toolbar
-            ? bar.metrics.capsuleHeight
-            : null,
-        child: MotionScope(
-          motion: bar.motion,
-          child: RepaintBoundary(
-            child: switch (bar.fade) {
-              final fade? => MotionTransition(opacity: fade, child: band),
-              null => band,
-            },
-          ),
+      final view = MotionScope(
+        motion: bar.motion,
+        child: RepaintBoundary(
+          child: switch (bar.fade) {
+            final fade? => MotionTransition(opacity: fade, child: band),
+            null => band,
+          },
+        ),
+      );
+      if (bar.kind != GlassBarKind.toolbar) return view;
+      final reach = MediaQuery.sizeOf(context).height;
+      if (reach != bar.reach) {
+        bar.reach = reach;
+        bar._raised();
+      }
+      // A toolbar's band is as tall as the capsules of the look it wears,
+      // which a page's new look changes with no build of the view, and
+      // reaches as far as its search stands away ([_Bar.raise]).
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: math.max(0, widget.bottom - bar.sink),
+        ),
+        child: SizedBox(
+          height: bar.raise + bar.metrics.capsuleHeight + bar.sink,
+          child: view,
         ),
       );
     },
@@ -599,6 +618,10 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = bar.look;
     final glass = look?.glass ?? const Glass.regular();
+    if (bar.islandsCarry != Offset.zero) {
+      bar.islands.carry(bar.islandsCarry);
+      bar.islandsCarry = Offset.zero;
+    }
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
@@ -621,7 +644,8 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
           planner: const _BarIslandsPlanner(),
           layoutBuilder: (context, children) => CustomMultiChildLayout(
             delegate: _SliceLayout({
-              for (final (_, id, _, slice, _) in placed) id: slice,
+              for (final (_, id, _, slice, _) in placed)
+                id: slice.shift(Offset(0, bar.rowTop)),
             }),
             children: children,
           ),
@@ -782,8 +806,16 @@ class const _BarItem({
   // it, so its glyph is not read on its own.
   @override
   Widget build(BuildContext context) {
-    if (button.item case GlassBarCustomItem(:final child)) {
-      return _ItemBox(id: id, child: child);
+    switch (button.item) {
+      case GlassBarCustomItem(:final child):
+        return _ItemBox(id: id, child: child);
+      case final GlassBarSearchItem item:
+        return _FieldBox(
+          bar: bar,
+          id: id,
+          child: _SearchSlot(bar: bar, id: id, item: item),
+        );
+      case _:
     }
     final item = button.item;
     final glyph = ExcludeSemantics(child: _glyphOf(context, id, button));
@@ -821,7 +853,7 @@ class const _BarItem({
               glyphs: {
                 for (final MapEntry(key: id, value: button)
                     in bar.buttons.entries)
-                  if (button.item is! GlassBarCustomItem)
+                  if (button.item case GlassBarButton() || null)
                     id: _glyphOf(context, id, button),
               },
             ),

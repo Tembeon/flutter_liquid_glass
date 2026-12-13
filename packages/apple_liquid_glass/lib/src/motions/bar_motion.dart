@@ -95,6 +95,7 @@ final class BarItemMotion({
   Map<_Capsule, Offset> _oldCenters = const {};
   Set<_Capsule> _bornInPlace = const {};
   Map<Object, Offset> _swapCenters = const {};
+  Map<Object, Rect> _froms = const {};
 
   Iterable<_Capsule> get _all => _capsules.ids.cast<_Capsule>();
 
@@ -192,6 +193,7 @@ final class BarItemMotion({
   /// Whether a capsule of [size] grows out of (or shrinks into) a survivor
   /// whose box is [into] rather than appearing (or leaving) in place.
   bool _fits(Size size, Rect into) =>
+      _spec.grows &&
       !_spec.inPlace &&
       (!_spec.oversizedInPlace ||
           (size.width <= into.width + 1e-6 &&
@@ -334,14 +336,39 @@ final class BarItemMotion({
     changed();
   }
 
+  /// Moves [items] and the capsules they stand in by [offset] at [t], each
+  /// on its course ([LayoutMotion.shiftItem]): a field and its close button
+  /// kept above a keyboard that moves after their change started. Leaving
+  /// items stay where they are.
+  void shiftItems(double t, Iterable<Object> items, Offset offset) {
+    advance(t);
+    final capsules = <_Capsule>{};
+    for (final id in items) {
+      if (!_items.contains(id) || _items.isLeaving(id)) continue;
+      _items.shiftItem(t, id, offset);
+      if (_capsuleOf[id] case final c? when !_capsules.isLeaving(c)) {
+        capsules.add(c);
+      }
+    }
+    for (final c in capsules) {
+      _capsules.shiftItem(t, c, offset);
+    }
+    changed();
+  }
+
   /// Shows [layout] from time [t], under [transition] when given; with
   /// [animated] false (and on the first layout) everything snaps; under
   /// Reduce Motion the change runs on [BarTransition.reduced].
+  ///
+  /// A capsule that comes in place travels in from its box in [from], the
+  /// capsule of the same id there, its items from theirs, when [from] has
+  /// it.
   void setLayout(
     double t,
     List<GlassBarCapsuleLayout> layout, {
     bool animated = true,
     BarTransition? transition,
+    List<GlassBarCapsuleLayout> from = const [],
   }) {
     if (transition != null) spec = transition;
     advance(t);
@@ -403,6 +430,12 @@ final class BarItemMotion({
         for (final item in layout[k].items) item.id: resolved[k],
     };
     _swapCenters = _swaps(layout, paired);
+    _froms = {
+      for (final capsule in from) ...{
+        capsule.id: capsule.rect,
+        for (final item in capsule.items) item.id: item.rect,
+      },
+    };
     _capsules.layout(t, {
       for (var k = 0; k < layout.length; k++) resolved[k]: layout[k].rect,
     }, animation: _spec.frameAnimation);
@@ -414,6 +447,7 @@ final class BarItemMotion({
     _layoutOf = const {};
     _nextCapsuleOf = const {};
     _swapCenters = const {};
+    _froms = const {};
   }
 
   /// Where the items that change in place meet: in a capsule that
@@ -510,10 +544,15 @@ final class BarItemMotion({
         pulses[c] = to.size;
       } else {
         c.apart = true;
+        c.carries = !_spec.grows;
         bornInPlace.add(c);
         plans[c] = _spec.appearsAtOnce
             ? const LayoutPlan()
-            : LayoutPlan(animation: animation, delay: _spec.segmentDelay);
+            : LayoutPlan(
+                animation: animation,
+                delay: _spec.segmentDelay,
+                origin: _froms[_layoutOf[c]?.id],
+              );
       }
     }
     final deaths = <_Capsule, Offset>{};
@@ -526,7 +565,7 @@ final class BarItemMotion({
           nearestSurvivor(c.segment, here, after: true) ?? (null, Rect.zero);
       if (host == null || !_fits(size, sink)) {
         c.apart = true;
-        c.carries = _spec.inPlace;
+        c.carries = _spec.inPlace || !_spec.grows;
         plans[c] = LayoutPlan(animation: animation, delay: _spec.segmentDelay);
         continue;
       }
@@ -616,7 +655,14 @@ final class BarItemMotion({
         case LayoutEntering(:final to, shown: null):
           final c = _nextCapsuleOf[id]!;
           if (_bornInPlace.contains(c)) {
-            plans[id] = const LayoutPlan();
+            plans[id] = switch (_froms[id]) {
+              final from? => LayoutPlan(
+                animation: animation,
+                delay: delay,
+                origin: from,
+              ),
+              null => const LayoutPlan(),
+            };
             continue;
           }
           final start =
@@ -754,16 +800,23 @@ final class BarItemMotion({
             (center.dx - origin.dx) * f.dx,
             (center.dy - origin.dy) * f.dy,
           );
-      scale *= f.dy;
-      presence = capsule.carries
-          ? q.clamp(0.0, 1.0)
-          : presence * q.clamp(0.0, 1.0);
-      blur = math.max(blur, _spec.appearBlur * (1 - q));
+      // A capsule that carries its items shows them at its own presence,
+      // swell and blur alone.
+      if (capsule.carries) {
+        scale = f.dy;
+        presence = q.clamp(0.0, 1.0);
+        blur = _spec.appearBlur * (1 - q).clamp(0.0, 1.0);
+      } else {
+        scale *= f.dy;
+        presence *= q.clamp(0.0, 1.0);
+        blur = math.max(blur, _spec.appearBlur * (1 - q));
+      }
     }
     return BarItemFrame(
       id,
       center: center,
       size: _items.laidOut(id)!.size,
+      drawn: _items.item(id).rect.size,
       scale: math.max(0, scale),
       presence: presence,
       blur: blur,

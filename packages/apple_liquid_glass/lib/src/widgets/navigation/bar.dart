@@ -8,13 +8,17 @@ import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
+import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -31,6 +35,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
 
 /// The share of an interactive pop's progress the navigation bar's capsules
 /// lean toward their places on the page below while the finger drags the page:
@@ -224,6 +229,7 @@ final class GlassPageBarLink._(
   Object? _toolbarDeclarer;
   bool _declaredToolbar = false;
   GlassBarLook? _toolbarLook;
+  _PageSearch? _search;
   final Map<GlassBarKind, List<GlassBarCapsuleLayout>> _layouts = {};
   bool _coveredByForeign = false;
   ValueListenable<double>? _fade;
@@ -297,7 +303,19 @@ final class GlassBarClient(
   }
 
   /// Releases the own host and the declaration.
+  ///
+  /// A toolbar's search lets its page's navigation bar back down at once,
+  /// while the page that lifts it still lives: the field leaves later.
   void dispose({ValueListenable<double>? fade}) {
+    if (target
+        case GlassPageBarLink(
+          _search: final search?,
+          _toolbarDeclarer: final by,
+        )
+        when identical(by, declarer)) {
+      search.searching?.value = 0;
+      search.searching = null;
+    }
     if (_standalone case final host?) host.detach(host.standaloneLink);
     withdraw(fade: fade);
   }
@@ -780,11 +798,17 @@ final class GlassBarHost {
 
   /// Records the items [link]'s page declares for its toolbar as it
   /// builds, or null for none.
+  ///
+  /// A search item's close button is read as [closeLabel], the localized
+  /// "Close" when null, and the search raises the page's navigation bar out
+  /// of its way through [searching] (`PageLift.searchingOf`).
   void declareToolbar(
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
     required GlassBarLook look,
     Object? by,
+    String? closeLabel,
+    ValueNotifier<double>? searching,
   }) {
     _keep(link, by);
     final previous = link._toolbar;
@@ -792,6 +816,13 @@ final class GlassBarHost {
     link._toolbar = items;
     link._toolbarLook = look;
     link._toolbarDeclarer = by;
+    if (items?.any((entry) => entry is GlassBarSearchItem) ?? false) {
+      (link._search ??= _PageSearch())
+        ..closeLabel = closeLabel
+        ..searching = searching;
+    } else {
+      link._search = null;
+    }
     final same =
         previous != null && items != null && _sameEntries(previous, items);
     _declared(
@@ -864,6 +895,7 @@ final class GlassBarHost {
       link._toolbarDeclarer = null;
       link._toolbar = null;
       link._toolbarLook = null;
+      link._search = null;
       _declared(_bars[GlassBarKind.toolbar]!, link, first: false, same: false);
     }
   }
@@ -945,6 +977,9 @@ final class GlassBarHost {
           _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
               Widget.canUpdate(p.child, q.child) &&
               p.sharesBackground == q.sharesBackground,
+        (final GlassBarSearchItem p, final GlassBarSearchItem q) =>
+          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
+              identical(p.controller, q.controller),
         _ => false,
       };
       if (!same) return false;

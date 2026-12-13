@@ -5,10 +5,15 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 extension _BarRuns on _Bar {
   /// The runs of [page]'s bar, each a list of capsules with the identities
   /// of their buttons: a navigation bar's leading and trailing sides, a
-  /// toolbar's runs between flexible spaces; a repeated identity is
-  /// numbered across the whole bar.
-  List<List<List<(Object, _Button)>>> runs(GlassPageBarLink page) =>
-      _made(page).runs;
+  /// toolbar's runs between flexible spaces, or its search field and close
+  /// button while its search is focused; a repeated identity is numbered
+  /// across the whole bar.
+  List<List<List<(Object, _Button)>>> runs(GlassPageBarLink page) {
+    final made = _made(page);
+    return (page._search?.focused ?? false)
+        ? made.focused ?? made.runs
+        : made.runs;
+  }
 
   _Made _made(GlassPageBarLink page) {
     final below = page._below;
@@ -19,6 +24,8 @@ extension _BarRuns on _Bar {
       below,
       below?._declaration,
       below?._title,
+      page._search,
+      page._search?.closeLabel ?? closeLabel,
     ];
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
@@ -33,7 +40,51 @@ extension _BarRuns on _Bar {
             ],
           ]
         : _toolbarRuns(page, gaps);
-    return _madeOf[page] = _Made(from, sides, runs, gaps);
+    return _madeOf[page] = _Made(
+      from,
+      sides,
+      runs,
+      gaps,
+      focused: page._search == null ? null : _focusedRuns(page, runs),
+    );
+  }
+
+  // A toolbar's runs while its search is focused: in each run only the
+  // field's capsule, and the close button at the end of the last run, as
+  // UIKit's active search shows the field and its close button alone.
+  List<List<List<(Object, _Button)>>> _focusedRuns(
+    GlassPageBarLink page,
+    List<List<List<(Object, _Button)>>> runs,
+  ) {
+    final label = page._search?.closeLabel ?? closeLabel;
+    final close = (
+      _closeIdOf(page),
+      _Button.item(
+        GlassBarButton(
+          // As wide as the bar's icons, the cross as the field's own close
+          // button draws it: its capsule is as round as theirs.
+          icon: GlassCloseIcon(size: Size.square(metrics.iconSize)),
+          semanticLabel: label,
+          onPressed: () => page._search?.end?.call(),
+        ),
+        GlassBarButtonKind.icon,
+      ),
+    );
+    // A run left empty would still stand a group's gap from the others.
+    final kept = [
+      for (final run in runs)
+        if (run.where((capsule) => capsule.any((b) => b.$2.field)).toList()
+            case final fields when fields.isNotEmpty)
+          fields,
+    ];
+    if (kept.isEmpty) return const [];
+    return [
+      ...kept.take(kept.length - 1),
+      [
+        ...kept.last,
+        [close],
+      ],
+    ];
   }
 
   static bool _identicalAll(List<Object?> a, List<Object?> b) {
@@ -87,7 +138,7 @@ extension _BarRuns on _Bar {
         ))
           [
             for (final (id, button) in capsule)
-              (id, _Button.item(button.item, button.kind, title: true)),
+              (id, _Button.item(button.item, button.kind, fills: true)),
           ],
       ],
       trailing: _capsules(page, declaration.trailing, seen, gaps),
@@ -154,10 +205,19 @@ extension _BarRuns on _Bar {
         case GlassBarItem():
           final identity = _ItemIdentity.of(entry);
           final n = seen[identity] = (seen[identity] ?? -1) + 1;
-          final base = identity.crossesPages
+          // A search field is its page's own: its search goes with it.
+          final base = identity.crossesPages && entry is! GlassBarSearchItem
               ? identity
               : _PageId(page, identity);
           final id = n == 0 ? base : GlassBarItemId(base, n);
+          if (entry is GlassBarSearchItem) {
+            close();
+            leave(id);
+            out.add([
+              (id, _Button.item(entry, GlassBarButtonKind.field, fills: true)),
+            ]);
+            continue;
+          }
           final (kind, prominent) = switch (entry) {
             GlassBarCustomItem() || GlassBarSearchItem() => (
               GlassBarButtonKind.custom,
@@ -296,7 +356,7 @@ extension _BarRuns on _Bar {
     final ids = {...measuredIds, for (final frame in motion.items) frame.id};
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
-    _titleSizes.removeWhere((id, _) => !ids.contains(id));
+    _fillSizes.removeWhere((id, _) => !ids.contains(id));
     built = ids;
     return {for (final id in ids) id: buttons[id]!};
   }

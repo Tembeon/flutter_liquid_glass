@@ -606,6 +606,7 @@ enum GlassBarButtonKind
   label,
   back,
   custom,
+  field,
 class GlassBarButtonSpec
   const GlassBarButtonSpec(
     Object id,
@@ -1309,7 +1310,12 @@ final class GlassContainerChange
   overrides: ==, hashCode, toString
 final class GlassContainerController
   GlassContainerController()
-  void animate({GlassContainerChange change = ..., MotionAnimation? animation})
+  void animate({
+    GlassContainerChange change = ...,
+    MotionAnimation? animation,
+    Map<Object, Rect> unionOrigins = ...,
+  })
+  void carry(Offset offset)
   void cut()
 final class GlassContainerDrawing
   const GlassContainerDrawing({
@@ -3673,12 +3679,14 @@ class GlassSearchFieldHost extends InheritedWidget
     double? height,
     MotionValue<double>? glass,
     Listenable? ends,
+    PointerFollower? press,
     Key? key,
   })
   final Listenable? ends
   final MotionValue<double>? glass
   final double? height
   static GlassSearchFieldHost? maybeOf(BuildContext context)
+  final PointerFollower? press
   overrides: updateShouldNotify
 class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   const GlassSearchFieldStyle({
@@ -6635,6 +6643,7 @@ final class LayoutMotion extends Motion
   double presence(Object id)
   bool presenceRests(Object id)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
+  void shiftItem(double t, Object id, Offset offset)
   overrides: didAdvance, toString
 final class LayoutPlan
   const LayoutPlan({
@@ -9384,29 +9393,19 @@ final class ScrollToTopCurve extends Curve
   overrides: toString, transformInternal
 final class ScrubChangeEvent extends InteractionEvent
   const ScrubChangeEvent({required double time})
-class SearchBarGeometry
-  const SearchBarGeometry({
-    required Rect field,
-    required Rect close,
-    required List<Rect> leading,
-    required List<Rect> trailing,
-  })
-  final Rect close
-  final Rect field
-  final List<Rect> leading
-  final List<Rect> trailing
 final class SearchMotion extends Motion
   SearchMotion({MotionClock? clock})
-  static const double appearBlur
   static const double appearScale
   static double appearScaleFor(double presence)
   void focus(double t, {double delay = ...})
   void focusAfterKeyboard(double t, {double limit = ...})
   bool get isFocused
+  bool get isTurnedToFocus
   static const double keyboardLag
   void keyboardRose(double t, {required double lag})
   double get progress
   void snap(double t, {required bool focused})
+  double? get turnedAt
   void unfocus(double t, {double delay = ...})
   bool get waitsForKeyboard
 class SearchTabGeometry
@@ -10447,14 +10446,6 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
   double Function(GlassArrangementPlacement, Axis)? intrinsic,
 })
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
-SearchBarGeometry searchBarLayout({
-  required double width,
-  required double bottom,
-  required bool focused,
-  List<double> leading = ...,
-  List<double> trailing = ...,
-  bool rtl = ...,
-})
 SearchTabGeometry searchTabLayout({
   required Size size,
   required double barWidth,
@@ -11209,7 +11200,6 @@ class ProgressMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RefreshMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrollAway (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrollIndicatorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SearchBarGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SearchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SearchTabGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SearchTabMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11259,7 +11249,6 @@ function overflowGlassToolbar (see package:apple_liquid_glass/apple_liquid_glass
 function placeDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function placePopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function resolveGlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-function searchBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function searchTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function tabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 

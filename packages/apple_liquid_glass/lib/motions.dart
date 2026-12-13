@@ -125,12 +125,7 @@ export 'src/motions/refresh_motion.dart' show RefreshMotion;
 export 'src/motions/scroll_indicator_motion.dart'
     show GlassScrollIndicatorStyle, ScrollIndicatorMotion;
 export 'src/motions/search_motion.dart'
-    show
-        SearchBarGeometry,
-        SearchMotion,
-        SearchTabGeometry,
-        searchBarLayout,
-        searchTabLayout;
+    show SearchMotion, SearchTabGeometry, searchTabLayout;
 export 'src/motions/search_tab_motion.dart' show SearchTabMotion;
 export 'src/motions/segment_highlight.dart' show SegmentHighlight;
 export 'src/motions/selector_motion.dart'

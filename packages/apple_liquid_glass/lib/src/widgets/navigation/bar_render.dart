@@ -3,6 +3,7 @@ part of 'bar.dart';
 class const _BarItems({
   required final _Bar bar,
   required final InputZonesController<Object> zones,
+  required final double bottomInset,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -10,6 +11,7 @@ class const _BarItems({
     bar,
     rtl: context.isRightToLeft,
     sideInset: glassBarSideInsetOf(context, bar.kind),
+    bottomInset: bottomInset,
     zones: zones,
     look: GlassHighlightLook.of(context),
     following: followsMotion(context),
@@ -20,6 +22,7 @@ class const _BarItems({
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
     renderObject.sideInset = glassBarSideInsetOf(context, bar.kind);
+    renderObject.bottomInset = bottomInset;
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
     renderObject.following = followsMotion(context);
@@ -41,6 +44,7 @@ class _RenderBarItems(
   final _Bar bar, {
   required var bool _rtl,
   required var double _sideInset,
+  required var double _bottomInset,
   required var InputZonesController<Object> _zones,
   required var GlassHighlightLook _look,
   required bool following,
@@ -65,6 +69,13 @@ class _RenderBarItems(
   set sideInset(double value) {
     if (value == _sideInset) return;
     _sideInset = value;
+    markNeedsLayout();
+  }
+
+  double get bottomInset => _bottomInset;
+  set bottomInset(double value) {
+    if (value == _bottomInset) return;
+    _bottomInset = value;
     markNeedsLayout();
   }
 
@@ -143,25 +154,44 @@ class _RenderBarItems(
 
   Object _idOf(RenderBox child) => (child as _RenderItemBox).id;
 
+  // Whether the items are being laid out, when none of them may be marked
+  // for layout: a field box that moved then lays out in the resolve phase.
+  bool _laying = false;
+
   @override
   void performLayout() {
+    _laying = true;
+    try {
+      _layOut();
+    } finally {
+      _laying = false;
+    }
+    // The resolve phase gives the pages their title rooms and lets the keyed
+    // capsules take part in their identities in the frame they are laid out.
+    scheduleResolve();
+  }
+
+  void _layOut() {
     bar.host._drainWithdrawals();
     size = constraints.biggest;
+    // A toolbar's box reaches above and below its row while its search
+    // stands away; its items stand in the row.
+    final row = bar.kind == GlassBarKind.toolbar
+        ? bar.metrics.capsuleHeight
+        : size.height;
     final widths = <Object, double>{};
     var child = firstChild;
     while (child != null) {
       final id = _idOf(child);
-      if (bar.buttons[id]?.title ?? false) {
+      final button = bar.buttons[id];
+      if (button?.fills ?? false) {
         // Its capsule takes the room the bar leaves it, whatever its content.
         widths[id] = 0;
       } else {
-        child.layout(
-          BoxConstraints(maxHeight: size.height),
-          parentUsesSize: true,
-        );
+        child.layout(BoxConstraints(maxHeight: row), parentUsesSize: true);
         widths[id] = child.size.width;
       }
-      if (bar.buttons[id]?.item is! GlassBarCustomItem) _highlightOf(id);
+      if (button?.item case GlassBarButton() || null) _highlightOf(id);
       child = childAfter(child);
     }
     final before = _shown.length;
@@ -172,25 +202,34 @@ class _RenderBarItems(
       size.width,
       rtl: _rtl,
       sideInset: _sideInset,
+      bottomInset: _bottomInset,
     );
     child = firstChild;
     while (child != null) {
       final id = _idOf(child);
-      if (bar.buttons[id]?.title ?? false) {
+      final button = bar.buttons[id];
+      if (button?.field ?? false) {
+        // It lays itself out as wide as it is drawn, frame by frame.
+        child.layout(const BoxConstraints());
+      } else if (button?.fills ?? false) {
         child.layout(
-          BoxConstraints.tight(bar.titleItemSizeOf(id)),
+          BoxConstraints.tight(bar.fillSizeOf(id)),
           parentUsesSize: true,
         );
       }
       child = childAfter(child);
     }
-    // The resolve phase gives the pages their title rooms and lets the keyed
-    // capsules take part in their identities in the frame they are laid out.
-    scheduleResolve();
   }
 
   @override
-  void resolve() => bar.resolve();
+  void resolve() {
+    bar.resolve();
+    var child = firstChild;
+    while (child != null) {
+      if (child is _RenderFieldBox) child._moved();
+      child = childAfter(child);
+    }
+  }
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
@@ -320,9 +359,13 @@ class _RenderBarItems(
         transform: transform,
         // A title item's content keeps the width its capsule settles at, and
         // shows only within the capsule while it changes.
-        clip: (bar.buttons[id]?.title ?? false)
-            ? RRect.fromRectAndRadius(body, Radius.circular(body.height / 2))
-            : null,
+        clip: switch (bar.buttons[id]) {
+          _Button(fills: true, field: false) => RRect.fromRectAndRadius(
+            body,
+            Radius.circular(body.height / 2),
+          ),
+          _ => null,
+        },
         opacity: frame.presence,
         blur: frame.blur <= 0.05 ? 0 : frame.blur / 2,
       );
@@ -429,3 +472,46 @@ class const _ItemBox({required final Object id, required super.child})
 }
 
 class _RenderItemBox(var Object id) extends RenderProxyBox {}
+
+/// A search field's box: as large as the bar draws the field now
+/// ([_Bar.fillSizeOf]), laid out again on its own as that changes, the
+/// bar's other items staying as they are.
+class const _FieldBox({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderFieldBox createRenderObject(BuildContext context) =>
+      _RenderFieldBox(id, bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFieldBox renderObject) {
+    renderObject.id = id;
+  }
+}
+
+class _RenderFieldBox(super.id, final _Bar _bar) extends _RenderItemBox {
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar.frames.addListener(_moved);
+  }
+
+  @override
+  void detach() {
+    _bar.frames.removeListener(_moved);
+    super.detach();
+  }
+
+  void _moved() {
+    if (_bar._items?._laying ?? false) return;
+    if (hasSize && _bar.fillSizeOf(id) != size) markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.constrain(_bar.fillSizeOf(id));
+    child?.layout(BoxConstraints.tight(size));
+  }
+}

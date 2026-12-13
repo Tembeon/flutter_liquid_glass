@@ -447,7 +447,8 @@ final class const GlassBarSearchItem({
   required final GlassSearchController controller,
 
   /// The field; null for a `GlassSearchField` of [controller]. A
-  /// `GlassSearchField` given here takes [controller] as its own.
+  /// `GlassSearchField` given here takes [controller] as its own, and
+  /// stands on the bar's capsule, whose glass it wears instead of its own.
   final Widget? field,
   super.key,
 }) extends GlassBarItem {

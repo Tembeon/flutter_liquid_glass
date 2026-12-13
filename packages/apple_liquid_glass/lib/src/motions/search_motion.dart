@@ -153,7 +153,7 @@ abstract final class SearchTuning() {
 /// See also:
 ///
 ///  * [searchTabLayout], which lays it out.
-///  * [SearchBarGeometry], the toolbar's search.
+///  * `GlassToolbar`, whose search the bar lays out.
 @immutable
 class const SearchTabGeometry({
   /// The tab bar at rest.
@@ -244,7 +244,7 @@ class const SearchTabGeometry({
 ///
 /// See also:
 ///
-///  * [searchBarLayout], the toolbar's search.
+///  * `GlassToolbar`, whose search the bar lays out.
 SearchTabGeometry searchTabLayout({
   required Size size,
   required double barWidth,
@@ -367,7 +367,7 @@ SearchTabGeometry searchTabLayout({
 ///
 /// See also:
 ///
-///  * [searchBarLayout], the bar it moves between its two configurations.
+///  * `GlassToolbar`, whose bar moves between the two configurations.
 ///  * `SearchTabMotion`, the focus of a tab bar's search.
 ///  * `StackedSearchMotion`, a field stacked under a navigation bar.
 final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
@@ -384,6 +384,8 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   final MotionValue<double> _progress;
   bool _focused = false;
   bool _waiting = false;
+  bool _turned = false;
+  double? _turnedAt;
 
   static double _rest() => 1e-3;
 
@@ -404,13 +406,17 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   /// Measured (search passport, "Spec - bottom search toolbar").
   static const double appearScale = 1.2;
 
-  /// The blur of an item at the start of its appearance, in logical pixels.
-  ///
-  /// Source not recorded.
-  static const double appearBlur = 10;
-
   /// Whether the field is focused or heading there.
   bool get isFocused => _focused;
+
+  /// Whether the transition has started toward the focus and not yet back:
+  /// it turns after [isFocused] does, once the delay or the keyboard has
+  /// been waited for.
+  bool get isTurnedToFocus => _turned;
+
+  /// When the transition last started, toward the focus or back; null
+  /// before it first does.
+  double? get turnedAt => _turnedAt;
 
   /// Whether a focus waits for the keyboard to start rising.
   bool get waitsForKeyboard => _waiting;
@@ -457,6 +463,8 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
     _focused = focused;
     _waiting = false;
     unschedule(_turn);
+    _turned = focused;
+    _turnedAt = t;
     changed();
     _progress.snap(t, focused ? 1 : 0);
   }
@@ -466,12 +474,19 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
     if (_focused == focused) return;
     _focused = focused;
     _waiting = false;
-    at(t + delay, (s) => _progress.retarget(s, focused ? 1 : 0), slot: _turn);
+    at(t + delay, (s) => _turnAt(s, focused: focused), slot: _turn);
   }
 
   void _arrive(double t) {
     _waiting = false;
-    _progress.retarget(t, 1);
+    _turnAt(t, focused: true);
+  }
+
+  void _turnAt(double t, {required bool focused}) {
+    _turned = focused;
+    _turnedAt = t;
+    changed();
+    _progress.retarget(t, focused ? 1 : 0);
   }
 
   /// The scale of an item that is [presence] there (0 gone, 1 fully
@@ -510,95 +525,4 @@ extension SearchMotionInternal on SearchMotion {
   ///
   /// Source not recorded.
   static const double toolbarFadeInDelay = 0.06;
-}
-
-/// The geometry of a bottom search bar in one configuration: the field,
-/// the close button and the toolbar items around the field.
-///
-/// See also:
-///
-///  * [searchBarLayout], which lays it out.
-///  * [SearchMotion], which moves between two of them.
-@immutable
-class const SearchBarGeometry({
-  /// The field's capsule.
-  required final Rect field,
-
-  /// Where the close button sits in this configuration.
-  required final Rect close,
-
-  /// The items before the field, in order.
-  required final List<Rect> leading,
-
-  /// The items after the field, in order.
-  required final List<Rect> trailing,
-}) {
-  /// Creates a geometry.
-  this;
-}
-
-/// Lays out a bottom search bar [width] wide whose capsules' bottom edge is at
-/// [bottom]: at rest ([focused] false) the [leading] and [trailing] item widths
-/// around a flexible field, [SearchTuning.restInset] from the sides;
-/// focused, the field and the close button, [SearchTuning.focusedSideInset]
-/// from the sides.
-///
-/// Items absent from a configuration still get the slot they would take there,
-/// so they can arrive from it. [rtl] mirrors everything.
-///
-/// See also:
-///
-///  * [SearchBarGeometry], what it returns.
-///  * [searchTabLayout], a tab bar's search.
-SearchBarGeometry searchBarLayout({
-  required double width,
-  required double bottom,
-  required bool focused,
-  List<double> leading = const [],
-  List<double> trailing = const [],
-  bool rtl = false,
-}) {
-  const h = SearchTuning.fieldHeight;
-  const gap = SearchTuning.gap;
-  final inset = focused
-      ? SearchTuning.focusedSideInset
-      : SearchTuning.restInset;
-  final top = bottom - h;
-  final lead = <Rect>[];
-  var x = inset;
-  for (final w in leading) {
-    lead.add(Rect.fromLTWH(x, top, w, h));
-    x += w + gap;
-  }
-  final trail = <Rect>[];
-  var right = width - inset;
-  for (final w in trailing.reversed) {
-    trail.insert(0, Rect.fromLTWH(right - w, top, w, h));
-    right -= w + gap;
-  }
-  final close = Rect.fromLTWH(width - inset - h, top, h, h);
-  final Rect field;
-  if (focused) {
-    field = Rect.fromLTRB(inset, top, close.left - gap, bottom);
-  } else {
-    final left = leading.isEmpty ? inset : lead.last.right + gap;
-    final end = trailing.isEmpty ? width - inset : trail.first.left - gap;
-    field = Rect.fromLTRB(left, top, end, bottom);
-  }
-  if (!rtl) {
-    return SearchBarGeometry(
-      field: field,
-      close: close,
-      leading: lead,
-      trailing: trail,
-    );
-  }
-  Rect mirror(Rect r) =>
-      Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom);
-  return SearchBarGeometry(
-    field: mirror(field),
-    close: mirror(close),
-    leading: [for (final r in lead) mirror(r)],
-    trailing: [for (final r in trail) mirror(r)],
-  );
 }

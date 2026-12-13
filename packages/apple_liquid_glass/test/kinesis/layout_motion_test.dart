@@ -306,6 +306,24 @@ void main() {
     expect(_at(motion, 5, 'a'), shifted);
   });
 
+  test('a shifted item moves on its whole course, the others stay', () {
+    LayoutMotion moving() {
+      final motion = _laidOut({'a': _a, 'b': _b});
+      motion.layout(0, {'a': _far, 'b': _b}, animation: _spring);
+      return motion;
+    }
+
+    final motion = moving();
+    final twin = moving();
+    const offset = Offset(0, 30);
+    final drawn = _at(motion, 0.1, 'a');
+    motion.shiftItem(0.1, 'a', offset);
+    expect(motion.item('a').rect, drawn.shift(offset));
+    expect(_at(motion, 0.2, 'a'), _at(twin, 0.2, 'a').shift(offset));
+    expect(_at(motion, 5, 'a'), _far.shift(offset));
+    expect(_at(motion, 5, 'b'), _b);
+  });
+
   test('without a spring an item carried along rests within its plan', () {
     final probe = MotionRect(_a, animation: const RectAnimation.all(_spring))
       ..retarget(0, _far);

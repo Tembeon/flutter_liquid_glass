@@ -9,7 +9,35 @@ final class _Change(
   final BarTransition? spec, {
   // The bar starts empty: the page's groups appear in place.
   final bool fromEmpty = false,
+  // The page's search turned: what comes in place comes from where it
+  // would stand in the configuration the search leaves.
+  final bool searchTurn = false,
 }) {}
+
+// A page's toolbar search as its bar lays it out.
+final class _PageSearch() {
+  // The page's lift its navigation bar rises out of the search's way by
+  // (PageLift.searchingOf), or null.
+  ValueNotifier<double>? searching;
+
+  // What assistive technology reads for the close button, or null for the
+  // localized "Close".
+  String? closeLabel;
+
+  // Ends the search, as the close button does; the field's slot sets it.
+  VoidCallback? end;
+
+  // Whether the bar lays the page out focused: the field and its close
+  // button above the keyboard, the other items gone.
+  bool focused = false;
+
+  // How high the keyboard stands under the focused layout.
+  double keyboard = 0;
+
+  // Whether the field stands away from its rest, or is on its way: from
+  // the turn to the focus until it has come back.
+  bool away = false;
+}
 
 // What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
@@ -22,19 +50,23 @@ typedef _Overflow = ({
 
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
-  _Button.item(this.item, this.kind, {this.title = false}) : back = null;
+  _Button.item(this.item, this.kind, {this.fills = false}) : back = null;
   _Button.back(_Back this.back)
     : item = null,
       kind = GlassBarButtonKind.back,
-      title = false;
+      fills = false;
 
   final GlassBarItem? item;
   final _Back? back;
   final GlassBarButtonKind kind;
 
-  // Whether it stands in the title's place: its capsule fills the room
-  // between the sides, and its content is laid out as wide as it stands.
-  final bool title;
+  // Whether its capsule takes the room the bar leaves it, which it fills:
+  // a title item, laid out as wide as its capsule settles, or a search
+  // field, laid out as wide as it is drawn in each frame.
+  final bool fills;
+
+  // Whether it is a toolbar's search field.
+  bool get field => kind == GlassBarButtonKind.field;
 }
 
 final class _Back({
@@ -73,6 +105,24 @@ const Object _moreId = 'glass.more';
 
 Object _moreIdOf(GlassPageBarLink page) => (_moreId, page);
 
+// A page's search close button.
+const Object _closeId = 'glass.close';
+
+Object _closeIdOf(GlassPageBarLink page) => (_closeId, page);
+
+// The capsules of a toolbar's search field and of its close button keep one
+// identity across the search's configurations and across pages: they pair
+// by it, never by where they stand.
+const Object _fieldCapsuleId = 'glass.search';
+const Object _closeCapsuleId = 'glass.search.close';
+
+// The page an item of a page's own identity belongs to.
+GlassPageBarLink? _pageOf(Object id) => switch (id) {
+  _PageId(:final page) => page,
+  GlassBarItemId(:final id) => _pageOf(id),
+  _ => null,
+};
+
 // One bar of a host: its motion, the changes waiting for their layouts,
 // its glass and the buttons its view builds.
 final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
@@ -93,17 +143,25 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   final Map<Object, BarItemFrame> itemFrames = {};
   final Map<Object, double> widths = {};
 
-  // The size of each title item's content: its rect in the layout of the
+  // The size of each filling item's content: its rect in the layout of the
   // page that declares it, which it keeps while it leaves.
-  final Map<Object, Size> _titleSizes = {};
+  final Map<Object, Size> _fillSizes = {};
 
-  /// The size [item], a title item, lays its content out at.
-  Size titleItemSizeOf(Object item) =>
-      _titleSizes[item] ??
-      Size(
-        math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding),
-        metrics.buttonHeight,
-      );
+  /// The size [item], which fills its capsule, lays its content out at: a
+  /// title item where its capsule settles; a search field where it is
+  /// drawn now.
+  Size fillSizeOf(Object item) {
+    if (buttons[item]?.field ?? false) {
+      if (itemFrames[item] case final frame?) return frame.drawn;
+      return _fillSizes[item] ??
+          Size(metrics.titleItemMinWidth, metrics.capsuleHeight);
+    }
+    return _fillSizes[item] ??
+        Size(
+          math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding),
+          metrics.buttonHeight,
+        );
+  }
 
   final Map<String, double> _backTitleWidths = {};
   // The buttons the bar knows, by identity; a leaving one keeps its last.
@@ -164,6 +222,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// What the overflow button is read as, in the view's language.
   String moreLabel = 'More';
+
+  /// What a search's close button is read as, in the view's language, where
+  /// its page gives no label of its own.
+  String closeLabel = 'Close';
 
   // What each page's bar has no room for: the items, by identity, in the
   // order of its overflow menu; for a navigation bar, whether the title's
@@ -261,7 +323,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       ),
     );
     return MenuCapsuleSource(
-      capsule: place(capsule.rect),
+      capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
       height: metrics.buttonHeight,
       alone: capsuleItems(item).length < 2,
@@ -269,13 +331,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// The box [item] takes input in: its slot across the capsule's height,
-  /// where the motion paints it now, without its scale.
+  /// where the motion paints it now, without its scale; a search field's as
+  /// wide as it is drawn.
   Rect? zoneRectOf(Object item) {
     final frame = itemFrames[item];
     if (frame == null) return null;
     return Rect.fromCenter(
       center: frame.center,
-      width: math.max(frame.size.width, widths[item] ?? 0),
+      width: (buttons[item]?.field ?? false)
+          ? frame.drawn.width
+          : math.max(frame.size.width, widths[item] ?? 0),
       height: metrics.capsuleHeight,
     );
   }
@@ -335,13 +400,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   List<(Object, Rect)> capsuleItems(Object item) {
     final capsule = _capsuleOf(item);
     if (capsule == null) return const [];
+    final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
       for (final MapEntry(key: id, value: frame) in itemFrames.entries)
         if (_capsuleOf(id)?.id == capsule.id)
           (
             id,
             Rect.fromCenter(
-              center: frame.center - capsule.rect.topLeft,
+              center: frame.center - origin,
               width: frame.size.width,
               height: frame.size.height,
             ),
@@ -357,7 +423,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// body carries what lies on it.
   Matrix4? liftOf(Object item) {
     final lift = _inputs[item]?.island.lift.value;
-    final slice = islandSlices[item];
+    final slice = islandSlices[item]?.shift(Offset(0, rowTop));
     if (lift == null || slice == null) return null;
     return Matrix4.translationValues(slice.left, slice.top, 0)
       ..multiply(lift)
@@ -383,6 +449,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The space between the bar's box and its outer capsules, as the bar's
   /// view last measured it ([glassBarSideInsetOf]).
   double sideInset = 0;
+
+  /// The space between a toolbar's capsules and the bottom of the screen,
+  /// as the bar's view last measured it.
+  double bottomInset = 0;
+
+  /// How far the bar's box reaches above its row: from a toolbar search's
+  /// turn to the focus until its field is back, to the top of the screen
+  /// ([reach]), so the field is hit wherever the keyboard has it. The box
+  /// keeps its size meanwhile: the glass container in it carries its islands
+  /// as the field rides on the keyboard, which it would not across a resize.
+  double raise = 0;
+
+  /// The height of the screen, as the bar's view last read it.
+  double reach = 0;
+
+  /// How far the bar's box reaches below its row meanwhile: to the bottom
+  /// of the screen, where a field focused without a keyboard stands.
+  double sink = 0;
+
+  /// Where the bar's row stands in its box: [raise] below its top.
+  double get rowTop => raise;
 
   /// The tuning of a change on a push or a pop: a navigation bar's own
   /// timing; for a toolbar, the standard timing of an item replacement (an
@@ -478,15 +565,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     double width, {
     required bool rtl,
     required double sideInset,
+    double bottomInset = 0,
   }) {
     final resized =
         width != this.width ||
         rtl != this.rtl ||
         sideInset != this.sideInset ||
+        bottomInset != this.bottomInset ||
         _restyled;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
+    this.bottomInset = bottomInset;
     _restyled = false;
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
@@ -506,8 +596,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       page._layouts[kind] = layout;
       for (final capsule in layout) {
         for (final item in capsule.items) {
-          if (buttons[item.id]?.title ?? false) {
-            _titleSizes[item.id] = item.rect.size;
+          if (buttons[item.id]?.fills ?? false) {
+            _fillSizes[item.id] = item.rect.size;
           }
         }
       }
@@ -573,21 +663,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       return;
     }
     for (final change in pending) {
-      final target =
-          change.page?._layouts[kind] ?? const <GlassBarCapsuleLayout>[];
+      final page = change.page;
+      final target = page?._layouts[kind] ?? const <GlassBarCapsuleLayout>[];
       if (change.fromEmpty) {
         motion.setLayout(change.time, const [], animated: false);
       }
+      final from = change.searchTurn && page != null
+          ? _searchOrigins(page)
+          : const <GlassBarCapsuleLayout>[];
       motion.setLayout(
         change.time,
         target,
         animated: change.spec != null,
         transition: change.spec,
+        from: from,
       );
       _islandsHeadTo(
         target,
         change.fromEmpty ? null : change.spec,
         change.time,
+        from: from,
       );
     }
     if (pending.isEmpty && resized) {
@@ -596,12 +691,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _islandsHeadTo(layout, null, host._now);
     }
     if (_navigation && host._swiped != null) host._drift();
+    _raised();
     publish();
   }
 
   /// Runs the changes of the bar's islands on the bar's transitions, and
   /// nothing else of the frame on them.
   final islands = GlassContainerController();
+
+  /// How far the islands' places moved since they were last built, all of
+  /// them alike: their build carries their glass that far
+  /// ([GlassContainerController.carry]), in the frame that moves them.
+  Offset islandsCarry = Offset.zero;
 
   /// The builder of the bar's islands, which the bar marks once it has
   /// measured and moved them.
@@ -622,7 +723,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       items.scheduleResolve();
       return;
     }
-    islandsView?.markNeedsBuild();
+    if (islandsView case final view? when view.mounted) view.markNeedsBuild();
   }
 
   /// The capsules the bar's islands stand at.
@@ -686,8 +787,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void _islandsHeadTo(
     List<GlassBarCapsuleLayout> layout,
     BarTransition? spec,
-    double time,
-  ) {
+    double time, {
+    List<GlassBarCapsuleLayout> from = const [],
+  }) {
+    final was = {for (final capsule in islandLayout) capsule.id};
     final slices = {
       for (final capsule in layout)
         for (final (item, slice) in _slicesOf(capsule)) item: slice,
@@ -706,9 +809,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       return;
     }
     if (spec.inPlace) islandsEpoch++;
+    // A capsule that comes in comes from its place in [from], as its items
+    // do ([BarItemMotion.setLayout]).
+    final row = Offset(0, rowTop);
     islands.animate(
+      unionOrigins: {
+        for (final capsule in from)
+          if (!was.contains(capsule.id))
+            (islandsEpoch, capsule.id): capsule.rect.shift(row),
+      },
       change: GlassContainerChange(
-        matches: !spec.inPlace,
+        variant: spec.glassVariant,
+        matches: !spec.inPlace && spec.grows,
         cutsUnmatchedInserts: spec.appearsAtOnce,
         delay: math.max(
           0,
@@ -725,26 +837,193 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _rebuildIslands();
   }
 
+  // The space between the bar's box and a focused search, and its outer
+  // capsules: the search's own inset, where the bar's is the rest's.
+  double get _focusedInset => math.max(
+    0,
+    sideInset - (SearchTuning.restInset - SearchTuning.focusedSideInset),
+  );
+
+  /// [page]'s search turned toward the focus or back, with the keyboard
+  /// [keyboard] high: the bar lays the page out focused or at rest, and the
+  /// shown page's bar heads there on the search's spring, from this frame,
+  /// where its glass can start too.
+  void searchTurned(
+    GlassPageBarLink page, {
+    required bool focused,
+    required double keyboard,
+  }) {
+    final search = page._search;
+    if (search == null || search.focused == focused) return;
+    search.focused = focused;
+    search.keyboard = keyboard;
+    if (focused) search.away = true;
+    _raised();
+    if (identical(page, host._shown)) {
+      enqueue(
+        _Change(page, host._now, BarTransition.search, searchTurn: true),
+      );
+    } else {
+      rebuild();
+    }
+  }
+
+  /// The keyboard under [page]'s focused search stands [keyboard] high now:
+  /// the field and its close button move with it at once, on their way.
+  void searchKeyboard(GlassPageBarLink page, double keyboard) {
+    final search = page._search;
+    if (search == null || !search.focused || search.keyboard == keyboard) {
+      return;
+    }
+    final offset = Offset(0, search.keyboard - keyboard);
+    search.keyboard = keyboard;
+    final layout = page._layouts[kind];
+    if (layout == null ||
+        _items == null ||
+        changes.isNotEmpty ||
+        !identical(page, host._shown)) {
+      rebuild();
+      return;
+    }
+    final moved = [for (final capsule in layout) _movedBy(capsule, offset)];
+    page._layouts[kind] = moved;
+    motion.shiftItems(host._now, [
+      for (final capsule in layout)
+        for (final item in capsule.items) item.id,
+    ], offset);
+    islandsCarry += offset;
+    islandLayout = moved;
+    islandSlices = {
+      for (final capsule in moved)
+        for (final (item, slice) in _slicesOf(capsule)) item: slice,
+    };
+    _rebuildIslands();
+    publish();
+  }
+
+  /// [page]'s search field left the bar, its search with it: the page
+  /// stands at rest at once, as a field built again starts there.
+  void searchGone(GlassPageBarLink page) {
+    final search = page._search;
+    if (search == null) return;
+    search.end = null;
+    if (!search.focused && !search.away) return;
+    search
+      ..focused = false
+      ..away = false
+      ..keyboard = 0;
+    _raised();
+    if (identical(page, host._shown)) {
+      enqueue(_Change(page, host._now, null));
+    } else {
+      rebuild();
+    }
+  }
+
+  /// [page]'s search field is back where it rests.
+  void searchReturned(GlassPageBarLink page) {
+    final search = page._search;
+    if (search == null || search.focused || !search.away) return;
+    search.away = false;
+    _raised();
+  }
+
+  // The bar's box reaches over the screen while the search of a page it
+  // lays out stands away from its rest.
+  void _raised() {
+    final away = host
+        ._measured(this)
+        .any((page) => page._search?.away ?? false);
+    final raise = away
+        ? math.max<double>(0, reach - metrics.capsuleHeight - bottomInset)
+        : 0.0;
+    final sink = away ? bottomInset : 0.0;
+    if (raise == this.raise && sink == this.sink) return;
+    this.raise = raise;
+    this.sink = sink;
+    rebuild();
+    _rebuildIslands();
+  }
+
+  // Where what comes in place as [page]'s search turns comes from: as it
+  // turns to the focus, the close button from its place in the layout at
+  // rest; as it turns back, the items from theirs in the focused layout
+  // over no keyboard (search passport, "Spec - bottom search toolbar").
+  List<GlassBarCapsuleLayout> _searchOrigins(GlassPageBarLink page) {
+    final made = _made(page);
+    final focused = made.focused;
+    if (focused == null) return const [];
+    return (page._search?.focused ?? false)
+        ? _layoutOf(page, focused, inset: sideInset, top: 0).layout
+        : _layoutOf(
+            page,
+            made.runs,
+            inset: _focusedInset,
+            top: bottomInset - SearchTuning.keyboardGap,
+          ).layout;
+  }
+
+  static GlassBarCapsuleLayout _movedBy(
+    GlassBarCapsuleLayout capsule,
+    Offset offset,
+  ) => GlassBarCapsuleLayout(
+    capsule.id,
+    capsule.rect.shift(offset),
+    items: [
+      for (final item in capsule.items)
+        GlassBarItemLayout(item.id, item.rect.shift(offset)),
+    ],
+    segment: capsule.segment,
+    anonymous: capsule.anonymous,
+  );
+
+  // A search field never goes into the overflow menu, where nothing could
+  // stand for it, while anything else can.
+  static const int _fieldPriority = 1 << 30;
+
   // A page's capsules and what its overflow menu holds, from the bar's
-  // measures; it writes nothing.
+  // measures; it writes nothing. A toolbar whose search is focused stands
+  // [_focusedInset] from its sides and above the keyboard; [inset] and
+  // [top] place [runs] elsewhere.
   ({List<GlassBarCapsuleLayout> layout, _Overflow? overflow}) _layoutOf(
     GlassPageBarLink page,
-    List<List<List<(Object, _Button)>>> runs,
-  ) {
+    List<List<List<(Object, _Button)>>> runs, {
+    double? inset,
+    double? top,
+  }) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
+    final search = _navigation ? null : page._search;
+    final focused = search?.focused ?? false;
+    final side = inset ?? (focused ? _focusedInset : sideInset);
+    final rowTop =
+        top ??
+        (focused
+            ? bottomInset - search!.keyboard - SearchTuning.keyboardGap
+            : 0.0);
     // A title item's capsule is as wide as [title] at least.
     var title = metrics.titleItemMinWidth;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)
-        if (capsule case [(final id, _Button(title: true))])
-          GlassBarCapsuleSpec(flexible: true, [
-            GlassBarButtonSpec(
-              id,
-              math.max(0, title - 2 * metrics.capsulePadding),
-              GlassBarButtonKind.custom,
-            ),
-          ])
+        if (capsule case [(final id, final button)] when button.fills)
+          GlassBarCapsuleSpec(
+            flexible: true,
+            spaceBefore: gaps[id] ?? 0,
+            [
+              if (button.field)
+                GlassBarButtonSpec(
+                  id,
+                  metrics.titleItemMinWidth,
+                  GlassBarButtonKind.field,
+                )
+              else
+                GlassBarButtonSpec(
+                  id,
+                  math.max(0, title - 2 * metrics.capsulePadding),
+                  GlassBarButtonKind.custom,
+                ),
+            ],
+          )
         else
           GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
             for (final (id, button) in capsule)
@@ -773,8 +1052,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     List<int> priorities(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)
         for (final (_, button) in capsule)
-          (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
-              .value,
+          if (button.field)
+            _fieldPriority
+          else
+            (button.item?.visibilityPriority ?? GlassBarItemPriority.normal)
+                .value,
     ];
     // The buttons that stand in a capsule of their own.
     Set<Object> apart(Iterable<List<(Object, _Button)>> capsules) => {
@@ -797,8 +1079,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         ],
         more: moreSpec,
         width: width,
-        leadingInset: sideInset,
-        trailingInset: sideInset,
+        leadingInset: side,
+        trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
       );
@@ -864,18 +1146,39 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : null,
       );
     }
+    final layout = layoutGlassBar(
+      leading: leading,
+      trailing: trailing,
+      center: center,
+      width: width,
+      top: rowTop,
+      leadingInset: side,
+      trailingInset: side,
+      metrics: metrics,
+      rtl: rtl,
+    );
+    if (search == null) return (layout: layout, overflow: overflowed);
+    final fields = {
+      for (final run in runs)
+        for (final capsule in run)
+          for (final (id, button) in capsule)
+            if (button.field) id,
+    };
+    final close = _closeIdOf(page);
     return (
-      layout: layoutGlassBar(
-        leading: leading,
-        trailing: trailing,
-        center: center,
-        width: width,
-        top: 0,
-        leadingInset: sideInset,
-        trailingInset: sideInset,
-        metrics: metrics,
-        rtl: rtl,
-      ),
+      layout: [
+        for (final capsule in layout)
+          switch (capsule.items) {
+            [final item] when fields.contains(item.id) || item.id == close =>
+              GlassBarCapsuleLayout(
+                fields.contains(item.id) ? _fieldCapsuleId : _closeCapsuleId,
+                capsule.rect,
+                items: capsule.items,
+                segment: capsule.segment,
+              ),
+            _ => capsule,
+          },
+      ],
       overflow: overflowed,
     );
   }
@@ -935,8 +1238,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void publish() {
     _menuCapsules = _menuCapsulesNow();
     itemFrames.clear();
+    final row = Offset(0, rowTop);
     for (final frame in motion.items) {
-      itemFrames[frame.id] = frame;
+      itemFrames[frame.id] = row == Offset.zero ? frame : frame.movedBy(row);
     }
     items?.moved();
     frames.notify();
@@ -979,7 +1283,12 @@ typedef _Sides = ({
 final class _Made(
   final List<Object?> from,
   final _Sides? sides,
+  // The runs at rest.
   final List<List<List<(Object, _Button)>>> runs,
   // The room fixed spacers leave before capsules, by their first button.
-  final Map<Object, double> gaps,
-);
+  final Map<Object, double> gaps, {
+  // A toolbar's runs while its search is focused: its field in its run,
+  // and the close button at the end of the last run; null without a
+  // search.
+  final List<List<List<(Object, _Button)>>>? focused,
+});

@@ -95,6 +95,10 @@ class const BarItemFrame(
   /// The item's laid-out size; [scale] applies on top.
   required final Size size,
 
+  /// The size the item's box stands at now: [size], but while a change
+  /// resizes the box, as it does a field that fills its capsule.
+  required final Size drawn,
+
   /// The scale the item is drawn at.
   required final double scale,
 
@@ -110,6 +114,19 @@ class const BarItemFrame(
 }) {
   /// Creates a frame.
   this;
+
+  /// This frame with its [center] moved by [offset], for a box whose
+  /// origin is not the bar's.
+  BarItemFrame movedBy(Offset offset) => BarItemFrame(
+    id,
+    center: center + offset,
+    size: size,
+    drawn: drawn,
+    scale: scale,
+    presence: presence,
+    blur: blur,
+    leaving: leaving,
+  );
 }
 
 /// The identity a capsule on its way out takes when a capsule of the new

@@ -360,23 +360,69 @@ final class GlassContainerController() {
   /// Creates a controller that asks nothing until it is called.
   this;
 
-  ({GlassContainerChange? change, MotionAnimation? animation})? _asked;
+  ({
+    GlassContainerChange? change,
+    MotionAnimation? animation,
+    Map<Object, Rect> unionOrigins,
+  })?
+  _asked;
+  Offset _carried = Offset.zero;
+
+  /// Moves the glass of every island in the container, and of the unions
+  /// they draw, by [offset] in this frame with their places, on their
+  /// courses, mid-change or at rest: for layout that moves them all by
+  /// [offset], as a bar riding on the keyboard does. Whatever moves beyond
+  /// it runs as the frame's change; bodies on their way out stay where
+  /// they are. Calls in one frame add up.
+  void carry(Offset offset) {
+    if (_carried == Offset.zero) {
+      // After the frame: a carry no resolve of the frame took, a flag reset.
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _carried = Offset.zero,
+        debugLabel: 'GlassContainerController.carried',
+      );
+    }
+    _carried += offset;
+  }
+
+  // What [carry] asked, once: the frame's resolve phase may run again.
+  Offset _takeCarried() {
+    final carried = _carried;
+    _carried = Offset.zero;
+    return carried;
+  }
 
   /// Runs the changes as [change] asks: on the container's own animation,
   /// as [withGlassContainerAnimation] would for this container alone, or on
   /// [animation], on which the islands move, come and go with no stagger,
   /// swell or push, as a bar's do as its page cross-fades.
+  ///
+  /// A union that comes in whole with the changes and materializes, whose
+  /// [GlassIsland.union] is a key of [unionOrigins], comes from that rect
+  /// in the container's box: its body materializes there and moves to its
+  /// place on the change's animation, its members' content with it, as a
+  /// bar's item comes from its slot in the bar it replaces (search
+  /// passport, arriving items).
   void animate({
     GlassContainerChange change = const GlassContainerChange(),
     MotionAnimation? animation,
-  }) => _ask(change, animation);
+    Map<Object, Rect> unionOrigins = const {},
+  }) => _ask(change, animation, unionOrigins);
 
   /// Cuts the changes: the islands stand at their new places, come in and
   /// leave at once.
-  void cut() => _ask(null, null);
+  void cut() => _ask(null, null, const {});
 
-  void _ask(GlassContainerChange? change, MotionAnimation? animation) {
-    final asked = (change: change, animation: animation);
+  void _ask(
+    GlassContainerChange? change,
+    MotionAnimation? animation,
+    Map<Object, Rect> unionOrigins,
+  ) {
+    final asked = (
+      change: change,
+      animation: animation,
+      unionOrigins: unionOrigins,
+    );
     _asked = asked;
     // After the frame: the frame that lands the changes has taken the ask,
     // a flag reset.
@@ -1062,7 +1108,11 @@ class _GlassContainerState() extends State<GlassContainer> {
   // does, on the animation of the enclosing transaction, or on the
   // container's own with none.
   _FrameChange _change() {
-    if (widget.controller?._asked case (:final change, :final animation)) {
+    if (widget.controller?._asked case (
+      :final change,
+      :final animation,
+      unionOrigins: _,
+    )) {
       if (change == null) {
         return _FrameChange(animation: null, variant: widget.variant);
       }
@@ -1149,6 +1199,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
     final wasInUnion = {for (final slot in _unions.values) ...slot.shown.keys};
+    final carried = _carriedNow;
     late final appearance = _change().variant.appearance.under(
       _motions.traits,
     );
@@ -1180,12 +1231,22 @@ class _GlassContainerState() extends State<GlassContainer> {
         (bounds, rect) => bounds.expandToInclude(rect),
       );
       slot.motion.tintTo(now, first._tint);
-      final before = slot.motion.boundsAt(now);
+      var before = slot.motion.boundsAt(now);
       if (before == null) {
-        _bear(slot, bounds, host, appearance);
+        _bear(
+          slot,
+          bounds,
+          host,
+          appearance,
+          origin: widget.controller?._asked?.unionOrigins[key.$2],
+        );
         slot.frame.value = slot.motion.frameAt(now, slot.shape);
         _liftMembers(slot, now);
         continue;
+      }
+      if (carried != Offset.zero) {
+        slot.motion.carry(carried);
+        before = before.shift(carried);
       }
       final joined = [
         for (final member in shown.keys)
@@ -1265,15 +1326,16 @@ class _GlassContainerState() extends State<GlassContainer> {
   // whose members all came into the container in the frame's change comes
   // in as one body, as an island does (islands passport, per-change
   // resolution: a union is one element): it grows out of the neighbour the
-  // law gives its bounds, which swells and is pushed, or materializes; its
-  // members' content comes in with it, held as it is. Any other stands at
-  // once.
+  // law gives its bounds, which swells and is pushed, or materializes, from
+  // [origin] where the change gives one; its members' content comes in with
+  // it, held as it is. Any other stands at once.
   void _bear(
     _UnionSlot slot,
     Rect bounds,
     _RenderIslandHost host,
-    GlassIslandAppearance appearance,
-  ) {
+    GlassIslandAppearance appearance, {
+    Rect? origin,
+  }) {
     final now = _clock.now;
     final members = slot.shown;
     final whole =
@@ -1315,12 +1377,16 @@ class _GlassContainerState() extends State<GlassContainer> {
           ),
         _ => plan,
       },
+      from: origin,
       animation: animation,
       appearance: appearance,
       delay: change.wait,
     );
     final materializes = plan is GlassIslandMaterializes;
     if (!materializes && plan is! GlassIslandMatches) return;
+    final comes = materializes && origin != null
+        ? origin.center - bounds.center
+        : Offset.zero;
     final hold = plan is GlassIslandMatches ? plan.delay : 0.0;
     final grown = Size(
       appearance.materializeScale(bounds.width, 0),
@@ -1332,7 +1398,11 @@ class _GlassContainerState() extends State<GlassContainer> {
         ..showContent(
           now,
           from: materializes
-              ? _scaledAbout(rest, bounds.center, grown).shift(-rest.topLeft)
+              ? _scaledAbout(
+                  rest,
+                  bounds.center,
+                  grown,
+                ).shift(comes - rest.topLeft)
               : appearance.grownFrom(rest, rest).shift(-rest.topLeft),
           animation: animation.center,
           fades: materializes || appearance.fadesMatches,
@@ -1699,12 +1769,16 @@ class _GlassContainerState() extends State<GlassContainer> {
     }
   }
 
+  // How far [GlassContainerController.carry] moved the islands in this
+  // frame.
+  Offset _carriedNow = Offset.zero;
+
   // In the frame's resolve phase: each island present before and after the
   // change whose place layout moved slides from where it was drawn to its
   // new place, on the frame's move animation, with no swell (islands
   // passport: a reused island just moves). One that moved in the frame
   // before too, with no transaction, follows the layout as it goes; one
-  // whose identity flies is moved by its flight.
+  // whose identity flies is moved by its flight. A carry is no move.
   void _resolveMoves(_RenderIslandHost host) {
     if (!_settled) return;
     _FrameChange? change;
@@ -1712,13 +1786,14 @@ class _GlassContainerState() extends State<GlassContainer> {
     final transaction =
         MotionTransaction.layoutAnimation != null ||
         widget.controller?._asked != null;
+    final carried = _carriedNow;
     for (final island in _islands) {
       final rect = island._rectIn(host);
       if (rect == null) continue;
       final before = _before[island];
       if (before == null || !_sameRect(before, rect)) _recordAfterFrame();
       final laidOut = island._laidOutFrom(rect, host);
-      final was = _laidOut[island];
+      final was = _laidOut[island]?.shift(carried);
       _laidOut[island] = laidOut;
       if (was == null || _sameRect(was, laidOut)) continue;
       _movedNow.add(island);
@@ -2364,6 +2439,7 @@ class _RenderIslandHost(final _GlassContainerState _state)
   void resolve() {
     final matches = _state._takeMatches();
     _state
+      .._carriedNow = _state.widget.controller?._takeCarried() ?? Offset.zero
       .._anchor()
       .._resolveReturns(this)
       .._resolve(this)

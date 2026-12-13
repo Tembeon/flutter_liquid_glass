@@ -63,6 +63,10 @@ final class const SearchParts._({
 
   /// Whether [keyboard] is held for a return.
   required final ValueListenable<bool> held,
+
+  /// Ends the search as [close] does, for a bar that draws a close button
+  /// of its own.
+  required final VoidCallback end,
 }) {}
 
 /// The one host of a bar's search: the navigation bar's stacked search,
@@ -102,6 +106,10 @@ class const SearchHost({
 
   /// How present the field's glass is when the bar draws a fill under it.
   final MotionValue<double>? fieldGlass,
+
+  /// What a touch on the field lifts, for a bar that draws the field on a
+  /// capsule of its own ([GlassSearchFieldHost.press]).
+  final PointerFollower? fieldPress,
 
   /// The search's query and open state, or null: `openView` starts the
   /// search without focusing the field, `closeView` ends it as the close
@@ -233,6 +241,7 @@ class _SearchHostState() extends State<SearchHost> {
         ends: _ends,
         height: widget.fieldHeight,
         glass: widget.fieldGlass,
+        press: widget.fieldPress,
         child: Focus(
           canRequestFocus: false,
           skipTraversal: true,
@@ -255,6 +264,7 @@ class _SearchHostState() extends State<SearchHost> {
       ),
       keyboard: _keyboard,
       held: _held,
+      end: _end,
     );
     final laidOut = Actions(
       actions: {DismissIntent: _endAction},

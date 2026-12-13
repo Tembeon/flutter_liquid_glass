@@ -1859,15 +1859,17 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Brings the body of a union that came into its container whole in at
   /// [t] over [bounds], as [plan] has it for its bounds: grown out of a
   /// neighbour from the plan's start on [animation], its appearance held for
-  /// the plan's stagger, or materialized as [appearance] has it, each
-  /// [delay] seconds later (islands passport, per-change resolution: a
-  /// union is one element). A plan that cuts places it at once.
+  /// the plan's stagger, or materialized as [appearance] has it, moving
+  /// from [from] where given, each [delay] seconds later (islands passport,
+  /// per-change resolution: a union is one element). A plan that cuts
+  /// places it at once.
   void appear(
     double t,
     Rect bounds, {
     required GlassIslandPlan plan,
     required RectAnimation animation,
     required GlassIslandAppearance appearance,
+    Rect? from,
     double delay = 0,
   }) {
     _placed = true;
@@ -1878,7 +1880,10 @@ final class GlassUnionMotion({super.clock}) extends Motion {
         _bounds.snap(t, bounds);
         _presence.snap(t, 1);
       case GlassIslandMaterializes():
-        _bounds.snap(t, bounds);
+        _bounds.snap(t, from ?? bounds);
+        if (from != null) {
+          _bounds.retarget(t, bounds, animation: animation, delay: delay);
+        }
         _materializing = appearance;
         _apart = true;
         _presence.snap(t, 0);

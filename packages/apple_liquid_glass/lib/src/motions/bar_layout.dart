@@ -293,6 +293,10 @@ enum GlassBarButtonKind() {
 
   /// Content of the app's own, at its laid-out width.
   custom,
+
+  /// A search field: alone in its capsule, which it fills, as tall as the
+  /// capsule, its width what its content asks.
+  field,
 }
 
 /// One button to lay out.
@@ -1027,7 +1031,8 @@ double glassBarButtonWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
         metrics.minButtonWidth,
         spec.contentWidth + 2 * metrics.labelPadding,
       ),
-      GlassBarButtonKind.custom => spec.contentWidth,
+      GlassBarButtonKind.custom ||
+      GlassBarButtonKind.field => spec.contentWidth,
     };
 
 /// The capsule of [spec] from [start], keyed by its [index] in its
@@ -1056,9 +1061,12 @@ GlassBarCapsuleLayout _capsule(
   var widths = lone
       ? [math.max(metrics.minButtonWidth, buttons.first.contentWidth)]
       : [for (final b in buttons) glassBarButtonWidth(b, metrics)];
-  // A back button fills its capsule: the chevron sits on the glass's edge.
+  // A back button fills its capsule, the chevron on the glass's edge, and a
+  // field fills it whole.
   final fills =
-      buttons.length == 1 && buttons.first.kind == GlassBarButtonKind.back;
+      buttons.length == 1 &&
+      (buttons.first.kind == GlassBarButtonKind.back ||
+          buttons.first.kind == GlassBarButtonKind.field);
   final padding = fills ? 0.0 : metrics.capsulePadding;
   var inner =
       widths.fold<double>(0, (a, w) => a + w) +

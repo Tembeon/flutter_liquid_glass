@@ -316,6 +316,66 @@ void main() {
     }
   });
 
+  testWidgets('a layout move its controller carries moves islands in flight, '
+      'and their union, on their courses: none slides again', (tester) async {
+    final controller = GlassContainerController();
+    final left = ValueNotifier<double>(0);
+    addTearDown(left.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassContainer(
+          spacing: 12,
+          controller: controller,
+          child: SizedBox(
+            width: 400,
+            height: 44,
+            child: ValueListenableBuilder(
+              valueListenable: left,
+              builder: (context, left, _) => Padding(
+                padding: EdgeInsets.only(left: left),
+                child: const Row(
+                  children: [
+                    GlassIsland(
+                      key: ValueKey('a'),
+                      id: 'a',
+                      union: 'u',
+                      child: SizedBox(width: 60, height: 44),
+                    ),
+                    SizedBox(width: 8),
+                    GlassIsland(
+                      key: ValueKey('b'),
+                      id: 'b',
+                      union: 'u',
+                      child: SizedBox(width: 60, height: 44),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    controller.animate();
+    left.value = 100;
+    await _frames(tester, 3);
+    final union = _bodies(tester).single.rect!;
+    expect(union.left, inExclusiveRange(0, 100));
+    for (var i = 1; i <= 4; i++) {
+      final before = _bodies(tester).single.rect!;
+      controller.carry(const Offset(10, 0));
+      left.value = 100 + i * 10.0;
+      await tester.pump();
+      final carried = _bodies(tester).single.rect!;
+      expect(carried.left, moreOrLessEquals(before.left + 10));
+      expect(carried.width, moreOrLessEquals(before.width));
+      await tester.pump(_frame);
+    }
+    await _frames(tester, 120);
+    expect(_bodies(tester).single.rect!.left, moreOrLessEquals(140));
+  });
+
   testWidgets('an island removed from a MotionLayout inside withSpring leaves '
       'by the law on its own body, shrinking into its neighbour with its '
       'content live: no image is taken, the container draws no body of its '
