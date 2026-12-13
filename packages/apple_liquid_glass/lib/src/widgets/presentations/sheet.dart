@@ -94,11 +94,14 @@ class const GlassSheetStyle({
 /// it closes the sheet with a result. `detents` lists the heights it rests
 /// at, such as [GlassSheetDetent.medium] and [GlassSheetDetent.large];
 /// `showDragHandle` adds the handle, and `isDismissible` false keeps the
-/// sheet up until the app closes it. A scroll view in the content passes
-/// [GlassSheet.scrollControllerOf] as its controller, so a drag on it
-/// moves the sheet. The [context] needs a [Navigator] above it, as any
-/// `WidgetsApp` gives; with `level` at its default the sheet covers the
-/// whole app, bars and tabs included.
+/// sheet up until the app closes it. A vertical scroll view in the content
+/// with no controller of its own hands its drags to the sheet on Android
+/// and iOS, where Flutter gives such a view the primary scroll controller;
+/// elsewhere, below a nested navigator, or with a controller of its own, it
+/// passes [GlassSheet.scrollControllerOf] as its controller to do so, as
+/// the sample does to hand off on every platform. The [context] needs a
+/// [Navigator] above it, as any `WidgetsApp` gives; with `level` at its
+/// default the sheet covers the whole app, bars and tabs included.
 ///
 /// ```dart
 /// Future<void> showFilters(BuildContext context) async {
@@ -135,8 +138,8 @@ class const GlassSheetStyle({
 ///
 /// Detents at or below `largestUndimmedDetent` leave the page undimmed
 /// and touchable; the others dim it 20 percent. A keyboard raises every
-/// detent by its height. A drag on the content's main scrollable, driven
-/// by [GlassSheet.scrollControllerOf], moves the sheet first while the
+/// detent by its height. A drag on the content's main scrollable, the one
+/// that hands its drags to the sheet, moves the sheet first while the
 /// content is at its top, and expands it toward its largest detent when
 /// `scrollingExpandsSheet`. A floating sheet swells under a touch and
 /// stretches along a drag, as UIKit's sheets do; `scalesOnTouch` false
@@ -442,6 +445,10 @@ abstract interface class GlassSheet() {
   /// The sheet's detents.
   List<GlassSheetDetent> get detents;
 
+  /// The largest detent that leaves the page undimmed and touchable, null
+  /// where every detent dims.
+  GlassSheetDetent? get largestUndimmedDetent;
+
   /// Moves the sheet to [detent] on the sheet's spring.
   void animateTo(GlassSheetDetent detent);
 
@@ -450,6 +457,28 @@ abstract interface class GlassSheet() {
   ///
   /// The sheet moves to the new height of its detent on its spring.
   void invalidateDetents();
+
+  /// Replaces the sheet's [detents] while it is up, as UIKit's sheet takes
+  /// new detents inside `animateChanges`.
+  ///
+  /// The sheet keeps the detent it rests at or heads to where [detents]
+  /// holds an equal one, else moves to [selected], else to the detent of
+  /// [detents] nearest its height, on its own spring; a move from here is
+  /// not the user's pick, so `onDetentChanged` does not hear it.
+  /// [largestUndimmedDetent] replaces the sheet's on every call, null
+  /// dimming at every detent: pass [GlassSheet.largestUndimmedDetent] to
+  /// keep it.
+  ///
+  /// A restored sheet comes back with the detents its route was built
+  /// with, at the detent it rested at when that is one of them.
+  ///
+  /// NEAR: the spring of the move is the sheet's own; the curve of UIKit's
+  /// `animateChanges` is not read.
+  void setDetents(
+    List<GlassSheetDetent> detents, {
+    GlassSheetDetent? selected,
+    GlassSheetDetent? largestUndimmedDetent,
+  });
 
   /// The sheet around [context]; [context] rebuilds when its detent
   /// changes.
@@ -468,6 +497,12 @@ abstract interface class GlassSheet() {
   /// A scroll controller for the sheet's main scrollable that hands its
   /// drags to the sheet as UIKit does; [context] does not rebuild when the
   /// detent changes.
+  ///
+  /// On Android and iOS a vertical scroll view in the sheet with no
+  /// controller of its own takes it by itself, as Flutter's primary scroll
+  /// controller; pass it on other platforms, below a navigator nested in the
+  /// sheet, or to a scroll view that would otherwise make its own. A form
+  /// sheet's card hands no drag to the card through it.
   static ScrollController scrollControllerOf(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
     if (scope == null) {
@@ -511,8 +546,11 @@ extension GlassSheetInternal on GlassSheet {
 ///
 /// Pass it to [showGlassSheet] as `controller`. It is attached while that
 /// sheet is up and tells its listeners each time the sheet's detent
-/// changes, whether a drag, a tap or [animateTo] changed it. A controller
-/// serves one sheet at a time.
+/// changes, whether a drag, a tap or [animateTo] changed it. As Flutter's
+/// `MenuController`, it follows the newest sheet shown with it, its
+/// listeners moving along, and a sheet lets it go only while it still
+/// holds it, so a sheet shown with the controller of one still closing
+/// takes it.
 ///
 /// See also:
 ///
@@ -527,14 +565,24 @@ class GlassSheetController() extends ChangeNotifier {
   /// Whether a sheet shown with this controller is up.
   bool get isAttached => _sheet != null;
 
-  /// The detent the sheet rests at or heads to.
-  GlassSheetDetent get detent {
+  _SheetViewState _attached(String member) {
     final sheet = _sheet;
     if (sheet == null) {
-      throw FlutterError('GlassSheetController.detent read with no sheet.');
+      throw FlutterError('GlassSheetController.$member read with no sheet.');
     }
-    return sheet.detent;
+    return sheet;
   }
+
+  /// The detent the sheet rests at or heads to.
+  GlassSheetDetent get detent => _attached('detent').detent;
+
+  /// The sheet's detents.
+  List<GlassSheetDetent> get detents => _attached('detents').detents;
+
+  /// The largest detent that leaves the page undimmed, null where every
+  /// detent dims.
+  GlassSheetDetent? get largestUndimmedDetent =>
+      _attached('largestUndimmedDetent').largestUndimmedDetent;
 
   /// Moves the sheet to [detent] on the sheet's spring; does nothing with
   /// no sheet attached.
@@ -544,8 +592,21 @@ class GlassSheetController() extends ChangeNotifier {
   /// attached.
   void invalidateDetents() => _sheet?.invalidateDetents();
 
+  /// See [GlassSheet.setDetents]; does nothing with no sheet attached.
+  void setDetents(
+    List<GlassSheetDetent> detents, {
+    GlassSheetDetent? selected,
+    GlassSheetDetent? largestUndimmedDetent,
+  }) => _sheet?.setDetents(
+    detents,
+    selected: selected,
+    largestUndimmedDetent: largestUndimmedDetent,
+  );
+
   void _attach(_SheetViewState sheet) {
-    assert(_sheet == null, 'a GlassSheetController serves one sheet at a time');
+    final held = _sheet;
+    if (identical(held, sheet)) return;
+    held?._detent.removeListener(notifyListeners);
     _sheet = sheet;
     sheet._detent.addListener(notifyListeners);
   }
@@ -562,7 +623,9 @@ class GlassSheetController() extends ChangeNotifier {
 mixin _RestoresDetent<W extends StatefulWidget>
     on State<W>, RestorationMixin<W> {
   _SheetSpec get _spec;
-  ValueNotifier<int> get _detent;
+  _DetentIndex get _detent;
+  List<GlassSheetDetent> get detents;
+  GlassSheetDetent get detent;
 
   final RestorableIntN _restoredDetent = RestorableIntN(null);
   bool _keeps = false;
@@ -585,13 +648,17 @@ mixin _RestoresDetent<W extends StatefulWidget>
         restored != null &&
         restored >= 0 &&
         restored < _spec.detents.length) {
-      _detent.value = restored;
+      _detent.value = math.max(0, detents.indexOf(_spec.detents[restored]));
     }
     _keepDetent();
   }
 
+  // The index in the route's own detents, which a restored route is built
+  // with again: a detent only the app set later restores the initial one.
   void _keepDetent() {
-    if (_keeps) _restoredDetent.value = _detent.value;
+    if (!_keeps) return;
+    final kept = _spec.detents.indexOf(detent);
+    _restoredDetent.value = kept < 0 ? null : kept;
   }
 
   @override
@@ -613,10 +680,31 @@ class const _SheetScope({
 /// changes, and nothing else.
 class const _DetentScope({
   required final GlassSheet state,
-  required ValueNotifier<int> detent,
+  required _DetentIndex detent,
   required super.child,
-}) extends InheritedNotifier<ValueNotifier<int>> {
+}) extends InheritedNotifier<_DetentIndex> {
   this : super(notifier: detent);
+}
+
+/// The position of a sheet's detent in its detents.
+class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
+  int _value = 0;
+
+  @override
+  int get value => _value;
+
+  set value(int value) {
+    if (value == _value) return;
+    _value = value;
+    notifyListeners();
+  }
+
+  /// Points at [index] of new detents, telling the listeners only where the
+  /// detent [changed].
+  void point(int index, {required bool changed}) {
+    _value = index;
+    if (changed) notifyListeners();
+  }
 }
 
 /// The sheet's geometry in one frame.

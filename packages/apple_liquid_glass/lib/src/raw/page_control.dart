@@ -170,7 +170,9 @@ final class const GlassPageControlPose({
 ///
 /// A timer starts paused, as UIKit's does: [resume] runs it. It tells its
 /// listeners when it starts or stops running, not as it fills; [progress]
-/// reads how far it is. A timer serves one control at a time.
+/// reads how far it is. As Flutter's `MenuController`, a timer follows the
+/// newest control that takes it, and a control lets it go only while it
+/// still holds it, so a control swapped for another hands it over.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the timing, pausing, the
 /// refusal, the loop and a [duration] changed while it runs, the running page
@@ -229,11 +231,9 @@ class GlassPageControlTimer({
   void _stopped() => notifyListeners();
 
   void _attach(_RawGlassPageControlState control) {
-    assert(
-      _control == null || identical(_control, control),
-      'a GlassPageControlTimer serves one page control at a time',
-    );
+    final held = _control;
     _control = control;
+    if (held != null && !identical(held, control)) held._loseTimer();
   }
 
   void _detach(_RawGlassPageControlState control) {
@@ -417,6 +417,12 @@ class _RawGlassPageControlState()
     if (timer == null) return;
     _motion.startTimerPage(now, timer._seconds);
     if (timer.isRunning) _motion.resumeTimer(now);
+  }
+
+  // Another control took the timer: this one stops running it.
+  void _loseTimer() {
+    _timer = null;
+    _motion.pauseTimer(_motion.clock.now);
   }
 
   void _resumeTimer() => _motion.resumeTimer(_motion.clock.now);

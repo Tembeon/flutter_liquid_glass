@@ -473,7 +473,7 @@ void main() {
             controller: controller,
             detents: [
               GlassSheetDetent.custom(
-                (maximum) => height,
+                (context) => height,
                 identifier: 'notes',
               ),
             ],
@@ -1858,6 +1858,7 @@ void main() {
       tester,
       (context) => ListView.builder(
         key: _contentKey,
+        primary: false,
         itemCount: 50,
         itemBuilder: (context, i) =>
             SizedBox(height: 50, child: Text('row $i')),
@@ -1912,11 +1913,7 @@ void main() {
     Widget app(Brightness brightness) => _app(
       brightness: brightness,
       onPresent: (context) => unawaited(
-        showGlassSheet<void>(
-          context,
-          builder: _content,
-          detents: const [GlassSheetDetent.large],
-        ),
+        showGlassSheet<void>(context, builder: _content),
       ),
     );
     await tester.pumpWidget(app(Brightness.light));
@@ -2575,7 +2572,7 @@ void main() {
       _content,
       detents: [
         GlassSheetDetent.custom(
-          (maximum) => maximum * 0.25,
+          (context) => context.maximum * 0.25,
           identifier: 'quarter',
         ),
       ],

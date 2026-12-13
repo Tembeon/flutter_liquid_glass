@@ -28,6 +28,19 @@ Route<Object?> _sheet(BuildContext context, Object? arguments) =>
       ),
     );
 
+@pragma('vm:entry-point')
+Route<Object?> _swappable(BuildContext context, Object? arguments) =>
+    glassSheetRoute<void>(
+      context,
+      restorationId: 'swappable',
+      detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+      initialDetent: GlassSheetDetent.large,
+      builder: (context) => const Align(
+        alignment: Alignment.topCenter,
+        child: Text('Filters', key: _sheetText),
+      ),
+    );
+
 const _source = Rect.fromLTWH(462, 300, 100, 44);
 
 const _sourceArguments = [462.0, 300.0, 100.0, 44.0];
@@ -175,6 +188,54 @@ void main() {
       GlassSheet.of(tester.element(find.byKey(_sheetText))).detent,
       GlassSheetDetent.large,
     );
+  });
+
+  testWidgets('a sheet whose detents the app swapped comes back with its '
+      "route's detents, at the one it rested at where the route has it, "
+      'else at its initial detent', (tester) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Center(
+            child: GestureDetector(
+              onTap: () => Navigator.restorablePush(context, _swappable),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await _settle(tester);
+    GlassSheet sheet() => GlassSheet.of(tester.element(find.byKey(_sheetText)));
+    const quarter = GlassSheetDetent.fraction(0.25);
+    sheet().animateTo(GlassSheetDetent.medium);
+    await _settle(tester);
+    sheet().setDetents(const [
+      quarter,
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ]);
+    await _settle(tester);
+    expect(sheet().detent, GlassSheetDetent.medium);
+    await tester.restartAndRestore();
+    await _settle(tester);
+    expect(sheet().detents, const [
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ]);
+    expect(sheet().detent, GlassSheetDetent.medium);
+
+    sheet().setDetents(const [quarter, GlassSheetDetent.large]);
+    sheet().animateTo(quarter);
+    await _settle(tester);
+    expect(sheet().detent, quarter);
+    await tester.restartAndRestore();
+    await _settle(tester);
+    expect(sheet().detent, GlassSheetDetent.large);
   });
 
   testWidgets('every presentation pushed restorably comes back after a '

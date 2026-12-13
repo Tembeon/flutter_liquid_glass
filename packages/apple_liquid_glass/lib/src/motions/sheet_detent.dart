@@ -1,6 +1,50 @@
+import 'package:apple_liquid_glass/foundation.dart' show GlassSizeClass;
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
+
+/// Computes a custom detent's value from what its [context] says of the
+/// sheet's room: a height in points, or null to make the detent inactive.
+///
+/// UIKit: the resolver of `UISheetPresentationController.Detent.custom`.
+typedef GlassSheetDetentResolver = double? Function(
+  GlassSheetDetentContext context,
+);
+
+/// What a custom detent's resolver reads: the room the sheet has, the size
+/// classes of its window and the values of the sheet's other detents.
+///
+/// UIKit: `UISheetPresentationControllerDetentResolutionContext`.
+///
+/// See also:
+///
+///  * [GlassSheetDetent.custom], whose resolver it is handed.
+@immutable
+final class const GlassSheetDetentContext({
+  /// The largest value a detent can have: the container's height less its
+  /// top and bottom safe areas, as UIKit's `maximumDetentValue`.
+  required final double maximum,
+
+  /// The size of the container the sheet is laid out in.
+  required final Size container,
+
+  /// The value a detent of the sheet has in this context, or null where it
+  /// is an inactive custom detent, as UIKit's `resolvedValueInContext:`.
+  ///
+  /// A custom detent that reads its own value back through it, itself or
+  /// through another, asserts in debug and reads null.
+  required final double? Function(GlassSheetDetent detent) resolvedValueOf,
+
+  /// How much room the sheet's window has across.
+  final GlassSizeClass horizontalSizeClass = GlassSizeClass.compact,
+
+  /// How much room the sheet's window has from top to bottom.
+  final GlassSizeClass verticalSizeClass = GlassSizeClass.regular,
+}) {
+  /// Creates a context.
+  this;
+}
 
 /// A height a sheet rests at, after UISheetPresentationController.Detent.
 ///
@@ -20,11 +64,18 @@ class GlassSheetDetent {
     : _resolver = null,
       _identifier = null;
 
-  /// A detent whose value [resolver] computes from the maximum value, as
-  /// UIKit's `.custom(identifier:resolver:)`; detents with the same
-  /// `identifier` are the same detent (null compares the resolver).
+  /// A detent whose value [resolver] computes from its context, as UIKit's
+  /// `.custom(identifier:resolver:)`: the room the sheet has, the window's
+  /// size classes and the values of other detents. A null value makes the
+  /// detent inactive: the sheet does not rest there until it answers a
+  /// height again, and meanwhile rests at the active detent nearest its
+  /// height. Detents with the same `identifier` are the same detent (null
+  /// compares the resolver).
+  ///
+  /// NEAR: which detent a sheet shows while the one it rested at is
+  /// inactive is not read from UIKit.
   const GlassSheetDetent.custom(
-    double Function(double maximum) resolver, {
+    GlassSheetDetentResolver resolver, {
     this._identifier,
   }) : _kind = _DetentKind.custom,
        _value = 0,
@@ -58,8 +109,12 @@ class GlassSheetDetent {
 
   final _DetentKind _kind;
   final double _value;
-  final double Function(double maximum)? _resolver;
+  final GlassSheetDetentResolver? _resolver;
   final Object? _identifier;
+
+  // The custom detents whose resolvers run, which a resolver that reads
+  // itself back meets again.
+  static final Set<GlassSheetDetent> _resolving = {};
 
   /// Whether this detent follows the height of the sheet's content.
   bool get isFitted => _kind == _DetentKind.fitted;
@@ -71,23 +126,59 @@ class GlassSheetDetent {
   /// the content's [fittedHeight], the maximum while it is unknown, and
   /// [medium] the height of its container, [containerHeight], taller than
   /// [SheetTuning.shortContainer] where it is not given.
+  ///
+  /// A [GlassSheetDetent.custom] detent answers in a context of [maximum]
+  /// with a container of no width, [containerHeight] tall (unbounded where
+  /// it is not given), and 0 where it is inactive; [valueIn] resolves it in
+  /// a sheet's own context.
   double resolve(
     double maximum, {
     double? fittedHeight,
     double? containerHeight,
-  }) => switch (_kind) {
-    _DetentKind.large => maximum,
-    _DetentKind.medium =>
-      maximum *
-          (containerHeight != null &&
-                  containerHeight <= SheetTuning.shortContainer
-              ? SheetTuning.shortMediumFraction
-              : SheetTuning.mediumFraction),
-    _DetentKind.fraction => maximum * _value.clamp(0.0, 1.0),
-    _DetentKind.height => _value.clamp(0.0, maximum),
-    _DetentKind.custom => _resolver!(maximum).clamp(0.0, maximum),
-    _DetentKind.fitted => (fittedHeight ?? maximum).clamp(0.0, maximum),
-  };
+  }) {
+    late final GlassSheetDetentContext context;
+    context = GlassSheetDetentContext(
+      maximum: maximum,
+      container: Size(0, containerHeight ?? double.infinity),
+      resolvedValueOf: (detent) =>
+          detent.valueIn(context, fittedHeight: fittedHeight),
+    );
+    return valueIn(context, fittedHeight: fittedHeight) ?? 0;
+  }
+
+  /// The detent's value in [context], up to its maximum, or null where a
+  /// [GlassSheetDetent.custom] detent is inactive; a [fitted] detent takes
+  /// the content's [fittedHeight], the maximum while it is unknown.
+  double? valueIn(GlassSheetDetentContext context, {double? fittedHeight}) {
+    final maximum = context.maximum;
+    return switch (_kind) {
+      _DetentKind.large => maximum,
+      _DetentKind.medium =>
+        maximum *
+            (context.container.height <= SheetTuning.shortContainer
+                ? SheetTuning.shortMediumFraction
+                : SheetTuning.mediumFraction),
+      _DetentKind.fraction => maximum * _value.clamp(0.0, 1.0),
+      _DetentKind.height => _value.clamp(0.0, maximum),
+      _DetentKind.custom => _custom(context),
+      _DetentKind.fitted => (fittedHeight ?? maximum).clamp(0.0, maximum),
+    };
+  }
+
+  double? _custom(GlassSheetDetentContext context) {
+    final fresh = _resolving.add(this);
+    assert(
+      fresh,
+      'The custom GlassSheetDetent $this reads its own value back through '
+      'resolvedValueOf.',
+    );
+    if (!fresh) return null;
+    try {
+      return _resolver!(context)?.clamp(0.0, context.maximum);
+    } finally {
+      _resolving.remove(this);
+    }
+  }
 
   @override
   bool operator ==(Object other) =>
