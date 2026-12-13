@@ -2505,56 +2505,67 @@ void main() {
     expect(_sheet(tester).top, moreOrLessEquals(rest, epsilon: 0.01));
   });
 
-  testWidgets('a form sheet shown from a page sheet on an iPad leaves the '
-      'page sheet drawn under its card, and dims it as a first sheet', (
-    tester,
-  ) async {
-    _tablet(tester, const Size(1024, 1366));
-    List<double> dims() => [
-      for (final dim in tester.widgetList<MotionTransition>(
-        find.byWidgetPredicate(
-          (w) =>
-              w is MotionTransition &&
-              w.child is ColoredBox &&
-              (w.child! as ColoredBox).color == const Color(0xFF000000),
-        ),
-      ))
-        dim.opacity!.value,
-    ];
-    await _present(
-      tester,
-      (context) => SizedBox.expand(
-        key: _contentKey,
-        child: Center(
-          child: GestureDetector(
-            onTap: () => unawaited(
-              showGlassSheet<void>(
-                context,
-                sizing: GlassSheetSizing.form,
-                builder: (context) => const SizedBox.expand(key: Key('card')),
+  for (final (window, page) in const [
+    (Size(1024, 1366), 936.0),
+    (Size(834, 1210), 818.0),
+  ]) {
+    testWidgets('a form sheet shown from a page sheet on an iPad '
+        '${window.width.round()} wide leaves the page sheet drawn under its '
+        'card, and dims it as a first sheet', (tester) async {
+      _tablet(tester, window);
+      List<double> dims() => [
+        for (final dim in tester.widgetList<MotionTransition>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is MotionTransition &&
+                w.child is ColoredBox &&
+                (w.child! as ColoredBox).color == const Color(0xFF000000),
+          ),
+        ))
+          dim.opacity!.value,
+      ];
+      await _present(
+        tester,
+        (context) => SizedBox.expand(
+          key: _contentKey,
+          child: Center(
+            child: GestureDetector(
+              onTap: () => unawaited(
+                showGlassSheet<void>(
+                  context,
+                  sizing: GlassSheetSizing.form,
+                  builder: (context) => const SizedBox.expand(key: Key('card')),
+                ),
               ),
+              child: const Text('open the card'),
             ),
-            child: const Text('open the card'),
           ),
         ),
-      ),
-    );
-    expect(_sheet(tester).width, moreOrLessEquals(936, epsilon: 0.05));
-    await tester.tap(find.text('open the card'));
-    await _settle(tester);
-    expect(tester.getSize(find.byKey(const Key('card'))), const Size(580, 660));
-    expect(
-      tester.layers.whereType<ClipRSuperellipseLayer>().where(
-        (layer) => (layer.clipRSuperellipse!.width - 936).abs() < 0.05,
-      ),
-      hasLength(1),
-      reason: 'the page sheet still paints under the card',
-    );
-    expect(dims(), [
-      moreOrLessEquals(0.2, epsilon: 1e-6),
-      moreOrLessEquals(0.2, epsilon: 1e-6),
-    ]);
-  });
+      );
+      expect(_sheet(tester).width, moreOrLessEquals(page, epsilon: 0.05));
+      List<double> clips() => [
+        for (final layer in tester.layers.whereType<ClipRSuperellipseLayer>())
+          layer.clipRSuperellipse!.width,
+      ];
+      final pageClips = clips();
+      expect(pageClips, hasLength(1));
+      await tester.tap(find.text('open the card'));
+      await _settle(tester);
+      expect(
+        tester.getSize(find.byKey(const Key('card'))),
+        const Size(580, 660),
+      );
+      expect(
+        clips(),
+        [...pageClips, 580],
+        reason: 'the page sheet still paints under the card',
+      );
+      expect(dims(), [
+        moreOrLessEquals(0.2, epsilon: 1e-6),
+        moreOrLessEquals(0.2, epsilon: 1e-6),
+      ]);
+    });
+  }
 
   testWidgets('a finger dragging the keyboard down lowers the sheet frame '
       "by frame, while the platform's insets stay at the open height", (
