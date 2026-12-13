@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart' show focusedLabel;
+
 const _frame = Duration(milliseconds: 16);
 
 Widget _app(
@@ -38,6 +40,22 @@ Future<void> _settle(WidgetTester tester) async {
     await tester.pump(_frame);
   }
 }
+
+// A builder body of the alert's fields over its actions.
+Widget _fieldsOverActions(BuildContext context, GlassAlertDetails details) =>
+    SizedBox(
+      width: 280,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassAlertFields(fields: details.textFields),
+          GlassAlertActions(
+            actions: details.actions,
+            onChosen: details.onChosen,
+          ),
+        ],
+      ),
+    );
 
 // Whether the two labels stand side by side, as a row of two buttons.
 bool _inRow(WidgetTester tester, Finder a, Finder b) =>
@@ -308,6 +326,53 @@ void main() {
     await _settle(tester);
     expect(done, isTrue);
     expect(result, same(keep));
+  });
+
+  testWidgets('in a builder body of fields over actions the first field '
+      'takes the focus, not the default action', (tester) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    unawaited(
+      showGlassAlert(
+        navigator.currentContext!,
+        textFields: const [GlassAlertTextField(placeholder: 'Name')],
+        actions: const [
+          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+        ],
+        style: const GlassAlertStyle(builder: _fieldsOverActions),
+      ),
+    );
+    await _settle(tester);
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('guard: in a builder body of an alert with no text field the '
+      'enabled default action takes the focus', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    unawaited(
+      showGlassAlert(
+        navigator.currentContext!,
+        actions: const [
+          GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+        ],
+        style: const GlassAlertStyle(builder: _fieldsOverActions),
+      ),
+    );
+    await _settle(tester);
+    expect(focusedLabel(tester), 'OK');
+    semantics.dispose();
   });
 
   testWidgets("a theme's metrics lay the platter 280 wide with corners of 20", (

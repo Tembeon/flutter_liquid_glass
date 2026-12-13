@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motions/anchored_placement.dart'
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -265,8 +266,11 @@ class const GlassTooltipStyle({
 ///
 /// Fidelity. Not measured on iOS: the wait, the place, the type and the
 /// panel are stand-ins, and so is a new wait between two regions; the hint
-/// shows and leaves without a fade. A region that comes under a resting
-/// mouse as [child] moves shows nothing until the mouse moves.
+/// shows and leaves without a fade. A rebuild of the tooltip asks
+/// [configurationAt] again where the mouse rests, and the hint shown or
+/// waiting takes the region's new message and rect, or leaves; a region
+/// that comes under a resting mouse as [child] moves without a rebuild
+/// shows nothing until the mouse moves.
 ///
 /// See also:
 ///
@@ -298,6 +302,10 @@ class const GlassTooltip({
   /// own box, or null for no hint there; with no function the hint says
   /// [message] for the whole of [child].
   ///
+  /// The position and the region's rect run left to right whatever the
+  /// text direction: a [child] laid out right to left finds its first
+  /// region at the right end.
+  ///
   /// UIKit: `UIToolTipInteractionDelegate`'s `configurationAtPoint:`.
   final GlassTooltipConfiguration? Function(Offset position)? configurationAt,
   super.key,
@@ -325,6 +333,8 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   late GlassTooltipStyle _look;
   VoidCallback? _cancelWait;
   GlassTooltipConfiguration? _at;
+  // Where the mouse last rested over the child, in its box.
+  Offset _position = Offset.zero;
   bool _pressed = false;
 
   bool get _active => _portal.isShowing || _cancelWait != null;
@@ -333,9 +343,15 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   void didUpdateWidget(GlassTooltip oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
-      _hide();
-    } else if (widget.configurationAt == null && _active) {
-      _at = GlassTooltipConfiguration(widget.message);
+      _drop();
+    } else if (_active) {
+      // The region under the mouse may say something else now, or be gone.
+      final at = _configurationAt(_position);
+      if (at == null) {
+        _drop();
+      } else {
+        _at = at;
+      }
     }
   }
 
@@ -360,7 +376,8 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       return;
     }
     if (!widget.enabled || _pressed) return;
-    final at = _configurationAt(input.position);
+    _position = input.position;
+    final at = _configurationAt(_position);
     if (_active && at == _at) return;
     _hide();
     if (at == null) return;
@@ -383,6 +400,19 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     _cancelWait?.call();
     _cancelWait = null;
     if (_portal.isShowing) _portal.hide();
+  }
+
+  // Takes the hint away in a rebuild: it draws nothing from this frame on.
+  void _drop() {
+    _cancelWait?.call();
+    _cancelWait = null;
+    _at = null;
+    if (!_portal.isShowing) return;
+    // After the frame: a flag reset; the hint is gone from this frame, and
+    // its portal cannot hide while the tree builds.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _at == null) _hide();
+    });
   }
 
   @override
@@ -409,8 +439,9 @@ class _GlassTooltipState() extends State<GlassTooltip> {
 
   Widget _tip(BuildContext context, OverlayChildLayoutInfo info) {
     final look = _look;
-    final GlassTooltipConfiguration(:message, :rect) =
-        _at ?? GlassTooltipConfiguration(widget.message);
+    final at = _at;
+    if (at == null) return const SizedBox.shrink();
+    final GlassTooltipConfiguration(:message, :rect) = at;
     final anchor = MatrixUtils.transformRect(
       info.childPaintTransform,
       rect ?? Offset.zero & info.childSize,

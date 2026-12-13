@@ -79,14 +79,18 @@ class _NoCollapse() implements GlassSelectorCollapse {
   void activate() {}
 }
 
-// A bar already collapsed into a circle [_circle] gives it.
-class _Collapsed(final Rect Function(Size size) _circle)
-    implements GlassSelectorCollapse {
+// A bar already collapsed into a circle [_circle] gives it, held down by
+// a finger when [pressed].
+class _Collapsed(
+  final Rect Function(Size size) _circle, {
+  final bool pressed = false,
+}) implements GlassSelectorCollapse {
   @override
   final MotionSelection<double> morph = MotionSelection(() => 1.0);
 
   @override
-  MotionSelection<double>? get press => null;
+  MotionSelection<double>? get press =>
+      pressed ? MotionSelection(() => 1.0) : null;
 
   @override
   Rect circleIn(Size size) => _circle(size);
@@ -152,6 +156,32 @@ class _Counting(final VoidCallback _painted) extends CustomPainter {
 
   @override
   bool shouldRepaint(_Counting oldDelegate) => false;
+}
+
+// Where [finder]'s box is painted, read from the layers its repaint
+// boundary hangs under, not from its render objects' paint transforms.
+Rect _painted(WidgetTester tester, Finder finder) {
+  final box = tester.renderObject<RenderBox>(finder);
+  RenderObject boundary = box;
+  while (!boundary.isRepaintBoundary) {
+    boundary = boundary.parent!;
+  }
+  final chain = <Layer>[];
+  for (
+    Layer? layer = boundary.debugLayer;
+    layer != null;
+    layer = layer.parent
+  ) {
+    chain.add(layer);
+  }
+  final transform = Matrix4.identity();
+  for (var i = chain.length - 2; i > 0; i--) {
+    (chain[i] as ContainerLayer).applyTransform(chain[i - 1], transform);
+  }
+  final offset = (chain.first as OffsetLayer).offset;
+  transform.translateByDouble(offset.dx, offset.dy, 0, 1);
+  transform.multiply(box.getTransformTo(boundary));
+  return MatrixUtils.transformRect(transform, Offset.zero & box.size);
 }
 
 RenderBox _row(WidgetTester tester) {
@@ -229,6 +259,67 @@ void main() {
         metrics: GlassTabBarMetrics.wide,
       ),
     );
+  });
+
+  testWidgets('a spanning tab bar layout without a collapse draws its bar '
+      'and takes touches where the bar stands; what is beside it stays '
+      'free', (tester) async {
+    final changed = <int>[];
+    var beside = 0;
+    late GlassSelectorDetails details;
+    Widget bar(TextDirection direction) => _app(
+      Stack(
+        children: [
+          Positioned.fill(
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => beside++,
+            ),
+          ),
+          RawGlassSelector(
+            layout: const TabBarSelectorLayout(spans: true),
+            itemCount: 3,
+            selectedIndex: 1,
+            onChanged: changed.add,
+            itemBuilder: _item,
+            builder: (context, given) {
+              details = given;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: GlassSelectorBody(
+                      details: given,
+                      role: GlassRole.bar,
+                    ),
+                  ),
+                  given.items(),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+      direction: direction,
+      width: 390,
+    );
+    for (final direction in TextDirection.values) {
+      changed.clear();
+      beside = 0;
+      await tester.pumpWidget(bar(direction));
+      await _settle(tester);
+      final box = tester.getRect(find.byType(RawGlassSelector));
+      expect(box.width, 390);
+      final drawn = details.body.value.rect;
+      expect(drawn, isNotNull, reason: '$direction');
+      expect(drawn!.width, lessThan(300), reason: '$direction');
+      expect(drawn.center.dx, closeTo(195, 0.01), reason: '$direction');
+      for (final x in [4.0, 386.0]) {
+        await tester.tapAt(box.topLeft + Offset(x, box.height / 2));
+        await _settle(tester);
+      }
+      expect(changed, isEmpty, reason: '$direction');
+      expect(beside, 2, reason: '$direction');
+    }
   });
 
   test('a collapse given with a segmented layout asserts', () {
@@ -507,6 +598,141 @@ void main() {
     await _settle(tester);
     expect(painted, isNotEmpty);
     expect(painted.values, everyElement(1));
+  });
+
+  testWidgets('a segmented selector with nothing selected paints every item '
+      'in its regular look only, from the first frame and after a selection '
+      'is taken away', (tester) async {
+    final painted = <String>{};
+    Widget app(int? selected, {bool momentary = false}) => _app(
+      RawGlassSelector(
+        key: ValueKey(momentary),
+        layout: SegmentedSelectorLayout(momentary: momentary),
+        itemCount: 3,
+        selectedIndex: selected,
+        onChanged: (_) {},
+        itemBuilder: (context, item) {
+          final look =
+              '${item.index} ${item.states.contains(WidgetState.selected)}';
+          return CustomPaint(
+            key: ValueKey('item ${item.index}'),
+            size: const Size(40, 20),
+            painter: _Counting(() => painted.add(look)),
+          );
+        },
+        builder: (context, details) => details.items(),
+      ),
+    );
+    await tester.pumpWidget(app(null));
+    await _settle(tester);
+    expect(painted, {'0 false', '1 false', '2 false'});
+
+    await tester.pumpWidget(app(1));
+    await _settle(tester);
+    expect(painted, contains('1 true'));
+    painted.clear();
+    await tester.pumpWidget(app(null));
+    await _settle(tester);
+    void repaint(RenderObject node) {
+      node.markNeedsPaint();
+      node.visitChildren(repaint);
+    }
+
+    repaint(_row(tester));
+    await tester.pump();
+    expect(painted, isNotEmpty);
+    expect(painted.where((look) => look.endsWith('true')), isEmpty);
+
+    await tester.pumpWidget(app(null, momentary: true));
+    await _settle(tester);
+    painted.clear();
+    await tester.tap(find.byKey(const ValueKey('item 2')).first);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(painted, contains('2 true'), reason: 'a momentary flash');
+  });
+
+  testWidgets("a finger on the circle grows the selected glyph about its own "
+      "center, which stays on the circle's, beside a title and under one, in "
+      'both directions', (tester) async {
+    for (final metrics in [
+      GlassTabBarMetrics.wide,
+      GlassTabBarMetrics.compact,
+    ]) {
+      for (final direction in TextDirection.values) {
+        final glyph = SizedBox.square(
+          key: const ValueKey('glyph'),
+          dimension: metrics.glyphSize,
+        );
+        await tester.pumpWidget(
+          _app(
+            RawGlassSelector(
+              layout: TabBarSelectorLayout(spans: true, metrics: metrics),
+              collapse: _Collapsed(
+                (size) => Rect.fromCenter(
+                  center: Offset(
+                    direction == TextDirection.ltr ? 30 : size.width - 30,
+                    size.height / 2,
+                  ),
+                  width: 48,
+                  height: 48,
+                ),
+                pressed: true,
+              ),
+              itemCount: 3,
+              selectedIndex: 1,
+              onChanged: (_) {},
+              itemBuilder: (context, item) => item.index != 1
+                  ? const SizedBox()
+                  : metrics.titlesBeside
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        glyph,
+                        SizedBox(width: metrics.besideGap),
+                        const SizedBox(width: 50, height: 16),
+                      ],
+                    )
+                  : Padding(
+                      padding: EdgeInsets.only(
+                        top: metrics.glyphCenter - metrics.glyphSize / 2,
+                      ),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: glyph,
+                      ),
+                    ),
+              builder: (context, details) => details.items(),
+            ),
+            direction: direction,
+            width: 600,
+          ),
+        );
+        final box = tester.getRect(find.byType(RawGlassSelector));
+        final copy = find.byKey(const ValueKey('glyph'), skipOffstage: false);
+        expect(copy, findsNWidgets(2));
+        final painted = _painted(tester, copy.at(1));
+        final grown =
+            metrics.glyphSize *
+            (1 + TabBarMinimizeMotion.pressGrowth * 2 / metrics.minimizedSize);
+        expect(painted.width, moreOrLessEquals(grown), reason: '$direction');
+        expect(
+          painted.center,
+          offsetMoreOrLessEquals(
+            Offset(
+              direction == TextDirection.ltr ? box.left + 30 : box.right - 30,
+              box.center.dy,
+            ),
+          ),
+          reason: '${metrics.titlesBeside} $direction',
+        );
+        expect(
+          tester.getRect(copy.at(1)),
+          rectMoreOrLessEquals(painted),
+          reason: 'hit and paint agree, $direction',
+        );
+      }
+    }
   });
 
   testWidgets('on the wide bar, whose titles stand beside their glyphs, the '

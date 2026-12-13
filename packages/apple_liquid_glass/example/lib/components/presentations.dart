@@ -769,10 +769,11 @@ class _TooltipPageState() extends State<TooltipPage> {
           enabled: _enabled,
           configurationAt: (position) {
             const names = ['Bold', 'Italic', 'Underline'];
-            final i = (position.dx ~/ 44).clamp(0, 2);
+            final column = (position.dx ~/ 44).clamp(0, 2);
+            final rtl = Directionality.of(context) == TextDirection.rtl;
             return GlassTooltipConfiguration(
-              names[i],
-              rect: Rect.fromLTWH(i * 44.0, 0, 44, 44),
+              names[rtl ? 2 - column : column],
+              rect: Rect.fromLTWH(column * 44.0, 0, 44, 44),
             );
           },
           child: SizedBox(

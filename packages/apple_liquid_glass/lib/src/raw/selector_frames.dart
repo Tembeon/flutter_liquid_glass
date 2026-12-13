@@ -66,8 +66,12 @@ final class _SelectorFrames(
           );
         });
 
+  // A bar narrower than its box (one that spans, or one given a wider box)
+  // draws where it stands in it.
   late final MotionSelection<GlassFrame> _body = _motion.select((motion) {
-    final rect = motion.movingBounds ?? (collapse == null ? null : motion.bar);
+    final bar = motion.bar;
+    final fills = collapse == null && bar == Offset.zero & motion.size;
+    final rect = motion.movingBounds ?? (fills ? null : bar);
     return GlassFrame(
       rect: rect,
       glow: motion.tabBar

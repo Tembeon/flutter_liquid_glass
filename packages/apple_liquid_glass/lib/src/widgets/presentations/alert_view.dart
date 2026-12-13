@@ -83,8 +83,11 @@ class _AlertViewState() extends State<_AlertView> {
         opacity: _opacity,
         onChosen: _choose,
       );
-      body = TextFieldTapRegion(
-        child: Builder(builder: (context) => builder(context, details)),
+      body = _AlertFieldsScope(
+        hasTextFields: widget.textFields.isNotEmpty,
+        child: TextFieldTapRegion(
+          child: Builder(builder: (context) => builder(context, details)),
+        ),
       );
     }
     return GlassTintDimming(
@@ -125,6 +128,23 @@ class _AlertViewState() extends State<_AlertView> {
       ),
     );
   }
+}
+
+// Whether the alert a builder body stands in has text fields: its
+// GlassAlertActions leave the focus to the first of them.
+class const _AlertFieldsScope({
+  required final bool hasTextFields,
+  required super.child,
+}) extends InheritedWidget {
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_AlertFieldsScope>()
+          ?.hasTextFields ??
+      false;
+
+  @override
+  bool updateShouldNotify(_AlertFieldsScope oldWidget) =>
+      hasTextFields != oldWidget.hasTextFields;
 }
 
 // What GlassAlert and GlassAlertActions share: the order and the row of the
@@ -746,8 +766,18 @@ class _GlassAlertActionsState()
   @override
   ValueChanged<GlassAlertAction> get _onChosen => widget.onChosen;
 
+  // Whether the alert it stands in has text fields, the first of which
+  // takes the focus, as in GlassAlert.
+  bool _fieldsFirst = false;
+
   @override
-  bool get _autofocus => true;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fieldsFirst = _AlertFieldsScope.of(context);
+  }
+
+  @override
+  bool get _autofocus => !_fieldsFirst;
 
   @override
   void dispose() {

@@ -801,9 +801,10 @@ class const GlassAlert({
 /// slides between the buttons and chooses the one it lifts from, with a
 /// selection click as it reaches another; a disabled one takes nothing.
 /// Each button is a focus stop: the enabled default action takes the focus
-/// when it is first built, from a text field built beside it too, the
-/// arrows move between the buttons and Return and Space choose the focused
-/// one. Screen readers hear each as a button
+/// when it is first built, unless it stands in the builder body of an alert
+/// shown with text fields, whose first takes it as UIKit raises the
+/// keyboard; the arrows move between the buttons and Return and Space
+/// choose the focused one. Screen readers hear each as a button
 /// named by its label.
 ///
 /// It is as wide as its box, which bounds it, or as wide as the platter's
